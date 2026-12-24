@@ -175,7 +175,8 @@ export function join(records: LedgerRecord[]): History {
   };
 }
 
-async function call(contractId: string, name: string, ...args: xdr.ScVal[]) {
+/** One simulated, read-only call to a mainnet contract. */
+export async function call(contractId: string, name: string, ...args: xdr.ScVal[]) {
   const server = new rpc.Server(SOURCE.rpc, { timeout: TIMEOUT_MS });
   // A simulation needs an account in the envelope. This one is the bond's
   // issuer, a public key: nothing is signed or sent.
