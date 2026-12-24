@@ -44,7 +44,9 @@ fn deposit_moves_bonds_into_the_vault() {
         Totals {
             collateral: 400 * UNIT,
             debt: 0,
-            reserve: 0
+            reserve: 0,
+            sold: 0,
+            surplus: 0
         }
     );
     assert_eq!(state.user_bonds, 600 * UNIT);
@@ -274,7 +276,7 @@ fn a_frozen_user_can_only_repay() {
     // Nobody else notices.
     assert_eq!(s.vault.position(&other).state, PositionState::Active);
     for op in ALL_OPS {
-        s.accept(op, &other, 1);
+        s.accept(op, &other, 10);
     }
 
     s.bond.unfreeze(&user);
@@ -301,12 +303,7 @@ fn a_frozen_vault_only_accepts_repayments() {
 fn a_position_stored_as_frozen_can_only_repay() {
     let s = Setup::new();
     let user = indebted(&s);
-    s.env.as_contract(&s.vault.address, || {
-        let mut position = crate::storage::position(&s.env, &user);
-        position.state = PositionState::Frozen;
-        let totals = crate::storage::totals(&s.env);
-        crate::storage::save(&s.env, &user, &position, &totals);
-    });
+    s.store_as_frozen(&user);
     for op in [Op::Deposit, Op::Mint, Op::Pay, Op::Withdraw] {
         s.reject(op, &user, 1, Error::PositionFrozen);
     }

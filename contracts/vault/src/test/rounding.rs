@@ -39,6 +39,9 @@ fn huge_amounts_are_rejected_with_a_code() {
         (Op::Pay, Error::AboveLimit),
         (Op::Repay, Error::RepayExceedsDebt),
         (Op::Withdraw, Error::InsufficientCollateral),
+        // Their quotes come before the balance and do not fit in 128 bits.
+        (Op::Sell, Error::MathOverflow),
+        (Op::Redeem, Error::MathOverflow),
     ];
     for (op, error) in expected {
         for amount in [i128::MAX, i128::MAX - 1, i128::MAX / 2] {

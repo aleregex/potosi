@@ -18,7 +18,11 @@ pub enum DataKey {
     Config,
     Paused,
     Totals,
+    /// Bonds known to be missing.
+    Shortfall,
     Position(Address),
+    /// When somebody first reported the position above its limit.
+    OverLimitSince(Address),
 }
 
 pub fn initialize(env: &Env, admin: &Address, contracts: &Contracts, config: &Config) {
@@ -31,8 +35,11 @@ pub fn initialize(env: &Env, admin: &Address, contracts: &Contracts, config: &Co
         collateral: 0,
         debt: 0,
         reserve: 0,
+        sold: 0,
+        surplus: 0,
     };
     store.set(&DataKey::Totals, &empty);
+    store.set(&DataKey::Shortfall, &0i128);
 }
 
 pub fn admin(env: &Env) -> Address {
@@ -60,6 +67,11 @@ pub fn totals(env: &Env) -> Totals {
     env.storage().instance().get(&DataKey::Totals).unwrap()
 }
 
+/// Always zero until freezes and clawbacks are booked.
+pub fn shortfall(env: &Env) -> i128 {
+    env.storage().instance().get(&DataKey::Shortfall).unwrap()
+}
+
 /// The stored position, or an empty active one.
 pub fn position(env: &Env, user: &Address) -> Position {
     let key = DataKey::Position(user.clone());
@@ -78,8 +90,32 @@ pub fn save(env: &Env, user: &Address, position: &Position, totals: &Totals) {
     let store = env.storage().persistent();
     store.set(&key, position);
     store.extend_ttl(&key, threshold, extend_to);
+    save_totals(env, totals);
+}
+
+/// For operations that change no position.
+pub fn save_totals(env: &Env, totals: &Totals) {
     env.storage().instance().set(&DataKey::Totals, totals);
     extend_instance(env);
+}
+
+pub fn over_limit_since(env: &Env, user: &Address) -> Option<u64> {
+    let key = DataKey::OverLimitSince(user.clone());
+    env.storage().persistent().get(&key)
+}
+
+pub fn start_clock(env: &Env, user: &Address, now: u64) {
+    let key = DataKey::OverLimitSince(user.clone());
+    let (threshold, extend_to) = ttl(env);
+    let store = env.storage().persistent();
+    store.set(&key, &now);
+    store.extend_ttl(&key, threshold, extend_to);
+    extend_instance(env);
+}
+
+pub fn clear_clock(env: &Env, user: &Address) {
+    let key = DataKey::OverLimitSince(user.clone());
+    env.storage().persistent().remove(&key);
 }
 
 fn extend_instance(env: &Env) {

@@ -2,16 +2,20 @@
 
 use super::*;
 
-/// Needs `stellar contract build` in this crate first.
-#[test]
-#[ignore = "needs the compiled vault"]
-fn the_compiled_vault_runs_the_main_flow() {
+fn compiled() -> Setup {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/target/wasm32v1-none/release/potosi_vault.wasm"
     );
     let wasm = std::fs::read(path).expect("run `stellar contract build` first");
-    let s = Setup::deploy(NO_CAPS, |env, args| env.register(wasm.as_slice(), args));
+    Setup::deploy(NO_CAPS, |env, args| env.register(wasm.as_slice(), args))
+}
+
+/// Needs `stellar contract build` in this crate first.
+#[test]
+#[ignore = "needs the compiled vault"]
+fn the_compiled_vault_runs_the_main_flow() {
+    let s = compiled();
     let user = s.user(1_000 * UNIT);
 
     s.accept(Op::Deposit, &user, 1_000 * UNIT);
@@ -37,4 +41,31 @@ fn the_compiled_vault_runs_the_main_flow() {
     s.bond.unfreeze(&user);
     s.bond.set_auth_required(&true);
     s.reject(Op::Deposit, &user, UNIT, Error::NotAuthorized);
+}
+
+/// Needs `stellar contract build` in this crate first.
+#[test]
+#[ignore = "needs the compiled vault"]
+fn the_compiled_vault_sells_redeems_and_closes() {
+    let s = compiled();
+    let target = s.position(1_000 * UNIT, LIMIT_1000);
+    let caller = s.holder(2_000 * UNIT);
+    let seller = s.user(10 * UNIT);
+    s.reject(Op::Redeem, &caller, UNIT, Error::NotEnoughBacking);
+    s.accept(Op::Sell, &seller, 10 * UNIT);
+    s.reject(Op::Redeem, &caller, 1, Error::AmountTooSmall);
+    s.accept(Op::Redeem, &caller, UNIT);
+    s.reject_from(&caller, UNIT, &target, Error::ReserveSufficient);
+    s.reject_from(&caller, 100 * UNIT, &seller, Error::TargetNotEligible);
+    assert_eq!(s.redeem_from(&caller, 100 * UNIT, &target), Ok(()));
+
+    s.at(42 * HOUR);
+    assert_eq!(s.close(&caller, &target), Ok(()));
+    assert_eq!(s.vault.over_limit_since(&target), Some(START + 42 * HOUR));
+    s.reject_close(&caller, &target, Error::NotClosable);
+    s.at(66 * HOUR);
+    assert_eq!(s.close(&caller, &target), Ok(()));
+    assert_eq!(s.vault.position(&target).debt, 0);
+    let health = s.vault.health();
+    assert_eq!(health.bonds_held, health.bonds_expected);
 }
