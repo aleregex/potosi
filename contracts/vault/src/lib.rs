@@ -5,6 +5,7 @@
 //! then the token call and the event. An error reverts the whole call.
 #![no_std]
 
+mod agent;
 mod external;
 mod freeze;
 mod math;
@@ -23,14 +24,17 @@ use math::{
 };
 
 pub use types::{
-    Config, Contracts, Deposited, Error, ExcessBooked, ExitOnlySet, Health, IssuancePaused,
-    IssuanceResumed, LossBooked, Minted, OverLimitCleared, OverLimitStarted, Paid, Position,
-    PositionClosed, PositionFrozen, PositionState, PositionUnfrozen, Redeemed, RedeemedFrom,
-    Repaid, ShortfallCovered, Sold, Totals, VaultFrozen, VaultUnfrozen, Withdrawn,
+    AgentGrant, AgentLimits, AgentRepaid, AgentRevoked, AgentSet, AgentToppedUp, Config, Contracts,
+    DailyUse, Deposited, Error, ExcessBooked, ExitOnlySet, Health, IssuancePaused, IssuanceResumed,
+    LossBooked, Minted, OverLimitCleared, OverLimitStarted, Paid, Position, PositionClosed,
+    PositionFrozen, PositionState, PositionUnfrozen, Redeemed, RedeemedFrom, Repaid,
+    ShortfallCovered, Sold, Totals, VaultFrozen, VaultUnfrozen, Withdrawn,
 };
 
 /// Decimals of the bond, of PTSI and of every amount here.
 const DECIMALS: u32 = 7;
+
+const SECS_PER_DAY: u64 = 86_400;
 
 #[contract]
 pub struct Vault;
@@ -68,23 +72,9 @@ impl Vault {
     /// Moves bonds from the user's wallet into their position.
     pub fn deposit(env: Env, user: Address, amount: i128) -> Result<(), Error> {
         user.require_auth();
-        require(amount > 0, Error::InvalidAmount)?;
-        require(!storage::exit_only(&env), Error::ExitOnly)?;
-        let mut position = storage::position(&env, &user);
-        let bond = BondClient::new(&env, &storage::contracts(&env).bond);
-        require_bonds_can_move(&env, &bond, &user, &position)?;
-        require(bond.balance(&user) >= amount, Error::InsufficientBalance)?;
-
-        let mut totals = storage::totals(&env);
-        position.collateral = add(position.collateral, amount)?;
-        totals.collateral = add(totals.collateral, amount)?;
-        storage::save(&env, &user, &position, &totals);
-        if position.debt == 0 {
-            clear_clock(&env, &user);
-        }
-
-        bond.transfer(&user, &env.current_contract_address(), &amount);
-        let collateral = position.collateral;
+        let collateral = add_collateral(&env, &user, amount)?;
+        let vault = env.current_contract_address();
+        bond_client(&env).transfer(&user, &vault, &amount);
         Deposited {
             user,
             amount,
@@ -132,22 +122,7 @@ impl Vault {
     /// price, on a pause or on a freeze.
     pub fn repay(env: Env, user: Address, amount: i128) -> Result<(), Error> {
         user.require_auth();
-        require(amount > 0, Error::InvalidAmount)?;
-        let mut position = storage::position(&env, &user);
-        require(amount <= position.debt, Error::RepayExceedsDebt)?;
-        let ptsi = PtsiClient::new(&env, &storage::contracts(&env).ptsi);
-        require(ptsi.balance(&user) >= amount, Error::InsufficientBalance)?;
-
-        let mut totals = storage::totals(&env);
-        position.debt = sub(position.debt, amount)?;
-        totals.debt = sub(totals.debt, amount)?;
-        storage::save(&env, &user, &position, &totals);
-        if position.debt == 0 {
-            clear_clock(&env, &user);
-        }
-
-        ptsi.burn_from_vault(&user, &amount);
-        let debt = position.debt;
+        let debt = burn_debt(&env, &user, amount)?;
         Repaid { user, amount, debt }.publish(&env);
         Ok(())
     }
@@ -361,6 +336,60 @@ impl Vault {
         freeze::sync(&env, &user)
     }
 
+    // ---- Agent ----
+
+    /// Lets `agent` call `agent_topup` and `agent_repay` for the user, within
+    /// the limits. Replaces any earlier agent and starts counting from zero.
+    pub fn set_agent(
+        env: Env,
+        user: Address,
+        agent: Address,
+        limits: AgentLimits,
+    ) -> Result<(), Error> {
+        user.require_auth();
+        agent::set(&env, user, agent, limits)
+    }
+
+    /// Takes the permission back. Without an agent it does nothing.
+    pub fn revoke_agent(env: Env, user: Address) {
+        user.require_auth();
+        agent::revoke(&env, user);
+    }
+
+    /// `deposit` for the user, signed by their agent. The bonds come from the
+    /// user's wallet, out of the allowance the user gave the vault at the bond.
+    pub fn agent_topup(env: Env, agent: Address, user: Address, amount: i128) -> Result<(), Error> {
+        agent.require_auth();
+        agent::use_topup(&env, &agent, &user, amount)?;
+        let collateral = add_collateral(&env, &user, amount)?;
+        let vault = env.current_contract_address();
+        bond_client(&env).transfer_from(&vault, &user, &vault, &amount);
+        AgentToppedUp {
+            user,
+            agent,
+            amount,
+            collateral,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    /// `repay` for the user, signed by their agent. Burns the user's PTSI
+    /// against the user's own debt, and never anything else.
+    pub fn agent_repay(env: Env, agent: Address, user: Address, amount: i128) -> Result<(), Error> {
+        agent.require_auth();
+        agent::use_repayment(&env, &agent, &user, amount)?;
+        let debt = burn_debt(&env, &user, amount)?;
+        AgentRepaid {
+            user,
+            agent,
+            amount,
+            debt,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
     // ---- Admin ----
 
     /// Stops `mint`, `pay` and `sell`, and nothing else.
@@ -394,6 +423,11 @@ impl Vault {
             position.state = PositionState::Frozen;
         }
         position
+    }
+
+    /// The agent of the user, its limits and what it has used.
+    pub fn agent_of(env: Env, user: Address) -> Option<AgentGrant> {
+        storage::agent(&env, &user)
     }
 
     /// When the position was reported above its limit, if it was.
@@ -442,6 +476,52 @@ impl Vault {
     pub fn exit_only(env: Env) -> bool {
         storage::exit_only(&env)
     }
+}
+
+fn bond_client(env: &Env) -> BondClient<'_> {
+    BondClient::new(env, &storage::contracts(env).bond)
+}
+
+/// The checks and the books of a deposit. The caller has authorized it, and
+/// moves exactly these bonds from the user's wallet to the vault right after.
+/// Returns the new collateral.
+fn add_collateral(env: &Env, user: &Address, amount: i128) -> Result<i128, Error> {
+    require(amount > 0, Error::InvalidAmount)?;
+    require(!storage::exit_only(env), Error::ExitOnly)?;
+    let mut position = storage::position(env, user);
+    let bond = bond_client(env);
+    require_bonds_can_move(env, &bond, user, &position)?;
+    require(bond.balance(user) >= amount, Error::InsufficientBalance)?;
+
+    let mut totals = storage::totals(env);
+    position.collateral = add(position.collateral, amount)?;
+    totals.collateral = add(totals.collateral, amount)?;
+    storage::save(env, user, &position, &totals);
+    if position.debt == 0 {
+        clear_clock(env, user);
+    }
+    Ok(position.collateral)
+}
+
+/// A whole repayment, burning included. The caller has authorized it. Returns
+/// the new debt.
+fn burn_debt(env: &Env, user: &Address, amount: i128) -> Result<i128, Error> {
+    require(amount > 0, Error::InvalidAmount)?;
+    let mut position = storage::position(env, user);
+    require(amount <= position.debt, Error::RepayExceedsDebt)?;
+    let ptsi = PtsiClient::new(env, &storage::contracts(env).ptsi);
+    require(ptsi.balance(user) >= amount, Error::InsufficientBalance)?;
+
+    let mut totals = storage::totals(env);
+    position.debt = sub(position.debt, amount)?;
+    totals.debt = sub(totals.debt, amount)?;
+    storage::save(env, user, &position, &totals);
+    if position.debt == 0 {
+        clear_clock(env, user);
+    }
+
+    ptsi.burn_from_vault(user, &amount);
+    Ok(position.debt)
 }
 
 /// Adds debt to `user` and creates the same PTSI in `to`. The caller has

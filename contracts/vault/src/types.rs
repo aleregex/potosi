@@ -7,7 +7,8 @@ use soroban_sdk::{contracterror, contractevent, contracttype, Address};
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Error {
-    /// Reserved: a missing signature fails in the host before any code here runs.
+    /// Not the agent of that user. A missing signature fails in the host
+    /// before any code here runs, with an error of its own.
     NotAuthorized = 1,
     /// The amount is zero or negative.
     InvalidAmount = 2,
@@ -33,8 +34,13 @@ pub enum Error {
     NotEnoughBacking = 12,
     /// The amount is worth nothing after rounding.
     AmountTooSmall = 13,
-    /// The vault cannot be the recipient of a payment.
+    /// The vault cannot be the recipient of a payment, nor an agent. A user
+    /// cannot be their own agent.
     InvalidRecipient = 14,
+    /// More than the agent may move at once, or today.
+    AgentLimitExceeded = 15,
+    /// The permission of the agent ended.
+    AgentExpired = 16,
     /// The admin paused new issuance.
     Paused = 300,
     /// The user's debt would be above the cap per account.
@@ -116,6 +122,37 @@ pub struct Totals {
     /// PTSI burned by redemptions that cancelled neither debt nor sales. Only
     /// grows. PTSI supply + surplus = debt + sold, always.
     pub surplus: i128,
+}
+
+/// What a user allows their agent. The amounts apply to top-ups, in bonds,
+/// and separately to repayments, in PTSI.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentLimits {
+    pub max_per_op: i128,
+    /// Per UTC day.
+    pub max_per_day: i128,
+    /// Ledger time of the last second the permission is valid.
+    pub expires_at: u64,
+}
+
+/// How much was used on `day`. On any other day nothing has been used yet.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DailyUse {
+    /// Ledger time / 86,400.
+    pub day: u64,
+    pub used: i128,
+}
+
+/// The agent of a user.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentGrant {
+    pub agent: Address,
+    pub limits: AgentLimits,
+    pub topups: DailyUse,
+    pub repayments: DailyUse,
 }
 
 /// Whether the vault holds the bonds its books say. Right after `sync_freeze`,
@@ -325,4 +362,51 @@ pub struct ExcessBooked {
 pub struct ShortfallCovered {
     pub amount: i128,
     pub shortfall: i128,
+}
+
+/// The user named an agent, in place of any earlier one.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentSet {
+    #[topic]
+    pub user: Address,
+    #[topic]
+    pub agent: Address,
+    pub max_per_op: i128,
+    pub max_per_day: i128,
+    pub expires_at: u64,
+}
+
+/// The user took the permission back.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentRevoked {
+    #[topic]
+    pub user: Address,
+    #[topic]
+    pub agent: Address,
+}
+
+/// `Deposited`, by the agent.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentToppedUp {
+    #[topic]
+    pub user: Address,
+    #[topic]
+    pub agent: Address,
+    pub amount: i128,
+    pub collateral: i128,
+}
+
+/// `Repaid`, by the agent.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentRepaid {
+    #[topic]
+    pub user: Address,
+    #[topic]
+    pub agent: Address,
+    pub amount: i128,
+    pub debt: i128,
 }

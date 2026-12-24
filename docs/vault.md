@@ -18,7 +18,7 @@ A SEP-41 token named "Potosi Dollar", symbol "PTSI", 7 decimals, built on OpenZe
 | `transfer`, `approve`, `transfer_from` | holder or approved spender | SEP-41 |
 | `set_vault(vault)` | admin | Once. The address must be a deployed contract. It can never change |
 | `mint(to, amount)` | vault | |
-| `burn_from_vault(from, amount)` | vault | Does not ask `from` for a signature: the vault already did, in `repay`, `redeem`, `redeem_from` and `close` |
+| `burn_from_vault(from, amount)` | vault | Does not ask `from` for a signature: the vault already did, in `repay`, `redeem`, `redeem_from` and `close`, or in `set_agent` for `agent_repay` |
 
 - The admin has no power after `set_vault`.
 - The standard `burn` and `burn_from` do not exist. If holders could burn, the supply would stop matching the vault's books.
@@ -38,10 +38,14 @@ Errors: `VaultNotSet` 400, `VaultAlreadySet` 401, `VaultNotContract` 402, plus t
 | `redeem(caller, ptsi_amount)` | caller | Burns PTSI and pays bonds from the reserve |
 | `redeem_from(caller, ptsi_amount, target)` | caller | The same when the reserve is not enough. The rest comes from `target` |
 | `close(caller, user)` | caller | Reports a position above its limit, and closes it 24 hours later |
+| `set_agent(user, agent, limits)`, `revoke_agent(user)` | user | Lets an agent add collateral and repay, within limits: [agent.md](agent.md) |
+| `agent_topup(agent, user, amount)` | agent | `deposit` for the user, with the allowance the user gave the vault |
+| `agent_repay(agent, user, amount)` | agent | `repay` for the user |
 | `sync_freeze(user)` | nobody | Books freezes and clawbacks by the bond issuer: [freeze.md](freeze.md) |
 | `pause()`, `unpause()` | admin | Stops and resumes `mint`, `pay` and `sell` only |
 | `set_exit_only(on)` | admin | While on, `deposit`, `mint`, `pay` and `sell` are refused, and everything that lets people leave works |
 | `position(user)` | nobody | `collateral`, `debt`, `state` |
+| `agent_of(user)` | nobody | The agent, its limits and what it has used, if there is one |
 | `over_limit_since(user)` | nobody | When the position was reported above its limit, if it was |
 | `totals()` | nobody | Total collateral, total debt, reserve, `sold` (PTSI issued by sales and not redeemed yet) and `surplus` (see [Invariants](#invariants)) |
 | `health()` | nobody | `bonds_expected` (collateral plus reserve), `bonds_held`, `shortfall` (known losses that nobody has paid for), `frozen` (the vault, by the bond issuer) |
@@ -180,13 +184,13 @@ What still works in each situation:
 | Vault frozen by the issuer | no | no | no |
 | Exit-only | no | yes | yes |
 
-`sync_freeze` works in all of them.
+`sync_freeze` works in all of them. `agent_topup` is like `deposit`, and `agent_repay` like `repay`.
 
 ## Error codes
 
 | Code | Name | When |
 |---:|---|---|
-| 1 | `NotAuthorized` | See below |
+| 1 | `NotAuthorized` | The caller is not the agent of that user. See also below |
 | 2 | `InvalidAmount` | Zero or negative |
 | 3 | `InsufficientBalance` | The wallet holds less than the amount |
 | 4 | `AboveLimit` | The collateral does not allow that much debt |
@@ -199,7 +203,9 @@ What still works in each situation:
 | 11 | `RepayExceedsDebt` | More than is owed |
 | 12 | `NotEnoughBacking` | Not enough bonds in the reserve, or in the target, to redeem |
 | 13 | `AmountTooSmall` | Worth nothing after rounding |
-| 14 | `InvalidRecipient` | Paying the vault itself |
+| 14 | `InvalidRecipient` | Paying the vault itself, or naming the vault or oneself as agent |
+| 15 | `AgentLimitExceeded` | More than the agent may move at once, or today |
+| 16 | `AgentExpired` | The permission of the agent ended |
 | 300 | `Paused` | The admin paused issuance |
 | 301 | `AccountCapExceeded` | The user's debt would be above the cap |
 | 302 | `TotalCapExceeded` | Total debt plus `sold` would be above the cap |
@@ -220,7 +226,7 @@ When a contract called by the vault refuses, its own code reaches the caller. Th
 
 `sold`, `redeemed` and `redeemed_from` carry the amount, what was paid out, the fee and the price; `redeemed_from` also has the target as a topic, with the collateral and debt it lost. `close` emits `over_limit_started`, or `over_limit_cleared` followed by `position_closed`, or nothing when there was no clock to clear. Every other operation that stops a clock emits `over_limit_cleared` before its own event.
 
-The events of `sync_freeze` and `set_exit_only` are in [freeze.md](freeze.md#events).
+The events of `sync_freeze` and `set_exit_only` are in [freeze.md](freeze.md#events), and those of the agent in [agent.md](agent.md#events).
 
 ## Invariants
 
@@ -229,7 +235,7 @@ The property test checks these after every step of random sequences with three u
 1. `ptsi.total_supply() + totals.surplus == totals.debt + totals.sold`, exactly. Anyone can check it with two reads.
 2. Bonds held by the vault plus `shortfall` equal the sum of collateral plus the reserve (`health`), after every `sync_freeze` and as long as the issuer does not move the vault's bonds again.
 3. No successful `mint`, `pay` or `withdraw` leaves a position with debt above its limit.
-4. A user's collateral moves only through that user's calls, a `redeem_from` that names them or a `close` on them, by the exact amounts above. The only other way is a `sync_freeze` on that user while the issuer has them frozen and bonds are missing.
+4. A user's collateral moves only through that user's calls, a top-up by their agent, a `redeem_from` that names them or a `close` on them, by the exact amounts above. The only other way is a `sync_freeze` on that user while the issuer has them frozen and bonds are missing.
 5. The bonds held, valued at `nav_accrued`, plus those the issuer took and did not return, are worth at least the PTSI supply, as long as the official value does not fall.
 6. No payout is worth more than what was paid in, except the bonus of `close`.
 
@@ -254,13 +260,12 @@ Token calls the vault makes as itself (`mint`, `burn_from_vault`, returning bond
 
 ## Storage
 
-One persistent entry per position; one more for each position that lost collateral to a clawback; administrator, addresses, configuration, flags, totals and shortfall in the instance. Every operation extends the position it touches and the instance to the network's maximum lifetime. An entry that still expires is archived, not lost, and can be restored.
+One persistent entry per position; one more for each position that lost collateral to a clawback, and for each agent; administrator, addresses, configuration, flags, totals and shortfall in the instance. Every operation extends the position it touches and the instance to the network's maximum lifetime. An entry that still expires is archived, not lost, and can be restored.
 
 `save` is the only function that writes a position, and it always writes the totals with it.
 
 ## Not implemented yet
 
-- The agent permission.
 - The `Closed` state exists in the types. Nothing stores it.
 
 ## Differences from the mock
@@ -270,6 +275,7 @@ One persistent entry per position; one more for each position that lost collater
 - `sell` and `mint` count `sold` towards the total cap, and `sell` stops while paused. The mock has no caps and no pause.
 - `close` and `set_exit_only` do not exist in the mock.
 - In the mock the issuer says whose bonds it takes. Here `sync_freeze` only knows whom the issuer froze, so a clawback without a freeze never reaches a position, and one booked with the wrong user is not corrected later.
+- In the mock an agent has one cap for all top-ups and one for all repayments, for as long as the permission lasts. Here there is one limit per operation and one per day, the same for both kinds. The mock has no `revoke_agent` and needs no allowance, and it lets a user name the vault.
 - The mock never lowers the shortfall. Here returned bonds and the reserve do, and extra bonds become reserve.
 - The mock has no `MathOverflow`.
 

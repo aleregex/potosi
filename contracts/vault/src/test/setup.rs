@@ -5,7 +5,7 @@ use soroban_sdk::{
 };
 
 use super::*;
-use crate::{Config, Vault, VaultClient};
+use crate::{AgentLimits, Config, Vault, VaultClient};
 
 pub mod bond_wasm {
     super::contractimport!(file = "../bond/target/wasm32v1-none/release/potosi_bond.wasm");
@@ -36,6 +36,13 @@ pub const NO_CAPS: Config = Config {
     redeem_from_min_ltv_bps: 8_000,
     close_bonus_bps: 200,
     close_delay_secs: DAY,
+};
+
+/// What agents may do in the tests.
+pub const LIMITS: AgentLimits = AgentLimits {
+    max_per_op: 10 * UNIT,
+    max_per_day: 25 * UNIT,
+    expires_at: START + 30 * DAY,
 };
 
 /// Success, or the error exactly as the host reports it.
@@ -216,6 +223,27 @@ impl Setup {
 
     pub fn close(&self, caller: &Address, user: &Address) -> Outcome {
         self.invoke("close", (caller, user).into_val(&self.env))
+    }
+
+    pub fn set_agent(&self, user: &Address, agent: &Address, limits: &AgentLimits) -> Outcome {
+        let args = (user, agent, limits.clone()).into_val(&self.env);
+        self.invoke("set_agent", args)
+    }
+
+    pub fn agent_topup(&self, agent: &Address, user: &Address, amount: i128) -> Outcome {
+        self.invoke("agent_topup", (agent, user, amount).into_val(&self.env))
+    }
+
+    pub fn agent_repay(&self, agent: &Address, user: &Address, amount: i128) -> Outcome {
+        self.invoke("agent_repay", (agent, user, amount).into_val(&self.env))
+    }
+
+    /// The user lets the vault take this many bonds from their wallet, for as
+    /// long as the network allows.
+    pub fn approve(&self, user: &Address, amount: i128) {
+        let until = self.env.ledger().sequence() + self.env.storage().max_ttl();
+        self.bond
+            .approve(user, &self.vault.address, &amount, &until);
     }
 
     /// `redeem_from` fails with exactly `expected`, and nothing changes.

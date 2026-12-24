@@ -93,3 +93,26 @@ fn the_compiled_vault_books_a_clawback_and_lets_people_leave() {
     s.accept(Op::Repay, &user, 100 * UNIT);
     s.accept(Op::Withdraw, &other, 995 * UNIT);
 }
+
+/// Needs `stellar contract build` in this crate first.
+#[test]
+#[ignore = "needs the compiled vault"]
+fn the_compiled_vault_obeys_the_agent_within_its_limits() {
+    let s = compiled();
+    let user = s.position(1_000 * UNIT, 100 * UNIT);
+    let agent = s.user(0);
+    s.vault.set_agent(&user, &agent, &LIMITS);
+    let no_allowance = soroban_sdk::Error::from_contract_error(101);
+    assert_eq!(s.agent_topup(&agent, &user, UNIT), Err(no_allowance));
+    s.approve(&user, 50 * UNIT);
+    assert_eq!(s.agent_topup(&agent, &user, UNIT), Ok(()));
+    assert_eq!(s.agent_repay(&agent, &user, UNIT), Ok(()));
+    let position = s.vault.position(&user);
+    assert_eq!(position.collateral, 1_001 * UNIT);
+    assert_eq!(position.debt, 99 * UNIT);
+    let too_much = Err(Error::AgentLimitExceeded.into());
+    assert_eq!(s.agent_repay(&agent, &user, 10 * UNIT + 1), too_much);
+    s.vault.revoke_agent(&user);
+    let revoked = Err(Error::NotAuthorized.into());
+    assert_eq!(s.agent_repay(&agent, &user, 1), revoked);
+}

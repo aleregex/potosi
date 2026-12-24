@@ -5,7 +5,7 @@
 
 use soroban_sdk::{contracttype, Address, Env};
 
-use crate::types::{Config, Contracts, Position, PositionState, Totals};
+use crate::types::{AgentGrant, Config, Contracts, Position, PositionState, Totals};
 
 /// About 30 days of ledgers, at 5 seconds each.
 const TTL_MARGIN_LEDGERS: u32 = 518_400;
@@ -29,6 +29,8 @@ pub enum DataKey {
     OverLimitSince(Address),
     /// Present once the position lost collateral to a clawback. Never removed.
     ClawedBack(Address),
+    /// What the user lets their agent do.
+    Agent(Address),
 }
 
 pub fn initialize(env: &Env, admin: &Address, contracts: &Contracts, config: &Config) {
@@ -161,6 +163,25 @@ pub fn start_clock(env: &Env, user: &Address, now: u64) {
 
 pub fn clear_clock(env: &Env, user: &Address) {
     let key = DataKey::OverLimitSince(user.clone());
+    env.storage().persistent().remove(&key);
+}
+
+pub fn agent(env: &Env, user: &Address) -> Option<AgentGrant> {
+    let key = DataKey::Agent(user.clone());
+    env.storage().persistent().get(&key)
+}
+
+pub fn set_agent(env: &Env, user: &Address, grant: &AgentGrant) {
+    let key = DataKey::Agent(user.clone());
+    let (threshold, extend_to) = ttl(env);
+    let store = env.storage().persistent();
+    store.set(&key, grant);
+    store.extend_ttl(&key, threshold, extend_to);
+    extend_instance(env);
+}
+
+pub fn remove_agent(env: &Env, user: &Address) {
+    let key = DataKey::Agent(user.clone());
     env.storage().persistent().remove(&key);
 }
 

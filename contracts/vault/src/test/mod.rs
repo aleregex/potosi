@@ -6,6 +6,7 @@
 
 extern crate std;
 
+mod agent;
 mod auth;
 mod caps;
 mod close;

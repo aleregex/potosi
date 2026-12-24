@@ -11,14 +11,14 @@ use soroban_sdk::{
 use super::*;
 
 /// What the host answers when a signature is missing.
-fn unauthorized() -> Outcome {
+pub fn unauthorized() -> Outcome {
     let (kind, code) = (ScErrorType::Context, ScErrorCode::InvalidAction);
     Err(soroban_sdk::Error::from_type_and_code(kind, code))
 }
 
 /// The next call carries one signature: `who` approving this vault call and,
 /// for a deposit, the bond transfer inside it.
-fn sign(s: &Setup, who: &Address, function: &str, args: &Vec<Val>, transfer: Option<Vec<Val>>) {
+pub fn sign(s: &Setup, who: &Address, function: &str, args: &Vec<Val>, transfer: Option<Vec<Val>>) {
     let nested: std::vec::Vec<_> = transfer
         .into_iter()
         .map(|args| MockAuthInvoke {

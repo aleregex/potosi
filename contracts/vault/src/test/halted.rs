@@ -15,6 +15,11 @@ enum Call {
     Close,
     Sync,
     Pause,
+    /// By the agent of `Scene::user`.
+    AgentTopup,
+    AgentRepay,
+    SetAgent,
+    RevokeAgent,
 }
 
 struct Scene {
@@ -25,6 +30,7 @@ struct Scene {
     risky: Address,
     /// Holds enough PTSI for a redemption or a closing.
     caller: Address,
+    agent: Address,
 }
 
 impl Scene {
@@ -34,6 +40,9 @@ impl Scene {
         let risky = s.position(1_000 * UNIT, LIMIT_1000);
         let caller = s.holder(2 * LIMIT_1000);
         s.fund_reserve(10 * UNIT);
+        let agent = s.user(0);
+        s.vault.set_agent(&user, &agent, &LIMITS);
+        s.approve(&user, 100 * UNIT);
         s.at(42 * HOUR);
         s.vault.close(&caller, &risky);
         s.at(66 * HOUR);
@@ -42,6 +51,7 @@ impl Scene {
             user,
             risky,
             caller,
+            agent,
         }
     }
 
@@ -54,6 +64,12 @@ impl Scene {
                 .s
                 .invoke("sync_freeze", vec![&self.s.env, self.user.to_val()]),
             Call::Pause => self.s.invoke("pause", vec![&self.s.env]),
+            Call::AgentTopup => self.s.agent_topup(&self.agent, &self.user, UNIT),
+            Call::AgentRepay => self.s.agent_repay(&self.agent, &self.user, UNIT),
+            Call::SetAgent => self.s.set_agent(&self.user, &self.agent, &LIMITS),
+            Call::RevokeAgent => self
+                .s
+                .invoke("revoke_agent", vec![&self.s.env, self.user.to_val()]),
         }
     }
 
@@ -110,6 +126,10 @@ each_function! {
     |t| t.s.bond.freeze(&t.s.vault.address),
     |t| t.s.bond.unfreeze(&t.s.vault.address),
     deposit_stops: Call::User(Op::Deposit) => VAULT;
+    agent_topup_stops: Call::AgentTopup => VAULT;
+    agent_repay_works: Call::AgentRepay => WORKS;
+    set_agent_works: Call::SetAgent => WORKS;
+    revoke_agent_works: Call::RevokeAgent => WORKS;
     mint_stops: Call::User(Op::Mint) => VAULT;
     pay_stops: Call::User(Op::Pay) => VAULT;
     sell_stops: Call::User(Op::Sell) => VAULT;
@@ -128,6 +148,10 @@ each_function! {
     |t| { t.s.bond.freeze(&t.user); t.s.bond.freeze(&t.risky) },
     |t| { t.s.bond.unfreeze(&t.user); t.s.bond.unfreeze(&t.risky) },
     deposit_stops: Call::User(Op::Deposit) => POSITION;
+    agent_topup_stops: Call::AgentTopup => POSITION;
+    agent_repay_works: Call::AgentRepay => WORKS;
+    set_agent_works: Call::SetAgent => WORKS;
+    revoke_agent_works: Call::RevokeAgent => WORKS;
     mint_stops: Call::User(Op::Mint) => POSITION;
     pay_stops: Call::User(Op::Pay) => POSITION;
     sell_stops: Call::User(Op::Sell) => POSITION;
@@ -144,6 +168,10 @@ each_function! {
     |t| t.s.vault.set_exit_only(&true),
     |t| t.s.vault.set_exit_only(&false),
     deposit_stops: Call::User(Op::Deposit) => EXIT;
+    agent_topup_stops: Call::AgentTopup => EXIT;
+    agent_repay_works: Call::AgentRepay => WORKS;
+    set_agent_works: Call::SetAgent => WORKS;
+    revoke_agent_works: Call::RevokeAgent => WORKS;
     mint_stops: Call::User(Op::Mint) => EXIT;
     pay_stops: Call::User(Op::Pay) => EXIT;
     sell_stops: Call::User(Op::Sell) => EXIT;
@@ -174,7 +202,9 @@ fn a_clawed_back_position_is_halted_function_by_function() {
     }
     t.check(Call::RedeemFrom, Some(Error::TargetNotEligible));
     t.check(Call::Close, POSITION);
+    t.check(Call::AgentTopup, POSITION);
     t.check(Call::User(Op::Repay), None);
+    t.check(Call::AgentRepay, None);
 }
 
 /// PTSI does not remember who issued it.
