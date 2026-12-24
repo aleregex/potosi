@@ -19,7 +19,8 @@
     "watch:issuer": "node scripts/watch-issuer.ts",
     "path:testnet": "node scripts/run-path.ts",
     "demo": "node scripts/demo.ts",
-    "break-it": "node scripts/break-it.ts"
+    "break-it": "node scripts/break-it.ts",
+    "keeper": "node scripts/keeper.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",

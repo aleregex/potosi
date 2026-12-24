@@ -88,7 +88,40 @@ The app calls the agent a helper. Its rule is a pure function, `decide` in `lib/
 
 One check is one operation. When a cap leaves the debt above the target, the next check carries on. Every decision comes with a sentence saying why.
 
-The screen at `/agent` turns the permission on with two transactions, `set_agent` and an allowance of `max_per_day` for every UTC day until `expires_at`, and off with `revoke_agent` followed by an allowance of zero. In the simulation **Check now** runs the rule once. Nothing runs it on a schedule. On testnet the screen only turns the permission on and off, for an address typed in: no program that runs the rule there is part of this repository yet.
+The screen at `/agent` turns the permission on with two transactions, `set_agent` and an allowance of `max_per_day` for every UTC day until `expires_at`, and off with `revoke_agent` followed by an allowance of zero. In the simulation **Check now** runs the rule once. Nothing runs it on a schedule. On testnet the screen only turns the permission on and off, for an address typed in. The rule runs there from the command line, described next.
+
+## Running the helper on testnet
+
+`pnpm keeper` runs `decide` against the vault in `deployments/testnet.json` with real transactions. It needs Node 24, the `stellar` CLI and a network, and the price contract must give a mint price for the demo. No language model is involved.
+
+```bash
+pnpm keeper --demo                                   # proof run with two throwaway accounts
+pnpm keeper --user G... --helper my-helper           # one check for a real grant (--once)
+pnpm keeper --user G... --helper my-helper --every 300   # a check every 300 seconds, until Ctrl+C
+```
+
+For a real grant, `--helper` is the name of an identity in your own CLI config (`stellar keys generate my-helper --fund --network testnet`), never a secret key or a seed phrase. The user names its address as their helper, on `/agent` or with `set_agent` and an allowance at the bond.
+
+Each check reads the grant, the position, the balances, the allowance, the price and the vault's health, decides, and sends at most one `agent_topup` or `agent_repay` signed by the helper. It writes one JSON line to stdout: time, user, helper, the rule's inputs, decision, amount, reason, and the transaction hash or the error. Progress goes to stderr. When a read or a submission fails it does nothing more. Nothing is remembered between checks, so a transaction whose outcome is unknown is never sent again as it was: the next check reads the position and decides anew. `--once` exits 1 when the check failed.
+
+**With no price the rule pays back.** When the price contract refuses to give a mint price, for example because the oracle readings expired, the limit is 0 and the rule repays the debt with the user's PTSI, as far as the limits allow (step 4 above). A keeper left running through such an outage does that. A failure to reach the network is not read this way: it is an error, and nothing is sent.
+
+### What the demo shows
+
+[evidence/keeper-demo.txt](evidence/keeper-demo.txt) is one run, with every transaction hash:
+
+- a debt at 97% of the limit is brought to 85% by one `agent_topup` that the helper alone signs;
+- the check right after it sends nothing;
+- with 10 bonds as the most per action, the top-up is exactly 10, and the debt stays above the target.
+
+It exits 0 only if all three happen, then repays, withdraws and revokes so that no debt or permission is left.
+
+It does not show:
+
+- **A price falling.** The position is opened close to its limit; nothing moves the price or waits for the official value to age.
+- **Repayment.** The demo only tops up. When the rule repays is covered by the unit tests of `decide` and by the simulation.
+- **Running unattended.** Nothing in this repository keeps the keeper running, watches it or alerts when it stops. It looks at one user.
+- **Being in time.** The vault can be called by others between two checks. A longer `--every` leaves a position unattended for longer.
 
 ## What risk remains
 

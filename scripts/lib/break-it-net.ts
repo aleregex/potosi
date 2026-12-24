@@ -153,8 +153,14 @@ function applied(hash: string): boolean {
   return false;
 }
 
-/** Sends a call signed by `signer` and returns the transaction hash. */
-export function send(label: string, id: string, signer: Signer, call: string[]): string {
+/** Sends a call signed by `signer` and returns the transaction hash, which `print` reports. */
+export function send(
+  label: string,
+  id: string,
+  signer: Signer,
+  call: string[],
+  print: (line: string) => void = console.log,
+): string {
   const args = invocation(id, signer.name, call, signer.options);
   let result = cli(args);
   // The price reporter may sign with the issuer too. A rejected sequence number
@@ -170,7 +176,7 @@ export function send(label: string, id: string, signer: Signer, call: string[]):
     throw new Error(`${call[0]} by ${signer.name} failed:\n${result.stderr}`);
   }
   if (!hash) throw new Error(`${call[0]} returned no transaction hash:\n${result.stderr}`);
-  console.log(`  ${label}\n    tx ${hash}`);
+  print(`  ${label}\n    tx ${hash}`);
   current?.push({ label: plainLabel(label), kind: "tx", hash });
   return hash;
 }
