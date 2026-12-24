@@ -14,6 +14,30 @@ pnpm check:secrets                      # secret scan
 
 The contract checks need Rust with the `wasm32v1-none` target, `rustfmt`, `clippy` and the `stellar` CLI. CI uses Rust 1.99.1 and stellar CLI 26.1.0.
 
+## Proof against testnet
+
+```bash
+pnpm proof                               # every claim
+pnpm proof --only price-wasm             # one claim
+pnpm proof --json                        # results as JSON
+node scripts/proof.ts --claims <file>    # another claims file
+```
+
+`pnpm proof` reads [claims.json](claims.json), checks each claim and prints a table with an explorer link per claim. It exits 0 only if every claim passes, 1 if any fails and 2 if the arguments or the file are wrong. It needs the `stellar` CLI and a network. It needs no key and no funded account.
+
+| Kind | Passes when |
+|---|---|
+| `tx` | Horizon (`GET /transactions/{hash}`) has the transaction and its `successful` value is the expected one. Recorded failed attempts expect `false`. |
+| `wasm` | `stellar contract info hash` for the contract gives the expected SHA-256. |
+| `view` | A simulated call returns a value that meets `equals`, `atLeast`, `atMost` or `oneOf`. `field` picks one field of the result. |
+| `command` | The local command exits 0 within `timeoutSecs`. It is run without a shell. |
+
+Nothing is signed or sent. Calls use `--send=no`, the source account is a public key, and the CLI gets an empty temporary config directory, so it has no identity to sign with. A `command` claim runs a local program, so only run a claims file you trust.
+
+Each network call has 10 seconds and one retry. If testnet does not answer, the claim fails and says so. `POTOSI_HORIZON_URL` and `POTOSI_RPC_URL` replace the endpoints, to rehearse an outage.
+
+Claims are added only after they have been seen to pass. A testnet reset removes the transactions and contracts, so after one `pnpm proof` fails until the contracts are redeployed and the file is updated. The same applies after a new run of a deploy script if the claims are moved to the new instances.
+
 ## What each check covers
 
 | Command | Covers |
@@ -49,7 +73,7 @@ A red job does not block a merge by itself. To enforce it, the jobs have to be s
 ## Not covered yet
 
 - CI has not run on GitHub yet.
-- There is no `demo` or `proof` command.
+- There is no `demo` command.
 - There is no fuzzing across the whole system. Property tests run inside single crates.
-- Nothing is checked against testnet or a deployed contract.
+- CI checks nothing against testnet or a deployed contract; `pnpm proof` is run by hand.
 - The secret scan reads the current tracked files, not the git history, and only knows the formats listed above.
