@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePotosi, type AccountSnapshot, type Snapshot } from "@/app/potosi-provider";
 import { AccountGate } from "@/app/ui/account-gate";
-import { Badge, Button, Card, INPUT, Notice, PageHeader, Row, SECTION_TITLE, Stat } from "@/app/ui/primitives";
+import { Badge, Button, FORM_SURFACE, INPUT, Notice, PageHeader, Row, SECTION, SECTION_TITLE, Stat } from "@/app/ui/primitives";
 import { PtsiNote } from "@/app/ui/ptsi-note";
 import { Loading } from "@/app/ui/read-problem";
 import {
@@ -104,7 +104,7 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
         className={`numeric mt-1 ${INPUT}`}
       />
-      {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-[13px] text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -141,10 +141,10 @@ function SetUp({
   }
 
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
-      <Card data-testid="helper-powers" className="lg:order-2">
+    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-10">
+      <section data-testid="helper-powers" className="lg:order-2">
         <h2 className={SECTION_TITLE}>What it can and cannot do</h2>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
           <div>
             <p className="text-sm font-semibold text-positive">It can</p>
             <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
@@ -166,9 +166,9 @@ function SetUp({
           Its rule is fixed: when what you owe is above {formatBps(Number(TRIGGER_BPS))} of your limit, it brings it back
           to {formatBps(Number(TARGET_BPS))}. It adds bonds first and pays back if it cannot.
         </p>
-      </Card>
+      </section>
 
-      <Card className="lg:order-1 lg:col-span-2">
+      <div className={`lg:order-1 ${FORM_SURFACE}`}>
         <h2 className={SECTION_TITLE}>Set its limits</h2>
         <form
           className="mt-3 max-w-md space-y-3"
@@ -205,7 +205,7 @@ function SetUp({
             {busy ? "Turning it on…" : "Turn the helper on"}
           </Button>
         </form>
-      </Card>
+      </div>
     </div>
   );
 }
@@ -357,9 +357,9 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
       {status === null ? <SetUp busy={busy} onTurnOn={turnOn} onInvalid={setProblem} /> : null}
 
       {status ? (
-        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-10">
           <div className="flex min-w-0 flex-col gap-4 lg:order-2">
-            <Card data-testid="helper-status">
+            <section data-testid="helper-status">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className={SECTION_TITLE}>Your helper</h2>
                 <Badge tone={ended ? "warning" : "positive"} testId="helper-state">
@@ -370,7 +370,7 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
                 <Row
                   label="Helper's address"
                   value={
-                    <span title={status.agent} data-testid="helper-address">
+                    <span className="code" title={status.agent} data-testid="helper-address">
                       {shortAddress(status.agent)}
                     </span>
                   }
@@ -405,20 +405,20 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
                   </Button>
                 </div>
               ) : null}
-            </Card>
+            </section>
 
             <Button variant="secondary" className="self-start" pending={busy} disabled={busy} onClick={() => void turnOff()} data-testid="helper-off">
               Turn the helper off
             </Button>
           </div>
-          <div className="flex min-w-0 flex-col gap-4 lg:order-1 lg:col-span-2">
+          <div className="flex min-w-0 flex-col gap-6 lg:order-1">
             <div className="grid grid-cols-2 gap-3 [&>*:last-child]:col-span-2 sm:grid-cols-3 sm:[&>*:last-child]:col-span-1">
               <Stat label="Locked bonds" value={formatAmount(position.collateral)} unit={BOND_SYMBOL} testId="stat-collateral" />
               <Stat label="Dollars you owe" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
               <Stat label="Your limit" value={formatAmount(limit.maxDebt)} unit={PTSI_SYMBOL} testId="stat-limit" />
             </div>
 
-            <Card>
+            <section className={SECTION}>
               <h2 className={SECTION_TITLE}>Check now</h2>
               <p className="mt-0.5 text-sm text-muted">
                 Reads your numbers, applies the rule and, if something is needed, does it with the helper&apos;s limits.
@@ -433,22 +433,22 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
               </Button>
               <div role="status">
                 {latest !== null ? (
-                  <div className="mt-3 rounded-lg border border-line bg-silver/60 p-3 text-sm" data-testid="helper-decision">
+                  <div className="mt-4 border-l-[5px] border-mint pl-4 text-sm" data-testid="helper-decision">
                     <p className="font-semibold" data-testid="helper-what">
                       {latest.what}
                     </p>
                     <p className="mt-0.5" data-testid="helper-reason">
                       {latest.reason}
                     </p>
-                    <p className="mt-1 text-xs text-muted" data-testid="helper-result">
+                    <p className="mt-1 text-[13px] text-muted" data-testid="helper-result">
                       {latest.result}
                     </p>
                   </div>
                 ) : null}
               </div>
-            </Card>
+            </section>
 
-            <Card>
+            <section className={SECTION}>
               <h2 className={SECTION_TITLE}>History</h2>
               {history.length === 0 ? (
                 <p className="mt-1 text-sm text-muted">No checks yet since you opened this page.</p>
@@ -456,15 +456,15 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
                 <ol className="mt-2" data-testid="helper-history">
                   {history.map((entry) => (
                     <li key={entry.id} className="border-b border-line/70 py-2 text-sm last:border-b-0">
-                      <p className="numeric text-xs text-muted">{formatClock(entry.time)}</p>
+                      <p className="numeric text-[13px] text-muted">{formatClock(entry.time)}</p>
                       <p className="font-medium">{entry.what}</p>
                       <p>{entry.reason}</p>
-                      <p className="text-xs text-muted">{entry.result}</p>
+                      <p className="text-[13px] text-muted">{entry.result}</p>
                     </li>
                   ))}
                 </ol>
               )}
-            </Card>
+            </section>
           </div>
         </div>
       ) : null}
