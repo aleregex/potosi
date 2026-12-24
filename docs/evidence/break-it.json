@@ -1,0 +1,279 @@
+{
+  "recordedAt": "2026-12-24T12:38:52.706Z",
+  "network": "testnet",
+  "vault": "CCEFDIJ73CCL2PY7EXKIL2TAGDBKESUFPN7FM3E62CEZR2HICI2LG43X",
+  "attacks": [
+    {
+      "id": "over-mint",
+      "status": "rejected",
+      "detail": "as expected",
+      "steps": [
+        {
+          "label": "setup: faucet 100.00 TBOND",
+          "kind": "tx",
+          "hash": "e11846fef078a484d0cc08e7c163d020be2fd8cf6d2b34df4d90780f74d8d8c8"
+        },
+        {
+          "label": "setup: deposit 100.00 bonds",
+          "kind": "tx",
+          "hash": "8e58a74be7c83358b445fcfdf7d68fcd6032d3c48b1c8a4cdb7dbb7370a25137"
+        },
+        {
+          "label": "get one unit above the limit",
+          "kind": "simulation",
+          "errorCode": 4,
+          "errorName": "AboveLimit"
+        },
+        {
+          "label": "the limit itself works",
+          "kind": "tx",
+          "hash": "533cdb19ad370150d41aa66a7331871a45e7e9aaff56e867a5f68737ae6f723b"
+        }
+      ]
+    },
+    {
+      "id": "lying-oracle",
+      "status": "rejected",
+      "detail": "as expected",
+      "steps": [
+        {
+          "label": "setup: faucet 100.00 TBOND",
+          "kind": "tx",
+          "hash": "a4f7ead78f2842d60dbc8feaff1ec3e50dc45a0faa1cf33d42a69eb9ca8d5634"
+        },
+        {
+          "label": "setup: deposit 100.00 bonds",
+          "kind": "tx",
+          "hash": "94909d1a94cfb4bcd7718dd183f0edbe4eaaab3daa444cbd7d0b821d36571da0"
+        },
+        {
+          "label": "the Reflector stand-in lies",
+          "kind": "tx",
+          "hash": "e67ec6fe37f269bd87d05ad390d0f41941b3a49e064cf4d3043e94dc7e9998a1"
+        },
+        {
+          "label": "restore the Reflector stand-in",
+          "kind": "tx",
+          "hash": "b15099f5e86ecb2c3908a97534b2b3f497865b7f2d4287bbf6a8941c618a1d26"
+        },
+        {
+          "label": "get what the lying price would allow",
+          "kind": "simulation",
+          "errorCode": 4,
+          "errorName": "AboveLimit"
+        }
+      ],
+      "oracles": {
+        "before": [
+          {
+            "name": "Reflector",
+            "price": "10848239",
+            "counted": true
+          },
+          {
+            "name": "RedStone",
+            "price": "10850410",
+            "counted": true
+          },
+          {
+            "name": "Chainlink",
+            "price": "10853665",
+            "counted": true
+          }
+        ],
+        "during": [
+          {
+            "name": "Reflector",
+            "price": "11396448",
+            "counted": false
+          },
+          {
+            "name": "RedStone",
+            "price": "10850410",
+            "counted": true
+          },
+          {
+            "name": "Chainlink",
+            "price": "10853665",
+            "counted": true
+          }
+        ],
+        "mintPriceBefore": "10850410",
+        "mintPriceDuring": "10850410",
+        "medianBefore": "10850410",
+        "medianDuring": "10850410",
+        "honestLimit": "976536900",
+        "lieAllowed": "1025680320"
+      }
+    },
+    {
+      "id": "frozen-collateral",
+      "status": "rejected",
+      "detail": "as expected",
+      "steps": [
+        {
+          "label": "setup: faucet 200.00 TBOND",
+          "kind": "tx",
+          "hash": "a5cd5ad056f81bde66e260be5d596e5f1c56a48b292c7bd108761c23419bc5ea"
+        },
+        {
+          "label": "setup: deposit 200.00 bonds",
+          "kind": "tx",
+          "hash": "d129fc0b699588f9e4e87c929c868dd976e1c9700d4e2274c78a3ce00e2f81ef"
+        },
+        {
+          "label": "setup: the user gets 100 PTSI",
+          "kind": "tx",
+          "hash": "8415bcf2be41ee830cee870b3b3515535eeade81f06a3f1a78a3b5311aa98de4"
+        },
+        {
+          "label": "issuer: freeze the user at the bond",
+          "kind": "tx",
+          "hash": "0de5bd61afb60b180ed0da92e3ffc3a35ea58191e0f4c881c4bbf13a633a7976"
+        },
+        {
+          "label": "a stranger records the freeze (sync_freeze)",
+          "kind": "tx",
+          "hash": "1b12f5a62ad8dd9df9e4490f9629450022b0b7fd2baec13107f6c2b04d0a214d"
+        },
+        {
+          "label": "the frozen user gets 1 PTSI",
+          "kind": "simulation",
+          "errorCode": 8,
+          "errorName": "PositionFrozen"
+        },
+        {
+          "label": "the frozen user withdraws 1 bond",
+          "kind": "simulation",
+          "errorCode": 8,
+          "errorName": "PositionFrozen"
+        },
+        {
+          "label": "the frozen user repays 10 PTSI",
+          "kind": "tx",
+          "hash": "5f8fd755d55029bbf213404d665ffd6011c750a5e04758e5a5c5d2eb254cd110"
+        },
+        {
+          "label": "issuer: unfreeze",
+          "kind": "tx",
+          "hash": "93c3ca680f9d4d9d532a3c0491edf9ac9f7a92c1db04fe50af27a2031c1347ce"
+        },
+        {
+          "label": "admin: release_position",
+          "kind": "tx",
+          "hash": "f1ffb5659d6d6a51ec07f07a40e15ee3a9ff22cc26f8af44a2864fd81051a05e"
+        },
+        {
+          "label": "sync_freeze, to reopen the position",
+          "kind": "tx",
+          "hash": "a075072179b12eb9c0d7947bc9b69af2220de2fa48cf4e84b080e68e651a5266"
+        }
+      ]
+    },
+    {
+      "id": "thieving-agent",
+      "status": "rejected",
+      "detail": "as expected",
+      "steps": [
+        {
+          "label": "setup: faucet 300.00 TBOND",
+          "kind": "tx",
+          "hash": "5b6673a27d252583d213203b1780b0db8789d33c47b29b0e29820c24cc622706"
+        },
+        {
+          "label": "setup: deposit 200.00 bonds",
+          "kind": "tx",
+          "hash": "d11294a40dfa359bfe1f76c767dac851311e5035e89306abf1d669013ec457a2"
+        },
+        {
+          "label": "setup: the owner gets 150 PTSI",
+          "kind": "tx",
+          "hash": "29f72090531f4546674b1ff4fd9271b27846d9f51d2a7590d149ce2b3593f407"
+        },
+        {
+          "label": "setup: faucet 100.00 TBOND",
+          "kind": "tx",
+          "hash": "7b67a6efa47f35c0155a51be6cd416991eb2ab94aa2a4ab1f48d326819e1240f"
+        },
+        {
+          "label": "setup: deposit 100.00 bonds",
+          "kind": "tx",
+          "hash": "fd699b072255fa50ff865d80ffb074a798c4a38c03129e3e25f206e1d8c9df96"
+        },
+        {
+          "label": "setup: the owner names the agent, 10 per operation",
+          "kind": "tx",
+          "hash": "5dd87e49cab0cbaf668fe5ed29708142d7ec3602c1678aa5de1ff8470bff989e"
+        },
+        {
+          "label": "setup: the owner allows the vault 50 TBOND",
+          "kind": "tx",
+          "hash": "c0958d77df68000477ba21af1452cc58a44884d14c49f1b0edd699bfdd4e559d"
+        },
+        {
+          "label": "allowed: the agent tops up 10 bonds",
+          "kind": "tx",
+          "hash": "91758239fc2f8f40395f0dd2ba31962f513fac1eec125cf4e5548c91d0a2117c"
+        },
+        {
+          "label": "the agent gets 1 PTSI of the owner's debt",
+          "kind": "failed-tx",
+          "hash": "9631fd0b69264529deaa1aad0f4e99e26a05be3077b0f780a85e751a06659df5",
+          "errorName": "Error(Auth, invalid_action)"
+        },
+        {
+          "label": "the agent withdraws 1 bond of the owner",
+          "kind": "failed-tx",
+          "hash": "3fd36a86d22b2589f6203df29926ee912c755ab7130459e85f9d1d05bfbd4dbe",
+          "errorName": "Error(Auth, invalid_action)"
+        },
+        {
+          "label": "the agent pays itself 1 PTSI from the owner's position",
+          "kind": "failed-tx",
+          "hash": "007eec51fec3ec764e5ba850c7ce7c3038f959f7522b9b946de4321a92f9471b",
+          "errorName": "Error(Auth, invalid_action)"
+        },
+        {
+          "label": "the agent tops up 11.00 bonds, above its limit per operation",
+          "kind": "simulation",
+          "errorCode": 15,
+          "errorName": "AgentLimitExceeded"
+        },
+        {
+          "label": "the agent acts on another user, who did not name it",
+          "kind": "simulation",
+          "errorCode": 1,
+          "errorName": "NotAuthorized"
+        },
+        {
+          "label": "the owner revokes the agent",
+          "kind": "tx",
+          "hash": "4e1edffeaf4007736341d7c58ae6f1b8bfbe1d151000f6d0383252856225eb44"
+        }
+      ]
+    },
+    {
+      "id": "weekend",
+      "status": "rejected",
+      "detail": "as expected",
+      "steps": [
+        {
+          "label": "setup: faucet 100.00 TBOND",
+          "kind": "tx",
+          "hash": "6d4d23e741835499bedd7fc67c99a5eaca798a0d0c23e93ce29efe6b3a95f617"
+        },
+        {
+          "label": "setup: deposit 100.00 bonds",
+          "kind": "tx",
+          "hash": "35ae573fe599bb3df60ab699c48e2af48c34e75dff97d649d4eb5feb84d42e92"
+        },
+        {
+          "label": "get one unit above the limit",
+          "kind": "simulation",
+          "errorCode": 4,
+          "errorName": "AboveLimit"
+        }
+      ]
+    }
+  ]
+}
