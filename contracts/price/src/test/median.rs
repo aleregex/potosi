@@ -98,6 +98,6 @@ fn a_single_source_is_enough_only_if_the_admin_says_so() {
 fn accrual_and_limit_do_not_depend_on_the_oracles() {
     let s = Setup::with_prices(&[]);
     s.at(12 * HOUR);
-    assert_eq!(s.client.nav_accrued(), 10_000_500);
+    assert_eq!(s.client.nav_accrued(), 10_000_400);
     assert_eq!(s.client.max_ltv_bps(), 9_000);
 }

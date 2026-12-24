@@ -263,7 +263,7 @@ impl Model {
 
     fn accrued(&self) -> i128 {
         let counted = self.age().min(i128::from(7 * DAY));
-        self.nav + self.nav * 1_000 * counted / (UNIT * i128::from(DAY))
+        self.nav + self.nav * 800 * counted / (UNIT * i128::from(DAY))
     }
 
     fn ltv(&self) -> i128 {

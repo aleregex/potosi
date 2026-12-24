@@ -61,7 +61,7 @@ At least `min_oracles` readings must remain. With an even count the lower of the
 
 ## Why this is conservative
 
-- While the bond's real yield stays above the accrual rate, about 3.65% a year, and its official value does not fall, the price stays at or below the real value. That is true of our simulated bond, which yields about 4.2%. **It was not true of a real one:** replayed over the on-chain history of USTRY, the accrual price was often slightly too high, by a few basis points at most. The measurement is in [accrual.md](accrual.md).
+- While the bond's real yield stays above the accrual rate, about 2.92% a year, and its official value does not fall, the price stays at or below the real value, give or take one unit of rounding. **A real bond does not always meet those conditions:** USTRY grew faster than the rate on average over its on-chain history, but its official value sometimes fell. Replayed over that history, the accrual price was above the next official value in 82 of 643 updates, by at most 1.816 basis points. The measurement is in [accrual.md](accrual.md).
 - Accrual rounds down and stops after 7 days without a report.
 - Oracles can lower the mint price or block minting. They can never raise it above the accrual price.
 - Every rounding and tie goes to the lower value.
@@ -80,7 +80,7 @@ Reasons for the values are in `docs/parameters.md`. The contract has no built-in
 | `aged_secs` | 259200 (72 h) | up to `pause_secs` |
 | `pause_secs` | 345600 (96 h) | from `aged_secs` |
 | `max_deviation_bps` | 50 | up to 10000 |
-| `accrual_rate_per_day` | 1000 | 0 to 10000 (0.1% a day) |
+| `accrual_rate_per_day` | 800 | 0 to 10000 (0.1% a day) |
 | `accrual_cap_secs` | 604800 (7 days) | up to 365 days |
 | `oracle_max_age_secs` | 7200 (2 h) | any |
 | `oracle_range_bps` | 500 | up to 10000 |
@@ -105,7 +105,7 @@ The 10^18 ceiling (100 billion dollars per bond) keeps the arithmetic from overf
 
 ## What is not covered
 
-- **A real yield below the accrual rate.** The accrual price would then run ahead of the real value until the next report. This is what happened with USTRY for most of 2026 ([accrual.md](accrual.md)). The admin must lower `accrual_rate_per_day` first.
+- **A real yield below the accrual rate.** The accrual price would then run ahead of the real value until the next report. With the rate used until 2026-12-24, 0.0001000 a day, this is what happened with USTRY for most of 2026. With 0.0000800 it still does in months when the official value falls ([accrual.md](accrual.md)). The admin must lower `accrual_rate_per_day` first.
 - **A dishonest or compromised reporter.** Each report can move the value by up to 1%, and there is no limit on how many reports arrive. Oracles more than 0.50% away then block minting, but anything that uses `nav_accrued()` alone is exposed.
 - **A dishonest majority of oracles.** They can lower the mint price by up to 0.50% or block minting.
 - **An oracle that burns the transaction's resources.** Running out of budget cannot be caught, so such an oracle blocks `oracle_median()` and `mint_price()` until the admin removes it.

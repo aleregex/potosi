@@ -75,10 +75,10 @@ fn the_price_accrues_with_time() {
     let s = Setup::new();
     let user = s.user(1_000 * UNIT);
     s.at(DAY);
-    // 1.0850000 plus 0.01% in a day, while the oracles still say 1.0850000.
-    assert_eq!(s.price.nav_accrued(), 10_851_085);
+    // 1.0850000 plus 0.008% in a day, while the oracles still say 1.0850000.
+    assert_eq!(s.price.nav_accrued(), 10_850_868);
     s.accept(Op::Sell, &user, 1_000 * UNIT);
-    let expected = 1_000 * 10_851_085 * 9_980 / 10_000;
+    let expected = 1_000 * 10_850_868 * 9_980 / 10_000;
     assert_eq!(s.ptsi.balance(&user), expected);
 }
 

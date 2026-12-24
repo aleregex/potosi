@@ -189,16 +189,16 @@ describe("rule 2: pay a third party in one step", () => {
 describe("rule 2: sell the bond to the vault", () => {
   it("pays the accrual price minus exactly 0.20%, and the bonds go to the reserve", () => {
     const world = worldWithAlice();
-    // One hour after the report the accrual price is 1.0850045; the oracle median is still 1.0850000.
-    expect(world.price()).toMatchObject({ navAccrued: 10_850_045n, mintPrice: 10_850_000n });
+    // One hour after the report the accrual price is 1.0850036; the oracle median is still 1.0850000.
+    expect(world.price()).toMatchObject({ navAccrued: 10_850_036n, mintPrice: 10_850_000n });
     const receipt = world.execute("alice", { kind: "sell", user: "alice", bondAmount: units(1_000) });
     expect(receipt.effects).toMatchObject({
       bondDelta: -units(1_000),
-      ptsiDelta: 10_828_344_910n, // 1,085.0045 x 0.998
-      fee: 21_700_090n,
+      ptsiDelta: 10_828_335_928n, // 1,085.0036 x 0.998
+      fee: 21_700_072n,
       feeAsset: "PTSI",
       debtDelta: 0n,
-      priceUsed: 10_850_045n,
+      priceUsed: 10_850_036n,
     });
     expect(world.reserve()).toBe(units(1_000));
     expect(world.health().bondsHeld).toBe(units(1_000));

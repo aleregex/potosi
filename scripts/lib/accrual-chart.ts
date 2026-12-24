@@ -128,7 +128,7 @@ export function renderChart(a: Analysis): string {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} 920" role="img" aria-labelledby="t d">
 <title id="t">Accrual price against the official value of USTRY</title>
-<desc id="d">${points.length} official values. The accrual price is close to every one of them and usually slightly above. The numbers are in docs/accrual.md.</desc>
+<desc id="d">${points.length} official values. The accrual price is close to every one of them, and above the next one in ${a.single.overshoots} of ${a.single.count} updates. The numbers are in docs/accrual.md.</desc>
 <style>
 svg{--bg:#fff;--ink:#191919;--soft:#666;--grid:#e6e6e6;--one:#257de0;--two:#f47230}
 @media (prefers-color-scheme:dark){svg{--bg:#191919;--ink:#efefef;--soft:#9c9c9c;--grid:#333;--one:#338ced;--two:#e76624}}
