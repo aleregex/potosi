@@ -38,7 +38,7 @@ The mode is fixed when the app is built, so `pnpm build` needs the variable too.
 | Lending market | A Blend v2 pool of PTSI and Blend's test USDC on testnet, with [assumed prices](docs/markets.md#the-assumed-prices). Used from the command line; the app does not show it yet |
 | Mainnet | Nothing, and the app cannot select it |
 
-Everything simulated is listed in [`docs/simulated.md`](docs/simulated.md). The strip at the top of every page says which mode you are in.
+Everything simulated is listed in [`docs/simulated.md`](docs/simulated.md). A small label on every page says which mode you are in.
 
 ## Checks
 
