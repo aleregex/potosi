@@ -1,0 +1,7 @@
+# rustup installs this on the first cargo command inside contracts/.
+# Keep the version equal to RUST_VERSION in .github/workflows/ci.yml.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+targets = ["wasm32v1-none"]
+components = ["rustfmt", "clippy"]
