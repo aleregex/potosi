@@ -1,0 +1,221 @@
+/**
+ * The attacks behind the Break It screen. Each run builds its own simulated
+ * world, sets the scene with real operations and sends the attack through the
+ * same rules as everything else. Nothing is shared between runs.
+ */
+import type { Address, Operation } from "./client";
+import { describeCall, formatAge } from "./describe";
+import { isPotosiError, type ErrorCodeValue, type ErrorName, type PotosiError } from "./errors";
+import { MockWorld } from "./mock/world";
+import { DAY, HOUR } from "./params";
+import { maxDebt } from "./pricing";
+import { SCALE, formatAmount, formatBps } from "./units";
+
+export type AttackId = "over-mint" | "lying-oracle" | "frozen-collateral" | "thieving-agent" | "weekend";
+
+export interface Attack {
+  id: AttackId;
+  title: string;
+  /** One sentence saying what it is about to try. */
+  intent: string;
+  /** The rejection it has to end in. */
+  expected: ErrorName;
+}
+
+export const ATTACKS: readonly Attack[] = [
+  {
+    id: "over-mint",
+    title: "Over-mint",
+    intent: "Mint the smallest possible amount of PTSI above the limit of a position.",
+    expected: "AboveLimit",
+  },
+  {
+    id: "lying-oracle",
+    title: "Lying oracle",
+    intent: "Make one oracle report double the price, then mint what the doubled price would allow.",
+    expected: "AboveLimit",
+  },
+  {
+    id: "frozen-collateral",
+    title: "Frozen collateral",
+    intent: "Mint from a position whose bond the issuer froze.",
+    expected: "PositionFrozen",
+  },
+  {
+    id: "thieving-agent",
+    title: "Thieving agent",
+    intent: "Use the agent key to withdraw the owner's collateral.",
+    expected: "NotAuthorized",
+  },
+  {
+    id: "weekend",
+    title: "Weekend",
+    intent: "Mint to the maximum when the last official price is 100 hours old.",
+    expected: "StalePrice",
+  },
+];
+
+export interface AttackOutcome {
+  id: AttackId;
+  /** The exact call that was sent. */
+  call: string;
+  rejected: boolean;
+  errorName: ErrorName | null;
+  code: ErrorCodeValue | null;
+  /** The rejection sentence. */
+  message: string | null;
+  /** True when the attack succeeded or was rejected for a reason other than the expected one. */
+  gotThrough: boolean;
+  /** Plain facts about the run. */
+  notes: string[];
+  /** The legitimate version of the same action, run in the same world. */
+  control: { call: string; ok: boolean };
+}
+
+interface Step {
+  signer: Address;
+  operation: Operation;
+}
+
+interface Scene {
+  world: MockWorld;
+  attack: Step;
+  control: Step;
+  notes: string[];
+}
+
+const COLLATERAL = 1_000n * SCALE;
+
+/** A fresh world where each of these accounts has bonds deposited. */
+function worldWithPositions(...users: Address[]): MockWorld {
+  const world = new MockWorld();
+  for (const user of users) {
+    world.faucet(user);
+    world.execute(user, { kind: "deposit", user, amount: COLLATERAL });
+  }
+  return world;
+}
+
+function mint(user: Address, amount: bigint): Step {
+  return { signer: user, operation: { kind: "mint", user, amount } };
+}
+
+function price(value: bigint | null): string {
+  return value === null ? "unavailable" : `$${formatAmount(value, { minDecimals: 7 })}`;
+}
+
+const SCENES: Record<AttackId, () => Scene> = {
+  "over-mint": () => {
+    const world = worldWithPositions("attacker");
+    const { available } = world.limit("attacker");
+    return {
+      world,
+      attack: mint("attacker", available + 1n),
+      control: mint("attacker", available),
+      notes: [`The limit of this position is ${formatAmount(available)} PTSI.`],
+    };
+  },
+
+  "lying-oracle": () => {
+    const world = worldWithPositions("attacker");
+    const before = world.price();
+    world.tamperOracle("Reflector", { multiplierBps: 20_000 });
+    const after = world.price();
+    const liar = after.oracles.find((oracle) => oracle.name === "Reflector");
+    const dreamed = maxDebt(COLLATERAL, liar?.price ?? 0n, after.maxLtvBps);
+    const honest = world.limit("attacker").available;
+    return {
+      world,
+      attack: mint("attacker", dreamed),
+      control: mint("attacker", honest),
+      notes: [
+        `Reflector reports ${price(liar?.price ?? null)} and the median drops it (${liar?.status.replaceAll("_", " ")}).`,
+        `Mint price before: ${price(before.mintPrice)}. After: ${price(after.mintPrice)}.`,
+        `The true limit is ${formatAmount(honest)} PTSI.`,
+      ],
+    };
+  },
+
+  "frozen-collateral": () => {
+    const world = worldWithPositions("attacker", "neighbor");
+    world.issuerFreeze("attacker");
+    world.execute("anyone", { kind: "sync_freeze", user: "attacker" });
+    return {
+      world,
+      attack: mint("attacker", 100n * SCALE),
+      control: mint("neighbor", 100n * SCALE),
+      notes: ["The issuer froze the attacker's bond. The neighbor's position is a separate one."],
+    };
+  },
+
+  "thieving-agent": () => {
+    const world = worldWithPositions("owner");
+    const amount = 100n * SCALE;
+    world.execute("owner", {
+      kind: "set_agent",
+      user: "owner",
+      agent: "agent",
+      limits: { topupCap: amount, repayCap: amount, expiresAt: world.now() + 30 * DAY },
+    });
+    return {
+      world,
+      attack: { signer: "agent", operation: { kind: "withdraw", user: "owner", amount: COLLATERAL } },
+      control: { signer: "agent", operation: { kind: "agent_topup", agent: "agent", user: "owner", amount } },
+      notes: [
+        "The call is signed by the agent key, not by the owner.",
+        `The owner allowed this agent to top up at most ${formatAmount(amount)} TBOND.`,
+      ],
+    };
+  },
+
+  weekend: () => {
+    const world = worldWithPositions("attacker");
+    const debt = 500n * SCALE;
+    world.execute("attacker", { kind: "mint", user: "attacker", amount: debt });
+    // The issuer stops publishing, as over a long holiday weekend.
+    world.setReporterHalted(true);
+    world.advance(100 * HOUR - world.price().stalenessSecs);
+    const info = world.price();
+    const lastLtv = world.params.ltvAgedBps;
+    const maximum = maxDebt(COLLATERAL, info.navAccrued, lastLtv) - debt;
+    return {
+      world,
+      attack: mint("attacker", maximum),
+      control: { signer: "attacker", operation: { kind: "repay", user: "attacker", amount: debt } },
+      notes: [
+        `The last official price is ${formatAge(info.stalenessSecs)} old.`,
+        `The attacker asks for everything the last open limit (${formatBps(lastLtv)}) would have allowed.`,
+      ],
+    };
+  },
+};
+
+/** Sends one step. A rejection is returned; anything else that goes wrong propagates. */
+function send(world: MockWorld, step: Step): PotosiError | null {
+  try {
+    world.execute(step.signer, step.operation);
+    return null;
+  } catch (error) {
+    if (isPotosiError(error)) return error;
+    throw error;
+  }
+}
+
+export function runAttack(id: AttackId): AttackOutcome {
+  const attack = ATTACKS.find((candidate) => candidate.id === id);
+  if (!attack) throw new RangeError(`unknown attack ${id}`);
+  const scene = SCENES[id]();
+  const rejection = send(scene.world, scene.attack);
+  const control = send(scene.world, scene.control);
+  return {
+    id,
+    call: describeCall(scene.attack.operation),
+    rejected: rejection !== null,
+    errorName: rejection?.errorName ?? null,
+    code: rejection?.code ?? null,
+    message: rejection?.message ?? null,
+    gotThrough: rejection?.errorName !== attack.expected,
+    notes: scene.notes,
+    control: { call: describeCall(scene.control.operation), ok: control === null },
+  };
+}
