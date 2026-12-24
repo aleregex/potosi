@@ -29,7 +29,7 @@ describe("where you can use your dollars", () => {
     expect(await found("market-rate")).toBe("1 PTSI = 1.0000 USDC");
     expect(text("market-difference")).toBe("at 1 dollar");
     expect(text("market-pool")).toBe("500.00 PTSI and 500.00 USDC in the pool");
-    expect(text("market-lending")).toBe("A test pool on testnet lends USDC against PTSI. This app has no screen for it yet.");
+    expect(text("market-lending")).toBe("A test pool lends USDC against PTSI.");
     expect(screen.queryByTestId("market-warning")).toBeNull();
     expect(screen.getByTestId("market-card").querySelector("button")).toBeNull();
     expect(text("market-card")).not.toMatch(/peg|AMM|liquidity|bps/i);

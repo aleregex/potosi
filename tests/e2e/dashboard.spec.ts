@@ -8,7 +8,7 @@ test("the dashboard says where PTSI can be used and what it is worth there", asy
   const card = page.getByTestId("market-card");
   await expect(card).toContainText("Where you can use your dollars");
   await expect(card).toContainText("Swap for USDC on Soroswap");
-  await expect(page.getByTestId("market-lending")).toHaveText("A test pool on testnet lends USDC against PTSI. This app has no screen for it yet.");
+  await expect(page.getByTestId("market-lending")).toHaveText("A test pool lends USDC against PTSI.");
 
   // On testnet the pool is live: other people can swap in it, so only the shape is known.
   if (LIVE) {

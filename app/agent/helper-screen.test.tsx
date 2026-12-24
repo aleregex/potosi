@@ -148,4 +148,32 @@ describe("Helper screen", () => {
     expect((screen.getByTestId("helper-check") as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByTestId("helper-off") as HTMLButtonElement).disabled).toBe(false);
   });
+
+  it("makes its own key on testnet, lets it act and lists what it sent", async () => {
+    const { backend, world, finish, release } = slowBackend();
+    const entering = backend.enter();
+    finish();
+    const address = await entering;
+    // Owes almost all of the limit, so the rule has something to do.
+    world.execute(address, { kind: "deposit", user: address, amount: units(1_000) });
+    world.execute(address, { kind: "mint", user: address, amount: units(900) });
+    world.advanceToWeekday(0);
+    let made: string | null = null;
+    const helperKey = { current: () => made, create: async () => (made = "helper-mine") };
+    release();
+    renderScreen(<HelperScreen />, { backend: { ...backend, helperKey }, account: address, world });
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { level: 1, name: "Nobody is helping this account yet." });
+    await user.click(await screen.findByTestId("helper-on"));
+    await screen.findByTestId("helper-status");
+    expect(world.agentOf(address)!.agent).toBe("helper-mine");
+    expect(screen.queryByTestId("helper-elsewhere")).toBeNull();
+    expect(screen.getByTestId("helper-check").textContent).toBe("Let the helper act now");
+    expect(screen.getByTestId("helper-off").textContent).toBe("Remove the helper");
+    expect(screen.getByTestId("helper-log-empty")).toBeTruthy();
+
+    await user.click(screen.getByTestId("helper-check"));
+    expect((await screen.findByTestId("helper-log-row")).textContent).toContain("to the locked bonds");
+    expect(world.history().at(-1)!.signer).toBe("helper-mine");
+  });
 });

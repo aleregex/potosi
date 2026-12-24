@@ -19,6 +19,14 @@ export interface PasskeyAccess {
   current(): Address | null;
 }
 
+/** A second throwaway key kept in this tab, which the visitor can name as their helper. */
+export interface HelperKey {
+  /** The key this tab already made, funded and ready. */
+  current(): Address | null;
+  /** Makes the key, if there is none, and funds it so that it can pay its own fees. */
+  create(): Promise<Address>;
+}
+
 export interface Backend {
   readonly mode: Mode;
   /** A client that signs as `account`, or a read-only one before there is an account. */
@@ -27,6 +35,8 @@ export interface Backend {
   enter(bonds?: bigint): Promise<Address>;
   /** null where passkey accounts cannot be used. */
   readonly passkey: PasskeyAccess | null;
+  /** null in the simulation, where a helper is only a label and the page runs it. */
+  readonly helperKey: HelperKey | null;
   /** The visitor's own contracts for Break It. null where they cannot exist. */
   readonly breakIt: BreakItScenario | null;
   /** The account this tab already had before a reload, if it survives one. */
@@ -59,6 +69,7 @@ export function mockBackend(world: MockWorld = new MockWorld()): Backend {
       return address;
     },
     passkey: null,
+    helperKey: null,
     breakIt: null,
     restore: () => null,
     reset: () => mockBackend(),

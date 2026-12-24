@@ -54,3 +54,43 @@ export function useReading<T>(read: (client: PotosiClient) => Promise<T>): Readi
     },
   };
 }
+
+/**
+ * A reading that follows the account and every change: it is taken again after
+ * each new snapshot. A failed reading leaves the last one in place.
+ */
+export function useFollowing<T>(read: (client: PotosiClient, account: string | null) => Promise<T>): Omit<Reading<T>, "busy"> {
+  const { client, account, snapshot, readProblem } = usePotosi();
+  const latest = useRef(read);
+  useEffect(() => {
+    latest.current = read;
+  });
+  const [state, setState] = useState<{ data: T | null; failed: boolean; account: string | null }>({ data: null, failed: false, account: null });
+  const [turn, setTurn] = useState(0);
+
+  useEffect(() => {
+    if (client === null) return;
+    let replaced = false;
+    latest.current(client, account).then(
+      (data) => {
+        if (!replaced) setState({ data, failed: false, account });
+      },
+      () => {
+        if (!replaced) setState((old) => ({ ...old, failed: true }));
+      },
+    );
+    return () => {
+      replaced = true;
+    };
+  }, [client, account, snapshot, turn]);
+
+  return {
+    // What was read for another account is not shown for this one.
+    data: state.account === account ? state.data : null,
+    failed: state.failed || (client === null && readProblem !== null),
+    refresh: () => {
+      setState((old) => ({ ...old, failed: false }));
+      setTurn((value) => value + 1);
+    },
+  };
+}

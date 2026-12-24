@@ -207,7 +207,7 @@ No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `
 | Helper (`/agent`) | Turns the permission on and off and shows its limits. In the simulation **Check now** runs a [fixed rule](agent.md#the-helpers-rule) once. On testnet `pnpm keeper` runs it from the command line; the screen does not |
 | Passkey accounts | Create, lock, get dollars, sign out and in, with a fee sponsor. Tested with a virtual authenticator only. No backup passkey: losing it loses the account |
 | Swap market | A PTSI/USDC pool on Soroswap's testnet contracts with a test USDC. [Markets](markets.md) |
-| Lending market | A Blend v2 pool with [assumed prices](markets.md#the-assumed-prices). Command line only; the app has no screen for it |
+| Lending market | A Blend v2 pool with [assumed prices](markets.md#the-assumed-prices). The Lending screen uses it |
 | USDC from Ethereum | One real transfer over CCTP from Sepolia, command line only. That USDC is not used by anything else here yet |
 | Closing an account over the 92% line | Covered by contract tests only. Never exercised on testnet, and not simulated in the app |
 | Mainnet | Nothing, and the app cannot select it |

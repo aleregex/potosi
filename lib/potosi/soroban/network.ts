@@ -6,6 +6,7 @@
 import {
   Account,
   Address,
+  Asset,
   Contract,
   Networks,
   Operation,
@@ -298,7 +299,8 @@ export class SorobanNetwork {
       hash,
       // The RPC sends this number as text.
       time: Number(result.createdAt),
-      events: result.events.contractEventsXdr.flatMap((events) => humanizeEvents(events)),
+      // A classic operation, such as a trustline, comes with no contract events.
+      events: (result.events?.contractEventsXdr ?? []).flatMap((events) => humanizeEvents(events)),
       returned: result.returnValue,
     };
   }
@@ -409,6 +411,21 @@ export class SorobanNetwork {
     transaction.sign(signer);
     const hash = await this.send(transaction);
     // A transaction that was applied used its sequence number, even if it failed.
+    return this.confirm(hash, maxTime, () => this.sequences.set(address, BigInt(transaction.sequence)));
+  }
+
+  /** Lets an account hold a classic asset written as `CODE:ISSUER`: a change_trust operation. */
+  async trust(signer: Keypair, asset: string): Promise<Confirmed> {
+    const [code, issuer] = asset.split(":");
+    const address = signer.publicKey();
+    const [source, now] = await Promise.all([this.sourceAccount(address), this.ledgerTime()]);
+    const maxTime = now + VALID_SECS;
+    const transaction = new TransactionBuilder(source, { fee: INCLUSION_FEE, networkPassphrase: Networks.TESTNET })
+      .addOperation(Operation.changeTrust({ asset: new Asset(code, issuer) }))
+      .setTimebounds(0, maxTime)
+      .build();
+    transaction.sign(signer);
+    const hash = await this.send(transaction);
     return this.confirm(hash, maxTime, () => this.sequences.set(address, BigInt(transaction.sequence)));
   }
 

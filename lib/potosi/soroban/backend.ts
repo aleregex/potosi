@@ -82,6 +82,19 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
     return address;
   }
 
+  let creatingHelper: Promise<Address> | null = null;
+
+  async function createHelper(): Promise<Address> {
+    const pending = session.helper();
+    if (pending?.ready) return pending.keypair.publicKey();
+    const keypair = pending?.keypair ?? Keypair.random();
+    const address = keypair.publicKey();
+    session.saveHelper(keypair, false);
+    if (pending === null || !(await exists(address))) await fund(address);
+    session.saveHelper(keypair, true);
+    return address;
+  }
+
   const sponsor = options.sponsorUrl === undefined ? sponsorUrl() : options.sponsorUrl;
   const passkeys =
     sponsor === null
@@ -111,6 +124,13 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
         changed();
       }
     }
+    override async lend(...args: Parameters<SorobanClient["lend"]>) {
+      try {
+        return await super.lend(...args);
+      } finally {
+        changed();
+      }
+    }
   }
 
   return {
@@ -123,6 +143,18 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
       return entering;
     },
     passkey: passkeys,
+    helperKey: {
+      current: () => {
+        const helper = session.helper();
+        return helper?.ready ? helper.keypair.publicKey() : null;
+      },
+      create: () => {
+        creatingHelper ??= createHelper().finally(() => {
+          creatingHelper = null;
+        });
+        return creatingHelper;
+      },
+    },
     breakIt,
     restore: () => {
       const passkey = passkeys?.current();

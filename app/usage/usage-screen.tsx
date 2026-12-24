@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { usePotosi } from "@/app/potosi-provider";
 import { ActivitySkeleton, ActivityTable } from "@/app/ui/activity-table";
+import { Figure } from "@/app/ui/figure";
 import { Button, Notice, SECTION, SECTION_TITLE, Skeleton } from "@/app/ui/primitives";
 import { useReading } from "@/app/ui/use-reading";
 import { formatAmount, type Usage } from "@/lib/potosi";
@@ -17,20 +18,6 @@ function since(time: number): string {
 /** The history that was searched, in words. */
 function windowName({ windowStart, now }: Usage): string {
   return windowStart === null ? "since the simulation started" : `in the last ${Math.round((now - windowStart) / 86_400)} days`;
-}
-
-function Figure({ label, value, source, testId }: { label: string; value: ReactNode; source: string; testId: string }) {
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-b border-line/70 py-2.5 last:border-b-0">
-      <dt className="text-[15px]">
-        {label}
-        <span className="block text-[13px] text-muted">{source}</span>
-      </dt>
-      <dd className="display numeric text-right text-[20px]" data-testid={testId}>
-        {value}
-      </dd>
-    </div>
-  );
 }
 
 function Figures({ usage }: { usage: Usage }) {

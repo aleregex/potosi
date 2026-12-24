@@ -14,6 +14,8 @@ import {
   type PriceInfo,
   type Receipt,
 } from "../client";
+import type { Bridge } from "../bridge";
+import type { Lending, LendingAction, LendingChange, LendingReceipt } from "../lending";
 import { MockWorld } from "./world";
 
 /**
@@ -72,6 +74,29 @@ export class MockClient extends BaseClient {
 
   async history(): Promise<Receipt[]> {
     return this.world.history();
+  }
+
+  async lending(user: Address | null): Promise<Lending> {
+    return this.world.lending(user);
+  }
+
+  async simulateLending(action: LendingAction): Promise<LendingChange[]> {
+    return this.world.simulateLending(this.signer, action);
+  }
+
+  async lend(action: LendingAction): Promise<LendingReceipt> {
+    return this.world.lend(this.signer, action);
+  }
+
+  async bridge(user: Address | null): Promise<Bridge> {
+    const account = user === null ? null : this.world.lending(user);
+    const usdc = account?.available ? (account.account?.usdcWallet ?? 0n) : 0n;
+    return {
+      simulated: true,
+      // Nothing crosses a chain in the simulation, and its swap pool cannot be traded in.
+      own: user === null ? null : { circle: 0n, swapPool: 0n, lendingPool: usdc },
+      recipientNow: null,
+    };
   }
 
   private activity(): Activity[] {

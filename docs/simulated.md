@@ -16,6 +16,8 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Oracles (Reflector, RedStone, Chainlink) | Three simulated feeds that repeat the official price with spreads of -0.02%, 0 and +0.03%. No real oracle is read. |
 | Time | The demo clock. It starts on Friday 18 December 2026, 22:00 UTC and only moves when the visitor moves it. |
 | The swap pool on the dashboard | **Simulated.** Two numbers in memory, 500 PTSI and 500 USDC, so it reads 1.0000. It is not on Soroswap or any network, nothing can be swapped in it and no action in the demo moves it. |
+| The lending pool on the Lending screen | **Simulated.** Numbers in memory: the testnet pool's factors, prices of 1, 200 PTSI and 500 USDC supplied at the start, and no interest. It is not on Blend or any network. Its USDC exists only there. |
+| The balances on Dollars from Ethereum | Simulated: zero, apart from what was borrowed from the simulated pool. The recorded transfer shown beside them is the real testnet one. |
 | Other positions (`desk-alpha`, `desk-beta`, `market-maker`) | Created at start so redemption and isolation have something to act on. |
 | Bond issuer actions (freeze, clawback, returning bonds) | Function calls on the mock. |
 | Vault admin actions (writing off a loss, releasing a position, exit-only mode) | Function calls on the mock, with no signature. |
@@ -31,7 +33,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Oracle prices | Set by our script to the official value testnet holds, with spreads of -0.02%, 0 and +0.03%. The contract never reads a real oracle: the bond's real feed is under 2 hours old, the contract's limit for a reading, only about 18% of the time ([accrual.md](accrual.md#what-it-does-not-show)), so with it nobody could get dollars most of the day. |
 | Official values | **Copied from a real bond.** Our script (`scripts/report-nav.ts`) reads the newest official value of USTRY from RedStone's feed on Stellar mainnet, read-only, and reports it on testnet with the feed's own time ([price.md](price.md#the-reporter)). The copying is ours: one test key signs it, and neither Etherfuse nor RedStone takes part. TBOND is not USTRY; it only borrows its value. The values before the first copy were invented: 1.0850000 at deployment, then 0.0001150 more per day. `node scripts/report-nav.ts --check` tells which kind testnet holds now. `--simulated` still does that, for demos without mainnet. |
 | PTSI and the vault (`contracts/ptsi`, `contracts/vault`) | Our contracts, running for real on testnet, over test money: the bond and oracles above. One test key is the admin of both. |
-| USDC brought with CCTP | Circle's test USDC, moved by Circle's testnet contracts and sandbox attestations ([cctp.md](cctp.md)). Nothing of it is simulated. One transfer of ours has run; the app has no screen for it and Potosí does not use it. It is not the USDC of the pool. |
+| USDC brought with CCTP | Circle's test USDC, moved by Circle's testnet contracts and sandbox attestations ([cctp.md](cctp.md)). Nothing of it is simulated. One transfer of ours has run; the app shows it on `/bridge` and does not use it. It is not the USDC of either pool. |
 | USDC in the pool | Soroswap's test token, free from their faucet. It is not Circle's USDC and has no value. |
 | The PTSI/USDC pool | Real Soroswap testnet contracts, not ours. All its liquidity is our market-maker account's, 500 of each at the start. |
 | The rate on My vault | Read live from that pool. It is a price in the test USDC, not in dollars anybody can receive. |
@@ -57,7 +59,7 @@ Contract IDs and transactions: [evidence.md](evidence.md).
 
 ## The helper on testnet
 
-The permission and the allowance are real transactions. The helper itself is not there: the Helper screen takes any address as the helper's, **Check now** is disabled, and nothing in the app runs [the rule](agent.md#the-helpers-rule) against testnet. A command does: [`pnpm keeper`](agent.md#running-the-helper-on-testnet), which nothing keeps running.
+The permission, the allowance and what the helper sends are real transactions. The helper can be a second throwaway key made in the tab: it runs [the rule](agent.md#the-helpers-rule) only when the visitor presses **Let the helper act now**, so it is not a program watching on its own, and the key is gone when the tab is closed. With another address as the helper the screen cannot act for it. [`pnpm keeper`](agent.md#running-the-helper-on-testnet) runs the same rule from the command line; nothing keeps it running.
 
 ## Closing a position is not simulated
 

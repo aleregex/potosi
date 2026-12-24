@@ -10,7 +10,7 @@ import {
   keeperInput,
   type Decision,
 } from "../../lib/potosi";
-import { LIVE } from "./mode";
+import { LIVE, sourceOf, succeededOnTestnet } from "./mode";
 
 /** Screens already visited stay mounted but hidden: only the visible test id counts. */
 function tid(page: Page, id: string) {
@@ -157,4 +157,45 @@ test("the helper protects a position after the limit falls, within its limits", 
   await expect(tid(page, "helper-check")).toHaveCount(0);
 
   expect(errors).toEqual([]);
+});
+
+test("on testnet the tab's helper is granted, acts with its own key and is removed", async ({ page }) => {
+  test.skip(!LIVE, "needs testnet");
+  const done = async (id: string) => {
+    await tid(page, `${id}-review`).click();
+    await tid(page, `${id}-confirm`).click();
+    await expect(tid(page, `${id}-result`)).toContainText(/[0-9a-f]{64}/);
+  };
+  await page.goto("/vault");
+  await tid(page, "enter-demo").click();
+  await tid(page, "deposit-amount").fill("100");
+  await done("deposit");
+  // All the dollars there are to get, which is above what the rule lets be.
+  await tid(page, "tab-mint").click();
+  await tid(page, "mint-max").click();
+  await done("mint");
+
+  await goTo(page, "Helper");
+  await tid(page, "helper-on").click();
+  await expect(tid(page, "helper-status")).toBeVisible();
+  // The allowance is the second transaction.
+  await expect(tid(page, "helper-no-allowance")).toHaveCount(0);
+  await expect(tid(page, "helper-limit-action")).toHaveText("100.00");
+  await expect(tid(page, "helper-limit-day")).toHaveText("300.00");
+  const helper = (await tid(page, "helper-address").getAttribute("title"))!;
+  expect(await noOverflow(page)).toBe(true);
+
+  await tid(page, "helper-check").click();
+  await expect(tid(page, "helper-result")).toContainText(/Done, [0-9a-f]{64}/);
+  const hash = (await tid(page, "helper-result").textContent())!.match(/[0-9a-f]{64}/)![0];
+  await expect(tid(page, "helper-log-row")).toContainText("to the locked bonds");
+  await expect(tid(page, "helper-log-link")).toHaveAttribute("href", `https://stellar.expert/explorer/testnet/tx/${hash}`);
+  expect(await succeededOnTestnet(hash)).toBe(true);
+  // Sent and paid for by the helper's own key, not by the visitor's account.
+  expect(await sourceOf(hash)).toBe(helper);
+  expect(await noOverflow(page)).toBe(true);
+
+  await tid(page, "helper-off").click();
+  await expect(tid(page, "helper-on")).toBeVisible();
+  await expect(tid(page, "helper-check")).toHaveCount(0);
 });
