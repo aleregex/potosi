@@ -150,7 +150,7 @@ describe("the record in deployments/testnet.json", () => {
 });
 
 describe("the faucet claims", () => {
-  const short = { made: 0, planned: 10n, missing: 100n, usdc: 5n, usdcToLend: 5n };
+  const short = { made: 0, planned: 10n, missing: 100n, usdc: 5n, usdcToLend: 5n, perClaim: 90n };
 
   it("asks while the backstop or the USDC to lend is short", () => {
     expect(claimDecision(short)).toBe("claim");
@@ -163,6 +163,12 @@ describe("the faucet claims", () => {
   it("stops at the cap, counting earlier claims", () => {
     expect(claimDecision({ ...short, made: 39 })).toBe("claim");
     expect(claimDecision({ ...short, made: 40 })).toBe("cap");
+  });
+
+  it("asks for nothing when the claims left could not fill the backstop", () => {
+    expect(claimDecision({ ...short, made: 39, perClaim: 89n })).toBe("cap");
+    expect(claimDecision({ ...short, made: 27, perClaim: 6n })).toBe("cap");
+    expect(claimDecision({ ...short, made: 27, perClaim: 7n })).toBe("claim");
   });
 
   it("claims one at a time, pausing between, until there is enough", async () => {

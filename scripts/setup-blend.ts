@@ -81,6 +81,8 @@ const LIQUIDITY = { PTSI: 200n * ONE, USDC: 500n * ONE };
 /** The backstop is filled 2% over the threshold: the BLND:USDC ratio moves. */
 const MARGIN_PERCENT = 102n;
 const CLAIM_PAUSE_MS = 4_000;
+/** What one claim of Blend's faucet paid on 24 December 2026, to plan with. */
+const FAUCET_PAYS = { blnd: 5_000n * ONE, usdc: 1_000n * ONE };
 
 /**
  * Both reserves. PTSI counts for 75% as collateral and USDC borrowing needs a
@@ -253,6 +255,7 @@ async function ensureBackstop(pool: string): Promise<void> {
         missing: missing(),
         usdc: held(BLEND_USDC, admin.address),
         usdcToLend,
+        perClaim: plannedLp(FAUCET_PAYS.blnd, FAUCET_PAYS.usdc, comet()).total,
       }),
     claim: () => claimOnce(admin),
     pause: () => sleep(CLAIM_PAUSE_MS),

@@ -196,6 +196,8 @@ export interface ClaimState {
   /** USDC held, and how much of it must be left over to lend. */
   usdc: bigint;
   usdcToLend: bigint;
+  /** About the LP tokens one more claim gives. */
+  perClaim: bigint;
 }
 
 /** Whether to ask the faucet again, stop, or give up at the cap. */
@@ -203,7 +205,9 @@ export function claimDecision(state: ClaimState, cap = MAX_CLAIMS): "claim" | "e
   // 1% over what is missing, because the plan is an estimate.
   const backstop = state.missing <= 0n || state.planned * 100n >= state.missing * 101n;
   if (backstop && state.usdc >= state.usdcToLend) return "enough";
-  return state.made >= cap ? "cap" : "claim";
+  // Claims that could not fill the backstop even all together are not made.
+  const reachable = state.planned + state.perClaim * BigInt(Math.max(cap - state.made, 0));
+  return state.made >= cap || (!backstop && reachable < state.missing) ? "cap" : "claim";
 }
 
 /**
@@ -220,7 +224,7 @@ export async function collectClaims(steps: {
     const decision = steps.next();
     if (decision === "enough") return claimed;
     if (decision === "cap") {
-      throw new Error(`${MAX_CLAIMS} faucet claims were not enough: the numbers have changed`);
+      throw new Error(`the limit of ${MAX_CLAIMS} faucet claims is not enough for what is missing`);
     }
     if (claimed > 0) steps.pause();
     await steps.claim();
