@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { ERROR_MESSAGES, ErrorCode, type ErrorName } from "@/lib/potosi/errors";
 import { maxDebt as appMaxDebt } from "@/lib/potosi/pricing";
 import {
+  complete,
   contractErrorCode,
   describeRejection,
   exitCode,
   failures,
   maxDebt,
   parseBreakItArgs,
+  plainLabel,
   REJECTIONS,
   show,
   type AttackResult,
@@ -81,9 +83,25 @@ describe("verdicts", () => {
 
 describe("arguments and amounts", () => {
   it("parses --no-admin, with or without the separator", () => {
-    expect(parseBreakItArgs([])).toEqual({ noAdmin: false, help: false });
+    expect(parseBreakItArgs([])).toEqual({ noAdmin: false, record: false, help: false });
+    expect(parseBreakItArgs(["--record"]).record).toBe(true);
     expect(parseBreakItArgs(["--", "--no-admin"]).noAdmin).toBe(true);
     expect(() => parseBreakItArgs(["--mainnet"])).toThrow();
+  });
+
+  it("keeps a run only when every attack was rejected", () => {
+    const rejected: AttackResult = { id: "over-mint", status: "rejected", detail: "as expected" };
+    const skipped: AttackResult = { id: "lying-oracle", status: "skipped", detail: "needs the issuer identity" };
+    expect(complete([rejected], 0)).toBe(true);
+    expect(complete([rejected], 1)).toBe(false);
+    expect(complete([rejected, skipped], 0)).toBe(false);
+  });
+
+  it("words a recorded step as the app does", () => {
+    expect(plainLabel("mint one unit above the limit")).toBe("get one unit above the limit");
+    expect(plainLabel("setup: the user mints 100 PTSI")).toBe("setup: the user gets 100 PTSI");
+    expect(plainLabel("setup: faucet 100.0000000 TBOND")).toBe("setup: faucet 100.00 TBOND");
+    expect(plainLabel("tops up 10.0000001 bonds")).toBe("tops up 10.0000001 bonds");
   });
 
   it("prints amounts with 7 decimals", () => {

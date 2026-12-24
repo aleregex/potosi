@@ -11,8 +11,9 @@ import { parseArgs } from "node:util";
 export const ONE = 10_000_000n;
 export const BPS = 10_000n;
 
-export const USAGE = `Usage: pnpm break-it [--no-admin]
-  --no-admin   skip the two attacks that need the potosi-issuer identity`;
+export const USAGE = `Usage: pnpm break-it [--no-admin] [--record]
+  --no-admin   skip the two attacks that need the potosi-issuer identity
+  --record     after a complete run, write docs/evidence/break-it.json for the app`;
 
 export type AttackId =
   | "over-mint"
@@ -32,17 +33,34 @@ export const REJECTIONS: Record<number, { name: string; why: string }> = {
   15: { name: "AgentLimitExceeded", why: "Over the limit the owner signed for this agent." },
 };
 
-export function parseBreakItArgs(argv: string[]): { noAdmin: boolean; help: boolean } {
+export function parseBreakItArgs(argv: string[]): { noAdmin: boolean; record: boolean; help: boolean } {
   // `pnpm break-it -- --no-admin` passes the separator through.
   const args = argv[0] === "--" ? argv.slice(1) : argv;
   const { values } = parseArgs({
     args,
     options: {
       "no-admin": { type: "boolean", default: false },
+      record: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
   });
-  return { noAdmin: values["no-admin"], help: values.help };
+  return { noAdmin: values["no-admin"], record: values.record, help: values.help };
+}
+
+/**
+ * A printed step label in the words the app uses on screen: "get dollars"
+ * rather than "mint", and amounts with at least 2 decimals and no padding zeros.
+ */
+export function plainLabel(label: string): string {
+  return label
+    .replace(/^mint (?=one unit|what)/, "get ")
+    .replace(/\bmints\b/g, "gets")
+    .replace(/(\d+)\.(\d{7})/g, (_, whole, fraction: string) => `${whole}.${fraction.replace(/0+$/, "").padEnd(2, "0")}`);
+}
+
+/** Only a run in which every attack ran and was rejected is worth keeping. */
+export function complete(results: AttackResult[], code: 0 | 1): boolean {
+  return code === 0 && results.every((result) => result.status === "rejected");
 }
 
 /** Largest debt of a position: collateral x price x limit, rounded down. */

@@ -2,7 +2,9 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ATTACKS, runAttack } from "@/lib/potosi";
-import { renderScreen, type Scenario } from "@/tests/render";
+import { loadBreakItRecord } from "@/lib/potosi/break-it-record";
+import { SAMPLE_HASH, sampleRecord } from "@/lib/potosi/__tests__/break-it-record.sample";
+import { renderScreen, slowBackend, type Scenario } from "@/tests/render";
 import { BreakItScreen } from "./break-it-screen";
 
 const tried = () => screen.getByTestId("attacks-tried").textContent;
@@ -40,5 +42,48 @@ describe("Break It screen", () => {
     await user.click(screen.getByTestId("attack-weekend"));
     expect(tried()).toBe("2");
     expect(through()).toBe("0");
+  });
+});
+
+describe("Break It screen on testnet", () => {
+  const record = sampleRecord();
+  const recorded = loadBreakItRecord(JSON.stringify(record), record.vault);
+  const onTestnet = (ui: React.ReactElement) => renderScreen(ui, { backend: slowBackend().backend, account: null });
+
+  it("shows the recorded run with a link to each transaction, and keeps the simulation apart", () => {
+    onTestnet(<BreakItScreen recorded={recorded} />);
+    for (const attack of ATTACKS) {
+      expect(screen.getByTestId(`recorded-${attack.id}-verdict`).textContent).toBe("Rejected as expected");
+      expect(screen.getByTestId(`recorded-${attack.id}-error`).textContent).toBe("AboveLimit (4)");
+      expect(screen.getByTestId(`attack-${attack.id}`)).toBeTruthy();
+    }
+    const links = screen.getAllByRole("link", { name: `Transaction ${SAMPLE_HASH}` });
+    expect(links).toHaveLength(5);
+    expect(links[0].getAttribute("href")).toBe(`https://stellar.expert/explorer/testnet/tx/${SAMPLE_HASH}`);
+    const rows = screen.getAllByTestId("recorded-oracle-row");
+    expect(rows.filter((row) => row.textContent?.includes("Dropped"))).toHaveLength(1);
+    expect(screen.getByTestId("recorded-price").textContent).toBe(
+      "Price used for getting dollars: $1.0850000 before, $1.0850000 during the lie (unchanged).",
+    );
+    expect(screen.getByTestId("break-it-simulated")).toBeTruthy();
+    expect(screen.queryByTestId("break-it-no-record")).toBeNull();
+  });
+
+  it.each([
+    ["there is none", loadBreakItRecord(null, record.vault), "No run has been recorded."],
+    ["it cannot be read", loadBreakItRecord("{", record.vault), "cannot be read"],
+    ["it is of another vault", loadBreakItRecord(JSON.stringify(record), "other"), "a different vault"],
+  ])("says so and offers the simulation when %s", (_, loaded, reason) => {
+    onTestnet(<BreakItScreen recorded={loaded} />);
+    expect(screen.getByTestId("break-it-no-record").textContent).toContain(reason);
+    expect(screen.getByTestId("break-it-simulated")).toBeTruthy();
+    expect(screen.queryByTestId("recorded-run")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("shows nothing of the record in mock mode", () => {
+    renderScreen(<BreakItScreen recorded={recorded} />, { account: null });
+    expect(screen.queryByTestId("recorded-run")).toBeNull();
+    expect(screen.queryByTestId("break-it-no-record")).toBeNull();
   });
 });

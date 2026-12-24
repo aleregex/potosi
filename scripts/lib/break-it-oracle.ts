@@ -24,6 +24,7 @@ import {
   accrualTolerance,
   counted,
   lyingPrice,
+  normalize,
   oracleTable,
   type PriceParams,
   type Reading,
@@ -52,6 +53,15 @@ function read(oracle: (typeof oracles)[number]): Reading {
     price: BigInt(last.price),
     timestamp: Number(last.timestamp),
   };
+}
+
+/** One side of the oracle table, as `--record` keeps it. */
+function rows(seen: Observed, now: number, params: PriceParams) {
+  return seen.readings.map((reading) => ({
+    name: reading.name,
+    price: `${normalize(reading.price, reading.decimals)}`,
+    counted: counted(reading, seen.accrued, now, params),
+  }));
 }
 
 const lastReport = () =>
@@ -177,6 +187,16 @@ function once(run: Run, admin: Signer, user: Signer): boolean {
   );
   run.attempt(`mint ${show(allowedByLie)} PTSI while the oracle lies`);
   run.outcome("mint what the lying price would allow", 4, found);
+  run.oracles = {
+    before: rows(before, startNow, params),
+    during: rows(after, afterNow, params),
+    mintPriceBefore: `${before.price}`,
+    mintPriceDuring: `${after.price}`,
+    medianBefore: `${before.median}`,
+    medianDuring: `${after.median}`,
+    honestLimit: `${honestLimit}`,
+    lieAllowed: `${allowedByLie}`,
+  };
   return true;
 }
 

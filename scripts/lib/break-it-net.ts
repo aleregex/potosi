@@ -11,7 +11,8 @@ import { randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { contractErrorCode, describeRejection, type Check } from "./break-it.ts";
+import type { RecordedOracles, RecordedStep } from "../../lib/potosi/break-it-record.ts";
+import { contractErrorCode, describeRejection, plainLabel, REJECTIONS, type Check } from "./break-it.ts";
 
 const NETWORK = "testnet";
 const HORIZON = "https://horizon-testnet.stellar.org";
@@ -170,6 +171,7 @@ export function send(label: string, id: string, signer: Signer, call: string[]):
   }
   if (!hash) throw new Error(`${call[0]} returned no transaction hash:\n${result.stderr}`);
   console.log(`  ${label}\n    tx ${hash}`);
+  current?.push({ label: plainLabel(label), kind: "tx", hash });
   return hash;
 }
 
@@ -182,9 +184,22 @@ export function simulate(id: string, signer: Signer, call: string[]): number | n
   return code;
 }
 
-/** What one attack verified. */
+/** The steps of the attack now running: what `send` submits is one of them. */
+let current: RecordedStep[] | undefined;
+
+/** What one attack verified, and the steps it took, for `--record`. */
 export class Run {
   checks: Check[] = [];
+  steps: RecordedStep[] = [];
+  oracles?: RecordedOracles;
+
+  constructor() {
+    current = this.steps;
+  }
+
+  keep(step: RecordedStep): void {
+    this.steps.push({ ...step, label: plainLabel(step.label) });
+  }
 
   check(ok: boolean, what: string): void {
     this.checks.push({ ok, what });
@@ -199,6 +214,10 @@ export class Run {
   outcome(what: string, expected: number, found: number | null): void {
     const result = found === null ? "it SUCCEEDED" : describeRejection(found);
     console.log(`    rejected in simulation, not submitted -> ${result}`);
+    if (found !== null) {
+      const errorName = REJECTIONS[found]?.name ?? `Error(Contract, #${found})`;
+      this.keep({ label: what, kind: "simulation", errorCode: found, errorName });
+    }
     this.check(
       found === expected,
       `${what}: expected error ${expected}, got ${found === null ? "success" : `error ${found}`}`,
@@ -259,4 +278,5 @@ export async function unsigned(run: Run, what: string, signer: Signer, call: str
   console.log(`    failed on chain -> ${error ?? "no authorization error in its diagnostics"}`);
   if (error) console.log("    why: the call needs the user's signature, and only the agent signed.");
   run.check(error !== null, `${what}: failed, but not for lack of authorization`);
+  if (error) run.keep({ label: what, kind: "failed-tx", hash, errorName: error.split(": ")[0] });
 }
