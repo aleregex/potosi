@@ -36,7 +36,7 @@ export function describeEffects(effects: Effects): EffectLine[] {
 
 const OPERATION_TITLES: Record<Operation["kind"], string> = {
   deposit: "Deposit",
-  mint: "Mint",
+  mint: "Get dollars",
   repay: "Repay",
   withdraw: "Withdraw",
   pay: "Pay",

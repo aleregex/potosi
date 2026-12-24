@@ -44,7 +44,7 @@ function OracleTable({ id, evidence }: { id: AttackId; evidence: OracleEvidence 
         </tbody>
       </table>
       <p className="mt-2" data-testid={`attack-${id}-price`}>
-        Price used for minting: <span className="numeric font-semibold">{price7(evidence.priceBefore)}</span> before,{" "}
+        Price used for getting dollars: <span className="numeric font-semibold">{price7(evidence.priceBefore)}</span> before,{" "}
         <span className="numeric font-semibold">{price7(evidence.priceAfter)}</span> after
         {evidence.unchanged ? " (unchanged)." : "."}
       </p>

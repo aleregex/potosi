@@ -25,20 +25,20 @@ export interface Attack {
 export const ATTACKS: readonly Attack[] = [
   {
     id: "over-mint",
-    title: "Over-mint",
-    intent: "Mint the smallest possible amount of PTSI above the limit of a position.",
+    title: "Take too many dollars",
+    intent: "Get the smallest possible amount of PTSI above the limit of a position.",
     expected: "AboveLimit",
   },
   {
     id: "lying-oracle",
     title: "Lying oracle",
-    intent: "Make one oracle report double the price, then mint what the doubled price would allow.",
+    intent: "Make one oracle report double the price, then get the dollars the doubled price would allow.",
     expected: "AboveLimit",
   },
   {
     id: "frozen-collateral",
     title: "Frozen collateral",
-    intent: "Mint from a position whose bond the issuer froze.",
+    intent: "Get dollars from a position whose bond the issuer froze.",
     expected: "PositionFrozen",
   },
   {
@@ -50,7 +50,7 @@ export const ATTACKS: readonly Attack[] = [
   {
     id: "weekend",
     title: "Weekend",
-    intent: "Mint to the maximum when the last official price is 100 hours old.",
+    intent: "Get the most dollars possible when the last official price is 100 hours old.",
     expected: "StalePrice",
   },
 ];
@@ -156,7 +156,7 @@ const SCENES: Record<AttackId, () => Scene> = {
       control: mint("attacker", honest),
       notes: [
         `Reflector reports ${price(liar?.price ?? null)} and the median drops it (${liar?.status.replaceAll("_", " ")}).`,
-        `Mint price before: ${price(before.mintPrice)}. After: ${price(after.mintPrice)}.`,
+        `Price for getting dollars before: ${price(before.mintPrice)}. After: ${price(after.mintPrice)}.`,
         `The true limit is ${formatAmount(honest)} PTSI.`,
       ],
       oracles: {

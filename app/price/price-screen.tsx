@@ -18,11 +18,11 @@ const price7 = (value: bigint) => formatAmount(value, { minDecimals: 7 });
 
 function MintPrice({ price }: { price: PriceInfo }) {
   if (price.mintPrice !== null) {
-    return <Stat label="Mint price" value={price7(price.mintPrice)} unit="USD" hint="The lower of accrual and median" testId="price-mint" />;
+    return <Stat label="Price for getting dollars" value={price7(price.mintPrice)} unit="USD" hint="The lower of accrual and median" testId="price-mint" />;
   }
   return (
     <div className="rounded-lg border border-danger/40 bg-danger/10 p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted">Mint price</p>
+      <p className="text-xs font-medium uppercase tracking-wide text-muted">Price for getting dollars</p>
       <p className="mt-1 text-sm font-semibold" data-testid="price-mint">
         {price.mintPriceError ? ERROR_MESSAGES[price.mintPriceError] : "Unavailable"}
       </p>
@@ -113,8 +113,8 @@ export function PriceScreen() {
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Why there are no price-drop liquidations</h2>
         <p className="mt-2 max-w-3xl text-sm">
           The locked bonds are Treasury bonds, whose official value rises a little at a time. What can go wrong is that the
-          information gets old, so Potosí reacts by lowering how much new PTSI can be minted. If your debt ends up above
-          that lower limit, nothing is sold right away: you cannot mint more until you repay or a new official price
+          information gets old, so Potosí reacts by lowering how many new PTSI dollars you can get. If your debt ends up above
+          that lower limit, nothing is sold right away: you cannot get more dollars until you repay or a new official price
           arrives. Only a debt that stays above the limit for more than 24 hours can be repaid by someone else, who
           takes locked bonds worth the debt plus 2%.
         </p>

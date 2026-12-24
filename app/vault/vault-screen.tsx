@@ -197,8 +197,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
       ) : null}
       {!frozen && limit.overLimit ? (
         <Notice tone="warning" title="Above the current limit" testId="over-limit-notice">
-          The official price got older and the limit fell below what you owe. Nothing is sold right away. You cannot mint
-          more until you repay{" "}
+          The official price got older and the limit fell below what you owe. Nothing is sold right away. You cannot get
+          more dollars until you repay{" "}
           <span className="numeric font-semibold">
             {formatAmount(position.debt - limit.maxDebt)} {PTSI_SYMBOL}
           </span>{" "}
@@ -207,7 +207,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
         </Notice>
       ) : null}
       {price.maxLtvBps === 0 ? (
-        <Notice tone="warning" title="New minting is paused" testId="stale-notice">
+        <Notice tone="warning" title="Getting new dollars is paused" testId="stale-notice">
           {ERROR_MESSAGES.StalePrice}
         </Notice>
       ) : null}
@@ -270,7 +270,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             unit={PTSI_SYMBOL}
             max={limit.available}
             maxLabel="Room left"
-            confirmLabel="Confirm mint"
+            confirmLabel="Confirm getting dollars"
             build={(amount) => ({ kind: "mint", user: address, amount })}
           />
         ) : null}

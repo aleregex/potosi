@@ -63,7 +63,7 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
         <ActionPanel
           id="pay"
           title="Pay an invoice"
-          description="Mints PTSI against your locked bonds and delivers it to the recipient."
+          description="Gets PTSI dollars against your locked bonds and sends them to the recipient."
           unit={PTSI_SYMBOL}
           max={limit.available}
           maxLabel="Room left"
