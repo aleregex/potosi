@@ -27,7 +27,7 @@ Potosí issues a digital dollar (PTSI) against tokenized Treasury bonds on Stell
 | `app/` | Web app (App Router). Shared UI in `app/ui/`, one folder per screen. |
 | `lib/potosi/` | Data layer: `PotosiClient` interface, `MockClient`, pricing rules, error codes. |
 | `contracts/` | Soroban contracts: `bond`, `price`, `ptsi`, `vault`, and `test-oracle` (a stand-in price feed for testnet). |
-| `services/`, `scripts/` | Off-chain services and command-line tools. |
+| `services/`, `scripts/` | Off-chain services (`services/sponsor`, the fee sponsor) and command-line tools. |
 | `tests/e2e/` | Playwright end-to-end tests. `tests/render.tsx` is the component-test helper. |
 | `docs/` | Public documentation. |
 
@@ -40,9 +40,10 @@ pnpm demo             # build, run the path on testnet with throwaway accounts, 
 pnpm lint             # ESLint
 pnpm typecheck        # next typegen + tsc
 pnpm test             # Vitest: unit and component tests
-pnpm build            # production build
+pnpm build            # production build, then fails if the output holds a secret key
 pnpm test:e2e         # Playwright at phone and desktop widths (builds and starts the app itself)
-pnpm test:e2e:testnet # the same suite with real transactions on Stellar testnet (slow)
+pnpm test:e2e:testnet # the same suite with real transactions on Stellar testnet (slow), plus passkey accounts
+pnpm sponsor          # pays the fees of passkey accounts on testnet; needs POTOSI_SPONSOR_SECRET (docs/entry.md)
 pnpm verify           # all of the above, in order
 pnpm proof            # check docs/claims.json against testnet (needs the stellar CLI and a network)
 pnpm x402:api         # the paid price API and its facilitator on testnet (docs/x402.md)

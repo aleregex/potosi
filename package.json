@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node tests/bundle-secrets.mts",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
@@ -26,13 +26,15 @@
     "x402:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/x402-demo.ts",
     "markets:setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/setup-markets.ts",
     "peg:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/peg-check.ts",
-    "markets:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/markets-demo.ts"
+    "markets:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/markets-demo.ts",
+    "sponsor": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env services/sponsor/main.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "smart-account-kit": "0.11.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

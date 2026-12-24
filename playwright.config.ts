@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 /** `pnpm test:e2e:testnet` runs the same files against the contracts on Stellar testnet. */
 const LIVE = process.env.E2E_MODE === "testnet";
 const PORT = Number(process.env.E2E_PORT ?? (LIVE ? 3200 : 3100));
+/** The passkey tests start their own fee sponsor here, and the app is built to call it. */
+const SPONSOR_PORT = Number(process.env.E2E_SPONSOR_PORT ?? 3187);
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -28,6 +30,9 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
-    env: { NEXT_PUBLIC_POTOSI_MODE: LIVE ? "testnet" : "mock" },
+    env: {
+      NEXT_PUBLIC_POTOSI_MODE: LIVE ? "testnet" : "mock",
+      ...(LIVE ? { NEXT_PUBLIC_POTOSI_SPONSOR_URL: `http://localhost:${SPONSOR_PORT}` } : {}),
+    },
   },
 });

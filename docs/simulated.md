@@ -33,7 +33,10 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | USDC in the pool | Soroswap's test token, free from their faucet. It is not Circle's USDC and has no value. |
 | The PTSI/USDC pool | Real Soroswap testnet contracts, not ours. All its liquidity is our market-maker account's, 500 of each at the start. |
 | The arbitrage | Done by `pnpm markets:demo` itself. No bot or third party watches the price. |
-| The visitor's account | A real testnet account, created in the browser and funded by Friendbot with test XLM. Its secret key lives only in that tab's `sessionStorage`: it is not logged or sent anywhere, only signatures leave the browser. Closing the tab forgets it. It is not a wallet and must never hold anything of value. |
+| The visitor's test account | A real testnet account, created in the browser and funded by Friendbot with test XLM. Its secret key lives only in that tab's `sessionStorage`: it is not logged or sent anywhere, only signatures leave the browser. Closing the tab forgets it. It is not a wallet and must never hold anything of value. |
+| A passkey account | A real smart account contract (OpenZeppelin's, deployed by Smart Account Kit), signed for by a passkey on the visitor's device. It holds test tokens only, has one signer and no recovery: losing the passkey loses it. The kit and our sponsor are unaudited. |
+| Who pays a passkey account's fees | Our sponsor service (`services/sponsor`), with a test key and daily limits. It runs only when somebody starts it. See [entry.md](entry.md). |
+| The passkey tests | Chromium's virtual authenticator stands in for a fingerprint reader. No physical authenticator was tested. |
 | The supplier paid by the demo | The project's admin test account. |
 | Break It | Still simulated in the browser, as in mock mode. The page says so. |
 | The two charts on Price | A simulated week, not testnet history. The numbers above them are live. |

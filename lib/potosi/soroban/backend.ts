@@ -7,7 +7,13 @@ import { PriceSetupReader, SorobanClient } from "./client";
 import { encodeAddress, encodeAmount, readAmount } from "./codec";
 import { TESTNET_URLS } from "./deployment";
 import { SorobanNetwork, type NetworkOptions } from "./network";
-import { SessionStore, tabStore, type KeyValueStore } from "./store";
+import { passkeyAccounts } from "./passkey/access";
+import { sponsorUrl } from "./passkey/config";
+import { loadPasskeyKit } from "./passkey/kit";
+import { SponsorClient } from "./passkey/sponsor";
+import { PasskeyStore, browserStore } from "./passkey/store";
+import { sessionKeySigners, type Signers } from "./signer";
+import { SessionStore, memoryStore, tabStore, type KeyValueStore } from "./store";
 
 /** The bond's faucet gives at most this much to one account. */
 const FAUCET_BONDS = 10_000n * SCALE;
@@ -16,6 +22,10 @@ export interface TestnetOptions extends NetworkOptions {
   storage?: KeyValueStore;
   horizonUrl?: string;
   friendbotUrl?: string;
+  /** null switches passkey accounts off. */
+  sponsorUrl?: string | null;
+  /** Where the passkey account's public ids are remembered. */
+  passkeyStorage?: KeyValueStore;
 }
 
 /** The mode in which everything is a real transaction on Stellar testnet. */
@@ -70,10 +80,25 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
     return address;
   }
 
+  const sponsor = options.sponsorUrl === undefined ? sponsorUrl() : options.sponsorUrl;
+  const passkeys =
+    sponsor === null
+      ? null
+      : passkeyAccounts({
+          network,
+          store: new PasskeyStore(options.passkeyStorage ?? browserStore(memoryStore), vault),
+          sponsor: new SponsorClient(sponsor),
+          loadKit: () => loadPasskeyKit(options.rpcUrl ?? TESTNET_URLS.rpc, sponsor),
+          bonds: FAUCET_BONDS,
+          onSignOut: () => session.clearHistory(),
+        });
+  const sessionSigners = sessionKeySigners(network, session);
+  const signers: Signers = (address) => sessionSigners(address) ?? passkeys?.signers(address) ?? null;
+
   /** Tells the app about every change this tab makes. */
   class NotifyingClient extends SorobanClient {
     override as(signer: Address) {
-      return new NotifyingClient(network, session, signer, setup);
+      return new NotifyingClient(network, session, signer, setup, signers);
     }
     override async submit(...args: Parameters<SorobanClient["submit"]>) {
       try {
@@ -87,18 +112,22 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
 
   return {
     mode: "testnet",
-    client: (account) => new NotifyingClient(network, session, account ?? "", setup),
+    client: (account) => new NotifyingClient(network, session, account ?? "", setup, signers),
     enter: (bonds = FAUCET_BONDS) => {
       entering ??= enter(bonds).finally(() => {
         entering = null;
       });
       return entering;
     },
+    passkey: passkeys,
     restore: () => {
+      const passkey = passkeys?.current();
+      if (passkey) return passkey;
       const account = session.account();
       return account?.ready ? account.keypair.publicKey() : null;
     },
     reset: () => {
+      void passkeys?.signOut();
       session.clear();
       return testnetBackend(options);
     },

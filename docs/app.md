@@ -103,6 +103,11 @@ Five names belong to the client and carry code 0, because no contract returns th
 | `NetworkUnavailable` | No answer, or the transaction expired without being applied. Nothing changed |
 | `Unconfirmed` | Sent, and still not confirmed after two minutes. It may go through |
 | `TransactionRejected` | The network refused it for a reason none of the other names covers |
+| `PasskeyCancelled` | The passkey prompt was cancelled, timed out, or there is no passkey for this site here. Nothing was sent |
+| `PasskeyUnsupported` | This browser or address cannot use passkeys |
+| `PasskeyAccountMissing` | No account was found for that passkey |
+| `SponsorUnavailable` | The fee sponsor did not answer before anything was sent |
+| `SponsorRefused` | The fee sponsor refused; the message carries its reason |
 
 ## How screens use it
 
@@ -130,6 +135,8 @@ Things that only exist in the mock (the demo clock, the simulated issuer and ora
 | `client.ts` | `SorobanClient` |
 | `store.ts` | Test account and receipts, in the tab's `sessionStorage` |
 | `backend.ts` | Creates the test account: Friendbot, then the bond's faucet |
+| `signer.ts` | How an account signs a call and gets it applied; the tab's test key |
+| `passkey/` | Passkey accounts and their signer ([entry.md](entry.md)) |
 
 - **Reads** are contract views run as simulations, with no signature. They travel in batches of 10, the most the public RPC accepts, so a full refresh takes two requests.
 - **`price()`** takes the values from the price contract. The oracles' status is worked out with `classifyOracles` from `pricing.ts`, using the parameters on chain.
@@ -137,7 +144,7 @@ Things that only exist in the mock (the demo clock, the simulated issuer and ora
 - **A receipt exists only for a confirmed transaction.** A transaction is valid for 60 seconds. If it is not in a ledger by then it can never be applied, and the client says that nothing changed.
 - **Timeouts:** 15 seconds per request, with one retry for reads.
 - **Several nodes answer the public RPC.** After a transaction, a reply from a node that has not seen it yet is discarded and asked for again.
-- **Who signs.** The client signs with the tab's account only. `sync_freeze` can be sent by any account. `agent_topup` and `agent_repay` need the tab's account to be the agent; the Helper screen grants one by address and does not run it on testnet.
+- **Who signs.** The client signs with the tab's test account, or with the signed-in [passkey account](entry.md). `sync_freeze` can be sent by any account. `agent_topup` and `agent_repay` need the tab's account to be the agent; the Helper screen grants one by address and does not run it on testnet.
 - **The allowance** (`approveTopups`) is the one call that goes to the bond. The bond counts its expiry in ledgers, so the client turns the time into a last ledger at about 5 seconds each. The network refuses an expiry beyond the longest lifetime it allows. The agent's own `expiresAt` is exact.
 - **`health().unbooked`** is worked out from the three numbers the vault returns.
 - **Admin functions** (`write_off_loss`, `release_position`, `set_exit_only`) are not in the client. They are run from the command line.

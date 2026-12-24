@@ -46,6 +46,11 @@ export const ErrorCode = {
   NetworkUnavailable: 0,
   Unconfirmed: 0,
   TransactionRejected: 0,
+  PasskeyCancelled: 0,
+  PasskeyUnsupported: 0,
+  PasskeyAccountMissing: 0,
+  SponsorUnavailable: 0,
+  SponsorRefused: 0,
 } as const;
 
 export type ErrorName = keyof typeof ErrorCode;
@@ -90,6 +95,11 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   NetworkUnavailable: "Stellar testnet did not answer in time. Nothing was changed. Try again in a moment.",
   Unconfirmed: "The transaction was sent but testnet has not confirmed it yet. It may still go through.",
   TransactionRejected: "The network did not accept this. Nothing was changed.",
+  PasskeyCancelled: "The passkey request was cancelled or timed out, or this device has no passkey for this site. Nothing was sent.",
+  PasskeyUnsupported: "This browser or address cannot use passkeys. A test account in this tab still works.",
+  PasskeyAccountMissing: "No Potosí account was found for that passkey, or it could not be checked.",
+  SponsorUnavailable: "The service that pays the network fee is not answering. Nothing was sent.",
+  SponsorRefused: "The service that pays the network fee refused this. Nothing was sent.",
 };
 
 export class PotosiError extends Error {

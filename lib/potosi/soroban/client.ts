@@ -39,6 +39,7 @@ import {
 } from "./codec";
 import { transactionUrl } from "./deployment";
 import type { SorobanNetwork } from "./network";
+import { sessionKeySigners, type Signers } from "./signer";
 import type { SessionStore } from "./store";
 
 /** What the price contract is set up with. It changes only when its admin changes it. */
@@ -117,12 +118,14 @@ export class SorobanClient extends BaseClient {
     private readonly session: SessionStore,
     readonly signer: Address,
     private readonly setup: PriceSetupReader = new PriceSetupReader(network),
+    /** Who can sign for an address. By default only the key kept in this tab. */
+    private readonly signers: Signers = sessionKeySigners(network, session),
   ) {
     super();
   }
 
   as(signer: Address): PotosiClient {
-    return new SorobanClient(this.network, this.session, signer, this.setup);
+    return new SorobanClient(this.network, this.session, signer, this.setup, this.signers);
   }
 
   // -------------------------------------------------------------- reads
@@ -258,7 +261,8 @@ export class SorobanClient extends BaseClient {
     const { method, args, contractId, event } = await this.call(operation);
     const [{ state, price }, events] = await Promise.all([
       this.before(operation, subjectOf(operation)),
-      this.network.dryRun(this.signer, { contractId, method, args }),
+      // Without a signer here (another account's client) the dry run still names it as the source.
+      this.signers(this.signer)?.dryRun({ contractId, method, args }) ?? this.network.dryRun(this.signer, { contractId, method, args }),
     ]);
     const outcome = applyEvent(operation, state, findEvent(events, contractId, event), price);
     return buildEffects(operation, state, outcome);
@@ -266,8 +270,8 @@ export class SorobanClient extends BaseClient {
 
   async submit(operation: Operation): Promise<Receipt> {
     const { method, args, contractId, event } = await this.call(operation);
-    const keypair = this.session.account()?.keypair;
-    if (keypair?.publicKey() !== this.signer) throw new PotosiError("NotAuthorized");
+    const signing = this.signers(this.signer);
+    if (signing === null) throw new PotosiError("NotAuthorized");
 
     return this.network.exclusively(this.signer, async () => {
       const { state, price } = await this.before(operation, subjectOf(operation));
@@ -275,7 +279,7 @@ export class SorobanClient extends BaseClient {
       // These two emit nothing when there was nothing to do, so no event is an answer.
       const mayBeSilent = operation.kind === "sync_freeze" || operation.kind === "revoke_agent";
       let expected: Effects | null = null;
-      const { hash, time, events } = await this.network.invoke(keypair, { contractId, method, args }, (dryRun) => {
+      const { hash, time, events } = await signing.send({ contractId, method, args }, (dryRun) => {
         // Proves the reply can be read before anything is sent.
         expected = effectsFrom(findEvent(dryRun, contractId, event));
       });
