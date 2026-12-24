@@ -19,7 +19,7 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 | **Holder** | PTSI above the limit; somebody else's collateral; a profit from rounding | The borrowing limit on every `mint`, `pay` and `withdraw`; the signature of the user on each; every division rounds against whoever is paid | Selling bonds bought below the accrual price ([S-6](#s-6)) |
 | **Helper (agent)** | The user's bonds or PTSI | It can only call `agent_topup` and `agent_repay`, for the user who named it, within limits per operation, per day and in time. Neither pays anybody | A stolen key can lock the user's free bonds as collateral and spend their PTSI on their own debt, within the limits. A UTC day's limit can be used just before midnight and again just after |
 | **Anyone** | Bonds of a position, by `close` or `redeem_from`; a loss moved to somebody else, by `sync_freeze` | `close` needs the position over 92% now and a report at least 24 hours old. `redeem_from` needs an empty reserve and a target above 80%, and cancels debt of the same value. `sync_freeze` books a loss only on a holder the issuer has frozen | [S-2](#s-2), and any frozen holder can be made to pay for a clawback |
-| **Price reporter** | Cheap bonds, by reporting a low value | One report moves the value by at most 1%, with a later time that is not in the future. Oracles more than 0.5% away stop minting, sales and closing | Redemptions have no such check: [S-1](#s-1) |
+| **Price reporter** | Cheap bonds, by reporting a low value | The value moves by at most 1% in 24 hours, with an hour between reports. On testnet each report moves it by at most 1%, with no limit on how many. Oracles more than 0.5% away stop minting, sales and closing | Redemptions have no oracle check: 1% a day, and on testnet everything, until a new deployment: [S-1](#s-1) |
 | **Price admin** | The same, and new debt without backing | Its signature | Everything: it can replace the reporter, the oracles and every parameter |
 | **Vault admin** | Bonds or PTSI | No function gives it either. It can pause issuance, allow exits only, write off a loss and release a position | It can choose a bad moment: a write-off before the frozen holder is synced charges everybody else. It cannot be replaced |
 | **Bond issuer** | Any bond, the vault's included | Nothing: that is what a regulated issuer can do. The vault stops exits until the loss is booked, so nobody runs ahead of it | The loss itself |
@@ -33,6 +33,7 @@ The tests behind the signatures:
 - `vault/src/test/auth.rs::a_payment_cannot_be_redirected`
 - `vault/src/test/auth.rs::redeem_from_needs_exactly_the_callers_signature`
 - `vault/src/test/auth.rs::close_needs_exactly_the_callers_signature`
+- `vault/src/test/auth.rs::settle_needs_exactly_the_users_signature`
 - `vault/src/test/auth.rs::only_the_admin_pauses_and_resumes`
 - `vault/src/test/auth.rs::only_the_admin_switches_exit_only`
 - `vault/src/test/auth.rs::only_the_admin_writes_off_and_releases`
@@ -73,7 +74,8 @@ The tests behind the signatures:
 
 **The deployment**
 
-- **The price contract on testnet is older than the source.** Its Wasm comes from commit `3d6ac20`. The only later change to the code is how it extends storage ([price.md](price.md#the-deployed-wasm-is-not-the-current-source)).
+- **The price contract on testnet is older than the source.** Its Wasm comes from commit `3d6ac20`. The current source has the report limits that fix [S-1](#s-1), and extends storage in another way ([price.md](price.md#the-deployed-wasm-is-not-the-current-source)).
+- **The vault on testnet is older than the source** too. It comes from commit `e8cbd35` and has no `settle`, so it still has [S-3](#s-3).
 - The vault's recorded hash is reproduced on macOS and not on Linux ([below](#reproducible-builds)).
 
 **Accounts**
@@ -83,15 +85,15 @@ The tests behind the signatures:
 
 ## Open findings
 
-From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`. No contract code was changed. "Reproduced" means that a throwaway test, not in the repository, showed it.
+From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`. S-1 and S-3 were fixed in the source afterwards. **Nothing was deployed again, so the contracts on testnet have every finding of this list.** "Reproduced" means that a throwaway test, not in the repository, showed it.
 
 The review found no error in the arithmetic, the direction of rounding or the order of external calls, and no function without the signature it should ask for.
 
 | | Severity | Finding | Status |
 |---|---|---|---|
-| [S-1](#s-1) | High; needs the reporter's or price admin's key | Quick reports lower the value without limit, and redemptions follow it | open, reproduced |
+| [S-1](#s-1) | High; needs the reporter's or price admin's key | Quick reports lower the value without limit, and redemptions follow it | fixed in source, **not deployed** |
 | [S-2](#s-2) | Medium | An old clock closes a position without a new 24 hours | open, tested and documented |
-| [S-3](#s-3) | Medium | With issuance stopped, the last borrower cannot get the PTSI to repay | open, reproduced |
+| [S-3](#s-3) | Medium | With issuance stopped, the last borrower cannot get the PTSI to repay | fixed in source, **not deployed** |
 | [S-4](#s-4) | Low | With one feed down, one dishonest oracle stops minting and closing | open, reproduced |
 | [S-5](#s-5) | Low | If the reporter goes silent, redemptions pay too many bonds | open, reproduced |
 | [S-6](#s-6) | Low | Bonds bought below the accrual price can be sold to the vault | open, documented |
@@ -102,16 +104,26 @@ The review found no error in the arithmetic, the direction of rounding or the or
 
 ### S-1
 
-**Quick reports lower the value without limit, and redemptions follow it.** `report_nav` limits each step to 1%, but neither the number of steps nor the time between them: each only needs a later time that is not in the future. `redeem` and `redeem_from` use `nav_accrued()` alone, with no oracle check, and no pause stops them.
+**Quick reports lower the value without limit, and redemptions follow it. Fixed in the source. The contracts on testnet still have it, until both the price contract and the vault are deployed again.**
+
+In the deployed contract, `report_nav` limits each step to 1%, but neither the number of steps nor the time between them. `redeem` and `redeem_from` use `nav_accrued()` alone, with no oracle check, and no pause stops them.
 
 1. A position holds 1,000 bonds and owes the most it can. The reserve holds 500 bonds. The thief has 20 PTSI and the reporter's key. The oracles are honest.
 2. An hour after the last report, the thief sends 459 reports, each 1% lower and dated one second later. The value goes from 1.0850000 to 0.0107691. All the times are already in the past, so there is nothing to wait for.
 3. Minting stops with an error, because the oracles disagree. Redemptions do not.
 4. `redeem` takes the whole reserve. Every position with debt is now far above 80%, so `redeem_from` takes the collateral too.
 
-In the test the thief ended with 1,499 of the 1,500 bonds for 16.16 PTSI. The price admin can do it in fewer calls, by raising `max_nav_jump_bps` first. A test of a fix would assert that step 2 or step 4 fails.
+In the test the thief ended with 1,499 of the 1,500 bonds for 16.16 PTSI.
 
-Possible fixes: a least time between reports, or a limit on the total fall in a day. An oracle check on redemptions would also work, but would stop exits when there is no price. The deployed contracts cannot be changed; a fix needs a new price contract, and so a new vault.
+**The fix** ([price.md](price.md#report-limits)): an hour between reports, by their times and by their arrivals, and no value more than 1% away from any that was in force in the last 24 hours. The same attack now fails: its first report comes too soon, and after a first one that is accepted, the second is refused for 24 hours.
+
+- `vault/src/test/report_limits.rs::a_stolen_reporter_key_cannot_drain_the_vault` and `vault/src/test/report_limits.rs::the_reports_of_the_attack_are_refused`: the attack, against the compiled price contract.
+- `price/src/test/report_limits.rs::no_sequence_of_reports_moves_more_than_the_limit_in_24_hours`: random reports.
+- `price/src/test/report_limits.rs::the_real_history_passes_except_repeats_within_the_hour`: the real bond's history.
+
+**Upwards.** Many steps up gave the thief nothing directly: `mint`, `pay`, `sell`, `withdraw` with debt and `close` compare with the oracles and stop at 0.5%. But nothing protected whoever redeems. At a value twice the real one, `redeem` pays half the bonds, and the rest stays in the reserve (`vault/src/test/report_limits.rs::a_value_doubled_would_halve_what_a_redemption_pays`). So the limit applies both ways.
+
+**What is left.** A stolen reporter key can still move the value by 1% every 24 hours, and redemptions follow. In the first day that is worth at most 1% of what is redeemed. After 10 days nobody has stopped it, the value is 9.6% lower. The price admin has to replace the reporter with `set_reporter`. The price admin's own key can still do everything: it can raise `max_nav_jump_bps`.
 
 ### S-2
 
@@ -119,13 +131,26 @@ Possible fixes: a least time between reports, or a limit on the total fall in a 
 
 ### S-3
 
-**With issuance stopped, the last borrower cannot get the PTSI to repay.** Redemptions can burn PTSI that was issued against somebody's debt (`surplus`), so there can be less PTSI than debt. The rest can only come from `sell` or `mint`, and a pause, the exit-only mode or old data stops both.
+**With issuance stopped, the last borrower cannot get the PTSI to repay. Fixed in the source, with a new vault function. Not deployed: the vault on testnet still has it.** Redemptions can burn PTSI that was issued against somebody's debt (`surplus`), so there can be less PTSI than debt. The rest can only come from `sell` or `mint`, and a pause, the exit-only mode or old data stops both.
 
 1. A borrower deposits 2,000 bonds and mints 500 PTSI. Somebody sells 1,000 bonds for 1,082.83 PTSI, gets 3 PTSI from the borrower and redeems 1,085. `surplus` is 2.17.
 2. The borrower gathers all the PTSI that exists, 497.83, and repays. They still owe 2.17.
 3. The admin turns on exit-only. `sell` answers `ExitOnly`, and withdrawing all the bonds answers `AboveLimit`.
 
-With a valid price the borrower can withdraw all but the few bonds that cover 2.17. If the official value is also more than 96 hours old, `withdraw` with debt answers `StalePrice` and all 2,000 stay. So "exit-only lets everybody leave" is not true for them until issuance resumes.
+With a valid price the borrower can withdraw all but the few bonds that cover 2.17. If the official value is also more than 96 hours old, `withdraw` with debt answers `StalePrice` and all 2,000 stay.
+
+**The fix** is `settle` ([vault.md](vault.md#settling)): debt that no PTSI in existence can repay, `surplus - sold`, can be paid with the borrower's own locked bonds, at the price and fee of a sale. Here the 2.17 cost 2.0040081 bonds, and the rest can be withdrawn.
+
+Two other rules were considered and rejected:
+
+- **Cancelling the debt against `surplus` for nothing.** It breaks no invariant, but it forgives a debt: the bonds that paid for that `surplus` came out of the reserve.
+- **Allowing it only when nobody else holds PTSI.** One unit sent to a lost address would block it for good. The amount that exists cannot be manipulated that way.
+
+What it costs: `settle` has no oracle check, like redemptions. If the bond is worth less than the accrual price, the reserve takes the difference, on `surplus - sold` at most.
+
+- `vault/src/test/settle.rs::the_last_borrower_can_leave_while_issuance_is_stopped`: the steps above, in full.
+- `vault/src/test/settle.rs::only_what_no_ptsi_can_repay` and `vault/src/test/settle.rs::the_exact_price_and_the_books`: the limit and the price.
+- The property test includes `settle`, in the model and in the invariants.
 
 ### S-4
 
@@ -158,7 +183,7 @@ With a valid price the borrower can withdraw all but the few bonds that cover 2.
 - The vault accepts any `close_delay_secs`, zero included, and fees of up to 100%.
 - `set_oracles` accepts fewer oracles than `min_oracles`, which leaves no price.
 - A new accrual rate applies to the time since the last report, not from the change on.
-- A wrong official value can only be corrected by later reports, 1% at a time.
+- A wrong official value can only be corrected by later reports, 1% in 24 hours, unless the admin raises `max_nav_jump_bps` for a day.
 
 ## Invariants and the tests that check them
 
@@ -181,7 +206,7 @@ Other rules this page relies on:
 - **No reentrancy:** `vault/src/test/price.rs::nothing_can_call_the_vault_back_during_an_operation`.
 - **No overflow that goes unnoticed:** `vault/src/test/rounding.rs::huge_amounts_are_rejected_with_a_code`, `price/src/test/accrual.rs::accrual_does_not_overflow_at_the_largest_allowed_inputs`. Release builds have `overflow-checks` on.
 - **Bad oracles:** `price/src/test/hostile.rs::wasm_build_ignores_malformed_replies_and_panics`, `price/src/test/hostile.rs::two_liars_stop_minting_but_not_accrual`, `vault/src/test/price.rs::one_oracle_reporting_double_does_not_move_the_limit`.
-- **Report limits:** `price/src/test/report.rs::accepts_jumps_exactly_at_the_limit`, `price/src/test/report.rs::rejects_jumps_one_unit_past_the_limit`.
+- **Report limits:** `price/src/test/report.rs::accepts_jumps_exactly_at_the_limit`, `price/src/test/report.rs::rejects_jumps_one_unit_past_the_limit`, `price/src/test/report_limits.rs::small_steps_do_not_add_up_within_24_hours`, `price/src/test/report_limits.rs::a_past_silence_cannot_be_filled_with_reports`.
 - **Storage:** `vault/src/test/ttl.rs::an_operation_extends_for_30_days_and_not_for_the_maximum`, `vault/src/test/ttl.rs::every_other_entry_lives_as_long_as_the_position`, `price/src/test/ttl.rs::a_report_keeps_the_contract_alive_for_30_days`. An entry that runs out is archived, not deleted.
 
 ## Fuzzing
@@ -195,6 +220,7 @@ Each test draws new random cases on every run and, when one fails, prints the sh
 | `vault/src/test/agent.rs::no_sequence_of_agent_calls_harms_the_user`: sequences of 25 steps | 200 | |
 | `bond/src/test.rs::balances_match_supply`: sequences of 1 to 59 operations | 64 | |
 | `price/src/test/property.rs`: four properties, 512 cases each | 2,048 | |
+| `price/src/test/report_limits.rs::no_sequence_of_reports_moves_more_than_the_limit_in_24_hours`: up to 39 reports each | 256 | |
 
 The last full run, `scripts/check-contracts.sh --long`:
 
@@ -212,7 +238,7 @@ What the random vault sequences do not reach:
 
 - They use a close line of 90% and no caps. Testnet has 92% and caps. The exact tests cover those.
 - They have no agent, pause or exit-only mode.
-- The official value never falls in them. Only the oracles move. S-1 is outside what they try.
+- The official value never falls in them. Only the oracles move. S-1 has its own tests.
 - They run inside the vault's test environment, not on a network.
 
 ## Found and fixed
@@ -244,7 +270,7 @@ It needs:
 
 - [rustup](https://rustup.rs). `contracts/rust-toolchain.toml` pins Rust 1.99.1 and the `wasm32v1-none` target. The `Cargo.lock` of each contract pins its dependencies.
 - The `stellar` CLI, version **26.1.0**. The CLI writes its version into the Wasm and optimizes it, so another version gives another hash.
-- The git history, because the price contract is also built from commit `3d6ac20`.
+- The git history, because the price contract is also built from commit `3d6ac20` and the vault from `e8cbd35`.
 - For the vault, macOS on arm64. See below.
 
 Built with `stellar contract build` on macOS arm64 on 2026-12-24:
@@ -252,12 +278,13 @@ Built with `stellar contract build` on macOS arm64 on 2026-12-24:
 | Contract | Built | Recorded for testnet | |
 |---|---|---|---|
 | `bond` | `31b965a4…7822de` | `31b965a4…7822de` | match |
-| `price`, current source | `726f97b0…36bc9e` | `e1ce1fbe…35fcdc` | differs, as [documented](price.md#the-deployed-wasm-is-not-the-current-source) |
+| `price`, current source | `2be3820b…275d00` | `e1ce1fbe…35fcdc` | differs, as [documented](price.md#the-deployed-wasm-is-not-the-current-source) |
 | `price`, commit `3d6ac20` | `e1ce1fbe…35fcdc` | `e1ce1fbe…35fcdc` | match |
 | `ptsi` | `0233fab8…9b77c72` | `0233fab8…9b77c72` | match |
 | `test-oracle` | `67b28f01…9e5aae` | `67b28f01…9e5aae` | match |
-| `vault` | `1d0abe17…9a475af` | `1d0abe17…9a475af` | match |
+| `vault`, current source | `5b220767…28cb58` | `1d0abe17…9a475af` | differs: it has `settle` |
+| `vault`, commit `e8cbd35` | `1d0abe17…9a475af` | `1d0abe17…9a475af` | match |
 
-**On Linux the vault gives another hash.** CI, on Ubuntu 24.04 with the same compiler and CLI versions, builds `bond`, `ptsi`, `test-oracle` and the current `price` with the hashes above, and the vault as `e90f4cda…2c62f79c`, of the same size (42,068 bytes). It was the same in each of the CI runs checked since the vault's code last changed. The folder does not matter: a clone elsewhere on the same Mac gives `1d0abe17…`. The cause is not known, and the two files have not been compared. So a third party on Linux cannot confirm the vault by its hash today. The fix is to deploy the file that a CI run built ([registry.md](registry.md#verified-source)).
+**On Linux the vault gives another hash.** CI, on Ubuntu 24.04 with the same compiler and CLI versions, builds `bond`, `ptsi` and `test-oracle` with the hashes above, and the deployed vault's source as `e90f4cda…2c62f79c`, of the same size (42,068 bytes). It was the same in each of the CI runs checked since the vault's code last changed. The folder does not matter: a clone elsewhere on the same Mac gives `1d0abe17…`. The cause is not known, and the two files have not been compared. So a third party on Linux cannot confirm the vault by its hash today. The fix is to deploy the file that a CI run built ([registry.md](registry.md#verified-source)).
 
 `pnpm wasm:hashes` exits 1 there and names the vault. `pnpm proof` is the other half: its `*-wasm` claims compare the recorded hashes with what testnet runs. `tests/unit/wasm-hashes.test.ts` checks that both use the same recorded hashes.

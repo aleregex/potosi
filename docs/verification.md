@@ -79,9 +79,9 @@ Nothing is signed or sent. Calls use `--send=no`, the source account is a public
 
 Each network call has 10 seconds and one retry. If testnet does not answer, the claim fails and says so. `POTOSI_HORIZON_URL` and `POTOSI_RPC_URL` replace the endpoints, to rehearse an outage.
 
-**The price contract's source has moved on.** The `wasm` claims compare the deployed hash with the recorded one, not with a new build. For `price` the two differ: the deployed Wasm comes from commit `3d6ac20`, reproduced from a clone, and the current source differs in how it extends storage ([price.md](price.md#the-deployed-wasm-is-not-the-current-source)).
+**The source of the price contract and the vault has moved on.** The `wasm` claims compare the deployed hash with the recorded one, not with a new build. For `price` the two differ: the deployed Wasm comes from commit `3d6ac20`, reproduced from a clone, and the current source adds the report limits and extends storage in another way ([price.md](price.md#the-deployed-wasm-is-not-the-current-source)). For `vault` too: the deployed one is commit `e8cbd35`, without `settle`.
 
-**Fresh builds.** `pnpm wasm:hashes` builds the five contracts, and `price` also from `3d6ac20`, and compares them with the recorded hashes. It exits 0 when every recorded hash was reproduced, 1 when one was not and 2 when a build failed. On Linux the vault gives another hash ([security.md](security.md#reproducible-builds)).
+**Fresh builds.** `pnpm wasm:hashes` builds the five contracts, `price` also from `3d6ac20` and `vault` also from `e8cbd35`, and compares them with the recorded hashes. It exits 0 when every recorded hash was reproduced, 1 when one was not and 2 when a build failed. On Linux the vault gives another hash ([security.md](security.md#reproducible-builds)).
 
 **The copied official value.** `node scripts/report-nav.ts --check` exits 0 when testnet's official value and its time are ones USTRY's feed stored, in the committed history or on mainnet now. It is not a claim yet: testnet still held an invented value, newer than the feed's, when the reporter was changed, and the first copy has to wait for the feed's next value.
 
@@ -149,10 +149,10 @@ The contract script stops at the first failure and names the crate and the step.
 | Crate | Tests | Ignored, run by `--long` |
 |---|---:|---:|
 | `bond` | 27 | |
-| `price` | 106 | |
+| `price` | 116 | |
 | `ptsi` | 12 | |
 | `test-oracle` | 3 | |
-| `vault` | 311 | 2 |
+| `vault` | 325 | 2 |
 
 ## What CI runs
 

@@ -17,7 +17,8 @@ Values the mock (`lib/potosi/params.ts`) and the contracts share. Amounts and pr
 | Oracle range | 5% around the accrual price | Readings outside are dropped before the median. |
 | Minimum valid oracles | 2 | Fewer and there is no median, so no minting. |
 | Median with an even count | The lower of the two middle values | The conservative side for minting. |
-| Max jump between official prices | 1% | Larger reports are rejected. |
+| Max move of the official price in 24 hours | 1%, up or down | Measured from every value in force during the last 24 hours, so small steps do not add up. The real bond moved at most 0.015%. Larger reports are rejected. The contract on testnet only measures from the last value ([price.md](price.md#report-limits)). |
+| Min time between official prices | 1 h | Between their own times and between their arrivals. The real bond's values usually come 12 hours apart. It also bounds how many values the contract keeps. Not in the contract on testnet yet. |
 
 ## Decisions on points the brief left open
 

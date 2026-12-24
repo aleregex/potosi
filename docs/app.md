@@ -94,8 +94,9 @@ Defined in `lib/potosi/errors.ts`. The contracts use the same numbers.
 | 7 | `NotEnoughOracles` | 16 | `AgentExpired` |
 | 8 | `PositionFrozen` | 17 | `FaucetCapReached` |
 | 9 | `VaultFrozen` | 18 | `InvalidReport` |
+| | | 19 | `ReportTooSoon` |
 
-From the bond's token library: 100 `VaultShort` (the vault checks wallets itself, so from a vault call it means the vault is short of bonds) and 101 `InsufficientAllowance`. From the bond only: 200 `AccountFrozen`, 201 `FaucetDisabled`. From the vault only: 300 `Paused`, 301 `AccountCapExceeded`, 302 `TotalCapExceeded`, 303 `InvalidConfig`, 304 `MathOverflow`, 305 `TargetNotEligible`, 306 `NotClosable`, 307 `ReserveSufficient`, 308 `ExitOnly`, 309 `UnbookedLoss`.
+From the bond's token library: 100 `VaultShort` (the vault checks wallets itself, so from a vault call it means the vault is short of bonds) and 101 `InsufficientAllowance`. From the bond only: 200 `AccountFrozen`, 201 `FaucetDisabled`. From the vault only: 300 `Paused`, 301 `AccountCapExceeded`, 302 `TotalCapExceeded`, 303 `InvalidConfig`, 304 `MathOverflow`, 305 `TargetNotEligible`, 306 `NotClosable`, 307 `ReserveSufficient`, 308 `ExitOnly`, 309 `UnbookedLoss`, 310 `PtsiExists`. The contracts on testnet do not have 19 and 310 yet.
 
 Five names belong to the client and carry code 0, because no contract returns them:
 
