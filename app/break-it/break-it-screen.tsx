@@ -44,7 +44,7 @@ function OracleTable({ id, evidence }: { id: AttackId; evidence: OracleEvidence 
         </tbody>
       </table>
       <p className="mt-2" data-testid={`attack-${id}-price`}>
-        Price used for minting: <span className="numeric font-semibold">{price7(evidence.priceBefore)}</span> before,{" "}
+        Price used for getting dollars: <span className="numeric font-semibold">{price7(evidence.priceBefore)}</span> before,{" "}
         <span className="numeric font-semibold">{price7(evidence.priceAfter)}</span> after
         {evidence.unchanged ? " (unchanged)." : "."}
       </p>
@@ -100,10 +100,12 @@ export function BreakItScreen() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Break It"
-        lead="Five attacks, one click each. Every run starts from its own fresh simulated world, so you can try them in any order and as often as you like."
-      />
+      <PageHeader title="Break It" lead="Try five attacks and see Potosí's rules stop each one." />
+
+      <p className="text-sm text-muted">
+        One click each. Every run starts from its own fresh simulated world, so you can try them in any order and as
+        often as you like.
+      </p>
 
       {mode === "mock" ? null : (
         <Notice tone="warning" title="This page is a simulation" testId="break-it-simulated">

@@ -126,7 +126,7 @@ function describe(money: Money | null, moves: readonly Move[]): string {
   if (money === null) return "Reading your numbers.";
   const parts = [
     `Your wallet: ${formatAmount(money.bond)} bonds and ${formatAmount(money.ptsi)} dollars.`,
-    `The vault: ${formatAmount(money.collateral)} bonds locked as collateral, and you owe ${formatAmount(money.debt)} dollars.`,
+    `The vault: ${formatAmount(money.collateral)} locked bonds, and you owe ${formatAmount(money.debt)} dollars.`,
   ];
   if (money.paidOut > 0n) parts.push(`Paid out: ${formatAmount(money.paidOut)} dollars.`);
   if (moves.length > 0) parts.push(`Just moved: ${moves.map(describeMove).join(", and ")}.`);

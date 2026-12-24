@@ -7,6 +7,7 @@ import { AccountGate } from "@/app/ui/account-gate";
 import { ActionPanel } from "@/app/ui/action-panel";
 import { MoneyPicture } from "@/app/ui/money-picture";
 import { Badge, Button, Card, Notice, PageHeader } from "@/app/ui/primitives";
+import { PtsiNote } from "@/app/ui/ptsi-note";
 import { BOND_SYMBOL, ERROR_MESSAGES, PTSI_SYMBOL, formatAmount, formatBps, shortAddress } from "@/lib/potosi";
 
 const ACTIONS = ["deposit", "mint", "repay", "withdraw"] as const;
@@ -18,6 +19,8 @@ const ACTION_LABELS: Record<Action, string> = {
   repay: "Pay back",
   withdraw: "Take bonds out",
 };
+
+const LEAD = "Lock bonds, get dollars against them, and pay to get them back.";
 
 const STAT_IDS = {
   bond: "stat-bond-balance",
@@ -85,7 +88,7 @@ function LimitMeter({ account, snapshot }: { account: AccountSnapshot; snapshot:
   return (
     <Card data-testid="limit-card">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Current limit</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">How much you can get right now</h2>
         <p className="text-sm">
           <span className="numeric font-semibold" data-testid="limit-percent">
             {paused ? "paused" : formatBps(price.maxLtvBps)}
@@ -150,7 +153,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
     <div className="space-y-5">
       <PageHeader
         title="My vault"
-        lead="Lock bonds, get dollars against them, and take the bonds back when you pay."
+        lead={LEAD}
         aside={
           <div className="flex items-center gap-2 text-sm">
             <span className="numeric text-muted" data-testid="account-address" title={address}>
@@ -162,6 +165,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
           </div>
         }
       />
+
+      <PtsiNote />
 
       {frozen ? (
         <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
@@ -192,17 +197,17 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
       ) : null}
       {!frozen && limit.overLimit ? (
         <Notice tone="warning" title="Above the current limit" testId="over-limit-notice">
-          The official price got older and the limit fell below what you owe. Nothing is sold right away. You cannot mint
-          more until you repay{" "}
+          The official price got older and the limit fell below what you owe. Nothing is sold right away. You cannot get
+          more dollars until you repay{" "}
           <span className="numeric font-semibold">
             {formatAmount(position.debt - limit.maxDebt)} {PTSI_SYMBOL}
           </span>{" "}
           or the next official price arrives. If the debt stays above the limit for more than 24 hours, the vault
-          contract lets anyone repay it and take collateral worth the debt plus 2%.
+          contract lets anyone repay it and take locked bonds worth the debt plus 2%.
         </Notice>
       ) : null}
       {price.maxLtvBps === 0 ? (
-        <Notice tone="warning" title="New minting is paused" testId="stale-notice">
+        <Notice tone="warning" title="Getting new dollars is paused" testId="stale-notice">
           {ERROR_MESSAGES.StalePrice}
         </Notice>
       ) : null}
@@ -265,7 +270,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             unit={PTSI_SYMBOL}
             max={limit.available}
             maxLabel="Room left"
-            confirmLabel="Confirm mint"
+            confirmLabel="Confirm getting dollars"
             build={(amount) => ({ kind: "mint", user: address, amount })}
           />
         ) : null}
@@ -290,7 +295,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             description="Returns bonds to your wallet, as long as what stays still covers what you owe."
             unit={BOND_SYMBOL}
             max={position.debt === 0n ? position.collateral : undefined}
-            maxLabel="Collateral"
+            maxLabel="Locked bonds"
             confirmLabel="Confirm withdrawal"
             build={(amount) => ({ kind: "withdraw", user: address, amount })}
           />
@@ -301,5 +306,9 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
 }
 
 export function VaultScreen() {
-  return <AccountGate>{(account, snapshot) => <VaultContent account={account} snapshot={snapshot} />}</AccountGate>;
+  return (
+    <AccountGate intro={<PageHeader title="My vault" lead={LEAD} />}>
+      {(account, snapshot) => <VaultContent account={account} snapshot={snapshot} />}
+    </AccountGate>
+  );
 }

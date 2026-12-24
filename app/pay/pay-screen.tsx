@@ -7,6 +7,8 @@ import { ActionPanel } from "@/app/ui/action-panel";
 import { Card, Notice, PageHeader, Stat } from "@/app/ui/primitives";
 import { BOND_SYMBOL, ERROR_MESSAGES, PTSI_SYMBOL, formatAmount, weekdayName } from "@/lib/potosi";
 
+const LEAD = "Pay an invoice in one step, straight from your locked bonds.";
+
 function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
   const { mode, payee } = usePotosi();
   const recipientId = useId();
@@ -23,7 +25,7 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Pay" lead="Pay an invoice to an address in one step, straight from your collateral." />
+      <PageHeader title="Pay" lead={LEAD} />
 
       {frozen ? (
         <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
@@ -53,7 +55,7 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label="Room left to pay" value={formatAmount(limit.available)} unit={PTSI_SYMBOL} testId="stat-available" />
-        <Stat label="Collateral" value={formatAmount(position.collateral)} unit={BOND_SYMBOL} testId="stat-collateral" />
+        <Stat label="Locked bonds" value={formatAmount(position.collateral)} unit={BOND_SYMBOL} testId="stat-collateral" />
         <Stat label="PTSI owed" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
       </div>
 
@@ -61,7 +63,7 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
         <ActionPanel
           id="pay"
           title="Pay an invoice"
-          description="Mints PTSI against your collateral and delivers it to the recipient."
+          description="Gets PTSI dollars against your locked bonds and sends them to the recipient."
           unit={PTSI_SYMBOL}
           max={limit.available}
           maxLabel="Room left"
@@ -99,5 +101,9 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
 }
 
 export function PayScreen() {
-  return <AccountGate>{(account, snapshot) => <PayContent account={account} snapshot={snapshot} />}</AccountGate>;
+  return (
+    <AccountGate intro={<PageHeader title="Pay" lead={LEAD} />}>
+      {(account, snapshot) => <PayContent account={account} snapshot={snapshot} />}
+    </AccountGate>
+  );
 }

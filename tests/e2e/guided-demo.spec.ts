@@ -27,7 +27,7 @@ const STEPS: Step[] = [
   {
     sentence: "It is Sunday. The bond issuer is closed.",
     button: "Jump to Sunday",
-    changes: ["Day: Friday → Sunday", "Mint limit: 90% → 85%, because the official price is 42 hours old"],
+    changes: ["Day: Friday → Sunday", "Borrowing limit: 90% → 85%, because the official price is 42 hours old"],
   },
   {
     sentence: "Pay an invoice anyway.",
@@ -60,7 +60,7 @@ function expectedChanges(index: number, before: Terms, after: Terms): string[][]
     return [before, after].flatMap(({ maxLtvBps }) =>
       ages.filter((age) => age >= 0).map((age) => [
         `Today: ${weekdayName(Date.now() / 1000)}`,
-        `Mint limit: ${formatBps(maxLtvBps)}, because the official price is ${formatAge(age)} old`,
+        `Borrowing limit: ${formatBps(maxLtvBps)}, because the official price is ${formatAge(age)} old`,
       ]),
     );
   }

@@ -17,6 +17,8 @@ import {
 
 const EXAMPLE_BONDS = 1_000n * SCALE;
 
+const LEAD = "Sell the bond to the vault and receive PTSI instantly.";
+
 function SellContent({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
   const { address, balances, position } = account;
   const { price, health } = snapshot;
@@ -29,7 +31,7 @@ function SellContent({ account, snapshot }: { account: AccountSnapshot; snapshot
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Sell" lead="Sell the bond to the vault and receive PTSI instantly." />
+      <PageHeader title="Sell" lead={LEAD} />
 
       {frozen ? (
         <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
@@ -101,5 +103,9 @@ function SellContent({ account, snapshot }: { account: AccountSnapshot; snapshot
 }
 
 export function SellScreen() {
-  return <AccountGate>{(account, snapshot) => <SellContent account={account} snapshot={snapshot} />}</AccountGate>;
+  return (
+    <AccountGate intro={<PageHeader title="Sell" lead={LEAD} />}>
+      {(account, snapshot) => <SellContent account={account} snapshot={snapshot} />}
+    </AccountGate>
+  );
 }

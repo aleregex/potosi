@@ -51,7 +51,7 @@ test("all five attacks are rejected, in any order and repeated", async ({ page }
   await expect(rows.nth(1)).toContainText("Counted");
   await expect(rows.nth(2)).toContainText("Counted");
   await expect(visible("attack-lying-oracle-price")).toHaveText(
-    "Price used for minting: $1.0850000 before, $1.0850000 after (unchanged).",
+    "Price used for getting dollars: $1.0850000 before, $1.0850000 after (unchanged).",
   );
 
   await attack(page, "over-mint");

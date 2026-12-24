@@ -35,7 +35,7 @@ describe("Break It attacks", () => {
   });
 
   it("lying oracle does not raise the mint price", () => {
-    const note = runAttack("lying-oracle").notes.find((line) => line.startsWith("Mint price before"));
+    const note = runAttack("lying-oracle").notes.find((line) => line.startsWith("Price for getting dollars before"));
     const [before, after] = [...(note ?? "").matchAll(/\$([\d.]+\d)/g)].map((match) => Number(match[1]));
     expect(before).toBeGreaterThan(0);
     expect(after).toBeGreaterThan(0);

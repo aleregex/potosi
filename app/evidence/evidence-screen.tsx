@@ -38,7 +38,7 @@ export function EvidenceScreen() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Evidence" lead="Contract IDs, transaction hashes and explorer links." />
+      <PageHeader title="Evidence" lead="A record of what you did here, so you can check it." />
 
       <Notice tone={simulated ? "warning" : "positive"}>
         <p className="text-lg font-semibold" data-testid="evidence-mode">

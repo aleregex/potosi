@@ -17,6 +17,8 @@ import {
 
 const EXAMPLE_PTSI = 100n * SCALE;
 
+const LEAD = "Swap PTSI for bond, 1 to 1.";
+
 function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
   const { address, balances, position } = account;
   const { price, health } = snapshot;
@@ -26,7 +28,7 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Redeem" lead="Swap PTSI for bond, 1 to 1." />
+      <PageHeader title="Redeem" lead={LEAD} />
 
       {frozen ? (
         <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
@@ -70,7 +72,7 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
 
       {!frozen && !health.frozen ? (
         <Notice testId="redeem-available">
-          Redemption does not depend on fresh prices: it works even when new minting is paused. It is paid from the
+          Redemption does not depend on fresh prices: it works even when getting new dollars is paused. It is paid from the
           vault&apos;s reserve.
         </Notice>
       ) : null}
@@ -92,5 +94,9 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
 }
 
 export function RedeemScreen() {
-  return <AccountGate>{(account, snapshot) => <RedeemContent account={account} snapshot={snapshot} />}</AccountGate>;
+  return (
+    <AccountGate intro={<PageHeader title="Redeem" lead={LEAD} />}>
+      {(account, snapshot) => <RedeemContent account={account} snapshot={snapshot} />}
+    </AccountGate>
+  );
 }
