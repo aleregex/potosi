@@ -47,11 +47,13 @@ pnpm test:e2e    # end-to-end, phone and desktop widths (first time: pnpm exec p
 pnpm test:e2e:testnet   # the same suite with real transactions on testnet, about 3 minutes per width
 pnpm break-it    # attack the deployed contracts on testnet; needs the stellar CLI and a fresh test price
 pnpm keeper --demo   # the helper's rule with real testnet transactions; same needs
+pnpm x402:demo   # a price API paid in PTSI with x402, proven on testnet; same needs
 ```
 
 ## Documentation
 
 - [`docs/app.md`](docs/app.md): the app and the `PotosiClient` interface
+- [`docs/x402.md`](docs/x402.md): the price API paid per call in PTSI (`pnpm x402:api`, `pnpm x402:call`)
 - [`docs/parameters.md`](docs/parameters.md): limits, fees and why
 - [`docs/simulated.md`](docs/simulated.md): what is a stand-in
 - [`AGENTS.md`](AGENTS.md): how to build, test and run, step by step

@@ -1,0 +1,128 @@
+
+> potosi@0.1.0 x402:demo .
+> node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/x402-demo.ts
+
+x402:demo on Stellar testnet, PTSI CANZ7X3Z6V6I4EU4YXU4RQBJRHZFHQEB25PZKSSNUXAMSPVLAUKYYAWQ
+
+Accounts
+  account payer: GAPIIIXQRGKTE4VJKEBK7PCNNOC5B6NK5DZEWV66JLJPHBSPC2XBBZBW
+  account recipient: GA5VCYY6KWGVGCS2VETYOTSX7RQFKRRTMYCK3VTHYAJ3FI3RP44S3G2S
+  account facilitator: GDSBMFXOULBRGNUFWETP2AT2TFHOZRQCYSKUFWKWJDPGS3MJ3VMD5QXI
+
+Setup: PTSI for the payer through the vault
+  setup: faucet 11.0000000 TBOND
+    tx 1a2494b7788632cfb6a369c950bf0cfe27e3c4f8f6721c93fcaf59a37cc5e191
+  setup: deposit 10.0000000 bonds
+    tx d4a6218fb5f24b3634b2252a516d9c8659905e9a09d86f7b2867b2db8e12c8c7
+  setup: the payer takes 1 PTSI
+    tx fafbead5aa6ea0346b076be35919fb7e883bb336cf8104e374d641bbb7eb0e23
+
+=== the server refuses to start on mainnet
+  server: x402-api: X402_NETWORK must be stellar:testnet. Mainnet and other networks are refused.
+  the server exited with 1: x402-api: X402_NETWORK must be stellar:testnet. Mainnet and other networks are refused.
+  ok   X402_NETWORK=stellar:pubnet is refused
+
+Server http://127.0.0.1:58955, facilitator GDSBMFXOULBRGNUFWETP2AT2TFHOZRQCYSKUFWKWJDPGS3MJ3VMD5QXI
+PTSI before: payer 1.0000000, recipient 0.0000000
+  ok   the payer holds 1 PTSI and the recipient none
+
+=== a call without payment
+  HTTP 402
+  PAYMENT-REQUIRED: {"x402Version":2,"error":"PAYMENT-SIGNATURE header is required","resource":{"url":"http://127.0.0.1:58955/price","description":"Potosí bond price with interest, market price and borrowing limit (testnet)","mimeType":"application/json","serviceName":"Potosi price API"},"accepts":[{"scheme":"exact","network":"stellar:testnet","amount":"100000","asset":"CANZ7X3Z6V6I4EU4YXU4RQBJRHZFHQEB25PZKSSNUXAMSPVLAUKYYAWQ","payTo":"GA5VCYY6KWGVGCS2VETYOTSX7RQFKRRTMYCK3VTHYAJ3FI3RP44S3G2S","maxTimeoutSeconds":60,"extra":{"areFeesSponsored":true}}]}
+  ok   402 asking 0.01 PTSI for the recipient
+
+=== a paid call
+  POST /verify: {"isValid":true,"payer":"GAPIIIXQRGKTE4VJKEBK7PCNNOC5B6NK5DZEWV66JLJPHBSPC2XBBZBW"}
+  ok   /verify accepts it and moves nothing
+  ok   the recipient still has nothing after /verify
+  HTTP 200 {"officialPriceWithInterest":"1.0850534","marketPrice":"1.0850515","borrowingLimitBps":9000,"priceContract":"CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC","network":"stellar:testnet"}
+  PAYMENT-RESPONSE: {"success":true,"payer":"GAPIIIXQRGKTE4VJKEBK7PCNNOC5B6NK5DZEWV66JLJPHBSPC2XBBZBW","transaction":"dc96fa77d3f7ef64fafec054ef17df07363fdbb472d60f1669272e3cd6d2d76f","network":"stellar:testnet"}
+  ok   200 with data and hash
+  Horizon: successful true, fee 74411 stroops paid by GDSBMFXOULBRGNUFWETP2AT2TFHOZRQCYSKUFWKWJDPGS3MJ3VMD5QXI
+  ok   the transaction succeeded and the facilitator paid its fee
+PTSI after: payer 0.9900000, recipient 0.0100000
+  ok   the recipient has 0.01 PTSI more
+  ok   the payer has 0.01 PTSI less
+
+=== refused: the same payment again
+  HTTP 402 {"error":"duplicate_settlement","message":"this payment was already used"}
+  ok   402 duplicate_settlement
+  ok   nothing was broadcast
+
+=== refused: too small (0.009 PTSI)
+  HTTP 402 {"error":"invalid_exact_stellar_payload_wrong_amount"}
+  ok   402 invalid_exact_stellar_payload_wrong_amount
+  ok   nothing was broadcast
+
+=== refused: more than asked (0.02 PTSI; the scheme requires the exact amount)
+  HTTP 402 {"error":"invalid_exact_stellar_payload_wrong_amount"}
+  ok   402 invalid_exact_stellar_payload_wrong_amount
+  ok   nothing was broadcast
+
+=== refused: another asset (the test bond)
+  HTTP 402 {"error":"invalid_exact_stellar_payload_wrong_asset"}
+  ok   402 invalid_exact_stellar_payload_wrong_asset
+  ok   nothing was broadcast
+
+=== refused: another recipient
+  HTTP 402 {"error":"invalid_exact_stellar_payload_wrong_recipient"}
+  ok   402 invalid_exact_stellar_payload_wrong_recipient
+  ok   nothing was broadcast
+
+=== refused: an expired authorization
+  HTTP 402 {"error":"invalid_exact_stellar_payload_simulation_failed","message":"the authorization expired at ledger 6419415; the latest is 6419416"}
+  ok   402 invalid_exact_stellar_payload_simulation_failed
+  ok   nothing was broadcast
+
+=== refused: an authorization that lasts too long
+  HTTP 402 {"error":"invalid_exact_stellar_signature_expiration_too_far","message":"expiration ledger 6420417 is after 6419429"}
+  ok   402 invalid_exact_stellar_signature_expiration_too_far
+  ok   nothing was broadcast
+
+=== refused: not base64 JSON
+  HTTP 400 {"error":"invalid_payload","message":"not base64 JSON"}
+  ok   400 invalid_payload
+  ok   nothing was broadcast
+
+=== refused: a transaction that is not one
+  HTTP 400 {"error":"invalid_exact_stellar_payload_malformed"}
+  ok   400 invalid_exact_stellar_payload_malformed
+  ok   nothing was broadcast
+
+=== refused: another network in the payment
+  HTTP 402 {"error":"network_mismatch","message":"the payment is for stellar:pubnet; only stellar:testnet is served"}
+  ok   402 network_mismatch
+  ok   nothing was broadcast
+
+=== refused: signed for mainnet, labelled testnet
+  HTTP 402 {"error":"invalid_exact_stellar_payload_simulation_failed","message":"HostError: Error(Auth, InvalidAction)"}
+  ok   402 invalid_exact_stellar_payload_simulation_failed
+  ok   nothing was broadcast
+
+=== refused: the facilitator serves no other terms
+  POST /settle: {"success":false,"errorReason":"invalid_payment_requirements","errorMessage":"the terms are not the ones this service offers","transaction":"","network":"stellar:testnet"}
+  ok   invalid_payment_requirements
+
+=== two requests at once with one payment
+  HTTP 402 {"success":false,"errorReason":"duplicate_settlement","errorMessage":"this payment is already being settled","payer":"GAPIIIXQRGKTE4VJKEBK7PCNNOC5B6NK5DZEWV66JLJPHBSPC2XBBZBW","transaction":"","network":"stellar:testnet"}
+  HTTP 200 {"success":true,"payer":"GAPIIIXQRGKTE4VJKEBK7PCNNOC5B6NK5DZEWV66JLJPHBSPC2XBBZBW","transaction":"ae3e00ff9e535de7d26e9333825243e3ce288e4af10f5d8e760140ae713326a1","network":"stellar:testnet"}
+  ok   one is served, the other gets duplicate_settlement
+  ok   charged once: recipient 0.0100000 -> 0.0200000
+
+=== refused: a used payment after the server restarts (its memory is gone)
+  HTTP 402 {"error":"invalid_exact_stellar_payload_simulation_failed","message":"HostError: Error(Auth, ExistingValue)"}
+  ok   the network itself refuses the used authorization
+
+PTSI at the end: payer 0.9800000, recipient 0.0200000
+  ok   two calls paid, no more
+
+=== tidying up
+  the recipient gives the payments back
+    tx b93866e52713e2f6487e6e9922b1f54d2ad110d9636e1fd4285aa62efd26b039
+  the payer repays
+    tx 3c7d050c68da241f115c6b06c58bf8d797a8e26f40c9e3382cb0ca21a7e7dda9
+  the payer withdraws the collateral
+    tx 6948dda02f654c59fddbabc05ab4bcd592ec2f2d93a44358415fd20dc6c90f46
+  ok   no debt and no collateral are left behind
+
+x402:demo: PASSED
