@@ -39,7 +39,7 @@ describe("My vault screen", () => {
   it("renders a frozen position and says it can still repay", async () => {
     renderScreen(<VaultScreen />, { scenario: "frozen" });
     expect((await screen.findByTestId("position-state")).textContent).toBe("Frozen");
-    expect(screen.getByTestId("frozen-notice").textContent).toContain("It can still repay");
+    expect(screen.getByTestId("frozen-notice").textContent).toContain("It can still pay back");
     expect(screen.getByTestId("limit-available").textContent).toContain("0.00");
   });
 
