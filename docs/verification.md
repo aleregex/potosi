@@ -98,6 +98,7 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 | `pnpm x402:demo` | The paid price API on testnet: a 402, a paid call, balances, and each refusal against the running server. Run by hand; [what it does not show](x402.md#proven-and-not-proven) |
 | `pnpm peg:check` | The price of PTSI in the testnet pool: exit 1 above 100 bps from 1. Run by hand |
 | `pnpm markets:demo` | With real testnet transactions: swaps at the quote, a sale that breaks the peg and an arbitrage through `redeem` that restores it. Run by hand; [what it does not show](markets.md#what-this-shows-and-what-it-does-not) |
+| `pnpm cctp` | USDC from Ethereum Sepolia to Stellar testnet with Circle's CCTP. Run by hand, needs a funded test wallet; [no transfer of ours has run](cctp.md#what-is-proven-and-what-is-not) |
 | `pnpm test:e2e` | The browser smoke test at phone and desktop widths, in mock mode |
 | `scripts/check-contracts.sh` | For `bond`, `price`, `ptsi`, `test-oracle` and `vault`: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` |
 | `scripts/check-contracts.sh --long` | The same, plus `cargo test -- --ignored` where there are ignored tests, including the 10,000-sequence invariant run of the vault |
@@ -126,5 +127,5 @@ A red job does not block a merge by itself. To enforce it, the jobs have to be s
 
 - CI has not run on GitHub yet.
 - There is no fuzzing across the whole system. Property tests run inside single crates.
-- CI checks nothing against testnet or a deployed contract; `pnpm proof`, `pnpm break-it`, `pnpm keeper --demo`, `pnpm x402:demo`, `pnpm peg:check` and `pnpm markets:demo` are run by hand.
+- CI checks nothing against testnet or a deployed contract; `pnpm proof`, `pnpm break-it`, `pnpm keeper --demo`, `pnpm x402:demo`, `pnpm peg:check` and `pnpm markets:demo` and `pnpm cctp` are run by hand.
 - The secret scan reads the current tracked files, not the git history, and only knows the formats listed above.

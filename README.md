@@ -54,6 +54,7 @@ pnpm keeper --demo   # the helper's rule with real testnet transactions; same ne
 pnpm x402:demo   # a price API paid in PTSI with x402, proven on testnet; same needs
 pnpm peg:check       # price of PTSI in the testnet pool; needs the stellar CLI
 pnpm markets:demo    # move that price and bring it back by redeeming; also needs a fresh test price
+pnpm cctp status     # USDC from Ethereum Sepolia to Stellar testnet; also send and resume (docs/cctp.md)
 ```
 
 ## Documentation
@@ -63,4 +64,5 @@ pnpm markets:demo    # move that price and bring it back by redeeming; also need
 - [`docs/parameters.md`](docs/parameters.md): limits, fees and why
 - [`docs/simulated.md`](docs/simulated.md): what is a stand-in
 - [`docs/markets.md`](docs/markets.md): the PTSI/USDC pool and the peg
+- [`docs/cctp.md`](docs/cctp.md): bringing test USDC from Ethereum Sepolia with CCTP
 - [`AGENTS.md`](AGENTS.md): how to build, test and run, step by step

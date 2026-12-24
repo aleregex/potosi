@@ -68,3 +68,77 @@ While it waits, `status` is `pending_confirmations` and `attestation` is `PENDIN
 | Expiry | none | about 24 hours; then `POST /v2/reattest/{nonce}` |
 
 The network fees are test ETH for the two Sepolia transactions and test XLM for the mint.
+
+## The flow
+
+`pnpm cctp` uses Foundry's `cast` for Sepolia and the `stellar` CLI for Stellar. It adds no dependency.
+
+1. **Checks, before anything is signed.** The chain id is 11155111 and Horizon's passphrase is testnet's; the key is the one of `POTOSI_EVM_ADDRESS`; the wallet holds the USDC and some ETH; the recipient can receive (a `G...` account with a trustline, or a contract that exists).
+2. **Approve.** `approve` of the amount to `TokenMessengerV2`, unless the allowance is already there.
+3. **Burn.** `depositForBurnWithHook`, with `CctpForwarder` as mint recipient and destination caller.
+4. **Wait** for Circle's attestation, and check that the attested message is this transfer: domains, contracts, token, amount, burner and Stellar recipient.
+5. **Mint.** `mint_and_forward` on `CctpForwarder`, which pays the recipient in the same transaction.
+
+## Run it
+
+```bash
+pnpm cctp status                    # the EVM wallet's ETH and USDC, the recipient's USDC. Signs nothing
+pnpm cctp send --amount 1           # standard: free, waits 15 to 19 minutes
+pnpm cctp send --amount 1 --fast    # about 20 seconds, for 1 basis point
+pnpm cctp send --amount 1 --to G... # another recipient
+pnpm cctp resume                    # finish whatever is unfinished
+```
+
+It needs `cast`, the `stellar` CLI and a network. Settings are in `.env` ([`.env.example`](../.env.example)): `POTOSI_EVM_ADDRESS`, `POTOSI_EVM_PRIVATE_KEY`, and optionally `POTOSI_EVM_RPC_URL`, `POTOSI_CCTP_DESTINATION` and `POTOSI_CCTP_STELLAR_IDENTITY`.
+
+With no recipient named, the USDC goes to the identity `potosi-cctp`, which the first `send` creates in `.potosi/stellar`, funds with Friendbot and gives the trustline. The same identity pays the fee of every mint. Your own `stellar` CLI configuration is not used.
+
+### Funding
+
+The wallet needs test USDC and test ETH on **Ethereum Sepolia**. Both faucets are web pages for a person; the tool does not call them.
+
+1. Test USDC: <https://faucet.circle.com>, choose USDC and Ethereum Sepolia, paste `POTOSI_EVM_ADDRESS`. It gives 20 USDC, once every 2 hours per address; no account.
+2. Test ETH, for the fees: <https://cloud.google.com/application/web3/faucet/ethereum/sepolia> (asks for a Google sign-in), or another Sepolia faucet listed on <https://ethereum.org/developers/docs/networks/>. 0.01 ETH is far more than a few transfers need.
+3. `pnpm cctp status` must show both.
+4. `pnpm cctp send --amount 1`. To see `resume` work, press Ctrl+C after the `burned` line, then run `pnpm cctp resume`.
+
+### Stopping and resuming
+
+Each transfer is a JSON file in `.potosi/cctp/` (git ignores it) with the step reached, written before and after each step. It holds no key.
+
+| It stopped | `resume` does |
+|---|---|
+| After signing the approval or the burn, sent or not | Sends the **same signed bytes** again, or finds them in a block. It never signs a second burn |
+| While Circle had not attested yet | Asks again. It exits 2 after about 30 minutes of waiting; run it again |
+| At the mint (no trustline, network down, any failure) | Mints. If the nonce of the message is already used, it sends nothing and marks it done |
+| With an expired fast attestation | Asks Circle to sign again, then mints |
+| After it finished | Nothing |
+
+A `send` is refused while a transfer with a signed approval or burn is unfinished. If another transaction took the burn's nonce (a speed-up from a wallet, say), it stops and says what to look at.
+
+### The private key
+
+`cast` takes a raw key only as `--private-key`, which shows in the process list, or from a prompt; it has no environment variable for it. So for each signature the key goes into an encrypted keystore in a new temporary directory (mode 0700, files 0600), `cast` gets `ETH_KEYSTORE` and `ETH_PASSWORD` (the path of the password file), and the directory is deleted. The key is never an argument and is not printed; child processes do not inherit it. A process killed with `SIGKILL` at that instant would leave the directory behind. Your Foundry keystores are not used.
+
+The raw signature is bound to chain id 11155111 (`--chain`), and every `stellar` call names the testnet passphrase, so neither can be replayed on a mainnet.
+
+## What is proven, and what is not
+
+**No transfer of ours has run.** The wallet held 0 ETH and 0 USDC on 24 December 2026.
+
+Proven:
+
+- The addresses above answer on both test networks, and point at each other.
+- `pnpm test` covers the state machine with fakes: an interruption before and after every call, a second resume after completion, an attestation pending then complete, an expired one, a failed mint. It checks the message decoding against a real Sepolia to Stellar burn.
+- With somebody else's real transfer put in a state file at step `burn-signed` (burn [`0x315685b9…`](https://sepolia.etherscan.io/tx/0x315685b97634110edaf0d7720bfbd1cf70878c29af4ee22e49abc95e1f2fe614)), `pnpm cctp resume` found the burn, fetched and checked Circle's attestation, saw the nonce used and reported the [mint](https://stellar.expert/explorer/testnet/tx/f37efe988b6aca622122ce6b71d3c342641aace334b04f8eee83616bbb5a81dd), sending nothing. A second `resume` had nothing to do.
+- With throwaway keys: `cast` signs from the temporary keystore and encodes the burn call; the identity and trustline are created on testnet; `mint_and_forward` called with that used message is refused with `NonceAlreadyUsed` (6908).
+
+Not proven:
+
+- An approval or a burn of ours, mined.
+- A successful mint of ours, and `resume` between a real burn and its mint.
+- A Fast Transfer, a re-attestation, and a contract (`C...`) recipient, end to end.
+
+## Out of scope
+
+The app has no screen for this: it is a command-line flow. Only Ethereum Sepolia is a source, and only towards Stellar. USDC does not go back, and nothing in Potosí uses it yet: the vault takes bonds, not USDC.

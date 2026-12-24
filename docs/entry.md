@@ -108,5 +108,6 @@ Not proven:
 ## Not done
 
 - **A second passkey as backup.** The kit can add a signer, but a second signer on the account's rule would make both required, and a separate rule would need the app to find the account and the rule from the backup passkey. Neither is direct, so it was left out. **Losing the passkey loses the account.**
-- Traditional wallets, CCTP and account recovery are out of scope for this pass.
+- Traditional wallets and account recovery are out of scope for this pass.
+- Bringing USDC from an EVM test network is a command, [`pnpm cctp`](cctp.md), not part of the app.
 - The Helper screen and `pnpm keeper` were not tried with a passkey account.
