@@ -85,8 +85,11 @@ function Box({ title, wide, testId, children }: { title: string; wide?: boolean;
 }
 
 /** The space between two boxes, holding an arrow for each thing that just moved across it. */
-function Lane({ moves }: { moves: readonly Move[] }) {
-  if (moves.length === 0) return <div className="h-2 shrink-0 md:h-auto md:w-3" aria-hidden="true" />;
+function Lane({ moves, wide }: { moves: readonly Move[]; wide?: boolean }) {
+  // In a row the lane keeps its width when empty, so the boxes do not jump when an arrow appears.
+  // A wide picture never has arrows and only needs a gap.
+  const width = wide ? "md:w-3" : "md:w-32";
+  if (moves.length === 0) return <div className={`h-2 shrink-0 md:h-auto ${width}`} aria-hidden="true" />;
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 py-2 md:w-32 md:flex-col md:px-1 md:py-0">
       {moves.map((move) => {
@@ -144,14 +147,14 @@ export function MoneyPicture({ money, before, moves = [], caption, lockedHint, w
           <Amount label="Your bonds" field="bond" {...shared} />
           <Amount label="Dollars you have" field="ptsi" unit={PTSI_SYMBOL} {...shared} />
         </Box>
-        <Lane moves={moves.filter((move) => move.lane === "vault")} />
+        <Lane moves={moves.filter((move) => move.lane === "vault")} wide={wide} />
         <Box title="The vault" wide={wide}>
           <Amount label="Locked as collateral" field="collateral" hint={lockedHint} {...shared} />
           <Amount label="Dollars you owe" field="debt" unit={PTSI_SYMBOL} {...shared} />
         </Box>
         {paid ? (
           <>
-            <Lane moves={moves.filter((move) => move.lane === "payee")} />
+            <Lane moves={moves.filter((move) => move.lane === "payee")} wide={wide} />
             <Box title="Paid out" wide={wide} testId="money-paid-box">
               <Amount label="To a supplier" field="paidOut" unit={PTSI_SYMBOL} {...shared} />
             </Box>
