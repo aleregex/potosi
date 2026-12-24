@@ -142,6 +142,16 @@ export function issuer(): Signer | string {
   return { name: ISSUER, address: found.stdout, options: [] };
 }
 
+/** Waits for a submitted transaction and says whether it succeeded. */
+function applied(hash: string): boolean {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const found = cli(["tx", "fetch", "result", "--hash", hash, "--network", NETWORK]);
+    if (found.ok) return found.stdout.includes('"tx_success"');
+    sleep(5_000);
+  }
+  return false;
+}
+
 /** Sends a call signed by `signer` and returns the transaction hash. */
 export function send(label: string, id: string, signer: Signer, call: string[]): string {
   const args = invocation(id, signer.name, call, signer.options);
@@ -152,8 +162,12 @@ export function send(label: string, id: string, signer: Signer, call: string[]):
     sleep(7_000);
     result = cli(args);
   }
-  if (!result.ok) throw new Error(`stellar ${args.join(" ")} failed:\n${result.stderr}`);
   const hash = result.stderr.match(/Signing transaction: ([0-9a-f]{64})/)?.[1];
+  // The CLI can give up waiting on a transaction that is applied all the same.
+  const late = !result.ok && /submission timeout/i.test(result.stderr) && hash && applied(hash);
+  if (!result.ok && !late) {
+    throw new Error(`${call[0]} by ${signer.name} failed:\n${result.stderr}`);
+  }
   if (!hash) throw new Error(`${call[0]} returned no transaction hash:\n${result.stderr}`);
   console.log(`  ${label}\n    tx ${hash}`);
   return hash;

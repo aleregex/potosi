@@ -24,6 +24,7 @@ import {
 } from "./lib/break-it.ts";
 import { health, issuer, Run, VAULT, view, type Signer } from "./lib/break-it-net.ts";
 import { thievingAgent } from "./lib/break-it-agent.ts";
+import { frozenCollateral } from "./lib/break-it-frozen.ts";
 import { overMint } from "./lib/break-it-over-mint.ts";
 
 interface Attack {
@@ -39,6 +40,12 @@ const ATTACKS: Attack[] = [
     intent: "Mint the smallest possible amount of PTSI above the limit of a position.",
     needsIssuer: false,
     run: overMint,
+  },
+  {
+    id: "frozen-collateral",
+    intent: "Take value out of a position whose bond the issuer froze.",
+    needsIssuer: true,
+    run: frozenCollateral,
   },
   {
     id: "thieving-agent",
@@ -61,7 +68,8 @@ async function attack(entry: Attack, admin: Signer | string): Promise<AttackResu
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.log(`  ERROR: ${message}`);
-    run.check(false, message.split("\n")[0]);
+    const lines = message.split("\n");
+    run.check(false, lines.find((line) => line.includes("error:"))?.trim() ?? lines[0]);
   }
   const wrong = failures(run.checks);
   return wrong.length === 0
