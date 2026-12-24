@@ -24,3 +24,89 @@ Checked on testnet itself (protocol 30), with the Stellar SDK:
 | Indexer | `https://testnet.mercurydata.app/rest/smart-account-indexer` | Answered. |
 
 The SDF's hosted relayer proxy for the kit answered too, but its [rules](https://github.com/stellar/smart-account-kit/blob/main/relayer-proxy/README.md) accept only calls on the wallet itself and token transfers. It would refuse a call on the Potosí vault, so Potosí runs its own sponsor, speaking the same protocol.
+
+## What was built
+
+On testnet the account gate offers **Create an account with a passkey**, **Sign in with a passkey I already have** and **Use a test account in this tab** (as before). Simulated mode is unchanged.
+
+1. The browser asks the sponsor whether it is there, so that no passkey is made that cannot get an account.
+2. Smart Account Kit creates the passkey and deploys an OpenZeppelin smart account with it as its only signer. The kit's shared deployer authorizes the deployment; its address derives from the credential id.
+3. The new account takes 10,000 test bonds from the faucet. This is the second passkey prompt.
+4. For every vault operation the app dry-runs the call, the passkey signs the authorization, and the browser posts `{ func, auth }` to the sponsor. The sponsor is the source of the transaction and pays.
+
+| Where | What |
+|---|---|
+| `lib/potosi/soroban/signer.ts` | The signing interface the client uses; the tab's test key is one implementation. |
+| `lib/potosi/soroban/passkey/` | The other one: create, sign in, sign out, sign, and the non-secret record. |
+| `services/sponsor/` | The fee sponsor. |
+| `app/ui/account-gate.tsx`, `app/ui/passkey-bar.tsx` | The choices, and the signed-in account with **Sign out**. |
+| `deployments/passkey-testnet.json` | The account WASM hash, the verifier and the kit's deployer. |
+
+The browser keeps the credential id and account address in `localStorage`, and the kit keeps those and the public key in IndexedDB. None of it is secret. The kit also asks its default indexer (Mercury) which account a passkey belongs to, so the indexer sees credential ids and addresses.
+
+### Why there is no fee-bump
+
+A fee-bump wraps a transaction that its source already signed. A passkey account is a contract and cannot sign a transaction, so there is nothing to wrap: the sponsor builds the transaction, is its source and pays, which is what Stellar's [fee sponsorship guide](https://developers.stellar.org/docs/build/guides/transactions/fee-sponsorship) calls a relayer. The visitor's signature covers the call itself (contract, function and arguments), so the sponsor cannot change it.
+
+## Running it
+
+```bash
+# A funded testnet key for the sponsor. Testnet only; never a key that holds anything of value.
+stellar keys generate sponsor --network testnet --fund
+POTOSI_SPONSOR_SECRET="$(stellar keys secret sponsor)" pnpm sponsor
+
+# In another terminal
+NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev
+```
+
+An app on `localhost` looks for the sponsor at `http://localhost:8787`. Anywhere else, set `NEXT_PUBLIC_POTOSI_SPONSOR_URL` when building (without it the passkey choices are not shown) and list the app's origin in `POTOSI_SPONSOR_ORIGINS`. Passkeys need HTTPS or `localhost`, and a passkey belongs to the domain it was made on. All variables are in [`.env.example`](../.env.example). A deployed sponsor belongs behind HTTPS.
+
+## What the sponsor pays for, and its limits
+
+Only two things:
+
+- One call of the Potosí vault, PTSI or bond contract among the functions a visitor uses, with exactly one authorization, by a contract account that runs the account code above. The authorization must be for that very call, and every call under it must be a Potosí contract.
+- The deployment of that account code, with one passkey signer on the known verifier, no policies, at the address derived from the passkey.
+
+It never accepts an authorization in its own name, and it refuses to start with any network passphrase but testnet's.
+
+| Limit | Default |
+|---|---|
+| Calls per account per day (UTC) | 40 |
+| Calls per day, everybody together | 500 |
+| Requests per minute, per origin and per address | 20 |
+| Fee per transaction | 2 XLM |
+
+The counts live in memory: a restart clears them. Behind a reverse proxy the per-address limit sees the proxy's address. The `Origin` check stops other websites, not scripts, which can send any origin; what bounds the loss is the daily total and the fee cap. Calls that would have to be restored from archive are refused. It sends one transaction at a time, so visitors wait in line.
+
+On 24 December 2026 the sponsor paid 0.011 XLM for an account, 0.029 XLM for its faucet call, 0.016 XLM for a deposit and 0.003 XLM for a mint.
+
+## What is proven, and what is not
+
+Proven by `tests/e2e/passkey.spec.ts` on testnet, at both widths, with Chromium's virtual authenticator: creating an account, locking bonds and getting dollars signed by the passkey (both transactions sent and paid by the sponsor, checked on Horizon and on the vault), signing out and back in, and a cancelled prompt at the gate, at sign-in and at a signature.
+
+```bash
+E2E_MODE=testnet pnpm test:e2e passkey.spec.ts
+```
+
+One run, 24 December 2026, account `CDJYSZ4EEGNA2EL25QL6ZYKRMD7UCPITTU3MH2DSPBNDAMCZFQ5HLNBZ`:
+
+| Step | Transaction |
+|---|---|
+| Account created | [`27f46bd5…`](https://stellar.expert/explorer/testnet/tx/27f46bd5179cf1dc94c189049ace5fd69070455597fdaca3d3edc9bf9df8ae52) |
+| Test bonds taken | [`4857a3a0…`](https://stellar.expert/explorer/testnet/tx/4857a3a065e1f6f00ab710897dfa5db3f530f72b836a8d11506cff5db539b147) |
+| Bonds locked | [`a86b19ca…`](https://stellar.expert/explorer/testnet/tx/a86b19caaecdb23590e60fb1a36ab65936bfff0a6ce1cdcd6362dfc52da126e0) |
+| Dollars minted | [`8e7bfbd8…`](https://stellar.expert/explorer/testnet/tx/8e7bfbd840884bad57fbd8fbf58dade413d72d9d4df24147405a4935cf3af2d2) |
+
+Not proven:
+
+- No real fingerprint reader, phone or security key was used, and no browser but Chromium.
+- Signing in on a second device (which depends on the indexer) was not tried.
+- Only deposit and mint were run with a passkey. Pay, sell, redeem, repay and withdraw go through the same code but were not run that way.
+- Neither the kit nor the sponsor has been audited. The kit says so about itself.
+
+## Not done
+
+- **A second passkey as backup.** The kit can add a signer, but a second signer on the account's rule would make both required, and a separate rule would need the app to find the account and the rule from the backup passkey. Neither is direct, so it was left out. **Losing the passkey loses the account.**
+- Traditional wallets, CCTP and account recovery are out of scope for this pass.
+- The Helper screen and `pnpm keeper` were not tried with a passkey account.

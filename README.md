@@ -18,6 +18,8 @@ The testnet transactions also need the `stellar` CLI and a fresh test price (see
 
 The same app, with real transactions against the deployed contracts. Still no wallet: the browser creates a test account and asks for free test tokens.
 
+A visitor can instead create an account with a passkey (fingerprint or face, no seed phrase), whose fees a small sponsor service pays. That needs `pnpm sponsor` running: see [entering with a passkey](docs/entry.md).
+
 ```bash
 NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev
 ```
@@ -45,7 +47,8 @@ pnpm typecheck
 pnpm test        # unit and component tests
 pnpm build
 pnpm test:e2e    # end-to-end, phone and desktop widths (first time: pnpm exec playwright install chromium)
-pnpm test:e2e:testnet   # the same suite with real transactions on testnet, about 3 minutes per width
+pnpm test:e2e:testnet   # the same suite with real transactions on testnet, plus passkey accounts, about 4 minutes per width
+pnpm sponsor     # pays the fees of passkey accounts on testnet (docs/entry.md)
 pnpm break-it    # attack the deployed contracts on testnet; needs the stellar CLI and a fresh test price
 pnpm keeper --demo   # the helper's rule with real testnet transactions; same needs
 pnpm x402:demo   # a price API paid in PTSI with x402, proven on testnet; same needs
