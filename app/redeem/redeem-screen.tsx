@@ -3,7 +3,7 @@
 import type { AccountSnapshot, Snapshot } from "@/app/potosi-provider";
 import { AccountGate } from "@/app/ui/account-gate";
 import { ActionPanel } from "@/app/ui/action-panel";
-import { Card, Notice, PageHeader, Stat } from "@/app/ui/primitives";
+import { FORM_SURFACE, Notice, PageHeader, SECTION, SECTION_TITLE, Stat } from "@/app/ui/primitives";
 import { PtsiNote } from "@/app/ui/ptsi-note";
 import {
   BOND_SYMBOL,
@@ -50,8 +50,8 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
         </Notice>
       ) : null}
 
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
-        <Card className="order-2 min-w-0 lg:order-1 lg:col-span-2">
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-10">
+        <div className={`order-2 min-w-0 lg:order-1 ${FORM_SURFACE}`}>
           <ActionPanel
             id="redeem"
             title="Swap PTSI for bonds"
@@ -62,14 +62,14 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
             confirmLabel="Confirm swap"
             build={(amount) => ({ kind: "redeem", caller: address, ptsiAmount: amount })}
           />
-        </Card>
-        <div className="order-1 flex min-w-0 flex-col gap-3 lg:order-2">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+        </div>
+        <div className="order-1 flex min-w-0 flex-col gap-5 lg:order-2">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
             <Stat label="Dollars you have" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
             <Stat label="Your bonds" value={formatAmount(balances.bond)} unit={BOND_SYMBOL} testId="stat-bond-balance" />
           </div>
-          <Card data-testid="redeem-rate">
-            <h2 className="text-[15px] font-semibold">1 {PTSI_SYMBOL} = 1 dollar of bond</h2>
+          <section data-testid="redeem-rate" className={SECTION}>
+            <h2 className={SECTION_TITLE}>1 {PTSI_SYMBOL} = 1 dollar of bond</h2>
             <p className="mt-1 text-sm">
               Official price per bond, with interest added:{" "}
               <span className="numeric font-semibold">${formatAmount(price.navAccrued, { minDecimals: 7 })}</span>
@@ -90,7 +90,7 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
               </span>
               .
             </p>
-          </Card>
+          </section>
         </div>
       </div>
     </div>

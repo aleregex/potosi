@@ -13,7 +13,7 @@ import {
   type Operation,
   type Receipt,
 } from "@/lib/potosi";
-import { Button, INPUT, Notice, Row, SECTION_TITLE } from "./primitives";
+import { Button, INPUT, Notice, Row } from "./primitives";
 
 export interface ActionPanelProps {
   /** Short id used in test ids: "deposit", "mint", "pay"... */
@@ -31,6 +31,8 @@ export interface ActionPanelProps {
   confirmLabel: string;
   /** Extra fields shown above the amount (for example the recipient of a payment). */
   children?: ReactNode;
+  /** Sets the words beside the fields, for a form as wide as the page. */
+  wide?: boolean;
   /** Extra line shown in the preview, such as "It is Sunday and this still works". */
   previewNote?: (effects: Effects) => ReactNode;
 }
@@ -60,7 +62,7 @@ function problemFrom(error: unknown): Problem {
  * happen, confirm, see the result. A rejection is one plain sentence.
  */
 export function ActionPanel(props: ActionPanelProps) {
-  const { id, title, description, unit, max, maxLabel, build, confirmLabel, children, previewNote } = props;
+  const { id, title, description, unit, max, maxLabel, build, confirmLabel, children, wide, previewNote } = props;
   const { mode, simulate, submit, passkey } = usePotosi();
   const inputId = useId();
   const [text, setText] = useState("");
@@ -108,13 +110,15 @@ export function ActionPanel(props: ActionPanelProps) {
   }
 
   return (
-    <div data-testid={`${id}-panel`}>
-      <h3 className={SECTION_TITLE}>{title}</h3>
-      <p className="mt-0.5 text-sm text-muted">{description}</p>
+    <div data-testid={`${id}-panel`} className={wide ? "gap-x-10 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : ""}>
+      <div>
+        <h3 className="display text-xl">{title}</h3>
+        <p className="mt-1 max-w-prose text-sm text-muted">{description}</p>
+      </div>
 
       {step.name === "edit" ? (
         <form
-          className="mt-3 max-w-md space-y-3"
+          className={`max-w-md space-y-3 ${wide ? "mt-4 md:mt-0" : "mt-4"}`}
           onSubmit={(event) => {
             event.preventDefault();
             void review();
@@ -142,7 +146,7 @@ export function ActionPanel(props: ActionPanelProps) {
               <button
                 type="button"
                 data-testid={`${id}-max`}
-                className="mt-2 inline-flex min-h-11 items-center rounded-md border border-line px-2.5 text-xs font-semibold text-accent hover:border-accent/50 hover:bg-paper lg:min-h-8"
+                className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-accent underline decoration-mint decoration-2 underline-offset-4 hover:decoration-accent lg:min-h-8"
                 onClick={() => setText(toInputValue(max))}
               >
                 {maxLabel ?? "Max"}:&nbsp;<span className="numeric">{formatAmount(max)}</span>
@@ -161,7 +165,7 @@ export function ActionPanel(props: ActionPanelProps) {
       ) : null}
 
       {step.name === "review" ? (
-        <div className="mt-3 max-w-lg space-y-3" data-testid={`${id}-preview`}>
+        <div className={`max-w-lg space-y-3 ${wide ? "mt-4 md:mt-0" : "mt-4"}`} data-testid={`${id}-preview`}>
           <p className="text-sm font-medium">This is what will happen:</p>
           <dl>
             {describeEffects(step.effects).map((line) => (
@@ -169,7 +173,7 @@ export function ActionPanel(props: ActionPanelProps) {
             ))}
           </dl>
           {previewNote ? <div className="text-sm">{previewNote(step.effects)}</div> : null}
-          <p className="numeric break-all text-xs text-muted">{describeCall(step.operation)}</p>
+          <p className="code break-all text-[13px] text-muted">{describeCall(step.operation)}</p>
           <div className="flex flex-wrap gap-2">
             <Button pending={busy} disabled={busy} onClick={() => void confirm(step.operation)} data-testid={`${id}-confirm`}>
               {busy && live ? "Sending…" : confirmLabel}
@@ -188,7 +192,7 @@ export function ActionPanel(props: ActionPanelProps) {
       ) : null}
 
       {step.name === "done" ? (
-        <div className="mt-3 max-w-lg space-y-3" data-testid={`${id}-result`}>
+        <div className={`max-w-lg space-y-3 ${wide ? "mt-4 md:mt-0" : "mt-4"}`} data-testid={`${id}-result`}>
           <Notice tone="positive" title="Done">
             <dl className="mt-1">
               {describeEffects(step.receipt.effects).map((line) => (
@@ -198,11 +202,11 @@ export function ActionPanel(props: ActionPanelProps) {
                 label={step.receipt.simulated ? "Simulated transaction" : "Transaction"}
                 value={
                   step.receipt.explorerUrl ? (
-                    <a className="break-all underline" href={step.receipt.explorerUrl} target="_blank" rel="noreferrer">
+                    <a className="code break-all underline" href={step.receipt.explorerUrl} target="_blank" rel="noreferrer">
                       {step.receipt.hash}
                     </a>
                   ) : (
-                    <span className="break-all">{step.receipt.hash}</span>
+                    <span className="code break-all">{step.receipt.hash}</span>
                   )
                 }
               />

@@ -4,15 +4,15 @@
  */
 export function Stepper({ names, current, done }: { names: readonly string[]; current: number; done: number }) {
   return (
-    <ol className="mt-2 flex items-center gap-2" aria-label="Steps" data-testid="stepper">
+    <ol className="flex items-center gap-2" aria-label="Steps" data-testid="stepper">
       {names.map((name, index) => {
         const finished = index < done;
         const active = index === current;
         const circle = active
           ? "border-accent bg-accent text-white"
           : finished
-            ? "border-accent text-accent"
-            : "border-ink/25 text-muted";
+            ? "border-mint text-positive"
+            : "border-silver text-muted";
         return (
           <li
             key={name}

@@ -32,12 +32,8 @@ export function Loading({ children }: { children: ReactNode }) {
       <p className="text-sm text-muted" role="status">
         {children}
       </p>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((tile) => (
-          <Skeleton key={tile} className="h-20" />
-        ))}
-      </div>
-      <Skeleton className="h-48" />
+      <Skeleton className="h-9 max-w-xl" />
+      <Skeleton className="h-64" />
     </div>
   );
 }

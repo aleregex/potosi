@@ -118,19 +118,27 @@ Five names belong to the client and carry code 0, because no contract returns th
 
 ## The frame around the screens
 
-`app/ui/app-shell.tsx` wraps every screen. From 1024px wide it is a fixed sidebar with three groups (My money, Tools, Proof); below that it is a top bar and a tab bar with Overview, Tour, Break It and More. The landing page keeps a plain header. A screen added to `NAV_GROUPS` shows up in both.
+`app/ui/app-shell.tsx` wraps every screen. From 1024px wide it is a fixed sidebar with three groups (My money, Tools, Proof); below that it is a top bar and a tab bar with Overview, Tour, Break It and More. The sidebar and the top bar are the deep green of the vault; the pages are light. The landing page keeps a plain header. A screen added to `NAV_GROUPS` shows up in both.
 
 Two chips are always on screen. The network chip (`data-testid="mode-strip"`) says Testnet or Simulated, and the footer holds the sentence that explains it. The account chip (`app/ui/passkey-bar.tsx`) shows the short address with a copy button, a menu with Sign out for a passkey account, or a Start button when there is no account. Both are rendered once and moved with CSS, so each test id exists once.
 
 ## Showing where the money is
 
-`app/ui/money-picture.tsx` draws the wallet, the vault and, once something was paid, the recipient. It only formats what it is given. The guided story, the dashboard and the example on the home page use it.
+`app/ui/money-map.tsx` draws one picture with three zones: the bonds in the wallet, the vault, and the dollars in the wallet with, once something was paid, what was paid out. The zones sit side by side from 768px wide and one under another below that. The dashboard, the guided story and the landing page use it. It only formats what it is given.
 
-On a wide window the guided story is a checklist of its five steps next to the money picture, which stays in view; on a phone the money comes first.
+The width of the vessel in the vault is what the locked bonds are worth. The green fill is the dollars owed, the dark mark is today's limit and the red mark is the close line. What is owed above today's limit is amber, or red once it is over the close line. `moneyMap` (`lib/potosi/money-map.ts`) works out those shares, and how many bars and coins stand for an amount, from the pricing helpers and `closeLine`.
+
+A number that changes counts to its new value in 400ms and a bar or a coin crosses once. For a visitor who asks for less motion the picture just changes. The landing page plays the five steps over and over with the fixed numbers of `sampleStory` (`lib/potosi/sample-story.ts`), without a client, and can be paused.
+
+On My vault the four actions sit under the map and open one form at a time. In the guided story the steps are a list under the map, next to the one being taken; on a phone the list is a row of numbers above it.
 
 The story reads `position` and `balances` before and after each step (`runPictured` in `lib/potosi/story.ts`) and `movements` turns the two readings into the arrows. When a reading fails, the picture keeps the last numbers it had. The "Paid out" amount is the story's own record of its payment, not a balance of the recipient, which other visitors pay too.
 
 Things that only exist in the mock (the demo clock, the simulated issuer and oracles) are reached through `usePotosi().demo`, which is `null` outside mock mode.
+
+## Colors and type
+
+The tokens are in `app/globals.css`. Silver stands for bonds, mint green for dollars and `greenback` for the vault. `signal` is for danger and the close line, `amber` for warnings. The one typeface is Archivo: `display` is its semi-expanded cut for titles and figures, `display-wide` the expanded one for the landing headline. Digits have one width (`numeric`). Only addresses, calls and hashes are monospaced (`code`). A box is for a form, a notice or a table; everything else is set apart by space or a hairline.
 
 ## Testnet mode
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { usePotosi } from "@/app/potosi-provider";
-import { Badge, Button, Card, Notice, PageHeader, Stat } from "@/app/ui/primitives";
+import { Badge, Button, Notice, PageHeader, SECTION, SECTION_TITLE, Stat } from "@/app/ui/primitives";
 import { ATTACKS, formatAmount, runAttack, type Attack, type AttackId, type AttackOutcome, type OracleEvidence } from "@/lib/potosi";
 import type { LoadedRecord } from "@/lib/potosi/break-it-record";
 import { RecordedRun } from "./recorded-run";
@@ -18,13 +18,13 @@ const price7 = (value: bigint | null) => (value === null ? "unavailable" : `$${f
 /** What each price source said, which one was left out, and what that did to the price. */
 function OracleTable({ id, evidence }: { id: AttackId; evidence: OracleEvidence }) {
   return (
-    <div className="rounded-md border border-line p-3" data-testid={`attack-${id}-oracles`}>
+    <div className="max-w-2xl" data-testid={`attack-${id}-oracles`}>
       <p className="font-semibold" data-testid={`attack-${id}-verdict`}>
         {evidence.unchanged ? "The lying source was dropped. The price did not move." : "The price moved."}
       </p>
       <table className="mt-2 w-full text-left">
         <thead>
-          <tr className="text-xs uppercase tracking-wide text-muted">
+          <tr className="text-[13px] text-muted">
             <th className="py-1 font-medium">Price source</th>
             <th className="py-1 text-right font-medium">Reported</th>
             <th className="py-1 pl-3 font-medium">Used?</th>
@@ -39,7 +39,7 @@ function OracleTable({ id, evidence }: { id: AttackId; evidence: OracleEvidence 
               </td>
               <td className="py-1.5 pl-3">
                 <Badge tone={reading.counted ? "positive" : "danger"}>{reading.counted ? "Counted" : "Dropped"}</Badge>
-                {reading.reason === null ? null : <span className="ml-2 text-xs text-muted">{reading.reason}</span>}
+                {reading.reason === null ? null : <span className="ml-2 text-[13px] text-muted">{reading.reason}</span>}
               </td>
             </tr>
           ))}
@@ -56,19 +56,19 @@ function OracleTable({ id, evidence }: { id: AttackId; evidence: OracleEvidence 
 
 function Result({ outcome }: { outcome: AttackOutcome }) {
   return (
-    <div className="mt-4 space-y-2 border-t border-line pt-3 text-sm" role="status">
-      <p className="text-xs text-muted">Simulated run, no network</p>
+    <div className="mt-4 space-y-2.5 border-l-[5px] border-mint pl-4 text-sm" role="status">
+      <p className="text-[13px] text-muted">Simulated run, no network</p>
       {outcome.oracles === null ? null : <OracleTable id={outcome.id} evidence={outcome.oracles} />}
       {outcome.oracles === null ? null : (
         <p className="text-muted">Then the attacker asked for what the doubled price would have allowed:</p>
       )}
-      <p className="numeric break-all font-medium">{outcome.call}</p>
+      <p className="code break-all">{outcome.call}</p>
       <p className="flex flex-wrap items-center gap-2">
         <Badge tone={outcome.gotThrough ? "danger" : "positive"}>
           {outcome.gotThrough ? "Got through" : "Rejected"}
         </Badge>
         {outcome.errorName === null ? null : (
-          <span className="numeric font-semibold" data-testid={`attack-${outcome.id}-code`}>
+          <span className="font-semibold" data-testid={`attack-${outcome.id}-code`}>
             {outcome.errorName} ({outcome.code})
           </span>
         )}
@@ -81,7 +81,7 @@ function Result({ outcome }: { outcome: AttackOutcome }) {
       </ul>
       <p className="break-words">
         {outcome.control.ok ? "The legitimate version works: " : "The legitimate version failed: "}
-        <span className="numeric break-words font-medium">{outcome.control.call}</span>
+        <span className="code break-words">{outcome.control.call}</span>
       </p>
     </div>
   );
@@ -122,14 +122,9 @@ export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
       {record === null ? null : (
         <>
           <RecordedRun record={record} />
-          <h2 className="border-t border-line pt-4 text-base font-semibold">Run the simulation</h2>
+          <h2 className={`${SECTION} ${SECTION_TITLE}`}>Run the simulation</h2>
         </>
       )}
-
-      <p className="text-sm text-muted">
-        One click each. Every run starts from its own fresh simulated world, so you can try them in any order and as
-        often as you like.
-      </p>
 
       {mode === "mock" ? null : (
         <Notice tone="warning" title={record === null ? "This page is a simulation" : "This section is a simulation"} testId="break-it-simulated">
@@ -138,26 +133,36 @@ export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
         </Notice>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:max-w-sm" aria-live="polite">
-        <Stat label="Attacks tried" value={String(session.tried)} testId="attacks-tried" />
-        <Stat label="Got through" value={String(session.through)} testId="attacks-through" />
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+        <p className="max-w-[52ch] text-[15px] text-muted">
+          One click each. Every run starts from its own fresh simulated world, so you can try them in any order and as
+          often as you like.
+        </p>
+        <div className="grid grid-cols-2 gap-10" aria-live="polite">
+          <Stat label="Attacks tried" value={String(session.tried)} testId="attacks-tried" />
+          <Stat label="Got through" value={String(session.through)} testId="attacks-through" />
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <ul>
         {ATTACKS.map((attack) => {
           const outcome = session.outcomes[attack.id];
           return (
-            <Card key={attack.id} className="min-w-0">
-              <h2 className="text-[15px] font-semibold">{attack.title}</h2>
-              <p className="mt-1 text-sm text-muted">{attack.intent}</p>
-              <Button className="mt-3" data-testid={`attack-${attack.id}`} onClick={() => run(attack)}>
-                {outcome ? "Try again" : "Try this attack"}
-              </Button>
+            <li key={attack.id} className="border-t border-line py-5 last:border-b">
+              <div className="gap-6 sm:flex sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h2 className={SECTION_TITLE}>{attack.title}</h2>
+                  <p className="mt-0.5 max-w-prose text-[15px] text-muted">{attack.intent}</p>
+                </div>
+                <Button variant={outcome ? "secondary" : "primary"} className="mt-3 shrink-0 sm:mt-0 sm:w-40" data-testid={`attack-${attack.id}`} onClick={() => run(attack)}>
+                  {outcome ? "Try again" : "Try this attack"}
+                </Button>
+              </div>
               {outcome ? <Result outcome={outcome} /> : null}
-            </Card>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }

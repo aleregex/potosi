@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePotosi } from "@/app/potosi-provider";
-import { Button, Card, Notice, SECTION_TITLE, Skeleton } from "@/app/ui/primitives";
+import { Button, Notice, SECTION_TITLE, Skeleton } from "@/app/ui/primitives";
 import { PTSI_SYMBOL, describeRate, formatAmount, type MarketPrice } from "@/lib/potosi";
 
 /**
@@ -45,7 +45,7 @@ function Pool({ market }: { market: Extract<MarketPrice, { available: true }> })
   const { rate, difference, side } = describeRate(market.price);
   return (
     <>
-      <p className="numeric mt-1 text-[22px] font-semibold leading-7" data-testid="market-rate">
+      <p className="display mt-1 text-xl" data-testid="market-rate">
         1 {PTSI_SYMBOL} = {rate} USDC
       </p>
       <p className="text-sm" data-testid="market-difference">
@@ -71,10 +71,10 @@ export function MarketCard() {
   const { market, failed, retry } = useMarket();
 
   return (
-    <Card data-testid="market-card">
+    <section data-testid="market-card">
       <h2 className={SECTION_TITLE}>Where you can use your dollars</h2>
-      <ul className="mt-2 divide-y divide-line/70">
-        <li className="py-3">
+      <ul className="mt-3 space-y-4">
+        <li>
           <h3 className="text-sm font-semibold">Swap for USDC on Soroswap</h3>
           {market?.available ? <Pool market={market} /> : null}
           {market?.available === false ? (
@@ -101,13 +101,13 @@ export function MarketCard() {
             </div>
           ) : null}
         </li>
-        <li className="pt-3">
+        <li>
           <h3 className="text-sm font-semibold">Lend on Blend</h3>
           <p className="mt-1 text-sm text-muted" data-testid="market-lending">
             A test pool on testnet lends USDC against PTSI. This app has no screen for it yet.
           </p>
         </li>
       </ul>
-    </Card>
+    </section>
   );
 }

@@ -2,8 +2,9 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { usePotosi, type AccountSnapshot, type Snapshot } from "@/app/potosi-provider";
-import { BOND_SYMBOL, FAUCET_AMOUNT, formatAmount, isPotosiError } from "@/lib/potosi";
-import { Button, Card, Notice } from "./primitives";
+import { BOND_SYMBOL, FAUCET_AMOUNT, formatAmount, isPotosiError, moneyMap } from "@/lib/potosi";
+import { Button, Notice, SECTION, SECTION_TITLE } from "./primitives";
+import { Bars } from "./money-map";
 import { Loading } from "./read-problem";
 
 /** Button that creates the test account. Shared by the home page and the gate. */
@@ -47,6 +48,9 @@ export function EnterDemoButton({ label = "Enter the demo", onEntered }: { label
     </div>
   );
 }
+
+/** The test bonds an account starts with, as the money map draws them. */
+const GIFT = moneyMap({ bond: FAUCET_AMOUNT, ptsi: 0n, collateral: 0n, debt: 0n }, null).walletBars;
 
 /** The two passkey buttons: make an account, or come back to one. */
 function PasskeyButtons() {
@@ -121,20 +125,21 @@ export function AccountGate({
     return (
       <>
         {intro}
-        <Card className="max-w-lg" data-testid="account-gate">
-          <h2 className="text-base font-semibold">Start with an account</h2>
-          <p className="mt-1 text-sm text-muted">
+        <section className="max-w-xl" data-testid="account-gate">
+          <Bars here={GIFT} total={GIFT.count} />
+          <h2 className="display mt-4 text-xl">Start with an account</h2>
+          <p className="mt-1 text-[15px] text-muted">
             Both are on Stellar testnet and get {bonds}. No wallet and nothing to install.
           </p>
-          <h3 className="mt-4 text-sm font-semibold">With a passkey</h3>
+          <h3 className={`mt-6 ${SECTION} ${SECTION_TITLE}`}>With a passkey</h3>
           <p className="mb-3 mt-0.5 text-sm text-muted">
             Your fingerprint, face or screen lock signs for you. No seed phrase, and the network fee is paid for you.
           </p>
           <PasskeyButtons />
-          <h3 className="mt-5 border-t border-line pt-4 text-sm font-semibold">Without one</h3>
+          <h3 className={`mt-6 ${SECTION} ${SECTION_TITLE}`}>Without one</h3>
           <p className="mb-3 mt-0.5 text-sm text-muted">A throwaway account that lasts until you close this tab.</p>
           <EnterDemoButton label="Use a test account in this tab" />
-        </Card>
+        </section>
       </>
     );
   }
@@ -143,16 +148,17 @@ export function AccountGate({
     return (
       <>
         {intro}
-        <Card className="max-w-lg" data-testid="account-gate">
-          <h2 className="text-base font-semibold">Start with a test account</h2>
-          <p className="mt-1 text-sm text-muted">
+        <section className="max-w-xl" data-testid="account-gate">
+          <Bars here={GIFT} total={GIFT.count} />
+          <h2 className="display mt-4 text-xl">Start with a test account</h2>
+          <p className="mt-1 text-[15px] text-muted">
             One click creates an account and gives it {formatAmount(FAUCET_AMOUNT, { maxDecimals: 0, minDecimals: 0 })}{" "}
             {BOND_SYMBOL} test bonds. No wallet and nothing to install.
           </p>
           <div className="mt-4">
             <EnterDemoButton />
           </div>
-        </Card>
+        </section>
       </>
     );
   }
