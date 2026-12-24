@@ -3,6 +3,7 @@
  * memory, no network. It only proposes what the vault lets a helper do, which
  * is to add the user's bonds or to pay back the user's own PTSI.
  */
+import type { AgentStatus, Balances, Health, Position, PriceInfo } from "./client";
 import { DAY } from "./params";
 import { maxDebt, minCollateral } from "./pricing";
 import { BPS, formatAmount, formatBps, mulDivCeil, mulDivFloor } from "./units";
@@ -63,6 +64,38 @@ export function leftToday(maxPerDay: bigint, used: bigint): bigint {
 export function allowanceFor(limits: { maxPerDay: bigint; expiresAt: number }, now: number): bigint {
   const days = Math.floor(limits.expiresAt / DAY) - Math.floor(now / DAY) + 1;
   return days > 0 ? limits.maxPerDay * BigInt(days) : 0n;
+}
+
+/** The rule's input from what `PotosiClient` reads. */
+export function keeperInput({
+  status,
+  position,
+  balances,
+  price,
+  health,
+}: {
+  status: AgentStatus;
+  position: Position;
+  balances: Balances;
+  price: PriceInfo;
+  health: Health;
+}): KeeperInput {
+  const { limits } = status;
+  return {
+    collateral: position.collateral,
+    debt: position.debt,
+    price: price.mintPrice,
+    ltvBps: price.maxLtvBps,
+    freeBonds: balances.bond,
+    allowance: status.allowance,
+    ptsi: balances.ptsi,
+    canAddBonds: position.state === "active" && !health.frozen,
+    maxPerOp: limits.maxPerOp,
+    leftToAdd: leftToday(limits.maxPerDay, status.addedToday),
+    leftToRepay: leftToday(limits.maxPerDay, status.repaidToday),
+    now: price.now,
+    expiresAt: limits.expiresAt,
+  };
 }
 
 const smallest = (first: bigint, ...rest: bigint[]) => rest.reduce((low, value) => (value < low ? value : low), first);

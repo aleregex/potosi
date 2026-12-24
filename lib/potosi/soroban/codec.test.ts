@@ -31,6 +31,7 @@ import {
   rescalePrice,
   toJson,
   type AccountState,
+  readAgentGrant,
 } from "./codec";
 import { TESTNET_DEPLOYMENT } from "./deployment";
 import { noAnswer } from "./network";
@@ -146,6 +147,31 @@ describe("structs, from replies recorded on testnet", () => {
     expect(mintPrice(accrued, median, params)).toBe(readAmount(view("mint_price")));
     expect(maxLtvBps(age, params)).toBe(readInteger(view("max_ltv_bps")));
     expect(readStrings(view("oracles"))).toEqual(TESTNET_DEPLOYMENT.oracles.map((oracle) => oracle.contractId));
+  });
+});
+
+describe("agent_of", () => {
+  const counter = { day: 20_000n, used: 5n };
+  const grant = {
+    agent: "GAGENT",
+    limits: { max_per_op: 100n, max_per_day: 300n, expires_at: 1_800_000_000n },
+    topups: counter,
+    repayments: { day: 19_999n, used: 7n },
+  };
+
+  it("reads the vault's grant, or nothing", () => {
+    expect(readAgentGrant(null)).toBeNull();
+    expect(readAgentGrant(undefined)).toBeNull();
+    expect(readAgentGrant(grant)).toEqual({
+      agent: "GAGENT",
+      limits: { maxPerOp: 100n, maxPerDay: 300n, expiresAt: 1_800_000_000 },
+      topups: { day: 20_000, used: 5n },
+      repayments: { day: 19_999, used: 7n },
+    });
+  });
+
+  it("refuses a reply of another shape", () => {
+    expect(() => readAgentGrant({ ...grant, limits: { max_per_op: 100n } })).toThrow("AgentLimits.max_per_day");
   });
 });
 

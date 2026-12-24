@@ -81,6 +81,18 @@ export interface AgentLimits {
   expiresAt: number;
 }
 
+/** The helper a user has named, as the vault and the bond have it now. */
+export interface AgentStatus {
+  agent: Address;
+  limits: AgentLimits;
+  /** Bonds added today (UTC). */
+  addedToday: bigint;
+  /** PTSI paid back today (UTC). */
+  repaidToday: bigint;
+  /** Bonds the vault may still take from the wallet. 0 once the allowance has expired. */
+  allowance: bigint;
+}
+
 export type Operation =
   | { kind: "deposit"; user: Address; amount: bigint }
   | { kind: "mint"; user: Address; amount: bigint }
@@ -170,6 +182,8 @@ export interface PotosiClient {
   price(): Promise<PriceInfo>;
   limit(user: Address): Promise<Limit>;
   health(): Promise<Health>;
+  /** null when the user has no helper. An expired one is still returned. */
+  agentOf(user: Address): Promise<AgentStatus | null>;
   /** Operations applied through this network, oldest first. */
   history(): Promise<Receipt[]>;
 }
@@ -186,6 +200,7 @@ export abstract class BaseClient implements PotosiClient {
   abstract price(): Promise<PriceInfo>;
   abstract limit(user: Address): Promise<Limit>;
   abstract health(): Promise<Health>;
+  abstract agentOf(user: Address): Promise<AgentStatus | null>;
   abstract history(): Promise<Receipt[]>;
 
   deposit(user: Address, amount: bigint) {

@@ -1,6 +1,7 @@
 import {
   BaseClient,
   type Address,
+  type AgentStatus,
   type Balances,
   type Effects,
   type Health,
@@ -57,6 +58,10 @@ export class MockClient extends BaseClient {
 
   async health(): Promise<Health> {
     return this.world.health();
+  }
+
+  async agentOf(user: Address): Promise<AgentStatus | null> {
+    return this.world.agentOf(user);
   }
 
   async history(): Promise<Receipt[]> {
