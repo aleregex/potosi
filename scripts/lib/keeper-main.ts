@@ -1,5 +1,6 @@
 /** The command line of scripts/keeper.ts. */
 import { cli, VAULT, type Signer } from "./break-it-net.ts";
+import { demo } from "./keeper-demo.ts";
 import { logLine, parseKeeperArgs, USAGE } from "./keeper.ts";
 import { check } from "./keeper-net.ts";
 
@@ -52,7 +53,10 @@ export async function main(): Promise<number> {
     console.log(USAGE);
     return 0;
   }
-  if (options.mode === "demo") throw new Error("--demo is not built yet");
+  if (options.mode === "demo") {
+    console.log(`keeper --demo on Stellar testnet, vault ${VAULT}`);
+    return demo();
+  }
   console.error(`keeper on Stellar testnet, vault ${VAULT}`);
   return watch(options.user, identity(options.helper), options.every);
 }

@@ -43,7 +43,7 @@ function snapshot(user: Signer, agent: Signer, other: Signer): string {
   });
 }
 
-async function latestLedger(): Promise<number> {
+export async function latestLedger(): Promise<number> {
   const response = await fetch("https://horizon-testnet.stellar.org/", {
     signal: AbortSignal.timeout(30_000),
   });
