@@ -42,7 +42,7 @@ Contract IDs and transactions: [evidence.md](evidence.md).
 
 ## The helper on testnet
 
-The permission and the allowance are real transactions. The helper itself is not there: the Helper screen takes any address as the helper's, **Check now** is disabled, and no program in this repository runs [the rule](agent.md#the-helpers-rule) against testnet.
+The permission and the allowance are real transactions. The helper itself is not there: the Helper screen takes any address as the helper's, **Check now** is disabled, and nothing in the app runs [the rule](agent.md#the-helpers-rule) against testnet. A command does: [`pnpm keeper`](agent.md#running-the-helper-on-testnet), which nothing keeps running.
 
 ## Closing a position is not simulated
 

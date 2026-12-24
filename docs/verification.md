@@ -94,6 +94,7 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 | `pnpm typecheck` | Next.js route types and `tsc` |
 | `pnpm test` | Pricing and vault rules of the mock data layer, and component tests |
 | `pnpm build` | The production build |
+| `pnpm keeper --demo` | The helper's rule with real testnet transactions: a top-up, a check that sends nothing and a capped top-up. Run by hand; [what it does not show](agent.md#what-the-demo-shows) |
 | `pnpm test:e2e` | The browser smoke test at phone and desktop widths, in mock mode |
 | `scripts/check-contracts.sh` | For `bond`, `price`, `ptsi`, `test-oracle` and `vault`: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` |
 | `scripts/check-contracts.sh --long` | The same, plus `cargo test -- --ignored` where there are ignored tests, including the 10,000-sequence invariant run of the vault |
@@ -122,5 +123,5 @@ A red job does not block a merge by itself. To enforce it, the jobs have to be s
 
 - CI has not run on GitHub yet.
 - There is no fuzzing across the whole system. Property tests run inside single crates.
-- CI checks nothing against testnet or a deployed contract; `pnpm proof` and `pnpm break-it` are run by hand.
+- CI checks nothing against testnet or a deployed contract; `pnpm proof`, `pnpm break-it` and `pnpm keeper --demo` are run by hand.
 - The secret scan reads the current tracked files, not the git history, and only knows the formats listed above.

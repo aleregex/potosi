@@ -31,7 +31,7 @@ The mode is fixed when the app is built, so `pnpm build` needs the variable too.
 | Web app, 9 screens | Runs in **mock mode** by default: an in-memory model of the contracts that follows the real rules and rejects what the contracts reject |
 | Bond, price, PTSI and vault contracts | Deployed on Stellar testnet, with a test bond and stand-in oracles. The agent permission, a freeze with a clawback and the exit-only mode were [run there with real transactions](docs/evidence.md) |
 | Web app on testnet | A testnet mode with real transactions. Break It shows a recorded run there and simulates what you run yourself |
-| Helper (`/agent`) | Turns the agent permission on and off and shows its limits. In mock mode **Check now** runs a [fixed rule](docs/agent.md#the-helpers-rule) once. On testnet nothing runs the rule yet |
+| Helper (`/agent`) | Turns the agent permission on and off and shows its limits. In mock mode **Check now** runs a [fixed rule](docs/agent.md#the-helpers-rule) once. On testnet `pnpm keeper` runs it [from the command line](docs/agent.md#running-the-helper-on-testnet); the screen does not |
 | Mainnet | Nothing, and the app cannot select it |
 
 Everything simulated is listed in [`docs/simulated.md`](docs/simulated.md). The strip at the top of every page says which mode you are in.
@@ -46,6 +46,7 @@ pnpm build
 pnpm test:e2e    # end-to-end, phone and desktop widths (first time: pnpm exec playwright install chromium)
 pnpm test:e2e:testnet   # the same suite with real transactions on testnet, about 3 minutes per width
 pnpm break-it    # attack the deployed contracts on testnet; needs the stellar CLI and a fresh test price
+pnpm keeper --demo   # the helper's rule with real testnet transactions; same needs
 ```
 
 ## Documentation
