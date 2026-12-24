@@ -24,5 +24,11 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Thing | What it really is |
 |---|---|
 | The bond (`TBOND`, `contracts/bond`) | A test token that stands in for a real tokenized bond. It is not USTRY or any security, nothing backs it, and it has no value. Its issuer is a single test key that can mint, freeze and claw back, and its faucet hands out bonds for free. |
+| The three oracles (`contracts/test-oracle`) | Stand-ins written by us, labelled Reflector, RedStone and Chainlink. They are not those services and have no link to them. One test key writes their price, which is returned for any asset. |
+| Oracle prices | Set by our script to the official value with spreads of -0.02%, 0 and +0.03%. **No real oracle is read on testnet.** |
+| Official values | Invented and published by our own script (`scripts/report-nav.ts`): 1.0850000 at deployment, then a simulated real yield of 0.0001150 per day. No bond issuer or fund administrator is involved. |
 
-Contract ID and transactions: [evidence.md](evidence.md).
+The median and deviation checks therefore show that the contract's rules work.
+They say nothing about independent price sources.
+
+Contract IDs and transactions: [evidence.md](evidence.md).
