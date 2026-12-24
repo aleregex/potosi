@@ -1,0 +1,267 @@
+//! Closing a position that stays above its limit.
+
+use soroban_sdk::{testutils::Ledger as _, Address};
+
+use super::*;
+
+/// The limit falls below a full position's debt 12 hours after the report.
+const OVER: u64 = 42 * HOUR;
+
+/// A full position, reported as above its limit at `OVER`, and somebody with
+/// enough PTSI to close it.
+fn reported(s: &Setup) -> (Address, Address) {
+    let user = s.position(1_000 * UNIT, LIMIT_1000);
+    let caller = s.holder(LIMIT_1000);
+    s.at(OVER);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    (caller, user)
+}
+
+#[test]
+fn a_healthy_position_does_not_change() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, LIMIT_1000);
+    let empty = s.user(0);
+    let caller = s.holder(LIMIT_1000);
+    // The limit is still exactly the debt at 12 hours.
+    for elapsed in [0, 12 * HOUR] {
+        s.at(elapsed);
+        for position in [&user, &empty] {
+            let before = (s.state(&caller), s.state(position));
+            assert_eq!(s.close(&caller, position), Ok(()));
+            assert_eq!((s.state(&caller), s.state(position)), before);
+        }
+    }
+}
+
+#[test]
+fn the_first_call_only_starts_the_clock() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, LIMIT_1000);
+    let caller = s.holder(LIMIT_1000);
+    s.at(OVER);
+    let before = (s.state(&caller), s.state(&user));
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    let (caller_after, mut user_after) = (s.state(&caller), s.state(&user));
+    assert_eq!(user_after.over_limit_since, Some(START + OVER));
+    user_after.over_limit_since = None;
+    assert_eq!((caller_after, user_after), before);
+}
+
+#[test]
+fn executes_at_exactly_24_hours() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    s.reject_close(&caller, &user, Error::NotClosable);
+    s.at(OVER + DAY - 1);
+    s.reject_close(&caller, &user, Error::NotClosable);
+
+    s.at(OVER + DAY);
+    let before = s.state(&user);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    let after = s.state(&user);
+    // The debt is worth 900 bonds, plus 2%.
+    let seized = 918 * UNIT;
+    let position = Position {
+        collateral: 82 * UNIT,
+        debt: 0,
+        state: PositionState::Active,
+    };
+    assert_eq!(after.position, position);
+    assert_eq!(after.over_limit_since, None);
+    let totals = Totals {
+        collateral: before.totals.collateral - seized,
+        debt: before.totals.debt - LIMIT_1000,
+        ..before.totals
+    };
+    assert_eq!(after.totals, totals);
+    assert_eq!(after.supply, before.supply - LIMIT_1000);
+    assert_eq!(after.vault_bonds, before.vault_bonds - seized);
+    assert_eq!(after.user_ptsi, before.user_ptsi);
+    assert_eq!(s.bond.balance(&caller), seized);
+    assert_eq!(s.ptsi.balance(&caller), 0);
+
+    // What was not seized is still the user's.
+    let over = 82 * UNIT + 1;
+    s.reject(Op::Withdraw, &user, over, Error::InsufficientCollateral);
+    s.accept(Op::Withdraw, &user, 82 * UNIT);
+}
+
+/// Unlike sales and redemptions, bonds are seized at the mint price.
+#[test]
+fn seizes_at_the_mint_price() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    s.at(OVER + DAY);
+    s.set_oracles(NAV - 50_000);
+    assert_eq!(s.price.mint_price(), 10_800_000);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    // 976.5 x 1.02 / 1.08 = 922.25
+    assert_eq!(s.bond.balance(&caller), 9_222_500_000);
+}
+
+#[test]
+fn the_caller_needs_ptsi_for_the_whole_debt() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    s.at(OVER + DAY);
+    s.ptsi.transfer(&caller, &s.supplier, &1);
+    s.reject_close(&caller, &user, Error::InsufficientBalance);
+    s.ptsi.transfer(&s.supplier, &caller, &1);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+}
+
+#[test]
+fn a_position_that_recovered_gets_its_clock_cleared() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    s.at(OVER + DAY);
+    s.price.report_nav(&NAV, &(START + OVER + DAY));
+    let before = s.state(&user);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    let after = s.state(&user);
+    assert_eq!(after.over_limit_since, None);
+    assert_eq!(after.position, before.position);
+
+    // The next time it starts from zero.
+    s.at(2 * OVER + DAY);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    s.reject_close(&caller, &user, Error::NotClosable);
+}
+
+/// Documented limit: nobody called `close` while the position was healthy, so
+/// the old clock still counts.
+#[test]
+fn an_unnoticed_recovery_keeps_the_clock() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    s.price.report_nav(&NAV, &(START + OVER));
+    s.at(2 * OVER);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, 0);
+}
+
+#[test]
+fn never_executes_on_stale_data() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    let late = s.position(1_000 * UNIT, 0);
+    s.at(96 * HOUR + 1);
+    s.reject_close(&caller, &user, Error::StalePrice);
+    s.reject_close(&caller, &late, Error::StalePrice);
+    s.at(96 * HOUR);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+}
+
+#[test]
+fn never_executes_without_a_trustworthy_price() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    s.at(OVER + DAY);
+    s.set_oracles(NAV * 98 / 100);
+    s.reject_close(&caller, &user, Error::PriceDeviation);
+    s.set_oracles(0);
+    s.reject_close(&caller, &user, Error::NotEnoughOracles);
+}
+
+/// After a fall of the official value the bonds do not cover the bonus.
+#[test]
+fn never_seizes_more_than_the_collateral() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, LIMIT_1000);
+    let caller = s.holder(LIMIT_1000);
+    // 976.50 of debt against 990.00 of bonds: 2% more would be 996.03.
+    s.move_nav(9_900_000);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    s.env
+        .ledger()
+        .set_timestamp(s.env.ledger().timestamp() + DAY);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    assert_eq!(s.bond.balance(&caller), 1_000 * UNIT);
+    let position = s.vault.position(&user);
+    assert_eq!((position.collateral, position.debt), (0, 0));
+}
+
+#[test]
+fn works_while_paused() {
+    let s = Setup::new();
+    s.vault.pause();
+    s.vault.unpause();
+    let (caller, user) = reported(&s);
+    s.vault.pause();
+    s.at(OVER + DAY);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, 0);
+}
+
+#[test]
+fn stops_while_the_position_or_the_vault_is_frozen() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    s.at(OVER + DAY);
+    s.bond.freeze(&user);
+    s.reject_close(&caller, &user, Error::PositionFrozen);
+    s.bond.freeze(&s.vault.address);
+    s.reject_close(&caller, &user, Error::VaultFrozen);
+    s.bond.unfreeze(&user);
+    s.bond.unfreeze(&s.vault.address);
+    s.store_as_frozen(&user);
+    s.reject_close(&caller, &user, Error::PositionFrozen);
+}
+
+/// The bond refuses to deliver to a frozen caller, with its own code.
+#[test]
+fn a_frozen_caller_cannot_receive_the_bonds() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    s.at(OVER + DAY);
+    s.bond.freeze(&caller);
+    let before = (s.state(&caller), s.state(&user));
+    let refused = soroban_sdk::Error::from_contract_error(200);
+    assert_eq!(s.close(&caller, &user), Err(refused));
+    assert_eq!((s.state(&caller), s.state(&user)), before);
+}
+
+#[test]
+fn a_user_can_close_their_own_position() {
+    let s = Setup::new();
+    let (_, user) = reported(&s);
+    s.at(OVER + DAY);
+    assert_eq!(s.close(&user, &user), Ok(()));
+    let state = s.state(&user);
+    assert_eq!(state.position.collateral, 82 * UNIT);
+    assert_eq!(state.user_bonds, 1_918 * UNIT);
+    assert_eq!(state.user_ptsi, 0);
+}
+
+#[test]
+fn repaying_everything_clears_the_clock_and_a_part_does_not() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    s.accept(Op::Repay, &user, LIMIT_1000 - 1);
+    s.accept(Op::Deposit, &user, 1);
+    s.accept(Op::Withdraw, &user, 1);
+    assert_eq!(s.vault.over_limit_since(&user), Some(START + OVER));
+    s.accept(Op::Repay, &user, 1);
+    assert_eq!(s.vault.over_limit_since(&user), None);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    assert_eq!(s.vault.over_limit_since(&user), None);
+}
+
+/// A redemption can cancel the whole debt and leaves the clock. The user's
+/// next deposit or withdrawal clears it.
+#[test]
+fn deposit_and_withdraw_clear_the_clock_of_a_position_without_debt() {
+    for op in [Op::Deposit, Op::Withdraw] {
+        let s = Setup::new();
+        let user = s.position(1_000 * UNIT, LIMIT_1000);
+        let caller = s.holder(2_000 * UNIT);
+        s.move_nav(10_000_000);
+        assert_eq!(s.close(&caller, &user), Ok(()));
+        assert_eq!(s.redeem_from(&caller, LIMIT_1000, &user), Ok(()));
+        assert_eq!(s.vault.position(&user).debt, 0);
+        assert!(s.vault.over_limit_since(&user).is_some());
+        s.accept(op, &user, 1);
+        assert_eq!(s.vault.over_limit_since(&user), None, "{op:?}");
+    }
+}

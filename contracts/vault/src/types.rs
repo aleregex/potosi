@@ -29,6 +29,10 @@ pub enum Error {
     InsufficientCollateral = 10,
     /// More than what is owed.
     RepayExceedsDebt = 11,
+    /// Not enough bonds in the reserve, or in the position named, to redeem.
+    NotEnoughBacking = 12,
+    /// The amount is worth nothing after rounding.
+    AmountTooSmall = 13,
     /// The vault cannot be the recipient of a payment.
     InvalidRecipient = 14,
     /// The admin paused new issuance.
@@ -41,6 +45,12 @@ pub enum Error {
     InvalidConfig = 303,
     /// A result does not fit in 128 bits.
     MathOverflow = 304,
+    /// Bonds cannot be redeemed from this position.
+    TargetNotEligible = 305,
+    /// The position has not been reported above its limit for long enough.
+    NotClosable = 306,
+    /// The reserve covers this redemption: use `redeem`.
+    ReserveSufficient = 307,
 }
 
 #[contracttype]
@@ -49,7 +59,7 @@ pub enum Error {
 pub enum PositionState {
     Active = 0,
     Frozen = 1,
-    /// Not reachable yet: reserved for closing a position.
+    /// Never set: a position that is closed stays active, without debt.
     Closed = 2,
 }
 
@@ -62,12 +72,23 @@ pub struct Position {
     pub state: PositionState,
 }
 
-/// Debt caps in PTSI with 7 decimals. Zero means no cap.
+/// Fixed at construction. Basis points are at most 10,000.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
+    /// Largest debt of one user, in PTSI. Zero means no cap.
     pub account_cap: i128,
+    /// Largest total debt plus PTSI issued by sales. Zero means no cap.
     pub total_cap: i128,
+    pub sell_fee_bps: u32,
+    pub redeem_fee_bps: u32,
+    /// `redeem_from` only reaches positions with debt above this share of
+    /// their collateral's value.
+    pub redeem_from_min_ltv_bps: u32,
+    /// What whoever closes a position earns on top of the debt they pay.
+    pub close_bonus_bps: u32,
+    /// Time between reporting a position above its limit and closing it.
+    pub close_delay_secs: u64,
 }
 
 /// The contracts the vault works with. They never change.
@@ -85,8 +106,21 @@ pub struct Contracts {
 pub struct Totals {
     pub collateral: i128,
     pub debt: i128,
-    /// Always zero until the vault can buy bonds.
+    /// Bonds bought by the vault, plus redemption fees.
     pub reserve: i128,
+    /// PTSI issued by sales and not redeemed yet.
+    pub sold: i128,
+}
+
+/// Whether the vault holds the bonds its books say.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Health {
+    pub bonds_expected: i128,
+    pub bonds_held: i128,
+    pub shortfall: i128,
+    /// The bond issuer froze the vault.
+    pub frozen: bool,
 }
 
 // ---- Events. `collateral` and `debt` are the user's position afterwards. ----
@@ -138,6 +172,78 @@ pub struct Withdrawn {
     pub user: Address,
     pub amount: i128,
     pub collateral: i128,
+}
+
+/// The user sold `amount` bonds to the vault for `paid` PTSI.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Sold {
+    #[topic]
+    pub user: Address,
+    pub amount: i128,
+    pub paid: i128,
+    /// In PTSI. Never issued.
+    pub fee: i128,
+    pub price: i128,
+}
+
+/// `amount` PTSI exchanged for `bonds` of the reserve. The fee is in bonds.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Redeemed {
+    #[topic]
+    pub caller: Address,
+    pub amount: i128,
+    pub bonds: i128,
+    pub fee: i128,
+    pub price: i128,
+}
+
+/// `Redeemed`, where `target` lost `collateral_taken` bonds and
+/// `debt_lowered` of debt.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RedeemedFrom {
+    #[topic]
+    pub caller: Address,
+    #[topic]
+    pub target: Address,
+    pub amount: i128,
+    pub bonds: i128,
+    pub fee: i128,
+    pub price: i128,
+    pub collateral_taken: i128,
+    pub debt_lowered: i128,
+}
+
+/// The position was reported above its limit. It can be closed after the delay.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OverLimitStarted {
+    #[topic]
+    pub user: Address,
+    pub since: u64,
+}
+
+/// `close` found the position within its limit again.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OverLimitCleared {
+    #[topic]
+    pub user: Address,
+}
+
+/// `caller` paid the whole `debt` of `user` and received `seized` bonds.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PositionClosed {
+    #[topic]
+    pub user: Address,
+    #[topic]
+    pub caller: Address,
+    pub debt: i128,
+    pub seized: i128,
+    pub price: i128,
 }
 
 /// The admin stopped new issuance.

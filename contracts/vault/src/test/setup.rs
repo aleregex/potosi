@@ -31,6 +31,11 @@ pub const LIMIT_1000: i128 = 9_765_000_000;
 pub const NO_CAPS: Config = Config {
     account_cap: 0,
     total_cap: 0,
+    sell_fee_bps: 20,
+    redeem_fee_bps: 10,
+    redeem_from_min_ltv_bps: 8_000,
+    close_bonus_bps: 200,
+    close_delay_secs: DAY,
 };
 
 /// Success, or the error exactly as the host reports it.
@@ -44,14 +49,26 @@ pub enum Op {
     Withdraw,
     /// Pays `Setup::supplier`.
     Pay,
+    Sell,
+    /// Needs bonds in the reserve.
+    Redeem,
 }
 
-pub const ALL_OPS: [Op; 5] = [Op::Deposit, Op::Mint, Op::Repay, Op::Withdraw, Op::Pay];
+pub const ALL_OPS: [Op; 7] = [
+    Op::Deposit,
+    Op::Mint,
+    Op::Repay,
+    Op::Withdraw,
+    Op::Pay,
+    Op::Sell,
+    Op::Redeem,
+];
 
 /// Everything one user's operation can change.
 #[derive(Clone, Debug, PartialEq)]
 pub struct State {
     pub position: Position,
+    pub over_limit_since: Option<u64>,
     pub totals: Totals,
     pub user_bonds: i128,
     pub user_ptsi: i128,
@@ -182,6 +199,8 @@ impl Setup {
             Op::Mint => ("mint", plain),
             Op::Repay => ("repay", plain),
             Op::Withdraw => ("withdraw", plain),
+            Op::Sell => ("sell", plain),
+            Op::Redeem => ("redeem", plain),
             Op::Pay => ("pay", (user, &self.supplier, amount).into_val(env)),
         }
     }
@@ -189,6 +208,71 @@ impl Setup {
     pub fn run(&self, op: Op, user: &Address, amount: i128) -> Outcome {
         let (function, args) = self.call(op, user, amount);
         self.invoke(function, args)
+    }
+
+    pub fn redeem_from(&self, caller: &Address, amount: i128, target: &Address) -> Outcome {
+        self.invoke("redeem_from", (caller, amount, target).into_val(&self.env))
+    }
+
+    pub fn close(&self, caller: &Address, user: &Address) -> Outcome {
+        self.invoke("close", (caller, user).into_val(&self.env))
+    }
+
+    /// `redeem_from` fails with exactly `expected`, and nothing changes.
+    #[track_caller]
+    pub fn reject_from(&self, caller: &Address, amount: i128, target: &Address, expected: Error) {
+        let before = (self.state(caller), self.state(target));
+        let outcome = self.redeem_from(caller, amount, target);
+        assert_eq!(outcome, Err(expected.into()), "redeem_from {amount}");
+        assert_eq!((self.state(caller), self.state(target)), before);
+    }
+
+    /// `close` fails with exactly `expected`, and nothing changes.
+    #[track_caller]
+    pub fn reject_close(&self, caller: &Address, user: &Address, expected: Error) {
+        let before = (self.state(caller), self.state(user));
+        assert_eq!(self.close(caller, user), Err(expected.into()), "close");
+        assert_eq!((self.state(caller), self.state(user)), before);
+    }
+
+    /// A new user holding exactly this much PTSI, borrowed by somebody whose
+    /// position is far too safe to be redeemed from. The reserve stays as is.
+    pub fn holder(&self, ptsi: i128) -> Address {
+        let holder = Address::generate(&self.env);
+        let lender = self.user(10 * ptsi);
+        self.vault.deposit(&lender, &(10 * ptsi));
+        self.vault.pay(&lender, &holder, &ptsi);
+        holder
+    }
+
+    /// Puts bonds in the reserve through a sale by a new user.
+    pub fn fund_reserve(&self, bonds: i128) {
+        self.vault.sell(&self.user(bonds), &bonds);
+    }
+
+    /// Takes the official value and the oracles to `nav`, in as many hourly
+    /// reports as the price contract demands (1% each at most).
+    pub fn move_nav(&self, nav: i128) {
+        let mut current = self.price.last_report().nav;
+        while current != nav {
+            let step = current / 100;
+            current = nav.clamp(current - step, current + step);
+            let now = self.env.ledger().timestamp() + HOUR;
+            self.env.ledger().set_timestamp(now);
+            self.price.report_nav(&current, &now);
+        }
+        self.set_oracles(nav);
+    }
+
+    /// Marks a position as frozen in the vault's own storage, which no
+    /// function does yet.
+    pub fn store_as_frozen(&self, user: &Address) {
+        self.env.as_contract(&self.vault.address, || {
+            let mut position = crate::storage::position(&self.env, user);
+            position.state = PositionState::Frozen;
+            let totals = crate::storage::totals(&self.env);
+            crate::storage::save(&self.env, user, &position, &totals);
+        });
     }
 
     /// Calls a vault function and returns the raw error.
@@ -215,6 +299,7 @@ impl Setup {
     pub fn state(&self, user: &Address) -> State {
         State {
             position: self.vault.position(user),
+            over_limit_since: self.vault.over_limit_since(user),
             totals: self.vault.totals(),
             user_bonds: self.bond.balance(user),
             user_ptsi: self.ptsi.balance(user),

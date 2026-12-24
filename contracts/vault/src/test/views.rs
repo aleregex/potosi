@@ -10,8 +10,9 @@ use soroban_sdk::{
 
 use super::*;
 use crate::{
-    Config, Contracts, Deposited, IssuancePaused, IssuanceResumed, Minted, Paid, Repaid, Vault,
-    Withdrawn,
+    Config, Contracts, Deposited, Health, IssuancePaused, IssuanceResumed, Minted,
+    OverLimitCleared, OverLimitStarted, Paid, PositionClosed, Redeemed, RedeemedFrom, Repaid, Sold,
+    Vault, Withdrawn,
 };
 
 #[test]
@@ -19,6 +20,7 @@ fn starts_empty_and_open() {
     let config = Config {
         account_cap: 5,
         total_cap: 7,
+        ..NO_CAPS
     };
     let s = Setup::with_caps(config.clone());
     let nobody = s.user(0);
@@ -35,6 +37,8 @@ fn starts_empty_and_open() {
     assert_eq!(state.totals.collateral, 0);
     assert_eq!(state.totals.debt, 0);
     assert_eq!(state.totals.reserve, 0);
+    assert_eq!(state.totals.sold, 0);
+    assert_eq!(state.over_limit_since, None);
     assert_eq!(state.position.collateral, 0);
     assert_eq!(state.position.debt, 0);
     assert_eq!(state.position.state, PositionState::Active);
@@ -72,6 +76,32 @@ fn a_negative_total_cap_is_refused() {
         false,
     );
 }
+
+/// Each share of the configuration goes up to 100% and not one point more.
+macro_rules! share_is_bounded {
+    ($name:ident, $field:ident) => {
+        mod $name {
+            use super::*;
+
+            #[test]
+            fn accepts_100_percent() {
+                let $field = 10_000;
+                deploy_with(Config { $field, ..NO_CAPS }, false);
+            }
+
+            #[test]
+            #[should_panic(expected = "Error(Contract, #303)")]
+            fn refuses_one_point_more() {
+                let $field = 10_001;
+                deploy_with(Config { $field, ..NO_CAPS }, false);
+            }
+        }
+    };
+}
+share_is_bounded!(sell_fee, sell_fee_bps);
+share_is_bounded!(redeem_fee, redeem_fee_bps);
+share_is_bounded!(redeem_from_min_ltv, redeem_from_min_ltv_bps);
+share_is_bounded!(close_bonus, close_bonus_bps);
 
 #[test]
 #[should_panic(expected = "Error(Contract, #303)")]
@@ -168,4 +198,131 @@ fn operations_extend_the_lifetime_of_the_storage() {
     assert_eq!(ttls(), (max - 600_000, max - 600_000, max));
     s.accept(Op::Withdraw, &user, 1);
     assert_eq!(ttls(), (max, max, max));
+}
+
+#[test]
+fn sales_and_redemptions_emit_one_event() {
+    let s = Setup::new();
+    let seller = s.user(1_000 * UNIT);
+    s.vault.sell(&seller, &(1_000 * UNIT));
+    assert_event(
+        &s,
+        Sold {
+            user: seller.clone(),
+            amount: 1_000 * UNIT,
+            paid: 10_828_300_000,
+            fee: 21_700_000,
+            price: NAV,
+        },
+    );
+    s.vault.redeem(&seller, &(100 * UNIT));
+    assert_event(
+        &s,
+        Redeemed {
+            caller: seller.clone(),
+            amount: 100 * UNIT,
+            bonds: 920_737_327,
+            fee: 921_659,
+            price: NAV,
+        },
+    );
+}
+
+#[test]
+fn redeeming_from_a_position_emits_what_it_lost() {
+    let s = Setup::new();
+    let target = s.position(1_000 * UNIT, LIMIT_1000);
+    let caller = s.holder(100 * UNIT);
+    s.fund_reserve(UNIT);
+    s.vault.redeem_from(&caller, &(100 * UNIT), &target);
+    let collateral_taken = 921_658_986 - UNIT;
+    assert_event(
+        &s,
+        RedeemedFrom {
+            caller,
+            target,
+            amount: 100 * UNIT,
+            bonds: 920_737_327,
+            fee: 921_659,
+            price: NAV,
+            collateral_taken,
+            debt_lowered: collateral_taken * NAV / UNIT,
+        },
+    );
+}
+
+#[test]
+fn closing_emits_one_event_per_stage() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, LIMIT_1000);
+    let caller = s.holder(LIMIT_1000);
+    let none: [soroban_sdk::xdr::ContractEvent; 0] = [];
+    let start = || OverLimitStarted {
+        user: user.clone(),
+        since: s.env.ledger().timestamp(),
+    };
+
+    s.vault.close(&caller, &user);
+    let events = s.env.events().all().filter_by_contract(&s.vault.address);
+    assert_eq!(events, none, "nothing to clear");
+    s.at(42 * HOUR);
+    s.vault.close(&caller, &user);
+    assert_event(&s, start());
+    s.price.report_nav(&NAV, &(START + 42 * HOUR));
+    s.vault.close(&caller, &user);
+    assert_event(&s, OverLimitCleared { user: user.clone() });
+
+    s.at(100 * HOUR);
+    s.vault.close(&caller, &user);
+    assert_event(&s, start());
+    s.at(124 * HOUR);
+    s.vault.close(&caller, &user);
+    assert_event(
+        &s,
+        PositionClosed {
+            user,
+            caller,
+            debt: LIMIT_1000,
+            seized: 918 * UNIT,
+            price: NAV,
+        },
+    );
+}
+
+#[test]
+fn health_compares_the_books_with_the_bonds_held() {
+    let s = Setup::new();
+    let healthy = |bonds| Health {
+        bonds_expected: bonds,
+        bonds_held: bonds,
+        shortfall: 0,
+        frozen: false,
+    };
+    assert_eq!(s.vault.health(), healthy(0));
+    s.position(1_000 * UNIT, 0);
+    s.fund_reserve(10 * UNIT);
+    assert_eq!(s.vault.health(), healthy(1_010 * UNIT));
+
+    s.bond.clawback(&s.vault.address, &(3 * UNIT));
+    s.bond.freeze(&s.vault.address);
+    let expected = Health {
+        bonds_held: 1_007 * UNIT,
+        frozen: true,
+        ..healthy(1_010 * UNIT)
+    };
+    assert_eq!(s.vault.health(), expected);
+}
+
+/// The clock of `close` lives as long as the position it belongs to.
+#[test]
+fn the_close_clock_does_not_expire_early() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, LIMIT_1000);
+    s.at(42 * HOUR);
+    s.vault.close(&user, &user);
+    s.env.as_contract(&s.vault.address, || {
+        let key = crate::storage::DataKey::OverLimitSince(user.clone());
+        let store = s.env.storage();
+        assert_eq!(store.persistent().get_ttl(&key), store.max_ttl());
+    });
 }

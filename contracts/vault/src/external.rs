@@ -29,7 +29,14 @@ trait Ptsi {
 #[allow(dead_code)]
 trait Price {
     fn mint_price(env: Env) -> i128;
+    fn nav_accrued(env: Env) -> i128;
     fn max_ltv_bps(env: Env) -> u32;
+}
+
+/// Price of sales and redemptions: the official value plus accrual. It needs
+/// no oracle and answers however old the data is.
+pub fn accrual_price(env: &Env, price: &Address) -> i128 {
+    PriceClient::new(env, price).nav_accrued()
 }
 
 /// Price and limit that any debt has to respect right now.

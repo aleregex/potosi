@@ -8,11 +8,15 @@ extern crate std;
 
 mod auth;
 mod caps;
+mod close;
 mod operations;
 mod oracle;
 mod price;
 mod property;
+mod redeem;
+mod redeem_from;
 mod rounding;
+mod sell;
 mod sequences;
 mod setup;
 mod time;
