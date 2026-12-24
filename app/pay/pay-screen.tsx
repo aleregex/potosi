@@ -25,7 +25,7 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
   const blocked = frozen || paused || health.frozen;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader title="Pay" lead={LEAD} />
       <PtsiNote />
 
@@ -55,49 +55,52 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
           : `It is ${day}. A payment settles in one step, on any day of the week.`}
       </Notice>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat label="You can still get" value={formatAmount(limit.available)} unit={PTSI_SYMBOL} testId="stat-available" />
-        <Stat label="Locked bonds" value={formatAmount(position.collateral)} unit={BOND_SYMBOL} testId="stat-collateral" />
-        <Stat label="Dollars you owe" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
-      </div>
-
-      <Card className="[overflow-wrap:anywhere]">
-        <ActionPanel
-          id="pay"
-          title="Pay an invoice"
-          description="Gets PTSI dollars against your locked bonds and sends them to the recipient."
-          unit={PTSI_SYMBOL}
-          max={limit.available}
-          maxLabel="You can still get"
-          confirmLabel="Confirm payment"
-          build={(amount) => {
-            const to = recipient.trim();
-            if (to === "") return "Enter the recipient address.";
-            return { kind: "pay", user: address, to, amount };
-          }}
-          previewNote={() => "Your bonds stay in the vault and keep earning."}
-        >
-          <div>
-            <label htmlFor={recipientId} className="text-sm font-medium">
-              Recipient address
-            </label>
-            <input
-              id={recipientId}
-              data-testid="pay-recipient"
-              autoComplete="off"
-              spellCheck={false}
-              value={recipient}
-              onChange={(event) => setRecipient(event.target.value)}
-              className="mt-1 block h-11 w-full rounded-md border border-ink/25 bg-white px-3 text-base"
-            />
-            {mode === "mock" ? null : (
-              <p className="mt-1 text-xs text-muted">
-                A Stellar address. It starts with a test account of this project, standing in for a supplier.
-              </p>
-            )}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
+        <Card className="order-2 min-w-0 lg:order-1 lg:col-span-2 [overflow-wrap:anywhere]">
+          <ActionPanel
+            id="pay"
+            title="Pay an invoice"
+            description="Gets PTSI dollars against your locked bonds and sends them to the recipient."
+            unit={PTSI_SYMBOL}
+            max={limit.available}
+            maxLabel="You can still get"
+            confirmLabel="Confirm payment"
+            build={(amount) => {
+              const to = recipient.trim();
+              if (to === "") return "Enter the recipient address.";
+              return { kind: "pay", user: address, to, amount };
+            }}
+            previewNote={() => "Your bonds stay in the vault and keep earning."}
+          >
+            <div>
+              <label htmlFor={recipientId} className="text-sm font-medium">
+                Recipient address
+              </label>
+              <input
+                id={recipientId}
+                data-testid="pay-recipient"
+                autoComplete="off"
+                spellCheck={false}
+                value={recipient}
+                onChange={(event) => setRecipient(event.target.value)}
+                className="mt-1 block h-11 w-full rounded-lg border border-ink/25 bg-field px-3 text-base lg:h-10 lg:text-[15px]"
+              />
+              {mode === "mock" ? null : (
+                <p className="mt-1 text-xs text-muted">
+                  A Stellar address. It starts with a test account of this project, standing in for a supplier.
+                </p>
+              )}
+            </div>
+          </ActionPanel>
+        </Card>
+        <div className="order-1 flex min-w-0 flex-col gap-3 lg:order-2">
+          <div className="grid grid-cols-2 gap-3 [&>*:first-child]:col-span-2 sm:grid-cols-3 sm:[&>*:first-child]:col-span-1 lg:grid-cols-1">
+            <Stat label="You can still get" value={formatAmount(limit.available)} unit={PTSI_SYMBOL} testId="stat-available" />
+            <Stat label="Locked bonds" value={formatAmount(position.collateral)} unit={BOND_SYMBOL} testId="stat-collateral" />
+            <Stat label="Dollars you owe" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
           </div>
-        </ActionPanel>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }
@@ -108,7 +111,7 @@ export function PayScreen() {
       intro={
         <>
           <PageHeader title="Pay" lead={LEAD} />
-          <div className="mb-5">
+          <div className="mb-4">
             <PtsiNote />
           </div>
         </>

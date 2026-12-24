@@ -28,7 +28,7 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
   const example = redeemQuote(EXAMPLE_PTSI, price.navAccrued, DEFAULT_PARAMS);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader title="Swap for bonds" lead={LEAD} />
       <PtsiNote />
 
@@ -43,35 +43,6 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
         </Notice>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Stat label="Dollars you have" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
-        <Stat label="Your bonds" value={formatAmount(balances.bond)} unit={BOND_SYMBOL} testId="stat-bond-balance" />
-      </div>
-
-      <Card data-testid="redeem-rate">
-        <h2 className="text-lg font-semibold">1 {PTSI_SYMBOL} = 1 dollar of bond</h2>
-        <p className="mt-1 text-sm">
-          Official price per bond, with interest added:{" "}
-          <span className="numeric font-semibold">${formatAmount(price.navAccrued, { minDecimals: 7 })}</span>
-        </p>
-        <p className="text-sm">Fee {formatBps(DEFAULT_PARAMS.redeemFeeBps)}, paid in bonds.</p>
-        <p className="mt-2 text-sm text-muted" data-testid="redeem-example">
-          Example: swapping{" "}
-          <span className="numeric">
-            {formatAmount(EXAMPLE_PTSI)} {PTSI_SYMBOL}
-          </span>{" "}
-          gives{" "}
-          <span className="numeric font-semibold">
-            {formatAmount(example.out)} {BOND_SYMBOL}
-          </span>
-          , after a fee of{" "}
-          <span className="numeric">
-            {formatAmount(example.fee)} {BOND_SYMBOL}
-          </span>
-          .
-        </p>
-      </Card>
-
       {!frozen && !health.frozen ? (
         <Notice testId="redeem-available">
           Swapping does not depend on fresh prices: it works even when getting new dollars is paused. It is paid from the
@@ -79,18 +50,49 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
         </Notice>
       ) : null}
 
-      <Card>
-        <ActionPanel
-          id="redeem"
-          title="Swap PTSI for bonds"
-          description="Takes PTSI out of your wallet and gives you bonds worth the same, minus the fee."
-          unit={PTSI_SYMBOL}
-          max={balances.ptsi}
-          maxLabel="Wallet"
-          confirmLabel="Confirm swap"
-          build={(amount) => ({ kind: "redeem", caller: address, ptsiAmount: amount })}
-        />
-      </Card>
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
+        <Card className="order-2 min-w-0 lg:order-1 lg:col-span-2">
+          <ActionPanel
+            id="redeem"
+            title="Swap PTSI for bonds"
+            description="Takes PTSI out of your wallet and gives you bonds worth the same, minus the fee."
+            unit={PTSI_SYMBOL}
+            max={balances.ptsi}
+            maxLabel="Wallet"
+            confirmLabel="Confirm swap"
+            build={(amount) => ({ kind: "redeem", caller: address, ptsiAmount: amount })}
+          />
+        </Card>
+        <div className="order-1 flex min-w-0 flex-col gap-3 lg:order-2">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+            <Stat label="Dollars you have" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
+            <Stat label="Your bonds" value={formatAmount(balances.bond)} unit={BOND_SYMBOL} testId="stat-bond-balance" />
+          </div>
+          <Card data-testid="redeem-rate">
+            <h2 className="text-[15px] font-semibold">1 {PTSI_SYMBOL} = 1 dollar of bond</h2>
+            <p className="mt-1 text-sm">
+              Official price per bond, with interest added:{" "}
+              <span className="numeric font-semibold">${formatAmount(price.navAccrued, { minDecimals: 7 })}</span>
+            </p>
+            <p className="text-sm">Fee {formatBps(DEFAULT_PARAMS.redeemFeeBps)}, paid in bonds.</p>
+            <p className="mt-2 text-sm text-muted" data-testid="redeem-example">
+              Example: swapping{" "}
+              <span className="numeric">
+                {formatAmount(EXAMPLE_PTSI)} {PTSI_SYMBOL}
+              </span>{" "}
+              gives{" "}
+              <span className="numeric font-semibold">
+                {formatAmount(example.out)} {BOND_SYMBOL}
+              </span>
+              , after a fee of{" "}
+              <span className="numeric">
+                {formatAmount(example.fee)} {BOND_SYMBOL}
+              </span>
+              .
+            </p>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
@@ -101,7 +103,7 @@ export function RedeemScreen() {
       intro={
         <>
           <PageHeader title="Swap for bonds" lead={LEAD} />
-          <div className="mb-5">
+          <div className="mb-4">
             <PtsiNote />
           </div>
         </>
