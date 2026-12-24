@@ -144,6 +144,7 @@ describe("a transfer", () => {
     "signBurn",
     "broadcast-burn",
     "receipt-burn",
+    "minedCount",
     "iris",
     "nonceUsed",
     "prepare",
