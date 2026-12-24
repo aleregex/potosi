@@ -89,7 +89,7 @@ function Frame({ points, scales, ticks, now, label, axisTitle, testId, markerTes
         const width = x(day.to) - from;
         return (
           <g key={day.from}>
-            {day.weekend ? <rect x={from} y={TOP} width={width} height={PLOT_HEIGHT} className="fill-silver" /> : null}
+            {day.weekend ? <rect x={from} y={TOP} width={width} height={PLOT_HEIGHT} className="fill-silver-light" /> : null}
             {width > 20 ? (
               <text x={from + width / 2} y={bottom + 13} textAnchor="middle" fontSize={10} className={day.weekend ? "fill-ink font-semibold" : "fill-muted"}>
                 {day.name}
@@ -124,8 +124,8 @@ function Frame({ points, scales, ticks, now, label, axisTitle, testId, markerTes
 }
 
 const SERIES = [
-  { name: "Official price, without interest", className: "stroke-muted/50", width: 5, dash: undefined, value: (point: WeekPoint) => point.nav },
-  { name: "Official price, with interest added", className: "stroke-accent", width: 2, dash: undefined, value: (point: WeekPoint) => point.navAccrued },
+  { name: "Official price, without interest", className: "stroke-silver", width: 6, dash: undefined, value: (point: WeekPoint) => point.nav },
+  { name: "Official price, with interest added", className: "stroke-mint", width: 2.5, dash: undefined, value: (point: WeekPoint) => point.navAccrued },
   { name: "Market price (middle of 3 sources)", className: "stroke-ink", width: 1.5, dash: "5 3", value: (point: WeekPoint) => point.oracleMedian },
 ];
 
@@ -167,7 +167,7 @@ export function PriceChart({ points, now }: { points: WeekPoint[]; now: number |
           />
         ))}
       </Frame>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
         {SERIES.map((series) => (
           <li key={series.name} className="flex items-center gap-1.5">
             <svg width="24" height="8" aria-hidden="true">
@@ -194,7 +194,7 @@ export function LimitChart({ points, now }: { points: WeekPoint[]; now: number |
       testId="limit-chart"
       markerTestId="limit-now-marker"
     >
-      <path d={stepPath(points, (point) => point.maxLtvBps, scales)} fill="none" className="stroke-accent" strokeWidth={2} />
+      <path d={stepPath(points, (point) => point.maxLtvBps, scales)} fill="none" className="stroke-mint" strokeWidth={2.5} />
     </Frame>
   );
 }
