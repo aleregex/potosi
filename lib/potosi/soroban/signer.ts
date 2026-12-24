@@ -16,20 +16,23 @@ export interface AccountSigner {
    * the dry run's events and can still stop everything by throwing.
    */
   send(invocation: Invocation, beforeSending?: (events: SorobanEvent[]) => void): Promise<Confirmed>;
+  /** Lets the account hold a classic asset, `CODE:ISSUER`. Absent for contract accounts, which need nothing. */
+  trust?(asset: string): Promise<Confirmed>;
 }
 
 /** The signer of an address, or null when nothing here can sign for it. */
 export type Signers = (address: Address) => AccountSigner | null;
 
-/** The test key of this tab: it is the source of its own transactions and pays their fees. */
+/** The keys of this tab: each is the source of its own transactions and pays their fees. */
 export function sessionKeySigners(network: SorobanNetwork, session: SessionStore): Signers {
   return (address) => {
-    const keypair = session.account()?.keypair;
-    if (keypair?.publicKey() !== address) return null;
+    const keypair = [session.account()?.keypair, session.helper()?.keypair].find((key) => key?.publicKey() === address);
+    if (keypair === undefined) return null;
     return {
       address,
       dryRun: (invocation) => network.dryRun(address, invocation),
       send: (invocation, beforeSending) => network.invoke(keypair, invocation, beforeSending),
+      trust: (asset) => network.trust(keypair, asset),
     };
   };
 }

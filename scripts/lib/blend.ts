@@ -3,20 +3,13 @@
  * network. Amounts are `bigint` with 7 decimals unless a name says otherwise.
  *
  * The rules mirrored here are Blend v2's: see docs/markets.md for the sources.
+ * Those the app shares are in lib/potosi/lending.ts.
  */
+import { borrowLimit, fromBTokens, fromDTokens, healthFactor, REQUEST } from "../../lib/potosi/lending.ts";
 
 export const ONE = 10_000_000n;
-/** bToken and dToken rates have 12 decimals. */
-const RATE = 1_000_000_000_000n;
 
-/** Request types of the pool's `submit`. */
-export const REQUEST = {
-  supply: 0,
-  supplyCollateral: 2,
-  withdrawCollateral: 3,
-  borrow: 4,
-  repay: 5,
-} as const;
+export { borrowLimit, fromBTokens, fromDTokens, healthFactor, REQUEST };
 
 /** The pool errors the demo and the setup can name. */
 export const POOL_ERRORS: Record<number, string> = {
@@ -34,40 +27,6 @@ export function requests(...list: [type: number, asset: string, amount: bigint][
   return JSON.stringify(
     list.map(([request_type, address, amount]) => ({ request_type, address, amount: `${amount}` })),
   );
-}
-
-// ------------------------------------------------------------------ positions
-
-const divCeil = (a: bigint, b: bigint) => (a + b - 1n) / b;
-
-/** What bTokens are worth, rounded down as the pool does. */
-export const fromBTokens = (tokens: bigint, rate: bigint) => (tokens * rate) / RATE;
-
-/** What dTokens owe, rounded up as the pool does. */
-export const fromDTokens = (tokens: bigint, rate: bigint) => divCeil(tokens * rate, RATE);
-
-/**
- * The most that can be borrowed against `collateral`, both priced at the same
- * value: collateral times its factor, times the factor of what is borrowed.
- * Factors have 7 decimals.
- */
-export function borrowLimit(collateral: bigint, cFactor: bigint, lFactor: bigint): bigint {
-  return (((collateral * cFactor) / ONE) * lFactor) / ONE;
-}
-
-/**
- * The pool's health factor, 7 decimals, for one asset as collateral and one as
- * debt, both priced at the same value; `null` with no debt. The pool refuses a
- * request that would leave it under 1.00001.
- */
-export function healthFactor(
-  collateral: bigint,
-  cFactor: bigint,
-  debt: bigint,
-  lFactor: bigint,
-): bigint | null {
-  if (debt === 0n) return null;
-  return (((collateral * cFactor) / ONE) * ONE) / divCeil(debt * ONE, lFactor);
 }
 
 // ------------------------------------------------------------------- backstop

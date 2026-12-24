@@ -32,6 +32,7 @@ export function tabStore(): KeyValueStore {
 export class SessionStore {
   private readonly accountKey: string;
   private readonly historyKey: string;
+  private readonly helperKey: string;
   private receipts: Receipt[] | null = null;
 
   /** Another deployment is another world: nothing is carried over from it. */
@@ -41,11 +42,29 @@ export class SessionStore {
   ) {
     this.accountKey = `potosi.testnet.account.${vault}`;
     this.historyKey = `potosi.testnet.history.${vault}`;
+    this.helperKey = `potosi.testnet.helper.${vault}`;
   }
 
   /** `ready` is false while the account is still being funded. */
   account(): { keypair: Keypair; ready: boolean } | null {
-    const text = this.storage.getItem(this.accountKey);
+    return this.key(this.accountKey);
+  }
+
+  saveAccount(keypair: Keypair, ready: boolean): void {
+    this.saveKey(this.accountKey, keypair, ready);
+  }
+
+  /** The second throwaway key, which the visitor names as their helper. Kept like the account's. */
+  helper(): { keypair: Keypair; ready: boolean } | null {
+    return this.key(this.helperKey);
+  }
+
+  saveHelper(keypair: Keypair, ready: boolean): void {
+    this.saveKey(this.helperKey, keypair, ready);
+  }
+
+  private key(name: string): { keypair: Keypair; ready: boolean } | null {
+    const text = this.storage.getItem(name);
     if (text === null) return null;
     try {
       const { secret, ready } = JSON.parse(text) as { secret: string; ready: boolean };
@@ -55,8 +74,8 @@ export class SessionStore {
     }
   }
 
-  saveAccount(keypair: Keypair, ready: boolean): void {
-    this.storage.setItem(this.accountKey, JSON.stringify({ secret: keypair.secret(), ready }));
+  private saveKey(name: string, keypair: Keypair, ready: boolean): void {
+    this.storage.setItem(name, JSON.stringify({ secret: keypair.secret(), ready }));
   }
 
   history(): Receipt[] {
@@ -77,6 +96,7 @@ export class SessionStore {
 
   clear(): void {
     this.storage.removeItem(this.accountKey);
+    this.storage.removeItem(this.helperKey);
     this.clearHistory();
   }
 

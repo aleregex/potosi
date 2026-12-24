@@ -23,6 +23,21 @@ import type {
   Receipt,
 } from "../client";
 import { PotosiError, isPotosiError } from "../errors";
+import {
+  INTEREST_XLM,
+  borrowLimit,
+  checkLending,
+  lendingAccount,
+  lendingChanges,
+  poolRefusal,
+  type Lending,
+  type LendingAction,
+  type LendingChange,
+  type LendingHoldings,
+  type LendingReceipt,
+  type PoolTerms,
+  type PoolTotals,
+} from "../lending";
 import { marketOf, type Reserves } from "../pool";
 import { DAY, DEFAULT_PARAMS, HOUR, RATE_SCALE, type Params } from "../params";
 import {
@@ -50,6 +65,20 @@ export const INITIAL_NAV = 10_850_000n; // 1.0850000 dollars per bond
 export const FAUCET_AMOUNT = 10_000n * SCALE;
 /** Address of the simulated swap pool. It is not a contract. */
 export const POOL_ADDRESS: Address = "sim-pool";
+export const LENDING_POOL_ADDRESS: Address = "sim-lending-pool";
+
+/**
+ * The simulated lending pool: the factors of the testnet pool, prices of 1,
+ * no interest, and the liquidity that pool started with.
+ */
+export const LENDING_TERMS: PoolTerms = {
+  cFactor: 7_500_000n,
+  lFactor: 9_000_000n,
+  maxUtil: 9_000_000n,
+  minCollateral: SCALE,
+  ptsiPrice: SCALE,
+  usdcPrice: SCALE,
+};
 
 export const ORACLE_NAMES = ["Reflector", "RedStone", "Chainlink"] as const;
 
@@ -114,6 +143,10 @@ interface State {
   allowances: Map<Address, Allowance>;
   /** The simulated PTSI/USDC pool. Nothing but `movePool` changes it. */
   pool: Reserves;
+  /** The simulated lending pool. */
+  lending: PoolTotals;
+  /** What accounts have in it, and their USDC of it. */
+  lenders: Map<Address, { supplied: bigint; owed: bigint; usdc: bigint }>;
   sequence: number;
 }
 
@@ -160,10 +193,12 @@ function cloneState(state: State): State {
       ]),
     ),
     allowances: new Map([...state.allowances].map(([key, value]) => [key, { ...value }])),
+    lending: { ...state.lending },
+    lenders: new Map([...state.lenders].map(([key, value]) => [key, { ...value }])),
   };
 }
 
-function simulatedHash(sequence: number, operation: Operation, signer: Address): string {
+function simulatedHash(sequence: number, operation: Operation | LendingAction, signer: Address): string {
   let a = 0x811c9dc5;
   let b = 0x01000193;
   const text = `${sequence}|${operation.kind}|${signer}`;
@@ -207,6 +242,8 @@ export class MockWorld {
       agents: new Map(),
       allowances: new Map(),
       pool: { ptsi: 500n * SCALE, usdc: 500n * SCALE },
+      lending: { ptsiSupplied: 200n * SCALE, usdcSupplied: 500n * SCALE, usdcBorrowed: 0n },
+      lenders: new Map(),
       sequence: 0,
     };
     if (options.seed ?? true) this.seed();
@@ -332,6 +369,82 @@ export class MockWorld {
 
   marketPrice(): MarketPrice {
     return marketOf(POOL_ADDRESS, this.state.pool);
+  }
+
+  // ------------------------------------------------------------ lending pool
+
+  private holdings(state: State, user: Address): LendingHoldings {
+    const held = state.lenders.get(user);
+    return {
+      ptsiWallet: state.ptsi.get(user) ?? 0n,
+      usdcWallet: held?.usdc ?? 0n,
+      supplied: held?.supplied ?? 0n,
+      owed: held?.owed ?? 0n,
+    };
+  }
+
+  lending(user: Address | null): Lending {
+    const totals = { ...this.state.lending };
+    return {
+      available: true,
+      pool: LENDING_POOL_ADDRESS,
+      simulated: true,
+      lends: true,
+      totals,
+      priceAgeSecs: 0,
+      account: user === null ? null : lendingAccount(this.holdings(this.state, user), LENDING_TERMS, totals),
+    };
+  }
+
+  /** The state after a lending action, or why the simulated pool refuses it. */
+  private lentState(signer: Address, action: LendingAction): { draft: State; changes: LendingChange[] } {
+    const { kind, user, amount } = action;
+    if (signer !== user) throw new PotosiError("NotAuthorized");
+    const held = this.holdings(this.state, user);
+    checkLending(action, held);
+    const changes = lendingChanges(action, held, kind === "interest" ? amount / INTEREST_XLM : 0n);
+    const draft = cloneState(this.state);
+    const account = { supplied: held.supplied, owed: held.owed, usdc: held.usdcWallet ?? 0n };
+    if (kind === "supply") {
+      debit(draft.ptsi, user, amount);
+      account.supplied += amount;
+      draft.lending.ptsiSupplied += amount;
+    } else if (kind === "borrow") {
+      account.owed += amount;
+      account.usdc += amount;
+      draft.lending.usdcBorrowed += amount;
+      if (draft.lending.usdcBorrowed * SCALE > draft.lending.usdcSupplied * LENDING_TERMS.maxUtil) throw poolRefusal(1207);
+    } else if (kind === "repay") {
+      const paid = amount < held.owed ? amount : held.owed;
+      account.owed -= paid;
+      account.usdc -= paid;
+      draft.lending.usdcBorrowed -= paid;
+    } else if (kind === "withdraw") {
+      const taken = amount < held.supplied ? amount : held.supplied;
+      account.supplied -= taken;
+      draft.lending.ptsiSupplied -= taken;
+      credit(draft.ptsi, user, taken);
+    }
+    if ((kind === "borrow" || kind === "withdraw") && account.owed > borrowLimit(account.supplied, LENDING_TERMS.cFactor, LENDING_TERMS.lFactor)) {
+      throw poolRefusal(1205);
+    }
+    const effective = (account.supplied * LENDING_TERMS.cFactor) / SCALE;
+    if (kind === "withdraw" && account.owed > 0n && effective < LENDING_TERMS.minCollateral) throw poolRefusal(1224);
+    draft.lenders.set(user, account);
+    return { draft, changes };
+  }
+
+  simulateLending(signer: Address, action: LendingAction): LendingChange[] {
+    return this.lentState(signer, action).changes;
+  }
+
+  lend(signer: Address, action: LendingAction): LendingReceipt {
+    const { draft, changes } = this.lentState(signer, action);
+    draft.sequence += 1;
+    const hash = simulatedHash(draft.sequence, action, signer);
+    this.state = draft;
+    this.changed();
+    return { changes, hash, simulated: true, explorerUrl: null };
   }
 
   agentOf(user: Address): AgentStatus | null {

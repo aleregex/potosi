@@ -6,6 +6,8 @@
  * Amounts and prices are bigint with 7 decimals. Times are unix seconds.
  */
 import type { ActivityFeed, Usage } from "./activity";
+import type { Bridge } from "./bridge";
+import type { Lending, LendingAction, LendingChange, LendingReceipt } from "./lending";
 import type { ErrorName } from "./errors";
 import type { OracleReading } from "./pricing";
 
@@ -211,6 +213,15 @@ export interface PotosiClient {
   recentActivity(limit: number): Promise<ActivityFeed>;
   /** What the vault holds now, and what was counted in the history the network still has. */
   usage(): Promise<Usage>;
+
+  /** The lending pool, and what `user` has in it. */
+  lending(user: Address | null): Promise<Lending>;
+  /** What `lend` would change, or why the pool refuses it. Changes nothing. */
+  simulateLending(action: LendingAction): Promise<LendingChange[]>;
+  /** Supplies, borrows, repays or withdraws. Only `action.user` can sign it. */
+  lend(action: LendingAction): Promise<LendingReceipt>;
+  /** Balances of the test USDCs, for the screen on dollars from another chain. */
+  bridge(user: Address | null): Promise<Bridge>;
 }
 
 /** Shared plumbing: the named operations are thin wrappers over `submit`. */
@@ -230,6 +241,10 @@ export abstract class BaseClient implements PotosiClient {
   abstract history(): Promise<Receipt[]>;
   abstract recentActivity(limit: number): Promise<ActivityFeed>;
   abstract usage(): Promise<Usage>;
+  abstract lending(user: Address | null): Promise<Lending>;
+  abstract simulateLending(action: LendingAction): Promise<LendingChange[]>;
+  abstract lend(action: LendingAction): Promise<LendingReceipt>;
+  abstract bridge(user: Address | null): Promise<Bridge>;
 
   deposit(user: Address, amount: bigint) {
     return this.submit({ kind: "deposit", user, amount });

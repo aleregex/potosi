@@ -310,6 +310,52 @@ export function readAgentGrant(
   };
 }
 
+// ------------------------------------------------------------- lending pool
+
+/** What Blend's `get_reserve` answers, as far as the app reads it. */
+export interface PoolReserve {
+  index: number;
+  cFactor: bigint;
+  lFactor: bigint;
+  maxUtil: bigint;
+  bRate: bigint;
+  dRate: bigint;
+  bSupply: bigint;
+  dSupply: bigint;
+}
+
+export function readPoolReserve(value: unknown): PoolReserve {
+  const { config, data } = asFields(value, "Reserve");
+  const set = reader(config, "ReserveConfig");
+  const now = reader(data, "ReserveData");
+  return {
+    index: set.int("index"),
+    cFactor: BigInt(set.int("c_factor")),
+    lFactor: BigInt(set.int("l_factor")),
+    maxUtil: BigInt(set.int("max_util")),
+    bRate: now.big("b_rate"),
+    dRate: now.big("d_rate"),
+    bSupply: now.big("b_supply"),
+    dSupply: now.big("d_supply"),
+  };
+}
+
+export function readPoolConfig(value: unknown): { oracle: string; status: number; minCollateral: bigint } {
+  const { oracle, status, min_collateral } = asFields(value, "PoolConfig");
+  if (typeof oracle !== "string") throw unexpected("PoolConfig.oracle");
+  return { oracle, status: asNumber(status, "PoolConfig.status"), minCollateral: asBigint(min_collateral, "PoolConfig.min_collateral") };
+}
+
+/** Blend's `get_positions`: tokens of each reserve, keyed by the reserve's index. */
+export function readPoolPositions(value: unknown) {
+  const { collateral, liabilities } = asFields(value, "Positions");
+  const amounts = (map: unknown, what: string) => {
+    const fields = asFields(map, what);
+    return (index: number) => (fields[index] === undefined ? 0n : asBigint(fields[index], what));
+  };
+  return { collateral: amounts(collateral, "Positions.collateral"), liabilities: amounts(liabilities, "Positions.liabilities") };
+}
+
 // ------------------------------------------------------------------- errors
 
 /** Code 0 marks the client-side names, which no contract returns. */

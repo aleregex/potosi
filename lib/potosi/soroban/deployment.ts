@@ -17,6 +17,11 @@ export interface Deployment {
   payee: string;
   /** The PTSI/USDC pair on Soroswap. null when none is recorded for this PTSI. */
   market: { pair: string; usdc: string } | null;
+  /** The Blend lending pool of PTSI and its test USDC. null when none is recorded for this PTSI. */
+  lending: { pool: string; usdc: string } | null;
+  /** Soroswap's router and the test USDC of its swap pool. */
+  swapRouter: string;
+  swapUsdc: string;
 }
 
 /** An entry left by an older deployment names another PTSI, and is not this one's market. */
@@ -24,6 +29,12 @@ function recordedMarket(): Deployment["market"] {
   const found: { ptsi: string; usdc: string; pair?: string } | undefined = deployment.markets?.soroswap;
   if (!found?.pair || found.ptsi !== deployment.ptsi.contractId) return null;
   return { pair: found.pair, usdc: found.usdc };
+}
+
+function recordedLending(): Deployment["lending"] {
+  const found: { ptsi: string; usdc: string; pool?: string } | undefined = deployment.markets?.blend;
+  if (!found?.pool || found.ptsi !== deployment.ptsi.contractId) return null;
+  return { pool: found.pool, usdc: found.usdc };
 }
 
 export const TESTNET_DEPLOYMENT: Deployment = {
@@ -34,6 +45,9 @@ export const TESTNET_DEPLOYMENT: Deployment = {
   oracles: deployment.testOracles.map(({ contractId, standsFor }) => ({ contractId, name: standsFor })),
   payee: deployment.accounts.admin,
   market: recordedMarket(),
+  lending: recordedLending(),
+  swapRouter: deployment.markets.soroswap.router,
+  swapUsdc: deployment.markets.soroswap.usdc,
 };
 
 const EXPLORER = "https://stellar.expert/explorer/testnet";

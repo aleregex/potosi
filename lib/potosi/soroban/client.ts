@@ -1,3 +1,4 @@
+import { CCTP_USDC, RECORDED_TRANSFER, type Bridge } from "../bridge";
 import { summarize, type Activity, type ActivityFeed, type Usage } from "../activity";
 import {
   BaseClient,
@@ -15,6 +16,7 @@ import {
   type Receipt,
 } from "../client";
 import { PotosiError, isPotosiError, type ErrorName } from "../errors";
+import type { Lending, LendingAction, LendingChange, LendingReceipt } from "../lending";
 import { DAY, type Params } from "../params";
 import { marketOf } from "../pool";
 import { classifyOracles, maxDebt, type OracleInput } from "../pricing";
@@ -44,6 +46,7 @@ import {
 } from "./codec";
 import { transactionUrl } from "./deployment";
 import { decodeEvent, ledgerChunks } from "./events";
+import { balanceOrNull, prepareLending, readLending, sendLending } from "./lending";
 import type { SorobanNetwork } from "./network";
 import { sessionKeySigners, type Signers } from "./signer";
 import type { SessionStore } from "./store";
@@ -282,6 +285,35 @@ export class SorobanClient extends BaseClient {
       current: { bondsLocked: totals.collateral, dollarsOutstanding: supply, owed: totals.debt, reserve: totals.reserve },
       counted: summarize(feed.items),
     };
+  }
+
+  // ------------------------------------------------- lending and other USDC
+
+  lending(user: Address | null): Promise<Lending> {
+    return readLending(this.network, user);
+  }
+
+  async simulateLending(action: LendingAction): Promise<LendingChange[]> {
+    return (await prepareLending(this.network, this.signer, action)).changes;
+  }
+
+  lend(action: LendingAction): Promise<LendingReceipt> {
+    return sendLending(this.network, this.signers, this.signer, action);
+  }
+
+  async bridge(user: Address | null): Promise<Bridge> {
+    const { swapUsdc, lending } = this.network.deployment;
+    const balance = (token: string | undefined, account: Address) =>
+      token === undefined ? Promise.resolve(null) : balanceOrNull(this.network, token, account);
+    const [own, recipientNow] = await Promise.all([
+      user === null
+        ? null
+        : Promise.all([balance(CCTP_USDC, user), balance(swapUsdc, user), balance(lending?.usdc, user)]).then(
+            ([circle, swapPool, lendingPool]) => ({ circle, swapPool, lendingPool }),
+          ),
+      balance(CCTP_USDC, RECORDED_TRANSFER.recipient),
+    ]);
+    return { simulated: false, own, recipientNow };
   }
 
   // --------------------------------------------------------- operations
