@@ -81,6 +81,8 @@ Each network call has 10 seconds and one retry. If testnet does not answer, the 
 
 **The copied official value.** `node scripts/report-nav.ts --check` exits 0 when testnet's official value and its time are ones USTRY's feed stored, in the committed history or on mainnet now. It is not a claim yet: testnet still held an invented value, newer than the feed's, when the reporter was changed, and the first copy has to wait for the feed's next value.
 
+**The front page.** `readme-figures` runs `pnpm readme:figures --check`: it fails when a number between markers in `README.md` or `docs/market.md` is not what its source says, when a relative link there or in `docs/running.md` is broken, or when tests were added or removed since they were last counted. `pnpm readme:figures` fills the numbers in; `pnpm readme:figures --update` runs the app's and the contracts' tests first and records how many passed. `market-figure` measures the USTRY figure again ([market.md](market.md)). The `live-*` and `issuer-*` claims open a public web page and look for the words quoted from it, with `scripts/check-page.ts`.
+
 Claims are added only after they have been seen to pass. A testnet reset removes the transactions and contracts, so after one `pnpm proof` fails until the contracts are redeployed and the file is updated. The same applies after a new run of a deploy script if the claims are moved to the new instances.
 
 ## Break It on testnet
@@ -129,7 +131,7 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 | `pnpm peg:check` | The price of PTSI in the testnet pool: exit 1 above 100 bps from 1. Run by hand |
 | `pnpm markets:demo` | With real testnet transactions: swaps at the quote, a sale that breaks the peg and an arbitrage through `redeem` that restores it. Run by hand; [what it does not show](markets.md#what-this-shows-and-what-it-does-not) |
 | `pnpm blend:demo` | With real testnet transactions on the Blend pool: PTSI supplied as collateral, USDC borrowed, a borrow over the limit refused (in simulation), repayment and withdrawal. Run by hand; [what it does not show](markets.md#what-this-shows-and-what-it-does-not-1) |
-| `pnpm cctp` | USDC from Ethereum Sepolia to Stellar testnet with Circle's CCTP. Run by hand, needs a funded test wallet; [no transfer of ours has run](cctp.md#what-is-proven-and-what-is-not) |
+| `pnpm cctp` | USDC from Ethereum Sepolia to Stellar testnet with Circle's CCTP. Run by hand, needs a funded test wallet; [one transfer has run](cctp.md#what-is-proven-and-what-is-not) |
 | `pnpm test:e2e` | The browser smoke test at phone and desktop widths, in mock mode |
 | `pnpm test:contracts` | `cargo test` in `bond`, `price`, `ptsi`, `test-oracle` and `vault`, with cargo alone (`scripts/check-contracts.sh --tests-only`) |
 | `scripts/check-contracts.sh` | For the same five crates: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. For `test-wasm`: format and clippy |
@@ -165,7 +167,6 @@ A red job does not block a merge by itself. To enforce it, the jobs have to be s
 
 ## Not covered yet
 
-- CI has not run on GitHub yet.
 - There is no fuzzing across the whole system. Property tests run inside single crates.
 - CI checks nothing against testnet or a deployed contract; `pnpm proof`, `pnpm break-it`, `pnpm keeper --demo`, `pnpm x402:demo`, `pnpm peg:check`, `pnpm markets:demo`, `pnpm blend:demo` and `pnpm cctp` are run by hand.
 - The secret scan reads the current tracked files, not the git history, and only knows the formats listed above.

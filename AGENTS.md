@@ -29,7 +29,7 @@ Potosí issues a digital dollar (PTSI) against tokenized Treasury bonds on Stell
 | `contracts/` | Soroban contracts: `bond`, `price`, `ptsi`, `vault`, and `test-oracle` (a stand-in price feed for testnet). |
 | `services/`, `scripts/` | Off-chain services (`services/sponsor`, the fee sponsor) and command-line tools. |
 | `tests/e2e/` | Playwright end-to-end tests. `tests/render.tsx` is the component-test helper. |
-| `docs/` | Public documentation. |
+| `docs/` | Public documentation. `docs/running.md` is the manual; numbers in `README.md` are generated, never typed. |
 
 ### Commands (pnpm only)
 
@@ -45,9 +45,11 @@ pnpm test:e2e         # Playwright at phone and desktop widths (builds and start
 pnpm test:e2e:testnet # the same suite with real transactions on Stellar testnet (slow), plus passkey accounts
 pnpm sponsor          # pays the fees of passkey accounts on testnet; needs POTOSI_SPONSOR_SECRET (docs/entry.md)
 pnpm verify           # all of the above, in order
-pnpm rehearse         # clone into a temporary directory and run the README commands there (docs/verification.md)
+pnpm rehearse         # clone into a temporary directory and run the commands of docs/running.md there (docs/verification.md)
 pnpm proof            # check docs/claims.json against testnet (needs the stellar CLI and a network)
 pnpm accrual          # the accrual rule against USTRY's real history, read from mainnet (--offline, --latest; docs/accrual.md)
+pnpm market:figure    # how much USTRY is on Stellar mainnet and in pools, read only (--check, --update; docs/market.md)
+pnpm readme:figures   # fill in the numbers of README.md from their sources (--check; --update runs the tests and counts them)
 pnpm cctp status      # USDC from Sepolia to Stellar testnet: status, send, resume (needs cast; docs/cctp.md)
 pnpm x402:api         # the paid price API and its facilitator on testnet (docs/x402.md)
 pnpm x402:call        # pay for one call of it (--identity <name> or --throwaway)

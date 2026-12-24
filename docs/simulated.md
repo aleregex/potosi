@@ -20,7 +20,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Bond issuer actions (freeze, clawback, returning bonds) | Function calls on the mock. |
 | Vault admin actions (writing off a loss, releasing a position, exit-only mode) | Function calls on the mock, with no signature. |
 | The agent ("helper") and its bond allowance | A label (`helper-XXXX`) and a number in memory, with no key behind them. The rule runs in the page, only when the visitor presses **Check now**. Nothing watches the position in the background, and the list of checks lives only in the open page. |
-| Home page figures | Typed in from DefiLlama, not fetched live. |
+| Home page figures | Typed in from DefiLlama, not fetched live. Our own reading of the chain gives other numbers: [market.md](market.md). |
 
 ## Testnet
 
@@ -31,7 +31,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Oracle prices | Set by our script to the official value testnet holds, with spreads of -0.02%, 0 and +0.03%. The contract never reads a real oracle: the bond's real feed is under 2 hours old, the contract's limit for a reading, only about 18% of the time ([accrual.md](accrual.md#what-it-does-not-show)), so with it nobody could get dollars most of the day. |
 | Official values | **Copied from a real bond.** Our script (`scripts/report-nav.ts`) reads the newest official value of USTRY from RedStone's feed on Stellar mainnet, read-only, and reports it on testnet with the feed's own time ([price.md](price.md#the-reporter)). The copying is ours: one test key signs it, and neither Etherfuse nor RedStone takes part. TBOND is not USTRY; it only borrows its value. The values before the first copy were invented: 1.0850000 at deployment, then 0.0001150 more per day. `node scripts/report-nav.ts --check` tells which kind testnet holds now. `--simulated` still does that, for demos without mainnet. |
 | PTSI and the vault (`contracts/ptsi`, `contracts/vault`) | Our contracts, running for real on testnet, over test money: the bond and oracles above. One test key is the admin of both. |
-| USDC brought with CCTP | Circle's test USDC, moved by Circle's testnet contracts and sandbox attestations ([cctp.md](cctp.md)). Nothing of it is simulated, but no transfer of ours has run, the app has no screen for it and Potosí does not use it. It is not the USDC of the pool. |
+| USDC brought with CCTP | Circle's test USDC, moved by Circle's testnet contracts and sandbox attestations ([cctp.md](cctp.md)). Nothing of it is simulated. One transfer of ours has run; the app has no screen for it and Potosí does not use it. It is not the USDC of the pool. |
 | USDC in the pool | Soroswap's test token, free from their faucet. It is not Circle's USDC and has no value. |
 | The PTSI/USDC pool | Real Soroswap testnet contracts, not ours. All its liquidity is our market-maker account's, 500 of each at the start. |
 | The rate on My vault | Read live from that pool. It is a price in the test USDC, not in dollars anybody can receive. |

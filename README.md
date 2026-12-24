@@ -1,252 +1,96 @@
 # Potosí
 
-Potosí is a digital dollar (symbol `PTSI`) issued against tokenized Treasury bonds on Stellar. Someone who holds a tokenized bond locks it in a vault, gets PTSI for up to 90% of its value and spends it at any hour, while the bond keeps earning. Paying the PTSI back unlocks the bond.
+[![CI](https://github.com/aleregex/potosi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aleregex/potosi/actions/workflows/ci.yml)
 
-Everything here runs on Stellar **testnet** or in a simulation. Nothing touches mainnet and no token has value.
+**Tokenized Treasury bonds earn interest, but to spend them you have to sell them. Potosí puts them to work: lock your bonds on Stellar, get dollars (PTSI) against them, and spend those dollars any day while the bonds keep earning.**
 
-Published app: https://potosi-lemon.vercel.app
+On <!-- figure:market-date -->24 December 2026<!-- /figure -->, <!-- figure:market-total -->$12.1 million<!-- /figure --> of USTRY, a tokenized US Treasury bond, was on Stellar. Almost none of it was backing a loan there: the 11 lending contracts we checked held <!-- figure:market-lending -->$1,931<!-- /figure --> of it, and swap pools <!-- figure:market-swap -->$1.1 million<!-- /figure -->. Source: Stellar mainnet, read by `pnpm market:figure`. Most of the supply is in one account ([what was counted](docs/market.md)).
 
-## Contents
+**Who it is for.** Someone who holds a tokenized Treasury bond and needs dollars on a Saturday. The issuer of USTRY redeems for bank money [on business days](https://etherfuse.com/products/stablebonds). On Stellar the holder can also sell into a pool, [if it has enough liquidity](https://support.etherfuse.com/articles/7757063545-+how-on-chain-purchases-and-redemptions-work). Either way the bond is gone, and so is what it would have earned.
 
-1. [Run it in one minute](#run-it-in-one-minute)
-2. [What you need installed](#what-you-need-installed)
-3. [The two modes](#the-two-modes)
-4. [Settings and keys: one file](#settings-and-keys-one-file)
-5. [Run it on testnet](#run-it-on-testnet)
-6. [Every command](#every-command)
-7. [What is deployed on testnet](#what-is-deployed-on-testnet)
-8. [What keeps testnet alive](#what-keeps-testnet-alive)
-9. [Publishing the app](#publishing-the-app)
-10. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
-11. [When something does not work](#when-something-does-not-work)
-12. [Repository layout and documentation](#repository-layout-and-documentation)
-
-## Run it in one minute
-
-Needs only Node 22 or 24 and pnpm. No keys, no wallet, no account.
+**Try it.** Live, with real testnet transactions, no wallet and nothing to install: **https://potosi-lemon.vercel.app**. Or on your machine, in a clone, with Node 22 or 24 and pnpm:
 
 ```bash
-git clone https://github.com/aleregex/potosi.git
-cd potosi
+pnpm install && pnpm demo
+```
+
+It builds the app. If the `stellar` CLI is installed, it then runs a whole loan on testnet in the terminal, with a link per transaction. Last, it serves a simulated copy of the app for your browser; `pnpm demo --mode testnet` serves the real one.
+
+**Check it.** `pnpm proof` checks <!-- figure:claims -->109<!-- /figure --> claims about this project against the network, public pages and the code. After `pnpm install`, it needs a network and the [`stellar` CLI](https://developers.stellar.org/docs/tools/cli), but no key. It prints one line per claim, with PASS or FAIL and a link.
+
+<!-- figure:contracts -->
+
+| Contract on testnet | ID |
+|---|---|
+| Vault: holds the bonds, issues the dollars | [`CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7`](https://stellar.expert/explorer/testnet/contract/CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7) |
+| PTSI: the dollars | [`CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F`](https://stellar.expert/explorer/testnet/contract/CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F) |
+| Price: official value, accrual, limits | [`CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC`](https://stellar.expert/explorer/testnet/contract/CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC) |
+| Bond: our test bond, TBOND | [`CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY`](https://stellar.expert/explorer/testnet/contract/CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY) |
+| PTSI/USDC pool on Soroswap | [`CBBTWAS2JBVYKNZLWXCR5ZRH2PTJGJJMBYJHNZXDXU35HKH4EEJ37PDW`](https://stellar.expert/explorer/testnet/contract/CBBTWAS2JBVYKNZLWXCR5ZRH2PTJGJJMBYJHNZXDXU35HKH4EEJ37PDW) |
+| PTSI and USDC lending pool on Blend | [`CAZLZTMU3TSXGFTNNAH4T3Z3MV2ZKEWYVGG6ESG2OHZHC6WLU4RA54RD`](https://stellar.expert/explorer/testnet/contract/CAZLZTMU3TSXGFTNNAH4T3Z3MV2ZKEWYVGG6ESG2OHZHC6WLU4RA54RD) |
+
+<!-- /figure -->
+
+**Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts, and you run five attacks against them, live: borrow over the limit, a lying price source, frozen bonds, a helper key that tries to steal, and an aging price. `pnpm break-it` runs them from the command line against the shared contracts; without our admin key, add `--no-admin` to run three of the five.
+
+Everything runs on testnet, with test tokens that have no value: the dollars can be sent and swapped there, not spent in a shop.
+
+## How it works
+
+![Bonds go into the vault, dollars come out, and paying them back unlocks the bonds](docs/assets/how-it-works.svg)
+
+1. **Lock.** Your bonds go into the vault, and what they earn stays yours.
+2. **Get dollars.** PTSI for up to 90% of what the bonds are worth. The contracts charge no interest or fee for this.
+3. **Spend.** Send PTSI at any hour. Pay it back to unlock the bonds.
+
+**Borrow 80% or less and no other user can take your bonds** while their price holds. Above 80%, somebody redeeming PTSI may take some of them when the vault's own reserve runs out, and your debt falls by the same value.
+
+**What is different: an old price.** A bond's official price can go silent, over a weekend for example. As it ages, the limit for new dollars falls from 90% to 80%, and once it is 96 hours old no new dollars are issued. That is the age of the issuer's official price. Separately, new dollars need readings under 2 hours old from at least two market price sources (oracles), close to the official price. An old price alone never makes a loan closable. A loan can be closed only when it is above 92% of what its bonds are worth, and still is 24 hours after somebody reports it. [The rules](docs/vault.md), [the numbers and why](docs/parameters.md).
+
+### The price between two official values
+
+A bond earns a little every day, so between one official value and the next the price contract adds a small daily amount: the accrual price. We replayed that rule over every official value of USTRY from <!-- figure:accrual-first -->12 May 2026<!-- /figure --> to <!-- figure:accrual-last -->24 December 2026<!-- /figure -->. With no update missed, it was at most <!-- figure:accrual-worst -->1.82<!-- /figure --> basis points too high (a basis point is 0.01%). Leaving updates out, to imitate a silence of any length within those months, it was at most <!-- figure:accrual-worst-silence -->2.26<!-- /figure -->. It was above the next official value in <!-- figure:accrual-above -->82<!-- /figure --> of <!-- figure:accrual-updates -->643<!-- /figure --> updates, mostly because the feed repeated a value or because the value fell, which it did <!-- figure:accrual-falls -->19<!-- /figure --> times. [Method and limits](docs/accrual.md).
+
+![Official values of USTRY, the accrual price, and the gap between them](docs/evidence/accrual-history.svg)
+
+### Three ways out
+
+| Way out | What you give and get | Limit |
+|---|---|---|
+| Pay back | Your PTSI for your own locked bonds | Paying back always works. Bonds do not leave while their issuer has frozen you or the vault |
+| Swap at the vault | PTSI for bonds, without having a loan, at the accrual price less 0.10% | The vault's reserve (bonds people sold to it), or [a loan above 80%](docs/vault.md#redeeming-from-a-position), must have the bonds |
+| The market | PTSI for test USDC in a pool on Soroswap, an exchange | A small pool of test tokens, [filled by us](docs/markets.md#what-this-shows-and-what-it-does-not) |
+
+## What is real and what is simulated
+
+| Piece | On testnet |
+|---|---|
+| Vault, PTSI and price contracts | Real: our code, deployed, with real transactions |
+| The bond | A test token of ours. It is not USTRY and nothing backs it |
+| The official price | Started as an invented value. Our reporter copies USTRY's real one from mainnet as soon as the feed has a newer value; testnet can hold either, and `node scripts/report-nav.ts --check` says which |
+| The three price sources (oracles) | Stand-ins of ours, fed from that same price. They are not independent |
+| The swap and lending pools | Real Soroswap and Blend test contracts. The liquidity is ours, and the lending pool's prices are assumed |
+
+In the simulated app nothing leaves the browser. [Every stand-in](docs/simulated.md).
+
+## What is not finished
+
+- **Closing a loan over the 92% line** has contract tests, but [has never happened on testnet](docs/simulated.md#closing-a-position-is-not-simulated).
+- **A real weekend.** Break It uses the age the price has at that moment. [The 42-hour case](docs/break-it.md#live-on-testnet) is only in the contract tests.
+- **New dollars depend on our price job.** It refreshes the three sources. If it stops for 2 hours, [nobody can get dollars on testnet](docs/running.md#what-keeps-testnet-alive) until it runs again.
+- **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet only [from the command line](docs/simulated.md#the-helper-on-testnet).
+- **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](docs/entry.md#not-done): losing the passkey loses the account. They were tested [only with a simulated reader](docs/entry.md#what-is-proven-and-what-is-not).
+- **The deployed price contract** was built from [an earlier commit](docs/price.md#the-deployed-wasm-is-not-the-current-source) than the code here.
+- **No audit**, and nothing on mainnet.
+
+## Run it and test it
+
+```bash
 pnpm install
-pnpm dev
+pnpm dev                 # the simulated app at http://localhost:3000, no keys
+pnpm test                # the app's tests; pnpm test:contracts runs the contracts'
 ```
 
-Open http://localhost:3000 and press **Enter the demo**. This is the simulated mode: an in-memory model of the contracts that follows the real rules. A test account with test bonds is created for you.
+At the last count <!-- figure:tests-app -->923<!-- /figure --> app tests and <!-- figure:tests-contracts -->459<!-- /figure --> contract tests passed. Every command, setting and fix: [docs/running.md](docs/running.md).
 
-To check that a fresh clone works from start to finish, `pnpm rehearse` runs these commands in a temporary clone; the last recorded run is in [docs/evidence/clean-clone.md](docs/evidence/clean-clone.md).
-
-## What you need installed
-
-| Tool | Version used | Needed for |
-|---|---|---|
-| [Node.js](https://nodejs.org) | 24 (`.nvmrc`), or 22.22.2 or later of 22 | Everything. The scripts are TypeScript files that Node runs directly |
-| [pnpm](https://pnpm.io) | 10.23 (`packageManager` in `package.json`) | Everything. Only pnpm is supported |
-| Chromium for Playwright | `pnpm exec playwright install chromium` | `pnpm test:e2e`, once per machine |
-| [`stellar` CLI](https://developers.stellar.org/docs/tools/cli) | 26.1.0 | Every command that sends testnet transactions, and `pnpm check:contracts` |
-| [rustup](https://rustup.rs) | installs Rust 1.99.1 and the `wasm32v1-none` target by itself (`contracts/rust-toolchain.toml`) | `pnpm test:contracts`, `pnpm check:contracts` and deploying contracts |
-| Foundry's `cast` | any recent | `pnpm cctp` only |
-
-The app in simulated mode and the app on testnet in a browser need only the first two rows.
-
-## The two modes
-
-`NEXT_PUBLIC_POTOSI_MODE` selects the mode. It is fixed when the app is built or started, and a small label on every page says which one is on.
-
-| Mode | Value | What happens |
-|---|---|---|
-| Simulated | `mock` (default) | Nothing leaves the browser. Days can be jumped (Friday to Monday) to see the weekend rules |
-| Testnet | `testnet` | Real transactions against the contracts below. The browser creates a test account and asks Friendbot for test tokens; no wallet needed. Each step waits a few seconds for the network |
-
-Mainnet cannot be selected.
-
-## Settings and keys: one file
-
-All settings, addresses and secrets live in **`.env`** at the repository root. Git never tracks it. [`.env.example`](.env.example) is the template and documents every line.
-
-```bash
-cp .env.example .env
-```
-
-| What you want to do | What to set in `.env` |
-|---|---|
-| Run the simulated app | Nothing |
-| Run the app on testnet | `NEXT_PUBLIC_POTOSI_MODE=testnet` |
-| Passkey accounts on testnet | `POTOSI_SPONSOR_SECRET` (a funded testnet account that pays the fees), then `pnpm sponsor` |
-| The paid price API | `X402_PAY_TO` and `X402_FACILITATOR_IDENTITY` (or `X402_FACILITATOR_SECRET`) |
-| USDC from Ethereum Sepolia | `POTOSI_EVM_ADDRESS`, `POTOSI_EVM_PRIVATE_KEY` |
-| Market setup, helper | `POTOSI_STELLAR_CONFIG_DIR=.potosi/stellar` and the identity names in the template |
-
-Key files that `.env` points to by name (Stellar identities made for the project, a Solana keypair) live in `.potosi/`, also ignored by git.
-
-Two identities are **not** in `.env`: the project admin `potosi-issuer` and the price reporter `potosi-reporter`. They live in the `stellar` CLI of whoever deployed the contracts, and scripts sign with them by name. Only the admin scripts need them: deploying, `scripts/report-nav.ts`, and the two admin attacks of `pnpm break-it` (run it with `--no-admin` without them).
-
-A fresh testnet account for any of the roles above:
-
-```bash
-stellar keys generate <name> --fund --network testnet --config-dir .potosi/stellar
-```
-
-## Run it on testnet
-
-```bash
-# 1. The app, with real transactions
-NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev
-
-# 2. Optional: passkey accounts (fingerprint or face, no seed phrase), in a second terminal
-pnpm sponsor            # needs POTOSI_SPONSOR_SECRET in .env; see docs/entry.md
-
-# 3. Or everything in one command: build, run the whole path on testnet with a
-#    throwaway account printing each transaction, then serve the app
-pnpm demo               # --check stops after the checks, --no-testnet skips the transactions
-```
-
-Getting dollars on testnet needs a fresh price: an official value less than 96 hours old and oracle readings less than 2 hours old. [A scheduled job keeps them fresh](#what-keeps-testnet-alive).
-
-## Every command
-
-### The app
-
-```bash
-pnpm dev                 # the app at http://localhost:3000 (mode from .env)
-pnpm build               # production build, then fails if the output holds a secret key
-pnpm start               # serve the build
-pnpm demo                # build, run the path on testnet, serve (see above)
-```
-
-### Checks
-
-```bash
-pnpm lint
-pnpm typecheck
-pnpm test                # unit and component tests (Vitest)
-pnpm test:e2e            # end-to-end in the simulation, phone and desktop widths
-pnpm test:e2e:testnet    # the same suite with real testnet transactions, plus passkey accounts (about 7 minutes)
-pnpm verify              # lint, typecheck, test, build, test:e2e
-pnpm test:contracts      # every contract test, in a fresh clone too; needs only rustup
-pnpm check:contracts     # build, fmt, clippy and tests of every contract (scripts/check-contracts.sh --long adds the long ones)
-pnpm check:secrets       # secret scan of tracked files
-pnpm proof               # checks every claim in docs/claims.json against testnet
-```
-
-### Proofs with real testnet transactions
-
-All need the `stellar` CLI and a fresh price. Each uses throwaway accounts and exits 0 only if every expectation held.
-
-```bash
-pnpm path:testnet        # the vault path, the helper permission, a freeze, the close line
-pnpm break-it            # five attacks on the deployed contracts (--no-admin without potosi-issuer, --record saves the run)
-pnpm keeper --demo       # the helper's rule (--user and --helper for a real grant)
-pnpm x402:demo           # a price API paid per call in PTSI: 402, a paid call, the refusals
-pnpm markets:demo        # push PTSI's price down in the pool and bring it back by redeeming
-pnpm blend:demo          # supply PTSI, borrow USDC, a refused over-borrow, repay, withdraw
-pnpm peg:check           # price of PTSI in the pool; exit 1 beyond 100 bps from 1 (--json)
-```
-
-### Services and tools
-
-```bash
-pnpm sponsor             # pays the fees of passkey accounts (docs/entry.md)
-pnpm x402:api            # the paid price API and its facilitator (docs/x402.md)
-pnpm x402:call           # pay for one call (--identity <name> or --throwaway)
-pnpm markets:setup       # set up the Soroswap and Blend pools; sends nothing when they are set up, and refreshes Blend's price
-pnpm cctp status         # USDC from Ethereum Sepolia: status, send --amount <usdc>, resume (docs/cctp.md). send spends test USDC
-pnpm watch:issuer        # watches the bond issuer's freezes and clawbacks (docs/issuer-monitor.md)
-node scripts/report-nav.ts --once   # copy the real bond's value and refresh the oracles by hand (needs potosi-issuer and potosi-reporter)
-```
-
-## What is deployed on testnet
-
-The source of truth is [`deployments/testnet.json`](deployments/testnet.json); `pnpm proof` checks it against the network.
-
-| Contract | ID |
-|---|---|
-| Bond (test Treasury bond, TBOND) | `CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY` |
-| Price | `CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC` |
-| PTSI | `CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F` |
-| Vault | `CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7` |
-| Stand-in oracle for Reflector | `CBK6K2VTLUILSYQD7MOENHFGV6OUQMLHGAJKB6CN7SP76L3UPSTBF6UH` |
-| Stand-in oracle for RedStone | `CCTYGLM7HRVKUVCXOSQDZU3INBRVW2MNN7K4PQEFTYRA3KTRCK3YMRZJ` |
-| Stand-in oracle for Chainlink | `CCQUI4CWFEGXT635PKUBVU7HST5S6LI63JYUIC27WR75UTNCQT7EZOJT` |
-| PTSI/USDC pair on Soroswap | `CBBTWAS2JBVYKNZLWXCR5ZRH2PTJGJJMBYJHNZXDXU35HKH4EEJ37PDW` |
-| Lending pool on Blend v2 | `CAZLZTMU3TSXGFTNNAH4T3Z3MV2ZKEWYVGG6ESG2OHZHC6WLU4RA54RD` |
-
-The price contract runs the Wasm of commit `3d6ac20`, not of the current `contracts/price`: a later change to how it extends its storage was not redeployed, because the vault cannot be pointed at another price contract ([details](docs/price.md#the-deployed-wasm-is-not-the-current-source)).
-
-The rules in short: borrow up to 90% of the bonds' value while the official price is under 12 hours old, falling to 80% at 72 hours and to nothing after 96; an account can be closed by anyone only if its debt stays above 92% of its bonds' value for more than 24 hours after being reported. All parameters and why: [`docs/parameters.md`](docs/parameters.md), [`docs/vault.md`](docs/vault.md).
-
-## What keeps testnet alive
-
-- **The price.** The GitHub workflow [`Price reporter`](.github/workflows/reporter.yml) runs `scripts/report-nav.ts` every 30 minutes and by hand from the Actions tab. It copies the newest official value of a real tokenized Treasury bond, USTRY, from Stellar mainnet (read-only, no key) and refreshes the three stand-in oracles around it. It needs two repository secrets, `POTOSI_ISSUER_SECRET` and `POTOSI_REPORTER_SECRET` (the output of `stellar keys secret potosi-issuer` and `stellar keys secret potosi-reporter`). Without them a run does nothing and says so. If it stops for more than 2 hours, nobody can get dollars on testnet until it runs again; everything else keeps working.
-- **Blend's price.** The lending pool uses a price typed in by us (PTSI = USDC = 1) and stops accepting it about a day after the last refresh. `pnpm markets:setup` refreshes it once it is more than 12 hours old. Nothing does this automatically: run it before using `pnpm blend:demo`.
-
-## Publishing the app
-
-The app is a standard Next.js build and deploys to Vercel as is.
-
-| Setting on the host | Value |
-|---|---|
-| `NEXT_PUBLIC_POTOSI_MODE` | `mock` (default) or `testnet`. Changing it needs a new build |
-| `NEXT_PUBLIC_POTOSI_SPONSOR_URL` | Only for passkey accounts: the public address of the sponsor service. Unset, the passkey choices are not shown and the test account in the browser still works |
-
-The sponsor (`pnpm sponsor`) is a long-running Node service and needs a host that stays up, with `POTOSI_SPONSOR_SECRET` and the app's address in `POTOSI_SPONSOR_ORIGINS`. Details: [`docs/entry.md`](docs/entry.md).
-
-No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `pnpm build` fails if the output holds a secret key.
-
-## What works today, and what is simulated
-
-| Piece | State |
-|---|---|
-| Web app | Runs simulated by default and on testnet with real transactions |
-| Bond, price, PTSI and vault contracts | Deployed on testnet with a test bond and stand-in oracles. The helper permission, a freeze with a clawback and the exit-only mode were [run there](docs/evidence.md) |
-| Break It | Live in the simulation. On testnet the screen shows a recorded run with its transaction hashes; `pnpm break-it` runs the attacks for real |
-| Helper (`/agent`) | Turns the permission on and off and shows its limits. In the simulation **Check now** runs a [fixed rule](docs/agent.md#the-helpers-rule) once. On testnet `pnpm keeper` runs it from the command line; the screen does not |
-| Passkey accounts | Create, lock, get dollars, sign out and in, with a fee sponsor. Tested with a virtual authenticator only. No backup passkey: losing it loses the account |
-| Swap market | A PTSI/USDC pool on Soroswap's testnet contracts with a test USDC. [Markets](docs/markets.md) |
-| Lending market | A Blend v2 pool with [assumed prices](docs/markets.md#the-assumed-prices). Command line only; the app has no screen for it |
-| USDC from Ethereum | One real transfer over CCTP from Sepolia, command line only. That USDC is not used by anything else here yet |
-| Closing an account over the 92% line | Covered by contract tests only. Never exercised on testnet, and not simulated in the app |
-| Mainnet | Nothing, and the app cannot select it |
-
-Every stand-in is listed in [`docs/simulated.md`](docs/simulated.md). Recorded outputs of the testnet proofs are in [`docs/evidence/`](docs/evidence).
-
-## When something does not work
-
-| Symptom | Cause and fix |
-|---|---|
-| `Module not found: Can't resolve 'smart-account-kit'` (or any module) | Dependencies changed since your last install. Run `pnpm install` |
-| On testnet, getting dollars is refused or a script says the price is stale | The oracle readings are older than 2 hours. Check the last run of the Price reporter workflow, or run `node scripts/report-nav.ts --once` with the two admin identities |
-| The app shows the wrong mode | The mode is read at build or start. Change `.env` (or the host's variable), then restart `pnpm dev` or rebuild |
-| No passkey choices on the start screen | Not on testnet mode, or no sponsor: on `localhost` start `pnpm sponsor`; elsewhere set `NEXT_PUBLIC_POTOSI_SPONSOR_URL` |
-| `pnpm blend:demo` fails on a stale price | Run `pnpm markets:setup` first |
-| `pnpm test:e2e` cannot find a browser | `pnpm exec playwright install chromium` |
-| A testnet command says `stellar` is missing | Install the `stellar` CLI |
-| `pnpm break-it` cannot sign two attacks | They need `potosi-issuer`. Use `pnpm break-it --no-admin` |
-
-## Repository layout and documentation
-
-| Path | What is there |
-|---|---|
-| `app/` | The web app (Next.js App Router). Shared UI in `app/ui/`, one folder per screen |
-| `lib/potosi/` | Data layer: the `PotosiClient` interface, the simulation, the testnet client, pricing rules, error codes |
-| `contracts/` | Soroban contracts: `bond`, `price`, `ptsi`, `vault`, `test-oracle` |
-| `services/` | `sponsor` (fees of passkey accounts) and `x402-api` (the paid price API) |
-| `scripts/` | Deployment, proofs and command-line tools |
-| `deployments/` | What is deployed on testnet |
-| `tests/` | End-to-end tests and test helpers |
-| `docs/` | Documentation and recorded evidence |
-
-- [`AGENTS.md`](AGENTS.md): how to build, test and run, and the project's rules
-- [`docs/app.md`](docs/app.md): the app and the `PotosiClient` interface
-- [`docs/vault.md`](docs/vault.md), [`docs/price.md`](docs/price.md), [`docs/bond.md`](docs/bond.md): the contracts
-- [`docs/parameters.md`](docs/parameters.md): limits, fees and why
-- [`docs/freeze.md`](docs/freeze.md): what happens when the bond issuer freezes or claws back
-- [`docs/agent.md`](docs/agent.md): the helper and its rule
-- [`docs/entry.md`](docs/entry.md): passkey accounts and the fee sponsor
-- [`docs/markets.md`](docs/markets.md): the PTSI/USDC pool, the peg and the lending pool
-- [`docs/x402.md`](docs/x402.md): the price API paid per call in PTSI
-- [`docs/cctp.md`](docs/cctp.md): bringing test USDC from Ethereum Sepolia
-- [`docs/break-it.md`](docs/break-it.md): the five attacks
-- [`docs/verification.md`](docs/verification.md): what each check covers and what CI runs
-- [`docs/evidence.md`](docs/evidence.md): transactions on testnet
-- [`docs/simulated.md`](docs/simulated.md): what is a stand-in
+Built during the hackathon: the first commit is from <!-- figure:first-commit -->23 December 2026<!-- /figure -->.
