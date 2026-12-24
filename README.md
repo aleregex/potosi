@@ -16,7 +16,7 @@ pnpm install && pnpm demo
 
 It builds the app. If the `stellar` CLI is installed, it then runs a whole loan on testnet in the terminal, with a link per transaction. Last, it serves a simulated copy of the app for your browser; `pnpm demo --mode testnet` serves the real one.
 
-**Check it.** `pnpm proof` checks <!-- figure:claims -->113<!-- /figure --> claims about this project against the network, public pages and the code. After `pnpm install`, it needs a network and the [`stellar` CLI](https://developers.stellar.org/docs/tools/cli), but no key. It prints one line per claim, with PASS or FAIL and a link.
+**Check it.** `pnpm proof` checks <!-- figure:claims -->112<!-- /figure --> claims about this project against the network, public pages and the code. After `pnpm install`, it needs a network and the [`stellar` CLI](https://developers.stellar.org/docs/tools/cli), but no key. It prints one line per claim, with PASS or FAIL and a link.
 
 <!-- figure:contracts -->
 
