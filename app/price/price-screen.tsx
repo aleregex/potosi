@@ -112,11 +112,11 @@ export function PriceScreen() {
       <Card>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Why there are no price-drop liquidations</h2>
         <p className="mt-2 max-w-3xl text-sm">
-          The collateral is a Treasury bond, whose official value rises a little at a time. What can go wrong is that the
+          The locked bonds are Treasury bonds, whose official value rises a little at a time. What can go wrong is that the
           information gets old, so Potosí reacts by lowering how much new PTSI can be minted. If your debt ends up above
           that lower limit, nothing is sold right away: you cannot mint more until you repay or a new official price
           arrives. Only a debt that stays above the limit for more than 24 hours can be repaid by someone else, who
-          takes collateral worth the debt plus 2%.
+          takes locked bonds worth the debt plus 2%.
         </p>
       </Card>
     </div>

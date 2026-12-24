@@ -201,7 +201,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             {formatAmount(position.debt - limit.maxDebt)} {PTSI_SYMBOL}
           </span>{" "}
           or the next official price arrives. If the debt stays above the limit for more than 24 hours, the vault
-          contract lets anyone repay it and take collateral worth the debt plus 2%.
+          contract lets anyone repay it and take locked bonds worth the debt plus 2%.
         </Notice>
       ) : null}
       {price.maxLtvBps === 0 ? (
@@ -293,7 +293,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             description="Returns bonds to your wallet, as long as what stays still covers what you owe."
             unit={BOND_SYMBOL}
             max={position.debt === 0n ? position.collateral : undefined}
-            maxLabel="Collateral"
+            maxLabel="Locked bonds"
             confirmLabel="Confirm withdrawal"
             build={(amount) => ({ kind: "withdraw", user: address, amount })}
           />
