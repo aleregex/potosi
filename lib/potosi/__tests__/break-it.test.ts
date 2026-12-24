@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { ATTACKS, runAttack, type AttackId } from "../break-it";
+import { ErrorCode, type ErrorName } from "../errors";
+
+const EXPECTED: Array<[AttackId, ErrorName, number]> = [
+  ["over-mint", "AboveLimit", 4],
+  ["lying-oracle", "AboveLimit", 4],
+  ["frozen-collateral", "PositionFrozen", 8],
+  ["thieving-agent", "NotAuthorized", 1],
+  ["weekend", "StalePrice", 5],
+];
+
+describe("Break It attacks", () => {
+  it("lists exactly five attacks with unique ids", () => {
+    expect(ATTACKS).toHaveLength(5);
+    expect(new Set(ATTACKS.map((attack) => attack.id)).size).toBe(5);
+    expect(ATTACKS.map((attack) => [attack.id, attack.expected, ErrorCode[attack.expected]])).toEqual(EXPECTED);
+  });
+
+  it.each(EXPECTED)("%s is rejected with %s and the legitimate version works", (id, name, code) => {
+    const outcome = runAttack(id);
+    expect(outcome).toMatchObject({ id, rejected: true, errorName: name, code, gotThrough: false });
+    expect(outcome.message).toBeTruthy();
+    expect(outcome.control.ok).toBe(true);
+  });
+
+  it.each(EXPECTED)("%s gives the same outcome when run twice", (id) => {
+    expect(runAttack(id)).toEqual(runAttack(id));
+  });
+
+  it("over-mint asks for one unit more than the control", () => {
+    const outcome = runAttack("over-mint");
+    expect(outcome.call).toBe("mint(attacker, 976.5000001)");
+    expect(outcome.control.call).toBe("mint(attacker, 976.50)");
+  });
+
+  it("lying oracle does not raise the mint price", () => {
+    const note = runAttack("lying-oracle").notes.find((line) => line.startsWith("Mint price before"));
+    const [before, after] = [...(note ?? "").matchAll(/\$([\d.]+\d)/g)].map((match) => Number(match[1]));
+    expect(before).toBeGreaterThan(0);
+    expect(after).toBeGreaterThan(0);
+    expect(after).toBeLessThanOrEqual(before);
+  });
+
+  it("weekend runs on 100 hour old data and still lets the debt be repaid", () => {
+    const outcome = runAttack("weekend");
+    expect(outcome.notes[0]).toBe("The last official price is 4 d 4 h old.");
+    expect(outcome.control).toEqual({ call: "repay(attacker, 500.00)", ok: true });
+  });
+});
