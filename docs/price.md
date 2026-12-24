@@ -113,6 +113,46 @@ The 10^18 ceiling (100 billion dollars per bond) keeps the arithmetic from overf
 - **Changing the admin or upgrading the code.** There is no function for either.
 - **Several asset names.** All oracles are asked about the same asset identifier.
 
+## On testnet
+
+The contract runs on Stellar testnet against three stand-in oracles
+(`contracts/test-oracle`). No real oracle is read and the official values come
+from our own script. IDs are in `deployments/testnet.json`, transactions in
+[evidence.md](evidence.md).
+
+```
+scripts/deploy-price.sh                     # fresh oracles and price contract
+node scripts/report-nav.ts                  # publish one value, refresh the oracles
+node scripts/report-nav.ts --every 30       # repeat every 30 minutes
+node scripts/report-nav.ts --weekend        # publish nothing, keep the oracles fresh
+```
+
+The reporter adds a simulated real yield of 0.0001150 per day to the last value
+on chain, rounding down and never above `max_nav_jump_bps`. Oracle readings
+expire after 2 hours, so `--every` only accepts less than 120 minutes. A failed
+round stops the script with a non-zero exit code.
+
+Node prints a `MODULE_TYPELESS_PACKAGE_JSON` warning when it runs the script.
+It is harmless.
+
+### Real feeds checked (December 2026)
+
+No documented testnet feed for a tokenized US Treasury bond such as USTRY was
+found, so none is used.
+
+- [Stellar's oracle provider list](https://developers.stellar.org/docs/data/oracles/oracle-providers)
+  mentions USTRY among RedStone's feeds on mainnet. Its testnet adapter entry
+  lists BTC, ETH, XLM, USDC, PYUSD and SolvBTC.
+- Reflector: `assets()` on the three testnet contracts in that list returned
+  crypto symbols, fiat and gold symbols, and nine token addresses. None of the
+  symbols is a treasury bond. The nine addresses no longer resolve to a
+  contract, so their assets could not be identified.
+- Chainlink's [testnet feed list](https://docs.chain.link/files/json/feeds-stellar-testnet.json)
+  has crypto pairs, a gold reference rate and one fund value (`USPC NAV`), no
+  treasury bond. Its Stellar proxy is also
+  [not SEP-40 compatible](https://developers.stellar.org/docs/data/oracles/oracle-providers),
+  so reading it would need an adapter.
+
 ## Build and test
 
 ```
