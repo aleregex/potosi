@@ -9,6 +9,8 @@ extern crate std;
 mod auth;
 mod caps;
 mod close;
+mod freeze;
+mod halted;
 mod operations;
 mod oracle;
 mod price;

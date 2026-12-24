@@ -264,15 +264,12 @@ impl Setup {
         self.set_oracles(nav);
     }
 
-    /// Marks a position as frozen in the vault's own storage, which no
-    /// function does yet.
+    /// Leaves the position frozen in the vault's storage, although the issuer
+    /// has already unfrozen the user.
     pub fn store_as_frozen(&self, user: &Address) {
-        self.env.as_contract(&self.vault.address, || {
-            let mut position = crate::storage::position(&self.env, user);
-            position.state = PositionState::Frozen;
-            let totals = crate::storage::totals(&self.env);
-            crate::storage::save(&self.env, user, &position, &totals);
-        });
+        self.bond.freeze(user);
+        self.vault.sync_freeze(user);
+        self.bond.unfreeze(user);
     }
 
     /// Calls a vault function and returns the raw error.

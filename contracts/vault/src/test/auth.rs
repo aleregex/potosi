@@ -170,6 +170,24 @@ fn only_the_admin_pauses_and_resumes() {
     }
 }
 
+#[test]
+fn only_the_admin_switches_exit_only() {
+    let s = Setup::new();
+    let user = s.user(UNIT);
+    for on in [true, false] {
+        let args: Vec<Val> = (on,).into_val(&s.env);
+        s.env.set_auths(&[]);
+        assert_eq!(s.invoke("set_exit_only", args.clone()), unauthorized());
+        sign(&s, &user, "set_exit_only", &args, None);
+        assert_eq!(s.invoke("set_exit_only", args.clone()), unauthorized());
+        assert_eq!(s.vault.exit_only(), !on);
+
+        sign(&s, &s.admin, "set_exit_only", &args, None);
+        assert_eq!(s.invoke("set_exit_only", args), Ok(()));
+        assert_eq!(s.vault.exit_only(), on);
+    }
+}
+
 /// The tokens behind the vault cannot be moved around it.
 #[test]
 fn nobody_reaches_the_tokens_directly() {

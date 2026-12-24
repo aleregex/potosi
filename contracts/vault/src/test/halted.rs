@@ -1,0 +1,238 @@
+//! Every function, one by one, in the three situations that stop some of
+//! them: the vault frozen, one position frozen, and exit-only.
+
+use soroban_sdk::{vec, Address};
+
+use super::*;
+
+/// One call of each function that changes something, set up to succeed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Call {
+    User(Op),
+    /// The target is `Scene::risky`.
+    RedeemFrom,
+    /// Closes `Scene::risky`, reported a day before.
+    Close,
+    Sync,
+    Pause,
+}
+
+struct Scene {
+    s: Setup,
+    /// 1,000 bonds, owes 100 PTSI and holds them.
+    user: Address,
+    /// Exactly at the limit on Friday, above it since, and already reported.
+    risky: Address,
+    /// Holds enough PTSI for a redemption or a closing.
+    caller: Address,
+}
+
+impl Scene {
+    fn new() -> Self {
+        let s = Setup::new();
+        let user = s.position(1_000 * UNIT, 100 * UNIT);
+        let risky = s.position(1_000 * UNIT, LIMIT_1000);
+        let caller = s.holder(2 * LIMIT_1000);
+        s.fund_reserve(10 * UNIT);
+        s.at(42 * HOUR);
+        s.vault.close(&caller, &risky);
+        s.at(66 * HOUR);
+        Self {
+            s,
+            user,
+            risky,
+            caller,
+        }
+    }
+
+    fn run(&self, call: Call) -> Outcome {
+        match call {
+            Call::User(op) => self.s.run(op, &self.user, UNIT),
+            Call::RedeemFrom => self.s.redeem_from(&self.caller, 100 * UNIT, &self.risky),
+            Call::Close => self.s.close(&self.caller, &self.risky),
+            Call::Sync => self
+                .s
+                .invoke("sync_freeze", vec![&self.s.env, self.user.to_val()]),
+            Call::Pause => self.s.invoke("pause", vec![&self.s.env]),
+        }
+    }
+
+    fn snapshot(&self) -> [State; 3] {
+        [&self.user, &self.risky, &self.caller].map(|user| self.s.state(user))
+    }
+
+    /// `None`: it works. Otherwise the exact error, and nothing changed.
+    #[track_caller]
+    fn check(&self, call: Call, error: Option<Error>) {
+        let before = self.snapshot();
+        let outcome = self.run(call);
+        match error {
+            None => assert_eq!(outcome, Ok(()), "{call:?}"),
+            Some(error) => {
+                assert_eq!(outcome, Err(error.into()), "{call:?}");
+                assert_eq!(self.snapshot(), before, "{call:?} changed something");
+            }
+        }
+    }
+}
+
+/// One test per function: what `$halt` makes of it, and that the same call
+/// works once `$resume` lifts the situation.
+macro_rules! each_function {
+    ($situation:ident, $halt:expr, $resume:expr, $($name:ident: $call:expr => $error:expr;)*) => {
+        mod $situation {
+            use super::*;
+
+            $(
+                #[test]
+                fn $name() {
+                    let t = Scene::new();
+                    let (halt, resume): (fn(&Scene), fn(&Scene)) = ($halt, $resume);
+                    halt(&t);
+                    t.check($call, $error);
+                    resume(&t);
+                    if $error.is_some() {
+                        t.check($call, None);
+                    }
+                }
+            )*
+        }
+    };
+}
+
+const VAULT: Option<Error> = Some(Error::VaultFrozen);
+const POSITION: Option<Error> = Some(Error::PositionFrozen);
+const EXIT: Option<Error> = Some(Error::ExitOnly);
+const WORKS: Option<Error> = None;
+
+each_function! {
+    vault_frozen,
+    |t| t.s.bond.freeze(&t.s.vault.address),
+    |t| t.s.bond.unfreeze(&t.s.vault.address),
+    deposit_stops: Call::User(Op::Deposit) => VAULT;
+    mint_stops: Call::User(Op::Mint) => VAULT;
+    pay_stops: Call::User(Op::Pay) => VAULT;
+    sell_stops: Call::User(Op::Sell) => VAULT;
+    withdraw_stops: Call::User(Op::Withdraw) => VAULT;
+    redeem_stops: Call::User(Op::Redeem) => VAULT;
+    redeem_from_stops: Call::RedeemFrom => VAULT;
+    close_stops: Call::Close => VAULT;
+    repay_works: Call::User(Op::Repay) => WORKS;
+    sync_freeze_works: Call::Sync => WORKS;
+    pause_works: Call::Pause => WORKS;
+}
+
+// The user of every call is the frozen one: also as the caller of `redeem`.
+each_function! {
+    position_frozen,
+    |t| { t.s.bond.freeze(&t.user); t.s.bond.freeze(&t.risky) },
+    |t| { t.s.bond.unfreeze(&t.user); t.s.bond.unfreeze(&t.risky) },
+    deposit_stops: Call::User(Op::Deposit) => POSITION;
+    mint_stops: Call::User(Op::Mint) => POSITION;
+    pay_stops: Call::User(Op::Pay) => POSITION;
+    sell_stops: Call::User(Op::Sell) => POSITION;
+    withdraw_stops: Call::User(Op::Withdraw) => POSITION;
+    redeem_by_the_frozen_user_stops: Call::User(Op::Redeem) => POSITION;
+    being_a_target_stops: Call::RedeemFrom => Some(Error::TargetNotEligible);
+    being_closed_stops: Call::Close => POSITION;
+    repay_works: Call::User(Op::Repay) => WORKS;
+    sync_freeze_works: Call::Sync => WORKS;
+}
+
+each_function! {
+    exit_only,
+    |t| t.s.vault.set_exit_only(&true),
+    |t| t.s.vault.set_exit_only(&false),
+    deposit_stops: Call::User(Op::Deposit) => EXIT;
+    mint_stops: Call::User(Op::Mint) => EXIT;
+    pay_stops: Call::User(Op::Pay) => EXIT;
+    sell_stops: Call::User(Op::Sell) => EXIT;
+    withdraw_works: Call::User(Op::Withdraw) => WORKS;
+    redeem_works: Call::User(Op::Redeem) => WORKS;
+    redeem_from_works: Call::RedeemFrom => WORKS;
+    close_works: Call::Close => WORKS;
+    repay_works: Call::User(Op::Repay) => WORKS;
+    sync_freeze_works: Call::Sync => WORKS;
+    pause_works: Call::Pause => WORKS;
+}
+
+/// A position that lost collateral is as halted as one the issuer has frozen
+/// right now, also after the issuer unfroze the user.
+#[test]
+fn a_clawed_back_position_is_halted_function_by_function() {
+    let t = Scene::new();
+    for user in [&t.user, &t.risky] {
+        t.s.bond.freeze(user);
+        t.s.bond.clawback(&t.s.vault.address, &UNIT);
+        t.s.vault.sync_freeze(user);
+        t.s.bond.unfreeze(user);
+        t.s.vault.sync_freeze(user);
+        assert_eq!(t.s.vault.position(user).collateral, 999 * UNIT);
+    }
+    for op in [Op::Deposit, Op::Mint, Op::Pay, Op::Sell, Op::Withdraw] {
+        t.check(Call::User(op), POSITION);
+    }
+    t.check(Call::RedeemFrom, Some(Error::TargetNotEligible));
+    t.check(Call::Close, POSITION);
+    t.check(Call::User(Op::Repay), None);
+}
+
+/// PTSI does not remember who issued it.
+#[test]
+fn ptsi_issued_by_a_frozen_position_redeems_against_the_reserve() {
+    let t = Scene::new();
+    let holder = t.s.user(0);
+    t.s.ptsi.transfer(&t.user, &holder, &(5 * UNIT));
+    t.s.bond.freeze(&t.user);
+    t.s.bond.clawback(&t.s.vault.address, &(1_000 * UNIT));
+    t.s.vault.sync_freeze(&t.user);
+    assert_eq!(t.s.vault.position(&t.user).collateral, 0);
+    let position = t.s.vault.position(&t.user);
+    t.s.accept(Op::Redeem, &holder, 5 * UNIT);
+    assert_eq!(t.s.vault.position(&t.user), position);
+    assert!(t.s.bond.balance(&holder) > 0);
+}
+
+/// Freezing and unfreezing the vault costs nobody anything.
+#[test]
+fn after_the_vault_is_unfrozen_everything_is_as_before() {
+    let t = Scene::new();
+    let before = (t.snapshot(), t.s.vault.health());
+    t.s.bond.freeze(&t.s.vault.address);
+    t.s.vault.sync_freeze(&t.user);
+    t.s.bond.unfreeze(&t.s.vault.address);
+    t.s.vault.sync_freeze(&t.user);
+    assert_eq!((t.snapshot(), t.s.vault.health()), before);
+    for op in ALL_OPS {
+        t.check(Call::User(op), None);
+    }
+    t.check(Call::RedeemFrom, None);
+    t.check(Call::Close, None);
+}
+
+/// Where `ExitOnly` stands among the checks.
+#[test]
+fn exit_only_is_checked_after_the_amount_and_before_the_rest() {
+    let t = Scene::new();
+    t.s.vault.set_exit_only(&true);
+    t.s.vault.pause();
+    t.s.bond.freeze(&t.s.vault.address);
+    for op in [Op::Deposit, Op::Mint, Op::Pay, Op::Sell] {
+        t.s.reject(op, &t.user, 0, Error::InvalidAmount);
+        t.s.reject(op, &t.user, 1, Error::ExitOnly);
+    }
+}
+
+#[test]
+fn exit_only_starts_off_and_only_affects_what_it_says() {
+    let t = Scene::new();
+    assert!(!t.s.vault.exit_only());
+    t.s.vault.set_exit_only(&true);
+    assert!(t.s.vault.exit_only());
+    assert!(!t.s.vault.paused());
+    // Setting it again is allowed and changes nothing.
+    t.s.vault.set_exit_only(&true);
+    assert!(t.s.vault.exit_only());
+    t.s.vault.set_exit_only(&false);
+    assert!(!t.s.vault.exit_only());
+}

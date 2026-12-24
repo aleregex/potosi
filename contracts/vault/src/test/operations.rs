@@ -297,7 +297,7 @@ fn a_frozen_vault_only_accepts_repayments() {
     s.accept(Op::Withdraw, &user, 1_000 * UNIT);
 }
 
-/// A position the vault itself marked as frozen (a later brief does this)
+/// A position the vault itself marked as frozen, and nobody synced since,
 /// is halted even though the bond issuer's flag is clear.
 #[test]
 fn a_position_stored_as_frozen_can_only_repay() {

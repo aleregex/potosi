@@ -6,6 +6,7 @@
 #![no_std]
 
 mod external;
+mod freeze;
 mod math;
 mod storage;
 mod types;
@@ -22,9 +23,10 @@ use math::{
 };
 
 pub use types::{
-    Config, Contracts, Deposited, Error, Health, IssuancePaused, IssuanceResumed, Minted,
-    OverLimitCleared, OverLimitStarted, Paid, Position, PositionClosed, PositionState, Redeemed,
-    RedeemedFrom, Repaid, Sold, Totals, Withdrawn,
+    Config, Contracts, Deposited, Error, ExcessBooked, ExitOnlySet, Health, IssuancePaused,
+    IssuanceResumed, LossBooked, Minted, OverLimitCleared, OverLimitStarted, Paid, Position,
+    PositionClosed, PositionFrozen, PositionState, PositionUnfrozen, Redeemed, RedeemedFrom,
+    Repaid, ShortfallCovered, Sold, Totals, VaultFrozen, VaultUnfrozen, Withdrawn,
 };
 
 /// Decimals of the bond, of PTSI and of every amount here.
@@ -67,6 +69,7 @@ impl Vault {
     pub fn deposit(env: Env, user: Address, amount: i128) -> Result<(), Error> {
         user.require_auth();
         require(amount > 0, Error::InvalidAmount)?;
+        require(!storage::exit_only(&env), Error::ExitOnly)?;
         let mut position = storage::position(&env, &user);
         let bond = BondClient::new(&env, &storage::contracts(&env).bond);
         require_bonds_can_move(&env, &bond, &user, &position)?;
@@ -187,6 +190,7 @@ impl Vault {
     pub fn sell(env: Env, user: Address, bond_amount: i128) -> Result<(), Error> {
         user.require_auth();
         require(bond_amount > 0, Error::InvalidAmount)?;
+        require(!storage::exit_only(&env), Error::ExitOnly)?;
         require(!storage::paused(&env), Error::Paused)?;
         let contracts = storage::contracts(&env);
         let bond = BondClient::new(&env, &contracts.bond);
@@ -350,6 +354,13 @@ impl Vault {
         Ok(())
     }
 
+    /// Books what the bond issuer did: freezes, and bonds taken from or
+    /// returned to the vault. Anyone can call it. Missing bonds come out of
+    /// the position of `user` only if the issuer froze that user.
+    pub fn sync_freeze(env: Env, user: Address) -> Result<(), Error> {
+        freeze::sync(&env, &user)
+    }
+
     // ---- Admin ----
 
     /// Stops `mint`, `pay` and `sell`, and nothing else.
@@ -363,6 +374,14 @@ impl Vault {
         storage::admin(&env).require_auth();
         storage::set_paused(&env, false);
         IssuanceResumed {}.publish(&env);
+    }
+
+    /// While on, value only leaves the vault: no `deposit`, `mint`, `pay` or
+    /// `sell`. For the case where the issuer starts requiring authorization.
+    pub fn set_exit_only(env: Env, on: bool) {
+        storage::admin(&env).require_auth();
+        storage::set_exit_only(&env, on);
+        ExitOnlySet { on }.publish(&env);
     }
 
     // ---- Views ----
@@ -382,7 +401,8 @@ impl Vault {
         storage::over_limit_since(&env, &user)
     }
 
-    /// Bonds the books expect against bonds the vault really holds.
+    /// Bonds the books expect against bonds the vault really holds. The two
+    /// differ by the shortfall, or by what `sync_freeze` has not booked yet.
     pub fn health(env: Env) -> Health {
         let totals = storage::totals(&env);
         let vault = env.current_contract_address();
@@ -418,12 +438,17 @@ impl Vault {
     pub fn paused(env: Env) -> bool {
         storage::paused(&env)
     }
+
+    pub fn exit_only(env: Env) -> bool {
+        storage::exit_only(&env)
+    }
 }
 
 /// Adds debt to `user` and creates the same PTSI in `to`. The caller has
 /// already authorized `user`. Returns the new debt and the price used.
 fn issue(env: &Env, user: &Address, to: &Address, amount: i128) -> Result<(i128, i128), Error> {
     require(amount > 0, Error::InvalidAmount)?;
+    require(!storage::exit_only(env), Error::ExitOnly)?;
     require(!storage::paused(env), Error::Paused)?;
     let mut position = storage::position(env, user);
     let contracts = storage::contracts(env);

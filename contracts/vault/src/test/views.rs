@@ -10,7 +10,7 @@ use soroban_sdk::{
 
 use super::*;
 use crate::{
-    Config, Contracts, Deposited, Health, IssuancePaused, IssuanceResumed, Minted,
+    Config, Contracts, Deposited, ExitOnlySet, Health, IssuancePaused, IssuanceResumed, Minted,
     OverLimitCleared, OverLimitStarted, Paid, PositionClosed, Redeemed, RedeemedFrom, Repaid, Sold,
     Vault, Withdrawn,
 };
@@ -175,6 +175,8 @@ fn every_operation_emits_one_event() {
     assert_event(&s, IssuancePaused {});
     s.vault.unpause();
     assert_event(&s, IssuanceResumed {});
+    s.vault.set_exit_only(&true);
+    assert_event(&s, ExitOnlySet { on: true });
 }
 
 /// Every operation renews the position it touches and the vault itself.

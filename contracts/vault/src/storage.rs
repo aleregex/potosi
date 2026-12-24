@@ -17,12 +17,18 @@ pub enum DataKey {
     Contracts,
     Config,
     Paused,
+    /// The admin only lets value out.
+    ExitOnly,
+    /// Whether the last `sync_freeze` found the vault frozen by the issuer.
+    VaultSeenFrozen,
     Totals,
-    /// Bonds known to be missing.
+    /// Bonds known to be missing that nobody's books account for.
     Shortfall,
     Position(Address),
     /// When somebody first reported the position above its limit.
     OverLimitSince(Address),
+    /// Present once the position lost collateral to a clawback. Never removed.
+    ClawedBack(Address),
 }
 
 pub fn initialize(env: &Env, admin: &Address, contracts: &Contracts, config: &Config) {
@@ -31,6 +37,8 @@ pub fn initialize(env: &Env, admin: &Address, contracts: &Contracts, config: &Co
     store.set(&DataKey::Contracts, contracts);
     store.set(&DataKey::Config, config);
     store.set(&DataKey::Paused, &false);
+    store.set(&DataKey::ExitOnly, &false);
+    store.set(&DataKey::VaultSeenFrozen, &false);
     let empty = Totals {
         collateral: 0,
         debt: 0,
@@ -63,13 +71,51 @@ pub fn set_paused(env: &Env, paused: bool) {
     extend_instance(env);
 }
 
+pub fn exit_only(env: &Env) -> bool {
+    env.storage().instance().get(&DataKey::ExitOnly).unwrap()
+}
+
+pub fn set_exit_only(env: &Env, on: bool) {
+    env.storage().instance().set(&DataKey::ExitOnly, &on);
+    extend_instance(env);
+}
+
+pub fn vault_seen_frozen(env: &Env) -> bool {
+    let store = env.storage().instance();
+    store.get(&DataKey::VaultSeenFrozen).unwrap()
+}
+
+pub fn set_vault_seen_frozen(env: &Env, frozen: bool) {
+    let store = env.storage().instance();
+    store.set(&DataKey::VaultSeenFrozen, &frozen);
+    extend_instance(env);
+}
+
 pub fn totals(env: &Env) -> Totals {
     env.storage().instance().get(&DataKey::Totals).unwrap()
 }
 
-/// Always zero until freezes and clawbacks are booked.
 pub fn shortfall(env: &Env) -> i128 {
     env.storage().instance().get(&DataKey::Shortfall).unwrap()
+}
+
+pub fn set_shortfall(env: &Env, shortfall: i128) {
+    let store = env.storage().instance();
+    store.set(&DataKey::Shortfall, &shortfall);
+    extend_instance(env);
+}
+
+pub fn clawed_back(env: &Env, user: &Address) -> bool {
+    let key = DataKey::ClawedBack(user.clone());
+    env.storage().persistent().has(&key)
+}
+
+pub fn mark_clawed_back(env: &Env, user: &Address) {
+    let key = DataKey::ClawedBack(user.clone());
+    let (threshold, extend_to) = ttl(env);
+    let store = env.storage().persistent();
+    store.set(&key, &true);
+    store.extend_ttl(&key, threshold, extend_to);
 }
 
 /// The stored position, or an empty active one.

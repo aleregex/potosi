@@ -51,6 +51,8 @@ pub enum Error {
     NotClosable = 306,
     /// The reserve covers this redemption: use `redeem`.
     ReserveSufficient = 307,
+    /// The admin only lets value out: no deposits, no new PTSI.
+    ExitOnly = 308,
 }
 
 #[contracttype]
@@ -58,6 +60,7 @@ pub enum Error {
 #[repr(u32)]
 pub enum PositionState {
     Active = 0,
+    /// Halted: the issuer froze the user, or took back some of the collateral.
     Frozen = 1,
     /// Never set: a position that is closed stays active, without debt.
     Closed = 2,
@@ -115,12 +118,15 @@ pub struct Totals {
     pub surplus: i128,
 }
 
-/// Whether the vault holds the bonds its books say.
+/// Whether the vault holds the bonds its books say. Right after `sync_freeze`,
+/// `bonds_expected == bonds_held + shortfall`.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Health {
+    /// Collateral plus reserve.
     pub bonds_expected: i128,
     pub bonds_held: i128,
+    /// Known losses that neither a position nor the reserve paid for.
     pub shortfall: i128,
     /// The bond issuer froze the vault.
     pub frozen: bool,
@@ -258,3 +264,65 @@ pub struct IssuancePaused {}
 #[contractevent]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IssuanceResumed {}
+
+/// The admin switched the exit-only mode on or off.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExitOnlySet {
+    pub on: bool,
+}
+
+/// `sync_freeze` found that the bond issuer froze the vault.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VaultFrozen {}
+
+/// `sync_freeze` found that the bond issuer unfroze the vault.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VaultUnfrozen {}
+
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PositionFrozen {
+    #[topic]
+    pub user: Address,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PositionUnfrozen {
+    #[topic]
+    pub user: Address,
+}
+
+/// `missing` bonds were gone, and who paid for them. The three parts add up.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LossBooked {
+    /// The user of the call. Lost `from_position`, which can be zero.
+    #[topic]
+    pub user: Address,
+    pub missing: i128,
+    pub from_position: i128,
+    pub from_reserve: i128,
+    pub to_shortfall: i128,
+}
+
+/// The vault held `excess` bonds that the books did not expect.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExcessBooked {
+    pub excess: i128,
+    pub to_shortfall: i128,
+    pub to_reserve: i128,
+}
+
+/// The reserve paid `amount` bonds of an older loss. `shortfall` is what is
+/// left of it.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShortfallCovered {
+    pub amount: i128,
+    pub shortfall: i128,
+}
