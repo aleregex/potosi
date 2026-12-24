@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import type { MockWorld } from "@/lib/potosi";
 import { TEST_ACCOUNT, renderScreen, units } from "@/tests/render";
 import { VaultScreen } from "./vault-screen";
 
@@ -113,14 +114,58 @@ describe("My vault screen", () => {
     expect((await screen.findByTestId("deposit-rejection")).textContent).toContain("Enter an amount");
   });
 
-  it("warns when the data aged and the position is above the limit", async () => {
-    const { world } = renderScreen(<VaultScreen />, { scenario: "empty" });
+  /** 1,000 bonds locked and the most dollars they give on Friday. */
+  function borrowTheMost(world: MockWorld) {
     world.execute(TEST_ACCOUNT, { kind: "deposit", user: TEST_ACCOUNT, amount: units(1_000) });
     world.execute(TEST_ACCOUNT, { kind: "mint", user: TEST_ACCOUNT, amount: 9_765_000_000n });
+  }
+
+  /** The issuer reports a lower value, at most 1% lower each time. */
+  function lowerPrice(world: MockWorld, reports: number) {
+    for (let report = 0; report < reports; report += 1) {
+      world.advance(1);
+      const { nav } = world.price();
+      world.reportNav(nav - nav / 100n, world.now());
+    }
+  }
+
+  const SOLD_RULE = "take locked bonds worth that amount plus 2%";
+
+  it("says that an old price alone closes nothing when the debt is above the limit", async () => {
+    const { world } = renderScreen(<VaultScreen />, { scenario: "empty" });
+    borrowTheMost(world);
     world.advanceToWeekday(0);
-    expect((await screen.findByTestId("over-limit-notice")).textContent).toContain("more than 24 hours");
+    const notice = (await screen.findByTestId("over-limit-notice")).textContent;
+    expect(screen.getByTestId("above-limit-text").textContent).toContain(
+      "you cannot get more dollars or take bonds out until you pay back or the limit rises",
+    );
+    expect(notice).toContain("Nothing is sold: the limit falls when the official price is old, and that alone never closes an account.");
+    expect(notice).not.toContain("24 hours");
+    expect(notice).not.toContain(SOLD_RULE);
+    expect(screen.queryByTestId("over-close-line-text")).toBeNull();
     expect(screen.getByTestId("limit-percent").textContent).toBe("85%");
     // The notice says what to do, so there is no second suggestion.
+    expect(screen.queryByTestId("next-step")).toBeNull();
+  });
+
+  it("keeps saying so while a lower price leaves the debt under the close line", async () => {
+    const { world } = renderScreen(<VaultScreen />, { scenario: "empty" });
+    borrowTheMost(world);
+    lowerPrice(world, 2);
+    expect((await screen.findByTestId("above-limit-text")).textContent).toContain("Nothing is sold");
+    expect(screen.queryByTestId("over-close-line-text")).toBeNull();
+  });
+
+  it("warns that anyone may pay back and take bonds once a price fall passes the close line", async () => {
+    const { world } = renderScreen(<VaultScreen />, { scenario: "empty" });
+    borrowTheMost(world);
+    lowerPrice(world, 3);
+    const notice = (await screen.findByTestId("over-close-line-text")).textContent;
+    expect(notice).toContain("What you owe is above 92% of your locked bonds' value.");
+    expect(notice).toContain("more than 24 hours after someone reports it");
+    expect(notice).toContain(SOLD_RULE);
+    expect(notice).toContain("Pay back or lock more bonds to get under it.");
+    expect(screen.queryByTestId("above-limit-text")).toBeNull();
     expect(screen.queryByTestId("next-step")).toBeNull();
   });
 

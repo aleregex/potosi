@@ -85,7 +85,7 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   TotalCapExceeded: "Above the most that the whole system may issue.",
   InvalidConfig: "The vault was set up with values that are not valid.",
   MathOverflow: "The amount is too large to compute.",
-  NotClosable: "That account has not been above its limit for 24 hours yet.",
+  NotClosable: "This account in the vault was reported above 92% less than 24 hours ago.",
   TargetNotEligible: "That account cannot be used to swap PTSI for bonds: what it owes is not above 80% of the value of its locked bonds.",
   ReserveSufficient: "The vault's own bonds cover this amount, so a plain swap is the way to do it.",
   ExitOnly: "The vault only lets value out for now: no new deposits, no new dollars, no payments or sales. Repaying and taking bonds out still work.",

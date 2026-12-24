@@ -56,4 +56,4 @@ The permission and the allowance are real transactions. The helper itself is not
 
 ## Closing a position is not simulated
 
-The vault contract lets anyone repay a debt that has stayed above the limit for more than 24 hours and take collateral worth the debt plus 2% (`close`). The in-memory demo does not simulate this: in mock mode a position above the limit simply cannot mint until it repays or a new official price arrives. The screens describe the contract's rule in words.
+The vault contract lets anyone close an account whose debt has stayed above the close line, 92% of its locked bonds' value, for more than 24 hours after somebody reported it: they repay the debt and take locked bonds worth that amount plus 2% (`close`). The age of the official price does not move that line, so a weekend closes nobody. The in-memory demo does not simulate `close` or its clock: in mock mode a position above the borrowing limit cannot mint or withdraw until it repays or the limit rises, and one over the close line only gets a notice. The screens describe the contract's rule in words.

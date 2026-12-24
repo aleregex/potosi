@@ -161,3 +161,5 @@ Unit tests replay replies recorded on testnet (`recorded.fixture.json`), with no
 ## Not in the app yet
 
 `close`, `pause`, `unpause`, `set_exit_only`, `write_off_loss` and `release_position` exist in the vault interface but have no screen and are not in `PotosiClient`. The Helper screen (`/agent`) covers the agent calls.
+
+The borrowing limit and the close line are two different things. A position above the borrowing limit, which falls as the official price gets old, only stops `mint`, `pay` and `withdraw`. `close` acts on a position whose debt has been above 92% of its locked bonds' value (`closeLtvBps`) for more than 24 hours after somebody reported it, whatever the age of the price: [vault.md](vault.md#closing-a-position). `closeLine` (`lib/potosi/close-line.ts`) works out that line from a position and the price for getting dollars, and My vault uses it to say which of the two situations an account is in. `SorobanClient` does not read the vault's `config()` or `over_limit_since`: the app takes the line from `params.ts`, and does not show whether an account was reported.

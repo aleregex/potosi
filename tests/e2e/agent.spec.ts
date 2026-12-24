@@ -97,6 +97,11 @@ test("the helper protects a position after the limit falls, within its limits", 
   await tid(page, "clock-sunday").click();
   twin.world.advanceToWeekday(0);
 
+  // Above Sunday's limit, under the close line: an old price closes nothing.
+  await expect(tid(page, "above-limit-text")).toContainText("that alone never closes an account");
+  await expect(tid(page, "over-close-line-text")).toHaveCount(0);
+  expect(await noOverflow(page)).toBe(true);
+
   // On Sunday the same debt is too close to the lower limit.
   await goTo(page, "Helper");
   await expect(tid(page, "helper-powers")).toBeVisible();

@@ -9,7 +9,16 @@ import { MoneyPicture } from "@/app/ui/money-picture";
 import { Badge, Button, Card, Notice, PageHeader } from "@/app/ui/primitives";
 import { PtsiNote } from "@/app/ui/ptsi-note";
 import { MarketCard } from "./market-card";
-import { BOND_SYMBOL, ERROR_MESSAGES, PTSI_SYMBOL, formatAmount, formatBps, shortAddress } from "@/lib/potosi";
+import {
+  BOND_SYMBOL,
+  DEFAULT_PARAMS,
+  ERROR_MESSAGES,
+  PTSI_SYMBOL,
+  closeLine,
+  formatAmount,
+  formatBps,
+  shortAddress,
+} from "@/lib/potosi";
 
 const ACTIONS = ["deposit", "mint", "repay", "withdraw"] as const;
 type Action = (typeof ACTIONS)[number];
@@ -141,7 +150,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
   const repayMax = position.debt < balances.ptsi ? position.debt : balances.ptsi;
   const { unbooked } = snapshot.health;
   const lossOpen = unbooked > 0n;
-  const unusual = frozen || snapshot.health.frozen || lossOpen || limit.overLimit;
+  const closeable = closeLine(position, price.mintPrice).over;
+  const unusual = frozen || snapshot.health.frozen || lossOpen || limit.overLimit || closeable;
   const suggestion = unusual ? null : suggest(account, price.maxLtvBps > 0 && price.mintPrice !== null);
 
   function select(name: Action) {
@@ -196,15 +206,21 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
           </span>
         </Notice>
       ) : null}
-      {!frozen && limit.overLimit ? (
-        <Notice tone="warning" title="Above the current limit" testId="over-limit-notice">
-          The official price got older and the limit fell below what you owe. Nothing is sold right away. You cannot get
-          more dollars until you repay{" "}
-          <span className="numeric font-semibold">
-            {formatAmount(position.debt - limit.maxDebt)} {PTSI_SYMBOL}
-          </span>{" "}
-          or the next official price arrives. If what you owe stays above the limit for more than 24 hours, the vault
-          contract lets anyone repay it and take locked bonds worth that amount plus 2%.
+      {!frozen && (limit.overLimit || closeable) ? (
+        <Notice tone="warning" title={closeable ? "Too close to your locked bonds' value" : "Above the current limit"} testId="over-limit-notice">
+          {closeable ? (
+            <span data-testid="over-close-line-text">
+              What you owe is above {formatBps(DEFAULT_PARAMS.closeLtvBps)} of your locked bonds&apos; value. If it stays
+              there for more than 24 hours after someone reports it, the vault lets anyone pay back what you owe and take
+              locked bonds worth that amount plus 2%. Pay back or lock more bonds to get under it.
+            </span>
+          ) : (
+            <span data-testid="above-limit-text">
+              You are above today&apos;s limit, so you cannot get more dollars or take bonds out until you pay back or the
+              limit rises. Nothing is sold: the limit falls when the official price is old, and that alone never closes an
+              account.
+            </span>
+          )}
         </Notice>
       ) : null}
       {price.maxLtvBps === 0 ? (
