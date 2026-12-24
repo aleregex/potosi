@@ -69,3 +69,55 @@ fn the_compiled_vault_sells_redeems_and_closes() {
     let health = s.vault.health();
     assert_eq!(health.bonds_held, health.bonds_expected);
 }
+
+/// Needs `stellar contract build` in this crate first.
+#[test]
+#[ignore = "needs the compiled vault"]
+fn the_compiled_vault_books_a_clawback_and_lets_people_leave() {
+    let s = compiled();
+    let user = s.position(1_000 * UNIT, 100 * UNIT);
+    let other = s.position(1_000 * UNIT, 0);
+    s.fund_reserve(10 * UNIT);
+    s.bond.freeze(&user);
+    s.bond.clawback(&s.vault.address, &(1_015 * UNIT));
+    s.vault.sync_freeze(&user);
+    s.reject(Op::Withdraw, &other, 1, Error::UnbookedLoss);
+    s.vault.write_off_loss();
+    let position = s.vault.position(&user);
+    assert_eq!(position.collateral, 0);
+    assert_eq!(position.state, PositionState::Frozen);
+    let health = s.vault.health();
+    assert_eq!(health.shortfall, 5 * UNIT);
+    assert_eq!(health.bonds_expected, health.bonds_held + health.shortfall);
+
+    s.bond.unfreeze(&user);
+    s.vault.release_position(&user);
+    assert_eq!(s.vault.position(&user).state, PositionState::Active);
+    s.vault.set_exit_only(&true);
+    s.reject(Op::Deposit, &other, 1, Error::ExitOnly);
+    s.accept(Op::Repay, &user, 100 * UNIT);
+    s.accept(Op::Withdraw, &other, 995 * UNIT);
+}
+
+/// Needs `stellar contract build` in this crate first.
+#[test]
+#[ignore = "needs the compiled vault"]
+fn the_compiled_vault_obeys_the_agent_within_its_limits() {
+    let s = compiled();
+    let user = s.position(1_000 * UNIT, 100 * UNIT);
+    let agent = s.user(0);
+    s.vault.set_agent(&user, &agent, &LIMITS);
+    let no_allowance = soroban_sdk::Error::from_contract_error(101);
+    assert_eq!(s.agent_topup(&agent, &user, UNIT), Err(no_allowance));
+    s.approve(&user, 50 * UNIT);
+    assert_eq!(s.agent_topup(&agent, &user, UNIT), Ok(()));
+    assert_eq!(s.agent_repay(&agent, &user, UNIT), Ok(()));
+    let position = s.vault.position(&user);
+    assert_eq!(position.collateral, 1_001 * UNIT);
+    assert_eq!(position.debt, 99 * UNIT);
+    let too_much = Err(Error::AgentLimitExceeded.into());
+    assert_eq!(s.agent_repay(&agent, &user, 10 * UNIT + 1), too_much);
+    s.vault.revoke_agent(&user);
+    let revoked = Err(Error::NotAuthorized.into());
+    assert_eq!(s.agent_repay(&agent, &user, 1), revoked);
+}

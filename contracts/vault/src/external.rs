@@ -11,6 +11,7 @@ trait Bond {
     fn decimals(env: Env) -> u32;
     fn balance(env: Env, account: Address) -> i128;
     fn transfer(env: Env, from: Address, to: Address, amount: i128);
+    fn transfer_from(env: Env, spender: Address, from: Address, to: Address, amount: i128);
     fn is_frozen(env: Env, addr: Address) -> bool;
 }
 

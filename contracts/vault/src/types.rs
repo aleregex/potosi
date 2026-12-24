@@ -7,7 +7,8 @@ use soroban_sdk::{contracterror, contractevent, contracttype, Address};
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Error {
-    /// Reserved: a missing signature fails in the host before any code here runs.
+    /// Not the agent of that user. A missing signature fails in the host
+    /// before any code here runs, with an error of its own.
     NotAuthorized = 1,
     /// The amount is zero or negative.
     InvalidAmount = 2,
@@ -33,8 +34,13 @@ pub enum Error {
     NotEnoughBacking = 12,
     /// The amount is worth nothing after rounding.
     AmountTooSmall = 13,
-    /// The vault cannot be the recipient of a payment.
+    /// The vault cannot be the recipient of a payment, nor an agent. A user
+    /// cannot be their own agent.
     InvalidRecipient = 14,
+    /// More than the agent may move at once, or today.
+    AgentLimitExceeded = 15,
+    /// The permission of the agent ended.
+    AgentExpired = 16,
     /// The admin paused new issuance.
     Paused = 300,
     /// The user's debt would be above the cap per account.
@@ -51,6 +57,10 @@ pub enum Error {
     NotClosable = 306,
     /// The reserve covers this redemption: use `redeem`.
     ReserveSufficient = 307,
+    /// The admin only lets value out: no deposits, no new PTSI.
+    ExitOnly = 308,
+    /// Bonds are missing, and who pays for them is not settled yet.
+    UnbookedLoss = 309,
 }
 
 #[contracttype]
@@ -58,6 +68,7 @@ pub enum Error {
 #[repr(u32)]
 pub enum PositionState {
     Active = 0,
+    /// Halted: the issuer froze the user, or took back some of the collateral.
     Frozen = 1,
     /// Never set: a position that is closed stays active, without debt.
     Closed = 2,
@@ -115,12 +126,46 @@ pub struct Totals {
     pub surplus: i128,
 }
 
-/// Whether the vault holds the bonds its books say.
+/// What a user allows their agent. The amounts apply to top-ups, in bonds,
+/// and separately to repayments, in PTSI.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentLimits {
+    pub max_per_op: i128,
+    /// Per UTC day.
+    pub max_per_day: i128,
+    /// Ledger time of the last second the permission is valid.
+    pub expires_at: u64,
+}
+
+/// How much was used on `day`. On any other day nothing has been used yet.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DailyUse {
+    /// Ledger time / 86,400.
+    pub day: u64,
+    pub used: i128,
+}
+
+/// The agent of a user.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentGrant {
+    pub agent: Address,
+    pub limits: AgentLimits,
+    pub topups: DailyUse,
+    pub repayments: DailyUse,
+}
+
+/// Whether the vault holds the bonds its books say. A loss is waiting to be
+/// booked while `bonds_held + shortfall < bonds_expected`.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Health {
+    /// Collateral plus reserve.
     pub bonds_expected: i128,
     pub bonds_held: i128,
+    /// Losses the admin wrote off that the reserve could not pay for.
     pub shortfall: i128,
     /// The bond issuer froze the vault.
     pub frozen: bool,
@@ -258,3 +303,129 @@ pub struct IssuancePaused {}
 #[contractevent]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IssuanceResumed {}
+
+/// The admin switched the exit-only mode on or off.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExitOnlySet {
+    pub on: bool,
+}
+
+/// `sync_freeze` found that the bond issuer froze the vault.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VaultFrozen {}
+
+/// `sync_freeze` found that the bond issuer unfroze the vault.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VaultUnfrozen {}
+
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PositionFrozen {
+    #[topic]
+    pub user: Address,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PositionUnfrozen {
+    #[topic]
+    pub user: Address,
+}
+
+/// The frozen `user` paid for `amount` missing bonds out of their collateral.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LossBooked {
+    #[topic]
+    pub user: Address,
+    pub amount: i128,
+    /// What the user has left.
+    pub collateral: i128,
+    /// Bonds still missing.
+    pub unbooked: i128,
+}
+
+/// The admin booked the `missing` bonds nobody had paid for.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LossWrittenOff {
+    pub missing: i128,
+    pub from_reserve: i128,
+    pub to_shortfall: i128,
+}
+
+/// The admin reopened a position that had lost collateral.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PositionReleased {
+    #[topic]
+    pub user: Address,
+}
+
+/// The vault held `excess` bonds that the books did not expect.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExcessBooked {
+    pub excess: i128,
+    pub to_shortfall: i128,
+    pub to_reserve: i128,
+}
+
+/// The reserve paid `amount` bonds of an older loss. `shortfall` is what is
+/// left of it.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShortfallCovered {
+    pub amount: i128,
+    pub shortfall: i128,
+}
+
+/// The user named an agent, in place of any earlier one.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentSet {
+    #[topic]
+    pub user: Address,
+    #[topic]
+    pub agent: Address,
+    pub max_per_op: i128,
+    pub max_per_day: i128,
+    pub expires_at: u64,
+}
+
+/// The user took the permission back.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentRevoked {
+    #[topic]
+    pub user: Address,
+    #[topic]
+    pub agent: Address,
+}
+
+/// `Deposited`, by the agent.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentToppedUp {
+    #[topic]
+    pub user: Address,
+    #[topic]
+    pub agent: Address,
+    pub amount: i128,
+    pub collateral: i128,
+}
+
+/// `Repaid`, by the agent.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentRepaid {
+    #[topic]
+    pub user: Address,
+    #[topic]
+    pub agent: Address,
+    pub amount: i128,
+    pub debt: i128,
+}

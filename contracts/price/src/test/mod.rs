@@ -12,6 +12,7 @@ mod mint_limit;
 mod oracles;
 mod property;
 mod report;
+mod ttl;
 mod week;
 
 use core::fmt::Debug;

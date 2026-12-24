@@ -1,16 +1,10 @@
 //! Constructor, views and events.
 
-use soroban_sdk::{
-    testutils::{
-        storage::{Instance as _, Persistent as _},
-        Events as _, Ledger as _,
-    },
-    Event,
-};
+use soroban_sdk::{testutils::Events as _, Event};
 
 use super::*;
 use crate::{
-    Config, Contracts, Deposited, Health, IssuancePaused, IssuanceResumed, Minted,
+    Config, Contracts, Deposited, ExitOnlySet, Health, IssuancePaused, IssuanceResumed, Minted,
     OverLimitCleared, OverLimitStarted, Paid, PositionClosed, Redeemed, RedeemedFrom, Repaid, Sold,
     Vault, Withdrawn,
 };
@@ -175,30 +169,8 @@ fn every_operation_emits_one_event() {
     assert_event(&s, IssuancePaused {});
     s.vault.unpause();
     assert_event(&s, IssuanceResumed {});
-}
-
-/// Every operation renews the position it touches and the vault itself.
-#[test]
-fn operations_extend_the_lifetime_of_the_storage() {
-    let s = Setup::new();
-    let user = s.position(UNIT, 0);
-    let ttls = || {
-        s.env.as_contract(&s.vault.address, || {
-            let store = s.env.storage();
-            let position = crate::storage::DataKey::Position(user.clone());
-            let ttl = store.persistent().get_ttl(&position);
-            (ttl, store.instance().get_ttl(), store.max_ttl())
-        })
-    };
-    let (position, instance, max) = ttls();
-    assert_eq!((position, instance), (max, max));
-
-    // About 35 days later both are lower, and the next operation renews them.
-    let later = s.env.ledger().sequence() + 600_000;
-    s.env.ledger().set_sequence_number(later);
-    assert_eq!(ttls(), (max - 600_000, max - 600_000, max));
-    s.accept(Op::Withdraw, &user, 1);
-    assert_eq!(ttls(), (max, max, max));
+    s.vault.set_exit_only(&true);
+    assert_event(&s, ExitOnlySet { on: true });
 }
 
 #[test]
@@ -342,18 +314,4 @@ fn health_compares_the_books_with_the_bonds_held() {
         ..healthy(1_010 * UNIT)
     };
     assert_eq!(s.vault.health(), expected);
-}
-
-/// The clock of `close` lives as long as the position it belongs to.
-#[test]
-fn the_close_clock_does_not_expire_early() {
-    let s = Setup::new();
-    let user = s.position(1_000 * UNIT, LIMIT_1000);
-    s.at(42 * HOUR);
-    s.vault.close(&user, &user);
-    s.env.as_contract(&s.vault.address, || {
-        let key = crate::storage::DataKey::OverLimitSince(user.clone());
-        let store = s.env.storage();
-        assert_eq!(store.persistent().get_ttl(&key), store.max_ttl());
-    });
 }

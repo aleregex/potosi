@@ -6,9 +6,12 @@
 
 extern crate std;
 
+mod agent;
 mod auth;
 mod caps;
 mod close;
+mod freeze;
+mod halted;
 mod operations;
 mod oracle;
 mod price;
@@ -20,6 +23,7 @@ mod sell;
 mod sequences;
 mod setup;
 mod time;
+mod ttl;
 mod views;
 mod wasm;
 

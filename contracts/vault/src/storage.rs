@@ -5,10 +5,15 @@
 
 use soroban_sdk::{contracttype, Address, Env};
 
-use crate::types::{Config, Contracts, Position, PositionState, Totals};
+use crate::types::{AgentGrant, Config, Contracts, Position, PositionState, Totals};
 
-/// About 30 days of ledgers, at 5 seconds each.
-const TTL_MARGIN_LEDGERS: u32 = 518_400;
+/// Ledgers in a day, at about 5 seconds each.
+const LEDGERS_PER_DAY: u32 = 17_280;
+/// What an operation touches stays available for about 30 more days. Longer
+/// would make the first write of every entry pay for it in advance.
+pub const TTL_LEDGERS: u32 = 30 * LEDGERS_PER_DAY;
+/// Nothing is extended while more than about 7 days remain.
+pub const TTL_THRESHOLD_LEDGERS: u32 = 7 * LEDGERS_PER_DAY;
 
 #[contracttype]
 #[derive(Clone)]
@@ -17,12 +22,21 @@ pub enum DataKey {
     Contracts,
     Config,
     Paused,
+    /// The admin only lets value out.
+    ExitOnly,
+    /// Whether the last `sync_freeze` found the vault frozen by the issuer.
+    VaultSeenFrozen,
     Totals,
-    /// Bonds known to be missing.
+    /// Losses the admin wrote off that nothing has paid for.
     Shortfall,
     Position(Address),
     /// When somebody first reported the position above its limit.
     OverLimitSince(Address),
+    /// Present once the position lost collateral to a clawback, until the admin
+    /// releases it.
+    ClawedBack(Address),
+    /// What the user lets their agent do.
+    Agent(Address),
 }
 
 pub fn initialize(env: &Env, admin: &Address, contracts: &Contracts, config: &Config) {
@@ -31,6 +45,8 @@ pub fn initialize(env: &Env, admin: &Address, contracts: &Contracts, config: &Co
     store.set(&DataKey::Contracts, contracts);
     store.set(&DataKey::Config, config);
     store.set(&DataKey::Paused, &false);
+    store.set(&DataKey::ExitOnly, &false);
+    store.set(&DataKey::VaultSeenFrozen, &false);
     let empty = Totals {
         collateral: 0,
         debt: 0,
@@ -63,13 +79,51 @@ pub fn set_paused(env: &Env, paused: bool) {
     extend_instance(env);
 }
 
+pub fn exit_only(env: &Env) -> bool {
+    env.storage().instance().get(&DataKey::ExitOnly).unwrap()
+}
+
+pub fn set_exit_only(env: &Env, on: bool) {
+    env.storage().instance().set(&DataKey::ExitOnly, &on);
+    extend_instance(env);
+}
+
+pub fn vault_seen_frozen(env: &Env) -> bool {
+    let store = env.storage().instance();
+    store.get(&DataKey::VaultSeenFrozen).unwrap()
+}
+
+pub fn set_vault_seen_frozen(env: &Env, frozen: bool) {
+    let store = env.storage().instance();
+    store.set(&DataKey::VaultSeenFrozen, &frozen);
+    extend_instance(env);
+}
+
 pub fn totals(env: &Env) -> Totals {
     env.storage().instance().get(&DataKey::Totals).unwrap()
 }
 
-/// Always zero until freezes and clawbacks are booked.
 pub fn shortfall(env: &Env) -> i128 {
     env.storage().instance().get(&DataKey::Shortfall).unwrap()
+}
+
+pub fn set_shortfall(env: &Env, shortfall: i128) {
+    let store = env.storage().instance();
+    store.set(&DataKey::Shortfall, &shortfall);
+    extend_instance(env);
+}
+
+pub fn clawed_back(env: &Env, user: &Address) -> bool {
+    let key = DataKey::ClawedBack(user.clone());
+    env.storage().persistent().has(&key)
+}
+
+pub fn mark_clawed_back(env: &Env, user: &Address) {
+    let key = DataKey::ClawedBack(user.clone());
+    let (threshold, extend_to) = ttl(env);
+    let store = env.storage().persistent();
+    store.set(&key, &true);
+    store.extend_ttl(&key, threshold, extend_to);
 }
 
 /// The stored position, or an empty active one.
@@ -118,13 +172,37 @@ pub fn clear_clock(env: &Env, user: &Address) {
     env.storage().persistent().remove(&key);
 }
 
+pub fn clear_clawed_back(env: &Env, user: &Address) {
+    let key = DataKey::ClawedBack(user.clone());
+    env.storage().persistent().remove(&key);
+}
+
+pub fn agent(env: &Env, user: &Address) -> Option<AgentGrant> {
+    let key = DataKey::Agent(user.clone());
+    env.storage().persistent().get(&key)
+}
+
+pub fn set_agent(env: &Env, user: &Address, grant: &AgentGrant) {
+    let key = DataKey::Agent(user.clone());
+    let (threshold, extend_to) = ttl(env);
+    let store = env.storage().persistent();
+    store.set(&key, grant);
+    store.extend_ttl(&key, threshold, extend_to);
+    extend_instance(env);
+}
+
+pub fn remove_agent(env: &Env, user: &Address) {
+    let key = DataKey::Agent(user.clone());
+    env.storage().persistent().remove(&key);
+}
+
 fn extend_instance(env: &Env) {
     let (threshold, extend_to) = ttl(env);
     env.storage().instance().extend_ttl(threshold, extend_to);
 }
 
-/// Extend to the network's maximum, at most once every 30 days or so.
+/// Threshold and target of every extension, never above the network's maximum.
 fn ttl(env: &Env) -> (u32, u32) {
     let max = env.storage().max_ttl();
-    (max.saturating_sub(TTL_MARGIN_LEDGERS), max)
+    (TTL_THRESHOLD_LEDGERS.min(max), TTL_LEDGERS.min(max))
 }

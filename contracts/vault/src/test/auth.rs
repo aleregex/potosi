@@ -11,14 +11,14 @@ use soroban_sdk::{
 use super::*;
 
 /// What the host answers when a signature is missing.
-fn unauthorized() -> Outcome {
+pub fn unauthorized() -> Outcome {
     let (kind, code) = (ScErrorType::Context, ScErrorCode::InvalidAction);
     Err(soroban_sdk::Error::from_type_and_code(kind, code))
 }
 
 /// The next call carries one signature: `who` approving this vault call and,
 /// for a deposit, the bond transfer inside it.
-fn sign(s: &Setup, who: &Address, function: &str, args: &Vec<Val>, transfer: Option<Vec<Val>>) {
+pub fn sign(s: &Setup, who: &Address, function: &str, args: &Vec<Val>, transfer: Option<Vec<Val>>) {
     let nested: std::vec::Vec<_> = transfer
         .into_iter()
         .map(|args| MockAuthInvoke {
@@ -168,6 +168,56 @@ fn only_the_admin_pauses_and_resumes() {
         assert_eq!(s.invoke(function, none.clone()), Ok(()));
         assert_eq!(s.vault.paused(), after);
     }
+}
+
+#[test]
+fn only_the_admin_switches_exit_only() {
+    let s = Setup::new();
+    let user = s.user(UNIT);
+    for on in [true, false] {
+        let args: Vec<Val> = (on,).into_val(&s.env);
+        s.env.set_auths(&[]);
+        assert_eq!(s.invoke("set_exit_only", args.clone()), unauthorized());
+        sign(&s, &user, "set_exit_only", &args, None);
+        assert_eq!(s.invoke("set_exit_only", args.clone()), unauthorized());
+        assert_eq!(s.vault.exit_only(), !on);
+
+        sign(&s, &s.admin, "set_exit_only", &args, None);
+        assert_eq!(s.invoke("set_exit_only", args), Ok(()));
+        assert_eq!(s.vault.exit_only(), on);
+    }
+}
+
+#[test]
+fn only_the_admin_writes_off_and_releases() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, 0);
+    s.bond.freeze(&user);
+    s.bond.clawback(&s.vault.address, &(1_000 * UNIT));
+    s.vault.sync_freeze(&user);
+    s.bond.unfreeze(&user);
+    let other = s.position(10 * UNIT, 0);
+    s.bond.clawback(&s.vault.address, &UNIT);
+
+    let none: Vec<Val> = vec![&s.env];
+    let release: Vec<Val> = vec![&s.env, user.to_val()];
+    let before = (s.state(&user), s.vault.health());
+    for (function, args) in [("write_off_loss", none), ("release_position", release)] {
+        s.env.set_auths(&[]);
+        assert_eq!(s.invoke(function, args.clone()), unauthorized());
+        for forger in [&user, &other] {
+            sign(&s, forger, function, &args, None);
+            assert_eq!(s.invoke(function, args.clone()), unauthorized());
+        }
+        assert_eq!(s.vault.position(&user), before.0.position);
+        if function == "write_off_loss" {
+            assert_eq!((s.state(&user), s.vault.health()), before);
+        }
+        sign(&s, &s.admin, function, &args, None);
+        assert_eq!(s.invoke(function, args), Ok(()));
+    }
+    assert_eq!(s.vault.health().shortfall, UNIT);
+    assert_eq!(s.vault.position(&user).state, PositionState::Active);
 }
 
 /// The tokens behind the vault cannot be moved around it.

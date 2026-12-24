@@ -4,11 +4,15 @@
 //! `docs/vault.md`. It predicts the exact result of every
 //! operation, rejections included. The invariants are then checked on what
 //! the contracts report, not on the model.
+//!
+//! The issuer takes part too: it freezes users and the vault, claws bonds back
+//! from the vault and returns some. So the invariants about bonds are stated
+//! together with what is missing, booked or not.
 
 use std::cell::Cell;
 
 use proptest::{prelude::*, test_runner::TestRunner};
-use soroban_sdk::Address;
+use soroban_sdk::{Address, IntoVal};
 
 use super::*;
 
@@ -16,6 +20,15 @@ const USERS: usize = 3;
 const FRAGMENTS: usize = 20;
 const START_BONDS: i128 = 10_000 * UNIT;
 const BPS: i128 = 10_000;
+/// What the bond answers when the vault does not hold enough.
+const BOND_BALANCE: u32 = 100;
+
+/// An error of the vault, or of a contract behind it.
+type Refusal = soroban_sdk::Error;
+
+fn refuse(error: Error) -> Result<(), Refusal> {
+    Err(error.into())
+}
 
 #[derive(Clone, Debug)]
 enum Size {
@@ -37,7 +50,21 @@ enum Step {
     Wait(u64, bool),
     /// Oracle price as a distance from the official value, in basis points.
     Oracles(i128),
+    /// The issuer freezes or unfreezes a user, or the vault (`VAULT`).
+    Freeze(usize, bool),
+    /// The issuer takes this share of the vault's bonds, in basis points,
+    /// plus some units.
+    ClawBack(i128, i128),
+    /// The issuer hands bonds to the vault.
+    GiveBack(i128),
+    Sync(usize),
+    /// By the admin.
+    WriteOff,
+    Release(usize),
 }
+
+/// The vault, among those that can be frozen.
+const VAULT: usize = USERS;
 
 fn size() -> impl Strategy<Value = Size> {
     prop_oneof![
@@ -65,6 +92,58 @@ fn step() -> impl Strategy<Value = Step> {
         4 => (0..USERS, 0..USERS).prop_map(|(caller, user)| Step::Close(caller, user)),
         3 => (1u64..30 * HOUR, any::<bool>()).prop_map(|(secs, report)| Step::Wait(secs, report)),
         1 => (-60i128..=60).prop_map(Step::Oracles),
+        2 => (0..USERS).prop_map(Step::Sync),
+        1 => Just(Step::WriteOff),
+        1 => (0..USERS).prop_map(Step::Release),
+    ]
+}
+
+/// What the issuer can do. A vault or a user that stays frozen would leave
+/// little else to test, and so would a loss that is never booked, so most of
+/// them end soon.
+fn issuer() -> impl Strategy<Value = std::vec::Vec<Step>> {
+    let share = prop_oneof![
+        3 => 0i128..=500,
+        2 => 0i128..=4_000,
+        1 => 0i128..=BPS,
+    ];
+    let claw_back = (share, 0i128..=2).prop_map(|(bps, extra)| Step::ClawBack(bps, extra));
+    let give_back = prop_oneof![1i128..=3, 1i128..=3_000 * UNIT].prop_map(Step::GiveBack);
+    let short_freeze =
+        (0..=VAULT, step(), 0..USERS, any::<bool>()).prop_map(|(account, during, synced, sync)| {
+            let mut steps = std::vec![Step::Freeze(account, true), during];
+            if sync {
+                steps.push(Step::Sync(if account == VAULT { synced } else { account }));
+            }
+            steps.extend([Step::Freeze(account, false), Step::Sync(synced)]);
+            steps
+        });
+    let seizure = (0..USERS, claw_back.clone(), 0..USERS, step(), any::<bool>()).prop_map(
+        |(user, claw_back, synced, during, lift)| {
+            let mut steps = std::vec![
+                Step::User(user, Op::Deposit, Size::Share(1_000)),
+                Step::Freeze(user, true),
+                claw_back,
+            ];
+            // Somebody else first must not change who pays.
+            let leave = Step::User(synced, Op::Withdraw, Size::Share(5_000));
+            steps.extend([Step::Sync(synced), leave, during, Step::Sync(user)]);
+            if lift {
+                steps.extend([Step::Freeze(user, false), Step::Release(user)]);
+            }
+            steps.push(Step::WriteOff);
+            steps
+        },
+    );
+    prop_oneof![
+        3 => short_freeze,
+        1 => seizure,
+        1 => (claw_back, 0..USERS).prop_map(|(step, user)| std::vec![
+            step,
+            Step::Sync(user),
+            Step::WriteOff,
+        ]),
+        1 => (give_back, 0..USERS).prop_map(|(step, user)| std::vec![step, Step::Sync(user)]),
     ]
 }
 
@@ -91,6 +170,7 @@ fn fragment() -> impl Strategy<Value = std::vec::Vec<Step>> {
         12 => step().prop_map(|step| std::vec![step]),
         2 => borrow,
         1 => close,
+        2 => issuer(),
     ]
 }
 
@@ -101,10 +181,20 @@ struct Account {
     collateral: i128,
     debt: i128,
     over_limit_since: Option<u64>,
+    /// As `position` shows it: by the issuer, or stored by the vault.
+    halted: bool,
 }
 
 struct Model {
     accounts: [Account; USERS],
+    /// By the issuer. The last one is the vault.
+    frozen: [bool; USERS + 1],
+    /// As the vault stored it in the last sync of each user.
+    stored_frozen: [bool; USERS],
+    lost_collateral: [bool; USERS],
+    /// Bonds the vault really has.
+    held: i128,
+    shortfall: i128,
     supplier_ptsi: i128,
     reserve: i128,
     sold: i128,
@@ -184,31 +274,128 @@ impl Model {
         self.surplus += amount - cancelled;
     }
 
-    fn redeem_from(&mut self, caller: usize, target: usize, amount: i128) -> Result<(), Error> {
-        if amount <= 0 {
-            return Err(Error::InvalidAmount);
+    fn set_frozen(&mut self, account: usize, frozen: bool) {
+        self.frozen[account] = frozen;
+        if account != VAULT {
+            self.accounts[account].halted = frozen || self.stored_frozen[account];
         }
+    }
+
+    /// Bonds missing that nobody has paid for. Negative for an excess.
+    fn unbooked(&self) -> i128 {
+        let collateral: i128 = self.accounts.iter().map(|a| a.collateral).sum();
+        collateral + self.reserve - self.held - self.shortfall
+    }
+
+    /// Reserve and shortfall are one number here: what the vault owns, or
+    /// lacks, once the collateral is set aside.
+    fn settle(&mut self, change: i128) {
+        let owned = self.reserve - self.shortfall + change;
+        self.reserve = owned.max(0);
+        self.shortfall = (-owned).max(0);
+    }
+
+    fn sync(&mut self, user: usize) {
+        let missing = self.unbooked();
+        if self.frozen[user] && missing > 0 {
+            let paid = missing.min(self.accounts[user].collateral);
+            self.accounts[user].collateral -= paid;
+            self.lost_collateral[user] |= paid > 0;
+        }
+        self.settle((-missing).max(0));
+        self.stored_frozen[user] = self.frozen[user] || self.lost_collateral[user];
+        self.accounts[user].halted = self.stored_frozen[user];
+    }
+
+    fn write_off(&mut self) {
+        let missing = self.unbooked();
+        if missing > 0 {
+            self.settle(-missing);
+        }
+    }
+
+    fn release(&mut self, user: usize) -> Result<(), Refusal> {
+        if self.frozen[user] {
+            return refuse(Error::PositionFrozen);
+        }
+        if self.lost_collateral[user] {
+            self.lost_collateral[user] = false;
+            self.stored_frozen[user] = false;
+            self.accounts[user].halted = false;
+        }
+        Ok(())
+    }
+
+    fn settled(&self) -> Result<(), Error> {
+        if self.unbooked() > 0 {
+            return Err(Error::UnbookedLoss);
+        }
+        Ok(())
+    }
+
+    /// The issuer stops this user's bonds, or everybody's.
+    fn can_move(&self, user: usize) -> Result<(), Error> {
+        if self.frozen[VAULT] {
+            return Err(Error::VaultFrozen);
+        }
+        if self.accounts[user].halted {
+            return Err(Error::PositionFrozen);
+        }
+        Ok(())
+    }
+
+    /// A redeemer needs no position, so only the issuer's flag counts.
+    fn can_receive(&self, caller: usize) -> Result<(), Error> {
+        if self.frozen[VAULT] {
+            return Err(Error::VaultFrozen);
+        }
+        if self.frozen[caller] {
+            return Err(Error::PositionFrozen);
+        }
+        Ok(())
+    }
+
+    /// Bonds leave the vault, if it still has them. The last check of all.
+    fn send(&mut self, bonds: i128) -> Result<(), Refusal> {
+        if bonds > self.held {
+            return Err(Refusal::from_contract_error(BOND_BALANCE));
+        }
+        self.held -= bonds;
+        Ok(())
+    }
+
+    fn redeem_from(&mut self, caller: usize, target: usize, amount: i128) -> Result<(), Refusal> {
+        if amount <= 0 {
+            return refuse(Error::InvalidAmount);
+        }
+        self.can_receive(caller)?;
+        self.settled()?;
         let (gross, out) = self.redemption(amount);
         if out == 0 {
-            return Err(Error::AmountTooSmall);
+            return refuse(Error::AmountTooSmall);
         }
         if amount > self.accounts[caller].ptsi {
-            return Err(Error::InsufficientBalance);
+            return refuse(Error::InsufficientBalance);
         }
         if gross <= self.reserve {
-            return Err(Error::ReserveSufficient);
+            return refuse(Error::ReserveSufficient);
         }
         let price = self.accrued();
-        let from = &mut self.accounts[target];
+        let from = self.accounts[target].clone();
         // Above 80%, that is debt / value > 4 / 5.
-        if from.collateral == 0 || from.debt * UNIT * 5 <= from.collateral * price * 4 {
-            return Err(Error::TargetNotEligible);
+        if from.halted
+            || from.collateral == 0
+            || from.debt * UNIT * 5 <= from.collateral * price * 4
+        {
+            return refuse(Error::TargetNotEligible);
         }
         let taken = gross - self.reserve;
         if taken > from.collateral || taken * price > from.debt * UNIT {
-            return Err(Error::NotEnoughBacking);
+            return refuse(Error::NotEnoughBacking);
         }
+        self.send(out)?;
         let lowered = taken * price / UNIT;
+        let from = &mut self.accounts[target];
         from.collateral -= taken;
         from.debt -= lowered;
         if from.debt == 0 {
@@ -221,7 +408,10 @@ impl Model {
         Ok(())
     }
 
-    fn close(&mut self, caller: usize, user: usize) -> Result<(), Error> {
+    fn close(&mut self, caller: usize, user: usize) -> Result<(), Refusal> {
+        self.can_move(user)?;
+        self.can_receive(caller)?;
+        self.settled()?;
         self.factor()?;
         let price = self.accrued().min(self.oracle);
         let Account {
@@ -236,12 +426,13 @@ impl Model {
             return Ok(());
         };
         if self.now < since + DAY {
-            return Err(Error::NotClosable);
+            return refuse(Error::NotClosable);
         }
         if self.accounts[caller].ptsi < debt {
-            return Err(Error::InsufficientBalance);
+            return refuse(Error::InsufficientBalance);
         }
         let seized = (debt * UNIT * 102 / (price * 100)).min(collateral);
+        self.send(seized)?;
         self.accounts[caller].ptsi -= debt;
         self.accounts[caller].bonds += seized;
         self.accounts[user].collateral -= seized;
@@ -272,23 +463,37 @@ impl Model {
         }
     }
 
-    fn apply(&mut self, user: usize, op: Op, amount: i128) -> Result<(), Error> {
+    fn apply(&mut self, user: usize, op: Op, amount: i128) -> Result<(), Refusal> {
         if amount <= 0 {
-            return Err(Error::InvalidAmount);
+            return refuse(Error::InvalidAmount);
+        }
+        match op {
+            Op::Repay => {}
+            Op::Withdraw if amount > self.accounts[user].collateral => {}
+            Op::Deposit => self.can_move(user)?,
+            Op::Redeem => {
+                self.can_receive(user)?;
+                self.settled()?;
+            }
+            _ => {
+                self.can_move(user)?;
+                self.settled()?;
+            }
         }
         let mut next = self.accounts[user].clone();
         match op {
             Op::Deposit => {
                 if amount > next.bonds {
-                    return Err(Error::InsufficientBalance);
+                    return refuse(Error::InsufficientBalance);
                 }
                 next.bonds -= amount;
                 next.collateral += amount;
+                self.held += amount;
             }
             Op::Mint | Op::Pay => {
                 next.debt += amount;
                 if !self.covered(next.collateral, next.debt)? {
-                    return Err(Error::AboveLimit);
+                    return refuse(Error::AboveLimit);
                 }
                 match op {
                     Op::Mint => next.ptsi += amount,
@@ -297,49 +502,52 @@ impl Model {
             }
             Op::Repay => {
                 if amount > next.debt {
-                    return Err(Error::RepayExceedsDebt);
+                    return refuse(Error::RepayExceedsDebt);
                 }
                 if amount > next.ptsi {
-                    return Err(Error::InsufficientBalance);
+                    return refuse(Error::InsufficientBalance);
                 }
                 next.ptsi -= amount;
                 next.debt -= amount;
             }
             Op::Withdraw => {
                 if amount > next.collateral {
-                    return Err(Error::InsufficientCollateral);
+                    return refuse(Error::InsufficientCollateral);
                 }
                 next.collateral -= amount;
                 if next.debt > 0 && !self.covered(next.collateral, next.debt)? {
-                    return Err(Error::AboveLimit);
+                    return refuse(Error::AboveLimit);
                 }
+                self.send(amount)?;
                 next.bonds += amount;
             }
             Op::Sell => {
                 self.factor()?;
                 let paid = amount * self.accrued() * 998 / (UNIT * 1_000);
                 if paid == 0 {
-                    return Err(Error::AmountTooSmall);
+                    return refuse(Error::AmountTooSmall);
                 }
                 if amount > next.bonds {
-                    return Err(Error::InsufficientBalance);
+                    return refuse(Error::InsufficientBalance);
                 }
                 next.bonds -= amount;
                 next.ptsi += paid;
                 self.reserve += amount;
+                self.held += amount;
                 self.sold += paid;
             }
             Op::Redeem => {
                 let (gross, out) = self.redemption(amount);
                 if out == 0 {
-                    return Err(Error::AmountTooSmall);
+                    return refuse(Error::AmountTooSmall);
                 }
                 if amount > next.ptsi {
-                    return Err(Error::InsufficientBalance);
+                    return refuse(Error::InsufficientBalance);
                 }
                 if gross > self.reserve {
-                    return Err(Error::NotEnoughBacking);
+                    return refuse(Error::NotEnoughBacking);
                 }
+                self.send(out)?;
                 next.ptsi -= amount;
                 next.bonds += out;
                 self.reserve -= out;
@@ -364,6 +572,7 @@ fn read(s: &Setup, user: &Address) -> Account {
         collateral: position.collateral,
         debt: position.debt,
         over_limit_since: s.vault.over_limit_since(user),
+        halted: position.state == PositionState::Frozen,
     }
 }
 
@@ -376,6 +585,15 @@ struct Reached {
     redeemed_from: Cell<u32>,
     clock_started: Cell<u32>,
     closed: Cell<u32>,
+    clawed_back: Cell<u32>,
+    lost_by_position: Cell<u32>,
+    lost_by_reserve: Cell<u32>,
+    shortfall_raised: Cell<u32>,
+    shortfall_lowered: Cell<u32>,
+    refused_by_bond: Cell<u32>,
+    refused_unbooked: Cell<u32>,
+    written_off: Cell<u32>,
+    released: Cell<u32>,
 }
 
 fn count(counter: &Cell<u32>) {
@@ -399,6 +617,11 @@ fn run_sequence(steps: &[Step], reached: &Reached) {
             bonds: START_BONDS,
             ..Account::default()
         }),
+        frozen: [false; USERS + 1],
+        stored_frozen: [false; USERS],
+        lost_collateral: [false; USERS],
+        held: 0,
+        shortfall: 0,
         supplier_ptsi: 0,
         reserve: 0,
         sold: 0,
@@ -408,6 +631,7 @@ fn run_sequence(steps: &[Step], reached: &Reached) {
         nav_time: START,
         oracle: NAV,
     };
+    let mut taken = Taken::default();
     let mut before: [Account; USERS] = std::array::from_fn(|i| read(&s, &users[i]));
 
     for step in steps {
@@ -417,8 +641,14 @@ fn run_sequence(steps: &[Step], reached: &Reached) {
         match step {
             Step::User(user, op, size) => {
                 let amount = resolve(size, model.largest(*user, *op));
-                let expected = model.apply(*user, *op, amount).map_err(Into::into);
+                let expected = model.apply(*user, *op, amount);
                 let outcome = s.run(*op, &users[*user], amount);
+                if outcome == Err(Refusal::from_contract_error(BOND_BALANCE)) {
+                    count(&reached.refused_by_bond);
+                }
+                if outcome == refuse(Error::UnbookedLoss) {
+                    count(&reached.refused_unbooked);
+                }
                 assert_eq!(outcome, expected, "{step:?} {amount}");
                 // 3. Nothing that adds risk leaves a position above the limit.
                 // Written without a division, so any rounding in the user's
@@ -450,7 +680,7 @@ fn run_sequence(steps: &[Step], reached: &Reached) {
                 let amount = resolve(size, model.largest_from(*caller, *target));
                 let expected = model.redeem_from(*caller, *target, amount);
                 let outcome = s.redeem_from(&users[*caller], amount, &users[*target]);
-                assert_eq!(outcome, expected.map_err(Into::into), "{step:?} {amount}");
+                assert_eq!(outcome, expected, "{step:?} {amount}");
                 if outcome.is_ok() {
                     involved.extend([*caller, *target]);
                     count(&reached.redeemed_from);
@@ -467,7 +697,7 @@ fn run_sequence(steps: &[Step], reached: &Reached) {
             Step::Close(caller, user) => {
                 let expected = model.close(*caller, *user);
                 let outcome = s.close(&users[*caller], &users[*user]);
-                assert_eq!(outcome, expected.map_err(Into::into), "{step:?}");
+                assert_eq!(outcome, expected, "{step:?}");
                 if outcome.is_ok() {
                     involved.push(*user);
                     let (old, new) = (&before[*user], read(&s, &users[*user]));
@@ -498,6 +728,67 @@ fn run_sequence(steps: &[Step], reached: &Reached) {
                 model.oracle = model.nav + model.nav * bps / BPS;
                 s.set_oracles(model.oracle);
             }
+            Step::Freeze(account, frozen) => {
+                let address = users.get(*account).unwrap_or(&s.vault.address);
+                if *frozen {
+                    s.bond.freeze(address);
+                } else {
+                    s.bond.unfreeze(address);
+                }
+                model.set_frozen(*account, *frozen);
+                involved.push(*account);
+            }
+            Step::ClawBack(bps, extra) => {
+                let amount = (model.held * bps / BPS + extra).min(model.held);
+                s.bond.clawback(&s.vault.address, &amount);
+                model.held -= amount;
+                taken.ever += amount;
+                taken.not_booked += amount;
+                count(&reached.clawed_back);
+            }
+            // The bond does not let a frozen vault receive.
+            Step::GiveBack(_) if model.frozen[VAULT] => {}
+            Step::GiveBack(amount) => {
+                s.bond.mint(&s.vault.address, amount);
+                model.held += amount;
+                taken.ever -= amount;
+                taken.not_booked -= amount;
+            }
+            Step::Sync(user) => {
+                let old = (s.vault.totals(), s.vault.health());
+                s.vault.sync_freeze(&users[*user]);
+                model.sync(*user);
+                involved.push(*user);
+                let lost = check_sync(&s, &users[*user], &before[*user], old, reached);
+                // An excess is booked at once, and a loss as far as it is paid.
+                taken.not_booked = (taken.not_booked - lost).max(0);
+            }
+            Step::WriteOff => {
+                let old = (s.vault.totals(), s.vault.health());
+                s.vault.write_off_loss();
+                model.write_off();
+                let new = (s.vault.totals(), s.vault.health());
+                if taken.not_booked > 0 {
+                    assert!(new.1.shortfall == 0 || new.0.reserve == 0);
+                    count(&reached.written_off);
+                    count_changes(&old, &new, reached);
+                } else {
+                    assert_eq!(new, old);
+                }
+                taken.not_booked = taken.not_booked.min(0);
+            }
+            Step::Release(user) => {
+                let expected = model.release(*user);
+                let args = (&users[*user],).into_val(&s.env);
+                let outcome = s.invoke("release_position", args);
+                assert_eq!(outcome, expected, "{step:?}");
+                involved.push(*user);
+                let after = read(&s, &users[*user]);
+                assert_eq!(after.collateral, before[*user].collateral);
+                if before[*user].halted && !after.halted {
+                    count(&reached.released);
+                }
+            }
         }
 
         let after: [Account; USERS] = std::array::from_fn(|i| read(&s, &users[i]));
@@ -509,11 +800,77 @@ fn run_sequence(steps: &[Step], reached: &Reached) {
             }
         }
         before = after.clone();
-        check_books(&s, &after, &model);
+        check_books(&s, &after, &model, &taken);
     }
 }
 
-fn check_books(s: &Setup, accounts: &[Account; USERS], model: &Model) {
+/// Bonds the issuer took from the vault, less what it returned.
+#[derive(Default)]
+struct Taken {
+    ever: i128,
+    /// Not paid for by anybody yet. Negative for bonds nobody expected.
+    not_booked: i128,
+}
+
+fn count_changes(old: &(Totals, crate::Health), new: &(Totals, crate::Health), reached: &Reached) {
+    for (happened, counter) in [
+        (new.0.reserve < old.0.reserve, &reached.lost_by_reserve),
+        (new.1.shortfall > old.1.shortfall, &reached.shortfall_raised),
+        (
+            new.1.shortfall < old.1.shortfall,
+            &reached.shortfall_lowered,
+        ),
+    ] {
+        if happened {
+            count(counter);
+        }
+    }
+}
+
+/// What one sync may do, by what the contracts say. Returns what the user paid.
+fn check_sync(
+    s: &Setup,
+    user: &Address,
+    old_account: &Account,
+    old: (Totals, crate::Health),
+    reached: &Reached,
+) -> i128 {
+    let (new, totals, health) = (read(s, user), s.vault.totals(), s.vault.health());
+    // Whatever is still missing is not hidden, and nothing is left over.
+    let booked = totals.collateral + totals.reserve;
+    assert!(health.bonds_held + health.shortfall <= booked);
+    assert!(health.shortfall == 0 || totals.reserve == 0);
+    // Only the admin raises the shortfall, and the reserve only pays for it.
+    assert!(health.shortfall <= old.1.shortfall);
+    let paid = old.1.shortfall - health.shortfall;
+    assert!(totals.reserve >= old.0.reserve - paid);
+
+    // The only position that may lose is the user's, if the issuer froze it.
+    let lost = old_account.collateral - new.collateral;
+    assert!(lost == 0 || (lost > 0 && s.bond.is_frozen(user)));
+    assert_eq!(old.0.collateral - totals.collateral, lost);
+    // Wallets, debt and the clock are not its business.
+    let expected = Account {
+        collateral: new.collateral,
+        halted: new.halted,
+        ..old_account.clone()
+    };
+    assert_eq!(new, expected);
+    let ptsi = |totals: &Totals| (totals.debt, totals.sold, totals.surplus);
+    assert_eq!(ptsi(&totals), ptsi(&old.0));
+    if lost > 0 {
+        count(&reached.lost_by_position);
+    }
+    count_changes(&old, &(totals.clone(), health.clone()), reached);
+
+    // Again changes nothing.
+    s.vault.sync_freeze(user);
+    let again = (read(s, user), s.vault.totals(), s.vault.health());
+    assert_eq!(again, (new, totals, health));
+    lost
+}
+
+fn check_books(s: &Setup, accounts: &[Account; USERS], model: &Model, taken: &Taken) {
     let sum = |field: fn(&Account) -> i128| accounts.iter().map(field).sum::<i128>();
     let (collateral, debt) = (sum(|a| a.collateral), sum(|a| a.debt));
     let totals = s.vault.totals();
@@ -529,16 +886,29 @@ fn check_books(s: &Setup, accounts: &[Account; USERS], model: &Model) {
     assert_eq!((totals.sold, totals.reserve), (model.sold, model.reserve));
     assert_eq!(supply, sum(|a| a.ptsi) + supplier_ptsi);
     assert_eq!(supplier_ptsi, model.supplier_ptsi);
-    // 2. The vault holds the collateral of everyone plus the reserve.
-    assert_eq!(vault_bonds, collateral + totals.reserve);
+    // 2. The vault holds the collateral of everyone plus the reserve, except
+    // for the shortfall and for what nobody has booked yet.
     let health = s.vault.health();
     assert_eq!(health.bonds_held, vault_bonds);
-    assert_eq!(health.bonds_expected, vault_bonds);
+    assert_eq!(health.bonds_expected, collateral + totals.reserve);
+    let missing = health.shortfall + taken.not_booked;
+    assert_eq!(vault_bonds + missing, health.bonds_expected);
+    assert!(totals.reserve >= 0 && health.shortfall >= 0);
+    assert_eq!(
+        (vault_bonds, health.shortfall),
+        (model.held, model.shortfall)
+    );
+    assert_eq!(health.frozen, model.frozen[VAULT]);
     assert_eq!((totals.collateral, totals.debt), (collateral, debt));
-    // No bond is created or lost.
-    assert_eq!(vault_bonds + sum(|a| a.bonds), USERS as i128 * START_BONDS);
-    // 5. The bonds held are worth at least the PTSI in circulation.
-    assert!(vault_bonds * s.price.nav_accrued() >= supply * UNIT);
+    // Only the issuer creates or destroys bonds.
+    let without_issuer = vault_bonds + taken.ever;
+    assert_eq!(
+        without_issuer + sum(|a| a.bonds),
+        USERS as i128 * START_BONDS
+    );
+    // 5. The bonds held, had the issuer not taken any, are worth at least the
+    // PTSI in circulation.
+    assert!(without_issuer * s.price.nav_accrued() >= supply * UNIT);
 }
 
 fn run(cases: u32) {
@@ -562,10 +932,21 @@ fn run(cases: u32) {
         ("redeemed from a position", &reached.redeemed_from),
         ("started a clock", &reached.clock_started),
         ("closed", &reached.closed),
+        ("clawed bonds back", &reached.clawed_back),
+        ("took a loss from a position", &reached.lost_by_position),
+        ("took a loss from the reserve", &reached.lost_by_reserve),
+        ("raised the shortfall", &reached.shortfall_raised),
+        ("lowered the shortfall", &reached.shortfall_lowered),
+        ("wrote a loss off", &reached.written_off),
+        ("released a position", &reached.released),
+        ("stopped for an unbooked loss", &reached.refused_unbooked),
     ] {
         std::println!("{name}: {} times", counter.get());
         assert!(counter.get() > 0, "no sequence ever {name}");
     }
+    // Rare, and covered by a test in `freeze.rs`: not required here.
+    let refused = reached.refused_by_bond.get();
+    std::println!("ran out of bonds in the vault: {refused} times");
 }
 
 #[test]

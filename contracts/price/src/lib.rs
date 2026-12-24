@@ -19,8 +19,12 @@ pub use types::{
     ReporterChanged,
 };
 
-/// About 30 days of ledgers, at 5 seconds each.
-const TTL_MARGIN_LEDGERS: u32 = 518_400;
+/// Ledgers in a day, at about 5 seconds each.
+const LEDGERS_PER_DAY: u32 = 17_280;
+/// A write keeps the contract available for about 30 more days.
+const TTL_LEDGERS: u32 = 30 * LEDGERS_PER_DAY;
+/// Nothing is extended while more than about 7 days remain.
+const TTL_THRESHOLD_LEDGERS: u32 = 7 * LEDGERS_PER_DAY;
 
 #[contract]
 pub struct PriceContract;
@@ -184,6 +188,6 @@ fn median_near(env: &Env, accrued: i128) -> i128 {
 /// day, so the instance does not expire while the reporter is alive.
 fn extend_ttl(env: &Env) {
     let max = env.storage().max_ttl();
-    let threshold = max.saturating_sub(TTL_MARGIN_LEDGERS);
-    env.storage().instance().extend_ttl(threshold, max);
+    let (threshold, extend_to) = (TTL_THRESHOLD_LEDGERS.min(max), TTL_LEDGERS.min(max));
+    env.storage().instance().extend_ttl(threshold, extend_to);
 }
