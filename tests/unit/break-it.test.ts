@@ -12,6 +12,16 @@ import {
   show,
   type AttackResult,
 } from "@/scripts/lib/break-it";
+import {
+  accrualTolerance,
+  counted,
+  lyingPrice,
+  normalize,
+  oracleTable,
+  type Reading,
+} from "@/scripts/lib/break-it-oracle-rules";
+import { DEFAULT_PARAMS } from "@/lib/potosi/params";
+import { classifyOracles, navAccrued } from "@/lib/potosi/pricing";
 
 describe("the expected limit", () => {
   it("gives the integers of the app's pricing rule", () => {
@@ -74,5 +84,64 @@ describe("arguments and amounts", () => {
   it("prints amounts with 7 decimals", () => {
     expect(show(1n)).toBe("0.0000001");
     expect(show(-10_000_001n)).toBe("-1.0000001");
+  });
+});
+
+describe("the lying oracle", () => {
+  const params = {
+    accrual_rate_per_day: "1000",
+    accrual_cap_secs: 604_800,
+    oracle_range_bps: 500,
+    oracle_max_age_secs: 7_200,
+  };
+  const nav = 10_850_293n;
+  const now = 1_000_000;
+  const reading = (name: string, price: bigint, decimals: number): Reading => ({
+    name,
+    price,
+    decimals,
+    timestamp: now - 60,
+  });
+  const honest = [
+    reading("RedStone", 108_502_930n, 8),
+    reading("Chainlink", 108_535_480_879_000n, 14),
+  ];
+
+  it("tells a price the contract drops, also after the accrual has grown", () => {
+    for (const accrued of [nav, nav + 80n, (nav * 1_005n) / 1_000n]) {
+      const lie = reading("Reflector", lyingPrice(honest, accrued, 7), 7);
+      expect(counted(lie, accrued, now, params)).toBe(false);
+      expect(lie.price).toBeGreaterThanOrEqual((normalize(honest[1].price, 14) * 105n) / 100n);
+    }
+  });
+
+  it("classifies readings as the app's pricing rule does", () => {
+    for (const price of [nav, (nav * 105n) / 100n, (nav * 105n) / 100n + 1n, 0n]) {
+      for (const timestamp of [now, now - 7_200, now - 7_201, now + 1]) {
+        const found = classifyOracles(
+          [{ name: "a", price, timestamp }],
+          now,
+          nav,
+          DEFAULT_PARAMS,
+        )[0].status;
+        const one = { name: "a", price, decimals: 7, timestamp };
+        expect(counted(one, nav, now, params)).toBe(found === "ok");
+      }
+    }
+  });
+
+  it("allows for the accrual of the seconds elapsed and no more", () => {
+    for (const [from, to] of [[0, 1], [100, 160], [6_000, 9_600]]) {
+      const moved = navAccrued(nav, to, DEFAULT_PARAMS) - navAccrued(nav, from, DEFAULT_PARAMS);
+      expect(accrualTolerance(nav, to - from, params)).toBeGreaterThanOrEqual(moved);
+      expect(accrualTolerance(nav, to - from, params)).toBeLessThanOrEqual(moved + 1n);
+    }
+  });
+
+  it("marks the dropped source in the table", () => {
+    const readings = [reading("Reflector", 11_400_000n, 7), ...honest];
+    const [first, second] = oracleTable(readings, nav, now, params, "Reflector").split("\n");
+    expect(first).toMatch(/Reflector\s+1\.1400000\s+DROPPED\s+<- lying/);
+    expect(second).toMatch(/RedStone\s+1\.0850293\s+counted$/);
   });
 });

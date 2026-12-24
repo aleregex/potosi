@@ -22,9 +22,10 @@ import {
   type AttackId,
   type AttackResult,
 } from "./lib/break-it.ts";
-import { health, issuer, Run, VAULT, view, type Signer } from "./lib/break-it-net.ts";
+import { health, issuer, PRICE, Run, VAULT, view, type Signer } from "./lib/break-it-net.ts";
 import { thievingAgent } from "./lib/break-it-agent.ts";
 import { frozenCollateral } from "./lib/break-it-frozen.ts";
+import { lyingOracle, oraclesHonest } from "./lib/break-it-oracle.ts";
 import { overMint } from "./lib/break-it-over-mint.ts";
 
 interface Attack {
@@ -40,6 +41,12 @@ const ATTACKS: Attack[] = [
     intent: "Mint the smallest possible amount of PTSI above the limit of a position.",
     needsIssuer: false,
     run: overMint,
+  },
+  {
+    id: "lying-oracle",
+    intent: "Make one oracle report 5% above the others, then mint what that would allow.",
+    needsIssuer: true,
+    run: lyingOracle,
   },
   {
     id: "frozen-collateral",
@@ -77,12 +84,25 @@ async function attack(entry: Attack, admin: Signer | string): Promise<AttackResu
     : { id, status: "failed", detail: wrong.join("; ") };
 }
 
+/** The attacks need a price: without one every mint fails for another reason. */
+function requirePrice(): void {
+  try {
+    view(PRICE, "mint_price");
+  } catch (error) {
+    throw new Error(
+      "the price contract gives no mint price. If the test oracle readings expired, " +
+        `run node scripts/report-nav.ts --once\n${(error as Error).message}`,
+    );
+  }
+}
+
 /** The shared state the attacks touch, read back after them. */
 function leftClean(): boolean {
   const found = health();
   const exitOnly = view(VAULT, "exit_only");
   console.log(`\nvault health ${JSON.stringify(found)}, exit_only ${exitOnly}`);
-  return found.shortfall === "0" && found.frozen === false && exitOnly === false;
+  const honest = oraclesHonest();
+  return honest && found.shortfall === "0" && found.frozen === false && exitOnly === false;
 }
 
 async function main(): Promise<number> {
@@ -92,6 +112,7 @@ async function main(): Promise<number> {
     return 0;
   }
   console.log(`Break It on Stellar testnet, vault ${VAULT}`);
+  requirePrice();
   const admin = options.noAdmin ? "--no-admin" : issuer();
   const results: AttackResult[] = [];
   for (const entry of ATTACKS) results.push(await attack(entry, admin));
