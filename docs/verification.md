@@ -92,13 +92,14 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 |---|---|
 | `pnpm lint` | ESLint rules for the web app and TypeScript files |
 | `pnpm typecheck` | Next.js route types and `tsc` |
-| `pnpm test` | Pricing and vault rules of the mock data layer, and component tests |
+| `pnpm test` | Pricing and vault rules of the mock data layer, component tests, and the arithmetic of the scripts (among it Blend's threshold and health factor, and that faucet claims stop at a refusal) |
 | `pnpm build` | The production build |
 | `pnpm path:testnet` | The user path on the deployed vault and the rejections that must happen; that `config()` has `close_ltv_bps` 9200, and that `close` on a new position at the largest debt starts no clock; with `potosi-issuer`, also the agent permission, a freeze with a clawback and the exit-only mode. Run by hand |
 | `pnpm keeper --demo` | The helper's rule with real testnet transactions: a top-up, a check that sends nothing and a capped top-up. Run by hand; [what it does not show](agent.md#what-the-demo-shows) |
 | `pnpm x402:demo` | The paid price API on testnet: a 402, a paid call, balances, and each refusal against the running server. Run by hand; [what it does not show](x402.md#proven-and-not-proven) |
 | `pnpm peg:check` | The price of PTSI in the testnet pool: exit 1 above 100 bps from 1. Run by hand |
 | `pnpm markets:demo` | With real testnet transactions: swaps at the quote, a sale that breaks the peg and an arbitrage through `redeem` that restores it. Run by hand; [what it does not show](markets.md#what-this-shows-and-what-it-does-not) |
+| `pnpm blend:demo` | With real testnet transactions on the Blend pool: PTSI supplied as collateral, USDC borrowed, a borrow over the limit refused (in simulation), repayment and withdrawal. Run by hand; [what it does not show](markets.md#what-this-shows-and-what-it-does-not-1) |
 | `pnpm cctp` | USDC from Ethereum Sepolia to Stellar testnet with Circle's CCTP. Run by hand, needs a funded test wallet; [no transfer of ours has run](cctp.md#what-is-proven-and-what-is-not) |
 | `pnpm test:e2e` | The browser smoke test at phone and desktop widths, in mock mode |
 | `scripts/check-contracts.sh` | For `bond`, `price`, `ptsi`, `test-oracle` and `vault`: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` |
@@ -136,5 +137,5 @@ A red job does not block a merge by itself. To enforce it, the jobs have to be s
 
 - CI has not run on GitHub yet.
 - There is no fuzzing across the whole system. Property tests run inside single crates.
-- CI checks nothing against testnet or a deployed contract; `pnpm proof`, `pnpm break-it`, `pnpm keeper --demo`, `pnpm x402:demo`, `pnpm peg:check` and `pnpm markets:demo` and `pnpm cctp` are run by hand.
+- CI checks nothing against testnet or a deployed contract; `pnpm proof`, `pnpm break-it`, `pnpm keeper --demo`, `pnpm x402:demo`, `pnpm peg:check`, `pnpm markets:demo`, `pnpm blend:demo` and `pnpm cctp` are run by hand.
 - The secret scan reads the current tracked files, not the git history, and only knows the formats listed above.

@@ -34,7 +34,8 @@ The mode is fixed when the app is built, so `pnpm build` needs the variable too.
 | Bond, price, PTSI and vault contracts | Deployed on Stellar testnet, with a test bond and stand-in oracles. The agent permission, a freeze with a clawback and the exit-only mode were [run there with real transactions](docs/evidence.md) |
 | Web app on testnet | A testnet mode with real transactions. Break It shows a recorded run there and simulates what you run yourself |
 | Helper (`/agent`) | Turns the agent permission on and off and shows its limits. In mock mode **Check now** runs a [fixed rule](docs/agent.md#the-helpers-rule) once. On testnet `pnpm keeper` runs it [from the command line](docs/agent.md#running-the-helper-on-testnet); the screen does not |
-| Swap market | A PTSI/USDC pool on Soroswap's testnet contracts, with a test USDC. [Markets](docs/markets.md). No lending market yet |
+| Swap market | A PTSI/USDC pool on Soroswap's testnet contracts, with a test USDC. [Markets](docs/markets.md) |
+| Lending market | A Blend v2 pool of PTSI and Blend's test USDC on testnet, with [assumed prices](docs/markets.md#the-assumed-prices). Used from the command line; the app does not show it yet |
 | Mainnet | Nothing, and the app cannot select it |
 
 Everything simulated is listed in [`docs/simulated.md`](docs/simulated.md). The strip at the top of every page says which mode you are in.
@@ -54,6 +55,8 @@ pnpm keeper --demo   # the helper's rule with real testnet transactions; same ne
 pnpm x402:demo   # a price API paid in PTSI with x402, proven on testnet; same needs
 pnpm peg:check       # price of PTSI in the testnet pool; needs the stellar CLI
 pnpm markets:demo    # move that price and bring it back by redeeming; also needs a fresh test price
+pnpm markets:setup   # set up the swap and lending pools; sends nothing when they are set up
+pnpm blend:demo      # borrow and repay on the lending pool; also needs a fresh test price
 pnpm cctp status     # USDC from Ethereum Sepolia to Stellar testnet; also send and resume (docs/cctp.md)
 ```
 
@@ -63,6 +66,6 @@ pnpm cctp status     # USDC from Ethereum Sepolia to Stellar testnet; also send 
 - [`docs/x402.md`](docs/x402.md): the price API paid per call in PTSI (`pnpm x402:api`, `pnpm x402:call`)
 - [`docs/parameters.md`](docs/parameters.md): limits, fees and why
 - [`docs/simulated.md`](docs/simulated.md): what is a stand-in
-- [`docs/markets.md`](docs/markets.md): the PTSI/USDC pool and the peg
+- [`docs/markets.md`](docs/markets.md): the PTSI/USDC pool, the peg and the lending pool
 - [`docs/cctp.md`](docs/cctp.md): bringing test USDC from Ethereum Sepolia with CCTP
 - [`AGENTS.md`](AGENTS.md): how to build, test and run, step by step

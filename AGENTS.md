@@ -50,9 +50,10 @@ pnpm cctp status      # USDC from Sepolia to Stellar testnet: status, send, resu
 pnpm x402:api         # the paid price API and its facilitator on testnet (docs/x402.md)
 pnpm x402:call        # pay for one call of it (--identity <name> or --throwaway)
 pnpm x402:demo        # self-contained testnet proof of the paid API, with throwaway accounts
-pnpm markets:setup    # create and seed the PTSI/USDC pool on Soroswap; does nothing if seeded
+pnpm markets:setup    # the PTSI/USDC pool on Soroswap and the Blend lending pool; sends nothing when set up
 pnpm peg:check        # price of PTSI in that pool; exit 1 above 100 bps from 1 (--json)
 pnpm markets:demo     # testnet: a price drop and the arbitrage that undoes it (docs/markets.md)
+pnpm blend:demo       # testnet: supply, borrow, a refused over-borrow, repay, withdraw on Blend
 pnpm break-it         # the five Break It attacks as real testnet transactions (--no-admin without potosi-issuer)
 pnpm keeper --demo    # the helper's rule on testnet (--user, --helper for a real grant)
 ```

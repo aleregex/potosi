@@ -36,7 +36,9 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | The PTSI/USDC pool | Real Soroswap testnet contracts, not ours. All its liquidity is our market-maker account's, 500 of each at the start. |
 | The rate on My vault | Read live from that pool. It is a price in the test USDC, not in dollars anybody can receive. |
 | The arbitrage | Done by `pnpm markets:demo` itself. No bot or third party watches the price. |
-| Lending on Blend | **Not there.** One testnet pool was created and cannot lend: its backstop is empty and cannot be filled from one faucet claim ([why](markets.md#lending-on-blend-blocked)). |
+| The PTSI and USDC lending pool | Real Blend v2 testnet contracts, not ours; the pool was created by Blend's factory with our market-maker account as admin. Its backstop and all its starting liquidity are that account's ([markets.md](markets.md#lending-on-blend)). |
+| The lending pool's prices | **Assumed, not measured:** our own stand-in oracle says PTSI and USDC are each worth 1. It goes stale for the pool after a day unless `pnpm markets:setup` renews it. |
+| USDC, BLND and the backstop's tokens in the lending pool | Blend's test tokens, free from their faucet, claimed from 27 accounts in all with the project owner's authorization. No value. |
 | The visitor's test account | A real testnet account, created in the browser and funded by Friendbot with test XLM. Its secret key lives only in that tab's `sessionStorage`: it is not logged or sent anywhere, only signatures leave the browser. Closing the tab forgets it. It is not a wallet and must never hold anything of value. |
 | A passkey account | A real smart account contract (OpenZeppelin's, deployed by Smart Account Kit), signed for by a passkey on the visitor's device. It holds test tokens only, has one signer and no recovery: losing the passkey loses it. The kit and our sponsor are unaudited. |
 | Who pays a passkey account's fees | Our sponsor service (`services/sponsor`), with a test key and daily limits. It runs only when somebody starts it. See [entry.md](entry.md). |
