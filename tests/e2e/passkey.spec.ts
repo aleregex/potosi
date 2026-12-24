@@ -23,7 +23,7 @@ test.beforeAll(async ({ baseURL }) => {
   const keypair = Keypair.random();
   sponsorAddress = keypair.publicKey();
   expect((await fetch(`https://friendbot.stellar.org/?addr=${sponsorAddress}`)).ok).toBe(true);
-  sponsor = spawn(process.execPath, ["services/sponsor/main.ts"], {
+  sponsor = spawn(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "services/sponsor/main.ts"], {
     env: {
       ...process.env,
       POTOSI_SPONSOR_SECRET: keypair.secret(),
