@@ -2,11 +2,7 @@
 //! position. Every sync here goes through `Scene::sync`, which also checks
 //! the books and that nobody else's position moved.
 
-use soroban_sdk::{
-    testutils::{storage::Persistent as _, Events as _},
-    xdr::ContractEvent,
-    Address, Event,
-};
+use soroban_sdk::{testutils::Events as _, xdr::ContractEvent, Address, Event};
 
 use super::*;
 use crate::{
@@ -366,20 +362,6 @@ fn a_position_that_lost_collateral_stays_frozen_for_good() {
     assert_eq!(t.state_of(&t.alice), PositionState::Frozen);
     t.s.accept(Op::Repay, &t.alice, 500 * UNIT);
     assert_eq!(t.state_of(&t.alice), PositionState::Frozen);
-}
-
-/// The mark that keeps it frozen lives as long as the position.
-#[test]
-fn the_mark_of_a_clawback_does_not_expire_early() {
-    let t = Scene::new(0);
-    t.s.bond.freeze(&t.alice);
-    t.claw_back(1);
-    t.sync(&t.alice);
-    t.s.env.as_contract(&t.s.vault.address, || {
-        let key = crate::storage::DataKey::ClawedBack(t.alice.clone());
-        let store = t.s.env.storage();
-        assert_eq!(store.persistent().get_ttl(&key), store.max_ttl());
-    });
 }
 
 #[test]

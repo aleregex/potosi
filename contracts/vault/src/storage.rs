@@ -7,8 +7,13 @@ use soroban_sdk::{contracttype, Address, Env};
 
 use crate::types::{AgentGrant, Config, Contracts, Position, PositionState, Totals};
 
-/// About 30 days of ledgers, at 5 seconds each.
-const TTL_MARGIN_LEDGERS: u32 = 518_400;
+/// Ledgers in a day, at about 5 seconds each.
+const LEDGERS_PER_DAY: u32 = 17_280;
+/// What an operation touches stays available for about 30 more days. Longer
+/// would make the first write of every entry pay for it in advance.
+pub const TTL_LEDGERS: u32 = 30 * LEDGERS_PER_DAY;
+/// Nothing is extended while more than about 7 days remain.
+pub const TTL_THRESHOLD_LEDGERS: u32 = 7 * LEDGERS_PER_DAY;
 
 #[contracttype]
 #[derive(Clone)]
@@ -190,8 +195,8 @@ fn extend_instance(env: &Env) {
     env.storage().instance().extend_ttl(threshold, extend_to);
 }
 
-/// Extend to the network's maximum, at most once every 30 days or so.
+/// Threshold and target of every extension, never above the network's maximum.
 fn ttl(env: &Env) -> (u32, u32) {
     let max = env.storage().max_ttl();
-    (max.saturating_sub(TTL_MARGIN_LEDGERS), max)
+    (TTL_THRESHOLD_LEDGERS.min(max), TTL_LEDGERS.min(max))
 }

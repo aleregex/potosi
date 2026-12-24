@@ -260,7 +260,26 @@ Token calls the vault makes as itself (`mint`, `burn_from_vault`, returning bond
 
 ## Storage
 
-One persistent entry per position; one more for each position that lost collateral to a clawback, and for each agent; administrator, addresses, configuration, flags, totals and shortfall in the instance. Every operation extends the position it touches and the instance to the network's maximum lifetime. An entry that still expires is archived, not lost, and can be restored.
+One persistent entry per position; one more for each position that lost collateral to a clawback, and for each agent; administrator, addresses, configuration, flags, totals and shortfall in the instance.
+
+### How long storage lives
+
+Soroban charges rent for storage, paid in advance. Each entry has a time to live, in ledgers of about 5 seconds, that somebody has to extend.
+
+- An operation extends the instance and the entries it writes to about 30 days (518,400 ledgers), but only if less than about 7 days (120,960 ledgers) remain. If the network's maximum were lower, that maximum is used.
+- Reading (`position`, `health` and the other views) extends nothing.
+- A new entry starts with the network's minimum for persistent entries, if that is longer. The minimum can change by vote. The official page gives 2,073,600 ledgers (about 120 days) for mainnet on 2 November 2026. With a minimum like that, the 30 days only matter once the first period is nearly over.
+
+**If nobody touches a position for longer than that, it is archived, not deleted.** The bonds stay in the vault, the debt is still owed, and the totals still count both. As the [official documentation](https://developers.stellar.org/docs/learn/fundamentals/contract-development/storage/state-archival) describes it:
+
+- An archived entry cannot be read or written until it is restored. A transaction that uses it without restoring it fails before the contract runs, so the vault never mistakes an archived position for an empty one.
+- Since protocol 23, a transaction can restore the entries it needs before it runs. Simulating it normally fills in that list. `RestoreFootprintOp` does it separately. Whoever sends the transaction pays the rent and the fee.
+- A restored entry starts with the network's minimum lifetime.
+- Any account can extend any entry with `ExtendFootprintTTLOp`, without permission, so an operator can keep the vault and its positions alive.
+
+The same applies to the vault itself: after a long time without any operation, the first one also has to restore the instance and the code.
+
+The trade-off: extending to the maximum made the first operations after a deployment expensive (about 45.8 XLM for the first deposit on testnet). With 30 days each operation pays less, and a position that is left alone for a long time costs a restoration to whoever uses it next. That includes whoever calls `redeem_from` or `close` on it.
 
 `save` is the only function that writes a position, and it always writes the totals with it.
 
