@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # Nightly, 03:17 UTC: the long contract tests.
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: read
+
+env:
+  # The Rust and stellar CLI versions the contracts were checked with.
+  # The CLI version is set in the `stellar/stellar-cli` steps below.
+  RUST_VERSION: "1.99.1"
+
+jobs:
+  app:
+    name: App (lint, typecheck, test, build)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # Reads the pnpm version from `packageManager` in package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  e2e:
+    name: End-to-end (Playwright)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # Builds and starts the app itself (see playwright.config.ts).
+      - run: pnpm test:e2e
+
+  contracts:
+    name: Contracts
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      # The stellar-cli action verifies the attestation of the downloaded binary.
+      attestations: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target wasm32v1-none --component rustfmt,clippy
+          rustup default "$RUST_VERSION"
+      - uses: stellar/stellar-cli@v26.1.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            contracts/bond
+            contracts/price
+            contracts/ptsi
+            contracts/test-oracle
+            contracts/vault
+      - run: scripts/check-contracts.sh
+
+  contracts-nightly:
+    name: Contracts, long tests (nightly)
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target wasm32v1-none --component rustfmt,clippy
+          rustup default "$RUST_VERSION"
+      - uses: stellar/stellar-cli@v26.1.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            contracts/bond
+            contracts/price
+            contracts/ptsi
+            contracts/test-oracle
+            contracts/vault
+      - run: scripts/check-contracts.sh --long
+
+  secrets:
+    name: Secret scan
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/secret-scan.sh --self-test
+      - run: scripts/secret-scan.sh
