@@ -16,7 +16,9 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Oracles (Reflector, RedStone, Chainlink) | Three simulated feeds that repeat the official price with spreads of -0.02%, 0 and +0.03%. No real oracle is read. |
 | Time | The demo clock. It starts on Friday 18 December 2026, 22:00 UTC and only moves when the visitor moves it. |
 | Other positions (`desk-alpha`, `desk-beta`, `market-maker`) | Created at start so redemption and isolation have something to act on. |
-| Bond issuer actions (freeze, clawback) | Function calls on the mock. |
+| Bond issuer actions (freeze, clawback, returning bonds) | Function calls on the mock. |
+| Vault admin actions (writing off a loss, releasing a position, exit-only mode) | Function calls on the mock, with no signature. |
+| The agent and its bond allowance | A label and a number in memory. |
 | Home page figures | Typed in from DefiLlama, not fetched live. |
 
 ## Testnet

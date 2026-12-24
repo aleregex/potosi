@@ -298,15 +298,12 @@ The trade-off: extending to the maximum made the first operations after a deploy
 
 ## Differences from the mock
 
-- `redeem` uses the reserve only. The mock goes on to the positions with the lowest coverage by itself; here the caller names one with `redeem_from`, under the 80% rule.
-- `sell` uses the accrual price.
-- `sell` and `mint` count `sold` towards the total cap, and `sell` stops while paused. The mock has no caps and no pause.
-- `close` and `set_exit_only` do not exist in the mock.
-- In the mock the issuer says whose bonds it takes. Here `sync_freeze` only knows whom the issuer froze, so a clawback without a freeze never reaches a position.
-- The mock has no `write_off_loss`, `release_position` or `UnbookedLoss`: its `sync_freeze` sends losses to the reserve and the shortfall by itself, and nothing stops meanwhile.
-- In the mock an agent has one cap for all top-ups and one for all repayments, for as long as the permission lasts. Here there is one limit per operation and one per day, the same for both kinds. The mock has no `revoke_agent` and needs no allowance, and it lets a user name the vault.
-- The mock never lowers the shortfall. Here returned bonds and the reserve do, and extra bonds become reserve.
-- The mock has no `MathOverflow`.
+- The mock has no caps and no pause. Here `sell` and `mint` count `sold` towards the total cap, and `mint`, `pay` and `sell` stop while paused.
+- The mock has no `close` and no over-limit clock.
+- `write_off_loss`, `release_position` and `set_exit_only` are demo controls of `MockWorld`, which ask for no signature. They are not operations of `PotosiClient`.
+- The issuer's clawback and the return of bonds are demo controls too. The mock bond has no allowlist, so it never refuses a transfer for lack of authorization.
+- The allowance for agent top-ups expires at a time in the mock. The bond counts it in ledgers, so on testnet the app converts the time, at about 5 seconds per ledger.
+- The mock emits no events and has no `MathOverflow`.
 
 ## Known limits
 

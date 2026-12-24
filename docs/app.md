@@ -33,7 +33,9 @@ interface PotosiClient {
   pay(user, to, amount)          sell(user, bondAmount)
   redeem(caller, ptsiAmount)     syncFreeze(user)
   redeemFrom(caller, ptsiAmount, target)
-  setAgent(user, agent, limits)  agentTopup(agent, user, amount)
+  setAgent(user, agent, limits)  revokeAgent(user)
+  approveTopups(user, amount, expiresAt)   // a call on the bond
+  agentTopup(agent, user, amount)
   agentRepay(agent, user, amount)
 
   // Reads:
@@ -41,12 +43,12 @@ interface PotosiClient {
   balances(address): Promise<Balances> // bond and PTSI in the wallet
   price(): Promise<PriceInfo>          // official value, accrual, oracles, median, mint price, age, limit
   limit(user): Promise<Limit>          // max debt, room left, collateral value, over-limit flag
-  health(): Promise<Health>            // bonds expected, bonds held, shortfall, vault frozen
+  health(): Promise<Health>            // bonds expected, held, shortfall, unbooked, vault frozen
   history(): Promise<Receipt[]>        // operations applied, oldest first
 }
 ```
 
-`Operation` is a tagged union, one variant per contract function (`{ kind: "mint", user, amount }` and so on). `Effects` lists the signed changes for the account the operation is about: wallet bonds, wallet PTSI, collateral, debt, fee and its asset, the price used and, for `pay`, the recipient and amount. `Receipt` adds the hash, the ledger time, `simulated` and an explorer link.
+`Operation` is a tagged union, one variant per contract call a user or an agent can make (`{ kind: "mint", user, amount }` and so on). `Effects` lists the signed changes for the account the operation is about: wallet bonds, wallet PTSI, collateral, debt, fee and its asset, the price used and, for `pay`, the recipient and amount. `Receipt` adds the hash, the ledger time, `simulated` and an explorer link.
 
 Extend `BaseClient` and implement `simulate`, `submit`, the six reads, `mode`, `signer` and `as`. The named wrappers come for free.
 
@@ -54,20 +56,24 @@ Extend `BaseClient` and implement `simulate`, `submit`, the six reads, `mode`, `
 
 | Call | Authorized by | Rule | Rejections |
 |---|---|---|---|
-| `deposit` | user | Wallet bonds become collateral | `InvalidAmount`, `InsufficientBalance`, `PositionFrozen`, `VaultFrozen` |
-| `mint` | user | Debt after minting must be at most `floor(collateral x mint_price x max_ltv)` | `InvalidAmount`, `AboveLimit`, `StalePrice`, `PriceDeviation`, `NotEnoughOracles`, `PositionFrozen`, `VaultFrozen` |
+| `deposit` | user | Wallet bonds become collateral | `InvalidAmount`, `ExitOnly`, `VaultFrozen`, `PositionFrozen`, `InsufficientBalance` |
+| `mint` | user | Debt after minting must be at most `floor(collateral x mint_price x max_ltv)` | `InvalidAmount`, `ExitOnly`, `VaultFrozen`, `PositionFrozen`, `UnbookedLoss`, `StalePrice`, `PriceDeviation`, `NotEnoughOracles`, `AboveLimit` |
 | `pay` | user | `mint`, delivered to `to`, in one atomic step | Same as `mint`, plus `InvalidRecipient` |
 | `repay` | user | Burns wallet PTSI and lowers the debt. Always available | `InvalidAmount`, `RepayExceedsDebt`, `InsufficientBalance` |
-| `withdraw` | user | What remains must still cover the debt. With no debt it needs no price | `InvalidAmount`, `InsufficientCollateral`, `AboveLimit`, `StalePrice`, price errors, `PositionFrozen`, `VaultFrozen` |
-| `sell` | user | Wallet bonds go to the reserve; pays `floor(bonds x accrual_price x 99.80%)` PTSI, the same price redemption uses. Needs the same healthy data as a mint | `InvalidAmount`, `InsufficientBalance`, `AmountTooSmall`, `StalePrice`, price errors, `PositionFrozen`, `VaultFrozen` |
-| `redeem` | caller | Burns PTSI; pays bonds worth the same at the accrual price, less 0.10% kept in the reserve. Paid from the reserve only | `InvalidAmount`, `InsufficientBalance`, `AmountTooSmall`, `NotEnoughBacking` (reserve too small), `PositionFrozen`, `VaultFrozen` |
+| `withdraw` | user | What remains must still cover the debt. With no debt it needs no price | `InvalidAmount`, `InsufficientCollateral`, `VaultFrozen`, `PositionFrozen`, `UnbookedLoss`, `StalePrice`, price errors, `AboveLimit`, `VaultShort` |
+| `sell` | user | Wallet bonds go to the reserve; pays `floor(bonds x accrual_price x 99.80%)` PTSI, the same price redemption uses. Needs the same healthy data as a mint | `InvalidAmount`, `ExitOnly`, `VaultFrozen`, `PositionFrozen`, `UnbookedLoss`, `StalePrice`, price errors, `AmountTooSmall`, `InsufficientBalance` |
+| `redeem` | caller | Burns PTSI; pays bonds worth the same at the accrual price, less 0.10% kept in the reserve. Paid from the reserve only | `InvalidAmount`, `VaultFrozen`, `PositionFrozen`, `UnbookedLoss`, `AmountTooSmall`, `InsufficientBalance`, `NotEnoughBacking` (reserve too small), `VaultShort` |
 | `redeem_from` | caller | Same quote. Only when the reserve cannot cover the amount: the reserve is used first and the rest comes out of `target`, whose debt falls by the same value. `target` must owe more than 80% of its collateral's value at the accrual price | as `redeem`, plus `ReserveSufficient` (307), `TargetNotEligible` (305) |
-| `syncFreeze` | anyone | Books missing bonds against the affected position, then the reserve, then the shortfall counter; marks the position frozen or active | none |
-| `setAgent` | user | Registers one agent key with total caps and an expiry | `InvalidAmount`, `InvalidRecipient` |
-| `agentTopup` | agent | Owner's wallet bonds into the owner's vault, within the cap | `NotAuthorized`, `AgentExpired`, `AgentLimitExceeded`, plus `deposit`'s |
-| `agentRepay` | agent | Burns the owner's wallet PTSI against the owner's debt, within the cap | `NotAuthorized`, `AgentExpired`, `AgentLimitExceeded`, plus `repay`'s |
+| `syncFreeze` | anyone | Stores what the issuer's flags say. Missing bonds come out of the position only if the issuer has that user frozen; the rest stays unbooked | none |
+| `setAgent` | user | Names one agent with a limit per operation, a limit per UTC day and the last second it can act. Replaces any earlier one | `InvalidRecipient`, `InvalidAmount` |
+| `revokeAgent` | user | Ends the permission. Without an agent it does nothing | none |
+| `approveTopups` | user | Lets the vault take up to an amount of bonds from the wallet until a time. Zero takes it back | `InvalidAmount` |
+| `agentTopup` | agent | `deposit` for the user, out of that allowance | `NotAuthorized`, `AgentExpired`, `InvalidAmount`, `AgentLimitExceeded`, then `deposit`'s, then `InsufficientAllowance` |
+| `agentRepay` | agent | `repay` for the user | `NotAuthorized`, `AgentExpired`, `InvalidAmount`, `AgentLimitExceeded`, then `repay`'s |
 
 Any call signed by a key other than the one in the "Authorized by" column is rejected with `NotAuthorized`.
+
+The agent's limits apply to top-ups, in bonds, and separately to repayments, in PTSI, each with its own daily counter: [agent.md](agent.md). What a freeze or a clawback does: [freeze.md](freeze.md). While `health().unbooked` is above zero, `limit()` leaves no room to mint.
 
 ## Error codes
 
@@ -85,13 +91,13 @@ Defined in `lib/potosi/errors.ts`. The contracts use the same numbers.
 | 8 | `PositionFrozen` | 17 | `FaucetCapReached` |
 | 9 | `VaultFrozen` | 18 | `InvalidReport` |
 
-From the bond only: 200 `AccountFrozen`, 201 `FaucetDisabled`. From the vault only: 300 `Paused`, 301 `AccountCapExceeded`, 302 `TotalCapExceeded`, 303 `InvalidConfig`, 304 `MathOverflow`, 305 `TargetNotEligible`, 306 `NotClosable`, 307 `ReserveSufficient`.
+From the bond's token library: 100 `VaultShort` (the vault checks wallets itself, so from a vault call it means the vault is short of bonds) and 101 `InsufficientAllowance`. From the bond only: 200 `AccountFrozen`, 201 `FaucetDisabled`. From the vault only: 300 `Paused`, 301 `AccountCapExceeded`, 302 `TotalCapExceeded`, 303 `InvalidConfig`, 304 `MathOverflow`, 305 `TargetNotEligible`, 306 `NotClosable`, 307 `ReserveSufficient`, 308 `ExitOnly`, 309 `UnbookedLoss`.
 
 Five names belong to the client and carry code 0, because no contract returns them:
 
 | Name | Meaning |
 |---|---|
-| `NotAvailable` | The deployed vault does not have this function yet. Nothing was sent |
+| `NotAvailable` | The app cannot make this call on testnet. Nothing was sent. No call answers it today |
 | `AlreadySending` | This account has another transaction in flight |
 | `NetworkUnavailable` | No answer, or the transaction expired without being applied. Nothing changed |
 | `Unconfirmed` | Sent, and still not confirmed after two minutes. It may go through |
@@ -130,9 +136,13 @@ Things that only exist in the mock (the demo clock, the simulated issuer and ora
 - **A receipt exists only for a confirmed transaction.** A transaction is valid for 60 seconds. If it is not in a ledger by then it can never be applied, and the client says that nothing changed.
 - **Timeouts:** 15 seconds per request, with one retry for reads.
 - **Several nodes answer the public RPC.** After a transaction, a reply from a node that has not seen it yet is discarded and asked for again.
-- `sync_freeze`, `set_agent`, `agent_topup` and `agent_repay` throw `NotAvailable`: the deployed vault does not have them.
+- **Who signs.** The client signs with the tab's account only. `sync_freeze` can be sent by any account. `agent_topup` and `agent_repay` need the tab's account to be the agent; no screen grants or uses an agent yet.
+- **The allowance** (`approveTopups`) is the one call that goes to the bond. The bond counts its expiry in ledgers, so the client turns the time into a last ledger at about 5 seconds each. The network refuses an expiry beyond the longest lifetime it allows. The agent's own `expiresAt` is exact.
+- **`health().unbooked`** is worked out from the three numbers the vault returns.
+- **Admin functions** (`write_off_loss`, `release_position`, `set_exit_only`) are not in the client. They are run from the command line.
 - The price named in a withdrawal's effects is read just before the call, because the vault does not report it.
 - `limit()` does not subtract the vault's caps (100,000 PTSI per account). The faucet gives 10,000 bonds per account, so a visitor cannot reach them.
+- `limit()` does not look at the pause or the exit-only mode. The preview of an operation does, and names the reason.
 
 What differs on screen: no demo clock; step 3 of the guided story shows today's limit instead of jumping to Sunday; Break It is still a simulation and says so; the two charts on Price are a simulated week in both modes.
 
@@ -140,4 +150,4 @@ Unit tests replay replies recorded on testnet (`recorded.fixture.json`), with no
 
 ## Not in the app yet
 
-`close`, `pause` and `unpause` exist in the vault interface but have no screen and are not in `PotosiClient`.
+`close`, `pause`, `unpause`, `set_exit_only`, `write_off_loss` and `release_position` exist in the vault interface but have no screen and are not in `PotosiClient`. The agent calls are in `PotosiClient` and have no screen.
