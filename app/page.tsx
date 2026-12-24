@@ -1,6 +1,7 @@
 import { STORY_BONDS, STORY_MINT } from "@/lib/potosi";
 import { HomeActions } from "./home-actions";
 import { MoneyPicture } from "./ui/money-picture";
+import { PtsiNote } from "./ui/ptsi-note";
 
 /** The guided story right after its second step. An example, not anybody's account. */
 const EXAMPLE = { bond: 0n, ptsi: STORY_MINT, collateral: STORY_BONDS, debt: STORY_MINT, paidOut: 0n };
@@ -34,6 +35,9 @@ export default function Home() {
         <h2 id="steps-heading" className="text-xl font-semibold">
           How it works
         </h2>
+        <div className="mt-1">
+          <PtsiNote />
+        </div>
         <ol className="mt-4 grid gap-3 sm:grid-cols-3">
           {STEPS.map((step, index) => (
             <li key={step.title} className="rounded-lg border border-line bg-surface p-4" data-testid="home-step">

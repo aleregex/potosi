@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePotosi } from "@/app/potosi-provider";
 import { MoneyPicture } from "@/app/ui/money-picture";
 import { Stepper } from "@/app/ui/stepper";
+import { PtsiNote } from "@/app/ui/ptsi-note";
 import {
   STORY_BONDS,
   STORY_LENGTH,
@@ -211,6 +212,7 @@ export function StoryScreen() {
   if (phase === "final") {
     return (
       <div className="mx-auto flex max-w-4xl flex-col gap-6 py-6 sm:py-10" data-testid="story-final">
+        <PtsiNote />
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">That is Potosí. Now try to break it.</h1>
         <ol className="list-decimal space-y-1 pl-5 text-base sm:text-lg" data-testid="story-recap">
           {storyRecap(currentChanges).map((line) => (
@@ -237,6 +239,7 @@ export function StoryScreen() {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 py-6 sm:py-10" data-testid="story" data-step={current.view + 1}>
+      <PtsiNote />
       <div>
         <p className="text-xs font-semibold uppercase tracking-widest text-accent" data-testid="story-progress">
           Step {current.view + 1} of {STORY_LENGTH}

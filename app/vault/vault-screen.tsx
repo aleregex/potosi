@@ -7,6 +7,7 @@ import { AccountGate } from "@/app/ui/account-gate";
 import { ActionPanel } from "@/app/ui/action-panel";
 import { MoneyPicture } from "@/app/ui/money-picture";
 import { Badge, Button, Card, Notice, PageHeader } from "@/app/ui/primitives";
+import { PtsiNote } from "@/app/ui/ptsi-note";
 import { BOND_SYMBOL, ERROR_MESSAGES, PTSI_SYMBOL, formatAmount, formatBps, shortAddress } from "@/lib/potosi";
 
 const ACTIONS = ["deposit", "mint", "repay", "withdraw"] as const;
@@ -162,6 +163,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
           </div>
         }
       />
+
+      <PtsiNote />
 
       {frozen ? (
         <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
