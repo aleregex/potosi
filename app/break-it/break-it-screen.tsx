@@ -4,6 +4,8 @@ import { useState } from "react";
 import { usePotosi } from "@/app/potosi-provider";
 import { Badge, Button, Card, Notice, PageHeader, Stat } from "@/app/ui/primitives";
 import { ATTACKS, formatAmount, runAttack, type Attack, type AttackId, type AttackOutcome, type OracleEvidence } from "@/lib/potosi";
+import type { LoadedRecord } from "@/lib/potosi/break-it-record";
+import { RecordedRun } from "./recorded-run";
 
 interface Session {
   tried: number;
@@ -85,7 +87,13 @@ function Result({ outcome }: { outcome: AttackOutcome }) {
   );
 }
 
-export function BreakItScreen() {
+const NO_RECORD: Record<NonNullable<LoadedRecord["problem"]>, string> = {
+  missing: "No run has been recorded.",
+  malformed: "The recorded run cannot be read.",
+  "other-vault": "The recorded run was made against a different vault from the one this app uses.",
+};
+
+export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
   const { mode } = usePotosi();
   const [session, setSession] = useState<Session>({ tried: 0, through: 0, outcomes: {} });
 
@@ -98,9 +106,25 @@ export function BreakItScreen() {
     }));
   }
 
+  // The record is of testnet, so it is shown in that mode alone.
+  const record = mode === "testnet" ? (recorded?.record ?? null) : null;
+
   return (
     <div className="space-y-5">
       <PageHeader title="Break It" lead="Try five attacks and see Potosí's rules stop each one." />
+
+      {mode === "testnet" && record === null ? (
+        <Notice title="No recorded testnet run to show" testId="break-it-no-record">
+          {NO_RECORD[recorded?.problem ?? "missing"]} What you can run here is a simulation.
+        </Notice>
+      ) : null}
+
+      {record === null ? null : (
+        <>
+          <RecordedRun record={record} />
+          <h2 className="border-t border-line pt-5 text-xl font-semibold">Run the simulation</h2>
+        </>
+      )}
 
       <p className="text-sm text-muted">
         One click each. Every run starts from its own fresh simulated world, so you can try them in any order and as
@@ -108,7 +132,7 @@ export function BreakItScreen() {
       </p>
 
       {mode === "mock" ? null : (
-        <Notice tone="warning" title="This page is a simulation" testId="break-it-simulated">
+        <Notice tone="warning" title={record === null ? "This page is a simulation" : "This section is a simulation"} testId="break-it-simulated">
           The rest of the app is on Stellar {mode}, but these attacks run in your browser against a copy of the rules.
           Nothing on this page is sent to the network.
         </Notice>
