@@ -2,7 +2,11 @@
   "name": "potosi",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "^22.22.2 || ^24.0.0"
+  },
   "scripts": {
+    "preinstall": "node scripts/check-node.mjs",
     "dev": "next dev",
     "build": "next build && node tests/bundle-secrets.mts",
     "start": "next start",
@@ -12,6 +16,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:testnet": "E2E_MODE=testnet playwright test",
+    "rehearse": "bash scripts/clean-clone.sh",
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e",
     "check:contracts": "bash scripts/check-contracts.sh",
     "check:secrets": "bash scripts/secret-scan.sh",

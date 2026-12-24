@@ -23,7 +23,7 @@ Published app: https://potosi-lemon.vercel.app
 
 ## Run it in one minute
 
-Needs only Node 24 and pnpm. No keys, no wallet, no account.
+Needs only Node 22 or 24 and pnpm. No keys, no wallet, no account.
 
 ```bash
 git clone https://github.com/aleregex/potosi.git
@@ -34,11 +34,13 @@ pnpm dev
 
 Open http://localhost:3000 and press **Enter the demo**. This is the simulated mode: an in-memory model of the contracts that follows the real rules. A test account with test bonds is created for you.
 
+To check that a fresh clone works from start to finish, `pnpm rehearse` runs these commands in a temporary clone; the last recorded run is in [docs/evidence/clean-clone.md](docs/evidence/clean-clone.md).
+
 ## What you need installed
 
 | Tool | Version used | Needed for |
 |---|---|---|
-| [Node.js](https://nodejs.org) | 24 | Everything. The scripts are TypeScript files that Node 24 runs directly |
+| [Node.js](https://nodejs.org) | 24 (`.nvmrc`), or 22.22.2 or later of 22 | Everything. The scripts are TypeScript files that Node runs directly |
 | [pnpm](https://pnpm.io) | 10.23 (`packageManager` in `package.json`) | Everything. Only pnpm is supported |
 | Chromium for Playwright | `pnpm exec playwright install chromium` | `pnpm test:e2e`, once per machine |
 | [`stellar` CLI](https://developers.stellar.org/docs/tools/cli) | 26.1.0 | Every command that sends testnet transactions, and the contract checks |

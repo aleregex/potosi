@@ -3,8 +3,8 @@
  * preflight verdicts, port choice and reading the CLI's answers.
  */
 import { parseArgs } from "node:util";
+import { NODE_REQUIREMENT, nodeIsSupported } from "./node-version.mjs";
 
-export const MIN_NODE_MAJOR = 24;
 export const EXPLORER = "https://stellar.expert/explorer/testnet";
 
 export const USAGE = `Usage: pnpm demo [--check] [--no-testnet] [--mode mock|testnet]
@@ -74,7 +74,7 @@ export async function preflight(
   testnet: boolean,
   endpoints: Endpoint[],
 ): Promise<Verdict[]> {
-  const node = Number(probes.nodeVersion.replace(/^v/, "").split(".")[0]) >= MIN_NODE_MAJOR;
+  const node = nodeIsSupported(probes.nodeVersion);
   const pnpm = await probes.version("pnpm");
   const verdicts: Verdict[] = [
     {
@@ -83,7 +83,7 @@ export async function preflight(
       fatal: true,
       detail: node
         ? probes.nodeVersion
-        : `${probes.nodeVersion} is too old: install Node ${MIN_NODE_MAJOR} or later`,
+        : `${probes.nodeVersion} is too old: install ${NODE_REQUIREMENT}`,
     },
     {
       name: "pnpm",
