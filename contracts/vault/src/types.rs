@@ -61,6 +61,8 @@ pub enum Error {
     ExitOnly = 308,
     /// Bonds are missing, and who pays for them is not settled yet.
     UnbookedLoss = 309,
+    /// Enough PTSI exists to repay this debt: use `repay`.
+    PtsiExists = 310,
 }
 
 #[contracttype]
@@ -126,7 +128,7 @@ pub struct Totals {
     /// PTSI issued by sales and not redeemed yet.
     pub sold: i128,
     /// PTSI burned by redemptions that cancelled neither debt nor sales. Only
-    /// grows. PTSI supply + surplus = debt + sold, always.
+    /// `settle` lowers it. PTSI supply + surplus = debt + sold, always.
     pub surplus: i128,
 }
 
@@ -215,6 +217,20 @@ pub struct Repaid {
     pub user: Address,
     pub amount: i128,
     pub debt: i128,
+}
+
+/// Debt paid with the user's own collateral.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Settled {
+    #[topic]
+    pub user: Address,
+    pub amount: i128,
+    /// Collateral that went to the reserve.
+    pub bonds: i128,
+    pub collateral: i128,
+    pub debt: i128,
+    pub price: i128,
 }
 
 #[contractevent]

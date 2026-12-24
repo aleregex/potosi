@@ -46,6 +46,7 @@ enum Step {
     User(usize, Op, Size),
     /// Caller, target and amount.
     RedeemFrom(usize, usize, Size),
+    Settle(usize, Size),
     /// Caller and position.
     Close(usize, usize),
     /// Seconds to wait, and whether the issuer then reports a new value.
@@ -91,6 +92,7 @@ fn step() -> impl Strategy<Value = Step> {
         12 => (0..USERS, op, size()).prop_map(|(user, op, size)| Step::User(user, op, size)),
         3 => (0..USERS, 0..USERS, size())
             .prop_map(|(caller, target, size)| Step::RedeemFrom(caller, target, size)),
+        1 => (0..USERS, size()).prop_map(|(user, size)| Step::Settle(user, size)),
         4 => (0..USERS, 0..USERS).prop_map(|(caller, user)| Step::Close(caller, user)),
         3 => (1u64..30 * HOUR, any::<bool>()).prop_map(|(secs, report)| Step::Wait(secs, report)),
         1 => (-60i128..=60).prop_map(Step::Oracles),
@@ -194,7 +196,20 @@ fn fragment() -> impl Strategy<Value = std::vec::Vec<Step>> {
             steps.push(Step::Close(caller, user));
             steps
         });
+    // Redeeming all the reserve is worth burns more PTSI than the sale issued,
+    // so less PTSI is left than debt.
+    let settle =
+        (0..USERS, 1i128..=5_000, 1i128..=5_000, size()).prop_map(|(user, locked, sold, size)| {
+            std::vec![
+                Step::User(user, Op::Deposit, Size::Share(locked)),
+                Step::User(user, Op::Mint, Size::Share(9_000)),
+                Step::User(user, Op::Sell, Size::Share(sold)),
+                Step::User(user, Op::Redeem, Size::Limit(0)),
+                Step::Settle(user, size),
+            ]
+        });
     prop_oneof![
+        1 => settle,
         12 => step().prop_map(|step| std::vec![step]),
         2 => borrow,
         1 => weekend,
@@ -463,6 +478,46 @@ impl Model {
         Ok(())
     }
 
+    /// Debt of everybody that all the PTSI there is cannot repay.
+    fn unpayable(&self) -> i128 {
+        let debt: i128 = self.accounts.iter().map(|a| a.debt).sum();
+        let ptsi: i128 = self.accounts.iter().map(|a| a.ptsi).sum();
+        debt - ptsi - self.supplier_ptsi
+    }
+
+    fn largest_settlement(&self, user: usize) -> i128 {
+        self.accounts[user].debt.min(self.unpayable()).max(0)
+    }
+
+    fn settle_debt(&mut self, user: usize, amount: i128) -> Result<(), Refusal> {
+        if amount <= 0 {
+            return refuse(Error::InvalidAmount);
+        }
+        if amount > self.accounts[user].debt {
+            return refuse(Error::RepayExceedsDebt);
+        }
+        self.can_move(user)?;
+        self.settled()?;
+        if amount > self.unpayable() {
+            return refuse(Error::PtsiExists);
+        }
+        // The fewest bonds that sell for this much, at 99.8% of their value.
+        let per_bond = self.accrued() * 998;
+        let bonds = (amount * UNIT * 1_000 + per_bond - 1) / per_bond;
+        let account = &mut self.accounts[user];
+        if bonds > account.collateral {
+            return refuse(Error::InsufficientCollateral);
+        }
+        account.collateral -= bonds;
+        account.debt -= amount;
+        if account.debt == 0 {
+            account.over_limit_since = None;
+        }
+        self.reserve += bonds;
+        self.surplus -= amount;
+        Ok(())
+    }
+
     fn close(&mut self, caller: usize, user: usize) -> Result<(), Refusal> {
         self.can_move(user)?;
         self.can_receive(caller)?;
@@ -639,6 +694,7 @@ struct Reached {
     sold: Cell<u32>,
     redeemed: Cell<u32>,
     redeemed_from: Cell<u32>,
+    settled: Cell<u32>,
     clock_started: Cell<u32>,
     closed: Cell<u32>,
     clawed_back: Cell<u32>,
@@ -759,6 +815,26 @@ fn run_sequence(steps: &[Step], reached: &Reached, yields: Yield) {
                     let taken = before[*target].collateral - after.collateral;
                     let lowered = before[*target].debt - after.debt;
                     assert!(taken > 0 && lowered * UNIT <= taken * accrued);
+                }
+            }
+            Step::Settle(user, size) => {
+                let amount = resolve(size, model.largest_settlement(*user));
+                let expected = model.settle_debt(*user, amount);
+                let tokens = (s.ptsi.total_supply(), s.bond.balance(&s.vault.address));
+                let outcome = s.settle(&users[*user], amount);
+                assert_eq!(outcome, expected, "{step:?} {amount}");
+                // No token moves: only the books change.
+                let after = (s.ptsi.total_supply(), s.bond.balance(&s.vault.address));
+                assert_eq!(after, tokens);
+                if outcome.is_ok() {
+                    involved.push(*user);
+                    count(&reached.settled);
+                    // 6. No debt is forgiven: the bonds given are worth more.
+                    let (old, new) = (&before[*user], read(&s, &users[*user]));
+                    assert_eq!(old.debt - new.debt, amount);
+                    let given = old.collateral - new.collateral;
+                    assert!(given * accrued > amount * UNIT);
+                    assert_eq!((new.bonds, new.ptsi), (old.bonds, old.ptsi));
                 }
             }
             Step::Close(caller, user) => {
@@ -1026,6 +1102,7 @@ fn run(cases: u32) {
         ("sold", &reached.sold),
         ("redeemed", &reached.redeemed),
         ("redeemed from a position", &reached.redeemed_from),
+        ("settled a debt with collateral", &reached.settled),
         ("started a clock", &reached.clock_started),
         ("closed", &reached.closed),
         ("clawed bonds back", &reached.clawed_back),

@@ -40,6 +40,15 @@ pub fn sale_proceeds(bonds: i128, price: i128, fee_bps: u32) -> Result<i128, Err
     mul_div(mul(bonds, price)?, kept, SCALE * BPS)
 }
 
+/// Bonds whose sale pays at least `ptsi`, after the fee. Rounds up.
+pub fn bonds_to_raise(ptsi: i128, price: i128, fee_bps: u32) -> Result<i128, Error> {
+    let kept = mul(price, sub(BPS, i128::from(fee_bps))?)?;
+    let needed = mul(ptsi, SCALE * BPS)?;
+    add(needed, sub(kept, 1)?)?
+        .checked_div(kept)
+        .ok_or(Error::MathOverflow)
+}
+
 /// What is left of `amount` after the fee.
 pub fn less_fee(amount: i128, fee_bps: u32) -> Result<i128, Error> {
     let kept = sub(BPS, i128::from(fee_bps))?;

@@ -22,6 +22,7 @@ mod report_limits;
 mod rounding;
 mod sell;
 mod sequences;
+mod settle;
 mod setup;
 mod time;
 mod ttl;

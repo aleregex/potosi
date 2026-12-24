@@ -216,6 +216,10 @@ impl Setup {
         self.invoke("redeem_from", (caller, amount, target).into_val(&self.env))
     }
 
+    pub fn settle(&self, user: &Address, amount: i128) -> Outcome {
+        self.invoke("settle", (user, amount).into_val(&self.env))
+    }
+
     pub fn close(&self, caller: &Address, user: &Address) -> Outcome {
         self.invoke("close", (caller, user).into_val(&self.env))
     }

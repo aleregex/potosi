@@ -128,6 +128,24 @@ fn redeem_from_needs_exactly_the_callers_signature() {
     assert_eq!(s.redeem_from(&caller, 100 * UNIT, &target), Ok(()));
 }
 
+/// On a position with nothing to settle: with the right signature the call gets
+/// as far as saying so.
+#[test]
+fn settle_needs_exactly_the_users_signature() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, 100 * UNIT);
+    let other = s.position(1_000 * UNIT, 100 * UNIT);
+    let args: Vec<Val> = (&user, UNIT).into_val(&s.env);
+    s.env.set_auths(&[]);
+    assert_eq!(s.settle(&user, UNIT), unauthorized());
+    for signer in [&other, &s.admin] {
+        sign(&s, signer, "settle", &args, None);
+        assert_eq!(s.settle(&user, UNIT), unauthorized());
+    }
+    sign(&s, &user, "settle", &args, None);
+    assert_eq!(s.settle(&user, UNIT), Err(Error::PtsiExists.into()));
+}
+
 /// At every stage: starting the clock, and closing.
 #[test]
 fn close_needs_exactly_the_callers_signature() {
