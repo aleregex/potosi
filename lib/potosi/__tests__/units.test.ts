@@ -18,7 +18,12 @@ describe("fixed-point units (7 decimals)", () => {
   it("formats without ever rounding up", () => {
     expect(formatAmount(12_505_000_000n)).toBe("1,250.50");
     expect(formatAmount(19_999_999n, { maxDecimals: 2 })).toBe("1.99");
-    expect(formatAmount(1n)).toBe("0.0000001");
+    // Two decimals by default; the full precision is there when asked for.
+    expect(formatAmount(1n)).toBe("0.00");
+    expect(formatAmount(1n, { maxDecimals: 7 })).toBe("0.0000001");
+    expect(formatAmount(19_999_999n)).toBe("1.99");
+    expect(formatAmount(1_084_357_000n)).toBe("108.43");
+    expect(formatAmount(9_765_000_000n)).toBe("976.50");
     expect(formatAmount(0n)).toBe("0.00");
     expect(formatAmount(-15_000_000n)).toBe("-1.50");
     expect(formatAmount(10_850_045n, { minDecimals: 7 })).toBe("1.0850045");

@@ -39,14 +39,14 @@ export function parseAmount(text: string): bigint | null {
 export interface FormatOptions {
   /** Decimals always shown. Default 2. */
   minDecimals?: number;
-  /** Decimals shown at most; extra digits are cut, never rounded up. Default 7. */
+  /** Decimals shown at most; extra digits are cut, never rounded up. Default 2. */
   maxDecimals?: number;
 }
 
 /** Formats 7-decimal units as text with thousands separators. Truncates, never rounds up. */
 export function formatAmount(value: bigint, options: FormatOptions = {}): string {
   const minDecimals = options.minDecimals ?? 2;
-  const maxDecimals = Math.max(minDecimals, Math.min(options.maxDecimals ?? DECIMALS, DECIMALS));
+  const maxDecimals = Math.max(minDecimals, Math.min(options.maxDecimals ?? 2, DECIMALS));
   const negative = value < 0n;
   const absolute = negative ? -value : value;
   const whole = (absolute / SCALE).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -58,7 +58,7 @@ export function formatAmount(value: bigint, options: FormatOptions = {}): string
 
 /** Plain decimal text without separators, suitable for putting back into an input. */
 export function toInputValue(value: bigint): string {
-  return formatAmount(value, { minDecimals: 0 }).replace(/,/g, "");
+  return formatAmount(value, { minDecimals: 0, maxDecimals: DECIMALS }).replace(/,/g, "");
 }
 
 /** Basis points as a percentage, e.g. 8850 -> "88.5%". */

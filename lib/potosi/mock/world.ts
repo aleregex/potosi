@@ -328,15 +328,16 @@ export class MockWorld {
   // These stand in for things that live outside the vault: the passing of
   // time, the faucet, the bond issuer, the price reporter and the oracles.
 
-  /** Hands out test bonds once per account. */
-  faucet(address: Address): bigint {
-    if (this.state.faucetTaken.has(address)) throw new PotosiError("FaucetCapReached");
+  /** Hands out test bonds once per account, at most `FAUCET_AMOUNT`. */
+  faucet(address: Address, amount: bigint = FAUCET_AMOUNT): bigint {
+    if (amount <= 0n) throw new PotosiError("InvalidAmount");
+    if (amount > FAUCET_AMOUNT || this.state.faucetTaken.has(address)) throw new PotosiError("FaucetCapReached");
     const draft = cloneState(this.state);
     draft.faucetTaken.add(address);
-    credit(draft.bond, address, FAUCET_AMOUNT);
+    credit(draft.bond, address, amount);
     this.state = draft;
     this.changed();
-    return FAUCET_AMOUNT;
+    return amount;
   }
 
   /** Moves the clock forward. The issuer publishes on business days unless halted. */

@@ -42,8 +42,8 @@ function SellContent({ account, snapshot }: { account: AccountSnapshot; snapshot
       ) : null}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Stat label="Bonds in wallet" value={formatAmount(balances.bond)} unit={BOND_SYMBOL} testId="stat-bond-balance" />
-        <Stat label="PTSI in wallet" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
+        <Stat label="Your bonds" value={formatAmount(balances.bond)} unit={BOND_SYMBOL} testId="stat-bond-balance" />
+        <Stat label="Dollars you have" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
       </div>
 
       <Card data-testid="sell-fee">

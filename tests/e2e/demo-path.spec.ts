@@ -18,8 +18,13 @@ async function act(page: Page, id: string, amount: string | "max") {
   await expect(tid(page, `${id}-result`)).toContainText("sim-");
 }
 
+const ADVANCED = ["My vault", "Pay", "Sell", "Redeem", "Price"];
+
+/** Opens a screen from the top navigation. The dashboard screens sit under "Advanced". */
 async function goTo(page: Page, name: string) {
-  await page.getByRole("navigation", { name: "Screens" }).getByRole("link", { name, exact: true }).click();
+  const nav = page.getByRole("navigation", { name: "Screens" });
+  if (ADVANCED.includes(name)) await nav.getByRole("button", { name: "Advanced" }).click();
+  await nav.getByRole("link", { name, exact: true }).click();
 }
 
 test("the full demo path: enter, deposit, mint, Sunday, pay, redeem, repay, withdraw", async ({ page }) => {
@@ -30,7 +35,7 @@ test("the full demo path: enter, deposit, mint, Sunday, pay, redeem, repay, with
   page.on("pageerror", (error) => errors.push(error.message));
 
   // Enter: no wallet, a test account with test bonds.
-  await page.goto("/");
+  await page.goto("/vault");
   await tid(page, "enter-demo").click();
   await expect(tid(page, "stat-bond-balance")).toHaveText("10,000.00");
   await expect(tid(page, "clock-limit")).toHaveText("90%");
@@ -87,13 +92,22 @@ test("the full demo path: enter, deposit, mint, Sunday, pay, redeem, repay, with
 });
 
 test("every screen is reachable and keeps the mode strip", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/vault");
   await tid(page, "enter-demo").click();
+  // Three items at the top level; the rest under one menu.
+  const nav = page.getByRole("navigation", { name: "Screens" });
+  await expect(nav.getByRole("link")).toHaveText(["Demo", "Break It", "Evidence"]);
   for (const name of ["My vault", "Pay", "Sell", "Redeem", "Price", "Break It", "Evidence"]) {
     await goTo(page, name);
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
     await expect(tid(page, "mode-strip")).toContainText("simulated");
     await expect(tid(page, "coming-soon")).toHaveCount(0);
+    // Nothing is wider than the screen, with the menu closed or open.
+    const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+    expect(await fits()).toBe(true);
+    await nav.getByRole("button", { name: "Advanced" }).click();
+    expect(await fits()).toBe(true);
+    await page.keyboard.press("Escape");
   }
 });
 

@@ -40,8 +40,8 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
       ) : null}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Stat label="PTSI in wallet" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
-        <Stat label="Bonds in wallet" value={formatAmount(balances.bond)} unit={BOND_SYMBOL} testId="stat-bond-balance" />
+        <Stat label="Dollars you have" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
+        <Stat label="Your bonds" value={formatAmount(balances.bond)} unit={BOND_SYMBOL} testId="stat-bond-balance" />
       </div>
 
       <Card data-testid="redeem-rate">
