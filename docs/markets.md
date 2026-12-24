@@ -37,7 +37,7 @@ Listed in `deployments/testnet.json` under `markets.soroswap`.
 | Router | `CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD` | [soroswap/core `public/testnet.contracts.json`](https://github.com/soroswap/core/blob/main/public/testnet.contracts.json) |
 | Factory | `CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY` | the same file |
 | Test USDC | `CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F` | [soroswap/core `public/tokens.json`](https://github.com/soroswap/core/blob/main/public/tokens.json), and the [faucet's](https://github.com/soroswap/faucet) token list |
-| PTSI/USDC pair | `CBGCZ7EIH6EIWHGATIUIASE3BKCBPMYZORQSJS4KO32XEIBQU7TMHBBJ` | the factory's `get_pair` |
+| PTSI/USDC pair | `CBBTWAS2JBVYKNZLWXCR5ZRH2PTJGJJMBYJHNZXDXU35HKH4EEJ37PDW` | the factory's `get_pair` |
 
 Checked on testnet (protocol 30) on 24 December 2026:
 
@@ -63,15 +63,29 @@ The function names and argument names were also read from the deployed contracts
 
 ## How the pool was seeded
 
-A market-maker account, used for nothing else, got its PTSI the way any user does: it took 564 test bonds from the bond's faucet, locked them in the vault and minted 500 PTSI. It got 25,000 test USDC from Soroswap's faucet and called `add_liquidity` with **500 PTSI and 500 USDC**, which created the pair. The five transaction hashes are in `deployments/testnet.json`.
+A market-maker account, used for nothing else, gets its PTSI the way any user does: test bonds locked in the vault. For the current pool it locked 564 bonds, minted 500 PTSI and called `add_liquidity` with **500 PTSI and 500 USDC**, which created the pair. Its test USDC came from the first pool it had seeded. The transaction hashes are in `deployments/testnet.json`.
 
 Its key is a `stellar` CLI identity (`potosi-market-maker`) in `.potosi/stellar` of the checkout that ran the setup. Git ignores the directory. Losing it loses the pool shares and the 564 locked test bonds, and nothing else: `markets:setup` sees liquidity and sends nothing.
+
+### Moving to a new PTSI
+
+A new vault needs a new PTSI ([vault.md](vault.md)), and a pool holds one PTSI. `markets:setup` then creates the pair of the new one and moves the old entry of `deployments/testnet.json` to `superseded.markets`.
+
+On 24 December 2026, when the vault with the 92% close line was deployed, the market maker first closed its old position, with these calls made one by one, not by a script of this repository:
+
+| Call | Result | Transaction |
+|---|---|---|
+| Router `remove_liquidity`, all its shares of the pair `CBGCZ7EI…HBBJ` | 501.1140812 old PTSI and 499.1491730 USDC | [`3c99243e…461b`](https://stellar.expert/explorer/testnet/tx/3c99243eb1cb124f5a14329ab7600a7fbde9151ebd37ebe51ed70ac1983f461b) |
+| Old vault `repay(500)` | Debt 0 | [`2c2e64b9…ed6a`](https://stellar.expert/explorer/testnet/tx/2c2e64b9d0182adc8fd5f27f799ab6dcf2455be2f26ac31ef71fccda6a65ed6a) |
+| Old vault `withdraw(564)` | Collateral 0 | [`c7de1231…5b9c`](https://stellar.expert/explorer/testnet/tx/c7de1231256acd49a4d3e673c8fac393bef95e7e42ba73cb7e482f027eb65b9c) |
+
+Nothing is left locked in the old vault for this account. It keeps 1.1140812 old PTSI, which the pool had gained from the demo's swaps, and the old pair keeps the dust that belongs to the shares nobody holds: 0.0001003 old PTSI and 0.0000999 USDC.
 
 ## Why the price returns to 1
 
 `redeem` burns PTSI and pays bonds from the vault's reserve, worth 1 per PTSI at the official value less the 0.1% redemption fee ([vault.md](vault.md)). When PTSI is cheap in the pool, buying it there and redeeming it pays, and the buying raises the price. It stops paying when the next PTSI costs, with the pool's 0.3% fee, what its bonds are worth: at a pool price of about 0.996. So this mechanism brings the price back to about 40 bps under 1, not to 1.
 
-`redeem` needs the reserve. The reserve only holds bonds that somebody sold to the vault (`sell`), less what was redeemed. On the day of the run it held 5,634 bonds from earlier sales, so the demo needed no sale; when it is short, the demo first has another account sell. With an empty reserve, `redeem_from` is the other way, under its own conditions; the demo does not use it.
+`redeem` needs the reserve. The reserve only holds bonds that somebody sold to the vault (`sell`), less what was redeemed. On the day of the run it held 63.17 bonds from earlier sales, so the demo needed no sale; when it is short, the demo first has another account sell. With an empty reserve, `redeem_from` is the other way, under its own conditions; the demo does not use it.
 
 ## The demo run
 
@@ -81,7 +95,7 @@ Output: [evidence/markets-demo.txt](evidence/markets-demo.txt), without the pack
 |---|---|
 | Swap 2 PTSI for USDC and back | Each received exactly the router's quote. The round trip cost 0.0119347 PTSI |
 | Sell 13.0286056 PTSI | Price 0.9499048, 501 bps under 1. `peg:check` exit 1 |
-| Spend 11.7201895 USDC, redeem 12.0132197 PTSI | 11.0604672 bonds, worth 12.0012063 at 1.0850542: a gain of 0.2810168 |
+| Spend 11.7201895 USDC, redeem 12.0132197 PTSI | 11.0603765 bonds, worth 12.0012064 at 1.0850631: a gain of 0.2810169 |
 | Pool afterwards | Price 0.9960731, 40 bps under 1. `peg:check` exit 0 |
 
 ## What this shows, and what it does not
