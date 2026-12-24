@@ -139,6 +139,7 @@ All need the `stellar` CLI and a fresh price. Each uses throwaway accounts and e
 
 ```bash
 pnpm path:testnet        # the vault path, the helper permission, a freeze, the close line
+pnpm security:demo       # the report limits, settle and the close line on contracts of its own; takes over an hour
 pnpm break-it            # five attacks on the deployed contracts (--no-admin without potosi-issuer, --record saves the run)
 pnpm keeper --demo       # the helper's rule (--user and --helper for a real grant)
 pnpm x402:demo           # a price API paid per call in PTSI: 402, a paid call, the refusals
@@ -166,16 +167,16 @@ The source of truth is [`deployments/testnet.json`](../deployments/testnet.json)
 | Contract | ID |
 |---|---|
 | Bond (test Treasury bond, TBOND) | `CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY` |
-| Price | `CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC` |
-| PTSI | `CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F` |
-| Vault | `CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7` |
-| Stand-in oracle for Reflector | `CBK6K2VTLUILSYQD7MOENHFGV6OUQMLHGAJKB6CN7SP76L3UPSTBF6UH` |
-| Stand-in oracle for RedStone | `CCTYGLM7HRVKUVCXOSQDZU3INBRVW2MNN7K4PQEFTYRA3KTRCK3YMRZJ` |
-| Stand-in oracle for Chainlink | `CCQUI4CWFEGXT635PKUBVU7HST5S6LI63JYUIC27WR75UTNCQT7EZOJT` |
-| PTSI/USDC pair on Soroswap | `CBBTWAS2JBVYKNZLWXCR5ZRH2PTJGJJMBYJHNZXDXU35HKH4EEJ37PDW` |
-| Lending pool on Blend v2 | `CAZLZTMU3TSXGFTNNAH4T3Z3MV2ZKEWYVGG6ESG2OHZHC6WLU4RA54RD` |
+| Price | `CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX` |
+| PTSI | `CD2OXLLM3S7WL6Y65XDIVFRNW4TNKYFCQIQFV7AEIRQUSGCV4JPVZEKX` |
+| Vault | `CDNL7T5L3H7SNPK4GFJ2RWDURP3UH3LKNMPL3R2P6BELQ52EHMJG655S` |
+| Stand-in oracle for Reflector | `CBBLZT76BDNJBG5F5VUFQGRD5TZFNA6UJOEIQ425Q73AORLCWSHW5DE3` |
+| Stand-in oracle for RedStone | `CBFG5FNLJKIR5ZTWHNJW72JH2TUCWT3Z274AM3WM74WE44NTNFQJFJYP` |
+| Stand-in oracle for Chainlink | `CDN3QL2A5FZC7NDYBCIG5Q7C7G2VYOXNON7TMEDW54CTR6WUG6SQQRJJ` |
+| PTSI/USDC pair on Soroswap | `CDD2U4PIWARPKOQYDDI3HK2IR22LSSMYHPY22YNBBBT77WHDWB34VPWL` |
+| Lending pool on Blend v2 | `CCOBT2BEENVBSXJVOW6KS3R4XLTICQ77QE4HQF4PRYH64ZHGBXZI6LCG` |
 
-The price contract runs the Wasm of commit `3d6ac20`, not of the current `contracts/price`: a later change to how it extends its storage was not redeployed, because the vault cannot be pointed at another price contract ([details](price.md#the-deployed-wasm-is-not-the-current-source)).
+Each runs the Wasm that the current source builds (`pnpm wasm:hashes`). The earlier ones are listed under `superseded` in `deployments/testnet.json`.
 
 The rules in short: borrow up to 90% of the bonds' value while the official price is under 12 hours old, falling to 80% at 72 hours and to nothing after 96; an account can be closed by anyone only if its debt stays above 92% of its bonds' value for more than 24 hours after being reported. All parameters and why: [`docs/parameters.md`](parameters.md), [`docs/vault.md`](vault.md).
 
@@ -209,7 +210,7 @@ No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `
 | Swap market | A PTSI/USDC pool on Soroswap's testnet contracts with a test USDC. [Markets](markets.md) |
 | Lending market | A Blend v2 pool with [assumed prices](markets.md#the-assumed-prices). The Lending screen uses it |
 | USDC from Ethereum | One real transfer over CCTP from Sepolia, command line only. That USDC is not used by anything else here yet |
-| Closing an account over the 92% line | Covered by contract tests only. Never exercised on testnet, and not simulated in the app |
+| Closing an account over the 92% line | Exercised on testnet on separate contracts, with a 60 s delay instead of 24 h (`pnpm security:demo`, [security.md](security.md#shown-on-testnet)). Never on the shared vault, and not simulated in the app |
 | Mainnet | Nothing, and the app cannot select it |
 
 Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded outputs of the testnet proofs are in [`docs/evidence/`](evidence).

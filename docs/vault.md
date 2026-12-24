@@ -38,7 +38,7 @@ Errors: `VaultNotSet` 400, `VaultAlreadySet` 401, `VaultNotContract` 402, plus t
 | `mint(user, amount)` | user | Adds debt, creates PTSI for the user |
 | `pay(user, to, amount)` | user | Same as `mint`, delivered to `to` |
 | `repay(user, amount)` | user | Burns the user's PTSI, lowers the debt |
-| `settle(user, amount)` | user | Pays debt that no PTSI exists to repay with the user's collateral: [Settling](#settling). **Not in the vault on testnet yet** |
+| `settle(user, amount)` | user | Pays debt that no PTSI exists to repay with the user's collateral: [Settling](#settling). |
 | `withdraw(user, amount)` | user | Collateral returns to the wallet |
 | `sell(user, bond_amount)` | user, including the bond transfer inside | Wallet bonds go to the reserve, and the user receives new PTSI. No debt |
 | `redeem(caller, ptsi_amount)` | caller | Burns PTSI and pays bonds from the reserve |

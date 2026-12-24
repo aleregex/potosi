@@ -60,8 +60,8 @@ Testnet is reset from time to time, after which the links above stop resolving.
 
 ## Price
 
-The price contract (`contracts/price`) deployed and exercised on Stellar
-testnet. **No real oracle is read.** The three oracles are our own test
+The price contract (`contracts/price`), with the report limits, deployed on
+Stellar testnet. **No real oracle is read.** The three oracles are our own test
 contracts (`contracts/test-oracle`), and every official value is published by
 our own script.
 
@@ -69,24 +69,20 @@ our own script.
 |---|---|
 | Network | Stellar testnet (`Test SDF Network ; September 2015`) |
 | Date | 2026-12-24 (UTC) |
-| Contract ID | [`CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC`](https://stellar.expert/explorer/testnet/contract/CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC) |
-| Wasm SHA-256 | `e1ce1fbe02115c4bd0bb76a06dd3782ada4718e0cb79b727a5ed873b1a35fcdc` |
+| Contract ID | [`CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX`](https://stellar.expert/explorer/testnet/contract/CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX) |
+| Wasm SHA-256 | `2be3820b962d2e31c5b19d091cadbfb3604ebed234c7ddcd401106da18275d00` |
 | Test oracle Wasm SHA-256 | `67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae` |
 
-For all four contracts, the hash of the file built at deployment and the one
-reported by `stellar contract info hash --id` are the same. Today's
-`contracts/price` source builds another file:
-[price.md](price.md#the-deployed-wasm-is-not-the-current-source). The transactions below were
-looked up on `horizon-testnet.stellar.org`: all are successful except the one
-marked as failed.
+The deployed Wasm is what the current `contracts/price` builds
+(`pnpm wasm:hashes`).
 
 ### Test oracles
 
 | Stands in for | Contract ID | Decimals | Spread |
 |---|---|---:|---:|
-| Reflector | [`CBK6K2VTLUILSYQD7MOENHFGV6OUQMLHGAJKB6CN7SP76L3UPSTBF6UH`](https://stellar.expert/explorer/testnet/contract/CBK6K2VTLUILSYQD7MOENHFGV6OUQMLHGAJKB6CN7SP76L3UPSTBF6UH) | 7 | -0.02% |
-| RedStone | [`CCTYGLM7HRVKUVCXOSQDZU3INBRVW2MNN7K4PQEFTYRA3KTRCK3YMRZJ`](https://stellar.expert/explorer/testnet/contract/CCTYGLM7HRVKUVCXOSQDZU3INBRVW2MNN7K4PQEFTYRA3KTRCK3YMRZJ) | 8 | 0 |
-| Chainlink | [`CCQUI4CWFEGXT635PKUBVU7HST5S6LI63JYUIC27WR75UTNCQT7EZOJT`](https://stellar.expert/explorer/testnet/contract/CCQUI4CWFEGXT635PKUBVU7HST5S6LI63JYUIC27WR75UTNCQT7EZOJT) | 14 | +0.03% |
+| Reflector | [`CBBLZT76BDNJBG5F5VUFQGRD5TZFNA6UJOEIQ425Q73AORLCWSHW5DE3`](https://stellar.expert/explorer/testnet/contract/CBBLZT76BDNJBG5F5VUFQGRD5TZFNA6UJOEIQ425Q73AORLCWSHW5DE3) | 7 | -0.02% |
+| RedStone | [`CBFG5FNLJKIR5ZTWHNJW72JH2TUCWT3Z274AM3WM74WE44NTNFQJFJYP`](https://stellar.expert/explorer/testnet/contract/CBFG5FNLJKIR5ZTWHNJW72JH2TUCWT3Z274AM3WM74WE44NTNFQJFJYP) | 8 | 0 |
+| Chainlink | [`CDN3QL2A5FZC7NDYBCIG5Q7C7G2VYOXNON7TMEDW54CTR6WUG6SQQRJJ`](https://stellar.expert/explorer/testnet/contract/CDN3QL2A5FZC7NDYBCIG5Q7C7G2VYOXNON7TMEDW54CTR6WUG6SQQRJJ) | 14 | +0.03% |
 
 ### Accounts
 
@@ -99,28 +95,50 @@ marked as failed.
 ### Constructor arguments
 
 Admin `potosi-issuer`, reporter `potosi-reporter`, the default parameters of
-`lib/potosi/params.ts`, the three test oracles, asset `Other("TBOND")`, first
-official value 10850000 (1.0850000) at ledger time 1798083144.
+`lib/potosi/params.ts` (now with `min_report_gap_secs` 3600), the three test
+oracles, asset `Other("TBOND")`, first official value 10850000 (1.0850000) at
+ledger time 1798151269. `params()` read back after the deployment:
+`accrual_rate_per_day` 800, `min_report_gap_secs` 3600, `max_nav_jump_bps` 100,
+`max_deviation_bps` 50 and the other defaults.
 
 ### Deployment
 
 | Step | Call | Result | Transaction |
 |---|---|---|---|
-| Upload test oracle Wasm | upload | Success | [`b1dd494f5f4cf7d92b9c487cc2d0ad67752d1acc614a2d657de34010b769c160`](https://stellar.expert/explorer/testnet/tx/b1dd494f5f4cf7d92b9c487cc2d0ad67752d1acc614a2d657de34010b769c160) |
-| Deploy Reflector stand-in | `__constructor` | Success | [`3eebcc2c7552587351df72144cefaa7dda91e7fe7108d32b2ef1e30c33bdb9a7`](https://stellar.expert/explorer/testnet/tx/3eebcc2c7552587351df72144cefaa7dda91e7fe7108d32b2ef1e30c33bdb9a7) |
-| Set it | `set_price(10847830, 1798083119)` | Success | [`348f40d3a630fcaadafb83fc3e5d0c9729859a4bbc209817d768779fa58f1898`](https://stellar.expert/explorer/testnet/tx/348f40d3a630fcaadafb83fc3e5d0c9729859a4bbc209817d768779fa58f1898) |
-| Deploy RedStone stand-in | `__constructor` | Success | [`49035371b04d2ba75b32832d9f01a6f79d690c0faab1ce8ec8b9fec86aa5522e`](https://stellar.expert/explorer/testnet/tx/49035371b04d2ba75b32832d9f01a6f79d690c0faab1ce8ec8b9fec86aa5522e) |
-| Set it | `set_price(108500000, 1798083129)` | Success | [`078a2c6c122c8aaa7e141da77d42600a870e025741fde4d34ced0271dc803a9e`](https://stellar.expert/explorer/testnet/tx/078a2c6c122c8aaa7e141da77d42600a870e025741fde4d34ced0271dc803a9e) |
-| Deploy Chainlink stand-in | `__constructor` | Success | [`0b2d1ed61e340b3bea4e9ed645aaaf9d432b8ce1edac17eb1ebef374ff340ca3`](https://stellar.expert/explorer/testnet/tx/0b2d1ed61e340b3bea4e9ed645aaaf9d432b8ce1edac17eb1ebef374ff340ca3) |
-| Set it | `set_price(108532550000000, 1798083139)` | Success | [`f46998feffcd7bc5bcea8e879acb250340e64df9a75682ef94185e18604e1d5b`](https://stellar.expert/explorer/testnet/tx/f46998feffcd7bc5bcea8e879acb250340e64df9a75682ef94185e18604e1d5b) |
-| Upload price Wasm | upload | Success | [`fd7cca316715578c424eb6883b96b35dda9e2e2eddfd39e8b8f8cfb184ad183a`](https://stellar.expert/explorer/testnet/tx/fd7cca316715578c424eb6883b96b35dda9e2e2eddfd39e8b8f8cfb184ad183a) |
-| Deploy price contract | `__constructor` | Success | [`0f6d91f9c1e2fc40222cb9effa02fe6ec877f663d61bf62021c44fbfa30bd2c9`](https://stellar.expert/explorer/testnet/tx/0f6d91f9c1e2fc40222cb9effa02fe6ec877f663d61bf62021c44fbfa30bd2c9) |
+| Deploy Reflector stand-in | `__constructor` | Success | [`6fbd798059253d0e23b0e304b47ac332a4d30ba18eb37159c917b3f4905c8c5c`](https://stellar.expert/explorer/testnet/tx/6fbd798059253d0e23b0e304b47ac332a4d30ba18eb37159c917b3f4905c8c5c) |
+| Set it | `set_price` | Success | [`02a072363ec5839ff896e207cd85612e37bb061f08d70860b78374e57dbccbe2`](https://stellar.expert/explorer/testnet/tx/02a072363ec5839ff896e207cd85612e37bb061f08d70860b78374e57dbccbe2) |
+| Deploy RedStone stand-in | `__constructor` | Success | [`7501e55f6b765859b8f909cd780e2cd1704efb629c212dddd9030e4ed3595232`](https://stellar.expert/explorer/testnet/tx/7501e55f6b765859b8f909cd780e2cd1704efb629c212dddd9030e4ed3595232) |
+| Set it | `set_price` | Success | [`a5b1b12ffe6df8ace8336952db3f499a985ce1cc6ff657f1f052617670beefdd`](https://stellar.expert/explorer/testnet/tx/a5b1b12ffe6df8ace8336952db3f499a985ce1cc6ff657f1f052617670beefdd) |
+| Deploy Chainlink stand-in | `__constructor` | Success | [`ed9cb009958f2a7aad0231aa104ea9c8995450870499035473c57a5226af109d`](https://stellar.expert/explorer/testnet/tx/ed9cb009958f2a7aad0231aa104ea9c8995450870499035473c57a5226af109d) |
+| Set it | `set_price` | Success | [`37c6f33a29a1155963b9584a25796b4ae3b7e798e35b6c1f633c912a6220aa42`](https://stellar.expert/explorer/testnet/tx/37c6f33a29a1155963b9584a25796b4ae3b7e798e35b6c1f633c912a6220aa42) |
+| Upload price Wasm | upload | Success | [`494a69b3e0fda82e32c96034b3f1917b0500e3380e30728a38cb955a5e4ddef1`](https://stellar.expert/explorer/testnet/tx/494a69b3e0fda82e32c96034b3f1917b0500e3380e30728a38cb955a5e4ddef1) |
+| Deploy price contract | `__constructor` | Success | [`090881d56ea3d8d2aef1e4cd20f7a25c66e5961db66085dc671b90f56e16a8f8`](https://stellar.expert/explorer/testnet/tx/090881d56ea3d8d2aef1e4cd20f7a25c66e5961db66085dc671b90f56e16a8f8) |
 
-The price Wasm was uploaded shortly before the run of the deploy script, while
-checking the constructor's argument formats; the script then found it already
-installed.
+The test oracle Wasm was already installed, so it was not uploaded again.
 
-### Scenario
+### First run of the reporter
+
+`node scripts/report-nav.ts --once` found USTRY's newest mainnet value
+(1.08462300 of 2026-12-24T11:44:10Z) older than the deployment's starting value,
+reported nothing and refreshed the three stand-ins:
+
+| Stand-in | Transaction |
+|---|---|
+| Reflector | [`c906079f254c8d48579a56a693e1f4633f37cea4f4f65cdc1781fa90b25c0610`](https://stellar.expert/explorer/testnet/tx/c906079f254c8d48579a56a693e1f4633f37cea4f4f65cdc1781fa90b25c0610) |
+| RedStone | [`c4a475bd268cfa9a3f55fdbc4c23d4b6642d12fa65f94289a5dc482982342392`](https://stellar.expert/explorer/testnet/tx/c4a475bd268cfa9a3f55fdbc4c23d4b6642d12fa65f94289a5dc482982342392) |
+| Chainlink | [`8d9b1cbee289345ede41aef5c1dc5fe59e80f9934578939b88c01c260863c394`](https://stellar.expert/explorer/testnet/tx/8d9b1cbee289345ede41aef5c1dc5fe59e80f9934578939b88c01c260863c394) |
+
+The report limits were exercised on separate contracts
+([security demo](#security-demo)).
+
+### The first price contract
+
+`CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC`, Wasm `e1ce1fbe02115c4bd0bb76a06dd3782ada4718e0cb79b727a5ed873b1a35fcdc` built from
+commit `3d6ac20`, without the report limits. No longer used; it is listed under
+`superseded.contracts` in `deployments/testnet.json` with its stand-ins. These
+are the runs made on it, all successful except the one marked as failed.
+
+#### Scenario
 
 Prices are dollars per bond with 7 decimals.
 
@@ -145,7 +163,7 @@ and sent, leaving the reporter's authorization unsigned. (A plain
 `stellar contract invoke` stops earlier, in the CLI, with `Missing signing key
 for account GA6Z…`.)
 
-### Accrual rate lowered
+#### Accrual rate lowered
 
 On 2026-12-24 `scripts/set-price-params.sh --send`, signed by `potosi-issuer`,
 changed `accrual_rate_per_day` from 1000 to 800 with `set_params`. The other
@@ -153,7 +171,7 @@ parameters were sent back unchanged, and `params()` then returned exactly what
 was sent. Why: [accrual.md](accrual.md). Transaction:
 [`5edb322adf03cb5c8980e1b8c466723313e2cade51ed158518cdf1bf08be0e98`](https://stellar.expert/explorer/testnet/tx/5edb322adf03cb5c8980e1b8c466723313e2cade51ed158518cdf1bf08be0e98).
 
-### Oracle readings
+#### Oracle readings
 
 Each cell is `price` / `timestamp` as returned by `lastprice`.
 
@@ -168,23 +186,23 @@ Each cell is `price` / `timestamp` as returned by `lastprice`.
 `scripts/deploy-price.sh` builds both contracts, creates and funds any missing
 test identity, deploys fresh instances and overwrites
 `deployments/testnet.json`. `node scripts/report-nav.ts` then publishes a
-value. The readings stay usable for 2 hours, so without a new run of the script
+value. `--fresh` replaces recorded contracts. The readings stay usable for 2 hours, so without a new run of the script
 `oracle_median` and `mint_price` fail with `Error(Contract, #7)`.
 
 ## PTSI and vault
 
 PTSI (`contracts/ptsi`) and the vault (`contracts/vault`) with freeze handling,
-the agent permission, the 30-day storage lifetime and a close line at 92% of the
-bonds' value, wired to the test bond and price contract above, which were not
-redeployed. PTSI holds no value.
+the agent permission, the 30-day storage lifetime, `settle` and a close line at 92%
+of the bonds' value, wired to the test bond, which was not redeployed, and to
+the price contract above. PTSI holds no value.
 
 | | |
 |---|---|
 | Date | 2026-12-24 (UTC) |
-| PTSI contract ID | [`CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F`](https://stellar.expert/explorer/testnet/contract/CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F) |
+| PTSI contract ID | [`CD2OXLLM3S7WL6Y65XDIVFRNW4TNKYFCQIQFV7AEIRQUSGCV4JPVZEKX`](https://stellar.expert/explorer/testnet/contract/CD2OXLLM3S7WL6Y65XDIVFRNW4TNKYFCQIQFV7AEIRQUSGCV4JPVZEKX) |
 | PTSI Wasm SHA-256 | `0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72` (14,117 bytes) |
-| Vault contract ID | [`CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7`](https://stellar.expert/explorer/testnet/contract/CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7) |
-| Vault Wasm SHA-256 | `1d0abe17e6f5b846e75339321ca54b1e7ffc7e72a58d030ea1f0e233f9a475af` (42,068 bytes) |
+| Vault contract ID | [`CDNL7T5L3H7SNPK4GFJ2RWDURP3UH3LKNMPL3R2P6BELQ52EHMJG655S`](https://stellar.expert/explorer/testnet/contract/CDNL7T5L3H7SNPK4GFJ2RWDURP3UH3LKNMPL3R2P6BELQ52EHMJG655S) |
+| Vault Wasm SHA-256 | `5b22076779ef8c6300d445edff5533d1f88b44a8c5a76136d492ba2a7228cb58` (43,926 bytes) |
 | Admin of both | `potosi-issuer`, `GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA` |
 
 For both contracts, the hash of the built file and the one reported by
@@ -193,6 +211,9 @@ For both contracts, the hash of the built file and the one reported by
 **Superseded.** No longer used, and also listed under `superseded` in
 `deployments/testnet.json`:
 
+- PTSI `CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F` and vault
+  `CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7`: no `settle`, on the price
+  contract without report limits.
 - PTSI `CANZ7X3Z6V6I4EU4YXU4RQBJRHZFHQEB25PZKSSNUXAMSPVLAUKYYAWQ` and vault
   `CCEFDIJ73CCL2PY7EXKIL2TAGDBKESUFPN7FM3E62CEZR2HICI2LG43X`: no `close_ltv_bps`,
   so closing was measured against the borrowing limit, which falls as the price
@@ -213,54 +234,54 @@ the price contract, and `account_cap` 1000000000000 (100,000 PTSI),
 
 | Step | Call | Fee (stroops) | Transaction |
 |---|---|---:|---|
-| Deploy PTSI | `__constructor` | 34629 | [`33a11e6a2574d0d70bab1fc459f49105aac362d67d7ec4d73035a52e5edfd849`](https://stellar.expert/explorer/testnet/tx/33a11e6a2574d0d70bab1fc459f49105aac362d67d7ec4d73035a52e5edfd849) |
-| Upload vault Wasm | upload | 25930504 | [`66fd5e93c5c65ba48dfd8481bfa79618b0254af05f4ec3e073f12b6aa03a82da`](https://stellar.expert/explorer/testnet/tx/66fd5e93c5c65ba48dfd8481bfa79618b0254af05f4ec3e073f12b6aa03a82da) |
-| Deploy the vault | `__constructor` | 113747 | [`97541a01a3415344c82dddfcf5b1f6bc65fc57586eb09ff503f1e81018edfe20`](https://stellar.expert/explorer/testnet/tx/97541a01a3415344c82dddfcf5b1f6bc65fc57586eb09ff503f1e81018edfe20) |
-| Name the vault in PTSI | `set_vault` | 130501 | [`7ecff425ddc672554e762294ead17a0465813288db2519d0325ac9f46d9017c5`](https://stellar.expert/explorer/testnet/tx/7ecff425ddc672554e762294ead17a0465813288db2519d0325ac9f46d9017c5) |
+| Deploy PTSI | `__constructor` | 34629 | [`ff87ac911303a87eae548b0d5b3fa5ab28c464b6ac0f3c32b072f7e0ddd3833a`](https://stellar.expert/explorer/testnet/tx/ff87ac911303a87eae548b0d5b3fa5ab28c464b6ac0f3c32b072f7e0ddd3833a) |
+| Upload vault Wasm | upload | 26942688 | [`d7069240314d2f27ccd55346d3eb5f60c76792cadc0c3bf62070d0d54d109744`](https://stellar.expert/explorer/testnet/tx/d7069240314d2f27ccd55346d3eb5f60c76792cadc0c3bf62070d0d54d109744) |
+| Deploy the vault | `__constructor` | 113748 | [`02513e02b01bf27b7d67b3d843d06814f1def1710a2679fb2aef8ccc12859d69`](https://stellar.expert/explorer/testnet/tx/02513e02b01bf27b7d67b3d843d06814f1def1710a2679fb2aef8ccc12859d69) |
+| Name the vault in PTSI | `set_vault` | 130501 | [`afe9145ef1004145fd0a24f0c465ab5589e24ce7a3262ef605a9cd88d630681e`](https://stellar.expert/explorer/testnet/tx/afe9145ef1004145fd0a24f0c465ab5589e24ce7a3262ef605a9cd88d630681e) |
 
 The PTSI Wasm did not change, so it was not uploaded again. It was uploaded by
 [`2b5688770470ef6ff64c91782deb8ccc87bc268bfd32bf4c79ccf2a22237af2a`](https://stellar.expert/explorer/testnet/tx/2b5688770470ef6ff64c91782deb8ccc87bc268bfd32bf4c79ccf2a22237af2a).
 
 ### First deposit
 
-The first `deposit` after this deployment cost **85271191 stroops (8.53 XLM)**.
+The first `deposit` after this deployment cost **88578709 stroops (8.86 XLM)**.
 It was the market maker's, while moving the [swap market](markets.md) to this
 PTSI. With the first contracts, which extended storage to the network's maximum,
 it cost 458066967 (45.8 XLM).
 
 | Call | Fee (stroops) | Transaction |
 |---|---:|---|
-| `deposit(564)`, the first | 85271191 | [`5a15aecfa9f37715e0c2e9faf6b711f409822717b7074615402ad8cb332b3879`](https://stellar.expert/explorer/testnet/tx/5a15aecfa9f37715e0c2e9faf6b711f409822717b7074615402ad8cb332b3879) |
-| `mint(500)` | 87915 | [`56af3334a4d52e3ccb4a257d5185a8b1a95111cdd1874668850b8431b75690b1`](https://stellar.expert/explorer/testnet/tx/56af3334a4d52e3ccb4a257d5185a8b1a95111cdd1874668850b8431b75690b1) |
+| `deposit(564)`, the first | 88578709 | [`3f4bb207f5d0234747bc2768a32b05d233a0ece593043afdeb0c77d0fb53eb22`](https://stellar.expert/explorer/testnet/tx/3f4bb207f5d0234747bc2768a32b05d233a0ece593043afdeb0c77d0fb53eb22) |
+| `mint(500)` | 87941 | [`205f0c6362f399fa8345056b0d6ffaded8f6bbee7c97b541cdc1fc8b498581d3`](https://stellar.expert/explorer/testnet/tx/205f0c6362f399fa8345056b0d6ffaded8f6bbee7c97b541cdc1fc8b498581d3) |
 
-Later deposits cost 159645.
+Later deposits cost 159646.
 
 ### Scripted path
 
-Two complete runs of `pnpm path:testnet`, each with new accounts. Amounts are in
-bonds and PTSI; the calls pass them with 7 decimals. The mint price of run 1 was
-1.0850593 and the limit 9000 bps.
+One complete run of `pnpm path:testnet`, with new accounts. Amounts are in
+bonds and PTSI; the calls pass them with 7 decimals. The mint price was
+1.0850000 and the limit 9000 bps.
 
 #### User path
 
-Run 1 used `potosi-path-678fe4` (`GAFVUPKYQTZ5N4LARKI7KLEYP6242EVTQXT42RVB5BPCGQ64BZHP3IYE`).
+The run used `potosi-path-80b5fe` (`GBSNCRFUQAXLKTZJATSYISUTERZLNHR77IFOJFT4Q6EK6LZD4FQGTGHO`).
 
-| # | Step | Fee (stroops) | Run 1 | Run 2 |
-|---|---|---:|---|---|
-| 1 | faucet 1,100 TBOND | 87804 | [`bbd54fc43182891673292f5f0a2c641db9b23ca7b94ed8bdab65fcaae831fd9b`](https://stellar.expert/explorer/testnet/tx/bbd54fc43182891673292f5f0a2c641db9b23ca7b94ed8bdab65fcaae831fd9b) | [`761c52363b768b4d9ab9b20e5a97579d81151d61bc734dda6c7cf8ab5e231db4`](https://stellar.expert/explorer/testnet/tx/761c52363b768b4d9ab9b20e5a97579d81151d61bc734dda6c7cf8ab5e231db4) |
-| 2 | deposit 1,000 bonds | 159645 | [`a6d02487fc578bbef709cdc30ec603f6c6967c24df603c5cada4813210bb748e`](https://stellar.expert/explorer/testnet/tx/a6d02487fc578bbef709cdc30ec603f6c6967c24df603c5cada4813210bb748e) | [`29ee50f87fba4e4ed11335da4fdbf93d6a5da33f056f575393e9652bf2c2d8d6`](https://stellar.expert/explorer/testnet/tx/29ee50f87fba4e4ed11335da4fdbf93d6a5da33f056f575393e9652bf2c2d8d6) |
-| 3 | mint 500 PTSI | 64653 / 28880 | [`e7e558ee9576a319fbe62cac410f0552dfaedf2f767a2160704803d3b09840ed`](https://stellar.expert/explorer/testnet/tx/e7e558ee9576a319fbe62cac410f0552dfaedf2f767a2160704803d3b09840ed) | [`c6d26838626d52b9d61ffbb3438c773ec0af97c92d9df644d0cf05b4e50a27af`](https://stellar.expert/explorer/testnet/tx/c6d26838626d52b9d61ffbb3438c773ec0af97c92d9df644d0cf05b4e50a27af) |
-| 4 | pay 100 PTSI to potosi-bob | 29170 / 62080 | [`7df7fa76473b75905e34bc87d752da80827ac303e55aba052e4bcf3243ccc80b`](https://stellar.expert/explorer/testnet/tx/7df7fa76473b75905e34bc87d752da80827ac303e55aba052e4bcf3243ccc80b) | [`ee5d3196c02d18b2d6e6fabbce9bc0efee03af4feb78d2c602e9c3fd499c3103`](https://stellar.expert/explorer/testnet/tx/ee5d3196c02d18b2d6e6fabbce9bc0efee03af4feb78d2c602e9c3fd499c3103) |
-| 5 | sell 50 bonds | 64373 | [`09778dda6cc31ac93e375321d58922af170e8d3463cc40d70ca3c830f79de3a5`](https://stellar.expert/explorer/testnet/tx/09778dda6cc31ac93e375321d58922af170e8d3463cc40d70ca3c830f79de3a5) | [`4ec0470f097db6e441da84626325d60a9d8aae02d9b0c11a7324a968e68c9227`](https://stellar.expert/explorer/testnet/tx/4ec0470f097db6e441da84626325d60a9d8aae02d9b0c11a7324a968e68c9227) |
-| 6 | redeem 20 PTSI | 13713 | [`21e9d2e50609235cf2bd0bee9ae3700c35170f88ebda02252a8ff6f1cdd7cd6b`](https://stellar.expert/explorer/testnet/tx/21e9d2e50609235cf2bd0bee9ae3700c35170f88ebda02252a8ff6f1cdd7cd6b) | [`7570b93fe0cb838a7ff337f465b2ab9454862b3c285af2899eb89e6d37b2c91d`](https://stellar.expert/explorer/testnet/tx/7570b93fe0cb838a7ff337f465b2ab9454862b3c285af2899eb89e6d37b2c91d) |
-| 7 | repay its whole balance | 9871 | [`fdb2133ec7e9d222de180c4ec473782f038a8562146f988702aed5f685a577a4`](https://stellar.expert/explorer/testnet/tx/fdb2133ec7e9d222de180c4ec473782f038a8562146f988702aed5f685a577a4) | [`f3bcc5bd2caba1d9f3e2186871223aa4aa21f48fa2b20ee7876f54339eec555a`](https://stellar.expert/explorer/testnet/tx/f3bcc5bd2caba1d9f3e2186871223aa4aa21f48fa2b20ee7876f54339eec555a) |
-| 8 | withdraw 931 bonds | 12866 | [`27297244d6521d232cbf396d76b114fa5e5b9a5bf256e1dd37f78eee394a8508`](https://stellar.expert/explorer/testnet/tx/27297244d6521d232cbf396d76b114fa5e5b9a5bf256e1dd37f78eee394a8508) | [`5a8e7a5d8e52e1d54e595bf62fd5a0e645cbcb7d531703833fe2b00ad171816b`](https://stellar.expert/explorer/testnet/tx/5a8e7a5d8e52e1d54e595bf62fd5a0e645cbcb7d531703833fe2b00ad171816b) |
-| 9 | **Failed on chain**: deposit for potosi-alice signed by potosi-bob | 13267 | [`fced3596eae63492e5213d84412be5c05fc8a69a0cd3d59f578ff4e6628643f7`](https://stellar.expert/explorer/testnet/tx/fced3596eae63492e5213d84412be5c05fc8a69a0cd3d59f578ff4e6628643f7) | [`a9f0823cefc767137e3653b4c316b7d5ff54b135dde6472f0c78fb3ba9f3f992`](https://stellar.expert/explorer/testnet/tx/a9f0823cefc767137e3653b4c316b7d5ff54b135dde6472f0c78fb3ba9f3f992) |
+| # | Step | Fee (stroops) | Transaction |
+|---|---|---:|---|
+| 1 | faucet 1,100 TBOND | 87804 | [`3a077fc4e030f12f56ba001eab72b82effc4c8326288d85ec5f3a9ca011c4ee4`](https://stellar.expert/explorer/testnet/tx/3a077fc4e030f12f56ba001eab72b82effc4c8326288d85ec5f3a9ca011c4ee4) |
+| 2 | deposit 1,000 bonds | 159646 | [`96681843d44130ed4cdf0a5521b7006752fb6cac5fe54bc2a6e0c05587b50c7d`](https://stellar.expert/explorer/testnet/tx/96681843d44130ed4cdf0a5521b7006752fb6cac5fe54bc2a6e0c05587b50c7d) |
+| 3 | mint 500 PTSI | 28906 | [`9f9b8161134faf36e4daaf079bd82f9ebacab12464585d64c891d470438f3618`](https://stellar.expert/explorer/testnet/tx/9f9b8161134faf36e4daaf079bd82f9ebacab12464585d64c891d470438f3618) |
+| 4 | pay 100 PTSI to potosi-bob | 29197 | [`3864c83689229c2d1ce3c67ebb1cdef6fbb536c631dc5cfbd2aa3f95b859369e`](https://stellar.expert/explorer/testnet/tx/3864c83689229c2d1ce3c67ebb1cdef6fbb536c631dc5cfbd2aa3f95b859369e) |
+| 5 | sell 50 bonds | 64412 | [`5b84d019baacd947f5872c2200199c76d4f04830507311ba7d0b26f6794ccfeb`](https://stellar.expert/explorer/testnet/tx/5b84d019baacd947f5872c2200199c76d4f04830507311ba7d0b26f6794ccfeb) |
+| 6 | redeem 20 PTSI | 13726 | [`f9df4fa21d80f82c5ecff1bbfb7a2e9cb48ba0461f467e19db5a0f0d04c40e7d`](https://stellar.expert/explorer/testnet/tx/f9df4fa21d80f82c5ecff1bbfb7a2e9cb48ba0461f467e19db5a0f0d04c40e7d) |
+| 7 | repay its whole balance | 9872 | [`e716e19cb5616557627fba6aaa91b9ba8c07ad76ab1f08308e63239a20d68282`](https://stellar.expert/explorer/testnet/tx/e716e19cb5616557627fba6aaa91b9ba8c07ad76ab1f08308e63239a20d68282) |
+| 8 | withdraw 931 bonds | 12893 | [`e2a4698292629971e4d0c98c1d49a8cf362add0e654fcd99aef29852296b2e46`](https://stellar.expert/explorer/testnet/tx/e2a4698292629971e4d0c98c1d49a8cf362add0e654fcd99aef29852296b2e46) |
+| 9 | **Failed on chain**: deposit for potosi-alice signed by potosi-bob | 13268 | [`98d3e62b582e34bdd7673b1b430dbd0cb62be09489a78e5dbd23e1429edb429f`](https://stellar.expert/explorer/testnet/tx/98d3e62b582e34bdd7673b1b430dbd0cb62be09489a78e5dbd23e1429edb429f) |
 
 The last step is a `deposit` for `potosi-alice` signed by `potosi-bob` alone.
-Figures differ a little between runs; these are run 1: 54.1445538 PTSI for 50
-bonds sold, 18.4137078 bonds for 20 PTSI redeemed, and a `withdraw` of 931 bonds
-that left 69 against a debt of 65.8554462.
+In that run: 54.1415648 PTSI for 50 bonds sold, 18.4147244 bonds for 20 PTSI
+redeemed, and a `withdraw` of 931 bonds that left 69 against a debt of
+65.8584352.
 
 Rejected in simulation, so never submitted:
 
@@ -272,62 +293,62 @@ Rejected in simulation, so never submitted:
 | `deposit` of zero | 2 `InvalidAmount` |
 | `redeem_from` 1 PTSI while the reserve covers it | 307 `ReserveSufficient` |
 
-After it, in run 1: `totals` {"collateral":"6330000000","debt":"5658554462","reserve":"315862922","sold":"341445538","surplus":"0"}, `health` {"bonds_expected":"6645862922","bonds_held":"6645862922","frozen":false,"shortfall":"0"}.
+After it: `totals` {"collateral":"8580000000","debt":"7658584352","reserve":"315852756","sold":"341415648","surplus":"0"}, `health` {"bonds_expected":"8895852756","bonds_held":"8895852756","frozen":false,"shortfall":"0"}.
 
 #### Close line
 
 The script reads `config()` and stops unless `close_ltv_bps` is 9200. A new
-account, in run 1 `potosi-close-user-bc1061` (`GDNTIXC5YWVDH6CJ425TXAYJCZ5MX3PQQOCMNZ6HNN7UVY46STUG45BP`), then borrows the most the limit allows,
-97.6553370 PTSI against 100 bonds, and `potosi-bob` calls `close` on it.
+account, here `potosi-close-user-4e757b` (`GBHPUS3CORGXMZBMWX4LOHIXRDTWQJ3CPJSOCTOHWT4VJUYTYS76CIBJ`), then borrows the most the limit allows,
+97.6500000 PTSI against 100 bonds, and `potosi-bob` calls `close` on it.
 
-| # | Step | Fee (stroops) | Run 1 | Run 2 |
-|---|---|---:|---|---|
-| 10 | user: faucet 200 TBOND | 87804 | [`1fc56e0fb0dfdc723324a753d2a7786f064096050a0ac9650fd559e4dd6a0ef4`](https://stellar.expert/explorer/testnet/tx/1fc56e0fb0dfdc723324a753d2a7786f064096050a0ac9650fd559e4dd6a0ef4) | [`b9ac6b564bd474b716c312690db6ed81438a00e64f1c23da6b19ba1465f9e2f8`](https://stellar.expert/explorer/testnet/tx/b9ac6b564bd474b716c312690db6ed81438a00e64f1c23da6b19ba1465f9e2f8) |
-| 11 | user: deposit 100 bonds | 159645 | [`1ddf95f143aa0f63fe5c1a5856926c02c04e6dd787195b221fcb54ef4bfcdfc2`](https://stellar.expert/explorer/testnet/tx/1ddf95f143aa0f63fe5c1a5856926c02c04e6dd787195b221fcb54ef4bfcdfc2) | [`4367dcec51a17398b5405a871b61ed0a46e4b8a21bf4a02283d888f3db7d57a7`](https://stellar.expert/explorer/testnet/tx/4367dcec51a17398b5405a871b61ed0a46e4b8a21bf4a02283d888f3db7d57a7) |
-| 12 | user: mint the most the limit allows | 28879 | [`2e2cd6d5c01a321a12871983dfb57433d74bc11433360b4c569cbaca9dc256e9`](https://stellar.expert/explorer/testnet/tx/2e2cd6d5c01a321a12871983dfb57433d74bc11433360b4c569cbaca9dc256e9) | [`5639273391368dbbbe8d40f70674e970aac9baad2809b918a97e1cc0aab180a8`](https://stellar.expert/explorer/testnet/tx/5639273391368dbbbe8d40f70674e970aac9baad2809b918a97e1cc0aab180a8) |
-| 13 | potosi-bob: `close` the healthy position | 6047 | [`e614aedf8ea43947fd7c094df6e866b2170383a0710f0b5bc790d2e7de5d5d34`](https://stellar.expert/explorer/testnet/tx/e614aedf8ea43947fd7c094df6e866b2170383a0710f0b5bc790d2e7de5d5d34) | [`24bf98a0fbf7e78bf26e51fbeba9d651df7286c51492a320f59ad6da8a88674a`](https://stellar.expert/explorer/testnet/tx/24bf98a0fbf7e78bf26e51fbeba9d651df7286c51492a320f59ad6da8a88674a) |
-| 14 | user: repay everything | 58707 | [`5c1d48c172d278bf13b87d3c07f5575e355cd16bff045514360470e1b3e1d2aa`](https://stellar.expert/explorer/testnet/tx/5c1d48c172d278bf13b87d3c07f5575e355cd16bff045514360470e1b3e1d2aa) | [`fe817a66bd809ea2751309340bcf74820329bbc0c928dda460530a5f2f05c698`](https://stellar.expert/explorer/testnet/tx/fe817a66bd809ea2751309340bcf74820329bbc0c928dda460530a5f2f05c698) |
-| 15 | user: withdraw everything | 11140 | [`eec26c6339446ee5fe6d45defee0f73d68e4161a1242d805768f60af2786bfae`](https://stellar.expert/explorer/testnet/tx/eec26c6339446ee5fe6d45defee0f73d68e4161a1242d805768f60af2786bfae) | [`efdab4b042d8d829957f3c214ef76808184596972325ef7b3129418933700a8c`](https://stellar.expert/explorer/testnet/tx/efdab4b042d8d829957f3c214ef76808184596972325ef7b3129418933700a8c) |
+| # | Step | Fee (stroops) | Transaction |
+|---|---|---:|---|
+| 10 | user: faucet 200 TBOND | 87804 | [`142039596ac65e965bb94c70936c9a1f3f08ebf3f2baaa54fc85d32032f97541`](https://stellar.expert/explorer/testnet/tx/142039596ac65e965bb94c70936c9a1f3f08ebf3f2baaa54fc85d32032f97541) |
+| 11 | user: deposit 100 bonds | 159646 | [`19f6b196bdc0f0da675fffd9385e5319b78ed06763e8a3ea715e03e76ccd38e4`](https://stellar.expert/explorer/testnet/tx/19f6b196bdc0f0da675fffd9385e5319b78ed06763e8a3ea715e03e76ccd38e4) |
+| 12 | user: mint the most the limit allows | 28905 | [`405fb5f4b8271a569b70a1596df830b61cf42c35c768729a45d78011f4eee1cf`](https://stellar.expert/explorer/testnet/tx/405fb5f4b8271a569b70a1596df830b61cf42c35c768729a45d78011f4eee1cf) |
+| 13 | potosi-bob: `close` the healthy position | 6062 | [`035e337555878aa48ebdbdce89bd683bf0f5ac0dc13cb8c547c2734d9262158b`](https://stellar.expert/explorer/testnet/tx/035e337555878aa48ebdbdce89bd683bf0f5ac0dc13cb8c547c2734d9262158b) |
+| 14 | user: repay everything | 58708 | [`6c793835a4e2aa93f3d22fcba43aa229d4efbbd85bb137a5097ea9e6dfc6a99d`](https://stellar.expert/explorer/testnet/tx/6c793835a4e2aa93f3d22fcba43aa229d4efbbd85bb137a5097ea9e6dfc6a99d) |
+| 15 | user: withdraw everything | 11141 | [`b40bd3cc61efc6452b38b30b051e9b053471d400f40dd27380d32a260dce0181`](https://stellar.expert/explorer/testnet/tx/b40bd3cc61efc6452b38b30b051e9b053471d400f40dd27380d32a260dce0181) |
 
 After the `close`, `over_limit_since` was empty, the debt and the collateral were
 unchanged: the position was at the borrowing limit, under the close line, so no
-clock started. A position over the line was not produced on testnet; the clock
-and the payment are covered by the contract tests.
+clock started. A position over the line was not produced on these contracts; it was on
+separate ones ([security demo](#security-demo)).
 
 #### Agent and freeze
 
-Run 1 used `potosi-agent-user-195995` (`GDRYDB4FLZIX47Z63ML7TX2UWEWR7NO4O2URAXIKOXBV7HDSGUX2VRF7`) with the agent `potosi-agent-c4d55f` (`GARBBQGHMB53XPTM3MTDTHK4HNLRVTEESOQSFDXNNEJ3UAPIK64VFAZ6`); then
-`potosi-frozen-31f810` (`GDOPXHSM5VE2GLLGXG72LNMTGRDXUQGKGM5LVVAMTM53NYRC2SNZYIIM`), `potosi-healthy-8c401b` (`GBUMOZX5QVPLYMBENQVLSJETOC6SY2A7AGD6KFMXAJ2NENCNGIBY2VF3`) and `potosi-stranger-ca9f3c` (`GABIOYUXPGNERACL4I4FEUJGO7M7SLO6CTB2ZZ36OGGMBFOMMXKCIQMK`).
+The run used `potosi-agent-user-b48899` (`GAKHAFRRF7MIKW4HGN43IVER7RIVQGU6QFWX6ZBH7GXGHR5PY6MSD655`) with the agent `potosi-agent-2a954c` (`GBUZZZO6RSBUADBI75FJRSRSSU3LJ2G4LSEMFPLOUY5PEWJONE5FEKON`); then
+`potosi-frozen-54d1ac` (`GCIIXK6P7OMTBBP5SCFNYKEAV5HFLTOFB6BURQIOOXR4GTIPMNYEXKJ4`), `potosi-healthy-ace8d9` (`GALHYSOK3CRIBHKRLJIEUQIFEYITX5ACACT4PGXQTCWWVCKZWVXMOAFA`) and `potosi-stranger-61274c` (`GB3PMGTCQB5XRLOHB5IWNHR7Y3FI6PS6YJMB4QRO54B4BEZWOHYECAKF`).
 
-| # | Step | Fee (stroops) | Run 1 | Run 2 |
-|---|---|---:|---|---|
-| 16 | user: faucet 300 TBOND | 87804 | [`b39576c30aa813ed9481ee52c6ae1e63d2d2421506bafce711f5fa0d48263705`](https://stellar.expert/explorer/testnet/tx/b39576c30aa813ed9481ee52c6ae1e63d2d2421506bafce711f5fa0d48263705) | [`b5f577f817cbbc2c6e0d776b6c4d9b931d44fb13c3a4b0e86ee72cd56dd5143c`](https://stellar.expert/explorer/testnet/tx/b5f577f817cbbc2c6e0d776b6c4d9b931d44fb13c3a4b0e86ee72cd56dd5143c) |
-| 17 | user: deposit 200 bonds | 159645 | [`6eb724f004135322cb26db0c121c31ea0ee4baf6c878be4a8cd14ecf95387e23`](https://stellar.expert/explorer/testnet/tx/6eb724f004135322cb26db0c121c31ea0ee4baf6c878be4a8cd14ecf95387e23) | [`b7d88a344da2fb6e2040432914cefb0499fbb5ed4b80bc278174c526034cb1b4`](https://stellar.expert/explorer/testnet/tx/b7d88a344da2fb6e2040432914cefb0499fbb5ed4b80bc278174c526034cb1b4) |
-| 18 | user: mint 150 PTSI | 28879 | [`27bb3b6faf1827dbebdca359347477dd1246a865e56366e698464ccb97163832`](https://stellar.expert/explorer/testnet/tx/27bb3b6faf1827dbebdca359347477dd1246a865e56366e698464ccb97163832) | [`b5ed1d2b81144cd985e1a16be91e4f2055d18bff4d184878484925397ee4b5ef`](https://stellar.expert/explorer/testnet/tx/b5ed1d2b81144cd985e1a16be91e4f2055d18bff4d184878484925397ee4b5ef) |
-| 19 | user: set_agent, 100 per operation, 150 per day, one hour | 219772 | [`fb19ba6a89887395a9cf5039faa7606f3cd41af54847295477436ad5ce93ec87`](https://stellar.expert/explorer/testnet/tx/fb19ba6a89887395a9cf5039faa7606f3cd41af54847295477436ad5ce93ec87) | [`8b4b0e9c69a6fc395cca56661d5dd58808e9072f33b16b8a0fa5cc4fd0d49295`](https://stellar.expert/explorer/testnet/tx/8b4b0e9c69a6fc395cca56661d5dd58808e9072f33b16b8a0fa5cc4fd0d49295) |
-| 20 | user: allow the vault 200 TBOND at the bond | 8004 | [`6dc93f1c16ebd11a66758d6021f9ed97ff18440b22cbc8fd1e478259d1396d6f`](https://stellar.expert/explorer/testnet/tx/6dc93f1c16ebd11a66758d6021f9ed97ff18440b22cbc8fd1e478259d1396d6f) | [`8fe75a70fba5ff3a1f820cb324a1098f384f5d0294b8ef4ed9ac77a711891489`](https://stellar.expert/explorer/testnet/tx/8fe75a70fba5ff3a1f820cb324a1098f384f5d0294b8ef4ed9ac77a711891489) |
-| 21 | agent: agent_topup 100 bonds | 14863 | [`63bce2e1551b193fc26d1775645ce6faa6529460bced59e4b05d254d2a361d41`](https://stellar.expert/explorer/testnet/tx/63bce2e1551b193fc26d1775645ce6faa6529460bced59e4b05d254d2a361d41) | [`08e6dfb5063b07c25be08779baba682e52a8a20874270a02c58eab7ad76c9227`](https://stellar.expert/explorer/testnet/tx/08e6dfb5063b07c25be08779baba682e52a8a20874270a02c58eab7ad76c9227) |
-| 22 | agent: agent_repay 100 PTSI | 60550 | [`7e4084c28d3029e4c562d28a057cf5aafde31965500645feb9ea6479011a3e23`](https://stellar.expert/explorer/testnet/tx/7e4084c28d3029e4c562d28a057cf5aafde31965500645feb9ea6479011a3e23) | [`a7cefe2f028df1c03b85480e50822652b1849c11222e93ae9e9a954015fabe12`](https://stellar.expert/explorer/testnet/tx/a7cefe2f028df1c03b85480e50822652b1849c11222e93ae9e9a954015fabe12) |
-| 23 | **Failed on chain**: the agent calls mint for the user | 14981 | [`624bf5d47af93c73ba144a7848fbe7d6763281c9bf2a859a29859ee6144725d8`](https://stellar.expert/explorer/testnet/tx/624bf5d47af93c73ba144a7848fbe7d6763281c9bf2a859a29859ee6144725d8) | [`e3e1e628b962453e8d7d83c598bcceeccab4162bfcda3878f6a0290a2f4e4899`](https://stellar.expert/explorer/testnet/tx/e3e1e628b962453e8d7d83c598bcceeccab4162bfcda3878f6a0290a2f4e4899) |
-| 24 | **Failed on chain**: the agent calls withdraw for the user | 14640 | [`3fee30a37317dd2761465b0b4d03952c8304d93997d7744b4ba19d20f94175bf`](https://stellar.expert/explorer/testnet/tx/3fee30a37317dd2761465b0b4d03952c8304d93997d7744b4ba19d20f94175bf) | [`ffb55a8360105754b2176923ac99b573cfa6dfaf1beda19c664f25d41614348a`](https://stellar.expert/explorer/testnet/tx/ffb55a8360105754b2176923ac99b573cfa6dfaf1beda19c664f25d41614348a) |
-| 25 | user: revoke_agent | 3933 | [`0db12a7f604fa735712eb6a1ce96570a16a6878e64037aaa300ab02d3b1bf86b`](https://stellar.expert/explorer/testnet/tx/0db12a7f604fa735712eb6a1ce96570a16a6878e64037aaa300ab02d3b1bf86b) | [`0929a323979ef4eff982b5b4bf23cc60cc19117757836532ab523054b34aab58`](https://stellar.expert/explorer/testnet/tx/0929a323979ef4eff982b5b4bf23cc60cc19117757836532ab523054b34aab58) |
-| 26 | frozen: faucet 500 TBOND | 87804 | [`a5ef83ffe8b466565a474cf2e39f21f53ee5932d465324b3a70a853370ce2584`](https://stellar.expert/explorer/testnet/tx/a5ef83ffe8b466565a474cf2e39f21f53ee5932d465324b3a70a853370ce2584) | [`152687283ca1f1040194e87c4bfa6387a4de1ffbf40ba9fb16214bf6268abd69`](https://stellar.expert/explorer/testnet/tx/152687283ca1f1040194e87c4bfa6387a4de1ffbf40ba9fb16214bf6268abd69) |
-| 27 | frozen: deposit 400 bonds | 159645 | [`2ab39a2c7fdd840f65ce836d8de7b431f8525467147be722a2ee42b83fb5b1f9`](https://stellar.expert/explorer/testnet/tx/2ab39a2c7fdd840f65ce836d8de7b431f8525467147be722a2ee42b83fb5b1f9) | [`f04c0c634ab2edb95b220f5acef8214623127039b3b5047323fc597a04cf4ab2`](https://stellar.expert/explorer/testnet/tx/f04c0c634ab2edb95b220f5acef8214623127039b3b5047323fc597a04cf4ab2) |
-| 28 | frozen: mint 100 PTSI | 28880 | [`36f5cc03e5285ab9a6eda6a572b170c7cca3b92000855e07d77442dc7c1ea99e`](https://stellar.expert/explorer/testnet/tx/36f5cc03e5285ab9a6eda6a572b170c7cca3b92000855e07d77442dc7c1ea99e) | [`47fa5dea8ab4377bcd956366fd17d476eabae9648fc9aaa4cf12bfc9e6a255b8`](https://stellar.expert/explorer/testnet/tx/47fa5dea8ab4377bcd956366fd17d476eabae9648fc9aaa4cf12bfc9e6a255b8) |
-| 29 | healthy: faucet 300 TBOND | 87804 | [`3f32eb40a4318b62a0b115a8ae9f79b65994bc992a7dacb748be697969de9e24`](https://stellar.expert/explorer/testnet/tx/3f32eb40a4318b62a0b115a8ae9f79b65994bc992a7dacb748be697969de9e24) | [`7f22eccaa639e4c4c040dc82929fd0855e23298a67adb9dee2292489c1cde55e`](https://stellar.expert/explorer/testnet/tx/7f22eccaa639e4c4c040dc82929fd0855e23298a67adb9dee2292489c1cde55e) |
-| 30 | healthy: deposit 200 bonds | 159645 | [`3ac5dd47776da52c3b86dba957e694e6cc8c855171a2609f11ab8d61665347b6`](https://stellar.expert/explorer/testnet/tx/3ac5dd47776da52c3b86dba957e694e6cc8c855171a2609f11ab8d61665347b6) | [`1856d720e2e48e6544a9b9eaf51a8cef121dd77db9b8509439d82ba27ec8f279`](https://stellar.expert/explorer/testnet/tx/1856d720e2e48e6544a9b9eaf51a8cef121dd77db9b8509439d82ba27ec8f279) |
-| 31 | healthy: mint 50 PTSI | 28879 | [`b019634d12664105e7d051f2c49c9aaf3bf9b9869e9a0c47ac5c0df8905a4a2c`](https://stellar.expert/explorer/testnet/tx/b019634d12664105e7d051f2c49c9aaf3bf9b9869e9a0c47ac5c0df8905a4a2c) | [`e69078a6cdf4eeffd72a9486ce1fb0904010f1474fdc4570fe8233a21f8ba52a`](https://stellar.expert/explorer/testnet/tx/e69078a6cdf4eeffd72a9486ce1fb0904010f1474fdc4570fe8233a21f8ba52a) |
-| 32 | issuer: freeze the user | 61752 | [`189519a1804b4d601e4252e89a4e433d833de95e1a2fbdcd517928623073692b`](https://stellar.expert/explorer/testnet/tx/189519a1804b4d601e4252e89a4e433d833de95e1a2fbdcd517928623073692b) | [`e3088d041ee2fc6fdfb1b665616ae9661c3e40e0f09da35404cd65533774c5b9`](https://stellar.expert/explorer/testnet/tx/e3088d041ee2fc6fdfb1b665616ae9661c3e40e0f09da35404cd65533774c5b9) |
-| 33 | stranger: sync_freeze the frozen user | 6852 | [`9c66de37b392a1775fb9d1049dc95d11be41c2381c3b6c4e39603617c656cda5`](https://stellar.expert/explorer/testnet/tx/9c66de37b392a1775fb9d1049dc95d11be41c2381c3b6c4e39603617c656cda5) | [`c272f69fd6bdd7d5953a3099b33c656054b48a59cf46ae7879eaae77f3824280`](https://stellar.expert/explorer/testnet/tx/c272f69fd6bdd7d5953a3099b33c656054b48a59cf46ae7879eaae77f3824280) |
-| 34 | frozen: repay 10 PTSI | 58422 | [`5dc1d89fea05c7136f425beb16e159f1854dcc49ac03cf8dbd4bcccebb9602ba`](https://stellar.expert/explorer/testnet/tx/5dc1d89fea05c7136f425beb16e159f1854dcc49ac03cf8dbd4bcccebb9602ba) | [`c6504a24f58cb87a0863b9194772c5532521c71b624cd2baefc8bddfd8fe8153`](https://stellar.expert/explorer/testnet/tx/c6504a24f58cb87a0863b9194772c5532521c71b624cd2baefc8bddfd8fe8153) |
-| 35 | issuer: clawback 50 bonds from the vault | 3963 | [`f1a529137bec8b8d916c6a641bfcbb0fd59ff9a9368e2a24e087c1ef80ef5b14`](https://stellar.expert/explorer/testnet/tx/f1a529137bec8b8d916c6a641bfcbb0fd59ff9a9368e2a24e087c1ef80ef5b14) | [`1d6c60f30c2c54276add549eb1e1fccc399fb64b08d5f7a2b4aa9962c3df578f`](https://stellar.expert/explorer/testnet/tx/1d6c60f30c2c54276add549eb1e1fccc399fb64b08d5f7a2b4aa9962c3df578f) |
-| 36 | stranger: sync_freeze books the loss | 68319 | [`e34f8f97256579b57d94272603a1ee52708e71edf19441f22c5ec83412f2b37e`](https://stellar.expert/explorer/testnet/tx/e34f8f97256579b57d94272603a1ee52708e71edf19441f22c5ec83412f2b37e) | [`4ce2827a6f0cf54856514fe8bdaed980864f76f9b71b0d87deceb89a1acc36e7`](https://stellar.expert/explorer/testnet/tx/4ce2827a6f0cf54856514fe8bdaed980864f76f9b71b0d87deceb89a1acc36e7) |
-| 37 | healthy: withdraw 10 bonds | 12866 | [`7a10c60c6e09744e864bb41ecf0ba83b0a08032724994e1e9031808b249f9f0c`](https://stellar.expert/explorer/testnet/tx/7a10c60c6e09744e864bb41ecf0ba83b0a08032724994e1e9031808b249f9f0c) | [`b78724894a6f76580f41216fb28dfdca585b89bb74e70b81fd59a5677ab06349`](https://stellar.expert/explorer/testnet/tx/b78724894a6f76580f41216fb28dfdca585b89bb74e70b81fd59a5677ab06349) |
-| 38 | issuer: unfreeze the user | 3747 | [`e5f97b90473a472af0cec3acb485227edf35b16f6e6c6b54314ce17cd8bb481e`](https://stellar.expert/explorer/testnet/tx/e5f97b90473a472af0cec3acb485227edf35b16f6e6c6b54314ce17cd8bb481e) | [`273a2540b38c4c3fedce68632ffd85088d6980baf6a8c6c9356e924673b5e411`](https://stellar.expert/explorer/testnet/tx/273a2540b38c4c3fedce68632ffd85088d6980baf6a8c6c9356e924673b5e411) |
-| 39 | admin: release_position | 7859 | [`ab78581d644f268b3c93867b6bc451c2d5ef0b613a0542043d96fdef1866195a`](https://stellar.expert/explorer/testnet/tx/ab78581d644f268b3c93867b6bc451c2d5ef0b613a0542043d96fdef1866195a) | [`22c26160e0d5f645217f871197c4f55eba11f9f0ccf477f13814e99079d805f5`](https://stellar.expert/explorer/testnet/tx/22c26160e0d5f645217f871197c4f55eba11f9f0ccf477f13814e99079d805f5) |
-| 40 | admin: set_exit_only true | 3854 | [`563f1bbd5d277ab936fcdbe7216364b001ba1ecfaa1b63aec0cb07cc915b642f`](https://stellar.expert/explorer/testnet/tx/563f1bbd5d277ab936fcdbe7216364b001ba1ecfaa1b63aec0cb07cc915b642f) | [`ed79806fc5734ccf5dc46ef47f75afcc53e7edce54793f1569a6f0bc206a1794`](https://stellar.expert/explorer/testnet/tx/ed79806fc5734ccf5dc46ef47f75afcc53e7edce54793f1569a6f0bc206a1794) |
-| 41 | repay 10 PTSI in exit-only mode | 58423 | [`72387bc6ff57323d127bec413f64d1f9db4706850ff91442b88b52356ce7fdce`](https://stellar.expert/explorer/testnet/tx/72387bc6ff57323d127bec413f64d1f9db4706850ff91442b88b52356ce7fdce) | [`b9b11b08d517aa7423aa0c850472127f1a6d217978f715538ba6419788ae70b4`](https://stellar.expert/explorer/testnet/tx/b9b11b08d517aa7423aa0c850472127f1a6d217978f715538ba6419788ae70b4) |
-| 42 | admin: set_exit_only false | 3854 | [`5704e72c6d298a3953bec407b35765419cb353227984745108942193c711963a`](https://stellar.expert/explorer/testnet/tx/5704e72c6d298a3953bec407b35765419cb353227984745108942193c711963a) | [`74e5bc4aac107d8ddbdf4d5401bdd32dcbd3329ec2ef59213af83c3aa61d3054`](https://stellar.expert/explorer/testnet/tx/74e5bc4aac107d8ddbdf4d5401bdd32dcbd3329ec2ef59213af83c3aa61d3054) |
+| # | Step | Fee (stroops) | Transaction |
+|---|---|---:|---|
+| 16 | user: faucet 300 TBOND | 87804 | [`33ecbe84a5f01dbf81ec36e64a13b0d404c0df57643b0d11ca3395212041e037`](https://stellar.expert/explorer/testnet/tx/33ecbe84a5f01dbf81ec36e64a13b0d404c0df57643b0d11ca3395212041e037) |
+| 17 | user: deposit 200 bonds | 159646 | [`b2ca77e918b0bb30a9a8cd18305ee58a3e2c77df2f457d0e6ca3ac17b3005757`](https://stellar.expert/explorer/testnet/tx/b2ca77e918b0bb30a9a8cd18305ee58a3e2c77df2f457d0e6ca3ac17b3005757) |
+| 18 | user: mint 150 PTSI | 28905 | [`939fcf65981823ecfc2f6ea2ee9a9da85720edad18168c465c683b69042eddea`](https://stellar.expert/explorer/testnet/tx/939fcf65981823ecfc2f6ea2ee9a9da85720edad18168c465c683b69042eddea) |
+| 19 | user: set_agent, 100 per operation, 150 per day, one hour | 219773 | [`1683cc67721d52806c714cf2b36713bbb7620cfa140529d7d3ca6d7a1c9c243b`](https://stellar.expert/explorer/testnet/tx/1683cc67721d52806c714cf2b36713bbb7620cfa140529d7d3ca6d7a1c9c243b) |
+| 20 | user: allow the vault 200 TBOND at the bond | 8004 | [`11864f7794174585f2d95ba534dd234037c48f3095ba3581072445a9f6537ab2`](https://stellar.expert/explorer/testnet/tx/11864f7794174585f2d95ba534dd234037c48f3095ba3581072445a9f6537ab2) |
+| 21 | agent: agent_topup 100 bonds | 14864 | [`399a96094c1c58cab539df35b3d47becfd43539db6b3f68033d0cffd50cdf77a`](https://stellar.expert/explorer/testnet/tx/399a96094c1c58cab539df35b3d47becfd43539db6b3f68033d0cffd50cdf77a) |
+| 22 | agent: agent_repay 100 PTSI | 60551 | [`1e7060cfc96228367ee11390055480b5d811243598f89a5270810a47f54b1f00`](https://stellar.expert/explorer/testnet/tx/1e7060cfc96228367ee11390055480b5d811243598f89a5270810a47f54b1f00) |
+| 23 | **Failed on chain**: the agent calls mint for the user | 15008 | [`524eb6b3f325bdb6da667b00989c8d0a0b6ba6bc163557f0fa4245cb29395e86`](https://stellar.expert/explorer/testnet/tx/524eb6b3f325bdb6da667b00989c8d0a0b6ba6bc163557f0fa4245cb29395e86) |
+| 24 | **Failed on chain**: the agent calls withdraw for the user | 14665 | [`4f89d333fc73b3ea1afba64c5d5a990aca6cc9fc7414c7395200820252c2d6d7`](https://stellar.expert/explorer/testnet/tx/4f89d333fc73b3ea1afba64c5d5a990aca6cc9fc7414c7395200820252c2d6d7) |
+| 25 | user: revoke_agent | 3934 | [`c9cf2f092c16ca551f1083f1557db65e46e96166726c858afaec92ca9b83c488`](https://stellar.expert/explorer/testnet/tx/c9cf2f092c16ca551f1083f1557db65e46e96166726c858afaec92ca9b83c488) |
+| 26 | frozen: faucet 500 TBOND | 87804 | [`6d609f00a2ceb277e2cf0406187f0c2aa2d4cd9419700aa5c71507ca3cdc9996`](https://stellar.expert/explorer/testnet/tx/6d609f00a2ceb277e2cf0406187f0c2aa2d4cd9419700aa5c71507ca3cdc9996) |
+| 27 | frozen: deposit 400 bonds | 159646 | [`2ce1e81bc8bede57d9a93c0dac109c966eac1e29d462df28dcb9f73b04589c03`](https://stellar.expert/explorer/testnet/tx/2ce1e81bc8bede57d9a93c0dac109c966eac1e29d462df28dcb9f73b04589c03) |
+| 28 | frozen: mint 100 PTSI | 28906 | [`3c41a53c9cb223818f62732bbb47e1f037edc631a27b90e538f9658f09a3c06d`](https://stellar.expert/explorer/testnet/tx/3c41a53c9cb223818f62732bbb47e1f037edc631a27b90e538f9658f09a3c06d) |
+| 29 | healthy: faucet 300 TBOND | 87804 | [`ca4be040dc538b7bde404b5daabbbd149465f83df63409750909439ce0ba92fa`](https://stellar.expert/explorer/testnet/tx/ca4be040dc538b7bde404b5daabbbd149465f83df63409750909439ce0ba92fa) |
+| 30 | healthy: deposit 200 bonds | 159646 | [`a94da46145ba61b522e06d606cc6e07f58931d537372762d059b18d855b5d654`](https://stellar.expert/explorer/testnet/tx/a94da46145ba61b522e06d606cc6e07f58931d537372762d059b18d855b5d654) |
+| 31 | healthy: mint 50 PTSI | 28905 | [`08cf97bbe54a7f648d513ead7d23f1bf9e21f1982b18f80ca72adec16e9bbd7d`](https://stellar.expert/explorer/testnet/tx/08cf97bbe54a7f648d513ead7d23f1bf9e21f1982b18f80ca72adec16e9bbd7d) |
+| 32 | issuer: freeze the user | 61752 | [`6c44217c6d64570fb346afed0ba3ced74f209a087917133b9f339df45b5b3b7d`](https://stellar.expert/explorer/testnet/tx/6c44217c6d64570fb346afed0ba3ced74f209a087917133b9f339df45b5b3b7d) |
+| 33 | stranger: sync_freeze the frozen user | 6853 | [`190014bc85259db1f1b305f6f67431724dcc1fe727b4aa12d07f50813c905c14`](https://stellar.expert/explorer/testnet/tx/190014bc85259db1f1b305f6f67431724dcc1fe727b4aa12d07f50813c905c14) |
+| 34 | frozen: repay 10 PTSI | 58423 | [`4c04aa51bb22f2789982a2f09d0c2d8ac7f217f129d49f0347684adf5ed86835`](https://stellar.expert/explorer/testnet/tx/4c04aa51bb22f2789982a2f09d0c2d8ac7f217f129d49f0347684adf5ed86835) |
+| 35 | issuer: clawback 50 bonds from the vault | 3963 | [`626fac33be297a2c3912c2c087cc2ce55dce4fa8bd3e22793fcc5eba888584d7`](https://stellar.expert/explorer/testnet/tx/626fac33be297a2c3912c2c087cc2ce55dce4fa8bd3e22793fcc5eba888584d7) |
+| 36 | stranger: sync_freeze books the loss | 68320 | [`6b5f40aa83c96edee4ef04b088b54351ee14c91a732d7f85f56f2d0fe58a374f`](https://stellar.expert/explorer/testnet/tx/6b5f40aa83c96edee4ef04b088b54351ee14c91a732d7f85f56f2d0fe58a374f) |
+| 37 | healthy: withdraw 10 bonds | 12893 | [`1ff9ab8f0cfd5211d901b1cb50e1222e7b79629ea853ec1ac15e759df900ea32`](https://stellar.expert/explorer/testnet/tx/1ff9ab8f0cfd5211d901b1cb50e1222e7b79629ea853ec1ac15e759df900ea32) |
+| 38 | issuer: unfreeze the user | 3747 | [`340b0563d6a36870c73362115208286e4d4d678d4c30d9ab250b34df6501e9a3`](https://stellar.expert/explorer/testnet/tx/340b0563d6a36870c73362115208286e4d4d678d4c30d9ab250b34df6501e9a3) |
+| 39 | admin: release_position | 7860 | [`cc14518ec2b44375923e2f7565b9d975b4dc6c27c5b10e0d1df67e1908db6e0d`](https://stellar.expert/explorer/testnet/tx/cc14518ec2b44375923e2f7565b9d975b4dc6c27c5b10e0d1df67e1908db6e0d) |
+| 40 | admin: set_exit_only true | 3855 | [`82d22be57f4bd83a4159319983aa724be8c824588dce05f20245fd8b4196c352`](https://stellar.expert/explorer/testnet/tx/82d22be57f4bd83a4159319983aa724be8c824588dce05f20245fd8b4196c352) |
+| 41 | repay 10 PTSI in exit-only mode | 58424 | [`971aa2a08c939760d3bddf6a192026a3603fbd53947a5a105f9566999d4a71f1`](https://stellar.expert/explorer/testnet/tx/971aa2a08c939760d3bddf6a192026a3603fbd53947a5a105f9566999d4a71f1) |
+| 42 | admin: set_exit_only false | 3855 | [`5f810cafe0dd1ae435e315ba2a0fa9e408e2b036f9f5e4b63882c8f41605b508`](https://stellar.expert/explorer/testnet/tx/5f810cafe0dd1ae435e315ba2a0fa9e408e2b036f9f5e4b63882c8f41605b508) |
 
 What was read back:
 
@@ -358,9 +379,9 @@ Rejected in simulation, so never submitted:
 - `agent_topup` carries one authorization, the agent's own, with no
   sub-invocations: the vault calls `bond.transfer_from` as the spender, so
   nothing else needs a signature.
-- `sync_freeze` carries no authorization. It cost 6852 stroops when it only
-  stored the freeze and 68319 when it booked the loss.
-- `set_agent` cost 219772 stroops, `agent_topup` 14863 and `agent_repay` 60550.
+- `sync_freeze` carries no authorization. It cost 6853 stroops when it only
+  stored the freeze and 68320 when it booked the loss.
+- `set_agent` cost 219773 stroops, `agent_topup` 14864 and `agent_repay` 60551.
 
 ### Reproduce
 
@@ -373,3 +394,11 @@ section needs the identity `potosi-issuer` (bond issuer and vault admin) and is
 skipped, saying so, without it. Running `scripts/deploy-price.sh` again rewrites
 the whole deployment file, so the `bond`, `ptsi` and `vault` entries have to be
 recorded again.
+
+## Security demo
+
+`pnpm security:demo` ran on 2026-12-24 on contracts of its own, deployed from
+the recorded Wasm with a throwaway admin. The shared contracts were not touched.
+The full output, with every transaction, is in
+[evidence/security-demo.txt](evidence/security-demo.txt); what it shows and what
+it shortens is in [security.md](security.md#shown-on-testnet).

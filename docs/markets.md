@@ -41,7 +41,7 @@ Listed in `deployments/testnet.json` under `markets.soroswap`.
 | Router | `CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD` | [soroswap/core `public/testnet.contracts.json`](https://github.com/soroswap/core/blob/main/public/testnet.contracts.json) |
 | Factory | `CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY` | the same file |
 | Test USDC | `CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F` | [soroswap/core `public/tokens.json`](https://github.com/soroswap/core/blob/main/public/tokens.json), and the [faucet's](https://github.com/soroswap/faucet) token list |
-| PTSI/USDC pair | `CBBTWAS2JBVYKNZLWXCR5ZRH2PTJGJJMBYJHNZXDXU35HKH4EEJ37PDW` | the factory's `get_pair` |
+| PTSI/USDC pair | `CDD2U4PIWARPKOQYDDI3HK2IR22LSSMYHPY22YNBBBT77WHDWB34VPWL` | the factory's `get_pair` |
 
 Checked on testnet (protocol 30) on 24 December 2026:
 
@@ -67,13 +67,17 @@ The function names and argument names were also read from the deployed contracts
 
 ## How the pool was seeded
 
-A market-maker account, used for nothing else, gets its PTSI the way any user does: test bonds locked in the vault. For the current pool it locked 564 bonds, minted 500 PTSI and called `add_liquidity` with **500 PTSI and 500 USDC**, which created the pair. Its test USDC came from the first pool it had seeded. The transaction hashes are in `deployments/testnet.json`.
+A market-maker account, used for nothing else, gets its PTSI the way any user does: test bonds locked in the vault. For the current pool it locked 564 bonds, minted 500 PTSI and called `add_liquidity` with **500 PTSI and 500 USDC**, which created the pair. Its test USDC was left over from seeding the first pool. The transaction hashes are in `deployments/testnet.json`.
 
 Its key is a `stellar` CLI identity (`potosi-market-maker`) in `.potosi/stellar` of the checkout that ran the setup. Git ignores the directory. Losing it loses the pool shares and the 564 locked test bonds, and nothing else: `markets:setup` sees liquidity and sends nothing.
 
 ### Moving to a new PTSI
 
 A new vault needs a new PTSI ([vault.md](vault.md)), and a pool holds one PTSI. `markets:setup` then creates the pair of the new one and moves the old entry of `deployments/testnet.json` to `superseded.markets`.
+
+Later the same day the vault with `settle` was deployed, with a new PTSI and
+another pool. The position and the liquidity in the pool before it,
+`CBBTWAS2…7PDW`, were left where they are.
 
 On 24 December 2026, when the vault with the 92% close line was deployed, the market maker first closed its old position, with these calls made one by one, not by a script of this repository:
 
@@ -89,7 +93,7 @@ Nothing is left locked in the old vault for this account. It keeps 1.1140812 old
 
 `redeem` burns PTSI and pays bonds from the vault's reserve, worth 1 per PTSI at the official value less the 0.1% redemption fee ([vault.md](vault.md)). When PTSI is cheap in the pool, buying it there and redeeming it pays, and the buying raises the price. It stops paying when the next PTSI costs, with the pool's 0.3% fee, what its bonds are worth: at a pool price of about 0.996. So this mechanism brings the price back to about 40 bps under 1, not to 1.
 
-`redeem` needs the reserve. The reserve only holds bonds that somebody sold to the vault (`sell`), less what was redeemed. On the day of the run it held 63.17 bonds from earlier sales, so the demo needed no sale; when it is short, the demo first has another account sell. With an empty reserve, `redeem_from` is the other way, under its own conditions; the demo does not use it.
+`redeem` needs the reserve. The reserve only holds bonds that somebody sold to the vault (`sell`), less what was redeemed. On the day of the run it held 31.59 bonds from earlier sales, so the demo needed no sale; when it is short, the demo first has another account sell. With an empty reserve, `redeem_from` is the other way, under its own conditions; the demo does not use it.
 
 ## The demo run
 
@@ -99,7 +103,7 @@ Output: [evidence/markets-demo.txt](evidence/markets-demo.txt), without the pack
 |---|---|
 | Swap 2 PTSI for USDC and back | Each received exactly the router's quote. The round trip cost 0.0119347 PTSI |
 | Sell 13.0286056 PTSI | Price 0.9499048, 501 bps under 1. `peg:check` exit 1 |
-| Spend 11.7201895 USDC, redeem 12.0132197 PTSI | 11.0603765 bonds, worth 12.0012064 at 1.0850631: a gain of 0.2810169 |
+| Spend 11.7201895 USDC, redeem 12.0132197 PTSI | 11.0609952 bonds, worth 12.0012063 at 1.0850024: a gain of 0.2810168 |
 | Pool afterwards | Price 0.9960731, 40 bps under 1. `peg:check` exit 0 |
 
 ## What this shows, and what it does not
@@ -124,7 +128,7 @@ A Blend v2 pool holds PTSI and Blend's test USDC. Either can be supplied, used a
 
 | | |
 |---|---|
-| Pool | `CAZLZTMU3TSXGFTNNAH4T3Z3MV2ZKEWYVGG6ESG2OHZHC6WLU4RA54RD`, "Potosi PTSI-USDC test" |
+| Pool | `CCOBT2BEENVBSXJVOW6KS3R4XLTICQ77QE4HQF4PRYH64ZHGBXZI6LCG`, "Potosi PTSI-USDC test" |
 | Admin | the market-maker account |
 | Status | 0, active: it lends |
 | Liquidity supplied at the start | 200 PTSI and 500 USDC, both the market maker's |
@@ -151,16 +155,16 @@ A pool's oracle cannot be changed: a real price feed needs a new pool.
 
 ### The backstop, and how it was met
 
-A Blend pool lends only once its backstop holds enough BLND:USDC LP tokens: `BLND^4 * USDC >= 100,000^5`, in whole tokens, over what the tokens are a share of. At the ratio of that day this is **20,894 LP tokens**. The market maker deposited **22,226** (a share of 178,448 BLND and 13,436 USDC).
+A Blend pool lends only once its backstop holds enough BLND:USDC LP tokens: `BLND^4 * USDC >= 100,000^5`, in whole tokens, over what the tokens are a share of. At the ratio of that day this is **20,893 LP tokens**. The market maker deposited **22,174** (a share of 177,508 BLND and 13,564 USDC).
 
 [Blend's faucet](https://github.com/blend-capital/blend-ui/blob/main/src/contexts/wallet.tsx) pays an account once: 5,000 BLND and 1,000 USDC, about 831 LP tokens. So the setup claimed **from many throwaway accounts, which the project owner authorized**: each was created for one claim, passed the BLND and USDC to the market maker and was dropped.
 
 | | |
 |---|---|
-| Claims by this setup | 26, one after another with a pause between, none refused |
-| Claims in all, with the [first pool's](#the-first-pool) | 27. The setup refuses to go over 40 |
-| Collected in all | 135,000 BLND and 27,000 test USDC |
-| Where it went | 22,226 LP tokens in the backstop, 500 USDC lent to the pool, 135 BLND left over |
+| Claims for this pool | 27, one after another with a pause between, none refused |
+| Claims in all, with the two earlier pools | 54. The setup makes at most 40 for one pool |
+| Collected for this pool | 135,000 BLND and 27,000 test USDC |
+| Where it went | 22,174 LP tokens in the backstop, 500 USDC lent to the pool |
 
 The setup asks once per account and stops at the first refusal or error, with no second try. These are valueless test tokens on a shared service that is not ours; do not rerun it to claim more without need.
 
@@ -172,12 +176,12 @@ Output of `pnpm blend:demo`: [evidence/blend-demo.txt](evidence/blend-demo.txt).
 
 | Step | Result | Transaction |
 |---|---|---|
-| Supply 100 PTSI as collateral | Position: 100 PTSI | [`01478bb2…9070`](https://stellar.expert/explorer/testnet/tx/01478bb25e9403ee390e6d2393161334a8c1656014d715db5f6bebf65cdb9070) |
-| Borrow 60 USDC | Health factor 1.1249999 | [`fd1853f4…9f14`](https://stellar.expert/explorer/testnet/tx/fd1853f435066e7b962a97e011e76cc7ea443f06b3dac6abbdb38221221b9f14) |
+| Supply 100 PTSI as collateral | Position: 100 PTSI | [`16863cfd…6706`](https://stellar.expert/explorer/testnet/tx/16863cfd28d03c30b7ebfe044670b7b18f27c894a066c36134f7203790b66706) |
+| Borrow 60 USDC | Health factor 1.1249999 | [`9313001a…4969`](https://stellar.expert/explorer/testnet/tx/9313001ab006cfbe887c2e325c09b2101af4e5502b96836e8aeafd0c3c8f4969) |
 | Ask for 7 more (67 in all) | Would be accepted | simulated, not submitted |
 | Ask for 10 more (70 in all) | Refused: `InvalidHf`, 1205 | simulated, not submitted |
-| Repay | 60.000001 USDC paid; nothing owed | [`d5716e63…fa47`](https://stellar.expert/explorer/testnet/tx/d5716e6310ea82b6e039bf1af92b8548b95f59bcc312f80048847e5cae92fa47) |
-| Withdraw the collateral | 100 PTSI back in the wallet | [`3339d5ea…b850`](https://stellar.expert/explorer/testnet/tx/3339d5ea8e3ecf1b0698807b0eea13c0d8871d2c79584c4501e59c202b60b850) |
+| Repay | 60.0000007 USDC paid; nothing owed | [`2274b698…04be`](https://stellar.expert/explorer/testnet/tx/2274b69849cd342c40ab1d9d72dfe77f53cc19ae3ad542a777563c23598e04be) |
+| Withdraw the collateral | 100 PTSI back in the wallet | [`3cad5dd3…5bf9`](https://stellar.expert/explorer/testnet/tx/3cad5dd31018275ad50b85adc0cb610e4885f93615ebbe2c1eaa8173fe405bf9) |
 
 The account needs a little more USDC than it borrowed, for the interest. It swaps 5 XLM for it on Soroswap, in an XLM pair of Blend's USDC that is not ours.
 
@@ -194,11 +198,11 @@ Not shown:
 - **Users.** All liquidity and the whole backstop are our own account's.
 - **A lasting deployment.** A testnet reset removes everything. The claim count is read from `deployments/testnet.json`: after a reset, remove the Blend entries there first.
 
-A new PTSI needs a new pool: `markets:setup` creates it and moves the old entry to `superseded.markets`. It needs a new backstop too, so about 26 more faucet claims, which the limit of 40 does not allow: the setup then stops without claiming. It needs a new decision, or the old deposit after its 17-day queue.
+A new PTSI needs a new pool: `markets:setup` creates it and moves the old entry to `superseded.markets`. It needs a new backstop too, about 27 more faucet claims: the old pool's deposit can only be taken back after Blend's 17-day queue.
 
 ### The first pool
 
-`CBOTU5VL7Y6CXFTLDJZKTFM375AIYZZ5F3MLDLFJQCUATLMMZXQI64DX` was created for the PTSI of an earlier deployment, before faucet claims from several accounts were authorized. It stays in status 6 (setup) with an empty backstop, and is listed under `superseded.markets`. Nothing uses it. The new pool reuses its price feed.
+`CBOTU5VL7Y6CXFTLDJZKTFM375AIYZZ5F3MLDLFJQCUATLMMZXQI64DX` was created for the PTSI of an earlier deployment, before faucet claims from several accounts were authorized. It stays in status 6 (setup) with an empty backstop, and is listed under `superseded.markets`. Nothing uses it. The later pools reuse its price feed. The pool of the vault without `settle`, `CAZLZTMU…54RD`, is listed there too, with its backstop deposit still in it.
 
 ### Blend's contracts
 
