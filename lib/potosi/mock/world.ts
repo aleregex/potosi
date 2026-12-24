@@ -32,9 +32,12 @@ import {
   mintPrice,
   navAccrued,
   oracleMedian,
+  recentValues,
   redeemQuote,
   sellQuote,
+  tooFarFrom,
   type OracleInput,
+  type ValueInForce,
 } from "../pricing";
 import { BPS, SCALE, mulDivFloor } from "../units";
 
@@ -95,6 +98,8 @@ interface State {
   now: number;
   nav: bigint;
   navTimestamp: number;
+  /** Every official value in force during the 24 hours before the last report. */
+  recentNavs: ValueInForce[];
   reporterHalted: boolean;
   oracles: OracleState[];
   bond: Map<Address, bigint>;
@@ -163,6 +168,27 @@ function cloneState(state: State): State {
   };
 }
 
+/** Why the price contract would refuse a report arriving at `now`, in the order it checks. */
+function reportProblem(state: State, nav: bigint, timestamp: number, now: number, params: Params): PotosiError | null {
+  if (nav <= 0n) return new PotosiError("InvalidReport", "The value must be positive.");
+  if (timestamp > now) return new PotosiError("InvalidReport", "The time is in the future.");
+  if (timestamp <= state.navTimestamp) return new PotosiError("InvalidReport", "The time is not after the last report.");
+  const { since } = state.recentNavs[state.recentNavs.length - 1];
+  if (timestamp - state.navTimestamp < params.minReportGapSecs || now - since < params.minReportGapSecs) {
+    return new PotosiError("ReportTooSoon");
+  }
+  if (tooFarFrom(nav, recentValues(state.recentNavs, now), params.maxNavJumpBps)) {
+    return new PotosiError("InvalidReport", "The jump from a value of the last 24 hours is too large.");
+  }
+  return null;
+}
+
+function applyReport(state: State, nav: bigint, timestamp: number, now: number): void {
+  state.recentNavs = [...recentValues(state.recentNavs, now), { nav, since: now }];
+  state.nav = nav;
+  state.navTimestamp = timestamp;
+}
+
 function simulatedHash(sequence: number, operation: Operation, signer: Address): string {
   let a = 0x811c9dc5;
   let b = 0x01000193;
@@ -188,6 +214,7 @@ export class MockWorld {
       now,
       nav: INITIAL_NAV,
       navTimestamp: now - HOUR,
+      recentNavs: [{ nav: INITIAL_NAV, since: now - HOUR }],
       reporterHalted: false,
       oracles: [
         { name: ORACLE_NAMES[0], offsetBps: -2, overridePrice: null, stalledAt: null, failing: false },
@@ -411,8 +438,9 @@ export class MockWorld {
       const elapsed = BigInt(report - draft.navTimestamp);
       const growth = mulDivFloor(draft.nav, REAL_RATE_PER_DAY * elapsed, RATE_SCALE * BigInt(DAY));
       const cap = mulDivFloor(draft.nav, BigInt(this.params.maxNavJumpBps), BPS);
-      draft.nav += growth < cap ? growth : cap;
-      draft.navTimestamp = report;
+      const nav = draft.nav + (growth < cap ? growth : cap);
+      // A report the contract refuses changes nothing. The next one is a day later.
+      if (reportProblem(draft, nav, report, report, this.params) === null) applyReport(draft, nav, report, report);
     }
     draft.now = target;
     this.state = draft;
@@ -428,22 +456,14 @@ export class MockWorld {
 
   /**
    * Official price report, with the checks the price contract applies:
-   * no future time, no time at or before the last report, no excessive jump.
+   * no future time, no time at or before the last report, at least an hour
+   * since the last one, and no more than 1% from any value of the last 24 hours.
    */
   reportNav(nav: bigint, timestamp: number): void {
-    const { state, params } = this;
-    if (nav <= 0n) throw new PotosiError("InvalidReport", "The value must be positive.");
-    if (timestamp > state.now) throw new PotosiError("InvalidReport", "The time is in the future.");
-    if (timestamp <= state.navTimestamp) {
-      throw new PotosiError("InvalidReport", "The time is not after the last report.");
-    }
-    const gap = nav > state.nav ? nav - state.nav : state.nav - nav;
-    if (gap * BPS > state.nav * BigInt(params.maxNavJumpBps)) {
-      throw new PotosiError("InvalidReport", "The jump from the last value is too large.");
-    }
-    const draft = cloneState(state);
-    draft.nav = nav;
-    draft.navTimestamp = timestamp;
+    const problem = reportProblem(this.state, nav, timestamp, this.state.now, this.params);
+    if (problem !== null) throw problem;
+    const draft = cloneState(this.state);
+    applyReport(draft, nav, timestamp, draft.now);
     this.state = draft;
     this.changed();
   }

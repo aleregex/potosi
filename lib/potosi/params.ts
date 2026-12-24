@@ -41,8 +41,10 @@ export interface Params {
   oracleRangeBps: number;
   /** Fewer valid readings than this and there is no median. */
   minOracles: number;
-  /** Largest allowed jump between two official prices. */
+  /** How far a new official price may be from any that was in force during the last 24 hours. */
   maxNavJumpBps: number;
+  /** Least time between two official prices: between their own times, and between their arrivals. */
+  minReportGapSecs: number;
 }
 
 export const DEFAULT_PARAMS: Params = {
@@ -62,6 +64,7 @@ export const DEFAULT_PARAMS: Params = {
   oracleRangeBps: 500,
   minOracles: 2,
   maxNavJumpBps: 100,
+  minReportGapSecs: HOUR,
 };
 
 /** Rate scale for `accrualRatePerDay`. */

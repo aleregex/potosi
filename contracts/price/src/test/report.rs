@@ -53,10 +53,15 @@ fn rejects_an_earlier_time() {
 }
 
 #[test]
-fn accepts_a_time_one_second_after_the_last() {
-    let (_s, client) = an_hour_later();
-    client.report_nav(&ONE, &(START + 1));
-    assert_eq!(client.staleness_secs(), HOUR - 1);
+fn accepts_a_time_an_hour_after_the_last_and_not_a_second_less() {
+    let (s, client) = an_hour_later();
+    s.at(2 * HOUR);
+    for elapsed in [1, HOUR - 1] {
+        let outcome = client.try_report_nav(&ONE, &(START + elapsed));
+        assert_rejected(outcome, Error::ReportTooSoon);
+    }
+    client.report_nav(&ONE, &(START + HOUR));
+    assert_eq!(client.staleness_secs(), HOUR);
 }
 
 #[test]

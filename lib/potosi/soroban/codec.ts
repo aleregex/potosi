@@ -238,6 +238,8 @@ export function readTotals(value: unknown): Totals {
 /** The price contract's parameters, as the rules in pricing.ts take them. Fees belong to the vault. */
 export function readPriceParams(value: unknown): Params {
   const { big, int } = reader(value, "Params");
+  // The first price contract has no such rule: an hour between reports came later.
+  const hasGap = typeof value === "object" && value !== null && "min_report_gap_secs" in value;
   return {
     ...DEFAULT_PARAMS,
     ltvFreshBps: int("ltv_fresh_bps"),
@@ -252,6 +254,7 @@ export function readPriceParams(value: unknown): Params {
     oracleRangeBps: int("oracle_range_bps"),
     minOracles: int("min_oracles"),
     maxNavJumpBps: int("max_nav_jump_bps"),
+    minReportGapSecs: hasGap ? int("min_report_gap_secs") : 0,
   };
 }
 

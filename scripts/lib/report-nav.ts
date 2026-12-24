@@ -4,12 +4,22 @@
  * network or sends anything.
  */
 import { HOUR } from "../../lib/potosi/params.ts";
+import { recentValues, tooFarFrom, type ValueInForce } from "../../lib/potosi/pricing.ts";
 import { toNav } from "./accrual.ts";
 
 /** An official value as the price contract holds it: 7 decimals, Unix seconds. */
 export interface NavPoint {
   nav: bigint;
   timestamp: bigint;
+}
+
+/** What the price contract compares a report with. */
+export interface ReportRules {
+  maxJumpBps: number;
+  /** 0 for the first contract on testnet, which has no such rule. */
+  minGapSecs: number;
+  /** Oldest first, never empty. The last one is in force now. */
+  recent: ValueInForce[];
 }
 
 /** What the mainnet feed answered: a value with 8 decimals, or why there is none. */
@@ -20,7 +30,10 @@ export type Decision =
   | { kind: "not-newer" }
   /** Dated after testnet's latest ledger: the contract would reject it. */
   | { kind: "future" }
-  | { kind: "too-large"; point: NavPoint; maxJumpBps: number }
+  /** Less than `minGapSecs` after the last report. A later round, or a later value, will do. */
+  | { kind: "too-soon" }
+  /** `from` is the value it is too far from: the current one, or one of the last 24 hours. */
+  | { kind: "too-large"; point: NavPoint; from: bigint; maxJumpBps: number }
   | { kind: "unreadable"; reason: string };
 
 /**
@@ -31,16 +44,31 @@ export type Decision =
  */
 export const ALARM_AGE_SECS = BigInt(72 * HOUR);
 
-/** The contract's own rules (contracts/price/src/pricing.rs: nav_valid, nav_follows). */
-export function decide(real: Reading, last: NavPoint, now: bigint, maxJumpBps: number): Decision {
+/** The contract's own rules (contracts/price/src/pricing.rs: nav_valid, report_spaced, nav_near_all). */
+export function decide(real: Reading, last: NavPoint, now: bigint, rules: ReportRules): Decision {
   if ("error" in real) return { kind: "unreadable", reason: real.error };
   const point = { nav: toNav(real.value), timestamp: BigInt(real.timestamp) };
   if (point.nav <= 0n) return { kind: "unreadable", reason: `the feed answered ${real.value}` };
   if (point.timestamp <= last.timestamp) return { kind: "not-newer" };
   if (point.timestamp > now) return { kind: "future" };
-  const gap = point.nav > last.nav ? point.nav - last.nav : last.nav - point.nav;
-  if (gap * 10_000n > last.nav * BigInt(maxJumpBps)) return { kind: "too-large", point, maxJumpBps };
+  if (tooSoon(point.timestamp, last, now, rules)) return { kind: "too-soon" };
+  const { maxJumpBps, recent } = rules;
+  const far = tooFarFrom(point.nav, recentValues(recent, Number(now)), maxJumpBps);
+  if (far) return { kind: "too-large", point, from: far.nav, maxJumpBps };
   return { kind: "report", point };
+}
+
+/** Whether a report dated `timestamp` and sent now comes too soon after the last one. */
+export function tooSoon(timestamp: bigint, last: NavPoint, now: bigint, { minGapSecs, recent }: ReportRules): boolean {
+  const since = recent[recent.length - 1].since;
+  return Number(timestamp - last.timestamp) < minGapSecs || Number(now) - since < minGapSecs;
+}
+
+/** The highest value the contract accepts now, given those of the last 24 hours. */
+export function highestAllowed(now: bigint, { maxJumpBps, recent }: ReportRules): bigint {
+  return recentValues(recent, Number(now))
+    .map(({ nav }) => nav + (nav * BigInt(maxJumpBps)) / 10_000n)
+    .reduce((lowest, limit) => (limit < lowest ? limit : lowest));
 }
 
 /** Why the round must end with an error, or null. `last` is what testnet held before it. */
@@ -48,8 +76,9 @@ export function failureOf(decision: Decision, last: NavPoint, now: bigint): stri
   if (decision.kind === "too-large") {
     return (
       `the real value ${dollars(decision.point.nav, 7)} is more than ${decision.maxJumpBps} bps away from ` +
-      `testnet's ${dollars(last.nav, 7)}. The contract rejects it, and steps in between would be invented ` +
-      "values, so nothing was reported. The admin has to raise max_nav_jump_bps first"
+      `${dollars(decision.from, 7)}, a value testnet held in the last 24 hours. The contract rejects it, and steps in ` +
+      "between would be invented values, so nothing was reported. The admin has to raise max_nav_jump_bps first, and " +
+      "keep it raised for 24 hours"
     );
   }
   if (decision.kind === "unreadable" && now - last.timestamp > ALARM_AGE_SECS) {
@@ -80,7 +109,7 @@ export function describe(real: Reading, decision: Decision, last: NavPoint, now:
   const mainnet = "error" in real
     ? `unreadable (${real.error.replace(/\s+/g, " ")})`
     : `USTRY ${dollars(real.value, 8)} ${dated(BigInt(real.timestamp), now)}`;
-  const reasons = { "not-newer": "not newer", future: "dated after the last ledger", "too-large": "step too large", unreadable: "nothing to mirror" };
+  const reasons = { "not-newer": "not newer", future: "dated after the last ledger", "too-soon": "too soon after the last report", "too-large": "step too large", unreadable: "nothing to mirror" };
   const testnet = decision.kind === "report"
     ? `report_nav ${dollars(decision.point.nav, 7)} ${dated(decision.point.timestamp, now)} tx ${tx}`
     : `${reasons[decision.kind]}, nothing reported; stays at ${dollars(last.nav, 7)} ${dated(last.timestamp, now)}`;

@@ -120,6 +120,47 @@ describe("official price reports", () => {
     expectReject(() => world.reportNav(0n, world.now()), "InvalidReport");
     world.reportNav((INITIAL_NAV * 101n) / 100n, world.now()); // exactly 1% passes
   });
+
+  it("rejects a second report within an hour, by its time or by its arrival", () => {
+    const world = new MockWorld();
+    world.advance(2 * HOUR);
+    const last = world.price().navTimestamp;
+    expectReject(() => world.reportNav(INITIAL_NAV, last + HOUR - 1), "ReportTooSoon");
+    world.reportNav(INITIAL_NAV, last + HOUR);
+    expectReject(() => world.reportNav(INITIAL_NAV, world.now()), "ReportTooSoon");
+    world.advance(HOUR - 1);
+    expectReject(() => world.reportNav(INITIAL_NAV, world.now()), "ReportTooSoon");
+    world.advance(1);
+    world.reportNav(INITIAL_NAV, world.now());
+  });
+
+  it("does not let small steps add up to more than 1% in 24 hours, either way", () => {
+    for (const [limit, beyond] of [[9_900n, -1n], [10_100n, 1n]]) {
+      const world = new MockWorld();
+      world.setReporterHalted(true);
+      const end = (INITIAL_NAV * limit) / 10_000n;
+      world.reportNav((INITIAL_NAV + end) / 2n, world.now());
+      world.advance(HOUR);
+      expectReject(() => world.reportNav(end + beyond, world.now()), "InvalidReport");
+      world.reportNav(end, world.now());
+      world.advance(23 * HOUR - 1);
+      expectReject(() => world.reportNav(end + beyond, world.now()), "InvalidReport");
+      world.advance(1);
+      world.reportNav(end + beyond, world.now());
+    }
+  });
+
+  it("skips the scheduled report when it comes within an hour of another", () => {
+    const world = new MockWorld();
+    world.advanceToWeekday(1, 20);
+    world.advance(30 * 60);
+    world.reportNav(world.price().nav, world.now());
+    const reported = world.now();
+    world.advance(HOUR);
+    expect(world.price().navTimestamp).toBe(reported);
+    world.advance(DAY);
+    expect(world.price().navTimestamp).toBe(reported + DAY + HOUR / 2);
+  });
 });
 
 describe("oracles", () => {

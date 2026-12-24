@@ -38,6 +38,7 @@ Errors: `VaultNotSet` 400, `VaultAlreadySet` 401, `VaultNotContract` 402, plus t
 | `mint(user, amount)` | user | Adds debt, creates PTSI for the user |
 | `pay(user, to, amount)` | user | Same as `mint`, delivered to `to` |
 | `repay(user, amount)` | user | Burns the user's PTSI, lowers the debt |
+| `settle(user, amount)` | user | Pays debt that no PTSI exists to repay with the user's collateral: [Settling](#settling). **Not in the vault on testnet yet** |
 | `withdraw(user, amount)` | user | Collateral returns to the wallet |
 | `sell(user, bond_amount)` | user, including the bond transfer inside | Wallet bonds go to the reserve, and the user receives new PTSI. No debt |
 | `redeem(caller, ptsi_amount)` | caller | Burns PTSI and pays bonds from the reserve |
@@ -89,6 +90,7 @@ redeem:       gross = floor(ptsi * 10^7 / nav_accrued)
               fee   = gross - out
 redeem_from:  taken = gross - reserve                      (bonds, from the target's collateral)
               debt lowered = floor(taken * nav_accrued / 10^7)
+settle:       bonds = ceil(debt * 10^7 * 10^4 / (nav_accrued * (10^4 - sell_fee_bps)))
 close line:   line  = floor(collateral * mint_price * close_ltv_bps / (10^7 * 10^4))
 close:        seized = min(collateral, floor(debt * (10^4 + close_bonus_bps) * 10^7 / (mint_price * 10^4)))
 ```
@@ -96,7 +98,7 @@ close:        seized = min(collateral, floor(debt * (10^4 + close_bonus_bps) * 1
 - Sales and redemptions use the same price, `nav_accrued`: the official value plus accrual. A sale also needs valid issuance terms, so it stops on old data or when the oracles disagree, but the oracles do not change its price.
 - Selling and redeeming at once loses both fees. It can never profit while the price is the same.
 - `redeem` takes `gross` from the reserve and returns `fee`. `redeem_from` uses up the reserve and leaves `fee` in it.
-- Every division rounds down, against whoever is being paid. In `redeem_from` the target can lose up to one minimum unit of value.
+- Every division rounds down, against whoever is being paid. `settle` rounds up, because there the user pays. In `redeem_from` the target can lose up to one minimum unit of value.
 
 | At 1.0850000 | Result |
 |---|---|
@@ -118,6 +120,19 @@ The second rule protects whoever borrows with a margin: nobody can take the bond
 
 The caller chooses the target, because a contract cannot search all positions. Larger redemptions take several calls.
 
+## Settling
+
+Redemptions can burn PTSI that was issued against somebody's debt (`surplus`, see [Invariants](#invariants)). Then less PTSI exists than is owed, and the last borrower cannot repay everything. The rest can only come from `sell` or `mint`, and a pause, the exit-only mode or old data stops both.
+
+`settle(user, amount)` lets that borrower pay with locked bonds:
+
+- **How much.** At most `surplus - sold`, which is the total debt less the PTSI supply: the debt that all the PTSI in existence could not repay. Above that the answer is `PtsiExists`, and the way is `repay`. It does not matter who holds the PTSI, so nobody can block it by keeping one unit.
+- **At what price.** The user gives the bonds whose `sell` would pay that amount: accrual price, sale fee, rounded up. 2.17 PTSI at 1.0850000 cost 2.0040081 bonds.
+- **What changes.** The debt and `surplus` fall by `amount`, and the bonds pass from the user's collateral to the reserve. No token moves.
+- **When.** Like a redemption, it needs no oracle and no recent official value, and works while paused and in exit-only mode. A freeze of the user or of the vault stops it, and so does an unbooked loss.
+
+No debt is forgiven: the vault receives bonds worth more than the debt it cancels. It is a sale and a repayment in one step, and the PTSI between the two is never created. The price has no oracle check, so if the bond is really worth less than the accrual price the reserve takes that difference, on `surplus - sold` at most.
+
 ## Closing a position
 
 A position is over the close line when `debt > line`. Exactly at the line is not over it.
@@ -136,7 +151,7 @@ After closing, the debt is zero, the position stays active, and the user can wit
 Other operations clear the clock too, and emit `over_limit_cleared` when there was one:
 
 - `mint`, `pay` and `withdraw`: they only succeed if the position is within the borrowing limit, which is never above the line with the planned values. If the price contract were set to lend above the line, they would only clear the clock of a position that is not over it.
-- `deposit`, `repay` and `redeem_from` (for the target), when the position is left without debt.
+- `deposit`, `repay`, `settle` and `redeem_from` (for the target), when the position is left without debt.
 
 **Limit of the clock.** Nothing runs on its own. A position that recovers, because of a new official value or a partial `repay` or `deposit`, keeps its old clock until one of the calls above. If nobody makes one and it goes over the line again later, it can be closed without another 24 hours. That is why `close` on a healthy position is allowed: anyone, the user included, can call it to reset the clock.
 
@@ -171,7 +186,7 @@ In general, from a line `L` with a bonus `b`, the whole bonus is covered for a f
 
 **What the rule does not protect against.** A real fall of the price of more than about 6% between the line and the close: that is, within the 24 hours of the clock plus the time until somebody reports the position. Past 6.2% the reward shrinks. Past 8% the bonds are worth less than the debt, nobody gains by closing, and the PTSI issued against the difference is backed only by the rest of the vault.
 
-The same happens while there is no price, because no clock can start and nobody can close. In a fast fall that is likely: each report moves the official value by at most 1%, and `close` waits until the reports have caught up with the oracles.
+The same happens while there is no price, because no clock can start and nobody can close. In a fast fall that is likely: the official value moves by at most 1% in 24 hours unless the admin raises that limit, and `close` waits until the reports have caught up with the oracles.
 
 **The margin of whoever borrows the maximum is small.** The borrowing limit on fresh data is 90% and the line 92%. A position at the limit goes over the line when the value of its bonds falls by more than about 2.2%. The gap keeps small price noise, such as the oracle median dipping a little below the accrual price, from starting the clock. The owner then has 24 hours to react, and one `close` once the price is back stops the clock.
 
@@ -207,6 +222,7 @@ The first check that fails decides the error. The signature always comes first.
 | 10 | `InsufficientBalance` | | | |
 | 11 | `TotalCapExceeded` | | | |
 
+- `settle`: `InvalidAmount`, `RepayExceedsDebt`, `VaultFrozen`, `PositionFrozen`, `UnbookedLoss`, `PtsiExists`, `InsufficientCollateral`.
 - In a redemption, `PositionFrozen` means that the bond issuer froze the caller.
 - `sell`, `redeem` and `redeem_from` answer `MathOverflow` before `InsufficientBalance` for amounts whose value does not fit in 128 bits.
 - In `close` it means that the position is halted or that the bond issuer froze the caller. A frozen caller cannot start or clear a clock either.
@@ -235,7 +251,7 @@ What still works in each situation:
 | Exit-only | no | yes | yes |
 | A loss is unbooked | no | no | no |
 
-`sync_freeze` works in all of them. `agent_topup` is like `deposit`, and `agent_repay` like `repay`.
+`sync_freeze` works in all of them. `settle` works where `redeem` does. `agent_topup` is like `deposit`, and `agent_repay` like `repay`.
 
 ## Error codes
 
@@ -267,6 +283,7 @@ What still works in each situation:
 | 307 | `ReserveSufficient` | The reserve covers the redemption: use `redeem` |
 | 308 | `ExitOnly` | The admin only lets value out |
 | 309 | `UnbookedLoss` | Bonds are missing, and it is not settled who pays for them |
+| 310 | `PtsiExists` | `settle` for more than the debt that no PTSI can repay |
 
 A missing signature is refused by the network with an authorization error (`Error(Context, InvalidAction)`), not with code 1.
 
@@ -275,6 +292,8 @@ When a contract called by the vault refuses, its own code reaches the caller. Th
 ## Events
 
 `deposited`, `minted`, `paid`, `repaid`, `withdrawn`, `issuance_paused`, `issuance_resumed`. The first five have the user as a topic (`paid` also has the recipient) and carry the amount and the resulting debt or collateral. `minted` and `paid` also carry the price used. The constructor emits none.
+
+`settled` has the user as a topic and carries the amount, the bonds given, the resulting collateral and debt, and the price.
 
 `sold`, `redeemed` and `redeemed_from` carry the amount, what was paid out, the fee and the price; `redeemed_from` also has the target as a topic, with the collateral and debt it lost. `close` emits `over_limit_started`, or `over_limit_cleared` followed by `position_closed`, or nothing when there was no clock to clear. Every other operation that stops a clock emits `over_limit_cleared` before its own event.
 
@@ -291,9 +310,9 @@ The property test checks these after every step of random sequences with three u
 5. The bonds held, valued at `nav_accrued`, plus those the issuer took and did not return, are worth at least the PTSI supply, as long as the official value does not fall.
 6. No payout is worth more than what was paid in, except the bonus of `close`.
 
-**What `surplus` is.** PTSI burned by redemptions that cancelled neither debt nor `sold`. It is debt that can only be repaid with PTSI obtained by selling bonds to the vault. It is never PTSI without backing: the supply is lower than the books, not higher.
+**What `surplus` is.** PTSI burned by redemptions that cancelled neither debt nor `sold`. It is debt that can only be repaid with PTSI obtained by selling bonds to the vault, or with [`settle`](#settling). It is never PTSI without backing: the supply is lower than the books, not higher.
 
-It exists because the reserve is worth more than the PTSI its sales issued: it keeps the sale fee, the redemption fees and the accrual. Example: selling 1,000 bonds issues 1,082.83 PTSI, and redeeming those 1,000 bonds burns 1,085.00. The other 2.17 were issued against somebody's debt, so `sold` stops at zero and `surplus` grows by 2.17. Rounding in `redeem_from` adds a unit or two. `surplus` never goes down.
+It exists because the reserve is worth more than the PTSI its sales issued: it keeps the sale fee, the redemption fees and the accrual. Example: selling 1,000 bonds issues 1,082.83 PTSI, and redeeming those 1,000 bonds burns 1,085.00. The other 2.17 were issued against somebody's debt, so `sold` stops at zero and `surplus` grows by 2.17. Rounding in `redeem_from` adds a unit or two. Only `settle` lowers `surplus`.
 
 The property test tracks what the issuer took, on its own, and checks that the difference in invariant 2 is exactly that at every step. Bonds sent to the vault directly are the same difference with the opposite sign, until the next `sync_freeze`.
 
@@ -344,7 +363,7 @@ The trade-off: extending to the maximum made the first operations after a deploy
 ## Differences from the mock
 
 - The mock has no caps and no pause. Here `sell` and `mint` count `sold` towards the total cap, and `mint`, `pay` and `sell` stop while paused.
-- The mock has no `close` and no over-limit clock.
+- The mock has no `close` and no over-limit clock, and no `settle`: it does not track `surplus`.
 - `write_off_loss`, `release_position` and `set_exit_only` are demo controls of `MockWorld`, which ask for no signature. They are not operations of `PotosiClient`.
 - The issuer's clawback and the return of bonds are demo controls too. The mock bond has no allowlist, so it never refuses a transfer for lack of authorization.
 - The allowance for agent top-ups expires at a time in the mock. The bond counts it in ledgers, so on testnet the app converts the time, at about 5 seconds per ledger.

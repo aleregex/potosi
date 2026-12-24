@@ -17,6 +17,8 @@ pub enum Error {
     NotEnoughOracles = 7,
     /// The official report failed one of its checks.
     InvalidReport = 18,
+    /// The report is dated, or arrived, too soon after the last one.
+    ReportTooSoon = 19,
     /// The parameter set is inconsistent or outside its bounds.
     InvalidParams = 100,
     /// The oracle list is too long, has a duplicate, or names a non-contract.
@@ -47,8 +49,12 @@ pub struct Params {
     pub oracle_range_bps: u32,
     /// Fewer valid readings than this and there is no median.
     pub min_oracles: u32,
-    /// Largest allowed jump between two official values.
+    /// How far a new official value may be from any value in force during the
+    /// last 24 hours.
     pub max_nav_jump_bps: u32,
+    /// Least time between two reports: between the times they refer to, and
+    /// between the moments they arrive.
+    pub min_report_gap_secs: u64,
 }
 
 /// One official data point: dollars per bond (7 decimals) and its time.
@@ -57,6 +63,15 @@ pub struct Params {
 pub struct NavPoint {
     pub nav: i128,
     pub timestamp: u64,
+}
+
+/// An official value and the ledger time at which this contract took it. It was
+/// in force from then until the next one.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ValueInForce {
+    pub nav: i128,
+    pub since: u64,
 }
 
 /// Asset identifier defined by SEP-40.
@@ -77,6 +92,8 @@ pub enum DataKey {
     Nav,
     Oracles,
     Asset,
+    /// Every value in force during the 24 hours before the last report.
+    Recent,
 }
 
 #[contractevent]

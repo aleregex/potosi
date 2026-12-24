@@ -23,7 +23,7 @@ fn a_report_keeps_the_contract_alive_for_30_days() {
     let report_after = |ledgers: u32| {
         let sequence = s.env.ledger().sequence();
         s.env.ledger().set_sequence_number(sequence + ledgers);
-        let now = s.env.ledger().timestamp() + 1;
+        let now = s.env.ledger().timestamp() + HOUR;
         s.env.ledger().set_timestamp(now);
         s.client.report_nav(&ONE, &now);
     };

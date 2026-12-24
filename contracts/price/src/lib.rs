@@ -12,11 +12,11 @@ mod types;
 #[cfg(test)]
 mod test;
 
-use soroban_sdk::{contract, contractimpl, panic_with_error, Address, Env, Vec};
+use soroban_sdk::{contract, contractimpl, panic_with_error, vec, Address, Env, Vec};
 
 pub use types::{
     Asset, DataKey, Error, NavPoint, NavReported, OraclesChanged, Params, ParamsChanged,
-    ReporterChanged,
+    ReporterChanged, ValueInForce,
 };
 
 /// Ledgers in a day, at about 5 seconds each.
@@ -57,21 +57,35 @@ impl PriceContract {
         storage.set(&DataKey::Oracles, &oracles);
         storage.set(&DataKey::Asset, &asset);
         storage.set(&DataKey::Nav, &point);
+        let recent = vec![&env, ValueInForce { nav, since: now }];
+        storage.set(&DataKey::Recent, &recent);
     }
 
     // ---- Reporter ----
 
-    /// Records an official value and the time it refers to.
+    /// Records an official value and the time it refers to. It must come at
+    /// least `min_report_gap_secs` after the last one, and be within
+    /// `max_nav_jump_bps` of every value in force during the last 24 hours.
     pub fn report_nav(env: Env, nav: i128, timestamp: u64) {
         Self::reporter(env.clone()).require_auth();
         let point = NavPoint { nav, timestamp };
         let last = Self::last_report(env.clone());
-        let max_jump_bps = Self::params(env.clone()).max_nav_jump_bps;
-        let valid = pricing::nav_valid(&point, env.ledger().timestamp())
-            && pricing::nav_follows(&point, &last, max_jump_bps);
-        require(&env, valid, Error::InvalidReport);
+        let params = Self::params(env.clone());
+        let now = env.ledger().timestamp();
+        let mut recent = Self::recent_values(env.clone());
+        let since = recent.last_unchecked().since;
 
+        let newer = pricing::nav_valid(&point, now) && timestamp > last.timestamp;
+        require(&env, newer, Error::InvalidReport);
+        let spaced = pricing::report_spaced(&point, &last, since, now, params.min_report_gap_secs);
+        require(&env, spaced, Error::ReportTooSoon);
+        pricing::prune(&mut recent, now);
+        let near = pricing::nav_near_all(nav, &recent, params.max_nav_jump_bps);
+        require(&env, near, Error::InvalidReport);
+
+        recent.push_back(ValueInForce { nav, since: now });
         env.storage().instance().set(&DataKey::Nav, &point);
+        env.storage().instance().set(&DataKey::Recent, &recent);
         extend_ttl(&env);
         NavReported { nav, timestamp }.publish(&env);
     }
@@ -165,6 +179,12 @@ impl PriceContract {
 
     pub fn last_report(env: Env) -> NavPoint {
         env.storage().instance().get(&DataKey::Nav).unwrap()
+    }
+
+    /// The values a new report is compared with, oldest first, as of the last
+    /// report. Those replaced more than 24 hours ago no longer count.
+    pub fn recent_values(env: Env) -> Vec<ValueInForce> {
+        env.storage().instance().get(&DataKey::Recent).unwrap()
     }
 }
 

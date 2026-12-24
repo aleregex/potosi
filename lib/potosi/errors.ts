@@ -22,6 +22,7 @@ export const ErrorCode = {
   AgentExpired: 16,
   FaucetCapReached: 17,
   InvalidReport: 18,
+  ReportTooSoon: 19,
   // Token codes: the bond's library answers these.
   // The vault checks wallets itself, so from a vault call 100 means the vault is short of bonds.
   VaultShort: 100,
@@ -40,6 +41,7 @@ export const ErrorCode = {
   ReserveSufficient: 307,
   ExitOnly: 308,
   UnbookedLoss: 309,
+  PtsiExists: 310,
   // Client-side names. No contract returns them, so they all carry code 0.
   NotAvailable: 0,
   AlreadySending: 0,
@@ -78,6 +80,7 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   InsufficientAllowance: "The vault is not allowed to take that many bonds from the wallet. The owner has to approve them first.",
   FaucetCapReached: "This account already received its share of test bonds.",
   InvalidReport: "The price report was rejected.",
+  ReportTooSoon: "The last official price is less than an hour old, so another one is not accepted yet.",
   AccountFrozen: "The bond issuer froze this wallet, so its bonds cannot move.",
   FaucetDisabled: "This bond does not hand out test tokens.",
   Paused: "Getting new dollars, payments and sales are paused by the administrator. Repaying and swapping PTSI for bonds still work.",
@@ -90,6 +93,7 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   ReserveSufficient: "The vault's own bonds cover this amount, so a plain swap is the way to do it.",
   ExitOnly: "The vault only lets value out for now: no new deposits, no new dollars, no payments or sales. Repaying and taking bonds out still work.",
   UnbookedLoss: "Bonds are missing from the vault and it is not settled who pays for them, so none can leave and no new dollars can be had. Repaying still works.",
+  PtsiExists: "There is enough PTSI to pay this back, so locked bonds cannot be used for it.",
   NotAvailable: "This app cannot make that call on testnet yet. Nothing was sent.",
   AlreadySending: "Another transaction from this account is still being sent. Wait for it to finish.",
   NetworkUnavailable: "Stellar testnet did not answer in time. Nothing was changed. Try again in a moment.",

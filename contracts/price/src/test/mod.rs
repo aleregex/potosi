@@ -12,6 +12,7 @@ mod mint_limit;
 mod oracles;
 mod property;
 mod report;
+mod report_limits;
 mod ttl;
 mod week;
 
@@ -52,6 +53,7 @@ pub fn default_params() -> Params {
         oracle_range_bps: 500,
         min_oracles: 2,
         max_nav_jump_bps: 100,
+        min_report_gap_secs: HOUR,
     }
 }
 

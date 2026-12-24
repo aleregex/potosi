@@ -19,8 +19,8 @@ use soroban_sdk::{contract, contractimpl, panic_with_error, Address, Env};
 
 use external::{accrual_price, issuance_terms, mint_price, BondClient, PtsiClient, Terms};
 use math::{
-    add, bonds_for, bonds_with_bonus, debt_above, less_fee, max_debt, sale_proceeds, sub, value_of,
-    BPS,
+    add, bonds_for, bonds_to_raise, bonds_with_bonus, debt_above, less_fee, max_debt,
+    sale_proceeds, sub, value_of, BPS,
 };
 
 pub use types::{
@@ -28,7 +28,8 @@ pub use types::{
     DailyUse, Deposited, Error, ExcessBooked, ExitOnlySet, Health, IssuancePaused, IssuanceResumed,
     LossBooked, LossWrittenOff, Minted, OverLimitCleared, OverLimitStarted, Paid, Position,
     PositionClosed, PositionFrozen, PositionReleased, PositionState, PositionUnfrozen, Redeemed,
-    RedeemedFrom, Repaid, ShortfallCovered, Sold, Totals, VaultFrozen, VaultUnfrozen, Withdrawn,
+    RedeemedFrom, Repaid, Settled, ShortfallCovered, Sold, Totals, VaultFrozen, VaultUnfrozen,
+    Withdrawn,
 };
 
 /// Decimals of the bond, of PTSI and of every amount here.
@@ -125,6 +126,51 @@ impl Vault {
         user.require_auth();
         let debt = burn_debt(&env, &user, amount)?;
         Repaid { user, amount, debt }.publish(&env);
+        Ok(())
+    }
+
+    /// Pays debt with the user's own collateral, as if they sold those bonds
+    /// to the vault and repaid with the PTSI: same price, same fee. Only for
+    /// debt that no PTSI exists to repay, so it never replaces `repay`. Like a
+    /// redemption, it does not depend on the oracles, on the age of the data
+    /// or on a pause.
+    pub fn settle(env: Env, user: Address, amount: i128) -> Result<(), Error> {
+        user.require_auth();
+        require(amount > 0, Error::InvalidAmount)?;
+        let mut position = storage::position(&env, &user);
+        require(amount <= position.debt, Error::RepayExceedsDebt)?;
+        let contracts = storage::contracts(&env);
+        let bond = BondClient::new(&env, &contracts.bond);
+        require_bonds_can_move(&env, &bond, &user, &position)?;
+        freeze::require_no_unbooked_loss(&env, &bond)?;
+
+        let mut totals = storage::totals(&env);
+        // Total debt less the PTSI supply.
+        let unpayable = sub(totals.surplus, totals.sold)?;
+        require(amount <= unpayable, Error::PtsiExists)?;
+        let price = accrual_price(&env, &contracts.price);
+        let bonds = bonds_to_raise(amount, price, storage::config(&env).sell_fee_bps)?;
+        require(bonds <= position.collateral, Error::InsufficientCollateral)?;
+
+        position.collateral = sub(position.collateral, bonds)?;
+        position.debt = sub(position.debt, amount)?;
+        totals.collateral = sub(totals.collateral, bonds)?;
+        totals.reserve = add(totals.reserve, bonds)?;
+        totals.debt = sub(totals.debt, amount)?;
+        totals.surplus = sub(totals.surplus, amount)?;
+        storage::save(&env, &user, &position, &totals);
+        if position.debt == 0 {
+            clear_clock(&env, &user);
+        }
+        Settled {
+            user,
+            amount,
+            bonds,
+            collateral: position.collateral,
+            debt: position.debt,
+            price,
+        }
+        .publish(&env);
         Ok(())
     }
 

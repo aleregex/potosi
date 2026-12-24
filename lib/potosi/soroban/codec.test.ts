@@ -112,9 +112,13 @@ describe("structs, from replies recorded on testnet", () => {
   });
 
   it("price parameters are the documented defaults", () => {
-    expect(readPriceParams(view("params:lowered-rate"))).toEqual(DEFAULT_PARAMS);
+    // The contract on testnet is older than the least time between reports.
+    const recorded = { ...DEFAULT_PARAMS, minReportGapSecs: 0 };
+    expect(readPriceParams(view("params:lowered-rate"))).toEqual(recorded);
     // The rest of the recording was made earlier the same day, before the accrual rate was lowered.
-    expect(readPriceParams(view("params"))).toEqual({ ...DEFAULT_PARAMS, accrualRatePerDay: 1_000n });
+    expect(readPriceParams(view("params"))).toEqual({ ...recorded, accrualRatePerDay: 1_000n });
+    const later = { ...(view("params:lowered-rate") as object), min_report_gap_secs: 3_600n };
+    expect(readPriceParams(later)).toEqual(DEFAULT_PARAMS);
   });
 
   it("oracle readings are brought to 7 decimals, rounding down", () => {
@@ -188,7 +192,7 @@ describe("errors", () => {
   });
 
   it("names every code of the vault, with a sentence each", () => {
-    const vault = { 300: "Paused", 301: "AccountCapExceeded", 302: "TotalCapExceeded", 303: "InvalidConfig", 304: "MathOverflow", 305: "TargetNotEligible", 306: "NotClosable", 307: "ReserveSufficient", 308: "ExitOnly", 309: "UnbookedLoss" };
+    const vault = { 300: "Paused", 301: "AccountCapExceeded", 302: "TotalCapExceeded", 303: "InvalidConfig", 304: "MathOverflow", 305: "TargetNotEligible", 306: "NotClosable", 307: "ReserveSufficient", 308: "ExitOnly", 309: "UnbookedLoss", 310: "PtsiExists" };
     for (const [code, name] of Object.entries(vault)) expect(contractError(Number(code)).errorName).toBe(name);
     expect(contractError(200).errorName).toBe("AccountFrozen");
     expect(contractError(17).errorName).toBe("FaucetCapReached");
