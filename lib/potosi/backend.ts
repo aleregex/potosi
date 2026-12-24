@@ -3,6 +3,7 @@
  * as, and a way to hear about changes. The provider works on this interface
  * and does not know which mode it is in.
  */
+import type { BreakItScenario } from "./break-it-live";
 import type { Address, Mode, PotosiClient } from "./client";
 import { MockClient } from "./mock/client";
 import { MockWorld } from "./mock/world";
@@ -26,6 +27,8 @@ export interface Backend {
   enter(bonds?: bigint): Promise<Address>;
   /** null where passkey accounts cannot be used. */
   readonly passkey: PasskeyAccess | null;
+  /** The visitor's own contracts for Break It. null where they cannot exist. */
+  readonly breakIt: BreakItScenario | null;
   /** The account this tab already had before a reload, if it survives one. */
   restore(): Address | null;
   /** Forgets everything and returns the backend to start again with. */
@@ -56,6 +59,7 @@ export function mockBackend(world: MockWorld = new MockWorld()): Backend {
       return address;
     },
     passkey: null,
+    breakIt: null,
     restore: () => null,
     reset: () => mockBackend(),
     subscribe: (listener) => world.subscribe(listener),

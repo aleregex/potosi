@@ -344,6 +344,16 @@ export function failureFromEvents(events: SorobanEvent[]): PotosiError {
   return found ?? new PotosiError("TransactionRejected");
 }
 
+/** The network's own authorization error in the diagnostics of a failed transaction, as it is usually written. */
+export function authErrorOf(events: SorobanEvent[]): string | null {
+  for (const { topics } of events) {
+    const error = topics[1] as { type?: string; errorType?: string; value?: string } | undefined;
+    if (topics[0] !== "error" || error?.type !== "system" || error.errorType !== "sceAuth") continue;
+    return `Error(Auth, ${error.value?.replace(/^scec/, "") ?? "unknown"})`;
+  }
+  return null;
+}
+
 // ------------------------------------------------------------------ effects
 
 export interface AccountState {
