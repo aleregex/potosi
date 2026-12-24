@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { usePotosi } from "@/app/potosi-provider";
 import { Badge, Card, PageHeader, Stat } from "@/app/ui/primitives";
 import { Loading } from "@/app/ui/read-problem";
-import { ERROR_MESSAGES, formatAge, formatAmount, formatBps, simulateWeek, type OracleStatus, type PriceInfo } from "@/lib/potosi";
+import { DEFAULT_PARAMS, ERROR_MESSAGES, formatAge, formatAmount, formatBps, simulateWeek, type OracleStatus, type PriceInfo } from "@/lib/potosi";
 import { LimitChart, PriceChart } from "./week-charts";
 
 const STATUS = {
@@ -110,13 +110,15 @@ export function PriceScreen() {
       </p>
 
       <Card>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Why there is no forced closing when the price drops</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">When an account in the vault can be closed</h2>
         <p className="mt-2 max-w-3xl text-sm">
           The locked bonds are Treasury bonds, whose official price rises a little at a time. What can go wrong is that the
           information gets old, so Potosí reacts by lowering how many new PTSI dollars you can get. If what you owe ends up above
-          that lower limit, nothing is sold right away: you cannot get more dollars until you repay or a new official price
-          arrives. Only if what you owe stays above the limit for more than 24 hours can someone else repay it, taking locked
-          bonds worth that amount plus 2%.
+          that lower limit, you cannot get more dollars or take bonds out until you pay back or the limit rises, and that alone
+          never closes an account. An account can be closed only if what it owes stays above{" "}
+          {formatBps(DEFAULT_PARAMS.closeLtvBps)} of its locked bonds&apos; value for more than 24 hours after someone reports it.
+          A fall of the bond&apos;s price can cause that; a weekend or a missing price report cannot. Then anyone can pay back
+          what it owes and take locked bonds worth that amount plus 2%.
         </p>
       </Card>
     </div>
