@@ -37,6 +37,20 @@ test("all five attacks are rejected, in any order and repeated", async ({ page }
   for (const id of order) await attack(page, id);
   await expectCounters(page, 5);
 
+  // The lying oracle shows what each source said, the liar dropped and the price unchanged.
+  const visible = (id: string) => page.getByTestId(id).filter({ visible: true });
+  await expect(visible("attack-lying-oracle-verdict")).toHaveText("The lying source was dropped. The price did not move.");
+  const rows = visible("attack-lying-oracle-oracle");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("Reflector");
+  await expect(rows.nth(0)).toContainText("$2.1700000");
+  await expect(rows.nth(0)).toContainText("Dropped");
+  await expect(rows.nth(1)).toContainText("Counted");
+  await expect(rows.nth(2)).toContainText("Counted");
+  await expect(visible("attack-lying-oracle-price")).toHaveText(
+    "Price used for minting: $1.0850000 before, $1.0850000 after (unchanged).",
+  );
+
   await attack(page, "over-mint");
   await attack(page, "weekend");
   await expectCounters(page, 7);

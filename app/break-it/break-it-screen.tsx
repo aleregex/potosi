@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Badge, Button, Card, PageHeader, Stat } from "@/app/ui/primitives";
-import { ATTACKS, runAttack, type Attack, type AttackId, type AttackOutcome } from "@/lib/potosi";
+import { ATTACKS, formatAmount, runAttack, type Attack, type AttackId, type AttackOutcome, type OracleEvidence } from "@/lib/potosi";
 
 interface Session {
   tried: number;
@@ -10,10 +10,55 @@ interface Session {
   outcomes: Partial<Record<AttackId, AttackOutcome>>;
 }
 
+const price7 = (value: bigint | null) => (value === null ? "unavailable" : `$${formatAmount(value, { minDecimals: 7 })}`);
+
+/** What each price source said, which one was left out, and what that did to the price. */
+function OracleTable({ id, evidence }: { id: AttackId; evidence: OracleEvidence }) {
+  return (
+    <div className="rounded-md border border-line p-3" data-testid={`attack-${id}-oracles`}>
+      <p className="font-semibold" data-testid={`attack-${id}-verdict`}>
+        {evidence.unchanged ? "The lying source was dropped. The price did not move." : "The price moved."}
+      </p>
+      <table className="mt-2 w-full text-left">
+        <thead>
+          <tr className="text-xs uppercase tracking-wide text-muted">
+            <th className="py-1 font-medium">Price source</th>
+            <th className="py-1 text-right font-medium">Reported</th>
+            <th className="py-1 pl-3 font-medium">Used?</th>
+          </tr>
+        </thead>
+        <tbody>
+          {evidence.readings.map((reading) => (
+            <tr key={reading.name} className="border-t border-line/70" data-testid={`attack-${id}-oracle`}>
+              <td className="py-1.5 font-medium">{reading.name}</td>
+              <td className={`numeric py-1.5 text-right ${reading.counted ? "" : "text-danger line-through"}`}>
+                {price7(reading.price)}
+              </td>
+              <td className="py-1.5 pl-3">
+                <Badge tone={reading.counted ? "positive" : "danger"}>{reading.counted ? "Counted" : "Dropped"}</Badge>
+                {reading.reason === null ? null : <span className="ml-2 text-xs text-muted">{reading.reason}</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2" data-testid={`attack-${id}-price`}>
+        Price used for minting: <span className="numeric font-semibold">{price7(evidence.priceBefore)}</span> before,{" "}
+        <span className="numeric font-semibold">{price7(evidence.priceAfter)}</span> after
+        {evidence.unchanged ? " (unchanged)." : "."}
+      </p>
+    </div>
+  );
+}
+
 function Result({ outcome }: { outcome: AttackOutcome }) {
   return (
     <div className="mt-4 space-y-2 border-t border-line pt-3 text-sm" role="status">
       <p className="text-xs text-muted">Simulated run, no network</p>
+      {outcome.oracles === null ? null : <OracleTable id={outcome.id} evidence={outcome.oracles} />}
+      {outcome.oracles === null ? null : (
+        <p className="text-muted">Then the attacker asked for what the doubled price would have allowed:</p>
+      )}
       <p className="numeric break-all font-medium">{outcome.call}</p>
       <p className="flex flex-wrap items-center gap-2">
         <Badge tone={outcome.gotThrough ? "danger" : "positive"}>

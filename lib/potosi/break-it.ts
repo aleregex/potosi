@@ -8,7 +8,7 @@ import { describeCall, formatAge } from "./describe";
 import { isPotosiError, type ErrorCodeValue, type ErrorName, type PotosiError } from "./errors";
 import { MockWorld } from "./mock/world";
 import { DAY, HOUR } from "./params";
-import { maxDebt } from "./pricing";
+import { maxDebt, type OracleStatus } from "./pricing";
 import { SCALE, formatAmount, formatBps } from "./units";
 
 export type AttackId = "over-mint" | "lying-oracle" | "frozen-collateral" | "thieving-agent" | "weekend";
@@ -55,6 +55,23 @@ export const ATTACKS: readonly Attack[] = [
   },
 ];
 
+/** What the oracles said during an attack on the price, and what it did to the price. */
+export interface OracleEvidence {
+  readings: Array<{
+    name: string;
+    /** null when the source gave no price. */
+    price: bigint | null;
+    /** False when the reading was left out of the median. */
+    counted: boolean;
+    /** Why it was left out, in words. null when it counted. */
+    reason: string | null;
+  }>;
+  priceBefore: bigint | null;
+  priceAfter: bigint | null;
+  /** True when the mint price is the same before and after the attack. */
+  unchanged: boolean;
+}
+
 export interface AttackOutcome {
   id: AttackId;
   /** The exact call that was sent. */
@@ -70,6 +87,8 @@ export interface AttackOutcome {
   notes: string[];
   /** The legitimate version of the same action, run in the same world. */
   control: { call: string; ok: boolean };
+  /** Present for attacks on the price. */
+  oracles: OracleEvidence | null;
 }
 
 interface Step {
@@ -82,7 +101,14 @@ interface Scene {
   attack: Step;
   control: Step;
   notes: string[];
+  oracles?: OracleEvidence;
 }
+
+const DROP_REASONS: Record<Exclude<OracleStatus, "ok">, string> = {
+  failed: "gave no price",
+  stale: "too old",
+  out_of_range: "too far from the official price",
+};
 
 const COLLATERAL = 1_000n * SCALE;
 
@@ -133,6 +159,17 @@ const SCENES: Record<AttackId, () => Scene> = {
         `Mint price before: ${price(before.mintPrice)}. After: ${price(after.mintPrice)}.`,
         `The true limit is ${formatAmount(honest)} PTSI.`,
       ],
+      oracles: {
+        readings: after.oracles.map((oracle) => ({
+          name: oracle.name,
+          price: oracle.price,
+          counted: oracle.status === "ok",
+          reason: oracle.status === "ok" ? null : DROP_REASONS[oracle.status],
+        })),
+        priceBefore: before.mintPrice,
+        priceAfter: after.mintPrice,
+        unchanged: before.mintPrice !== null && before.mintPrice === after.mintPrice,
+      },
     };
   },
 
@@ -217,5 +254,6 @@ export function runAttack(id: AttackId): AttackOutcome {
     gotThrough: rejection?.errorName !== attack.expected,
     notes: scene.notes,
     control: { call: describeCall(scene.control.operation), ok: control === null },
+    oracles: scene.oracles ?? null,
   };
 }

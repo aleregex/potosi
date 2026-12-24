@@ -42,6 +42,23 @@ describe("Break It attacks", () => {
     expect(after).toBeLessThanOrEqual(before);
   });
 
+  it("lying oracle: the lying source is dropped, the other two count and the price is unchanged", () => {
+    const { oracles } = runAttack("lying-oracle");
+    expect(oracles).not.toBeNull();
+    expect(oracles!.readings).toEqual([
+      { name: "Reflector", price: 21_700_000n, counted: false, reason: "too far from the official price" },
+      { name: "RedStone", price: 10_850_000n, counted: true, reason: null },
+      { name: "Chainlink", price: 10_853_255n, counted: true, reason: null },
+    ]);
+    expect(oracles).toMatchObject({ priceBefore: 10_850_000n, priceAfter: 10_850_000n, unchanged: true });
+  });
+
+  it("only the attack on the price carries oracle evidence", () => {
+    for (const id of ["over-mint", "frozen-collateral", "thieving-agent", "weekend"] as const) {
+      expect(runAttack(id).oracles).toBeNull();
+    }
+  });
+
   it("weekend runs on 100 hour old data and still lets the debt be repaid", () => {
     const outcome = runAttack("weekend");
     expect(outcome.notes[0]).toBe("The last official price is 4 d 4 h old.");
