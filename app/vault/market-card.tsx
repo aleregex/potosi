@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePotosi } from "@/app/potosi-provider";
-import { Button, Card, Notice } from "@/app/ui/primitives";
+import { Button, Card, Notice, SECTION_TITLE, Skeleton } from "@/app/ui/primitives";
 import { PTSI_SYMBOL, describeRate, formatAmount, type MarketPrice } from "@/lib/potosi";
 
 /**
@@ -45,7 +45,7 @@ function Pool({ market }: { market: Extract<MarketPrice, { available: true }> })
   const { rate, difference, side } = describeRate(market.price);
   return (
     <>
-      <p className="numeric mt-1 text-xl font-semibold sm:text-2xl" data-testid="market-rate">
+      <p className="numeric mt-1 text-[22px] font-semibold leading-7" data-testid="market-rate">
         1 {PTSI_SYMBOL} = {rate} USDC
       </p>
       <p className="text-sm" data-testid="market-difference">
@@ -72,10 +72,10 @@ export function MarketCard() {
 
   return (
     <Card data-testid="market-card">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Where you can use your dollars</h2>
+      <h2 className={SECTION_TITLE}>Where you can use your dollars</h2>
       <ul className="mt-2 divide-y divide-line/70">
         <li className="py-3">
-          <h3 className="font-semibold">Swap for USDC on Soroswap</h3>
+          <h3 className="text-sm font-semibold">Swap for USDC on Soroswap</h3>
           {market?.available ? <Pool market={market} /> : null}
           {market?.available === false ? (
             <p className="mt-1 text-sm text-muted" data-testid="market-unavailable">
@@ -83,9 +83,12 @@ export function MarketCard() {
             </p>
           ) : null}
           {market === null && !failed ? (
-            <p className="mt-1 text-sm text-muted" role="status" data-testid="market-loading">
-              Reading the pool…
-            </p>
+            <>
+              <p className="mt-1 text-sm text-muted" role="status" data-testid="market-loading">
+                Reading the pool…
+              </p>
+              <Skeleton className="mt-2 h-7 w-48 max-w-full" />
+            </>
           ) : null}
           {failed ? (
             <div className="mt-2">
@@ -99,7 +102,7 @@ export function MarketCard() {
           ) : null}
         </li>
         <li className="pt-3">
-          <h3 className="font-semibold">Lend on Blend</h3>
+          <h3 className="text-sm font-semibold">Lend on Blend</h3>
           <p className="mt-1 text-sm text-muted" data-testid="market-lending">
             A test pool on testnet lends USDC against PTSI. This app has no screen for it yet.
           </p>

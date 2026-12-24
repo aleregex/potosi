@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePotosi, type AccountSnapshot, type Snapshot } from "@/app/potosi-provider";
 import { AccountGate } from "@/app/ui/account-gate";
-import { Badge, Button, Card, Notice, PageHeader, Row, Stat } from "@/app/ui/primitives";
+import { Badge, Button, Card, INPUT, Notice, PageHeader, Row, SECTION_TITLE, Stat } from "@/app/ui/primitives";
 import { PtsiNote } from "@/app/ui/ptsi-note";
 import { Loading } from "@/app/ui/read-problem";
 import {
@@ -102,7 +102,7 @@ function Field({
         spellCheck={false}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="numeric mt-1 block h-11 w-full rounded-md border border-ink/25 bg-white px-3 text-base"
+        className={`numeric mt-1 ${INPUT}`}
       />
       {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
     </div>
@@ -141,10 +141,10 @@ function SetUp({
   }
 
   return (
-    <>
-      <Card data-testid="helper-powers">
-        <h2 className="text-lg font-semibold">What it can and cannot do</h2>
-        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
+      <Card data-testid="helper-powers" className="lg:order-2">
+        <h2 className={SECTION_TITLE}>What it can and cannot do</h2>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
           <div>
             <p className="text-sm font-semibold text-positive">It can</p>
             <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
@@ -168,10 +168,10 @@ function SetUp({
         </p>
       </Card>
 
-      <Card className="max-w-xl">
-        <h2 className="text-lg font-semibold">Set its limits</h2>
+      <Card className="lg:order-1 lg:col-span-2">
+        <h2 className={SECTION_TITLE}>Set its limits</h2>
         <form
-          className="mt-3 space-y-3"
+          className="mt-3 max-w-md space-y-3"
           onSubmit={(event) => {
             event.preventDefault();
             turnOn();
@@ -201,12 +201,12 @@ function SetUp({
             onChange={setPerDay}
           />
           <Field label="How many days it lasts" testId="helper-days" value={days} onChange={setDays} />
-          <Button type="submit" disabled={busy} data-testid="helper-on">
+          <Button type="submit" pending={busy} disabled={busy} data-testid="helper-on">
             {busy ? "Turning it on…" : "Turn the helper on"}
           </Button>
         </form>
       </Card>
-    </>
+    </div>
   );
 }
 
@@ -332,7 +332,7 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
   const ended = status ? price.now > status.limits.expiresAt : false;
 
   return (
-    <div className="space-y-5 [overflow-wrap:anywhere]">
+    <div className="space-y-4 [overflow-wrap:anywhere]">
       <PageHeader title="Helper" lead={LEAD} />
       <PtsiNote />
 
@@ -357,113 +357,116 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
       {status === null ? <SetUp busy={busy} onTurnOn={turnOn} onInvalid={setProblem} /> : null}
 
       {status ? (
-        <>
-          <Card data-testid="helper-status">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">Your helper</h2>
-              <Badge tone={ended ? "warning" : "positive"} testId="helper-state">
-                {ended ? "Time ended" : "On"}
-              </Badge>
-            </div>
-            <dl className="mt-2">
-              <Row
-                label="Helper's address"
-                value={
-                  <span title={status.agent} data-testid="helper-address">
-                    {shortAddress(status.agent)}
-                  </span>
-                }
-              />
-              <Row label="Most per action" value={<span data-testid="helper-limit-action">{formatAmount(status.limits.maxPerOp)}</span>} />
-              <Row label="Most per day" value={<span data-testid="helper-limit-day">{formatAmount(status.limits.maxPerDay)}</span>} />
-              <Row
-                label="Bonds it can still add today"
-                value={
-                  <span data-testid="helper-left-add">
-                    {formatAmount(leftToday(status.limits.maxPerDay, status.addedToday))} {BOND_SYMBOL}
-                  </span>
-                }
-              />
-              <Row
-                label={`${PTSI_SYMBOL} it can still pay back today`}
-                value={
-                  <span data-testid="helper-left-repay">
-                    {formatAmount(leftToday(status.limits.maxPerDay, status.repaidToday))} {PTSI_SYMBOL}
-                  </span>
-                }
-              />
-              <Row label={ended ? "Ended" : "Ends"} value={<span data-testid="helper-ends">{formatClock(status.limits.expiresAt)}</span>} />
-            </dl>
-            {!ended && status.allowance === 0n ? (
-              <div className="mt-3 space-y-2">
-                <Notice tone="warning" testId="helper-no-allowance">
-                  The vault is not allowed to take bonds from your wallet, so the helper can only pay back.
-                </Notice>
-                <Button variant="secondary" disabled={busy} onClick={() => void allowAgain(status)} data-testid="helper-allow">
-                  Let it add bonds
-                </Button>
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
+          <div className="flex min-w-0 flex-col gap-4 lg:order-2">
+            <Card data-testid="helper-status">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className={SECTION_TITLE}>Your helper</h2>
+                <Badge tone={ended ? "warning" : "positive"} testId="helper-state">
+                  {ended ? "Time ended" : "On"}
+                </Badge>
               </div>
-            ) : null}
-          </Card>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Stat label="Locked bonds" value={formatAmount(position.collateral)} unit={BOND_SYMBOL} testId="stat-collateral" />
-            <Stat label="Dollars you owe" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
-            <Stat label="Your limit" value={formatAmount(limit.maxDebt)} unit={PTSI_SYMBOL} testId="stat-limit" />
-          </div>
-
-          <Card>
-            <h2 className="text-lg font-semibold">Check now</h2>
-            <p className="mt-0.5 text-sm text-muted">
-              Reads your numbers, applies the rule and, if something is needed, does it with the helper&apos;s limits.
-            </p>
-            {mode === "mock" ? null : (
-              <p className="mt-2 text-sm" data-testid="helper-elsewhere">
-                On testnet this page cannot sign as the helper, so it cannot act from here.
-              </p>
-            )}
-            <Button className="mt-3" disabled={busy || mode !== "mock"} onClick={() => void checkNow()} data-testid="helper-check">
-              Check now
-            </Button>
-            <div role="status">
-              {latest !== null ? (
-                <div className="mt-3 rounded-lg border border-line bg-silver/60 p-3 text-sm" data-testid="helper-decision">
-                  <p className="font-semibold" data-testid="helper-what">
-                    {latest.what}
-                  </p>
-                  <p className="mt-0.5" data-testid="helper-reason">
-                    {latest.reason}
-                  </p>
-                  <p className="mt-1 text-xs text-muted" data-testid="helper-result">
-                    {latest.result}
-                  </p>
+              <dl className="mt-2">
+                <Row
+                  label="Helper's address"
+                  value={
+                    <span title={status.agent} data-testid="helper-address">
+                      {shortAddress(status.agent)}
+                    </span>
+                  }
+                />
+                <Row label="Most per action" value={<span data-testid="helper-limit-action">{formatAmount(status.limits.maxPerOp)}</span>} />
+                <Row label="Most per day" value={<span data-testid="helper-limit-day">{formatAmount(status.limits.maxPerDay)}</span>} />
+                <Row
+                  label="Bonds it can still add today"
+                  value={
+                    <span data-testid="helper-left-add">
+                      {formatAmount(leftToday(status.limits.maxPerDay, status.addedToday))} {BOND_SYMBOL}
+                    </span>
+                  }
+                />
+                <Row
+                  label={`${PTSI_SYMBOL} it can still pay back today`}
+                  value={
+                    <span data-testid="helper-left-repay">
+                      {formatAmount(leftToday(status.limits.maxPerDay, status.repaidToday))} {PTSI_SYMBOL}
+                    </span>
+                  }
+                />
+                <Row label={ended ? "Ended" : "Ends"} value={<span data-testid="helper-ends">{formatClock(status.limits.expiresAt)}</span>} />
+              </dl>
+              {!ended && status.allowance === 0n ? (
+                <div className="mt-3 space-y-2">
+                  <Notice tone="warning" testId="helper-no-allowance">
+                    The vault is not allowed to take bonds from your wallet, so the helper can only pay back.
+                  </Notice>
+                  <Button variant="secondary" pending={busy} disabled={busy} onClick={() => void allowAgain(status)} data-testid="helper-allow">
+                    Let it add bonds
+                  </Button>
                 </div>
               ) : null}
+            </Card>
+
+            <Button variant="secondary" className="self-start" pending={busy} disabled={busy} onClick={() => void turnOff()} data-testid="helper-off">
+              Turn the helper off
+            </Button>
+          </div>
+          <div className="flex min-w-0 flex-col gap-4 lg:order-1 lg:col-span-2">
+            <div className="grid grid-cols-2 gap-3 [&>*:last-child]:col-span-2 sm:grid-cols-3 sm:[&>*:last-child]:col-span-1">
+              <Stat label="Locked bonds" value={formatAmount(position.collateral)} unit={BOND_SYMBOL} testId="stat-collateral" />
+              <Stat label="Dollars you owe" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
+              <Stat label="Your limit" value={formatAmount(limit.maxDebt)} unit={PTSI_SYMBOL} testId="stat-limit" />
             </div>
-          </Card>
 
-          <Card>
-            <h2 className="text-lg font-semibold">History</h2>
-            {history.length === 0 ? (
-              <p className="mt-1 text-sm text-muted">No checks yet since you opened this page.</p>
-            ) : (
-              <ol className="mt-2" data-testid="helper-history">
-                {history.map((entry) => (
-                  <li key={entry.id} className="border-b border-line/70 py-2 text-sm last:border-b-0">
-                    <p className="numeric text-xs text-muted">{formatClock(entry.time)}</p>
-                    <p className="font-medium">{entry.what}</p>
-                    <p>{entry.reason}</p>
-                    <p className="text-xs text-muted">{entry.result}</p>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Card>
+            <Card>
+              <h2 className={SECTION_TITLE}>Check now</h2>
+              <p className="mt-0.5 text-sm text-muted">
+                Reads your numbers, applies the rule and, if something is needed, does it with the helper&apos;s limits.
+              </p>
+              {mode === "mock" ? null : (
+                <p className="mt-2 text-sm" data-testid="helper-elsewhere">
+                  On testnet this page cannot sign as the helper, so it cannot act from here.
+                </p>
+              )}
+              <Button className="mt-3" pending={busy} disabled={busy || mode !== "mock"} onClick={() => void checkNow()} data-testid="helper-check">
+                Check now
+              </Button>
+              <div role="status">
+                {latest !== null ? (
+                  <div className="mt-3 rounded-lg border border-line bg-silver/60 p-3 text-sm" data-testid="helper-decision">
+                    <p className="font-semibold" data-testid="helper-what">
+                      {latest.what}
+                    </p>
+                    <p className="mt-0.5" data-testid="helper-reason">
+                      {latest.reason}
+                    </p>
+                    <p className="mt-1 text-xs text-muted" data-testid="helper-result">
+                      {latest.result}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            </Card>
 
-          <Button variant="secondary" disabled={busy} onClick={() => void turnOff()} data-testid="helper-off">
-            Turn the helper off
-          </Button>
-        </>
+            <Card>
+              <h2 className={SECTION_TITLE}>History</h2>
+              {history.length === 0 ? (
+                <p className="mt-1 text-sm text-muted">No checks yet since you opened this page.</p>
+              ) : (
+                <ol className="mt-2" data-testid="helper-history">
+                  {history.map((entry) => (
+                    <li key={entry.id} className="border-b border-line/70 py-2 text-sm last:border-b-0">
+                      <p className="numeric text-xs text-muted">{formatClock(entry.time)}</p>
+                      <p className="font-medium">{entry.what}</p>
+                      <p>{entry.reason}</p>
+                      <p className="text-xs text-muted">{entry.result}</p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </Card>
+          </div>
+        </div>
       ) : null}
     </div>
   );
@@ -475,7 +478,7 @@ export function HelperScreen() {
       intro={
         <>
           <PageHeader title="Helper" lead={LEAD} />
-          <div className="mb-5">
+          <div className="mb-4">
             <PtsiNote />
           </div>
         </>

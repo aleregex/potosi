@@ -13,7 +13,7 @@ import {
   type Operation,
   type Receipt,
 } from "@/lib/potosi";
-import { Button, Notice, Row } from "./primitives";
+import { Button, INPUT, Notice, Row, SECTION_TITLE } from "./primitives";
 
 export interface ActionPanelProps {
   /** Short id used in test ids: "deposit", "mint", "pay"... */
@@ -109,12 +109,12 @@ export function ActionPanel(props: ActionPanelProps) {
 
   return (
     <div data-testid={`${id}-panel`}>
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <h3 className={SECTION_TITLE}>{title}</h3>
       <p className="mt-0.5 text-sm text-muted">{description}</p>
 
       {step.name === "edit" ? (
         <form
-          className="mt-4 space-y-3"
+          className="mt-3 max-w-md space-y-3"
           onSubmit={(event) => {
             event.preventDefault();
             void review();
@@ -122,21 +122,9 @@ export function ActionPanel(props: ActionPanelProps) {
         >
           {children}
           <div>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <label htmlFor={inputId} className="text-sm font-medium">
-                Amount ({unit})
-              </label>
-              {max !== undefined ? (
-                <button
-                  type="button"
-                  data-testid={`${id}-max`}
-                  className="text-xs font-semibold text-accent underline-offset-2 hover:underline"
-                  onClick={() => setText(toInputValue(max))}
-                >
-                  {maxLabel ?? "Max"}: <span className="numeric">{formatAmount(max)}</span>
-                </button>
-              ) : null}
-            </div>
+            <label htmlFor={inputId} className="text-sm font-medium">
+              Amount ({unit})
+            </label>
             <input
               id={inputId}
               data-testid={`${id}-amount`}
@@ -148,22 +136,32 @@ export function ActionPanel(props: ActionPanelProps) {
                 setText(event.target.value);
                 if (step.error !== null) setStep({ name: "edit", error: null });
               }}
-              className="numeric mt-1 block h-11 w-full rounded-md border border-ink/25 bg-white px-3 text-base"
+              className={`numeric mt-1 ${INPUT}`}
             />
+            {max !== undefined ? (
+              <button
+                type="button"
+                data-testid={`${id}-max`}
+                className="mt-2 inline-flex min-h-11 items-center rounded-md border border-line px-2.5 text-xs font-semibold text-accent hover:border-accent/50 hover:bg-paper lg:min-h-8"
+                onClick={() => setText(toInputValue(max))}
+              >
+                {maxLabel ?? "Max"}:&nbsp;<span className="numeric">{formatAmount(max)}</span>
+              </button>
+            ) : null}
           </div>
           {step.error !== null ? (
             <Notice tone="danger" title={step.error.title} testId={`${id}-rejection`}>
               {step.error.text}
             </Notice>
           ) : null}
-          <Button type="submit" disabled={busy || text.trim() === ""} data-testid={`${id}-review`}>
+          <Button type="submit" pending={busy} disabled={busy || text.trim() === ""} data-testid={`${id}-review`}>
             {busy && live ? "Checking…" : "Review"}
           </Button>
         </form>
       ) : null}
 
       {step.name === "review" ? (
-        <div className="mt-4 space-y-3" data-testid={`${id}-preview`}>
+        <div className="mt-3 max-w-lg space-y-3" data-testid={`${id}-preview`}>
           <p className="text-sm font-medium">This is what will happen:</p>
           <dl>
             {describeEffects(step.effects).map((line) => (
@@ -173,7 +171,7 @@ export function ActionPanel(props: ActionPanelProps) {
           {previewNote ? <div className="text-sm">{previewNote(step.effects)}</div> : null}
           <p className="numeric break-all text-xs text-muted">{describeCall(step.operation)}</p>
           <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={() => void confirm(step.operation)} data-testid={`${id}-confirm`}>
+            <Button pending={busy} disabled={busy} onClick={() => void confirm(step.operation)} data-testid={`${id}-confirm`}>
               {busy && live ? "Sending…" : confirmLabel}
             </Button>
             <Button variant="secondary" disabled={busy} onClick={() => setStep({ name: "edit", error: null })}>
@@ -190,7 +188,7 @@ export function ActionPanel(props: ActionPanelProps) {
       ) : null}
 
       {step.name === "done" ? (
-        <div className="mt-4 space-y-3" data-testid={`${id}-result`}>
+        <div className="mt-3 max-w-lg space-y-3" data-testid={`${id}-result`}>
           <Notice tone="positive" title="Done">
             <dl className="mt-1">
               {describeEffects(step.receipt.effects).map((line) => (

@@ -31,7 +31,7 @@ function SellContent({ account, snapshot }: { account: AccountSnapshot; snapshot
   const example = sellPrice === null ? null : sellQuote(EXAMPLE_BONDS, sellPrice, DEFAULT_PARAMS);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader title="Sell" lead={LEAD} />
       <PtsiNote />
 
@@ -46,60 +46,62 @@ function SellContent({ account, snapshot }: { account: AccountSnapshot; snapshot
         </Notice>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Stat label="Your bonds" value={formatAmount(balances.bond)} unit={BOND_SYMBOL} testId="stat-bond-balance" />
-        <Stat label="Dollars you have" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
-      </div>
-
-      <Card data-testid="sell-fee">
-        <h2 className="text-lg font-semibold">Fee {formatBps(DEFAULT_PARAMS.sellFeeBps)}</h2>
-        <p className="mt-1 text-sm">
-          {sellPrice === null ? (
-            "The price per bond is not available right now."
-          ) : (
-            <>
-              Price per bond:{" "}
-              <span className="numeric font-semibold">${formatAmount(sellPrice, { minDecimals: 7 })}</span>
-            </>
-          )}
-        </p>
-        {example === null ? null : (
-          <p className="mt-2 text-sm text-muted" data-testid="sell-example">
-            Example: selling{" "}
-            <span className="numeric">
-              {formatAmount(EXAMPLE_BONDS)} {BOND_SYMBOL}
-            </span>{" "}
-            pays{" "}
-            <span className="numeric font-semibold">
-              {formatAmount(example.out)} {PTSI_SYMBOL}
-            </span>
-            , after a fee of{" "}
-            <span className="numeric">
-              {formatAmount(example.fee)} {PTSI_SYMBOL}
-            </span>
-            .
-          </p>
-        )}
-      </Card>
-
       {sellPrice === null ? (
         <Notice tone="warning" title="Selling is paused" testId="paused-notice">
           {ERROR_MESSAGES[pausedError]}
         </Notice>
       ) : null}
 
-      <Card>
-        <ActionPanel
-          id="sell"
-          title="Sell bonds"
-          description="Moves bonds from your wallet to the vault and pays you PTSI at once."
-          unit={BOND_SYMBOL}
-          max={balances.bond}
-          maxLabel="Wallet"
-          confirmLabel="Confirm sale"
-          build={(amount) => ({ kind: "sell", user: address, bondAmount: amount })}
-        />
-      </Card>
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
+        <Card className="order-2 min-w-0 lg:order-1 lg:col-span-2">
+          <ActionPanel
+            id="sell"
+            title="Sell bonds"
+            description="Moves bonds from your wallet to the vault and pays you PTSI at once."
+            unit={BOND_SYMBOL}
+            max={balances.bond}
+            maxLabel="Wallet"
+            confirmLabel="Confirm sale"
+            build={(amount) => ({ kind: "sell", user: address, bondAmount: amount })}
+          />
+        </Card>
+        <div className="order-1 flex min-w-0 flex-col gap-3 lg:order-2">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+            <Stat label="Your bonds" value={formatAmount(balances.bond)} unit={BOND_SYMBOL} testId="stat-bond-balance" />
+            <Stat label="Dollars you have" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
+          </div>
+          <Card data-testid="sell-fee">
+            <h2 className="text-[15px] font-semibold">Fee {formatBps(DEFAULT_PARAMS.sellFeeBps)}</h2>
+            <p className="mt-1 text-sm">
+              {sellPrice === null ? (
+                "The price per bond is not available right now."
+              ) : (
+                <>
+                  Price per bond:{" "}
+                  <span className="numeric font-semibold">${formatAmount(sellPrice, { minDecimals: 7 })}</span>
+                </>
+              )}
+            </p>
+            {example === null ? null : (
+              <p className="mt-2 text-sm text-muted" data-testid="sell-example">
+                Example: selling{" "}
+                <span className="numeric">
+                  {formatAmount(EXAMPLE_BONDS)} {BOND_SYMBOL}
+                </span>{" "}
+                pays{" "}
+                <span className="numeric font-semibold">
+                  {formatAmount(example.out)} {PTSI_SYMBOL}
+                </span>
+                , after a fee of{" "}
+                <span className="numeric">
+                  {formatAmount(example.fee)} {PTSI_SYMBOL}
+                </span>
+                .
+              </p>
+            )}
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
@@ -110,7 +112,7 @@ export function SellScreen() {
       intro={
         <>
           <PageHeader title="Sell" lead={LEAD} />
-          <div className="mb-5">
+          <div className="mb-4">
             <PtsiNote />
           </div>
         </>

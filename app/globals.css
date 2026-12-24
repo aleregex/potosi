@@ -16,14 +16,61 @@
   --color-positive: #23664a;
   --color-warning: #8a5a00;
   --color-danger: #a1241d;
+  --color-sidebar: #ece7db;
+  --color-field: #ffffff;
+  --shadow-float: 0 8px 24px -12px rgb(23 24 28 / 0.25);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* Room for the phone's top bar and tab bar when something is scrolled into view. */
+html {
+  scroll-padding: 4rem 0 5rem;
 }
 
 body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: 0.9375rem;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  a,
+  button,
+  summary,
+  input {
+    transition-property: color, background-color, border-color, opacity, transform;
+    transition-duration: 150ms;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
+  input:hover:not(:focus) {
+    border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation: none !important;
+  }
 }
 
 .numeric {

@@ -81,7 +81,7 @@ function Result({ outcome }: { outcome: AttackOutcome }) {
       </ul>
       <p className="break-words">
         {outcome.control.ok ? "The legitimate version works: " : "The legitimate version failed: "}
-        <span className="numeric break-all font-medium">{outcome.control.call}</span>
+        <span className="numeric break-words font-medium">{outcome.control.call}</span>
       </p>
     </div>
   );
@@ -110,7 +110,7 @@ export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
   const record = mode === "testnet" ? (recorded?.record ?? null) : null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader title="Break It" lead="Try five attacks and see Potosí's rules stop each one." />
 
       {mode === "testnet" && record === null ? (
@@ -122,7 +122,7 @@ export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
       {record === null ? null : (
         <>
           <RecordedRun record={record} />
-          <h2 className="border-t border-line pt-5 text-xl font-semibold">Run the simulation</h2>
+          <h2 className="border-t border-line pt-4 text-base font-semibold">Run the simulation</h2>
         </>
       )}
 
@@ -138,7 +138,7 @@ export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
         </Notice>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:max-w-md" aria-live="polite">
+      <div className="grid grid-cols-2 gap-3 sm:max-w-sm" aria-live="polite">
         <Stat label="Attacks tried" value={String(session.tried)} testId="attacks-tried" />
         <Stat label="Got through" value={String(session.through)} testId="attacks-through" />
       </div>
@@ -148,7 +148,7 @@ export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
           const outcome = session.outcomes[attack.id];
           return (
             <Card key={attack.id} className="min-w-0">
-              <h2 className="text-lg font-semibold">{attack.title}</h2>
+              <h2 className="text-[15px] font-semibold">{attack.title}</h2>
               <p className="mt-1 text-sm text-muted">{attack.intent}</p>
               <Button className="mt-3" data-testid={`attack-${attack.id}`} onClick={() => run(attack)}>
                 {outcome ? "Try again" : "Try this attack"}
