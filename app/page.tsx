@@ -1,4 +1,9 @@
+import { STORY_BONDS, STORY_MINT } from "@/lib/potosi";
 import { HomeActions } from "./home-actions";
+import { MoneyPicture } from "./ui/money-picture";
+
+/** The guided story right after its second step. An example, not anybody's account. */
+const EXAMPLE = { bond: 0n, ptsi: STORY_MINT, collateral: STORY_BONDS, debt: STORY_MINT, paidOut: 0n };
 
 const STEPS = [
   { title: "Lock your bonds", text: "Put your tokenized Treasury bonds in the vault. They stay yours and keep earning." },
@@ -38,6 +43,10 @@ export default function Home() {
             </li>
           ))}
         </ol>
+        <div className="mt-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Example</p>
+          <MoneyPicture money={EXAMPLE} caption="Your bonds stay locked. You hold dollars you can spend today." wide />
+        </div>
       </section>
     </div>
   );
