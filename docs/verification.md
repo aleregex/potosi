@@ -77,8 +77,10 @@ Claims are added only after they have been seen to pass. A testnet reset removes
 ```bash
 pnpm break-it              # the five attacks, needs the potosi-issuer identity
 pnpm break-it --no-admin   # the three that need no identity
-pnpm break-it --record     # all five, then save the run that the app shows in testnet mode
+pnpm break-it --record     # all five, then save the run that the app shows when testnet fails
 ```
+
+These are the attacks against the shared contracts. The app runs them live too, on [contracts each visitor creates](break-it.md#live-on-testnet).
 
 [`scripts/break-it.ts`](../scripts/break-it.ts) runs the attacks of the app's Break It screen against the contracts in `deployments/testnet.json`. Each attack creates its own accounts, funded by Friendbot and kept in a temporary CLI config directory that is deleted on exit. It needs the `stellar` CLI, a network and a price: if the test oracle readings are older than 2 hours it stops and says to run `node scripts/report-nav.ts --once`.
 

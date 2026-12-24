@@ -142,6 +142,8 @@ The tokens are in `app/globals.css`. Silver stands for bonds, mint green for dol
 
 ## Testnet mode
 
+Break It does not go through `PotosiClient`, which stands for the shared vault. It works on `BreakItScenario` (`lib/potosi/break-it-live.ts`), which a `Backend` offers as `breakIt` and is `null` in mock mode: `setUp()`, `run(attack)`, `startOver()` and a `state()` to subscribe to. It keeps running if the visitor goes to another screen, and shares the app's test account, so while one of the two sends a transaction the other answers `AlreadySending`.
+
 `lib/potosi/soroban/` holds `SorobanClient` and what it needs. It is imported only in testnet mode, so the simulated mode does not download the Stellar SDK.
 
 | File | What it does |
@@ -154,6 +156,7 @@ The tokens are in `app/globals.css`. Silver stands for bonds, mint green for dol
 | `backend.ts` | Creates the test account: Friendbot, then the bond's faucet |
 | `signer.ts` | How an account signs a call and gets it applied; the tab's test key |
 | `passkey/` | Passkey accounts and their signer ([entry.md](entry.md)) |
+| `scenario/` | The visitor's own contracts for Break It: how they are created, and the attacks on them |
 
 - **Reads** are contract views run as simulations, with no signature. They travel in batches of 10, the most the public RPC accepts, so a full refresh takes two requests. My vault makes one more for the pool.
 - **`marketPrice()`** reads the reserves and the two tokens of the Soroswap pair ([markets.md](markets.md#what-the-app-shows)). It is not part of the `Snapshot`: the card on My vault reads it after each refresh, so a pool that cannot be read leaves the rest of the screen working.
@@ -170,7 +173,7 @@ The tokens are in `app/globals.css`. Silver stands for bonds, mint green for dol
 - `limit()` does not subtract the vault's caps (100,000 PTSI per account). The faucet gives 10,000 bonds per account, so a visitor cannot reach them.
 - `limit()` does not look at the pause or the exit-only mode. The preview of an operation does, and names the reason.
 
-What differs on screen: no demo clock; step 3 of the guided story shows today's limit instead of jumping to Sunday; Break It shows a [recorded testnet run](break-it.md#the-recorded-testnet-run), and the attacks you can run on it are still simulated and say so; the two charts on Price are a simulated week in both modes.
+What differs on screen: no demo clock; step 3 of the guided story shows today's limit instead of jumping to Sunday; Break It [runs its attacks for real](break-it.md#live-on-testnet) on contracts the visitor creates; the two charts on Price are a simulated week in both modes.
 
 Unit tests replay replies recorded on testnet (`recorded.fixture.json`), with no network. `pnpm test:e2e:testnet` runs the end-to-end suite with real transactions.
 
