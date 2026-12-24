@@ -36,6 +36,7 @@ Potosí issues a digital dollar (PTSI) against tokenized Treasury bonds on Stell
 ```bash
 pnpm install          # dependencies
 pnpm dev              # run the demo at http://localhost:3000 (mock mode, no keys needed)
+pnpm demo             # build, run the path on testnet with throwaway accounts, then serve the app (--check, --no-testnet)
 pnpm lint             # ESLint
 pnpm typecheck        # next typegen + tsc
 pnpm test             # Vitest: unit and component tests
