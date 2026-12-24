@@ -82,7 +82,7 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   MathOverflow: "The amount is too large to compute.",
   NotClosable: "That account has not been above its limit for 24 hours yet.",
   TargetNotEligible: "That account cannot be used to swap PTSI for bonds: what it owes is not above 80% of the value of its locked bonds.",
-  ReserveSufficient: "The reserve covers this amount, so a plain swap is the way to do it.",
+  ReserveSufficient: "The vault's own bonds cover this amount, so a plain swap is the way to do it.",
   ExitOnly: "The vault only lets value out for now: no new deposits, no new dollars, no payments or sales. Repaying and taking bonds out still work.",
   UnbookedLoss: "Bonds are missing from the vault and it is not settled who pays for them, so none can leave and no new dollars can be had. Repaying still works.",
   NotAvailable: "This app cannot make that call on testnet yet. Nothing was sent.",
