@@ -27,6 +27,7 @@ import {
   type AgentStatus,
   type Decision,
   type ErrorName,
+  type Receipt,
 } from "@/lib/potosi";
 
 const LEAD = "A helper that adds bonds or pays back for you when you get close to the limit.";
@@ -118,7 +119,7 @@ function SetUp({
   onTurnOn: (helper: string, limits: Omit<AgentLimits, "expiresAt">, days: number) => void;
   onInvalid: (message: string) => void;
 }) {
-  const { mode } = usePotosi();
+  const { mode, helperKey } = usePotosi();
   const [perAction, setPerAction] = useState("100");
   const [perDay, setPerDay] = useState("300");
   const [days, setDays] = useState("7");
@@ -136,7 +137,8 @@ function SetUp({
       return onInvalid(`Enter a whole number of days, from 1 to ${MAX_DAYS}.`);
     }
     const helper = mode === "mock" ? mockHelperAddress() : address.trim();
-    if (helper === "") return onInvalid("Enter the helper's address.");
+    // Left empty, the tab makes a key of its own, where it can.
+    if (helper === "" && helperKey === null) return onInvalid("Enter the helper's address.");
     onTurnOn(helper, { maxPerOp, maxPerDay }, lasts);
   }
 
@@ -179,8 +181,12 @@ function SetUp({
         >
           {mode === "mock" ? null : (
             <Field
-              label="Helper's address"
-              hint="The Stellar address of the program that holds the helper's key."
+              label={helperKey === null ? "Helper's address" : "Helper's address (optional)"}
+              hint={
+                helperKey === null
+                  ? "The Stellar address of the program that holds the helper's key."
+                  : "Leave it empty and this tab makes a second throwaway key to be your helper. Or type the address of your own program."
+              }
               testId="helper-address-input"
               value={address}
               onChange={setAddress}
@@ -210,8 +216,51 @@ function SetUp({
   );
 }
 
+/** What the helper has sent from this tab, newest first. It stays after a reload. */
+function HelperLog({ receipts }: { receipts: Receipt[] }) {
+  const sent = receipts
+    .filter(({ operation }) => operation.kind === "agent_topup" || operation.kind === "agent_repay")
+    .reverse();
+  return (
+    <section className={SECTION}>
+      <h2 className={SECTION_TITLE}>What the helper sent</h2>
+      {sent.length === 0 ? (
+        <p className="mt-1 text-sm text-muted" data-testid="helper-log-empty">
+          Nothing from this tab yet.
+        </p>
+      ) : (
+        <ul className="mt-1" data-testid="helper-log">
+          {sent.map(({ operation, hash, time, explorerUrl }) => (
+            <li key={hash} className="border-b border-line/70 py-2 text-sm last:border-b-0" data-testid="helper-log-row">
+              <p className="font-medium">
+                {operation.kind === "agent_topup"
+                  ? `Added ${formatAmount(operation.amount)} ${BOND_SYMBOL} to the locked bonds`
+                  : `Paid back ${formatAmount("amount" in operation ? operation.amount : 0n)} ${PTSI_SYMBOL}`}
+              </p>
+              <p className="text-[13px] text-muted">{formatClock(time)}</p>
+              {explorerUrl === null ? null : (
+                <a className="code break-all underline" href={explorerUrl} target="_blank" rel="noreferrer" data-testid="helper-log-link">
+                  {hash}
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Where the helper stands, in one sentence. */
+function sentence(status: AgentStatus | null | undefined, now: number): string {
+  if (status === undefined) return "Helper";
+  if (status === null) return "Nobody is helping this account yet.";
+  if (now > status.limits.expiresAt) return "Your helper's time has ended, so it can do nothing.";
+  return `A helper may move up to ${formatAmount(status.limits.maxPerOp)} at a time and ${formatAmount(status.limits.maxPerDay)} a day for you.`;
+}
+
 function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
-  const { client, mode, submit } = usePotosi();
+  const { client, mode, submit, helperKey } = usePotosi();
   const { address, position, limit } = account;
   const { price, health } = snapshot;
   // undefined while the first read is in flight.
@@ -264,7 +313,8 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
   const turnOn = (helper: string, amounts: Omit<AgentLimits, "expiresAt">, days: number) =>
     run(async () => {
       const limits = { ...amounts, expiresAt: price.now + days * DAY };
-      await submit({ kind: "set_agent", user: address, agent: helper, limits });
+      const agent = helper === "" ? await helperKey!.create() : helper;
+      await submit({ kind: "set_agent", user: address, agent, limits });
       await submit({
         kind: "approve_topups",
         user: address,
@@ -330,10 +380,13 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
     });
 
   const ended = status ? price.now > status.limits.expiresAt : false;
+  const live = mode !== "mock";
+  // In the simulation the page is the helper. On testnet it has to hold the helper's key.
+  const canAct = !live || (status ? helperKey?.current() === status.agent : false);
 
   return (
     <div className="space-y-4 [overflow-wrap:anywhere]">
-      <PageHeader title="Helper" lead={LEAD} />
+      <PageHeader title={live ? sentence(status, price.now) : "Helper"} lead={LEAD} />
       <PtsiNote />
 
       {position.state === "frozen" ? (
@@ -395,6 +448,11 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
                 />
                 <Row label={ended ? "Ended" : "Ends"} value={<span data-testid="helper-ends">{formatClock(status.limits.expiresAt)}</span>} />
               </dl>
+              {live ? (
+                <p className="mt-2 text-[13px] text-muted" data-testid="helper-source">
+                  Read back from the vault; the allowance for adding bonds, from the bond.
+                </p>
+              ) : null}
               {!ended && status.allowance === 0n ? (
                 <div className="mt-3 space-y-2">
                   <Notice tone="warning" testId="helper-no-allowance">
@@ -408,7 +466,7 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
             </section>
 
             <Button variant="secondary" className="self-start" pending={busy} disabled={busy} onClick={() => void turnOff()} data-testid="helper-off">
-              Turn the helper off
+              {live ? "Remove the helper" : "Turn the helper off"}
             </Button>
           </div>
           <div className="flex min-w-0 flex-col gap-6 lg:order-1">
@@ -419,17 +477,23 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
             </div>
 
             <section className={SECTION}>
-              <h2 className={SECTION_TITLE}>Check now</h2>
+              <h2 className={SECTION_TITLE}>{live && canAct ? "Let the helper act" : "Check now"}</h2>
               <p className="mt-0.5 text-sm text-muted">
                 Reads your numbers, applies the rule and, if something is needed, does it with the helper&apos;s limits.
               </p>
-              {mode === "mock" ? null : (
+              {live && canAct ? (
+                <p className="mt-2 text-sm" data-testid="helper-hint">
+                  The helper signs with its own key, kept in this tab, and only acts above {formatBps(Number(TRIGGER_BPS))} of your limit.
+                  To see it act, get all the dollars you can on the Overview first.
+                </p>
+              ) : null}
+              {canAct ? null : (
                 <p className="mt-2 text-sm" data-testid="helper-elsewhere">
                   On testnet this page cannot sign as the helper, so it cannot act from here.
                 </p>
               )}
-              <Button className="mt-3" pending={busy} disabled={busy || mode !== "mock"} onClick={() => void checkNow()} data-testid="helper-check">
-                Check now
+              <Button className="mt-3" pending={busy} disabled={busy || !canAct} onClick={() => void checkNow()} data-testid="helper-check">
+                {live && canAct ? "Let the helper act now" : "Check now"}
               </Button>
               <div role="status">
                 {latest !== null ? (
@@ -448,8 +512,10 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
               </div>
             </section>
 
+            {live ? <HelperLog receipts={snapshot.history} /> : null}
+
             <section className={SECTION}>
-              <h2 className={SECTION_TITLE}>History</h2>
+              <h2 className={SECTION_TITLE}>{live ? "Checks" : "History"}</h2>
               {history.length === 0 ? (
                 <p className="mt-1 text-sm text-muted">No checks yet since you opened this page.</p>
               ) : (
