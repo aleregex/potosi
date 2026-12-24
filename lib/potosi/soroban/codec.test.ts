@@ -154,7 +154,7 @@ describe("structs, from replies recorded on testnet", () => {
     expect(median).toBe(readAmount(view("oracle_median")));
     expect(mintPrice(accrued, median, params)).toBe(readAmount(view("mint_price")));
     expect(maxLtvBps(age, params)).toBe(readInteger(view("max_ltv_bps")));
-    expect(readStrings(view("oracles"))).toEqual(TESTNET_DEPLOYMENT.oracles.map((oracle) => oracle.contractId));
+    expect(readStrings(view("oracles"))).toEqual(recorded.oracles.map((oracle) => oracle.contractId));
   });
 });
 
