@@ -49,7 +49,7 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
       <Card data-testid="redeem-rate">
         <h2 className="text-lg font-semibold">1 {PTSI_SYMBOL} = 1 dollar of bond</h2>
         <p className="mt-1 text-sm">
-          Accrual price per bond:{" "}
+          Official price per bond, with interest added:{" "}
           <span className="numeric font-semibold">${formatAmount(price.navAccrued, { minDecimals: 7 })}</span>
         </p>
         <p className="text-sm">Fee {formatBps(DEFAULT_PARAMS.redeemFeeBps)}, paid in bonds.</p>
@@ -80,8 +80,8 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
       <Card>
         <ActionPanel
           id="redeem"
-          title="Redeem PTSI"
-          description="Burns PTSI from your wallet and sends you bonds worth the same dollars."
+          title="Swap PTSI for bonds"
+          description="Takes PTSI out of your wallet and gives you bonds worth the same, minus the fee."
           unit={PTSI_SYMBOL}
           max={balances.ptsi}
           maxLabel="Wallet"
