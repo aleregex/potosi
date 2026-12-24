@@ -97,7 +97,7 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   TransactionRejected: "The network did not accept this. Nothing was changed.",
   PasskeyCancelled: "The passkey request was cancelled or timed out, or this device has no passkey for this site. Nothing was sent.",
   PasskeyUnsupported: "This browser or address cannot use passkeys. A test account in this tab still works.",
-  PasskeyAccountMissing: "No Potosí account was found for that passkey.",
+  PasskeyAccountMissing: "No Potosí account was found for that passkey, or it could not be checked.",
   SponsorUnavailable: "The service that pays the network fee is not answering. Nothing was sent.",
   SponsorRefused: "The service that pays the network fee refused this. Nothing was sent.",
 };
