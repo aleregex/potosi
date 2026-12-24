@@ -4,6 +4,7 @@ import type { AccountSnapshot, Snapshot } from "@/app/potosi-provider";
 import { AccountGate } from "@/app/ui/account-gate";
 import { ActionPanel } from "@/app/ui/action-panel";
 import { Card, Notice, PageHeader, Stat } from "@/app/ui/primitives";
+import { PtsiNote } from "@/app/ui/ptsi-note";
 import {
   BOND_SYMBOL,
   DEFAULT_PARAMS,
@@ -29,6 +30,7 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
   return (
     <div className="space-y-5">
       <PageHeader title="Redeem" lead={LEAD} />
+      <PtsiNote />
 
       {frozen ? (
         <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
@@ -49,7 +51,7 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
       <Card data-testid="redeem-rate">
         <h2 className="text-lg font-semibold">1 {PTSI_SYMBOL} = 1 dollar of bond</h2>
         <p className="mt-1 text-sm">
-          Accrual price per bond:{" "}
+          Official price per bond, with interest added:{" "}
           <span className="numeric font-semibold">${formatAmount(price.navAccrued, { minDecimals: 7 })}</span>
         </p>
         <p className="text-sm">Fee {formatBps(DEFAULT_PARAMS.redeemFeeBps)}, paid in bonds.</p>
@@ -80,8 +82,8 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
       <Card>
         <ActionPanel
           id="redeem"
-          title="Redeem PTSI"
-          description="Burns PTSI from your wallet and sends you bonds worth the same dollars."
+          title="Swap PTSI for bonds"
+          description="Takes PTSI out of your wallet and gives you bonds worth the same, minus the fee."
           unit={PTSI_SYMBOL}
           max={balances.ptsi}
           maxLabel="Wallet"
@@ -95,7 +97,16 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
 
 export function RedeemScreen() {
   return (
-    <AccountGate intro={<PageHeader title="Redeem" lead={LEAD} />}>
+    <AccountGate
+      intro={
+        <>
+          <PageHeader title="Redeem" lead={LEAD} />
+          <div className="mb-5">
+            <PtsiNote />
+          </div>
+        </>
+      }
+    >
       {(account, snapshot) => <RedeemContent account={account} snapshot={snapshot} />}
     </AccountGate>
   );

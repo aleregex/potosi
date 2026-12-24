@@ -22,7 +22,7 @@ export default function Home() {
           $11 million of tokenized Treasuries sit on Stellar. $0 of it is at work in DeFi.
         </h1>
         <p className="mt-4 max-w-xl text-lg text-muted">
-          Potosí lets you deposit a tokenized Treasury bond, get dollars against it and spend them at any hour, while
+          Potosí lets you deposit a tokenized Treasury bond (a US government bond held as a digital token), get dollars against it and spend them at any hour, while
           the bond keeps earning.
         </p>
         <div className="mt-6">

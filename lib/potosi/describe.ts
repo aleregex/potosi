@@ -22,7 +22,7 @@ export function shortAddress(address: string): string {
 export function describeEffects(effects: Effects): EffectLine[] {
   const lines: EffectLine[] = [];
   if (effects.bondDelta !== 0n) lines.push({ label: "Bonds in your wallet", value: signed(effects.bondDelta, BOND_SYMBOL) });
-  if (effects.collateralDelta !== 0n) lines.push({ label: "Collateral in the vault", value: signed(effects.collateralDelta, BOND_SYMBOL) });
+  if (effects.collateralDelta !== 0n) lines.push({ label: "Bonds locked in the vault", value: signed(effects.collateralDelta, BOND_SYMBOL) });
   if (effects.debtDelta !== 0n) lines.push({ label: "PTSI you owe", value: signed(effects.debtDelta, PTSI_SYMBOL) });
   if (effects.ptsiDelta !== 0n) lines.push({ label: "PTSI in your wallet", value: signed(effects.ptsiDelta, PTSI_SYMBOL) });
   if (effects.paidTo !== null) lines.push({ label: `Paid to ${shortAddress(effects.paidTo)}`, value: `${formatAmount(effects.paidAmount)} ${PTSI_SYMBOL}` });
@@ -35,20 +35,20 @@ export function describeEffects(effects: Effects): EffectLine[] {
 }
 
 const OPERATION_TITLES: Record<Operation["kind"], string> = {
-  deposit: "Deposit",
+  deposit: "Lock bonds",
   mint: "Get dollars",
-  repay: "Repay",
-  withdraw: "Withdraw",
+  repay: "Pay back",
+  withdraw: "Take bonds out",
   pay: "Pay",
   sell: "Sell to the vault",
-  redeem: "Redeem",
-  redeem_from: "Redeem from a position",
-  sync_freeze: "Sync freeze",
-  set_agent: "Set agent",
-  revoke_agent: "Revoke agent",
-  approve_topups: "Allow agent top-ups",
-  agent_topup: "Agent top-up",
-  agent_repay: "Agent repay",
+  redeem: "Swap PTSI for bonds",
+  redeem_from: "Swap PTSI for someone's locked bonds",
+  sync_freeze: "Check for a freeze",
+  set_agent: "Give an agent permission",
+  revoke_agent: "Remove the agent's permission",
+  approve_topups: "Let the agent add bonds",
+  agent_topup: "Agent adds bonds",
+  agent_repay: "Agent pays back",
 };
 
 export function operationTitle(kind: Operation["kind"]): string {
