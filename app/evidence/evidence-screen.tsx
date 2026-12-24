@@ -1,7 +1,7 @@
 "use client";
 
 import { usePotosi } from "@/app/potosi-provider";
-import { Card, Notice, PageHeader, Row, SECTION_TITLE } from "@/app/ui/primitives";
+import { Notice, PageHeader, Row, SECTION, SECTION_TITLE } from "@/app/ui/primitives";
 import { Loading } from "@/app/ui/read-problem";
 import { describeCall, formatClock, operationTitle, type Receipt } from "@/lib/potosi";
 import { TESTNET_DEPLOYMENT, contractUrl } from "@/lib/potosi/soroban/deployment";
@@ -12,13 +12,13 @@ const PROGRAM_LABELS = { bond: "Bond program", price: "Price program", ptsi: "PT
 
 function OperationRow({ receipt }: { receipt: Receipt }) {
   return (
-    <li className="border-b border-line/70 py-2 text-[13px] last:border-b-0" data-testid="evidence-row">
+    <li className="border-b border-line/70 py-3 text-[13px] last:border-b-0" data-testid="evidence-row">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-semibold">{operationTitle(receipt.operation.kind)}</span>
+        <span className="text-[15px] font-semibold">{operationTitle(receipt.operation.kind)}</span>
         <span className="numeric text-muted">{formatClock(receipt.time)}</span>
       </div>
-      <p className="numeric mt-0.5 break-all">{describeCall(receipt.operation)}</p>
-      <p className="numeric mt-0.5 break-all text-muted">
+      <p className="code mt-1 break-all">{describeCall(receipt.operation)}</p>
+      <p className="code mt-0.5 break-all text-muted">
         {receipt.explorerUrl === null ? (
           receipt.hash
         ) : (
@@ -38,7 +38,7 @@ export function EvidenceScreen() {
   const simulated = mode === "mock" || history.some((receipt) => receipt.simulated);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader title="Evidence" lead="A record of what you did here, so you can check it." />
 
       <Notice tone={simulated ? "warning" : "positive"}>
@@ -57,7 +57,7 @@ export function EvidenceScreen() {
         )}
       </Notice>
 
-      <Card>
+      <section className={SECTION}>
         <h2 className={`mb-2 ${SECTION_TITLE}`}>The programs on Stellar that hold the rules</h2>
         <dl>
           {mode === "testnet"
@@ -67,7 +67,7 @@ export function EvidenceScreen() {
                   label={PROGRAM_LABELS[name]}
                   value={
                     <a
-                      className="break-all underline"
+                      className="code break-all underline"
                       href={contractUrl(TESTNET_DEPLOYMENT[name])}
                       target="_blank"
                       rel="noreferrer"
@@ -80,9 +80,9 @@ export function EvidenceScreen() {
               ))
             : CONTRACTS.map((name) => <Row key={name} label={PROGRAM_LABELS[name]} value="not deployed in this mode" />)}
         </dl>
-      </Card>
+      </section>
 
-      <Card>
+      <section className={SECTION}>
         <h2 className={SECTION_TITLE}>Operations in this session</h2>
         {snapshot === null ? (
           <div className="mt-2">
@@ -99,7 +99,7 @@ export function EvidenceScreen() {
             ))}
           </ul>
         )}
-      </Card>
+      </section>
     </div>
   );
 }
