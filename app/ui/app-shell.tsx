@@ -25,6 +25,8 @@ export const NAV_GROUPS = [
       { href: "/pay", label: "Pay" },
       { href: "/sell", label: "Sell" },
       { href: "/redeem", label: "Swap for bonds" },
+      { href: "/lend", label: "Lending" },
+      { href: "/bridge", label: "From Ethereum" },
     ],
   },
   {
