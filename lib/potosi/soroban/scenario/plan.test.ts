@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import deployment from "../../../../deployments/testnet.json";
 import { DEFAULT_PARAMS } from "../../params";
 import { TESTNET_DEPLOYMENT } from "../deployment";
-import { FAUCET_CAP, FIRST_NAV, ORACLES, constructorArgs, encodePriceParams, encodeVaultConfig, oraclePrice, wasmOf } from "./plan";
+import { FAUCET_CAP, FIRST_NAV, FIRST_PRICE_WASM, ORACLES, constructorArgs, encodePriceParams, encodeVaultConfig, oraclePrice, wasmOf } from "./plan";
 
 const script = (name: string) => readFileSync(new URL(`../../../../scripts/${name}`, import.meta.url), "utf8");
 /** The JSON a deploy script passes in a variable, with every number as text. */
@@ -32,7 +32,10 @@ const args = (contract: Parameters<typeof constructorArgs>[0]) =>
 describe("the visitor's contracts are created like the shared ones", () => {
   it("passes the parameters of deploy-price.sh", () => {
     const text = script("deploy-price.sh");
-    expect(native(encodePriceParams(DEFAULT_PARAMS))).toEqual(passed(text, "PARAMS"));
+    const { min_report_gap_secs: gap, ...older } = passed(text, "PARAMS");
+    expect(native(encodePriceParams(DEFAULT_PARAMS, "a later build"))).toEqual({ ...older, min_report_gap_secs: gap });
+    // The first contract refuses the field it does not know.
+    expect(native(encodePriceParams(DEFAULT_PARAMS, FIRST_PRICE_WASM))).toEqual(older);
     expect(`${FIRST_NAV}`).toBe(text.match(/^NAV=(\d+)$/m)![1]);
     expect(ORACLES.map(({ name }) => name).join(" ")).toBe(text.match(/^ORACLE_NAMES=\((.*)\)$/m)![1]);
     expect(ORACLES.map(({ decimals }) => decimals).join(" ")).toBe(text.match(/^ORACLE_DECIMALS=\((.*)\)$/m)![1]);

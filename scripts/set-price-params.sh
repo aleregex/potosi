@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Sets the accrual rate of the price contract already deployed on Stellar
-# testnet. Every other parameter is sent back as the contract holds it.
+# Sets the accrual rate and the least time between reports of the price contract
+# already deployed on Stellar testnet. Every other parameter is sent back as the
+# contract holds it. The first price contract has no least time between reports:
+# there the script only sets the rate, and says so.
 #
 # Usage: scripts/set-price-params.sh [--send]
 #
@@ -10,7 +12,7 @@
 #              read the parameters back and record the transaction in
 #              deployments/testnet.json
 #
-# When the contract already has the rate, it says so and sends nothing.
+# When the contract already has both, it says so and sends nothing.
 #
 # Needs: the Stellar CLI with the identity potosi-issuer, node and perl. The CLI
 # signs by identity name; no secret is read, printed or written by this script.
@@ -23,6 +25,8 @@ ADMIN=potosi-issuer
 
 # 0.0000800 per day with 7 decimals, the same value as lib/potosi/params.ts.
 ACCRUAL_RATE_PER_DAY=800
+# One hour, the same value as lib/potosi/params.ts.
+MIN_REPORT_GAP_SECS=3600
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DEPLOYMENT="$ROOT/deployments/testnet.json"
@@ -55,16 +59,21 @@ call() {
 }
 
 CURRENT=$(call --send=no params)
-# The current parameters with only the rate replaced.
+# The current parameters with only those two replaced. A contract without the
+# second one would refuse it.
 NEW=$(node -e '
   const params = JSON.parse(process.argv[1]);
   if (!("accrual_rate_per_day" in params)) throw new Error("no accrual_rate_per_day in params()");
-  console.log(JSON.stringify({ ...params, accrual_rate_per_day: process.argv[2] }));' \
-  "$CURRENT" "$ACCRUAL_RATE_PER_DAY")
+  const gap = "min_report_gap_secs" in params ? { min_report_gap_secs: Number(process.argv[3]) } : {};
+  console.log(JSON.stringify({ ...params, accrual_rate_per_day: process.argv[2], ...gap }));' \
+  "$CURRENT" "$ACCRUAL_RATE_PER_DAY" "$MIN_REPORT_GAP_SECS")
 
 log "Price contract $PRICE_ID on $NETWORK"
 log "Current: $CURRENT"
 log "New:     $NEW"
+if [[ $CURRENT != *min_report_gap_secs* ]]; then
+  log "This contract has no least time between reports. It needs a new deployment (docs/price.md)."
+fi
 if [[ $CURRENT == "$NEW" ]]; then
   log "The contract already has these parameters. Nothing to send."
   exit 0

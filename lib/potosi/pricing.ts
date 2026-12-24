@@ -37,6 +37,28 @@ export function navAccrued(nav: bigint, elapsedSecs: number, params: Params): bi
   return nav + mulDivFloor(nav, params.accrualRatePerDay * counted, RATE_SCALE * BigInt(DAY));
 }
 
+/** An official value and when it came into force, which is when its report arrived. */
+export interface ValueInForce {
+  nav: bigint;
+  since: number;
+}
+
+/** How far back `maxNavJumpBps` looks. */
+const JUMP_WINDOW_SECS = DAY;
+
+/** The values in force at some moment of the last 24 hours. `recent` is oldest first and never comes out empty. */
+export function recentValues(recent: ValueInForce[], now: number): ValueInForce[] {
+  return recent.filter((_, i) => i === recent.length - 1 || now - recent[i + 1].since < JUMP_WINDOW_SECS);
+}
+
+/** The first of `values` that is more than `maxJumpBps` away from `nav`, if any. */
+export function tooFarFrom(nav: bigint, values: ValueInForce[], maxJumpBps: number): ValueInForce | undefined {
+  return values.find((value) => {
+    const gap = nav > value.nav ? nav - value.nav : value.nav - nav;
+    return gap * BPS > value.nav * BigInt(maxJumpBps);
+  });
+}
+
 export type OracleStatus = "ok" | "stale" | "out_of_range" | "failed";
 
 export interface OracleInput {

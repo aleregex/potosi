@@ -27,10 +27,10 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import "./lib/keeper-resolve.ts";
-import type { NavPoint, Reading } from "./lib/report-nav.ts";
+import type { NavPoint, Reading, ReportRules } from "./lib/report-nav.ts";
 
 // After the hook above, which lets lib/potosi load.
-const { decide, describe, dollars, failureOf, isReal } = await import("./lib/report-nav.ts");
+const { decide, describe, dollars, failureOf, highestAllowed, isReal, tooSoon } = await import("./lib/report-nav.ts");
 const { latestValue, liveValues } = await import("./lib/accrual-source.ts");
 const { readHistory } = await import("./lib/accrual-main.ts");
 
@@ -119,8 +119,19 @@ function lastReport(deployment: Deployment): NavPoint {
   return { nav: BigInt(raw.nav), timestamp: BigInt(raw.timestamp) };
 }
 
-function maxJumpBps(deployment: Deployment): number {
-  return (view(deployment, "params") as { max_nav_jump_bps: number }).max_nav_jump_bps;
+/** The first price contract has no least time between reports and only looks at the last value. */
+function reportRules(deployment: Deployment, last: NavPoint): ReportRules {
+  const params = view(deployment, "params") as { max_nav_jump_bps: number; min_report_gap_secs?: string | number };
+  const maxJumpBps = params.max_nav_jump_bps;
+  if (params.min_report_gap_secs === undefined) {
+    return { maxJumpBps, minGapSecs: 0, recent: [{ nav: last.nav, since: Number(last.timestamp) }] };
+  }
+  const recent = view(deployment, "recent_values") as { nav: string | number; since: string | number }[];
+  return {
+    maxJumpBps,
+    minGapSecs: Number(params.min_report_gap_secs),
+    recent: recent.map(({ nav, since }) => ({ nav: BigInt(nav), since: Number(since) })),
+  };
 }
 
 /** The newest official value on mainnet. An unreadable one is an answer, not a crash. */
@@ -137,11 +148,11 @@ function reportNav(deployment: Deployment, { nav, timestamp }: NavPoint): string
   return send(deployment.price.contractId, REPORTER, call);
 }
 
-/** Last value plus the made-up yield, rounded down, within the allowed jump. */
-function simulatedNav(deployment: Deployment, last: NavPoint, now: bigint): bigint {
+/** Last value plus the made-up yield, rounded down, within what the contract allows. */
+function simulatedNav(rules: ReportRules, last: NavPoint, now: bigint): bigint {
   const growth = (last.nav * SIMULATED_RATE_PER_DAY * (now - last.timestamp)) / (RATE_SCALE * DAY);
-  const cap = (last.nav * BigInt(maxJumpBps(deployment))) / BPS;
-  return last.nav + (growth < cap ? growth : cap);
+  const highest = highestAllowed(now, rules);
+  return last.nav + growth < highest ? last.nav + growth : highest;
 }
 
 function refreshOracles(deployment: Deployment, nav: bigint, timestamp: bigint): void {
@@ -170,7 +181,13 @@ async function round(mode: Mode): Promise<void> {
   if (mode === "simulated") {
     const now = await ledgerTime();
     if (now <= last.timestamp) throw new Error("no time has passed since the last report");
-    const nav = simulatedNav(deployment, last, now);
+    const rules = reportRules(deployment, last);
+    if (tooSoon(now, last, now, rules)) {
+      console.log(`Too soon after the last report: nothing reported. The value stays at ${last.nav}.`);
+      refreshOracles(deployment, last.nav, now);
+      return;
+    }
+    const nav = simulatedNav(rules, last, now);
     const hash = reportNav(deployment, { nav, timestamp: now });
     console.log(`SIMULATED value, not the real bond's: report_nav ${nav} at ${now} (was ${last.nav}) tx ${hash}`);
     refreshOracles(deployment, nav, now);
@@ -179,7 +196,7 @@ async function round(mode: Mode): Promise<void> {
 
   const real = await readMainnet();
   const now = await ledgerTime();
-  const decision = decide(real, last, now, maxJumpBps(deployment));
+  const decision = decide(real, last, now, reportRules(deployment, last));
   const hash = decision.kind === "report" ? reportNav(deployment, decision.point) : undefined;
   console.log(describe(real, decision, last, now, hash));
   refreshOracles(deployment, decision.kind === "report" ? decision.point.nav : last.nav, now);

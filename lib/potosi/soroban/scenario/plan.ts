@@ -65,7 +65,15 @@ function struct(fields: Record<string, Field>): xdr.ScVal {
   });
 }
 
-export function encodePriceParams(params: Params): xdr.ScVal {
+/**
+ * The first price contract, on testnet since 2026-12-24. It has no
+ * `min_report_gap_secs`, and a contract refuses a struct with a field it does
+ * not know. Every later one needs it.
+ */
+export const FIRST_PRICE_WASM = "e1ce1fbe02115c4bd0bb76a06dd3782ada4718e0cb79b727a5ed873b1a35fcdc";
+
+export function encodePriceParams(params: Params, wasm: string = WASM.price): xdr.ScVal {
+  const gap: Record<string, Field> = wasm === FIRST_PRICE_WASM ? {} : { min_report_gap_secs: [params.minReportGapSecs, "u64"] };
   return struct({
     ltv_fresh_bps: [params.ltvFreshBps, "u32"],
     ltv_aged_bps: [params.ltvAgedBps, "u32"],
@@ -79,6 +87,7 @@ export function encodePriceParams(params: Params): xdr.ScVal {
     oracle_range_bps: [params.oracleRangeBps, "u32"],
     min_oracles: [params.minOracles, "u32"],
     max_nav_jump_bps: [params.maxNavJumpBps, "u32"],
+    ...gap,
   });
 }
 

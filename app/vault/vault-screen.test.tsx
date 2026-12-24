@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import type { MockWorld } from "@/lib/potosi";
+import { HOUR, type MockWorld } from "@/lib/potosi";
 import { TEST_ACCOUNT, renderScreen, units } from "@/tests/render";
 import { VaultScreen } from "./vault-screen";
 
@@ -121,10 +121,11 @@ describe("My vault screen", () => {
     world.execute(TEST_ACCOUNT, { kind: "mint", user: TEST_ACCOUNT, amount: 9_765_000_000n });
   }
 
-  /** The issuer reports a lower value, at most 1% lower each time. */
+  /** The issuer reports a value 1% lower, once an hour. More than 1% a day needs the admin to lift the limit. */
   function lowerPrice(world: MockWorld, reports: number) {
+    world.params.maxNavJumpBps = 10_000;
     for (let report = 0; report < reports; report += 1) {
-      world.advance(1);
+      world.advance(HOUR);
       const { nav } = world.price();
       world.reportNav(nav - nav / 100n, world.now());
     }
