@@ -45,6 +45,9 @@ pnpm test:e2e         # Playwright at phone and desktop widths (builds and start
 pnpm test:e2e:testnet # the same suite with real transactions on Stellar testnet (slow)
 pnpm verify           # all of the above, in order
 pnpm proof            # check docs/claims.json against testnet (needs the stellar CLI and a network)
+pnpm x402:api         # the paid price API and its facilitator on testnet (docs/x402.md)
+pnpm x402:call        # pay for one call of it (--identity <name> or --throwaway)
+pnpm x402:demo        # self-contained testnet proof of the paid API, with throwaway accounts
 pnpm break-it         # the five Break It attacks as real testnet transactions (--no-admin without potosi-issuer)
 pnpm keeper --demo    # the helper's rule on testnet (--user, --helper for a real grant)
 ```
