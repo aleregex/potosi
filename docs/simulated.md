@@ -18,3 +18,11 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Other positions (`desk-alpha`, `desk-beta`, `market-maker`) | Created at start so redemption and isolation have something to act on. |
 | Bond issuer actions (freeze, clawback) | Function calls on the mock. |
 | Home page figures | Typed in from DefiLlama, not fetched live. |
+
+## Testnet
+
+| Thing | What it really is |
+|---|---|
+| The bond (`TBOND`, `contracts/bond`) | A test token that stands in for a real tokenized bond. It is not USTRY or any security, nothing backs it, and it has no value. Its issuer is a single test key that can mint, freeze and claw back, and its faucet hands out bonds for free. |
+
+Contract ID and transactions: [evidence.md](evidence.md).

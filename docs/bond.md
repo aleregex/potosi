@@ -132,3 +132,12 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 stellar contract build   # target/wasm32v1-none/release/potosi_bond.wasm
 ```
+
+## Testnet deployment
+
+```bash
+scripts/deploy-bond.sh   # builds, funds test identities, deploys, prints the contract ID
+```
+
+The deployed instance and a scenario run against it are recorded in
+[evidence.md](evidence.md).
