@@ -106,12 +106,13 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
       ) : null}
       {!frozen && limit.overLimit ? (
         <Notice tone="warning" title="Above the current limit" testId="over-limit-notice">
-          The official price got older and the limit fell below what you minted. Nothing is liquidated. You cannot mint
+          The official price got older and the limit fell below what you owe. Nothing is sold right away. You cannot mint
           more until you repay{" "}
           <span className="numeric font-semibold">
             {formatAmount(position.debt - limit.maxDebt)} {PTSI_SYMBOL}
           </span>{" "}
-          or the next official price arrives.
+          or the next official price arrives. If the debt stays above the limit for more than 24 hours, the vault
+          contract lets anyone repay it and take collateral worth the debt plus 2%.
         </Notice>
       ) : null}
       {price.maxLtvBps === 0 ? (

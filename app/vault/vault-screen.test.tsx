@@ -92,7 +92,7 @@ describe("My vault screen", () => {
     world.execute(TEST_ACCOUNT, { kind: "deposit", user: TEST_ACCOUNT, amount: units(1_000) });
     world.execute(TEST_ACCOUNT, { kind: "mint", user: TEST_ACCOUNT, amount: 9_765_000_000n });
     world.advanceToWeekday(0);
-    expect((await screen.findByTestId("over-limit-notice")).textContent).toContain("Nothing is liquidated");
+    expect((await screen.findByTestId("over-limit-notice")).textContent).toContain("more than 24 hours");
     expect(screen.getByTestId("limit-percent").textContent).toBe("85%");
   });
 });
