@@ -67,11 +67,23 @@ interface OracleState {
   failing: boolean;
 }
 
+/** How much was used on `day`. On any other day nothing has been used yet. */
+interface DailyUse {
+  day: number;
+  used: bigint;
+}
+
 interface AgentGrant {
   agent: Address;
   limits: AgentLimits;
-  topupUsed: bigint;
-  repayUsed: bigint;
+  topups: DailyUse;
+  repayments: DailyUse;
+}
+
+/** The bond's SEP-41 allowance from a wallet to the vault. */
+interface Allowance {
+  amount: bigint;
+  expiresAt: number;
 }
 
 interface State {
@@ -89,11 +101,12 @@ interface State {
   reserve: bigint;
   /** Bonds the vault really holds. Falls below the books after a clawback. */
   vaultBonds: bigint;
-  /** Clawbacks the issuer aimed at one position and that are not yet booked. */
-  clawbackPending: Map<Address, bigint>;
   shortfall: bigint;
+  /** While on, value only leaves the vault. */
+  exitOnly: boolean;
   faucetTaken: Set<Address>;
   agents: Map<Address, AgentGrant>;
+  allowances: Map<Address, Allowance>;
   sequence: number;
 }
 
@@ -132,11 +145,14 @@ function cloneState(state: State): State {
     ptsi: new Map(state.ptsi),
     bondFrozen: new Set(state.bondFrozen),
     positions: new Map([...state.positions].map(([key, value]) => [key, { ...value }])),
-    clawbackPending: new Map(state.clawbackPending),
     faucetTaken: new Set(state.faucetTaken),
     agents: new Map(
-      [...state.agents].map(([key, value]) => [key, { ...value, limits: { ...value.limits } }]),
+      [...state.agents].map(([key, value]) => [
+        key,
+        { ...value, limits: { ...value.limits }, topups: { ...value.topups }, repayments: { ...value.repayments } },
+      ]),
     ),
+    allowances: new Map([...state.allowances].map(([key, value]) => [key, { ...value }])),
   };
 }
 
@@ -178,10 +194,11 @@ export class MockWorld {
       positions: new Map(),
       reserve: 0n,
       vaultBonds: 0n,
-      clawbackPending: new Map(),
       shortfall: 0n,
+      exitOnly: false,
       faucetTaken: new Set(),
       agents: new Map(),
+      allowances: new Map(),
       sequence: 0,
     };
     if (options.seed ?? true) this.seed();
@@ -285,7 +302,8 @@ export class MockWorld {
     const priced = info.mintPrice !== null && info.maxLtvBps > 0;
     const cap = priced ? maxDebt(position.collateral, info.mintPrice as bigint, info.maxLtvBps) : 0n;
     const valuePrice = info.mintPrice ?? info.navAccrued;
-    const open = position.state === "active" && !this.state.bondFrozen.has(VAULT_ADDRESS);
+    const open =
+      position.state === "active" && !this.state.bondFrozen.has(VAULT_ADDRESS) && unbookedLoss(this.state) === 0n;
     return {
       maxDebt: cap,
       available: open && cap > position.debt ? cap - position.debt : 0n,
@@ -299,6 +317,7 @@ export class MockWorld {
       bondsExpected: booksTotal(this.state),
       bondsHeld: this.state.vaultBonds,
       shortfall: this.state.shortfall,
+      unbooked: unbookedLoss(this.state),
       frozen: this.state.bondFrozen.has(VAULT_ADDRESS),
     };
   }
@@ -429,17 +448,67 @@ export class MockWorld {
   }
 
   /**
-   * The bond issuer claws bonds back out of the vault. With `user` the
-   * clawback is aimed at that position's collateral; without it nobody can
-   * tell whose bonds they were. The vault only notices on `sync_freeze`.
+   * The bond issuer claws bonds back out of the vault. Nothing says whose they
+   * were: the books only move on `sync_freeze` or `adminWriteOffLoss`.
    */
-  issuerClawback(amount: bigint, user?: Address): void {
+  issuerClawback(amount: bigint): void {
     if (amount <= 0n || amount > this.state.vaultBonds) {
       throw new PotosiError("InvalidAmount", "The vault does not hold that many bonds.");
     }
     const draft = cloneState(this.state);
     draft.vaultBonds -= amount;
-    if (user !== undefined) credit(draft.clawbackPending, user, amount);
+    this.state = draft;
+    this.changed();
+  }
+
+  /** The bond issuer hands bonds to the vault, outside of any vault function. */
+  issuerReturn(amount: bigint): void {
+    requirePositive(amount);
+    const draft = cloneState(this.state);
+    draft.vaultBonds += amount;
+    this.state = draft;
+    this.changed();
+  }
+
+  // ------------------------------------------------------------ vault admin
+  // Functions of the vault that only its admin can call, so they are not
+  // operations of `PotosiClient`.
+
+  /**
+   * `write_off_loss`: books the loss nobody has paid for, out of the reserve
+   * and then as shortfall. Without an unbooked loss it does nothing.
+   */
+  adminWriteOffLoss(): void {
+    const draft = cloneState(this.state);
+    const missing = unbookedLoss(draft);
+    if (missing === 0n) return;
+    const fromReserve = missing < draft.reserve ? missing : draft.reserve;
+    draft.reserve -= fromReserve;
+    draft.shortfall += missing - fromReserve;
+    coverShortfall(draft);
+    this.state = draft;
+    this.changed();
+  }
+
+  /**
+   * `release_position`: reopens a position that lost collateral, once the
+   * issuer has unfrozen the user. On any other position it does nothing.
+   */
+  adminReleasePosition(user: Address): void {
+    if (this.state.bondFrozen.has(user)) throw new PotosiError("PositionFrozen");
+    if (!this.state.positions.get(user)?.clawedBack) return;
+    const draft = cloneState(this.state);
+    const position = positionOf(draft, user);
+    position.clawedBack = false;
+    position.state = "active";
+    this.state = draft;
+    this.changed();
+  }
+
+  /** `set_exit_only`: no deposits and no new PTSI. Everything that lets people leave works. */
+  adminSetExitOnly(on: boolean): void {
+    const draft = cloneState(this.state);
+    draft.exitOnly = on;
     this.state = draft;
     this.changed();
   }
@@ -474,6 +543,35 @@ function booksTotal(state: State): bigint {
   let total = state.reserve;
   for (const position of state.positions.values()) total += position.collateral;
   return total;
+}
+
+/** Bonds the books expect that are neither held nor already written off. */
+function unbookedLoss(state: State): bigint {
+  const missing = booksTotal(state) - state.vaultBonds - state.shortfall;
+  return missing > 0n ? missing : 0n;
+}
+
+/** Nobody leaves, and no PTSI is issued, while it is not settled who pays for missing bonds. */
+function requireNoUnbookedLoss(state: State): void {
+  if (unbookedLoss(state) > 0n) throw new PotosiError("UnbookedLoss");
+}
+
+function requireNotExitOnly(state: State): void {
+  if (state.exitOnly) throw new PotosiError("ExitOnly");
+}
+
+/** Bonds leave the vault. The bond refuses when the vault is short of them. */
+function sendBonds(state: State, to: Address, amount: bigint): void {
+  if (state.vaultBonds < amount) throw new PotosiError("VaultShort");
+  state.vaultBonds -= amount;
+  credit(state.bond, to, amount);
+}
+
+/** What the reserve gained since a loss pays for it. */
+function coverShortfall(state: State): void {
+  const amount = state.reserve < state.shortfall ? state.reserve : state.shortfall;
+  state.shortfall -= amount;
+  state.reserve -= amount;
 }
 
 function readPrice(state: State, params: Params): PriceInfo {
@@ -535,6 +633,7 @@ function requireNotHalted(state: State, user: Address): void {
 
 function doDeposit(state: State, user: Address, amount: bigint): void {
   requirePositive(amount);
+  requireNotExitOnly(state);
   requireVaultOpen(state);
   requireNotHalted(state, user);
   debit(state.bond, user, amount);
@@ -544,8 +643,10 @@ function doDeposit(state: State, user: Address, amount: bigint): void {
 
 function doMint(state: State, params: Params, user: Address, to: Address, amount: bigint): bigint {
   requirePositive(amount);
+  requireNotExitOnly(state);
   requireVaultOpen(state);
   requireNotHalted(state, user);
+  requireNoUnbookedLoss(state);
   const { price, ltvBps } = issuanceTerms(state, params);
   const position = positionOf(state, user);
   if (position.debt + amount > maxDebt(position.collateral, price, ltvBps)) {
@@ -572,6 +673,7 @@ function doWithdraw(state: State, params: Params, user: Address, amount: bigint)
   if (amount > position.collateral) throw new PotosiError("InsufficientCollateral");
   requireVaultOpen(state);
   requireNotHalted(state, user);
+  requireNoUnbookedLoss(state);
   let priceUsed: bigint | null = null;
   if (position.debt > 0n) {
     const { price, ltvBps } = issuanceTerms(state, params);
@@ -581,8 +683,7 @@ function doWithdraw(state: State, params: Params, user: Address, amount: bigint)
     }
   }
   position.collateral -= amount;
-  state.vaultBonds -= amount;
-  credit(state.bond, user, amount);
+  sendBonds(state, user, amount);
   return priceUsed;
 }
 
@@ -603,6 +704,7 @@ function doRedeem(
   requirePositive(ptsiAmount);
   requireVaultOpen(state);
   if (state.bondFrozen.has(caller)) throw new PotosiError("PositionFrozen");
+  requireNoUnbookedLoss(state);
   const price = navAccrued(state.nav, state.now - state.navTimestamp, params);
   const { gross, out, fee } = redeemQuote(ptsiAmount, price, params);
   if (out <= 0n) throw new PotosiError("AmountTooSmall");
@@ -634,39 +736,38 @@ function doRedeem(
   debit(state.ptsi, caller, ptsiAmount);
   state.ptsiSupply -= ptsiAmount;
   state.reserve = state.reserve - fromReserve + fee;
-  state.vaultBonds -= out;
-  credit(state.bond, caller, out);
+  sendBonds(state, caller, out);
   detail.fee = fee;
   detail.feeAsset = "BOND";
   detail.priceUsed = price;
 }
 
+/**
+ * `sync_freeze`: brings the books in line with the issuer's flags and with the
+ * bonds held. Only `user` can pay for missing bonds, and only while the issuer
+ * has them frozen. What they cannot pay stays unbooked.
+ */
 function doSyncFreeze(state: State, user: Address): void {
   const position = positionOf(state, user);
-  let missing = booksTotal(state) - state.vaultBonds - state.shortfall;
+  const userFrozen = state.bondFrozen.has(user);
+  const missing = booksTotal(state) - state.vaultBonds - state.shortfall;
 
-  if (missing > 0n) {
-    // Loss aimed at this position comes out of its collateral.
-    const aimed = state.clawbackPending.get(user) ?? 0n;
-    if (aimed > 0n) {
-      let loss = aimed < missing ? aimed : missing;
-      if (loss > position.collateral) loss = position.collateral;
+  if (missing > 0n && userFrozen) {
+    const loss = missing < position.collateral ? missing : position.collateral;
+    if (loss > 0n) {
       position.collateral -= loss;
       position.clawedBack = true;
-      missing -= loss;
-      state.clawbackPending.delete(user);
     }
-    // Whatever nobody's position accounts for is taken from the reserve, then recorded as shortfall.
-    let stillAimed = 0n;
-    for (const pending of state.clawbackPending.values()) stillAimed += pending;
-    let unassigned = missing > stillAimed ? missing - stillAimed : 0n;
-    const fromReserve = unassigned < state.reserve ? unassigned : state.reserve;
-    state.reserve -= fromReserve;
-    unassigned -= fromReserve;
-    state.shortfall += unassigned;
+  } else if (missing < 0n) {
+    // Bonds nobody expected lower the shortfall first. The rest is reserve.
+    const excess = -missing;
+    const toShortfall = excess < state.shortfall ? excess : state.shortfall;
+    state.shortfall -= toShortfall;
+    state.reserve += excess - toShortfall;
   }
+  coverShortfall(state);
 
-  if (position.clawedBack || state.bondFrozen.has(user)) position.state = "frozen";
+  if (userFrozen || position.clawedBack) position.state = "frozen";
   else if (position.state === "frozen") position.state = "active";
 }
 
@@ -676,6 +777,27 @@ function agentGrant(state: State, signer: Address, agent: Address, user: Address
   if (!grant || grant.agent !== agent) throw new PotosiError("NotAuthorized");
   if (state.now > grant.limits.expiresAt) throw new PotosiError("AgentExpired");
   return grant;
+}
+
+/** Counts `amount` against today's limits of one of the two counters. */
+function spend(state: State, limits: AgentLimits, counter: DailyUse, amount: bigint): void {
+  requirePositive(amount);
+  const day = Math.floor(state.now / DAY);
+  const used = counter.day === day ? counter.used : 0n;
+  if (amount > limits.maxPerOp || amount > limits.maxPerDay - used) {
+    throw new PotosiError("AgentLimitExceeded");
+  }
+  counter.day = day;
+  counter.used = used + amount;
+}
+
+/** The vault's `transfer_from` of the bond, which the allowance has to cover. */
+function spendAllowance(state: State, user: Address, amount: bigint): void {
+  const allowance = state.allowances.get(user);
+  if (!allowance || state.now > allowance.expiresAt || amount > allowance.amount) {
+    throw new PotosiError("InsufficientAllowance");
+  }
+  allowance.amount -= amount;
 }
 
 function applyOperation(state: State, signer: Address, operation: Operation, params: Params): Detail {
@@ -722,8 +844,10 @@ function applyOperation(state: State, signer: Address, operation: Operation, par
     case "sell": {
       requireAuth(signer, operation.user);
       requirePositive(operation.bondAmount);
+      requireNotExitOnly(state);
       requireVaultOpen(state);
       requireNotHalted(state, operation.user);
+      requireNoUnbookedLoss(state);
       // A sale needs the same healthy data as a mint, but it is priced at the
       // accrual price, the one redemption uses, so the two always agree.
       issuanceTerms(state, params);
@@ -758,39 +882,47 @@ function applyOperation(state: State, signer: Address, operation: Operation, par
 
     case "set_agent": {
       requireAuth(signer, operation.user);
-      const { topupCap, repayCap, expiresAt } = operation.limits;
-      if (topupCap < 0n || repayCap < 0n) throw new PotosiError("InvalidAmount");
-      if (operation.agent.trim() === "" || operation.agent === operation.user) {
+      const { maxPerOp, maxPerDay, expiresAt } = operation.limits;
+      const { agent, user } = operation;
+      if (agent.trim() === "" || agent === user || agent === VAULT_ADDRESS) {
         throw new PotosiError("InvalidRecipient");
       }
-      state.agents.set(operation.user, {
-        agent: operation.agent,
-        limits: { topupCap, repayCap, expiresAt },
-        topupUsed: 0n,
-        repayUsed: 0n,
+      if (maxPerOp < 0n || maxPerDay < maxPerOp) throw new PotosiError("InvalidAmount");
+      const unused = { day: Math.floor(state.now / DAY), used: 0n };
+      state.agents.set(user, {
+        agent,
+        limits: { maxPerOp, maxPerDay, expiresAt },
+        topups: { ...unused },
+        repayments: { ...unused },
       });
+      break;
+    }
+
+    case "revoke_agent":
+      requireAuth(signer, operation.user);
+      state.agents.delete(operation.user);
+      break;
+
+    case "approve_topups": {
+      requireAuth(signer, operation.user);
+      const { user, amount, expiresAt } = operation;
+      if (amount < 0n || (amount > 0n && expiresAt < state.now)) throw new PotosiError("InvalidAmount");
+      state.allowances.set(user, { amount, expiresAt });
       break;
     }
 
     case "agent_topup": {
       const grant = agentGrant(state, signer, operation.agent, operation.user);
-      requirePositive(operation.amount);
-      if (grant.topupUsed + operation.amount > grant.limits.topupCap) {
-        throw new PotosiError("AgentLimitExceeded");
-      }
+      spend(state, grant.limits, grant.topups, operation.amount);
       doDeposit(state, operation.user, operation.amount);
-      grant.topupUsed += operation.amount;
+      spendAllowance(state, operation.user, operation.amount);
       break;
     }
 
     case "agent_repay": {
       const grant = agentGrant(state, signer, operation.agent, operation.user);
-      requirePositive(operation.amount);
-      if (grant.repayUsed + operation.amount > grant.limits.repayCap) {
-        throw new PotosiError("AgentLimitExceeded");
-      }
+      spend(state, grant.limits, grant.repayments, operation.amount);
       doRepay(state, operation.user, operation.amount);
-      grant.repayUsed += operation.amount;
       break;
     }
   }

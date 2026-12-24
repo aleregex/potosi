@@ -135,7 +135,9 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
   const frozen = position.state === "frozen";
   const empty = position.collateral === 0n && position.debt === 0n;
   const repayMax = position.debt < balances.ptsi ? position.debt : balances.ptsi;
-  const unusual = frozen || snapshot.health.frozen || limit.overLimit;
+  const { unbooked } = snapshot.health;
+  const lossOpen = unbooked > 0n;
+  const unusual = frozen || snapshot.health.frozen || lossOpen || limit.overLimit;
   const suggestion = unusual ? null : suggest(account, price.maxLtvBps > 0 && price.mintPrice !== null);
 
   function select(name: Action) {
@@ -164,11 +166,28 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
       {frozen ? (
         <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
           {ERROR_MESSAGES.PositionFrozen} Other positions are not affected.
+          <span className="mt-1 block">
+            <strong>Stopped:</strong> locking bonds, getting dollars, paying, selling and taking bonds out.{" "}
+            <strong>Still works:</strong> paying back.
+          </span>
         </Notice>
       ) : null}
       {snapshot.health.frozen ? (
         <Notice tone="danger" title="The vault is frozen" testId="vault-frozen-notice">
           {ERROR_MESSAGES.VaultFrozen}
+        </Notice>
+      ) : null}
+      {lossOpen ? (
+        <Notice tone="danger" title="Bonds are missing from the vault" testId="unbooked-loss-notice">
+          The vault holds{" "}
+          <span className="numeric font-semibold">
+            {formatAmount(unbooked, { maxDecimals: 7 })} {BOND_SYMBOL}
+          </span>{" "}
+          less than it should, and it is not settled who pays for them.
+          <span className="mt-1 block">
+            <strong>Stopped for everyone:</strong> taking bonds out, getting dollars, paying, selling and redeeming.{" "}
+            <strong>Still works:</strong> paying back.
+          </span>
         </Notice>
       ) : null}
       {!frozen && limit.overLimit ? (

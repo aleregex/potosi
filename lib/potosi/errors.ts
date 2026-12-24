@@ -22,6 +22,10 @@ export const ErrorCode = {
   AgentExpired: 16,
   FaucetCapReached: 17,
   InvalidReport: 18,
+  // Token codes: the bond's library answers these.
+  // The vault checks wallets itself, so from a vault call 100 means the vault is short of bonds.
+  VaultShort: 100,
+  InsufficientAllowance: 101,
   // Bond-only codes.
   AccountFrozen: 200,
   FaucetDisabled: 201,
@@ -34,6 +38,8 @@ export const ErrorCode = {
   TargetNotEligible: 305,
   NotClosable: 306,
   ReserveSufficient: 307,
+  ExitOnly: 308,
+  UnbookedLoss: 309,
   // Client-side names. No contract returns them, so they all carry code 0.
   NotAvailable: 0,
   AlreadySending: 0,
@@ -63,6 +69,8 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   InvalidRecipient: "The recipient address is not valid.",
   AgentLimitExceeded: "Over the limit the owner signed for this agent.",
   AgentExpired: "This agent's permission has expired.",
+  VaultShort: "The vault no longer holds enough bonds to pay this: some were taken back and not replaced.",
+  InsufficientAllowance: "The vault is not allowed to take that many bonds from the wallet. The owner has to approve them first.",
   FaucetCapReached: "This account already received its share of test bonds.",
   InvalidReport: "The price report was rejected.",
   AccountFrozen: "The bond issuer froze this account, so its bonds cannot move.",
@@ -75,7 +83,9 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   NotClosable: "This position has not been above its limit for 24 hours yet.",
   TargetNotEligible: "That position cannot be redeemed against: its debt is not above 80% of its collateral value.",
   ReserveSufficient: "The reserve covers this amount, so a plain redemption is the way to do it.",
-  NotAvailable: "The deployed vault does not have this function yet. Nothing was sent.",
+  ExitOnly: "The vault only lets value out for now: no new deposits, minting, payments or sales. Repaying and taking bonds out still work.",
+  UnbookedLoss: "Bonds are missing from the vault and it is not settled who pays for them, so none can leave and no PTSI is issued. Repaying still works.",
+  NotAvailable: "This app cannot make that call on testnet yet. Nothing was sent.",
   AlreadySending: "Another transaction from this account is still being sent. Wait for it to finish.",
   NetworkUnavailable: "Stellar testnet did not answer in time. Nothing was changed. Try again in a moment.",
   Unconfirmed: "The transaction was sent but testnet has not confirmed it yet. It may still go through.",

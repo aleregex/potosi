@@ -30,7 +30,7 @@ The mode is fixed when the app is built, so `pnpm build` needs the variable too.
 |---|---|
 | Web app, 8 screens | Runs in **mock mode** by default: an in-memory model of the contracts that follows the real rules and rejects what the contracts reject |
 | Bond, price, PTSI and vault contracts | Deployed on Stellar testnet, with a test bond and stand-in oracles. The agent permission, a freeze with a clawback and the exit-only mode were [run there with real transactions](docs/evidence.md) |
-| Web app on testnet | A testnet mode with real transactions. Break It is still a simulation there, and the app does not call the agent or freeze functions yet |
+| Web app on testnet | A testnet mode with real transactions. Break It is still a simulation there, and no screen grants an agent yet |
 | Mainnet | Nothing, and the app cannot select it |
 
 Everything simulated is listed in [`docs/simulated.md`](docs/simulated.md). The strip at the top of every page says which mode you are in.

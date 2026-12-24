@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { TEST_ACCOUNT, renderScreen, units } from "@/tests/render";
@@ -41,6 +41,32 @@ describe("My vault screen", () => {
     expect((await screen.findByTestId("position-state")).textContent).toBe("Frozen");
     expect(screen.getByTestId("frozen-notice").textContent).toContain("It can still repay");
     expect(screen.getByTestId("limit-available").textContent).toContain("0.00");
+  });
+
+  it("says in a frozen position what stopped and what still works", async () => {
+    renderScreen(<VaultScreen />, { scenario: "frozen" });
+    const notice = (await screen.findByTestId("frozen-notice")).textContent;
+    expect(notice).toContain("Stopped: locking bonds, getting dollars, paying, selling and taking bonds out.");
+    expect(notice).toContain("Still works: paying back.");
+    expect(screen.queryByTestId("unbooked-loss-notice")).toBeNull();
+  });
+
+  it("says when bonds are missing from the vault, how many, and that paying back still works", async () => {
+    const { world } = renderScreen(<VaultScreen />, { scenario: "normal" });
+    await screen.findByTestId("next-step");
+    expect(screen.queryByTestId("unbooked-loss-notice")).toBeNull();
+    act(() => world.issuerClawback(units(10)));
+    const notice = (await screen.findByTestId("unbooked-loss-notice")).textContent;
+    expect(notice).toContain("10.00 TBOND less than it should");
+    expect(notice).toContain("Stopped for everyone: taking bonds out, getting dollars, paying, selling and redeeming.");
+    expect(notice).toContain("Still works: paying back.");
+    // The position itself is not frozen, and there is no room to get more dollars.
+    expect(screen.getByTestId("position-state").textContent).toBe("Active");
+    expect(screen.getByTestId("limit-available").textContent).toContain("0.00");
+    expect(screen.queryByTestId("next-step")).toBeNull();
+
+    act(() => world.adminWriteOffLoss());
+    await waitFor(() => expect(screen.queryByTestId("unbooked-loss-notice")).toBeNull());
   });
 
   it("previews a deposit, applies it on confirm and shows the simulated hash", async () => {

@@ -1,21 +1,22 @@
 // @vitest-environment node
-import { rpc, humanizeEvents, scValToNative, xdr, type SorobanEvent } from "@stellar/stellar-sdk";
+import { Address, Networks, TransactionBuilder, rpc, humanizeEvents, scValToNative, xdr, type SorobanEvent } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import type { Operation } from "../client";
 import { ErrorCode, PotosiError, type ErrorName } from "../errors";
 import { DEFAULT_PARAMS } from "../params";
 import { classifyOracles, maxLtvBps, mintPrice, navAccrued, oracleMedian } from "../pricing";
 import {
-  applyVaultEvent,
+  applyEvent,
   buildEffects,
   contractError,
   decodeAmount,
   encodeAddress,
+  encodeAgentLimits,
   encodeAmount,
   encodeAsset,
   encodeOperation,
   failureFromEvents,
-  findVaultEvent,
+  findEvent,
   fromJson,
   hostError,
   readAmount,
@@ -157,7 +158,7 @@ describe("errors", () => {
   });
 
   it("names every code of the vault, with a sentence each", () => {
-    const vault = { 300: "Paused", 301: "AccountCapExceeded", 302: "TotalCapExceeded", 303: "InvalidConfig", 304: "MathOverflow", 305: "TargetNotEligible", 306: "NotClosable", 307: "ReserveSufficient" };
+    const vault = { 300: "Paused", 301: "AccountCapExceeded", 302: "TotalCapExceeded", 303: "InvalidConfig", 304: "MathOverflow", 305: "TargetNotEligible", 306: "NotClosable", 307: "ReserveSufficient", 308: "ExitOnly", 309: "UnbookedLoss" };
     for (const [code, name] of Object.entries(vault)) expect(contractError(Number(code)).errorName).toBe(name);
     expect(contractError(200).errorName).toBe("AccountFrozen");
     expect(contractError(17).errorName).toBe("FaucetCapReached");
@@ -204,7 +205,7 @@ describe("effects from the readings before and after", () => {
   const PRICE = 10_850_000n;
   const nothing = { bondDelta: 0n, ptsiDelta: 0n, collateralDelta: 0n, debtDelta: 0n, fee: 0n, feeAsset: null, priceUsed: null, paidTo: null, paidAmount: 0n };
   const effects = (operation: Operation, event: unknown, from = before) =>
-    buildEffects(operation, from, applyVaultEvent(operation, from, event, PRICE));
+    buildEffects(operation, from, applyEvent(operation, from, event, PRICE));
   const amount = 3n * ONE;
 
   it("deposit, mint, repay", () => {
@@ -250,17 +251,6 @@ describe("effects from the readings before and after", () => {
     expect(() => effects({ kind: "deposit", user: ME, amount }, null)).toThrow("unexpected contract reply");
   });
 
-  it("the operations the vault does not have are refused by name", () => {
-    const limits = { topupCap: 1n, repayCap: 1n, expiresAt: 1 };
-    const missing: Operation[] = [
-      { kind: "sync_freeze", user: ME },
-      { kind: "set_agent", user: ME, agent: OTHER, limits },
-      { kind: "agent_topup", agent: OTHER, user: ME, amount },
-      { kind: "agent_repay", agent: OTHER, user: ME, amount },
-    ];
-    for (const operation of missing) expect(nameOf(() => encodeOperation(operation))).toBe("NotAvailable");
-  });
-
   // The seven calls recorded on testnet: the dry run and the applied transaction tell the same story.
   const real: Record<"deposit" | "mint" | "pay" | "sell" | "redeem" | "withdraw" | "repay", Operation> = {
     deposit: { kind: "deposit", user: ME, amount: 20n * ONE },
@@ -282,12 +272,110 @@ describe("effects from the readings before and after", () => {
     );
     // The recording is of one deployment; the lookup must use its vault even after a new one is deployed.
     const vaultId = recorded.vault;
-    const expected = effects(operation, findVaultEvent(dryRun, vaultId, event));
-    const actual = effects(operation, findVaultEvent(applied, vaultId, event));
+    const expected = effects(operation, findEvent(dryRun, vaultId, event));
+    const actual = effects(operation, findEvent(applied, vaultId, event));
     expect(actual).toMatchObject({ collateralDelta: expected.collateralDelta, debtDelta: expected.debtDelta, feeAsset: expected.feeAsset });
-    if (vault !== vaultId) expect(findVaultEvent(applied, vault, event)).toBeNull();
+    if (vault !== vaultId) expect(findEvent(applied, vault, event)).toBeNull();
     const moved = [actual.bondDelta, actual.ptsiDelta, actual.collateralDelta, actual.debtDelta];
     expect(moved.some((delta) => delta !== 0n)).toBe(true);
+  });
+});
+
+describe("the agent and freeze calls, recorded on testnet", () => {
+  const run = recorded.agentAndFreeze;
+  const { user, agent, vault, bond } = run;
+  const limits = { maxPerOp: BigInt(run.limits.maxPerOp), maxPerDay: BigInt(run.limits.maxPerDay), expiresAt: run.limits.expiresAt };
+  const HUNDRED = 100n * ONE;
+
+  /** The arguments the network accepted, read from the sent transaction. */
+  function sent(envelope: string): { contract: string; method: string; args: string[] } {
+    const transaction = TransactionBuilder.fromXdr(envelope, Networks.TESTNET);
+    const operation = "operations" in transaction ? transaction.operations[0] : null;
+    if (operation?.type !== "invokeHostFunction" || operation.func.type !== "hostFunctionTypeInvokeContract") {
+      throw new Error("not a contract call");
+    }
+    const call = operation.func.value;
+    return {
+      contract: Address.fromScAddress(call.contractAddress).toString(),
+      method: call.functionName.toString(),
+      args: call.args.map((arg) => arg.toXdr("base64")),
+    };
+  }
+
+  const liveUntilLedger = (
+    humanizeEvents(run.simulations.approve.events.map((item) => xdr.DiagnosticEvent.fromXdr(item, "base64"))).find(
+      (event) => event.topics[0] === "approve",
+    )!.data as { live_until_ledger: number }
+  ).live_until_ledger;
+
+  const CALLS = {
+    set_agent: { kind: "set_agent", user, agent, limits },
+    approve: { kind: "approve_topups", user, amount: 2n * HUNDRED, expiresAt: 0 },
+    agent_topup: { kind: "agent_topup", agent, user, amount: HUNDRED },
+    agent_repay: { kind: "agent_repay", agent, user, amount: HUNDRED },
+    sync_freeze: { kind: "sync_freeze", user },
+    revoke_agent: { kind: "revoke_agent", user },
+  } satisfies Record<string, Operation>;
+
+  const encode = (operation: Operation) => encodeOperation(operation, { spender: vault, liveUntilLedger });
+  const eventsOf = (name: keyof typeof CALLS | "loss_booked"): SorobanEvent[] =>
+    run.transactions[name].events.contractEventsXdr.flatMap((list) =>
+      humanizeEvents(list.map((item) => xdr.ContractEvent.fromXdr(item, "base64"))),
+    );
+
+  it.each(Object.keys(CALLS) as Array<keyof typeof CALLS>)("encodes %s as the network accepted it", (name) => {
+    const call = encode(CALLS[name]);
+    expect(sent(run.transactions[name].envelopeXdr)).toEqual({
+      contract: call.contract === "bond" ? bond : vault,
+      method: call.method,
+      args: call.args.map((arg) => arg.toXdr("base64")),
+    });
+  });
+
+  it("encodes the limits with the field names of the contract's struct, and the vault reports them back", () => {
+    expect(scValToNative(encodeAgentLimits(limits))).toEqual({
+      max_per_op: limits.maxPerOp,
+      max_per_day: limits.maxPerDay,
+      expires_at: BigInt(limits.expiresAt),
+    });
+    expect(findEvent(eventsOf("set_agent"), vault, "agent_set")).toEqual(scValToNative(encodeAgentLimits(limits)));
+    expect(nameOf(() => encodeAgentLimits({ ...limits, maxPerDay: I128_MAX + 1n }))).toBe("MathOverflow");
+    expect(nameOf(() => encodeAgentLimits({ ...limits, expiresAt: -1 }))).toBe("InvalidAmount");
+  });
+
+  it("an allowance cannot be encoded without its spender and last ledger", () => {
+    expect(() => encodeOperation(CALLS.approve)).toThrow(TypeError);
+  });
+
+  const before: AccountState = { balances: { bond: 100n * ONE, ptsi: 150n * ONE }, position: { collateral: 200n * ONE, debt: 150n * ONE } };
+  const moved = (name: keyof typeof CALLS, events: SorobanEvent[]) => {
+    const operation: Operation = CALLS[name];
+    const { contract, event } = encode(operation);
+    const data = findEvent(events, contract === "bond" ? bond : vault, event);
+    const { bondDelta, ptsiDelta, collateralDelta, debtDelta } = buildEffects(operation, before, applyEvent(operation, before, data, null));
+    return { bondDelta, ptsiDelta, collateralDelta, debtDelta };
+  };
+  const nothing = { bondDelta: 0n, ptsiDelta: 0n, collateralDelta: 0n, debtDelta: 0n };
+
+  it.each([
+    ["set_agent", nothing],
+    ["approve", nothing],
+    ["agent_topup", { ...nothing, bondDelta: -HUNDRED, collateralDelta: HUNDRED }],
+    ["agent_repay", { ...nothing, ptsiDelta: -HUNDRED, debtDelta: -HUNDRED }],
+    ["sync_freeze", nothing],
+    ["revoke_agent", nothing],
+  ] as const)("reads what %s moved, in the dry run and once applied", (name, expected) => {
+    const dryRun = humanizeEvents(run.simulations[name].events.map((item) => xdr.DiagnosticEvent.fromXdr(item, "base64")));
+    expect(moved(name, dryRun)).toEqual(expected);
+    expect(moved(name, eventsOf(name))).toEqual(expected);
+  });
+
+  it("charges a booked loss to the collateral", () => {
+    expect(moved("sync_freeze", eventsOf("loss_booked"))).toEqual({ ...nothing, collateralDelta: -50n * ONE });
+  });
+
+  it("names the bond's refusal of a top-up without allowance", () => {
+    expect(hostError(run.simulations.noAllowance.error).errorName).toBe("InsufficientAllowance");
   });
 });
 

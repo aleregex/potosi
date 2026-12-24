@@ -26,6 +26,8 @@ export interface Stub {
   send: unknown;
   /** Successive replies to `getTransaction`; the last one repeats. */
   transaction: unknown[];
+  /** Latest ledger number, as `getHealth` reports it. */
+  ledger: number;
   /** Requests that get no answer: "views" for a batch of reads, otherwise the method. */
   silent: Set<string>;
   /** How many of the next batches of reads come from a node that is behind. */
@@ -81,6 +83,7 @@ export function stubNetwork(): Stub & { fetch: typeof fetch } {
     transaction: [NOT_FOUND, recorded.transactions.deposit],
     silent: new Set(),
     behind: 0,
+    ledger: 6_413_000,
     friendbot: () => json({}),
     horizon: () => json({}),
     calls: [],
@@ -124,6 +127,9 @@ export function stubNetwork(): Stub & { fetch: typeof fetch } {
       const replies = body.map(view);
       stub.behind = Math.max(0, stub.behind - 1);
       return json(replies);
+    }
+    if (body!.method === "getHealth") {
+      return json({ jsonrpc: "2.0", id: body!.id, result: { status: "healthy", latestLedger: stub.ledger } });
     }
     return json({ jsonrpc: "2.0", id: body!.id, result: { ...(reply(body!) as object), latestLedger: LATEST } });
   };

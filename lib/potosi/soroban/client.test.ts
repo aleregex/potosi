@@ -236,10 +236,4 @@ describe("submit", () => {
     expect(count("sendTransaction")).toBe(0);
   });
 
-  it("operations the deployed vault does not have are refused without a request", async () => {
-    const { address, client } = await entered();
-    expect(await rejection(client.syncFreeze(address))).toBe("NotAvailable");
-    expect(await rejection(client.agentRepay(address, address, 1n))).toBe("NotAvailable");
-    expect(network.calls).toEqual([]);
-  });
 });
