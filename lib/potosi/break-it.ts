@@ -192,15 +192,16 @@ const SCENES: Record<AttackId, () => Scene> = {
       kind: "set_agent",
       user: "owner",
       agent: "agent",
-      limits: { topupCap: amount, repayCap: amount, expiresAt: world.now() + 30 * DAY },
+      limits: { maxPerOp: amount, maxPerDay: amount, expiresAt: world.now() + 30 * DAY },
     });
+    world.execute("owner", { kind: "approve_topups", user: "owner", amount, expiresAt: world.now() + 30 * DAY });
     return {
       world,
       attack: { signer: "agent", operation: { kind: "withdraw", user: "owner", amount: COLLATERAL } },
       control: { signer: "agent", operation: { kind: "agent_topup", agent: "agent", user: "owner", amount } },
       notes: [
         "The call is signed by the agent key, not by the owner.",
-        `The owner allowed this agent to top up at most ${formatAmount(amount)} TBOND.`,
+        `The owner allowed this agent to top up at most ${formatAmount(amount)} TBOND a day.`,
       ],
     };
   },

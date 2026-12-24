@@ -67,11 +67,23 @@ interface OracleState {
   failing: boolean;
 }
 
+/** How much was used on `day`. On any other day nothing has been used yet. */
+interface DailyUse {
+  day: number;
+  used: bigint;
+}
+
 interface AgentGrant {
   agent: Address;
   limits: AgentLimits;
-  topupUsed: bigint;
-  repayUsed: bigint;
+  topups: DailyUse;
+  repayments: DailyUse;
+}
+
+/** The bond's SEP-41 allowance from a wallet to the vault. */
+interface Allowance {
+  amount: bigint;
+  expiresAt: number;
 }
 
 interface State {
@@ -94,6 +106,7 @@ interface State {
   shortfall: bigint;
   faucetTaken: Set<Address>;
   agents: Map<Address, AgentGrant>;
+  allowances: Map<Address, Allowance>;
   sequence: number;
 }
 
@@ -135,8 +148,12 @@ function cloneState(state: State): State {
     clawbackPending: new Map(state.clawbackPending),
     faucetTaken: new Set(state.faucetTaken),
     agents: new Map(
-      [...state.agents].map(([key, value]) => [key, { ...value, limits: { ...value.limits } }]),
+      [...state.agents].map(([key, value]) => [
+        key,
+        { ...value, limits: { ...value.limits }, topups: { ...value.topups }, repayments: { ...value.repayments } },
+      ]),
     ),
+    allowances: new Map([...state.allowances].map(([key, value]) => [key, { ...value }])),
   };
 }
 
@@ -182,6 +199,7 @@ export class MockWorld {
       shortfall: 0n,
       faucetTaken: new Set(),
       agents: new Map(),
+      allowances: new Map(),
       sequence: 0,
     };
     if (options.seed ?? true) this.seed();
@@ -678,6 +696,27 @@ function agentGrant(state: State, signer: Address, agent: Address, user: Address
   return grant;
 }
 
+/** Counts `amount` against today's limits of one of the two counters. */
+function spend(state: State, limits: AgentLimits, counter: DailyUse, amount: bigint): void {
+  requirePositive(amount);
+  const day = Math.floor(state.now / DAY);
+  const used = counter.day === day ? counter.used : 0n;
+  if (amount > limits.maxPerOp || amount > limits.maxPerDay - used) {
+    throw new PotosiError("AgentLimitExceeded");
+  }
+  counter.day = day;
+  counter.used = used + amount;
+}
+
+/** The vault's `transfer_from` of the bond, which the allowance has to cover. */
+function spendAllowance(state: State, user: Address, amount: bigint): void {
+  const allowance = state.allowances.get(user);
+  if (!allowance || state.now > allowance.expiresAt || amount > allowance.amount) {
+    throw new PotosiError("InsufficientAllowance");
+  }
+  allowance.amount -= amount;
+}
+
 function applyOperation(state: State, signer: Address, operation: Operation, params: Params): Detail {
   const detail: Detail = {
     subject: "caller" in operation ? operation.caller : operation.user,
@@ -758,39 +797,47 @@ function applyOperation(state: State, signer: Address, operation: Operation, par
 
     case "set_agent": {
       requireAuth(signer, operation.user);
-      const { topupCap, repayCap, expiresAt } = operation.limits;
-      if (topupCap < 0n || repayCap < 0n) throw new PotosiError("InvalidAmount");
-      if (operation.agent.trim() === "" || operation.agent === operation.user) {
+      const { maxPerOp, maxPerDay, expiresAt } = operation.limits;
+      const { agent, user } = operation;
+      if (agent.trim() === "" || agent === user || agent === VAULT_ADDRESS) {
         throw new PotosiError("InvalidRecipient");
       }
-      state.agents.set(operation.user, {
-        agent: operation.agent,
-        limits: { topupCap, repayCap, expiresAt },
-        topupUsed: 0n,
-        repayUsed: 0n,
+      if (maxPerOp < 0n || maxPerDay < maxPerOp) throw new PotosiError("InvalidAmount");
+      const unused = { day: Math.floor(state.now / DAY), used: 0n };
+      state.agents.set(user, {
+        agent,
+        limits: { maxPerOp, maxPerDay, expiresAt },
+        topups: { ...unused },
+        repayments: { ...unused },
       });
+      break;
+    }
+
+    case "revoke_agent":
+      requireAuth(signer, operation.user);
+      state.agents.delete(operation.user);
+      break;
+
+    case "approve_topups": {
+      requireAuth(signer, operation.user);
+      const { user, amount, expiresAt } = operation;
+      if (amount < 0n || (amount > 0n && expiresAt < state.now)) throw new PotosiError("InvalidAmount");
+      state.allowances.set(user, { amount, expiresAt });
       break;
     }
 
     case "agent_topup": {
       const grant = agentGrant(state, signer, operation.agent, operation.user);
-      requirePositive(operation.amount);
-      if (grant.topupUsed + operation.amount > grant.limits.topupCap) {
-        throw new PotosiError("AgentLimitExceeded");
-      }
+      spend(state, grant.limits, grant.topups, operation.amount);
       doDeposit(state, operation.user, operation.amount);
-      grant.topupUsed += operation.amount;
+      spendAllowance(state, operation.user, operation.amount);
       break;
     }
 
     case "agent_repay": {
       const grant = agentGrant(state, signer, operation.agent, operation.user);
-      requirePositive(operation.amount);
-      if (grant.repayUsed + operation.amount > grant.limits.repayCap) {
-        throw new PotosiError("AgentLimitExceeded");
-      }
+      spend(state, grant.limits, grant.repayments, operation.amount);
       doRepay(state, operation.user, operation.amount);
-      grant.repayUsed += operation.amount;
       break;
     }
   }

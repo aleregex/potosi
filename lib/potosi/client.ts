@@ -62,12 +62,16 @@ export interface Health {
   frozen: boolean;
 }
 
+/**
+ * What a user allows their agent. The amounts apply to top-ups, in bonds, and
+ * separately to repayments, in PTSI: each has its own daily counter.
+ */
 export interface AgentLimits {
-  /** Total bonds the agent may move from the owner's wallet into the owner's vault. */
-  topupCap: bigint;
-  /** Total PTSI the agent may burn from the owner's wallet against the owner's debt. */
-  repayCap: bigint;
-  /** Unix seconds after which the permission is void. */
+  /** Largest amount of one operation. */
+  maxPerOp: bigint;
+  /** Largest sum in one UTC day. At least `maxPerOp`. */
+  maxPerDay: bigint;
+  /** Unix seconds of the last second the agent can act. */
   expiresAt: number;
 }
 
@@ -82,6 +86,9 @@ export type Operation =
   | { kind: "redeem_from"; caller: Address; ptsiAmount: bigint; target: Address }
   | { kind: "sync_freeze"; user: Address }
   | { kind: "set_agent"; user: Address; agent: Address; limits: AgentLimits }
+  | { kind: "revoke_agent"; user: Address }
+  /** The bond allowance the vault spends in `agent_topup`. It is a call on the bond, not on the vault. */
+  | { kind: "approve_topups"; user: Address; amount: bigint; expiresAt: number }
   | { kind: "agent_topup"; agent: Address; user: Address; amount: bigint }
   | { kind: "agent_repay"; agent: Address; user: Address; amount: bigint };
 
@@ -141,7 +148,14 @@ export interface PotosiClient {
   /** Redeems what the reserve cannot cover against `target`, a position with debt above 80% of its collateral value. */
   redeemFrom(caller: Address, ptsiAmount: bigint, target: Address): Promise<Receipt>;
   syncFreeze(user: Address): Promise<Receipt>;
+  /** Replaces any earlier agent and starts its counters from zero. */
   setAgent(user: Address, agent: Address, limits: AgentLimits): Promise<Receipt>;
+  revokeAgent(user: Address): Promise<Receipt>;
+  /**
+   * Lets the vault take up to `amount` bonds from the wallet until `expiresAt`,
+   * for the agent's top-ups. Signed once by the user. Zero takes it back.
+   */
+  approveTopups(user: Address, amount: bigint, expiresAt: number): Promise<Receipt>;
   agentTopup(agent: Address, user: Address, amount: bigint): Promise<Receipt>;
   agentRepay(agent: Address, user: Address, amount: bigint): Promise<Receipt>;
 
@@ -197,6 +211,12 @@ export abstract class BaseClient implements PotosiClient {
   }
   setAgent(user: Address, agent: Address, limits: AgentLimits) {
     return this.submit({ kind: "set_agent", user, agent, limits });
+  }
+  revokeAgent(user: Address) {
+    return this.submit({ kind: "revoke_agent", user });
+  }
+  approveTopups(user: Address, amount: bigint, expiresAt: number) {
+    return this.submit({ kind: "approve_topups", user, amount, expiresAt });
   }
   agentTopup(agent: Address, user: Address, amount: bigint) {
     return this.submit({ kind: "agent_topup", agent, user, amount });

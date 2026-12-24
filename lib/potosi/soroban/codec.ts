@@ -87,6 +87,8 @@ export function encodeOperation(operation: Operation): VaultCall {
       };
     case "sync_freeze":
     case "set_agent":
+    case "revoke_agent":
+    case "approve_topups":
     case "agent_topup":
     case "agent_repay":
       throw new PotosiError("NotAvailable");

@@ -251,7 +251,7 @@ describe("effects from the readings before and after", () => {
   });
 
   it("the operations the vault does not have are refused by name", () => {
-    const limits = { topupCap: 1n, repayCap: 1n, expiresAt: 1 };
+    const limits = { maxPerOp: 1n, maxPerDay: 1n, expiresAt: 1 };
     const missing: Operation[] = [
       { kind: "sync_freeze", user: ME },
       { kind: "set_agent", user: ME, agent: OTHER, limits },
