@@ -8,7 +8,9 @@
  * each into the pool. Its key is a `stellar` CLI identity kept only in
  * .potosi/stellar, which git ignores. Your own identities are not used.
  *
- * Running it again changes nothing on testnet. It says so.
+ * Running it again changes nothing on testnet. It says so. After a new PTSI is
+ * deployed, it creates the pair of the new one and keeps the old entry under
+ * `superseded.markets`.
  */
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -60,6 +62,10 @@ async function main(): Promise<void> {
     return;
   }
 
+  const stale = recordedMarket();
+  if (stale?.pair && stale.ptsi !== PTSI) {
+    console.log(`The recorded pair ${stale.pair} is for another PTSI: it moves to superseded.`);
+  }
   const maker = marketMaker();
   record({ marketMaker: maker.address });
 

@@ -16,7 +16,10 @@ export interface SoroswapMarket {
   transactions: Record<string, string>;
 }
 
-type Deployment = Record<string, unknown> & { markets?: Record<string, unknown> };
+type Deployment = Record<string, unknown> & {
+  markets?: Record<string, unknown>;
+  superseded?: { markets?: SoroswapMarket[] };
+};
 
 export function readMarket(current: string): SoroswapMarket | undefined {
   return (JSON.parse(current) as Deployment).markets?.soroswap as SoroswapMarket | undefined;
@@ -25,7 +28,8 @@ export function readMarket(current: string): SoroswapMarket | undefined {
 /**
  * The new content of the file, with `market` recorded. An entry for the same
  * PTSI keeps what `market` does not name; one for another PTSI, left by an
- * older deployment, is replaced.
+ * older deployment, is replaced, and listed under `superseded.markets` if it
+ * had a pair.
  */
 export function mergeMarket(current: string, market: SoroswapMarket): string {
   const found = JSON.parse(current) as Deployment;
@@ -39,6 +43,10 @@ export function mergeMarket(current: string, market: SoroswapMarket): string {
     ...market,
     transactions: { ...kept?.transactions, ...market.transactions },
   };
-  const merged = { ...found, markets: { ...found.markets, soroswap } };
+  const merged: Deployment = { ...found, markets: { ...found.markets, soroswap } };
+  if (before?.pair && !kept) {
+    const listed = found.superseded?.markets ?? [];
+    merged.superseded = { ...found.superseded, markets: [...listed, before] };
+  }
   return `${JSON.stringify(merged, null, 2)}\n`;
 }
