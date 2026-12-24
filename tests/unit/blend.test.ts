@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+import {
+  backingOf,
+  borrowLimit,
+  checkFaucet,
+  fromBTokens,
+  fromDTokens,
+  meetsThreshold,
+  mergeBlend,
+  ONE,
+  plannedLp,
+  readBlend,
+  requests,
+  thresholdLp,
+  type BlendMarket,
+  type Comet,
+} from "@/scripts/lib/blend";
+
+describe("positions", () => {
+  it("values bTokens down and dTokens up, as the pool does", () => {
+    const rate = 1_000_000_000_001n;
+    expect(fromBTokens(100n * ONE, rate)).toBe(100n * ONE);
+    expect(fromDTokens(100n * ONE, rate)).toBe(100n * ONE + 1n);
+    expect(fromDTokens(0n, rate)).toBe(0n);
+  });
+
+  it("applies both factors to the borrow limit", () => {
+    expect(borrowLimit(100n * ONE, 7_500_000n, 9_000_000n)).toBe(675_000_000n);
+  });
+
+  it("writes the requests of submit", () => {
+    expect(JSON.parse(requests([4, "C", 5n]))).toEqual([
+      { request_type: 4, address: "C", amount: "5" },
+    ]);
+  });
+});
+
+describe("the backstop threshold", () => {
+  it("is BLND^4 * USDC against 100,000^5", () => {
+    const all = 100_000n * ONE;
+    expect(meetsThreshold({ blnd: all, usdc: all })).toBe(true);
+    expect(meetsThreshold({ blnd: all, usdc: all - ONE })).toBe(false);
+  });
+
+  /** Close to Blend's testnet pool on 24 December 2026. */
+  const comet: Comet = {
+    blnd: 14_269_830n * ONE,
+    usdc: 1_058_047n * ONE,
+    supply: 1_771_890n * ONE,
+    swapFee: 30_000n,
+  };
+
+  it("finds the fewest whole LP tokens that meet it", () => {
+    const lp = thresholdLp(comet);
+    expect(lp / ONE).toBeGreaterThan(20_800n);
+    expect(lp / ONE).toBeLessThan(21_000n);
+    expect(meetsThreshold(backingOf(lp, comet))).toBe(true);
+    expect(meetsThreshold(backingOf(lp - ONE, comet))).toBe(false);
+  });
+
+  it("plans a join for what fits and a single deposit for the rest", () => {
+    const planned = plannedLp(5_000n * ONE, 1_000n * ONE, comet);
+    expect(planned.usdcLeft).toBeGreaterThan(600n * ONE);
+    expect(planned.total / ONE).toBeGreaterThan(820n);
+    expect(planned.total / ONE).toBeLessThan(840n);
+    expect(plannedLp(0n, 0n, comet).total).toBe(0n);
+  });
+});
+
+describe("the faucet's transaction", () => {
+  const expected = { issuer: "I", account: "A", codes: ["USDC"] };
+  const usdc = { credit_alphanum4: { asset_code: "USDC", issuer: "I" } };
+  const trust = { source_account: "A", body: { change_trust: { line: usdc } } };
+  const pay = {
+    source_account: "I",
+    body: { payment: { destination: "A", asset: usdc, amount: "10000000000" } },
+  };
+  const tx = (operations: unknown[], source = "I") => ({
+    tx: { tx: { source_account: source, operations } },
+  });
+
+  it("is accepted when it only trusts and pays us", () => {
+    expect(checkFaucet(tx([trust, pay]), expected)).toEqual({ USDC: 1_000n * ONE });
+  });
+
+  it.each([
+    ["spends from our account", tx([{ ...pay, source_account: "A" }])],
+    ["is sourced by us", tx([trust, pay], "A")],
+    ["pays someone else", tx([{ ...pay, body: { payment: { ...pay.body.payment, destination: "B" } } }])],
+    ["does anything else", tx([{ source_account: "A", body: { set_options: {} } }])],
+    ["has nothing", tx([])],
+  ])("is refused when it %s", (_, decoded) => {
+    expect(() => checkFaucet(decoded, expected)).toThrow("not signed");
+  });
+});
+
+describe("the record in deployments/testnet.json", () => {
+  const market: BlendMarket = {
+    poolFactory: "F",
+    backstop: "B",
+    backstopToken: "L",
+    blnd: "N",
+    usdc: "U",
+    ptsi: "P",
+    transactions: { deploy: "a" },
+  };
+  const file = JSON.stringify({ network: "testnet", markets: { soroswap: { pair: "S" } } });
+
+  it("merges beside the other markets", () => {
+    const once = mergeBlend(file, market);
+    const twice = mergeBlend(once, { ...market, pool: "X", transactions: { backstop: "b" } });
+    expect(JSON.parse(twice).markets.soroswap).toEqual({ pair: "S" });
+    expect(readBlend(twice)).toMatchObject({ pool: "X", transactions: { deploy: "a", backstop: "b" } });
+  });
+
+  it("drops what was recorded for another PTSI", () => {
+    const old = mergeBlend(file, { ...market, pool: "X" });
+    expect(readBlend(mergeBlend(old, { ...market, ptsi: "Q", transactions: {} }))).toEqual({
+      ...market,
+      ptsi: "Q",
+      transactions: {},
+    });
+  });
+
+  it("refuses a file of another network", () => {
+    expect(() => mergeBlend(JSON.stringify({ network: "public" }), market)).toThrow();
+  });
+});
