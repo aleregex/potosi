@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" role="img" aria-labelledby="t d">
+<title id="t">Bonds go into the vault, dollars come out</title>
+<desc id="d">Step 1: the holder locks bonds in the vault. Step 2: the vault issues PTSI dollars, up to 90% of the bonds' value. Step 3: the holder spends the dollars. Paying them back unlocks the bonds.</desc>
+<style>
+text{font:15px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#0E3B2E}
+.h{font-size:21px;font-weight:650}.on{fill:#F6F7F5}.step{font-weight:650}
+.line{fill:none;stroke:#0E3B2E;stroke-width:2}.back{stroke-dasharray:6 5}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#0E3B2E"/></marker></defs>
+<rect width="960" height="330" rx="10" fill="#F6F7F5"/>
+<rect x="30" y="70" width="210" height="130" rx="6" fill="#C5CBD0"/>
+<text class="h" x="50" y="108">Bonds</text>
+<text x="50" y="138">Tokenized Treasuries</text><text x="50" y="160">in your wallet</text>
+<rect x="375" y="70" width="210" height="130" rx="6" fill="#0E3B2E"/>
+<text class="h on" x="395" y="108">Vault</text>
+<text class="on" x="395" y="138">Holds your bonds,</text><text class="on" x="395" y="160">which keep earning</text>
+<rect x="720" y="70" width="210" height="130" rx="6" fill="#2FA36B"/>
+<text class="h" x="740" y="108">Dollars</text>
+<text x="740" y="138">PTSI in your wallet,</text><text x="740" y="160">to pay with any day</text>
+<path class="line" d="M248 122H367" marker-end="url(#a)"/>
+<text class="step" x="307" y="108" text-anchor="middle">1. Lock</text>
+<path class="line" d="M593 122H712" marker-end="url(#a)"/>
+<text class="step" x="652" y="86" text-anchor="middle">2. Get up to</text><text class="step" x="652" y="106" text-anchor="middle">90% of value</text>
+<path class="line back" d="M825 208V262H135V208" marker-end="url(#a)"/>
+<text class="step" x="480" y="290" text-anchor="middle">3. Spend them. Pay them back to unlock your bonds.</text>
+</svg>

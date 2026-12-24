@@ -1,6 +1,6 @@
 # How much of the bond is in use
 
-The front page says how many dollars of one tokenized US Treasury bond, USTRY, are on Stellar and how many of them are in lending pools. This page says how that is measured. `pnpm market:figure` measures it again; `pnpm proof` fails when the recorded figures stop holding.
+The [README](../README.md) says how many dollars of one tokenized US Treasury bond, USTRY, are on Stellar and how many of them are in lending pools. This page says how that is measured. `pnpm market:figure` measures it again; `pnpm proof` fails when the recorded figures stop holding.
 
 Read on <!-- figure:market-date -->?<!-- /figure -->:
 
