@@ -61,7 +61,7 @@ At least `min_oracles` readings must remain. With an even count the lower of the
 
 ## Why this is conservative
 
-- While the bond's real yield stays above the accrual rate, about 3.65% a year, and its official value does not fall, the price stays at or below the real value. That is true of our simulated bond, which yields about 4.2%. **It was not true of a real one:** replayed over the on-chain history of USTRY, the accrual price was often slightly too high, by a few basis points at most. The measurement is in [accrual.md](accrual.md).
+- While the bond's real yield stays above the accrual rate, about 2.92% a year, and its official value does not fall, the price stays at or below the real value, give or take one unit of rounding. **A real bond does not always meet those conditions:** USTRY grew faster than the rate on average over its on-chain history, but its official value sometimes fell. Replayed over that history, the accrual price was above the next official value in 82 of 643 updates, by at most 1.816 basis points. The measurement is in [accrual.md](accrual.md).
 - Accrual rounds down and stops after 7 days without a report.
 - Oracles can lower the mint price or block minting. They can never raise it above the accrual price.
 - Every rounding and tie goes to the lower value.
@@ -80,7 +80,7 @@ Reasons for the values are in `docs/parameters.md`. The contract has no built-in
 | `aged_secs` | 259200 (72 h) | up to `pause_secs` |
 | `pause_secs` | 345600 (96 h) | from `aged_secs` |
 | `max_deviation_bps` | 50 | up to 10000 |
-| `accrual_rate_per_day` | 1000 | 0 to 10000 (0.1% a day) |
+| `accrual_rate_per_day` | 800 | 0 to 10000 (0.1% a day) |
 | `accrual_cap_secs` | 604800 (7 days) | up to 365 days |
 | `oracle_max_age_secs` | 7200 (2 h) | any |
 | `oracle_range_bps` | 500 | up to 10000 |
@@ -105,7 +105,7 @@ The 10^18 ceiling (100 billion dollars per bond) keeps the arithmetic from overf
 
 ## What is not covered
 
-- **A real yield below the accrual rate.** The accrual price would then run ahead of the real value until the next report. This is what happened with USTRY for most of 2026 ([accrual.md](accrual.md)). The admin must lower `accrual_rate_per_day` first.
+- **A real yield below the accrual rate.** The accrual price would then run ahead of the real value until the next report. With the rate used until 2026-12-24, 0.0001000 a day, this is what happened with USTRY for most of 2026. With 0.0000800 it still does in months when the official value falls ([accrual.md](accrual.md)). The admin must lower `accrual_rate_per_day` first; `scripts/set-price-params.sh` does it on testnet.
 - **A dishonest or compromised reporter.** Each report can move the value by up to 1%, and there is no limit on how many reports arrive. Oracles more than 0.50% away then block minting, but anything that uses `nav_accrued()` alone is exposed.
 - **A dishonest majority of oracles.** They can lower the mint price by up to 0.50% or block minting.
 - **An oracle that burns the transaction's resources.** Running out of budget cannot be caught, so such an oracle blocks `oracle_median()` and `mint_price()` until the admin removes it.
@@ -116,29 +116,77 @@ The 10^18 ceiling (100 billion dollars per bond) keeps the arithmetic from overf
 ## On testnet
 
 The contract runs on Stellar testnet against three stand-in oracles
-(`contracts/test-oracle`). No real oracle is read and the official values come
-from our own script. IDs are in `deployments/testnet.json`, transactions in
-[evidence.md](evidence.md).
+(`contracts/test-oracle`); it reads no real one. The official value is copied
+from a real bond, USTRY, by our own script. IDs are in
+`deployments/testnet.json`, transactions in [evidence.md](evidence.md).
 
 ```
 scripts/deploy-price.sh                     # fresh oracles and price contract
-node scripts/report-nav.ts                  # publish one value, refresh the oracles
+scripts/set-price-params.sh                 # show the accrual rate change; --send makes it
+node scripts/report-nav.ts                  # one round: copy the real value if newer, refresh the oracles
 node scripts/report-nav.ts --every 30       # repeat every 30 minutes
 node scripts/report-nav.ts --weekend        # publish nothing, keep the oracles fresh
+node scripts/report-nav.ts --simulated      # publish an invented value, for demos without mainnet
+node scripts/report-nav.ts --check          # send nothing: is testnet's value a real one?
 ```
 
-The reporter adds a simulated real yield of 0.0001150 per day to the last value
-on chain, rounding down and never above `max_nav_jump_bps`. Oracle readings
-expire after 2 hours, so `--every` only accepts less than 120 minutes. A failed
-round stops the script with a non-zero exit code.
+### The reporter
+
+Each round reads USTRY's newest official value from RedStone's feed on Stellar
+mainnet, with one simulated call: no key, no transaction. It cuts the feed's 8
+decimals to 7, then does one of these on testnet and logs it on one line:
+
+| The real value | What the round does |
+|---|---|
+| Newer than testnet's, by its own time | `report_nav` with that value and that time |
+| Not newer | Reports nothing |
+| Dated after testnet's latest ledger | Reports nothing; the contract would refuse it |
+| More than `max_nav_jump_bps` away | Reports nothing and fails. The contract refuses the step, and going there in smaller ones would publish values that never existed. The admin decides |
+| Could not be read | Reports nothing. Fails only if testnet's value is over 72 hours old: one missed read costs nothing, because the feed writes about every 12 hours and the next round tries again. At 72 hours the mint limit is at its lowest and there is a day left before minting pauses |
+
+Then it sets the three stand-in oracles around the official value testnet
+holds, whatever happened above. Their readings expire after 2 hours, so
+`--every` only accepts less than 120 minutes. A failed round stops the script
+with a non-zero exit code.
+
+- **Accrual** counts from the feed's time, not from when the report arrived, so
+  a late report loses nothing.
+- **The mint limit** dips below 90% for a while. The feed's values are a little
+  over 12 hours apart, 21 at most so far, and the limit starts to fall at 12:
+  after 13 hours it is 89.83%, after 21 hours 88.50%.
+- **The switch from invented values** lowers the price by about 0.04% once: the
+  last invented value was 1.0850814 and the real one is about 1.0847. A holder's
+  bonds are worth that much less, well inside the 2% between the largest loan and
+  the close line. The contract takes it as one ordinary report.
+- **`--simulated`** adds an invented 0.0001150 per day to the last value and
+  dates it now. The real value then waits until the feed has a newer one.
 
 Node prints a `MODULE_TYPELESS_PACKAGE_JSON` warning when it runs the script.
 It is harmless.
 
+### The deployed Wasm is not the current source
+
+The contract on testnet runs the Wasm `e1ce1fbe…fcdc`. It was built from commit
+`3d6ac20`: building that commit again, with Rust 1.99.1 and `stellar` CLI
+26.1.0, gives the same hash. The current source gives `726f97b0…bc9e`.
+
+- **What differs.** Commit `90f4a02` changed how a write extends the contract's
+  storage. The deployed contract extends it to the network's maximum; the
+  current source, to about 30 days and only when less than about 7 remain. That
+  is the only change to the code since. Prices, limits, checks and permissions
+  are the same.
+- **Why it was not redeployed.** The vault takes its price contract when it is
+  created and has no function to change it. A new price contract would need a
+  new vault, and every position and pool would have to move.
+
+`pnpm proof` checks that the deployed hash is the recorded one (`price-wasm`),
+not that the current source builds it.
+
 ### Real feeds checked (December 2026)
 
 No documented testnet feed for a tokenized US Treasury bond such as USTRY was
-found, so none is used.
+found, so the contract reads none. The reporter reads USTRY's mainnet feed
+instead.
 
 - [Stellar's oracle provider list](https://developers.stellar.org/docs/data/oracles/oracle-providers)
   mentions USTRY among RedStone's feeds on mainnet. Its testnet adapter entry

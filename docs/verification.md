@@ -77,6 +77,10 @@ Nothing is signed or sent. Calls use `--send=no`, the source account is a public
 
 Each network call has 10 seconds and one retry. If testnet does not answer, the claim fails and says so. `POTOSI_HORIZON_URL` and `POTOSI_RPC_URL` replace the endpoints, to rehearse an outage.
 
+**The price contract's source has moved on.** The `wasm` claims compare the deployed hash with the recorded one, not with a new build. For `price` the two differ: the deployed Wasm comes from commit `3d6ac20`, reproduced from a clone, and the current source differs in how it extends storage ([price.md](price.md#the-deployed-wasm-is-not-the-current-source)).
+
+**The copied official value.** `node scripts/report-nav.ts --check` exits 0 when testnet's official value and its time are ones USTRY's feed stored, in the committed history or on mainnet now. It is not a claim yet: testnet still held an invented value, newer than the feed's, when the reporter was changed, and the first copy has to wait for the feed's next value.
+
 Claims are added only after they have been seen to pass. A testnet reset removes the transactions and contracts, so after one `pnpm proof` fails until the contracts are redeployed and the file is updated. The same applies after a new run of a deploy script if the claims are moved to the new instances.
 
 ## Break It on testnet

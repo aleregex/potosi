@@ -14,15 +14,15 @@ macro_rules! accrues {
 
 accrues! {
     accrual_at_0_h: 0 => 10_000_000;
-    accrual_at_1_h_rounds_down: HOUR => 10_000_041;
-    accrual_at_12_h: 12 * HOUR => 10_000_500;
-    accrual_at_24_h: 24 * HOUR => 10_001_000;
-    accrual_at_72_h: 72 * HOUR => 10_003_000;
-    accrual_at_96_h: 96 * HOUR => 10_004_000;
-    accrual_one_second_before_the_cap: 168 * HOUR - 1 => 10_006_999;
-    accrual_at_the_cap: 168 * HOUR => 10_007_000;
-    accrual_one_second_after_the_cap: 168 * HOUR + 1 => 10_007_000;
-    accrual_at_240_h_is_capped: 240 * HOUR => 10_007_000;
+    accrual_at_1_h_rounds_down: HOUR => 10_000_033;
+    accrual_at_12_h: 12 * HOUR => 10_000_400;
+    accrual_at_24_h: 24 * HOUR => 10_000_800;
+    accrual_at_72_h: 72 * HOUR => 10_002_400;
+    accrual_at_96_h: 96 * HOUR => 10_003_200;
+    accrual_one_second_before_the_cap: 168 * HOUR - 1 => 10_005_599;
+    accrual_at_the_cap: 168 * HOUR => 10_005_600;
+    accrual_one_second_after_the_cap: 168 * HOUR + 1 => 10_005_600;
+    accrual_at_240_h_is_capped: 240 * HOUR => 10_005_600;
 }
 
 #[test]
@@ -42,8 +42,8 @@ fn accrual_restarts_from_a_new_report() {
     reporter.report_nav(&10_001_150, &(START + 24 * HOUR));
     assert_eq!(s.client.nav_accrued(), 10_001_150);
     s.at(48 * HOUR);
-    // 10_001_150 * 1000 / 10^7 = 1000.115, rounded down.
-    assert_eq!(s.client.nav_accrued(), 10_002_150);
+    // 10_001_150 * 800 / 10^7 = 800.092, rounded down.
+    assert_eq!(s.client.nav_accrued(), 10_001_950);
 }
 
 #[test]
@@ -53,7 +53,7 @@ fn accrual_counts_from_the_report_time_not_from_when_it_arrived() {
     let reporter = s.client.mock_all_auths();
     reporter.report_nav(&ONE, &(START + 12 * HOUR));
     assert_eq!(s.client.staleness_secs(), 12 * HOUR);
-    assert_eq!(s.client.nav_accrued(), 10_000_500);
+    assert_eq!(s.client.nav_accrued(), 10_000_400);
 }
 
 #[test]

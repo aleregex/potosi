@@ -1,29 +1,46 @@
 /**
- * Publishes the next official value to the price contract on Stellar testnet,
- * then refreshes the three test oracles around it.
+ * Copies the real bond's newest official value from Stellar mainnet to the
+ * price contract on testnet, then refreshes the three test oracles around the
+ * official value testnet holds.
  *
- * Usage: node scripts/report-nav.ts [--once | --every <minutes>] [--weekend]
+ * Usage: node scripts/report-nav.ts [--once | --every <minutes>] [--weekend | --simulated]
+ *        node scripts/report-nav.ts --check
  *
  *   --once             one round (default)
  *   --every <minutes>  one round now, then one every <minutes> until stopped
  *   --weekend          simulates the issuer not publishing: no report_nav; the
  *                      oracles are refreshed with the last official value
+ *   --simulated        reports an INVENTED value instead: the last one plus a
+ *                      made-up yield, dated now. For demos without mainnet
+ *   --check            sends nothing; exits 0 only if testnet's official value
+ *                      is one that the real feed stored
  *
- * The values are simulated by this script. Testnet only. Contract IDs come from
- * deployments/testnet.json (scripts/deploy-price.sh). Signing is done by the
- * `stellar` CLI with its own identities; no secret passes through this script.
+ * The real value is USTRY's, read with one simulated call: no key and nothing
+ * sent on mainnet (scripts/lib/accrual-source.ts). It is reported with its own
+ * time, and only if it is newer than testnet's and passes the contract's rules
+ * (scripts/lib/report-nav.ts). Transactions go to testnet only. Contract IDs
+ * come from deployments/testnet.json (scripts/deploy-price.sh). Signing is done
+ * by the `stellar` CLI with its own identities; no secret passes through this
+ * script.
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import "./lib/keeper-resolve.ts";
+import type { NavPoint, Reading } from "./lib/report-nav.ts";
+
+// After the hook above, which lets lib/potosi load.
+const { decide, describe, dollars, failureOf, isReal } = await import("./lib/report-nav.ts");
+const { latestValue, liveValues } = await import("./lib/accrual-source.ts");
+const { readHistory } = await import("./lib/accrual-main.ts");
 
 const NETWORK = "testnet";
 const HORIZON = "https://horizon-testnet.stellar.org";
 const ADMIN = "potosi-issuer";
 const REPORTER = "potosi-reporter";
 
-/** Simulated real yield per day per unit of value, 7 decimals: 0.0001150. */
-const REAL_RATE_PER_DAY = 1_150n;
+/** --simulated only: made-up yield per day per unit of value, 7 decimals: 0.0001150. */
+const SIMULATED_RATE_PER_DAY = 1_150n;
 const RATE_SCALE = 10_000_000n;
 const DAY = 86_400n;
 const BPS = 10_000n;
@@ -33,6 +50,7 @@ const CALL_TIMEOUT_MS = 180_000;
 
 interface Deployment {
   network: string;
+  accounts: { admin: string };
   price: { contractId: string };
   testOracles: {
     standsFor: string;
@@ -40,11 +58,6 @@ interface Deployment {
     decimals: number;
     spreadBps: number;
   }[];
-}
-
-interface NavPoint {
-  nav: bigint;
-  timestamp: bigint;
 }
 
 function readDeployment(): Deployment {
@@ -81,8 +94,9 @@ function send(contractId: string, source: string, call: string[]): string {
   return hash;
 }
 
-function view(contractId: string, name: string): unknown {
-  return JSON.parse(invoke(contractId, ADMIN, [name], "no").stdout);
+/** Reads the price contract. Simulated from a public key, so it needs no identity. */
+function view(deployment: Deployment, name: string): unknown {
+  return JSON.parse(invoke(deployment.price.contractId, deployment.accounts.admin, [name], "no").stdout);
 }
 
 /** Close time of the latest ledger. The contract rejects a time in the future. */
@@ -98,18 +112,35 @@ async function ledgerTime(): Promise<bigint> {
 }
 
 function lastReport(deployment: Deployment): NavPoint {
-  const raw = view(deployment.price.contractId, "last_report") as {
+  const raw = view(deployment, "last_report") as {
     nav: string | number;
     timestamp: string | number;
   };
   return { nav: BigInt(raw.nav), timestamp: BigInt(raw.timestamp) };
 }
 
-/** Last value plus the simulated yield, rounded down, within the allowed jump. */
-function nextNav(deployment: Deployment, last: NavPoint, now: bigint): bigint {
-  const params = view(deployment.price.contractId, "params") as { max_nav_jump_bps: number };
-  const growth = (last.nav * REAL_RATE_PER_DAY * (now - last.timestamp)) / (RATE_SCALE * DAY);
-  const cap = (last.nav * BigInt(params.max_nav_jump_bps)) / BPS;
+function maxJumpBps(deployment: Deployment): number {
+  return (view(deployment, "params") as { max_nav_jump_bps: number }).max_nav_jump_bps;
+}
+
+/** The newest official value on mainnet. An unreadable one is an answer, not a crash. */
+async function readMainnet(): Promise<Reading> {
+  try {
+    return await latestValue();
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+function reportNav(deployment: Deployment, { nav, timestamp }: NavPoint): string {
+  const call = ["report_nav", "--nav", `${nav}`, "--timestamp", `${timestamp}`];
+  return send(deployment.price.contractId, REPORTER, call);
+}
+
+/** Last value plus the made-up yield, rounded down, within the allowed jump. */
+function simulatedNav(deployment: Deployment, last: NavPoint, now: bigint): bigint {
+  const growth = (last.nav * SIMULATED_RATE_PER_DAY * (now - last.timestamp)) / (RATE_SCALE * DAY);
+  const cap = (last.nav * BigInt(maxJumpBps(deployment))) / BPS;
   return last.nav + (growth < cap ? growth : cap);
 }
 
@@ -124,23 +155,50 @@ function refreshOracles(deployment: Deployment, nav: bigint, timestamp: bigint):
   }
 }
 
-async function round(weekend: boolean): Promise<void> {
+type Mode = "mirror" | "weekend" | "simulated";
+
+async function round(mode: Mode): Promise<void> {
   const deployment = readDeployment();
   const last = lastReport(deployment);
-  const now = await ledgerTime();
 
-  if (weekend) {
+  if (mode === "weekend") {
     console.log(`Weekend: no official value published. The last one stays at ${last.nav}.`);
-    refreshOracles(deployment, last.nav, now);
+    refreshOracles(deployment, last.nav, await ledgerTime());
     return;
   }
 
-  if (now <= last.timestamp) throw new Error("no time has passed since the last report");
-  const nav = nextNav(deployment, last, now);
-  const call = ["report_nav", "--nav", `${nav}`, "--timestamp", `${now}`];
-  const hash = send(deployment.price.contractId, REPORTER, call);
-  console.log(`report_nav ${nav} at ${now} (was ${last.nav}) tx ${hash}`);
-  refreshOracles(deployment, nav, now);
+  if (mode === "simulated") {
+    const now = await ledgerTime();
+    if (now <= last.timestamp) throw new Error("no time has passed since the last report");
+    const nav = simulatedNav(deployment, last, now);
+    const hash = reportNav(deployment, { nav, timestamp: now });
+    console.log(`SIMULATED value, not the real bond's: report_nav ${nav} at ${now} (was ${last.nav}) tx ${hash}`);
+    refreshOracles(deployment, nav, now);
+    return;
+  }
+
+  const real = await readMainnet();
+  const now = await ledgerTime();
+  const decision = decide(real, last, now, maxJumpBps(deployment));
+  const hash = decision.kind === "report" ? reportNav(deployment, decision.point) : undefined;
+  console.log(describe(real, decision, last, now, hash));
+  refreshOracles(deployment, decision.kind === "report" ? decision.point.nav : last.nav, now);
+  const failure = failureOf(decision, last, now);
+  if (failure) throw new Error(failure);
+}
+
+/** Compares testnet's official value with every value the real feed is known to have stored. */
+async function check(): Promise<void> {
+  const last = lastReport(readDeployment());
+  const shown = `${dollars(last.nav, 7)} of ${new Date(Number(last.timestamp) * 1000).toISOString()}`;
+  const file = new URL("../docs/evidence/accrual-history.json", import.meta.url);
+  if (isReal(last, readHistory(readFileSync(file, "utf8")).points)) {
+    console.log(`testnet's official value ${shown} is in the committed history of USTRY`);
+  } else if (isReal(last, (await liveValues()).values)) {
+    console.log(`testnet's official value ${shown} is one the USTRY feed on mainnet holds now`);
+  } else {
+    throw new Error(`testnet's official value ${shown} is not one the USTRY feed stored`);
+  }
 }
 
 async function main(): Promise<void> {
@@ -149,15 +207,25 @@ async function main(): Promise<void> {
       once: { type: "boolean" },
       every: { type: "string" },
       weekend: { type: "boolean" },
+      simulated: { type: "boolean" },
+      check: { type: "boolean" },
     },
   });
   if (values.once && values.every !== undefined) {
     throw new Error("use either --once or --every, not both");
   }
-  const weekend = values.weekend ?? false;
+  if (values.weekend && values.simulated) {
+    throw new Error("use either --weekend or --simulated, not both");
+  }
+  if (values.check) {
+    if (Object.keys(values).length > 1) throw new Error("use --check alone");
+    await check();
+    return;
+  }
+  const mode = values.weekend ? "weekend" : values.simulated ? "simulated" : "mirror";
 
   if (values.every === undefined) {
-    await round(weekend);
+    await round(mode);
     return;
   }
 
@@ -169,7 +237,7 @@ async function main(): Promise<void> {
     );
   }
   for (;;) {
-    await round(weekend);
+    await round(mode);
     await new Promise((resolve) => setTimeout(resolve, minutes * 60_000));
   }
 }

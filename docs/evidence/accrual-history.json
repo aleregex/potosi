@@ -1,6 +1,6 @@
 {
   "about": "Official values of USTRY as stored on Stellar mainnet. value has 8 decimals. ledger is the archived ledger the value was read from. Written by pnpm accrual --update.",
-  "capturedAt": "2026-12-24T18:56:15.104Z",
+  "capturedAt": "2026-12-24T19:28:31.633Z",
   "decimals": 8,
   "source": {
     "network": "Public Global Stellar Network ; September 2015",

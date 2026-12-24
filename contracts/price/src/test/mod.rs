@@ -46,7 +46,7 @@ pub fn default_params() -> Params {
         aged_secs: 72 * HOUR,
         pause_secs: 96 * HOUR,
         max_deviation_bps: 50,
-        accrual_rate_per_day: 1_000,
+        accrual_rate_per_day: 800,
         accrual_cap_secs: 7 * DAY,
         oracle_max_age_secs: 2 * HOUR,
         oracle_range_bps: 500,

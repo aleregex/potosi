@@ -112,7 +112,7 @@ describe("arguments and amounts", () => {
 
 describe("the lying oracle", () => {
   const params = {
-    accrual_rate_per_day: "1000",
+    accrual_rate_per_day: "800",
     accrual_cap_secs: 604_800,
     oracle_range_bps: 500,
     oracle_max_age_secs: 7_200,

@@ -33,21 +33,21 @@ const series = (count: number, step: bigint): Point[] =>
 describe("one interval", () => {
   it("adds half a day of the contract's rate in 12 hours", () => {
     const [from, to] = series(2, 0n);
-    // 1.0000000 at 0.0001000 a day is 0.0000500 in half a day.
-    expect(compare(from, to)).toMatchObject({ elapsedSecs: 12 * HOUR, accrued: 10_000_500n, official: 10_000_000n });
-    expect(compare(from, to).error).toBe(500);
+    // 1.0000000 at 0.0000800 a day is 0.0000400 in half a day.
+    expect(compare(from, to)).toMatchObject({ elapsedSecs: 12 * HOUR, accrued: 10_000_400n, official: 10_000_000n });
+    expect(compare(from, to).error).toBe(400);
   });
 
   it("counts the time until the value was stored, not until the time it is for", () => {
     const [from, to] = series(2, 0n);
     const late = { ...to, writtenAt: to.writtenAt + 12 * HOUR };
-    expect(compare(from, late).accrued).toBe(10_001_000n);
+    expect(compare(from, late).accrued).toBe(10_000_800n);
   });
 
   it("stops accruing at the 7-day cap", () => {
     const at = (days: number): Point => ({ ...series(1, 0n)[0], timestamp: START + days * DAY, writtenAt: START + days * DAY });
-    expect(compare(at(0), at(7)).accrued).toBe(10_007_000n);
-    expect(compare(at(0), at(30)).accrued).toBe(10_007_000n);
+    expect(compare(at(0), at(7)).accrued).toBe(10_005_600n);
+    expect(compare(at(0), at(30)).accrued).toBe(10_005_600n);
   });
 });
 
@@ -59,7 +59,7 @@ describe("rounding", () => {
   it("rounds the accrual down", () => {
     const from = { timestamp: START, value: 108_393_400n, writtenAt: START };
     const to = { ...from, timestamp: START + 10, writtenAt: START + 10 };
-    // 10839340 * 1000 * 10 / (10^7 * 86400) = 0.125, which is nothing.
+    // 10839340 * 800 * 10 / (10^7 * 86400) = 0.1004, which is nothing.
     expect(compare(from, to).accrued).toBe(10_839_340n);
     expect(compare(from, to).error).toBe(0);
   });
@@ -80,12 +80,12 @@ describe("a rising series", () => {
   });
 
   it("overshoots every time when the bond grows slower than the rate", () => {
-    const s = summarize(skipUpdates(series(20, 4_000n), 0));
+    const s = summarize(skipUpdates(series(20, 3_000n), 0));
     expect(s).toMatchObject({ count: 19, overshoots: 19, overshootsWithoutFall: 19 });
   });
 
   it("does not count an accrual equal to the official value", () => {
-    expect(summarize(skipUpdates(series(2, 5_000n), 0)).overshoots).toBe(0);
+    expect(summarize(skipUpdates(series(2, 4_000n), 0)).overshoots).toBe(0);
   });
 });
 
@@ -115,7 +115,7 @@ describe("flat and falling series", () => {
 
 describe("missed updates", () => {
   it("compares each value with the one after the missed ones", () => {
-    const points = series(10, 4_000n);
+    const points = series(10, 3_000n);
     const list = skipUpdates(points, 2);
     expect(list).toHaveLength(7);
     expect(list[0]).toMatchObject({ from: points[0], to: points[3], elapsedSecs: 36 * HOUR });

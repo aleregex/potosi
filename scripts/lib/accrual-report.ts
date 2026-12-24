@@ -1,6 +1,6 @@
 /** Writes docs/accrual.md. Every number in it is computed here. */
 import { DAY, DEFAULT_PARAMS, HOUR } from "../../lib/potosi/params.ts";
-import { MILLI, type Analysis, type Point } from "./accrual.ts";
+import { MILLI, skipUpdates, type Analysis, type Comparison, type Point } from "./accrual.ts";
 import { SOURCE } from "./accrual-source.ts";
 
 const bps = (milli: number) => (milli / MILLI).toFixed(3);
@@ -11,6 +11,9 @@ const value = (p: Point) => `${p.value / 10n ** 8n}.${String(p.value % 10n ** 8n
 const when = (secs: number) => `${new Date(secs * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 const hours = (secs: number) => (secs / HOUR).toFixed(1);
 
+const isAbove = (c: Comparison) => c.accrued > c.official;
+const highest = (list: Comparison[]) => Math.max(0, ...list.map((c) => c.error));
+
 export function renderReport(a: Analysis, capturedAt: string, ledgers: number): string {
   const { points, single, weekend, every } = a;
   const [first, last] = [points[0], points[points.length - 1]];
@@ -19,6 +22,9 @@ export function renderReport(a: Analysis, capturedAt: string, ledgers: number): 
   const perMillion = ((every.worst?.error ?? 0) / MILLI / 10_000) * 1_000_000;
   const lastFall = a.falls[a.falls.length - 1];
   const thursdays = a.falls.filter((c) => new Date(c.from.timestamp * 1000).getUTCDay() === 4).length;
+  const above = skipUpdates(points, 0).filter(isAbove);
+  const repeats = above.filter((c) => c.to.value === c.from.value);
+  const slowRises = above.filter((c) => c.to.value > c.from.value);
   const slowMonths = a.months.filter((m) => m.rate < contractRate).length;
 
   return `# The accrual rule against a real bond
@@ -33,10 +39,11 @@ The price contract fills the time between two official values with a small daily
 
 **The error is small.** With no update missed it was at most ${bps(single.worst?.error ?? 0)} basis points too high. Taking every pair of official values, however many updates lie between them, it was at most ${bps(every.worst?.error ?? 0)}. That is about $${perMillion.toFixed(0)} on $1,000,000 of bonds.
 
-There are two causes:
+The contract adds ${perDay(contractRate)} a day (${perYear(contractRate)} a year). Over the whole history the official value grew ${perDay(a.rate)} a day (${perYear(a.rate)} a year). The ${single.overshoots} overshoots split like this:
 
-- **The contract's rate is faster than the bond was.** The contract adds ${perDay(contractRate)} a day (${perYear(contractRate)} a year). Over the whole history the official value grew ${perDay(a.rate)} a day (${perYear(a.rate)} a year). ${single.overshootsWithoutFall} of the ${single.overshoots} overshoots happened with no fall in the official value. In ${single.overshootsOnRepeat} of those the feed had only stored the same value again.
-- **The official value sometimes falls.** It fell ${a.falls.length} times, the last on ${when(lastFall.to.timestamp)}, by at most ${bps(a.largestFall)} basis points. Every accrual rate, even zero, is above the next value when that happens. ${thursdays} of the ${a.falls.length} came right after a value from a Thursday (UTC). Etherfuse [says](https://support.etherfuse.com/articles/3960575879-how-often-rates-update) it updates rates weekly, on Thursdays; that this causes the falls is our guess.
+- **The official value fell: ${a.falls.filter(isAbove).length}.** It fell ${a.falls.length} times, the last on ${when(lastFall.to.timestamp)}, by at most ${bps(a.largestFall)} basis points. Every accrual rate, even zero, is above the next value when that happens. ${thursdays} of the ${a.falls.length} came right after a value from a Thursday (UTC). Etherfuse [says](https://support.etherfuse.com/articles/3960575879-how-often-rates-update) it updates rates weekly, on Thursdays; that this causes the falls is our guess.
+- **The feed stored the same value again: ${repeats.length}.** The accrual had added at most ${bps(highest(repeats))} basis points by then.
+- **The value rose, but by less than the accrual: ${slowRises.length}**${slowRises.length > 0 ? `, by at most ${bps(highest(slowRises))} basis points` : ""}.
 
 ![Official values, accrual price and the gap between them](evidence/accrual-history.svg)
 
@@ -80,16 +87,16 @@ ${a.months.map((m) => `| ${m.month} | ${m.count} | ${perDay(m.rate)} | ${perYear
 | Whole history | ${points.length} | ${perDay(a.rate)} | ${perYear(a.rate)} |
 | **Contract** | | **${perDay(contractRate)}** | **${perYear(contractRate)}** |
 
-Growth is simple, from the first to the last value of each month. It was slower than the contract's rate in ${slowMonths} of ${a.months.length} months.
+Growth is simple, from the first to the last value of each month. **It was slower than the contract's rate in ${slowMonths} of ${a.months.length} months**, because the falls count in it. The rate is below the bond's average over the whole history, not below every month.
 
-What other rates would have given over the same history. **Nothing was changed because of this table**; the contract still uses the first row.
+What other rates would have given over the same history. Until 2026-12-24 the contract used 0.0001000, the first row, faster than the bond. The rate was lowered to ${perDay(contractRate)} because of this replay. It was chosen on the same history it is measured on, so this table does not say how it will do on values still to come.
 
 | Rate per day | Above the official value, no update missed | Highest above (bps) | Highest above, any silence (bps) |
 |---:|---:|---:|---:|
 ${a.whatIf
   .map(
     (w) =>
-      `| ${perDay(Number(w.rate))} | ${w.single.overshoots} of ${w.single.count} | ${bps(w.single.worst?.error ?? 0)} | ${bps(w.every.worst?.error ?? 0)} |`,
+      `| ${perDay(Number(w.rate))}${Number(w.rate) === contractRate ? " (in use)" : ""} | ${w.single.overshoots} of ${w.single.count} | ${bps(w.single.worst?.error ?? 0)} | ${bps(w.every.worst?.error ?? 0)} |`,
   )
   .join("\n")}
 

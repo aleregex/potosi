@@ -73,8 +73,10 @@ our own script.
 | Wasm SHA-256 | `e1ce1fbe02115c4bd0bb76a06dd3782ada4718e0cb79b727a5ed873b1a35fcdc` |
 | Test oracle Wasm SHA-256 | `67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae` |
 
-For all four contracts, the hash of the built file and the one reported by
-`stellar contract info hash --id` are the same. The transactions below were
+For all four contracts, the hash of the file built at deployment and the one
+reported by `stellar contract info hash --id` are the same. Today's
+`contracts/price` source builds another file:
+[price.md](price.md#the-deployed-wasm-is-not-the-current-source). The transactions below were
 looked up on `horizon-testnet.stellar.org`: all are successful except the one
 marked as failed.
 
@@ -142,6 +144,14 @@ For step f the transaction was built, simulated, signed by `potosi-alice` alone
 and sent, leaving the reporter's authorization unsigned. (A plain
 `stellar contract invoke` stops earlier, in the CLI, with `Missing signing key
 for account GA6Z…`.)
+
+### Accrual rate lowered
+
+On 2026-12-24 `scripts/set-price-params.sh --send`, signed by `potosi-issuer`,
+changed `accrual_rate_per_day` from 1000 to 800 with `set_params`. The other
+parameters were sent back unchanged, and `params()` then returned exactly what
+was sent. Why: [accrual.md](accrual.md). Transaction:
+[`5edb322adf03cb5c8980e1b8c466723313e2cade51ed158518cdf1bf08be0e98`](https://stellar.expert/explorer/testnet/tx/5edb322adf03cb5c8980e1b8c466723313e2cade51ed158518cdf1bf08be0e98).
 
 ### Oracle readings
 

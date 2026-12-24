@@ -111,7 +111,9 @@ describe("structs, from replies recorded on testnet", () => {
   });
 
   it("price parameters are the documented defaults", () => {
-    expect(readPriceParams(view("params"))).toEqual(DEFAULT_PARAMS);
+    expect(readPriceParams(view("params:lowered-rate"))).toEqual(DEFAULT_PARAMS);
+    // The rest of the recording was made earlier the same day, before the accrual rate was lowered.
+    expect(readPriceParams(view("params"))).toEqual({ ...DEFAULT_PARAMS, accrualRatePerDay: 1_000n });
   });
 
   it("oracle readings are brought to 7 decimals, rounding down", () => {

@@ -1,7 +1,7 @@
 /** The commands behind scripts/accrual-history.ts. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { HOUR } from "../../lib/potosi/params.ts";
+import { DEFAULT_PARAMS, HOUR } from "../../lib/potosi/params.ts";
 import { analyse, FEED_DECIMALS, figures, MILLI, type Analysis } from "./accrual.ts";
 import { renderChart } from "./accrual-chart.ts";
 import { renderReport } from "./accrual-report.ts";
@@ -64,7 +64,7 @@ function printSummary(a: Analysis): void {
   const { single, weekend, every } = a;
   const above = (milli?: number) => `${((milli ?? 0) / MILLI).toFixed(3)} bps`;
   console.log(`history    ${a.points.length} official values, ${iso(a.points[0].timestamp)} to ${iso(a.points[a.points.length - 1].timestamp)}`);
-  console.log(`real rate  ${(a.rate / 1e7).toFixed(7)} per day; the contract uses 0.0001000`);
+  console.log(`real rate  ${(a.rate / 1e7).toFixed(7)} per day; the contract uses ${(Number(DEFAULT_PARAMS.accrualRatePerDay) / 1e7).toFixed(7)}`);
   console.log(`overshoot  ${single.overshoots} of ${single.count} updates, at most ${above(single.worst?.error)}`);
   console.log(`after 72 h ${weekend.overshoots} of ${weekend.count}, at most ${above(weekend.worst?.error)}`);
   console.log(`any length at most ${above(every.worst?.error)}`);

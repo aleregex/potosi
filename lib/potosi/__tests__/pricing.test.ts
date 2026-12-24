@@ -54,13 +54,13 @@ describe("rule 4: the mint limit falls with the age of the official price", () =
 describe("rule 3: accrual pricing", () => {
   it.each([
     [0, 10_000_000n],
-    [1 * HOUR, 10_000_041n], // 41.67 rounded down
-    [12 * HOUR, 10_000_500n],
-    [24 * HOUR, 10_001_000n],
-    [72 * HOUR, 10_003_000n],
-    [96 * HOUR, 10_004_000n],
-    [168 * HOUR, 10_007_000n],
-    [240 * HOUR, 10_007_000n], // capped at 7 days
+    [1 * HOUR, 10_000_033n], // 33.33 rounded down
+    [12 * HOUR, 10_000_400n],
+    [24 * HOUR, 10_000_800n],
+    [72 * HOUR, 10_002_400n],
+    [96 * HOUR, 10_003_200n],
+    [168 * HOUR, 10_005_600n],
+    [240 * HOUR, 10_005_600n], // capped at 7 days
   ])("after %i s a value of 1.0000000 accrues to %i", (elapsed, expected) => {
     expect(navAccrued(ONE, elapsed, P)).toBe(expected);
   });

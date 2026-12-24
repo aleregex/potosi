@@ -29,7 +29,8 @@ export interface Params {
   maxDeviationBps: number;
   /**
    * Accrual per day, per unit of official value, with 7 decimals.
-   * Deliberately below the real yield of the bond.
+   * Below what a real tokenized Treasury bond, USTRY, grew on average from May to
+   * December 2026: 0.0000827 per day, measured in docs/accrual.md.
    */
   accrualRatePerDay: bigint;
   /** Accrual stops growing after this much time without an official price. */
@@ -55,7 +56,7 @@ export const DEFAULT_PARAMS: Params = {
   redeemFromMinLtvBps: 8_000,
   closeLtvBps: 9_200,
   maxDeviationBps: 50,
-  accrualRatePerDay: 1_000n, // 0.0001000 per day, about 3.65% a year
+  accrualRatePerDay: 800n, // 0.0000800 per day, about 2.92% a year
   accrualCapSecs: 7 * DAY,
   oracleMaxAgeSecs: 2 * HOUR,
   oracleRangeBps: 500,

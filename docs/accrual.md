@@ -6,14 +6,15 @@ The price contract fills the time between two official values with a small daily
 
 ## Result
 
-**The strict claim does not hold.** Just before a new official value arrived, the accrual price was above it in **499 of 643** updates (77.6%).
+**The strict claim does not hold.** Just before a new official value arrived, the accrual price was above it in **82 of 643** updates (12.8%).
 
-**The error is small.** With no update missed it was at most 1.917 basis points too high. Taking every pair of official values, however many updates lie between them, it was at most 3.654. That is about $365 on $1,000,000 of bonds.
+**The error is small.** With no update missed it was at most 1.816 basis points too high. Taking every pair of official values, however many updates lie between them, it was at most 2.254. That is about $225 on $1,000,000 of bonds.
 
-There are two causes:
+The contract adds 0.0000800 a day (2.92% a year). Over the whole history the official value grew 0.0000827 a day (3.02% a year). The 82 overshoots split like this:
 
-- **The contract's rate is faster than the bond was.** The contract adds 0.0001000 a day (3.65% a year). Over the whole history the official value grew 0.0000827 a day (3.02% a year). 480 of the 499 overshoots happened with no fall in the official value. In 64 of those the feed had only stored the same value again.
-- **The official value sometimes falls.** It fell 19 times, the last on 2026-09-18 04:43 UTC, by at most 1.416 basis points. Every accrual rate, even zero, is above the next value when that happens. 19 of the 19 came right after a value from a Thursday (UTC). Etherfuse [says](https://support.etherfuse.com/articles/3960575879-how-often-rates-update) it updates rates weekly, on Thursdays; that this causes the falls is our guess.
+- **The official value fell: 19.** It fell 19 times, the last on 2026-09-18 04:43 UTC, by at most 1.416 basis points. Every accrual rate, even zero, is above the next value when that happens. 19 of the 19 came right after a value from a Thursday (UTC). Etherfuse [says](https://support.etherfuse.com/articles/3960575879-how-often-rates-update) it updates rates weekly, on Thursdays; that this causes the falls is our guess.
+- **The feed stored the same value again: 61.** The accrual had added at most 0.005 basis points by then.
+- **The value rose, but by less than the accrual: 2**, by at most 0.001 basis points.
 
 ![Official values, accrual price and the gap between them](evidence/accrual-history.svg)
 
@@ -34,17 +35,17 @@ The feed never went silent for a weekend, so longer silences are made by ignorin
 
 | Updates missed | Intervals | Average length | Accrual above the official value | Highest above (bps) | Furthest below (bps) | Average error (bps) |
 |---|---:|---:|---:|---:|---:|---:|
-| None missed | 643 | 8.4 h | 499 (77.6%) | 1.917 | 0.019 | 0.066 |
-| 1 missed | 642 | 16.9 h | 546 (85.0%) | 1.963 | 0.028 | 0.130 |
-| 2 missed | 641 | 25.3 h | 556 (86.7%) | 1.967 | 0.038 | 0.195 |
-| 4 missed | 639 | 42.1 h | 566 (88.6%) | 1.990 | 0.064 | 0.326 |
-| 72 h of silence (a weekend) | 638 | 75.9 h | 567 (88.9%) | 2.193 | 0.075 | 0.605 |
-| 96 h of silence (minting pauses) | 636 | 100.7 h | 565 (88.8%) | 2.335 | 0.101 | 0.786 |
-| 7 days of silence (the accrual cap) | 623 | 173.7 h | 510 (81.9%) | 3.654 | 0.641 | 1.231 |
+| None missed | 643 | 8.4 h | 82 (12.8%) | 1.816 | 0.119 | 0.076 |
+| 1 missed | 642 | 16.9 h | 52 (8.1%) | 1.820 | 0.228 | 0.147 |
+| 2 missed | 641 | 25.3 h | 59 (9.2%) | 1.814 | 0.337 | 0.215 |
+| 4 missed | 639 | 42.1 h | 95 (14.9%) | 1.778 | 0.565 | 0.343 |
+| 72 h of silence (a weekend) | 638 | 75.9 h | 179 (28.1%) | 1.583 | 0.767 | 0.536 |
+| 96 h of silence (minting pauses) | 636 | 100.7 h | 227 (35.7%) | 1.466 | 0.985 | 0.638 |
+| 7 days of silence (the accrual cap) | 623 | 173.7 h | 368 (59.1%) | 2.254 | 2.040 | 0.748 |
 
 A basis point is 0.01%. Errors are rounded away from zero. The average ignores the sign. Many updates come minutes after the one before; they count as intervals too and pull the averages of the first rows down.
 
-The largest overshoot with no update missed: 1.07367800 on 2026-09-03 11:53 UTC, then 1.07352600 on 2026-09-03 23:54 UTC. The accrual price had reached 1.0737317.
+The largest overshoot with no update missed: 1.07367800 on 2026-09-03 11:53 UTC, then 1.07352600 on 2026-09-03 23:54 UTC. The accrual price had reached 1.0737209.
 
 ## The real rate
 
@@ -59,24 +60,24 @@ The largest overshoot with no update missed: 1.07367800 on 2026-09-03 11:53 UTC,
 | 2026-11 | 75 | 0.0001016 | 3.71% |
 | 2026-12 | 64 | 0.0000977 | 3.57% |
 | Whole history | 644 | 0.0000827 | 3.02% |
-| **Contract** | | **0.0001000** | **3.65%** |
+| **Contract** | | **0.0000800** | **2.92%** |
 
-Growth is simple, from the first to the last value of each month. It was slower than the contract's rate in 7 of 8 months.
+Growth is simple, from the first to the last value of each month. **It was slower than the contract's rate in 5 of 8 months**, because the falls count in it. The rate is below the bond's average over the whole history, not below every month.
 
-What other rates would have given over the same history. **Nothing was changed because of this table**; the contract still uses the first row.
+What other rates would have given over the same history. Until 2026-12-24 the contract used 0.0001000, the first row, faster than the bond. The rate was lowered to 0.0000800 because of this replay. It was chosen on the same history it is measured on, so this table does not say how it will do on values still to come.
 
 | Rate per day | Above the official value, no update missed | Highest above (bps) | Highest above, any silence (bps) |
 |---:|---:|---:|---:|
 | 0.0001000 | 499 of 643 | 1.917 | 3.654 |
 | 0.0000900 | 329 of 643 | 1.866 | 2.953 |
-| 0.0000800 | 82 of 643 | 1.816 | 2.254 |
+| 0.0000800 (in use) | 82 of 643 | 1.816 | 2.254 |
 | 0.0000700 | 80 of 643 | 1.766 | 1.769 |
 | 0.0000500 | 80 of 643 | 1.666 | 1.668 |
 | 0.0000000 | 19 of 643 | 1.416 | 1.416 |
 
 ## What it means
 
-- After 72 hours of silence the accrual price was at most 2.193 basis points too high. The vault lends at most 90% of the bonds' value, a margin of 1000 basis points, so an error this size does not leave a loan uncovered.
+- After 72 hours of silence the accrual price was at most 1.583 basis points too high. The vault lends at most 90% of the bonds' value, a margin of 1000 basis points, so an error this size does not leave a loan uncovered.
 - Selling bonds to the vault has no such margin, only its fee of 20 basis points, which is also far larger than the error.
 - Redeeming uses the accrual price too. When it is too high, the redeemer gets slightly fewer bonds.
 - The accrual price should be described as close to the official value, not as never above it.
