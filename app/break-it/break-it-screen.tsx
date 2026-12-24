@@ -100,10 +100,12 @@ export function BreakItScreen() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Break It"
-        lead="Five attacks, one click each. Every run starts from its own fresh simulated world, so you can try them in any order and as often as you like."
-      />
+      <PageHeader title="Break It" lead="Try five attacks and see Potosí's rules stop each one." />
+
+      <p className="text-sm text-muted">
+        One click each. Every run starts from its own fresh simulated world, so you can try them in any order and as
+        often as you like.
+      </p>
 
       {mode === "mock" ? null : (
         <Notice tone="warning" title="This page is a simulation" testId="break-it-simulated">

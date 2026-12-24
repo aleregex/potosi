@@ -20,6 +20,8 @@ const ACTION_LABELS: Record<Action, string> = {
   withdraw: "Take bonds out",
 };
 
+const LEAD = "Lock bonds, get dollars against them, and pay to get them back.";
+
 const STAT_IDS = {
   bond: "stat-bond-balance",
   collateral: "stat-collateral",
@@ -151,7 +153,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
     <div className="space-y-5">
       <PageHeader
         title="My vault"
-        lead="Lock bonds, get dollars against them, and take the bonds back when you pay."
+        lead={LEAD}
         aside={
           <div className="flex items-center gap-2 text-sm">
             <span className="numeric text-muted" data-testid="account-address" title={address}>
@@ -304,5 +306,9 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
 }
 
 export function VaultScreen() {
-  return <AccountGate>{(account, snapshot) => <VaultContent account={account} snapshot={snapshot} />}</AccountGate>;
+  return (
+    <AccountGate intro={<PageHeader title="My vault" lead={LEAD} />}>
+      {(account, snapshot) => <VaultContent account={account} snapshot={snapshot} />}
+    </AccountGate>
+  );
 }

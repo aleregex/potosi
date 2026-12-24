@@ -70,7 +70,7 @@ export function PriceScreen() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Price" lead="How a bond is priced between official updates, and how much can be minted against it." />
+      <PageHeader title="Price" lead="The bond's price and how much you can borrow against it today." />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Stat label="Accrual price" value={price7(price.navAccrued)} unit="USD" hint="Last official value plus conservative accrual" testId="price-accrued" />

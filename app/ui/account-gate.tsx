@@ -52,26 +52,41 @@ export function EnterDemoButton({ label = "Enter the demo", onEntered }: { label
  * Renders its children once there is a demo account, handing them the
  * account's data. Before that it offers to create one: no wallet, no install.
  */
-export function AccountGate({ children }: { children: (account: AccountSnapshot, snapshot: Snapshot) => ReactNode }) {
+export function AccountGate({
+  intro,
+  children,
+}: {
+  /** The screen's title and purpose, shown while there is no account to show the screen for. */
+  intro: ReactNode;
+  children: (account: AccountSnapshot, snapshot: Snapshot) => ReactNode;
+}) {
   const { account, snapshot } = usePotosi();
 
   if (account === null) {
     return (
-      <Card className="max-w-xl" data-testid="account-gate">
-        <h2 className="text-lg font-semibold">Start with a test account</h2>
-        <p className="mt-1 text-sm text-muted">
-          One click creates an account and gives it {formatAmount(FAUCET_AMOUNT, { maxDecimals: 0, minDecimals: 0 })}{" "}
-          {BOND_SYMBOL} test bonds. No wallet and nothing to install.
-        </p>
-        <div className="mt-4">
-          <EnterDemoButton />
-        </div>
-      </Card>
+      <>
+        {intro}
+        <Card className="max-w-xl" data-testid="account-gate">
+          <h2 className="text-lg font-semibold">Start with a test account</h2>
+          <p className="mt-1 text-sm text-muted">
+            One click creates an account and gives it {formatAmount(FAUCET_AMOUNT, { maxDecimals: 0, minDecimals: 0 })}{" "}
+            {BOND_SYMBOL} test bonds. No wallet and nothing to install.
+          </p>
+          <div className="mt-4">
+            <EnterDemoButton />
+          </div>
+        </Card>
+      </>
     );
   }
 
   if (snapshot === null || snapshot.account === null) {
-    return <Loading>Loading your account…</Loading>;
+    return (
+      <>
+        {intro}
+        <Loading>Loading your account…</Loading>
+      </>
+    );
   }
 
   return <>{children(snapshot.account, snapshot)}</>;
