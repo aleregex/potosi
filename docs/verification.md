@@ -23,7 +23,7 @@ pnpm demo --no-testnet     # only the app
 pnpm demo --mode testnet   # build with NEXT_PUBLIC_POTOSI_MODE=testnet (default mock)
 ```
 
-1. **Preflight.** Node 24 or later and pnpm are required. The `stellar` CLI, the testnet RPC, Friendbot and Horizon are needed only for the testnet path; each network probe waits 10 seconds.
+1. **Preflight.** Node 24, or 22.22.2 or later of Node 22, and pnpm are required. The `stellar` CLI, the testnet RPC, Friendbot and Horizon are needed only for the testnet path; each network probe waits 10 seconds.
 2. **Build.** `pnpm install --frozen-lockfile` if `node_modules` is missing, then `pnpm build`.
 3. **Testnet path.** [`scripts/run-path.ts`](../scripts/run-path.ts) against the contracts in `deployments/testnet.json`, with an explorer link per transaction. The CLI gets an empty temporary config directory: its accounts are new, funded by Friendbot and deleted with the directory, and your own identities are not used.
 4. **App.** The production server, on port 3000 or the next free one.

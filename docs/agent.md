@@ -92,7 +92,7 @@ The screen at `/agent` turns the permission on with two transactions, `set_agent
 
 ## Running the helper on testnet
 
-`pnpm keeper` runs `decide` against the vault in `deployments/testnet.json` with real transactions. It needs Node 24, the `stellar` CLI and a network, and the price contract must give a mint price for the demo. No language model is involved.
+`pnpm keeper` runs `decide` against the vault in `deployments/testnet.json` with real transactions. It needs Node 22 or 24, the `stellar` CLI and a network, and the price contract must give a mint price for the demo. No language model is involved.
 
 ```bash
 pnpm keeper --demo                                   # proof run with two throwaway accounts
