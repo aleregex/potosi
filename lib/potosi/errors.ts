@@ -23,6 +23,8 @@ export const ErrorCode = {
   FaucetCapReached: 17,
   InvalidReport: 18,
   // Token codes: the bond's library answers these.
+  // The vault checks wallets itself, so from a vault call 100 means the vault is short of bonds.
+  VaultShort: 100,
   InsufficientAllowance: 101,
   // Bond-only codes.
   AccountFrozen: 200,
@@ -67,6 +69,7 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   InvalidRecipient: "The recipient address is not valid.",
   AgentLimitExceeded: "Over the limit the owner signed for this agent.",
   AgentExpired: "This agent's permission has expired.",
+  VaultShort: "The vault no longer holds enough bonds to pay this: some were taken back and not replaced.",
   InsufficientAllowance: "The vault is not allowed to take that many bonds from the wallet. The owner has to approve them first.",
   FaucetCapReached: "This account already received its share of test bonds.",
   InvalidReport: "The price report was rejected.",

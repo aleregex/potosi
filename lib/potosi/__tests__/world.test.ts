@@ -202,43 +202,154 @@ describe("rule 6: freeze handling", () => {
     world.execute("alice", { kind: "mint", user: "alice", amount: 1n });
   });
 
-  it("books a clawback against the affected position only, and only once", () => {
+  /** alice (500 owed) and bob with 1,000 bonds each, and `reserve` bonds sold to the vault. */
+  function clawbackWorld(reserve = 0): MockWorld {
     const world = aliceIndebted();
     world.faucet("bob");
     world.execute("bob", { kind: "deposit", user: "bob", amount: units(1_000) });
-    world.issuerClawback(units(400), "alice");
-    expect(world.health()).toMatchObject({ bondsExpected: units(2_000), bondsHeld: units(1_600), shortfall: 0n });
-    world.execute("bob", { kind: "sync_freeze", user: "alice" });
-    world.execute("bob", { kind: "sync_freeze", user: "alice" }); // twice in a row: no double count
-    expect(world.position("alice")).toEqual({ collateral: units(600), debt: units(500), state: "frozen" });
-    expect(world.position("bob")).toEqual({ collateral: units(1_000), debt: 0n, state: "active" });
-    expect(world.health()).toMatchObject({ bondsExpected: units(1_600), bondsHeld: units(1_600), shortfall: 0n });
-    expectReject(() => world.execute("alice", { kind: "mint", user: "alice", amount: 1n }), "PositionFrozen");
-    world.execute("alice", { kind: "repay", user: "alice", amount: units(500) });
+    if (reserve > 0) world.execute("bob", { kind: "sell", user: "bob", bondAmount: units(reserve) });
+    return world;
+  }
+
+  const sync = (world: MockWorld, user: string) => world.execute("anyone", { kind: "sync_freeze", user });
+  const books = (world: MockWorld, user = "alice") => ({
+    collateral: world.position(user).collateral,
+    reserve: world.reserve(),
+    shortfall: world.health().shortfall,
+    unbooked: world.health().unbooked,
+  });
+  const split = (collateral: number, reserve: number, shortfall: number, unbooked: number) => ({
+    collateral: units(collateral),
+    reserve: units(reserve),
+    shortfall: units(shortfall),
+    unbooked: units(unbooked),
   });
 
-  it("does not touch another position when sync is called for the wrong user", () => {
-    const world = aliceIndebted();
-    world.faucet("bob");
-    world.execute("bob", { kind: "deposit", user: "bob", amount: units(1_000) });
-    world.issuerClawback(units(400), "alice");
-    world.execute("bob", { kind: "sync_freeze", user: "bob" });
-    expect(world.position("bob")).toEqual({ collateral: units(1_000), debt: 0n, state: "active" });
-    expect(world.health().shortfall).toBe(0n);
+  /** Everything that lets bonds leave or issues PTSI, as bob would send it. */
+  const stopped: Operation[] = [
+    { kind: "withdraw", user: "bob", amount: 1n },
+    { kind: "mint", user: "bob", amount: 1n },
+    { kind: "pay", user: "bob", to: "carol", amount: 1n },
+    { kind: "sell", user: "bob", bondAmount: units(1) },
+    { kind: "redeem", caller: "alice", ptsiAmount: units(1) },
+    { kind: "redeem_from", caller: "alice", ptsiAmount: units(1), target: "alice" },
+  ];
+  const signerOf = (operation: Operation) => ("caller" in operation ? operation.caller : operation.user);
+
+  it.each([
+    ["a frozen user pays a clawback within their collateral", true, 400, split(600, 100, 0, 0), split(600, 100, 0, 0)],
+    ["a clawback above the collateral waits for the admin", true, 1_250, split(0, 100, 0, 250), split(0, 0, 150, 0)],
+    ["a clawback with nobody frozen is not booked by a sync", false, 40, split(1_000, 100, 0, 40), split(1_000, 60, 0, 0)],
+    ["a write-off above the reserve is shortfall", false, 150, split(1_000, 100, 0, 150), split(1_000, 0, 50, 0)],
+  ] as const)("%s", (_name, freeze, taken, synced, writtenOff) => {
+    const world = clawbackWorld(100);
+    if (freeze) world.issuerFreeze("alice");
+    world.issuerClawback(units(taken));
+    sync(world, "alice");
+    sync(world, "alice"); // twice in a row: no double count
+    expect(books(world)).toEqual(synced);
+    expect(world.position("bob").collateral).toBe(units(1_000));
+    world.adminWriteOffLoss();
+    expect(books(world)).toEqual(writtenOff);
+    expect(world.position("alice").debt).toBe(units(500));
   });
 
-  it("takes an unidentified clawback from the reserve first and records the rest as shortfall", () => {
-    const world = aliceIndebted();
-    world.execute("alice", { kind: "sell", user: "alice", bondAmount: units(100) });
+  it("stops every exit and every issuance while a loss is unbooked, but not repaying or depositing", () => {
+    const world = clawbackWorld();
+    world.issuerClawback(1n);
+    expect(world.health().unbooked).toBe(1n);
+    expect(world.limit("bob").available).toBe(0n);
+    for (const operation of stopped) {
+      expectReject(() => world.execute(signerOf(operation), operation), "UnbookedLoss");
+    }
+    world.execute("alice", { kind: "repay", user: "alice", amount: units(100) });
+    world.execute("bob", { kind: "deposit", user: "bob", amount: units(1) });
+    sync(world, "bob"); // bob is not frozen, so nothing is booked
+    expect(world.health().unbooked).toBe(1n);
+    world.adminWriteOffLoss();
+    world.execute("bob", { kind: "withdraw", user: "bob", amount: units(1) });
+  });
+
+  it("does not let a stranger synced first save the frozen holder, and opens exits once they paid", () => {
+    const world = clawbackWorld();
+    world.issuerFreeze("alice");
+    world.issuerClawback(units(400));
+    sync(world, "bob");
+    expect(books(world)).toEqual(split(1_000, 0, 0, 400));
+    expectReject(() => world.execute("bob", { kind: "withdraw", user: "bob", amount: 1n }), "UnbookedLoss");
+    sync(world, "alice");
+    expect(books(world)).toEqual(split(600, 0, 0, 0));
+    world.execute("bob", { kind: "withdraw", user: "bob", amount: units(1_000) });
+  });
+
+  it("keeps a position that lost collateral frozen until the admin releases it", () => {
+    const world = clawbackWorld();
+    world.issuerFreeze("alice");
+    world.issuerClawback(units(400));
+    sync(world, "alice");
+    expectReject(() => world.adminReleasePosition("alice"), "PositionFrozen");
+    world.issuerUnfreeze("alice");
+    sync(world, "alice");
+    expect(world.position("alice").state).toBe("frozen");
+    expectReject(() => world.execute("alice", { kind: "withdraw", user: "alice", amount: 1n }), "PositionFrozen");
+    world.execute("alice", { kind: "repay", user: "alice", amount: units(100) });
+    world.adminReleasePosition("alice");
+    sync(world, "alice");
+    expect(world.position("alice")).toEqual({ collateral: units(600), debt: units(400), state: "active" });
+    // An ordinary position again: with debt, the limit applies.
+    expectReject(() => world.execute("alice", { kind: "withdraw", user: "alice", amount: units(500) }), "AboveLimit");
+    world.adminReleasePosition("bob"); // nothing lost, nothing done
+    expect(world.position("bob").state).toBe("active");
+  });
+
+  it("counts returned bonds against the unbooked loss, then the shortfall, then the reserve", () => {
+    const world = clawbackWorld();
     world.issuerClawback(units(150));
-    world.execute("alice", { kind: "sync_freeze", user: "alice" });
-    expect(world.reserve()).toBe(0n);
-    const health = world.health();
-    expect(health.shortfall).toBe(units(50));
-    expect(health.bondsHeld + health.shortfall).toBe(health.bondsExpected);
-    expect(world.position("alice")).toEqual({ collateral: units(1_000), debt: units(500), state: "active" });
-    world.execute("alice", { kind: "sync_freeze", user: "alice" });
-    expect(world.health().shortfall).toBe(units(50));
+    world.issuerReturn(units(120));
+    expect(world.health().unbooked).toBe(units(30));
+    world.adminWriteOffLoss();
+    expect(books(world)).toEqual(split(1_000, 0, 30, 0));
+    world.issuerReturn(units(40));
+    sync(world, "bob");
+    expect(books(world)).toEqual(split(1_000, 10, 0, 0));
+  });
+
+  it("pays an old shortfall with what the reserve gains later", () => {
+    const world = clawbackWorld();
+    world.issuerClawback(units(150));
+    world.adminWriteOffLoss();
+    world.execute("bob", { kind: "sell", user: "bob", bondAmount: units(60) });
+    sync(world, "bob");
+    expect(books(world)).toEqual(split(1_000, 0, 90, 0));
+  });
+
+  it("leaves a shortfall to whoever withdraws last", () => {
+    const world = clawbackWorld();
+    world.execute("alice", { kind: "repay", user: "alice", amount: units(500) });
+    world.issuerClawback(units(150));
+    world.adminWriteOffLoss();
+    world.execute("alice", { kind: "withdraw", user: "alice", amount: units(1_000) });
+    expectReject(() => world.execute("bob", { kind: "withdraw", user: "bob", amount: units(1_000) }), "VaultShort");
+    expect(world.position("bob").collateral).toBe(units(1_000));
+    world.execute("bob", { kind: "withdraw", user: "bob", amount: units(850) });
+  });
+
+  it("in exit-only mode refuses what brings value in, and lets people leave", () => {
+    const world = clawbackWorld(100);
+    world.adminSetExitOnly(true);
+    for (const operation of [
+      { kind: "deposit", user: "bob", amount: 1n },
+      { kind: "mint", user: "bob", amount: 1n },
+      { kind: "pay", user: "bob", to: "carol", amount: 1n },
+      { kind: "sell", user: "bob", bondAmount: units(1) },
+    ] as const) {
+      expectReject(() => world.execute("bob", operation), "ExitOnly");
+    }
+    world.execute("alice", { kind: "repay", user: "alice", amount: units(100) });
+    world.execute("alice", { kind: "redeem", caller: "alice", ptsiAmount: units(10) });
+    world.execute("bob", { kind: "withdraw", user: "bob", amount: units(1) });
+    world.adminSetExitOnly(false);
+    world.execute("bob", { kind: "deposit", user: "bob", amount: units(1) });
   });
 
   it("changes nothing when sync is called and nothing happened", () => {
@@ -495,6 +606,96 @@ describe("invariants under random sequences", () => {
           }
         }
         check(world, bondsIssued);
+      }
+    }
+  });
+});
+
+describe("the books under random issuer actions", () => {
+  const users = ["u0", "u1", "u2"];
+
+  it("keeps collateral + reserve == bonds held + shortfall + unbooked in 100 sequences", () => {
+    for (let sequence = 0; sequence < 100; sequence += 1) {
+      const random = prng(5000 + sequence);
+      const pick = () => users[Math.floor(random() * users.length)];
+      const amount = (most: number) => BigInt(Math.floor(random() * most * 1e7)) + 1n;
+      const world = new MockWorld({ seed: false });
+      for (const user of users) world.faucet(user);
+      // Kept apart from the world: what the issuer took and nobody has settled. Below zero it is an excess.
+      let open = 0n;
+
+      for (let step = 0; step < 80; step += 1) {
+        const user = pick();
+        const before = world.position(user);
+        const attempt = (action: () => void) => {
+          try {
+            action();
+            return true;
+          } catch (error) {
+            expect((error as Error).name).toBe("PotosiError");
+            return false;
+          }
+        };
+        const run = (operation: Operation) => attempt(() => void world.execute(user, operation));
+        switch (Math.floor(random() * 14)) {
+          case 0:
+            run({ kind: "deposit", user, amount: amount(2_000) });
+            break;
+          case 1:
+            run({ kind: "mint", user, amount: amount(1_000) });
+            break;
+          case 2:
+            run({ kind: "repay", user, amount: amount(500) });
+            break;
+          case 3:
+            if (run({ kind: "withdraw", user, amount: amount(1_000) })) expect(open <= 0n).toBe(true);
+            break;
+          case 4:
+            run({ kind: "sell", user, bondAmount: amount(200) });
+            break;
+          case 5:
+            if (run({ kind: "redeem", caller: user, ptsiAmount: amount(200) })) expect(open <= 0n).toBe(true);
+            break;
+          case 6:
+            world.issuerFreeze(user);
+            break;
+          case 7:
+            world.issuerUnfreeze(user);
+            break;
+          case 8: {
+            const taken = amount(800);
+            if (attempt(() => world.issuerClawback(taken))) open += taken;
+            break;
+          }
+          case 9: {
+            const returned = amount(300);
+            world.issuerReturn(returned);
+            open -= returned;
+            break;
+          }
+          case 10: {
+            run({ kind: "sync_freeze", user });
+            const charged = before.collateral - world.position(user).collateral;
+            open = open < 0n ? 0n : open - charged;
+            break;
+          }
+          case 11:
+            world.adminWriteOffLoss();
+            if (open > 0n) open = 0n;
+            break;
+          case 12:
+            attempt(() => world.adminReleasePosition(user));
+            break;
+          default:
+            world.adminSetExitOnly(random() < 0.3);
+        }
+
+        const health = world.health();
+        const collateral = users.reduce((sum, owner) => sum + world.position(owner).collateral, 0n);
+        expect(health.bondsExpected).toBe(collateral + world.reserve());
+        // An excess is bonds held above the books, which `unbooked` does not count.
+        expect(health.bondsExpected - health.bondsHeld - health.shortfall).toBe(open);
+        expect(health.unbooked).toBe(open > 0n ? open : 0n);
       }
     }
   });

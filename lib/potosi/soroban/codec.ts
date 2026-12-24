@@ -146,12 +146,11 @@ export function readPosition(value: unknown): Position {
 
 export function readHealth(value: unknown): Health {
   const { big, flag } = reader(value, "Health");
-  return {
-    bondsExpected: big("bonds_expected"),
-    bondsHeld: big("bonds_held"),
-    shortfall: big("shortfall"),
-    frozen: flag("frozen"),
-  };
+  const bondsExpected = big("bonds_expected");
+  const bondsHeld = big("bonds_held");
+  const shortfall = big("shortfall");
+  const missing = bondsExpected - bondsHeld - shortfall;
+  return { bondsExpected, bondsHeld, shortfall, unbooked: missing > 0n ? missing : 0n, frozen: flag("frozen") };
 }
 
 export interface Totals {

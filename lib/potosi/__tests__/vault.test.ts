@@ -366,6 +366,8 @@ describe("rule 5: redemption", () => {
     world.execute("alice", { kind: "sell", user: "alice", bondAmount: units(10) });
     world.issuerClawback(units(10));
     world.execute("alice", { kind: "sync_freeze", user: "alice" });
+    expectReject(() => world.execute("alice", { kind: "redeem", caller: "alice", ptsiAmount: units(5) }), "UnbookedLoss");
+    world.adminWriteOffLoss();
     // The reserve was wiped by the clawback and no position owes anything.
     expectReject(() => world.execute("alice", { kind: "redeem", caller: "alice", ptsiAmount: units(5) }), "NotEnoughBacking");
     expect(world.balances("alice").ptsi).toBeGreaterThan(units(5));

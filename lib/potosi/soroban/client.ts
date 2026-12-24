@@ -168,7 +168,7 @@ export class SorobanClient extends BaseClient {
   async limit(user: Address): Promise<Limit> {
     const [position, info, health] = await Promise.all([this.position(user), this.price(), this.health()]);
     const cap = info.mintPrice !== null && info.maxLtvBps > 0 ? maxDebt(position.collateral, info.mintPrice, info.maxLtvBps) : 0n;
-    const open = position.state === "active" && !health.frozen;
+    const open = position.state === "active" && !health.frozen && health.unbooked === 0n;
     return {
       maxDebt: cap,
       available: open && cap > position.debt ? cap - position.debt : 0n,

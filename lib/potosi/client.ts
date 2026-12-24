@@ -57,7 +57,13 @@ export interface Limit {
 export interface Health {
   bondsExpected: bigint;
   bondsHeld: bigint;
+  /** Losses that were written off and that nothing has paid for. */
   shortfall: bigint;
+  /**
+   * Bonds missing that nobody has paid for yet. While it is above zero no bonds
+   * leave the vault and no PTSI is issued.
+   */
+  unbooked: bigint;
   /** True when the issuer froze the vault itself. */
   frozen: boolean;
 }
