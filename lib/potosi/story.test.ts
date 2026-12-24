@@ -7,16 +7,20 @@ import {
   STORY_BONDS,
   STORY_LENGTH,
   STORY_PAYEE,
+  STORY_OPENING,
   STORY_START,
   STORY_STEPS,
   completeStep,
   formatChange,
   maxDebt,
   minCollateral,
+  movements,
   nextScreen,
   parseStory,
   previousScreen,
+  readMoney,
   reconcileStory,
+  replayPictured,
   replayStory,
   runStep,
   serializeStory,
@@ -262,5 +266,56 @@ describe("minCollateral", () => {
     }
     expect(minCollateral(0n, price, 9000)).toBe(0n);
     expect(minCollateral(976_5000000n, price, 9000)).toBe(1_000n * SCALE);
+  });
+});
+
+describe("the money picture of the story", () => {
+  const amounts = (bond: bigint, ptsi: bigint, collateral: bigint, debt: bigint, paidOut: bigint) => ({
+    bond: bond * SCALE,
+    ptsi: ptsi * SCALE,
+    collateral: collateral * SCALE,
+    debt: debt * SCALE,
+    paidOut: paidOut * SCALE,
+  });
+
+  it("reads the money on both sides of every step", async () => {
+    const { context } = setup();
+    const { changes, money } = await replayPictured(5, context);
+    expect(changes.map((step) => step.map(formatChange))).toHaveLength(5);
+    expect(money[0].before).toEqual(STORY_OPENING);
+    expect(money[0].after).toEqual(amounts(0n, 0n, 1_000n, 0n, 0n));
+    expect(money[1].after).toEqual(amounts(0n, 500n, 1_000n, 500n, 0n));
+    expect(money[3].before).toEqual(amounts(0n, 500n, 1_000n, 500n, 0n));
+    expect(money[3].after).toEqual(amounts(0n, 500n, 1_000n, 600n, 100n));
+    expect(money[4].after).toMatchObject({ ptsi: 0n, debt: 100n * SCALE, paidOut: 100n * SCALE });
+  });
+
+  it("says what moved in each step", async () => {
+    const { context } = setup();
+    const { money } = await replayPictured(5, context);
+    const moved = money.map(({ before, after }) => movements(before!, after!));
+    expect(moved[0]).toEqual([{ lane: "vault", unit: "bonds", forward: true, amount: 1_000n * SCALE }]);
+    expect(moved[1]).toEqual([{ lane: "vault", unit: "PTSI", forward: false, amount: 500n * SCALE }]);
+    expect(moved[2]).toEqual([]);
+    expect(moved[3]).toEqual([{ lane: "payee", unit: "PTSI", forward: true, amount: 100n * SCALE }]);
+    expect(moved[4]).toEqual([
+      { lane: "vault", unit: "PTSI", forward: true, amount: 500n * SCALE },
+      { lane: "vault", unit: "bonds", forward: false, amount: money[4].before!.collateral - money[4].after!.collateral },
+    ]);
+  });
+
+  it("gives nothing, not an error, when the reading fails", async () => {
+    const { context } = setup();
+    context.client.position = () => Promise.reject(new PotosiError("NetworkUnavailable"));
+    expect(await readMoney(context.client, USER, 0)).toBeNull();
+  });
+
+  it("round-trips the pictures, and drops them alone when they are damaged", async () => {
+    const { context } = setup();
+    const { changes, money } = await replayPictured(2, context);
+    const stored = { state: { done: 2, view: 1 }, changes, money };
+    expect(parseStory(serializeStory(stored))).toEqual(stored);
+    const damaged = serializeStory(stored).replace('"bond":"0"', '"bond":"x"');
+    expect(parseStory(damaged)).toEqual({ state: stored.state, changes });
   });
 });
