@@ -12,14 +12,6 @@ export function PageHeader({ title, lead, aside }: { title: string; lead: string
   );
 }
 
-export function Card({ children, className = "", ...rest }: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLElement>) {
-  return (
-    <section className={`${SECTION} ${className}`} {...rest}>
-      {children}
-    </section>
-  );
-}
-
 /** The one raised surface: what holds a form the user fills in. */
 export const FORM_SURFACE = "rounded-form border border-silver bg-surface p-4 lg:p-6";
 /** A part of a page that is set apart by a hairline and nothing else. */
