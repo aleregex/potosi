@@ -77,6 +77,7 @@ fn set_params_accepts_the_bounds() {
         p.accrual_rate_per_day = MAX_ACCRUAL_RATE_PER_DAY;
         p.accrual_cap_secs = MAX_ACCRUAL_CAP_SECS;
         p.min_oracles = 10;
+        p.min_report_gap_secs = DAY;
     });
     s.tune(|p| {
         p.accrual_rate_per_day = 0;
@@ -86,7 +87,7 @@ fn set_params_accepts_the_bounds() {
 
 #[test]
 fn set_params_rejects_every_inconsistent_set() {
-    let changes: [fn(&mut Params); 13] = [
+    let changes: [fn(&mut Params); 15] = [
         |p| p.fresh_secs = p.aged_secs,
         |p| p.fresh_secs = p.aged_secs + 1,
         |p| p.pause_secs = p.aged_secs - 1,
@@ -100,6 +101,8 @@ fn set_params_rejects_every_inconsistent_set() {
         |p| p.accrual_cap_secs = MAX_ACCRUAL_CAP_SECS + 1,
         |p| p.min_oracles = 0,
         |p| p.min_oracles = 11,
+        |p| p.min_report_gap_secs = HOUR - 1,
+        |p| p.min_report_gap_secs = DAY + 1,
     ];
     let s = Setup::new();
     for (i, change) in changes.iter().enumerate() {
@@ -254,6 +257,7 @@ fn error_codes_match_the_shared_list() {
         (Error::PriceDeviation, 6),
         (Error::NotEnoughOracles, 7),
         (Error::InvalidReport, 18),
+        (Error::ReportTooSoon, 19),
         (Error::InvalidParams, 100),
         (Error::InvalidOracles, 101),
     ];

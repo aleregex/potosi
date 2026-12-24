@@ -22,6 +22,8 @@ const START_BONDS: i128 = 10_000 * UNIT;
 const BPS: i128 = 10_000;
 /// What the bond answers when the vault does not hold enough.
 const BOND_BALANCE: u32 = 100;
+/// What the price contract answers to a second report within an hour.
+const REPORT_TOO_SOON: u32 = 19;
 
 /// An error of the vault, or of a contract behind it.
 type Refusal = soroban_sdk::Error;
@@ -207,7 +209,7 @@ fn quiet_fragment() -> impl Strategy<Value = std::vec::Vec<Step>> {
     let changes_no_price = |step: &Step| !matches!(step, Step::Oracles(_));
     let borrow = (0..USERS, 1i128..=BPS, 0i128..=50).prop_map(|(user, share, below)| {
         std::vec![
-            Step::Wait(1, true),
+            Step::Wait(HOUR, true),
             Step::User(user, Op::Deposit, Size::Share(share)),
             Step::User(user, Op::Mint, Size::Share(BPS - below)),
         ]
@@ -781,7 +783,12 @@ fn run_sequence(steps: &[Step], reached: &Reached, yields: Yield) {
             Step::Wait(secs, report) => {
                 model.now += secs;
                 s.at(model.now - START);
-                if *report {
+                if *report && model.now - model.nav_time < HOUR {
+                    // Too soon after the last one, so the price does not move.
+                    let outcome = s.price.try_report_nav(&model.nav, &model.now);
+                    let too_soon = Refusal::from_contract_error(REPORT_TOO_SOON);
+                    assert_eq!(outcome, Err(Ok(too_soon)));
+                } else if *report {
                     // The simulated real yield: 0.0001150 a day.
                     let growth = model.nav * 1_150 * model.age() / (UNIT * i128::from(DAY));
                     if yields == Yield::Real {

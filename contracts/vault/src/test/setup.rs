@@ -103,6 +103,7 @@ pub fn default_params() -> price_wasm::Params {
         oracle_range_bps: 500,
         min_oracles: 2,
         max_nav_jump_bps: 100,
+        min_report_gap_secs: HOUR,
     }
 }
 
@@ -272,16 +273,30 @@ impl Setup {
         self.vault.sell(&self.user(bonds), &bonds);
     }
 
-    /// Takes the official value and the oracles to `nav`, in as many hourly
-    /// reports as the price contract demands (1% each at most).
+    /// Takes the official value and the oracles to `nav`, in hourly reports of
+    /// 1% each at most. The price contract allows 1% in 24 hours, so for more
+    /// the admin lifts that limit first and puts it back at the end, as it
+    /// would after a real fall.
     pub fn move_nav(&self, nav: i128) {
         let mut current = self.price.last_report().nav;
+        let params = self.price.params();
+        let recent = self.price.recent_values();
+        let lifted = recent.iter().any(|v| (nav - v.nav).abs() * 100 > v.nav);
+        if lifted {
+            self.price.set_params(&price_wasm::Params {
+                max_nav_jump_bps: 10_000,
+                ..params.clone()
+            });
+        }
         while current != nav {
             let step = current / 100;
             current = nav.clamp(current - step, current + step);
             let now = self.env.ledger().timestamp() + HOUR;
             self.env.ledger().set_timestamp(now);
             self.price.report_nav(&current, &now);
+        }
+        if lifted {
+            self.price.set_params(&params);
         }
         self.set_oracles(nav);
     }

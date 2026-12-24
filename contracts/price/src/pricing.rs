@@ -3,7 +3,9 @@
 //! Overflow: `params_valid` and `nav_valid` bound every configured input, so
 //! only oracle prices can be absurd. Those go through checked math.
 
-use crate::types::{NavPoint, Params};
+use soroban_sdk::Vec;
+
+use crate::types::{NavPoint, Params, ValueInForce};
 
 pub const BPS: i128 = 10_000;
 pub const DAY: u64 = 86_400;
@@ -14,10 +16,16 @@ pub const SCALE: i128 = 10_000_000;
 pub const MAX_ORACLES: u32 = 10;
 /// Sanity bound on the official value: 100 billion dollars per bond.
 pub const MAX_NAV: i128 = 1_000_000_000_000_000_000;
-/// Sanity bound on accrual: 0.1% per day, ten times the default.
+/// Sanity bound on accrual: 0.1% per day, 12.5 times the default of 800.
 pub const MAX_ACCRUAL_RATE_PER_DAY: i128 = 10_000;
 /// Sanity bound on `accrual_cap_secs`.
 pub const MAX_ACCRUAL_CAP_SECS: u64 = 365 * DAY;
+/// Bounds on `min_report_gap_secs`. The lower one is what bounds the storage:
+/// with an hour between reports, at most 25 values are kept.
+pub const MIN_REPORT_GAP_SECS: u64 = 3_600;
+pub const MAX_REPORT_GAP_SECS: u64 = DAY;
+/// `max_nav_jump_bps` holds over any period of this length.
+pub const JUMP_WINDOW_SECS: u64 = DAY;
 
 pub fn params_valid(p: &Params) -> bool {
     let max_bps = BPS as u32;
@@ -31,6 +39,7 @@ pub fn params_valid(p: &Params) -> bool {
         && (0..=MAX_ACCRUAL_RATE_PER_DAY).contains(&p.accrual_rate_per_day)
         && p.accrual_cap_secs <= MAX_ACCRUAL_CAP_SECS
         && (1..=MAX_ORACLES).contains(&p.min_oracles)
+        && (MIN_REPORT_GAP_SECS..=MAX_REPORT_GAP_SECS).contains(&p.min_report_gap_secs)
 }
 
 /// Checks that hold for every data point, including the first one.
@@ -38,9 +47,30 @@ pub fn nav_valid(point: &NavPoint, now: u64) -> bool {
     point.nav > 0 && point.nav <= MAX_NAV && point.timestamp <= now
 }
 
-/// Checks a data point against the one it replaces.
-pub fn nav_follows(point: &NavPoint, last: &NavPoint, max_jump_bps: u32) -> bool {
-    point.timestamp > last.timestamp && within_bps(point.nav, last.nav, max_jump_bps)
+/// Whether enough time passed since the last report, both between the times the
+/// two refer to and between their arrivals. The second one stops a pile of
+/// reports dated along a past silence.
+pub fn report_spaced(point: &NavPoint, last: &NavPoint, since: u64, now: u64, gap: u64) -> bool {
+    point.timestamp - last.timestamp >= gap && now - since >= gap
+}
+
+/// Drops the values that were already replaced 24 hours ago. The one in force
+/// at that moment stays, so there is always at least one.
+pub fn prune(recent: &mut Vec<ValueInForce>, now: u64) {
+    while recent
+        .get(1)
+        .is_some_and(|next| now - next.since >= JUMP_WINDOW_SECS)
+    {
+        recent.pop_front();
+    }
+}
+
+/// Whether `nav` is within the limit of every value in force during the last 24
+/// hours. So many small steps move the value no further than a single one.
+pub fn nav_near_all(nav: i128, recent: &Vec<ValueInForce>, max_jump_bps: u32) -> bool {
+    recent
+        .iter()
+        .all(|value| within_bps(nav, value.nav, max_jump_bps))
 }
 
 /// Whether `value` is at most `bps` away from `reference`, limit included.

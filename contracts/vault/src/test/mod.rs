@@ -18,6 +18,7 @@ mod price;
 mod property;
 mod redeem;
 mod redeem_from;
+mod report_limits;
 mod rounding;
 mod sell;
 mod sequences;
