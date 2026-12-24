@@ -19,21 +19,24 @@ export const STORY_PAYEE: Address = "invoice-supplier";
 
 export interface StoryStep {
   id: "lock" | "mint" | "sunday" | "pay" | "return";
+  /** Short name shown in the list of steps. */
+  name: string;
   sentence: string;
   button: string;
 }
 
 export const STORY_STEPS: readonly StoryStep[] = [
-  { id: "lock", sentence: "You hold 1,000 in Treasury bonds. They earn yield, but you cannot spend them.", button: "Lock them as collateral" },
-  { id: "mint", sentence: "Get dollars without selling your bonds.", button: "Get 500 PTSI" },
-  { id: "sunday", sentence: "It is Sunday. The bond issuer is closed.", button: "Jump to Sunday" },
-  { id: "pay", sentence: "Pay an invoice anyway.", button: "Pay 100 PTSI" },
-  { id: "return", sentence: "Give the dollars back and get your bonds back.", button: "Repay and withdraw" },
+  { id: "lock", name: "Lock", sentence: "You hold 1,000 in Treasury bonds. They earn yield, but you cannot spend them.", button: "Lock them as collateral" },
+  { id: "mint", name: "Get dollars", sentence: "Get dollars without selling your bonds.", button: "Get 500 PTSI" },
+  { id: "sunday", name: "Sunday", sentence: "It is Sunday. The bond issuer is closed.", button: "Jump to Sunday" },
+  { id: "pay", name: "Pay", sentence: "Pay an invoice anyway.", button: "Pay 100 PTSI" },
+  { id: "return", name: "Return", sentence: "Give the dollars back and get your bonds back.", button: "Repay and withdraw" },
 ];
 
 /** Step 3 where time is real: nobody can jump to Sunday, so it shows today as it is. */
 const LIVE_STEP: StoryStep = {
   id: "sunday",
+  name: "Today",
   sentence: "Your bonds count for a little less while their official price gets older. This works every day, weekends included.",
   button: "See today's limit",
 };

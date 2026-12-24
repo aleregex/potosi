@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePotosi } from "@/app/potosi-provider";
 import { MoneyPicture } from "@/app/ui/money-picture";
+import { Stepper } from "@/app/ui/stepper";
 import {
   STORY_BONDS,
   STORY_LENGTH,
@@ -42,21 +43,6 @@ const BIG_BUTTON =
 const SECOND_BUTTON =
   "inline-flex min-h-14 w-full items-center justify-center rounded-lg border border-ink/30 bg-surface px-6 text-lg font-semibold text-ink transition-colors hover:border-ink sm:w-auto sm:min-w-72";
 const BACK_LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline";
-
-function Progress({ step }: { step: number }) {
-  return (
-    <div>
-      <p className="text-sm font-semibold uppercase tracking-widest text-accent" data-testid="story-progress">
-        Step {step + 1} of {STORY_LENGTH}
-      </p>
-      <div className="mt-2 flex gap-1.5" aria-hidden="true">
-        {STORY_STEPS.map((item, index) => (
-          <span key={item.id} className={`h-1.5 flex-1 rounded-full ${index <= step ? "bg-accent" : "bg-silver"}`} />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 /** The guided story at /demo: one sentence, one button, one line of what changed. */
 export function StoryScreen() {
@@ -235,7 +221,12 @@ export function StoryScreen() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 py-6 sm:py-10" data-testid="story" data-step={current.view + 1}>
-      <Progress step={current.view} />
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-widest text-accent" data-testid="story-progress">
+          Step {current.view + 1} of {STORY_LENGTH}
+        </p>
+        <Stepper names={STORY_STEPS.map((_, index) => storyStep(index, live).name)} current={current.view} done={current.done} />
+      </div>
       <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl" data-testid="story-sentence">
         {step.sentence}
       </h1>

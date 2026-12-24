@@ -170,6 +170,11 @@ describe("story steps run on PotosiClient", () => {
     expect(STORY_STEPS[0].sentence).toBe("You hold 1,000 in Treasury bonds. They earn yield, but you cannot spend them.");
   });
 
+  it("names the steps, and calls the third one Today where time is real", () => {
+    expect(STORY_STEPS.map((step) => step.name)).toEqual(["Lock", "Get dollars", "Sunday", "Pay", "Return"]);
+    expect(storyStep(2, true).name).toBe("Today");
+  });
+
   it("shows the exact before and after of every step", async () => {
     const { world, context } = setup();
     expect(world.balances(USER).bond).toBe(1_000n * SCALE);
