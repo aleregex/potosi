@@ -123,6 +123,50 @@ mod close_bonus {
     }
 }
 
+mod close_line {
+    use super::*;
+
+    #[test]
+    fn accepts_the_whole_value_without_a_bonus() {
+        deploy_with_line(10_000, 0);
+    }
+
+    #[test]
+    #[should_panic(expected = "Error(Contract, #303)")]
+    fn refuses_zero() {
+        deploy_with_line(0, 0);
+    }
+
+    #[test]
+    #[should_panic(expected = "Error(Contract, #303)")]
+    fn refuses_more_than_the_value() {
+        deploy_with_line(10_001, 0);
+    }
+
+    /// 98.03% x 1.02 is 99.99%, and 98.04% x 1.02 is 100.0008%.
+    #[test]
+    fn accepts_the_last_share_with_room_for_the_bonus() {
+        deploy_with_line(9_803, 200);
+    }
+
+    #[test]
+    #[should_panic(expected = "Error(Contract, #303)")]
+    fn refuses_a_share_without_room_for_the_bonus() {
+        deploy_with_line(9_804, 200);
+    }
+
+    #[test]
+    fn accepts_the_largest_bonus_the_default_line_leaves() {
+        deploy_with_line(9_000, 1_111);
+    }
+
+    #[test]
+    #[should_panic(expected = "Error(Contract, #303)")]
+    fn refuses_one_point_more_of_bonus() {
+        deploy_with_line(9_000, 1_112);
+    }
+}
+
 #[test]
 #[should_panic(expected = "Error(Contract, #303)")]
 fn the_bond_cannot_double_as_ptsi() {
