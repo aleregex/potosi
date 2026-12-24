@@ -39,7 +39,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Who pays a passkey account's fees | Our sponsor service (`services/sponsor`), with a test key and daily limits. It runs only when somebody starts it. See [entry.md](entry.md). |
 | The passkey tests | Chromium's virtual authenticator stands in for a fingerprint reader. No physical authenticator was tested. |
 | The supplier paid by the demo | The project's admin test account. |
-| Break It | Still simulated in the browser, as in mock mode. The page says so. |
+| Break It | A recorded run of `pnpm break-it` with real testnet transactions, each linked. Not run live from the browser: two attacks need the issuer's key. The simulation stays below it, labelled. |
 | The two charts on Price | A simulated week, not testnet history. The numbers above them are live. |
 
 The median and deviation checks therefore show that the contract's rules work.
