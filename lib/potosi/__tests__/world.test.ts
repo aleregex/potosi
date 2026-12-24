@@ -370,7 +370,7 @@ describe("invariants under random sequences", () => {
 
       for (let step = 0; step < 60; step += 1) {
         const user = users[Math.floor(random() * users.length)];
-        const roll = Math.floor(random() * 9);
+        const roll = Math.floor(random() * 10);
         const operation: Operation | null =
           roll === 0 ? { kind: "deposit", user, amount: amount() }
           : roll === 1 ? { kind: "mint", user, amount: amount() }
@@ -379,6 +379,7 @@ describe("invariants under random sequences", () => {
           : roll === 4 ? { kind: "pay", user, to: random() < 0.5 ? "payee" : users[0], amount: amount() }
           : roll === 5 ? { kind: "sell", user, bondAmount: amount() }
           : roll === 6 ? { kind: "redeem", caller: user, ptsiAmount: amount() }
+          : roll === 7 ? { kind: "redeem_from", caller: user, ptsiAmount: amount(), target: users[Math.floor(random() * users.length)] }
           : null;
         if (operation === null) {
           world.advance(Math.floor(random() * 30 * HOUR));

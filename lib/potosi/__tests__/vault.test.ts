@@ -3,6 +3,7 @@ import { MockClient } from "../mock/client";
 import { DEMO_EPOCH, FAUCET_AMOUNT, INITIAL_NAV, MockWorld, VAULT_ADDRESS } from "../mock/world";
 import { DEFAULT_PARAMS as P, HOUR } from "../params";
 import { navAccrued, redeemQuote } from "../pricing";
+import type { PotosiError } from "../errors";
 import { expectReject, units, worldWithAlice } from "./helpers";
 
 // At the demo start the official price is 1.0850000 and one hour old.
@@ -186,18 +187,50 @@ describe("rule 2: pay a third party in one step", () => {
 });
 
 describe("rule 2: sell the bond to the vault", () => {
-  it("pays the official value minus exactly 0.20%, and the bonds go to the reserve", () => {
+  it("pays the accrual price minus exactly 0.20%, and the bonds go to the reserve", () => {
     const world = worldWithAlice();
+    // One hour after the report the accrual price is 1.0850045; the oracle median is still 1.0850000.
+    expect(world.price()).toMatchObject({ navAccrued: 10_850_045n, mintPrice: 10_850_000n });
     const receipt = world.execute("alice", { kind: "sell", user: "alice", bondAmount: units(1_000) });
     expect(receipt.effects).toMatchObject({
       bondDelta: -units(1_000),
-      ptsiDelta: 10_828_300_000n, // 1,085.00 - 2.17
-      fee: 21_700_000n,
+      ptsiDelta: 10_828_344_910n, // 1,085.0045 x 0.998
+      fee: 21_700_090n,
       feeAsset: "PTSI",
       debtDelta: 0n,
+      priceUsed: 10_850_045n,
     });
     expect(world.reserve()).toBe(units(1_000));
     expect(world.health().bondsHeld).toBe(units(1_000));
+  });
+
+  it("uses the same price as redemption, so selling and redeeming straight back always loses both fees", () => {
+    for (const bonds of [units(1_000), units(1), 7n, 3n, 123_456_789n]) {
+      const world = worldWithAlice();
+      const sold = world.execute("alice", { kind: "sell", user: "alice", bondAmount: bonds });
+      expect(sold.effects.priceUsed).toBe(world.price().navAccrued);
+      const got = sold.effects.ptsiDelta;
+      let back = 0n;
+      try {
+        const redeemed = world.execute("alice", { kind: "redeem", caller: "alice", ptsiAmount: got });
+        expect(redeemed.effects.priceUsed).toBe(sold.effects.priceUsed);
+        back = redeemed.effects.bondDelta;
+      } catch (error) {
+        expect((error as PotosiError).errorName).toBe("AmountTooSmall");
+      }
+      expect(back).toBeLessThan(bonds);
+    }
+  });
+
+  it("still needs healthy data: stale or disputed prices stop a sale", () => {
+    const stale = worldWithAlice();
+    stale.setReporterHalted(true);
+    stale.advance(97 * HOUR);
+    expectReject(() => stale.execute("alice", { kind: "sell", user: "alice", bondAmount: units(1) }), "StalePrice");
+    const disputed = worldWithAlice();
+    disputed.tamperOracle("Reflector", { failing: true });
+    disputed.tamperOracle("RedStone", { failing: true });
+    expectReject(() => disputed.execute("alice", { kind: "sell", user: "alice", bondAmount: units(1) }), "NotEnoughOracles");
   });
 
   it("rejects selling zero and more than the balance, and rounds one unit down", () => {
@@ -232,27 +265,97 @@ describe("rule 5: redemption", () => {
     expectReject(() => world.execute("alice", { kind: "redeem", caller: "alice", ptsiAmount: balance + 1n }), "InsufficientBalance");
   });
 
-  it("takes from the position with the lowest coverage once the reserve is empty", () => {
+  // alice owes 900 against 1,000 bonds (83% of their value); bob owes 300 (28%); carol holds 900 PTSI.
+  function emptyReserveWorld(): MockWorld {
     const world = worldWithAlice();
     world.faucet("bob");
     world.faucet("carol");
     world.execute("alice", { kind: "deposit", user: "alice", amount: units(1_000) });
-    world.execute("alice", { kind: "pay", user: "alice", to: "carol", amount: units(900) }); // coverage 1.21
+    world.execute("alice", { kind: "pay", user: "alice", to: "carol", amount: units(900) });
     world.execute("bob", { kind: "deposit", user: "bob", amount: units(1_000) });
-    world.execute("bob", { kind: "mint", user: "bob", amount: units(300) }); // coverage 3.6
+    world.execute("bob", { kind: "mint", user: "bob", amount: units(300) });
+    return world;
+  }
+  const redeemFrom = (world: MockWorld, target: string, ptsiAmount = units(100)) =>
+    world.execute("carol", { kind: "redeem_from", caller: "carol", ptsiAmount, target });
 
+  it("a plain redemption uses the reserve only", () => {
+    const world = emptyReserveWorld();
+    expect(world.reserve()).toBe(0n);
+    expectReject(() => world.execute("carol", { kind: "redeem", caller: "carol", ptsiAmount: units(100) }), "NotEnoughBacking");
+    expect(world.position("alice")).toMatchObject({ collateral: units(1_000), debt: units(900) });
+    expect(world.balances("carol")).toEqual({ bond: FAUCET_AMOUNT, ptsi: units(900) });
+  });
+
+  it("redeem_from takes what the reserve cannot cover from a position owing more than 80% of its collateral value", () => {
+    const world = emptyReserveWorld();
     const price = world.price().navAccrued;
     const quote = redeemQuote(units(100), price, P);
-    world.execute("carol", { kind: "redeem", caller: "carol", ptsiAmount: units(100) });
+    redeemFrom(world, "alice");
 
     const alice = world.position("alice");
     expect(alice.collateral).toBe(units(1_000) - quote.gross);
     expect(alice.debt).toBe(units(900) - (quote.gross * price) / 10_000_000n);
     expect(world.position("bob")).toMatchObject({ collateral: units(1_000), debt: units(300) });
-    expect(world.balances("carol").bond).toBe(FAUCET_AMOUNT + quote.out);
+    expect(world.balances("carol")).toEqual({ bond: FAUCET_AMOUNT + quote.out, ptsi: units(800) });
     expect(world.reserve()).toBe(quote.fee);
     const health = world.health();
     expect(health.bondsHeld).toBe(health.bondsExpected);
+  });
+
+  it("redeem_from rejects a position at or below 80%, exactly at the boundary", () => {
+    const world = emptyReserveWorld();
+    expectReject(() => redeemFrom(world, "bob"), "TargetNotEligible");
+    expectReject(() => redeemFrom(world, "nobody"), "TargetNotEligible");
+
+    // dave owes exactly 80% of his collateral's value (rounded down): not eligible. One unit more: eligible.
+    world.faucet("dave");
+    world.execute("dave", { kind: "deposit", user: "dave", amount: units(1_000) });
+    const price = world.price().navAccrued;
+    const threshold = (units(1_000) * price * 8_000n) / (10_000_000n * 10_000n);
+    world.execute("dave", { kind: "mint", user: "dave", amount: threshold });
+    expectReject(() => redeemFrom(world, "dave"), "TargetNotEligible");
+    world.execute("dave", { kind: "mint", user: "dave", amount: 1n });
+    redeemFrom(world, "dave");
+    expect(world.position("dave").debt).toBeLessThan(threshold);
+  });
+
+  it("redeem_from is refused while the reserve can cover the amount, and uses the reserve first when it cannot", () => {
+    const world = emptyReserveWorld();
+    world.execute("bob", { kind: "sell", user: "bob", bondAmount: units(50) });
+    const price = world.price().navAccrued;
+    // 50 bonds in the reserve cover a redemption of 50 PTSI (about 46 bonds).
+    expectReject(() => redeemFrom(world, "alice", units(50)), "ReserveSufficient");
+    world.execute("carol", { kind: "redeem", caller: "carol", ptsiAmount: units(50) });
+
+    // What is left of the reserve is used first; only the rest comes from alice.
+    const reserve = world.reserve();
+    const quote = redeemQuote(units(100), price, P);
+    expect(reserve).toBeLessThan(quote.gross);
+    redeemFrom(world, "alice");
+    const rest = quote.gross - reserve;
+    expect(world.position("alice")).toMatchObject({
+      collateral: units(1_000) - rest,
+      debt: units(900) - (rest * price) / 10_000_000n,
+    });
+    expect(world.reserve()).toBe(quote.fee);
+    expect(world.health().bondsHeld).toBe(world.health().bondsExpected);
+  });
+
+  it("redeem_from rejects a frozen position, a wrong signer and more than the position's debt is worth", () => {
+    const world = emptyReserveWorld();
+    expectReject(
+      () => world.execute("mallory", { kind: "redeem_from", caller: "carol", ptsiAmount: units(1), target: "alice" }),
+      "NotAuthorized",
+    );
+    world.execute("alice", { kind: "pay", user: "alice", to: "bob", amount: units(50) });
+    // 950 PTSI of debt cannot absorb a redemption of 1,100.
+    expectReject(() => world.execute("bob", { kind: "redeem_from", caller: "bob", ptsiAmount: units(350), target: "bob" }), "TargetNotEligible");
+    world.execute("bob", { kind: "pay", user: "bob", to: "carol", amount: units(200) });
+    expectReject(() => redeemFrom(world, "alice", units(1_100)), "NotEnoughBacking");
+    world.issuerFreeze("alice");
+    expectReject(() => redeemFrom(world, "alice"), "TargetNotEligible");
+    expect(world.position("alice").debt).toBe(units(950));
   });
 
   it("is rejected when there are not enough bonds behind the PTSI being redeemed", () => {

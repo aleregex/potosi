@@ -37,6 +37,7 @@ const OPERATION_TITLES: Record<Operation["kind"], string> = {
   pay: "Pay",
   sell: "Sell to the vault",
   redeem: "Redeem",
+  redeem_from: "Redeem from a position",
   sync_freeze: "Sync freeze",
   set_agent: "Set agent",
   agent_topup: "Agent top-up",
@@ -63,6 +64,8 @@ export function describeCall(operation: Operation): string {
       return `sell(${operation.user}, ${amount(operation.bondAmount)})`;
     case "redeem":
       return `redeem(${operation.caller}, ${amount(operation.ptsiAmount)})`;
+    case "redeem_from":
+      return `redeem_from(${operation.caller}, ${amount(operation.ptsiAmount)}, ${operation.target})`;
     case "sync_freeze":
       return `sync_freeze(${operation.user})`;
     case "set_agent":

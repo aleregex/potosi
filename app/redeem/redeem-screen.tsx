@@ -69,7 +69,10 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
       </Card>
 
       {!frozen && !health.frozen ? (
-        <Notice testId="redeem-available">Redemption is always available, even when new minting is paused.</Notice>
+        <Notice testId="redeem-available">
+          Redemption does not depend on fresh prices: it works even when new minting is paused. It is paid from the
+          vault&apos;s reserve.
+        </Notice>
       ) : null}
 
       <Card>

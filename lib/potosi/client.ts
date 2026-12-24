@@ -79,6 +79,7 @@ export type Operation =
   | { kind: "pay"; user: Address; to: Address; amount: bigint }
   | { kind: "sell"; user: Address; bondAmount: bigint }
   | { kind: "redeem"; caller: Address; ptsiAmount: bigint }
+  | { kind: "redeem_from"; caller: Address; ptsiAmount: bigint; target: Address }
   | { kind: "sync_freeze"; user: Address }
   | { kind: "set_agent"; user: Address; agent: Address; limits: AgentLimits }
   | { kind: "agent_topup"; agent: Address; user: Address; amount: bigint }
@@ -135,7 +136,10 @@ export interface PotosiClient {
   withdraw(user: Address, amount: bigint): Promise<Receipt>;
   pay(user: Address, to: Address, amount: bigint): Promise<Receipt>;
   sell(user: Address, bondAmount: bigint): Promise<Receipt>;
+  /** Redeems against the reserve only. */
   redeem(caller: Address, ptsiAmount: bigint): Promise<Receipt>;
+  /** Redeems what the reserve cannot cover against `target`, a position with debt above 80% of its collateral value. */
+  redeemFrom(caller: Address, ptsiAmount: bigint, target: Address): Promise<Receipt>;
   syncFreeze(user: Address): Promise<Receipt>;
   setAgent(user: Address, agent: Address, limits: AgentLimits): Promise<Receipt>;
   agentTopup(agent: Address, user: Address, amount: bigint): Promise<Receipt>;
@@ -184,6 +188,9 @@ export abstract class BaseClient implements PotosiClient {
   }
   redeem(caller: Address, ptsiAmount: bigint) {
     return this.submit({ kind: "redeem", caller, ptsiAmount });
+  }
+  redeemFrom(caller: Address, ptsiAmount: bigint, target: Address) {
+    return this.submit({ kind: "redeem_from", caller, ptsiAmount, target });
   }
   syncFreeze(user: Address) {
     return this.submit({ kind: "sync_freeze", user });

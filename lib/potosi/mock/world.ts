@@ -586,49 +586,54 @@ function doWithdraw(state: State, params: Params, user: Address, amount: bigint)
   return priceUsed;
 }
 
-function doRedeem(state: State, params: Params, caller: Address, ptsiAmount: bigint, detail: Detail): void {
+/**
+ * Redemption at the accrual price, which never depends on the oracles.
+ * Without a `target` it is paid from the reserve alone. With one, the part
+ * the reserve cannot cover comes out of that position, lowering its debt by
+ * the same value.
+ */
+function doRedeem(
+  state: State,
+  params: Params,
+  caller: Address,
+  ptsiAmount: bigint,
+  target: Address | null,
+  detail: Detail,
+): void {
   requirePositive(ptsiAmount);
   requireVaultOpen(state);
   if (state.bondFrozen.has(caller)) throw new PotosiError("PositionFrozen");
-  // Redemption never depends on the oracles: it uses the accrual price alone.
   const price = navAccrued(state.nav, state.now - state.navTimestamp, params);
   const { gross, out, fee } = redeemQuote(ptsiAmount, price, params);
   if (out <= 0n) throw new PotosiError("AmountTooSmall");
-  debit(state.ptsi, caller, ptsiAmount);
-  state.ptsiSupply -= ptsiAmount;
+  if ((state.ptsi.get(caller) ?? 0n) < ptsiAmount) throw new PotosiError("InsufficientBalance");
 
-  // Reserve first.
-  let remaining = gross;
-  const fromReserve = remaining < state.reserve ? remaining : state.reserve;
-  state.reserve -= fromReserve;
-  remaining -= fromReserve;
-
-  // Then the positions with the lowest coverage, lowering their debt by the same value.
-  if (remaining > 0n) {
-    const candidates = [...state.positions]
-      .filter(([owner, candidate]) => candidate.debt > 0n && candidate.collateral > 0n && !isHalted(state, owner))
-      .map(([, candidate]) => candidate)
-      .sort((a, b) => {
-        const left = a.collateral * b.debt;
-        const right = b.collateral * a.debt;
-        return left < right ? -1 : left > right ? 1 : 0;
-      });
-    for (const target of candidates) {
-      if (remaining === 0n) break;
-      // Never take more bonds than the position's debt is worth (rounded down).
-      const debtInBonds = mulDivFloor(target.debt, SCALE, price);
-      let take = remaining;
-      if (take > target.collateral) take = target.collateral;
-      if (take > debtInBonds) take = debtInBonds;
-      if (take === 0n) continue;
-      target.collateral -= take;
-      target.debt -= mulDivFloor(take, price, SCALE);
-      remaining -= take;
+  const fromReserve = gross < state.reserve ? gross : state.reserve;
+  const rest = gross - fromReserve;
+  if (target === null) {
+    if (rest > 0n) throw new PotosiError("NotEnoughBacking");
+  } else {
+    if (rest === 0n) throw new PotosiError("ReserveSufficient");
+    const position = state.positions.get(target);
+    const eligible =
+      position !== undefined &&
+      position.debt > 0n &&
+      position.collateral > 0n &&
+      !isHalted(state, target) &&
+      // Debt strictly above the threshold share of the collateral's value.
+      position.debt * SCALE * BPS > position.collateral * price * BigInt(params.redeemFromMinLtvBps);
+    if (!eligible) throw new PotosiError("TargetNotEligible");
+    // Never more bonds than the position holds, nor than its debt is worth (rounded down).
+    if (rest > position.collateral || rest > mulDivFloor(position.debt, SCALE, price)) {
+      throw new PotosiError("NotEnoughBacking");
     }
-    if (remaining > 0n) throw new PotosiError("NotEnoughBacking");
+    position.collateral -= rest;
+    position.debt -= mulDivFloor(rest, price, SCALE);
   }
 
-  state.reserve += fee;
+  debit(state.ptsi, caller, ptsiAmount);
+  state.ptsiSupply -= ptsiAmount;
+  state.reserve = state.reserve - fromReserve + fee;
   state.vaultBonds -= out;
   credit(state.bond, caller, out);
   detail.fee = fee;
@@ -719,7 +724,10 @@ function applyOperation(state: State, signer: Address, operation: Operation, par
       requirePositive(operation.bondAmount);
       requireVaultOpen(state);
       requireNotHalted(state, operation.user);
-      const { price } = issuanceTerms(state, params);
+      // A sale needs the same healthy data as a mint, but it is priced at the
+      // accrual price, the one redemption uses, so the two always agree.
+      issuanceTerms(state, params);
+      const price = navAccrued(state.nav, state.now - state.navTimestamp, params);
       const { out, fee } = sellQuote(operation.bondAmount, price, params);
       if (out <= 0n) throw new PotosiError("AmountTooSmall");
       debit(state.bond, operation.user, operation.bondAmount);
@@ -735,7 +743,12 @@ function applyOperation(state: State, signer: Address, operation: Operation, par
 
     case "redeem":
       requireAuth(signer, operation.caller);
-      doRedeem(state, params, operation.caller, operation.ptsiAmount, detail);
+      doRedeem(state, params, operation.caller, operation.ptsiAmount, null, detail);
+      break;
+
+    case "redeem_from":
+      requireAuth(signer, operation.caller);
+      doRedeem(state, params, operation.caller, operation.ptsiAmount, operation.target, detail);
       break;
 
     case "sync_freeze":

@@ -18,6 +18,8 @@ export interface Params {
   pauseSecs: number;
   sellFeeBps: number;
   redeemFeeBps: number;
+  /** `redeem_from` may only name a position whose debt is above this share of its collateral value. */
+  redeemFromMinLtvBps: number;
   /** Largest allowed gap between the accrual price and the oracle median. */
   maxDeviationBps: number;
   /**
@@ -45,6 +47,7 @@ export const DEFAULT_PARAMS: Params = {
   pauseSecs: 96 * HOUR,
   sellFeeBps: 20,
   redeemFeeBps: 10,
+  redeemFromMinLtvBps: 8_000,
   maxDeviationBps: 50,
   accrualRatePerDay: 1_000n, // 0.0001000 per day, about 3.65% a year
   accrualCapSecs: 7 * DAY,

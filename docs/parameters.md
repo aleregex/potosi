@@ -21,7 +21,8 @@ Values the mock (`lib/potosi/params.ts`) and the contracts share. Amounts and pr
 
 ## Decisions on points the brief left open
 
-- **Selling to the vault** is priced at `mint_price` (the lower of accrual and median) and obeys the same freshness gate as minting, because it issues PTSI.
+- **Selling to the vault** is priced at the accrual price, the same price redemption uses, so selling and redeeming straight back always loses both fees. It still obeys the same freshness and oracle checks as minting, because it issues PTSI.
+- **Redemption** is paid from the reserve. When the reserve cannot cover an amount, `redeem_from` lets the caller name a position, which must owe more than 80% of its collateral's value (`redeem_from_min_ltv_bps = 8000`). A contract cannot search every position for the least covered one, so the caller names it and the contract checks it.
 - **Redemption** is priced at the accrual price alone, so it never depends on the oracles and is always available.
 - **Withdrawing** with debt outstanding needs a valid price and limit; with no debt it always works.
 - **Repaying more than is owed** is rejected rather than trimmed.

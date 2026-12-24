@@ -22,6 +22,9 @@ export const ErrorCode = {
   AgentExpired: 16,
   FaucetCapReached: 17,
   InvalidReport: 18,
+  // Vault-only codes, numbered as in the vault contract (300 and up).
+  TargetNotEligible: 305,
+  ReserveSufficient: 307,
 } as const;
 
 export type ErrorName = keyof typeof ErrorCode;
@@ -47,6 +50,8 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   AgentExpired: "This agent's permission has expired.",
   FaucetCapReached: "This account already received its share of test bonds.",
   InvalidReport: "The price report was rejected.",
+  TargetNotEligible: "That position cannot be redeemed against: its debt is not above 80% of its collateral value.",
+  ReserveSufficient: "The reserve covers this amount, so a plain redemption is the way to do it.",
 };
 
 export class PotosiError extends Error {

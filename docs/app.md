@@ -30,6 +30,7 @@ interface PotosiClient {
   repay(user, amount)            withdraw(user, amount)
   pay(user, to, amount)          sell(user, bondAmount)
   redeem(caller, ptsiAmount)     syncFreeze(user)
+  redeemFrom(caller, ptsiAmount, target)
   setAgent(user, agent, limits)  agentTopup(agent, user, amount)
   agentRepay(agent, user, amount)
 
@@ -56,8 +57,9 @@ Extend `BaseClient` and implement `simulate`, `submit`, the six reads, `mode`, `
 | `pay` | user | `mint`, delivered to `to`, in one atomic step | Same as `mint`, plus `InvalidRecipient` |
 | `repay` | user | Burns wallet PTSI and lowers the debt. Always available | `InvalidAmount`, `RepayExceedsDebt`, `InsufficientBalance` |
 | `withdraw` | user | What remains must still cover the debt. With no debt it needs no price | `InvalidAmount`, `InsufficientCollateral`, `AboveLimit`, `StalePrice`, price errors, `PositionFrozen`, `VaultFrozen` |
-| `sell` | user | Wallet bonds go to the reserve; pays `floor(bonds x mint_price x 99.80%)` PTSI | `InvalidAmount`, `InsufficientBalance`, `AmountTooSmall`, `StalePrice`, price errors, `PositionFrozen`, `VaultFrozen` |
-| `redeem` | caller | Burns PTSI; pays bonds worth the same at the accrual price, less 0.10% kept in the reserve. Reserve first, then the position with the lowest coverage, whose debt falls by the same value | `InvalidAmount`, `InsufficientBalance`, `AmountTooSmall`, `NotEnoughBacking`, `VaultFrozen` |
+| `sell` | user | Wallet bonds go to the reserve; pays `floor(bonds x accrual_price x 99.80%)` PTSI, the same price redemption uses. Needs the same healthy data as a mint | `InvalidAmount`, `InsufficientBalance`, `AmountTooSmall`, `StalePrice`, price errors, `PositionFrozen`, `VaultFrozen` |
+| `redeem` | caller | Burns PTSI; pays bonds worth the same at the accrual price, less 0.10% kept in the reserve. Paid from the reserve only | `InvalidAmount`, `InsufficientBalance`, `AmountTooSmall`, `NotEnoughBacking` (reserve too small), `PositionFrozen`, `VaultFrozen` |
+| `redeem_from` | caller | Same quote. Only when the reserve cannot cover the amount: the reserve is used first and the rest comes out of `target`, whose debt falls by the same value. `target` must owe more than 80% of its collateral's value at the accrual price | as `redeem`, plus `ReserveSufficient` (307), `TargetNotEligible` (305) |
 | `syncFreeze` | anyone | Books missing bonds against the affected position, then the reserve, then the shortfall counter; marks the position frozen or active | none |
 | `setAgent` | user | Registers one agent key with total caps and an expiry | `InvalidAmount`, `InvalidRecipient` |
 | `agentTopup` | agent | Owner's wallet bonds into the owner's vault, within the cap | `NotAuthorized`, `AgentExpired`, `AgentLimitExceeded`, plus `deposit`'s |
