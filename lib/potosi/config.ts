@@ -4,9 +4,16 @@ import type { Mode } from "./client";
 export const BOND_SYMBOL = "TBOND";
 export const PTSI_SYMBOL = "PTSI";
 
-/** Reads NEXT_PUBLIC_POTOSI_MODE. Anything other than testnet or mainnet means mock. */
+let warned = false;
+
+/** Reads NEXT_PUBLIC_POTOSI_MODE. Only testnet leaves the mock; mainnet cannot be selected. */
 export function resolveMode(value: string | undefined = process.env.NEXT_PUBLIC_POTOSI_MODE): Mode {
-  return value === "testnet" || value === "mainnet" ? value : "mock";
+  if (value === "testnet") return "testnet";
+  if (value === "mainnet" && !warned) {
+    warned = true;
+    console.warn("Potosí does not run on mainnet. Using the simulated mode instead.");
+  }
+  return "mock";
 }
 
 export const MODE_LABEL: Record<Mode, string> = {

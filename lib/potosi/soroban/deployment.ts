@@ -1,0 +1,39 @@
+/** The deployed contracts, read from `deployments/testnet.json` at build time. */
+import deployment from "../../../deployments/testnet.json";
+
+export interface OracleInfo {
+  contractId: string;
+  /** The feed it stands in for. See docs/simulated.md. */
+  name: string;
+}
+
+export interface Deployment {
+  bond: string;
+  price: string;
+  ptsi: string;
+  vault: string;
+  oracles: OracleInfo[];
+  /** Receives the invoices of the demo. */
+  payee: string;
+}
+
+export const TESTNET_DEPLOYMENT: Deployment = {
+  bond: deployment.bond.contractId,
+  price: deployment.price.contractId,
+  ptsi: deployment.ptsi.contractId,
+  vault: deployment.vault.contractId,
+  oracles: deployment.testOracles.map(({ contractId, standsFor }) => ({ contractId, name: standsFor })),
+  payee: deployment.accounts.admin,
+};
+
+const EXPLORER = "https://stellar.expert/explorer/testnet";
+
+export const transactionUrl = (hash: string) => `${EXPLORER}/tx/${hash}`;
+export const contractUrl = (contractId: string) => `${EXPLORER}/contract/${contractId}`;
+
+/** Public testnet services (https://developers.stellar.org/docs/networks). Each can be overridden at build time. */
+export const TESTNET_URLS = {
+  rpc: process.env.NEXT_PUBLIC_POTOSI_RPC_URL || "https://soroban-testnet.stellar.org",
+  horizon: process.env.NEXT_PUBLIC_POTOSI_HORIZON_URL || "https://horizon-testnet.stellar.org",
+  friendbot: process.env.NEXT_PUBLIC_POTOSI_FRIENDBOT_URL || "https://friendbot.stellar.org",
+};

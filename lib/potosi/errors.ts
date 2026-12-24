@@ -22,9 +22,24 @@ export const ErrorCode = {
   AgentExpired: 16,
   FaucetCapReached: 17,
   InvalidReport: 18,
+  // Bond-only codes.
+  AccountFrozen: 200,
+  FaucetDisabled: 201,
   // Vault-only codes, numbered as in the vault contract (300 and up).
+  Paused: 300,
+  AccountCapExceeded: 301,
+  TotalCapExceeded: 302,
+  InvalidConfig: 303,
+  MathOverflow: 304,
   TargetNotEligible: 305,
+  NotClosable: 306,
   ReserveSufficient: 307,
+  // Client-side names. No contract returns them, so they all carry code 0.
+  NotAvailable: 0,
+  AlreadySending: 0,
+  NetworkUnavailable: 0,
+  Unconfirmed: 0,
+  TransactionRejected: 0,
 } as const;
 
 export type ErrorName = keyof typeof ErrorCode;
@@ -50,8 +65,21 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   AgentExpired: "This agent's permission has expired.",
   FaucetCapReached: "This account already received its share of test bonds.",
   InvalidReport: "The price report was rejected.",
+  AccountFrozen: "The bond issuer froze this account, so its bonds cannot move.",
+  FaucetDisabled: "This bond does not hand out test tokens.",
+  Paused: "New minting, payments and sales are paused by the administrator. Repaying and redeeming still work.",
+  AccountCapExceeded: "Above the most that one account may owe.",
+  TotalCapExceeded: "Above the most that the whole system may issue.",
+  InvalidConfig: "The vault was set up with values that are not valid.",
+  MathOverflow: "The amount is too large to compute.",
+  NotClosable: "This position has not been above its limit for 24 hours yet.",
   TargetNotEligible: "That position cannot be redeemed against: its debt is not above 80% of its collateral value.",
   ReserveSufficient: "The reserve covers this amount, so a plain redemption is the way to do it.",
+  NotAvailable: "The deployed vault does not have this function yet. Nothing was sent.",
+  AlreadySending: "Another transaction from this account is still being sent. Wait for it to finish.",
+  NetworkUnavailable: "Stellar testnet did not answer in time. Nothing was changed. Try again in a moment.",
+  Unconfirmed: "The transaction was sent but testnet has not confirmed it yet. It may still go through.",
+  TransactionRejected: "The network did not accept this. Nothing was changed.",
 };
 
 export class PotosiError extends Error {

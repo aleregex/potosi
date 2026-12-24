@@ -1,0 +1,322 @@
+/**
+ * Everything that crosses the wire to Stellar testnet: batched contract reads,
+ * dry runs, and the send-and-wait of a signed transaction. Every request has a
+ * timeout, reads are retried once, and a failure is always a PotosiError.
+ */
+import {
+  Account,
+  Contract,
+  Networks,
+  StrKey,
+  TransactionBuilder,
+  humanizeEvents,
+  rpc,
+  scValToNative,
+  xdr,
+  type Keypair,
+  type SorobanEvent,
+  type Transaction,
+} from "@stellar/stellar-sdk";
+import { PotosiError, isPotosiError } from "../errors";
+import { TESTNET_DEPLOYMENT, TESTNET_URLS, transactionUrl, type Deployment } from "./deployment";
+import { failureFromEvents, hostError } from "./codec";
+
+export interface NetworkOptions {
+  deployment?: Deployment;
+  rpcUrl?: string;
+  /** Limit of one request. */
+  timeoutMs?: number;
+  /** Pause between two looks at a transaction in flight, and before a retry. */
+  pollMs?: number;
+  /** How long to wait for a sent transaction before giving up on knowing. */
+  confirmMs?: number;
+}
+
+export interface Invocation {
+  contractId: string;
+  method: string;
+  args: xdr.ScVal[];
+}
+
+export interface Confirmed {
+  hash: string;
+  /** Close time of the ledger that applied it. */
+  time: number;
+  events: SorobanEvent[];
+}
+
+interface PendingView {
+  key: string;
+  invocation: Invocation;
+  promise: Promise<unknown>;
+  resolve: (value: unknown) => void;
+  reject: (error: unknown) => void;
+}
+
+/** The public RPC refuses more calls than this in one request. */
+const BATCH_LIMIT = 10;
+/** A transaction not applied this long after it was built never will be. */
+const VALID_SECS = 60;
+/** Bid for inclusion, in stroops, on top of the resource fee. 0.01 test XLM. */
+const INCLUSION_FEE = "100000";
+/** How many times to wait for a node that is behind the last transaction. */
+const CATCH_UP_TRIES = 8;
+/** Source of the reads: the all-zero key. Nobody can sign for it, and a read needs no signature. */
+const NOBODY = StrKey.encodeEd25519PublicKey(new Uint8Array(32));
+
+export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** A failure to get an answer. An error that already says more passes through. */
+export function noAnswer(error: unknown): PotosiError {
+  return isPotosiError(error) ? error : new PotosiError("NetworkUnavailable");
+}
+
+export class SorobanNetwork {
+  readonly deployment: Deployment;
+  readonly pollMs: number;
+  readonly timeoutMs: number;
+  private readonly confirmMs: number;
+  private readonly rpcUrl: string;
+  private readonly server: rpc.Server;
+  private queue: PendingView[] = [];
+  /** Reads must come from a node that has seen this ledger. */
+  private minLedger = 0;
+  /** Sequence number of each account's last confirmed transaction. */
+  private readonly sequences = new Map<string, bigint>();
+  private readonly sending = new Set<string>();
+
+  constructor(options: NetworkOptions = {}) {
+    this.deployment = options.deployment ?? TESTNET_DEPLOYMENT;
+    this.rpcUrl = options.rpcUrl ?? TESTNET_URLS.rpc;
+    this.timeoutMs = options.timeoutMs ?? 15_000;
+    this.pollMs = options.pollMs ?? 1_000;
+    this.confirmMs = options.confirmMs ?? 120_000;
+    this.server = new rpc.Server(this.rpcUrl, { timeout: this.timeoutMs });
+  }
+
+  /** One retry, then a clear error. Only for requests that change nothing. */
+  async retry<T>(read: () => Promise<T>): Promise<T> {
+    try {
+      return await read();
+    } catch (error) {
+      if (isPotosiError(error) && error.errorName !== "NetworkUnavailable") throw error;
+      await sleep(this.pollMs);
+      return read().catch((second: unknown) => {
+        throw noAnswer(second);
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------- reads
+
+  /**
+   * Calls a contract view without a signature. Views asked for at the same
+   * time share a request, and the same view asked for twice is sent once.
+   */
+  view(contractId: string, method: string, args: xdr.ScVal[] = []): Promise<unknown> {
+    const key = [contractId, method, ...args.map((arg) => arg.toXdr("base64"))].join("|");
+    const waiting = this.queue.find((item) => item.key === key);
+    if (waiting) return waiting.promise;
+    if (this.queue.length === 0) setTimeout(() => this.flush(), 0);
+    let resolve!: PendingView["resolve"];
+    let reject!: PendingView["reject"];
+    const promise = new Promise<unknown>((onValue, onError) => {
+      resolve = onValue;
+      reject = onError;
+    });
+    this.queue.push({ key, invocation: { contractId, method, args }, promise, resolve, reject });
+    return promise;
+  }
+
+  private flush(): void {
+    const views = this.queue;
+    this.queue = [];
+    for (let start = 0; start < views.length; start += BATCH_LIMIT) {
+      void this.readBatch(views.slice(start, start + BATCH_LIMIT));
+    }
+  }
+
+  private async readBatch(views: PendingView[]): Promise<void> {
+    try {
+      const requests = views.map(({ invocation }, id) => ({
+        jsonrpc: "2.0",
+        id,
+        method: "simulateTransaction",
+        params: { transaction: this.build(new Account(NOBODY, "0"), invocation, 0).toXdr() },
+      }));
+      const replies = await this.fresh(() => this.retry(() => this.postBatch(requests)));
+      views.forEach((view, id) => {
+        const { error, results } = replies[id];
+        try {
+          if (error !== undefined) throw hostError(error);
+          if (!results?.[0]) throw new PotosiError("NetworkUnavailable");
+          view.resolve(scValToNative(xdr.ScVal.fromXdr(results[0].xdr, "base64")));
+        } catch (problem) {
+          view.reject(problem);
+        }
+      });
+    } catch (problem) {
+      for (const view of views) view.reject(noAnswer(problem));
+    }
+  }
+
+  private async postBatch(requests: Array<{ id: number }>): Promise<rpc.Api.RawSimulateTransactionResponse[]> {
+    const response = await fetch(this.rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(requests),
+      signal: AbortSignal.timeout(this.timeoutMs),
+    });
+    const body: unknown = await response.json();
+    if (!response.ok || !Array.isArray(body)) throw new PotosiError("NetworkUnavailable");
+    // A batch may be answered in any order.
+    return requests.map(({ id }) => {
+      const reply = body.find((item: { id?: unknown }) => item.id === id) as
+        | { result?: rpc.Api.RawSimulateTransactionResponse }
+        | undefined;
+      if (!reply?.result) throw new PotosiError("NetworkUnavailable");
+      return reply.result;
+    });
+  }
+
+  /** The public RPC is several nodes. Asks again while the one that answers is behind our last transaction. */
+  private async fresh<T extends { latestLedger: number }>(read: () => Promise<T[]>): Promise<T[]> {
+    for (let attempt = 0; attempt < CATCH_UP_TRIES; attempt += 1) {
+      const replies = await read();
+      if (replies.every((reply) => reply.latestLedger >= this.minLedger)) return replies;
+      await sleep(this.pollMs);
+    }
+    throw new PotosiError("NetworkUnavailable");
+  }
+
+  // ------------------------------------------------------------- dry runs
+
+  private build(source: Account, { contractId, method, args }: Invocation, maxTime: number): Transaction {
+    return new TransactionBuilder(source, { fee: INCLUSION_FEE, networkPassphrase: Networks.TESTNET })
+      .addOperation(new Contract(contractId).call(method, ...args))
+      .setTimebounds(0, maxTime)
+      .build();
+  }
+
+  private async simulate(transaction: Transaction): Promise<rpc.Api.SimulateTransactionSuccessResponse> {
+    const [reply] = await this.fresh(async () => [await this.retry(() => this.server.simulateTransaction(transaction))]);
+    if (rpc.Api.isSimulationError(reply)) throw hostError(reply.error);
+    if (!reply.result) throw new PotosiError("TransactionRejected");
+    // An entry that is not covered by the source account needs a signature this client does not have.
+    if (reply.result.auth.some((entry) => entry.credentials.type !== "sorobanCredentialsSourceAccount")) {
+      throw new PotosiError("NotAuthorized");
+    }
+    return reply;
+  }
+
+  /** Runs a call as `source` without sending it. Returns the events it would emit. */
+  async dryRun(source: string, invocation: Invocation): Promise<SorobanEvent[]> {
+    const reply = await this.simulate(this.build(new Account(source, "0"), invocation, 0));
+    return humanizeEvents(reply.events);
+  }
+
+  // -------------------------------------------------------------- sending
+
+  /** Runs `work` unless this account already has a transaction in flight. */
+  async exclusively<T>(account: string, work: () => Promise<T>): Promise<T> {
+    if (this.sending.has(account)) throw new PotosiError("AlreadySending");
+    this.sending.add(account);
+    try {
+      return await work();
+    } finally {
+      this.sending.delete(account);
+    }
+  }
+
+  private async sourceAccount(address: string): Promise<Account> {
+    const account = await this.retry(() => this.server.getAccount(address));
+    const last = this.sequences.get(address) ?? 0n;
+    return BigInt(account.sequenceNumber()) >= last ? account : new Account(address, last.toString());
+  }
+
+  /** Whether the RPC already knows an account, which can take a few seconds after funding it. */
+  async waitForAccount(address: string): Promise<void> {
+    for (let attempt = 0; attempt < 2 * CATCH_UP_TRIES; attempt += 1) {
+      const found = await this.server.getAccount(address).then(
+        () => true,
+        () => false,
+      );
+      if (found) return;
+      await sleep(this.pollMs);
+    }
+    throw new PotosiError("NetworkUnavailable");
+  }
+
+  /** Time of the latest ledger, which is what the network checks validity against. */
+  private async ledgerTime(): Promise<number> {
+    const { price } = this.deployment;
+    const [report, age] = await Promise.all([this.view(price, "last_report"), this.view(price, "staleness_secs")]);
+    return Number((report as { timestamp: bigint }).timestamp + (age as bigint));
+  }
+
+  /**
+   * Signs a call, sends it and waits until the network has decided. Returns
+   * only once it is applied. `beforeSending` sees the dry run's events and can
+   * still stop everything by throwing.
+   */
+  async invoke(signer: Keypair, invocation: Invocation, beforeSending?: (events: SorobanEvent[]) => void): Promise<Confirmed> {
+    const address = signer.publicKey();
+    const [source, now] = await Promise.all([this.sourceAccount(address), this.ledgerTime()]);
+    const maxTime = now + VALID_SECS;
+    const draft = this.build(source, invocation, maxTime);
+    const simulation = await this.simulate(draft);
+    beforeSending?.(humanizeEvents(simulation.events));
+
+    const transaction = rpc.assembleTransaction(draft, simulation).build();
+    transaction.sign(signer);
+    const hash = await this.send(transaction);
+    const result = await this.waitFor(hash, maxTime);
+    this.sequences.set(address, BigInt(transaction.sequence));
+    this.minLedger = Math.max(this.minLedger, result.ledger);
+    if (result.status === rpc.Api.GetTransactionStatus.FAILED) {
+      throw failureFromEvents(rpc.inspectDiagnosticEvents(result));
+    }
+    return {
+      hash,
+      // The RPC sends this number as text.
+      time: Number(result.createdAt),
+      events: result.events.contractEventsXdr.flatMap((events) => humanizeEvents(events)),
+    };
+  }
+
+  private async send(transaction: Transaction): Promise<string> {
+    const hash = Array.from(transaction.hash(), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      let reply: rpc.Api.SendTransactionResponse;
+      try {
+        reply = await this.server.sendTransaction(transaction);
+      } catch {
+        // No answer does not mean it was not received: waiting for the hash settles it.
+        return hash;
+      }
+      if (reply.status === "PENDING" || reply.status === "DUPLICATE") return hash;
+      if (reply.status === "ERROR") {
+        throw new PotosiError("TransactionRejected", `The network said: ${reply.errorResult?.result.type ?? "unknown"}.`);
+      }
+      // TRY_AGAIN_LATER: the queue is full and the transaction was not taken.
+      await sleep(3 * this.pollMs);
+    }
+    throw new PotosiError("NetworkUnavailable");
+  }
+
+  private async waitFor(
+    hash: string,
+    maxTime: number,
+  ): Promise<rpc.Api.GetSuccessfulTransactionResponse | rpc.Api.GetFailedTransactionResponse> {
+    const deadline = Date.now() + this.confirmMs;
+    while (Date.now() < deadline) {
+      await sleep(this.pollMs);
+      const result = await this.server.getTransaction(hash).catch(() => null);
+      if (result === null) continue;
+      if (result.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return result;
+      // Not in any ledger up to one closed after its validity ended: it can no longer be applied.
+      if (Number(result.latestLedgerCloseTime) > maxTime) throw new PotosiError("NetworkUnavailable");
+    }
+    throw new PotosiError("Unconfirmed", `Check it at ${transactionUrl(hash)} before trying again.`);
+  }
+}

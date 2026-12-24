@@ -1,0 +1,245 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Backend } from "../backend";
+import type { Operation, PotosiClient } from "../client";
+import { PotosiError } from "../errors";
+import { SCALE } from "../units";
+import { testnetBackend, type TestnetOptions } from "./backend";
+import { TESTNET_DEPLOYMENT } from "./deployment";
+import { NOT_FOUND, fastOptions, recorded, stubNetwork } from "./testing";
+
+vi.mock("./deployment", async (original) => {
+  const actual = await original<typeof import("./deployment")>();
+  // The recorded events name the vault of that day, whatever is deployed now.
+  const { default: recording } = await import("./recorded.fixture.json");
+  return { ...actual, TESTNET_DEPLOYMENT: { ...actual.TESTNET_DEPLOYMENT, vault: recording.vault } };
+});
+
+const AMOUNT = 20n * SCALE;
+
+let network: ReturnType<typeof stubNetwork>;
+let options: TestnetOptions;
+let backend: Backend;
+
+beforeEach(() => {
+  network = stubNetwork();
+  vi.stubGlobal("fetch", network.fetch);
+  options = fastOptions();
+  backend = testnetBackend(options);
+});
+
+const count = (name: string) => network.calls.filter((call) => call === name).length;
+
+async function rejection(promise: Promise<unknown>): Promise<string> {
+  const error: unknown = await promise.then(
+    () => null,
+    (reason: unknown) => reason,
+  );
+  expect(error).toBeInstanceOf(PotosiError);
+  return (error as PotosiError).errorName;
+}
+
+/** Enters with the stub's replies, then clears the record and resets the replies to a deposit. */
+async function entered(): Promise<{ address: string; client: PotosiClient; deposit: Operation }> {
+  const address = await backend.enter(1_000n * SCALE);
+  network.calls.length = 0;
+  network.transaction = [NOT_FOUND, recorded.transactions.deposit];
+  return { address, client: backend.client(address), deposit: { kind: "deposit", user: address, amount: AMOUNT } };
+}
+
+describe("reads", () => {
+  it("assembles the price from the contract's views", async () => {
+    const price = await backend.client(null).price();
+    expect(price).toMatchObject({
+      nav: 10_850_077n,
+      navTimestamp: 1_798_088_604,
+      now: 1_798_088_604 + 90,
+      navAccrued: 10_850_078n,
+      oracleMedian: 10_850_077n,
+      mintPrice: 10_850_077n,
+      mintPriceError: null,
+      maxLtvBps: 9000,
+    });
+    expect(price.oracles.map(({ name, status }) => `${name} ${status}`)).toEqual(["Reflector ok", "RedStone ok", "Chainlink ok"]);
+  });
+
+  it("reads a whole screen in a handful of requests", async () => {
+    const client = backend.client(recorded.account);
+    const all = () =>
+      Promise.all([client.price(), client.health(), client.balances(recorded.account), client.position(recorded.account), client.limit(recorded.account)]);
+    await all();
+    network.calls.length = 0;
+    await all();
+    expect(network.calls).toEqual(["views", "views"]);
+  });
+
+  it("applies the limit rule to the values on chain", async () => {
+    const limit = await backend.client(null).limit(recorded.account);
+    // floor(999 bonds x 1.0850077 x 90%)
+    expect(limit.maxDebt).toBe((9_990_000_000n * 10_850_077n * 9000n) / (SCALE * 10_000n));
+    expect(limit.available).toBe(limit.maxDebt - 1_039_171_628n);
+    expect(limit.overLimit).toBe(false);
+  });
+
+  it("keeps the reason when there is no mint price, and drops an oracle that fails", async () => {
+    network.views.mint_price = { error: "HostError: Error(Contract, #6)" };
+    network.views["lastprice:RedStone"] = { error: "HostError: Error(WasmVm, InvalidAction)" };
+    const price = await backend.client(null).price();
+    expect(price).toMatchObject({ mintPrice: null, mintPriceError: "PriceDeviation" });
+    expect(price.oracles[1]).toMatchObject({ name: "RedStone", price: null, status: "failed" });
+  });
+
+  it("retries once and then says the network did not answer", async () => {
+    network.silent.add("views");
+    expect(await rejection(backend.client(null).health())).toBe("NetworkUnavailable");
+    expect(count("views")).toBe(2);
+    network.silent.clear();
+    await expect(backend.client(null).health()).resolves.toMatchObject({ frozen: false });
+  });
+});
+
+describe("the test account", () => {
+  it("is funded, given bonds and remembered by the tab", async () => {
+    const address = await backend.enter(1_000n * SCALE);
+    expect(address).toMatch(/^G[A-Z2-7]{55}$/);
+    expect(count("friendbot")).toBe(1);
+    expect(count("sendTransaction")).toBe(1);
+    expect(testnetBackend(options).restore()).toBe(address);
+    // Entering again gives the same account and sends nothing.
+    expect(await testnetBackend(options).enter()).toBe(address);
+    expect(count("sendTransaction")).toBe(1);
+  });
+
+  it("two clicks create one account", async () => {
+    const [first, second] = await Promise.all([backend.enter(), backend.enter()]);
+    expect(second).toBe(first);
+    expect(count("friendbot")).toBe(1);
+  });
+
+  it("says that Friendbot is down, and finishes the same account later", async () => {
+    network.friendbot = () => new Response("", { status: 503 });
+    network.horizon = () => new Response("", { status: 404 });
+    const failure = await backend.enter().catch((error: unknown) => error as PotosiError);
+    expect(failure).toMatchObject({ errorName: "NetworkUnavailable", message: expect.stringContaining("Friendbot") as string });
+    expect(backend.restore()).toBeNull();
+    expect(count("sendTransaction")).toBe(0);
+
+    network.friendbot = () => new Response("{}");
+    const address = await backend.enter();
+    expect(backend.restore()).toBe(address);
+  });
+
+  it("is forgotten on reset", async () => {
+    await backend.enter();
+    expect(backend.reset().restore()).toBeNull();
+  });
+});
+
+describe("submit", () => {
+  it("returns the receipt of a confirmed transaction and keeps it", async () => {
+    const { address, client, deposit } = await entered();
+    let changes = 0;
+    backend.subscribe(() => (changes += 1));
+    const receipt = await client.submit(deposit);
+    expect(receipt).toMatchObject({
+      operation: deposit,
+      signer: address,
+      simulated: false,
+      time: Number(recorded.transactions.deposit.createdAt),
+      effects: { subject: address, bondDelta: -AMOUNT, collateralDelta: AMOUNT, debtDelta: 0n },
+    });
+    expect(receipt.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(receipt.explorerUrl).toBe(`https://stellar.expert/explorer/testnet/tx/${receipt.hash}`);
+    expect(changes).toBe(1);
+    // Also after a reload, with its amounts intact.
+    expect(await testnetBackend(options).client(address).history()).toEqual([receipt]);
+  });
+
+  it("a rejected dry run is never sent", async () => {
+    const { address, client } = await entered();
+    network.simulation = recorded.simulations.aboveLimit;
+    expect(await rejection(client.mint(address, 10n ** 12n))).toBe("AboveLimit");
+    expect(await rejection(client.simulate({ kind: "mint", user: address, amount: 10n ** 12n }))).toBe("AboveLimit");
+    expect(count("sendTransaction")).toBe(0);
+    expect(await client.history()).toEqual([]);
+  });
+
+  it("a transaction that fails after being sent carries the contract's code and leaves no receipt", async () => {
+    const { address, client } = await entered();
+    network.simulation = recorded.simulations.repay;
+    network.transaction = [NOT_FOUND, recorded.transactions.failed];
+    expect(await rejection(client.repay(address, 6n * SCALE))).toBe("RepayExceedsDebt");
+    expect(count("sendTransaction")).toBe(1);
+    expect(await client.history()).toEqual([]);
+  });
+
+  it("a second submit while one is in flight is refused, and only one is sent", async () => {
+    const { client, deposit } = await entered();
+    const [first, second] = await Promise.allSettled([client.submit(deposit), client.submit(deposit)]);
+    expect(first.status).toBe("fulfilled");
+    expect(second).toMatchObject({ status: "rejected", reason: { errorName: "AlreadySending" } });
+    expect(count("sendTransaction")).toBe(1);
+    // Once it is over the account can send again.
+    network.transaction = [recorded.transactions.deposit];
+    await expect(client.submit(deposit)).resolves.toMatchObject({ simulated: false });
+  });
+
+  it("never claims success when no confirmation comes", async () => {
+    const { client, deposit } = await entered();
+    network.silent.add("getTransaction");
+    const failure = await client.submit(deposit).catch((error: unknown) => error as PotosiError);
+    expect(failure).toMatchObject({ errorName: "Unconfirmed", message: expect.stringContaining("/tx/") as string });
+    expect(await client.history()).toEqual([]);
+  });
+
+  it("knows a transaction is dead once its time is over", async () => {
+    const { client, deposit } = await entered();
+    network.transaction = [{ ...NOT_FOUND, latestLedgerCloseTime: "9999999999" }];
+    expect(await rejection(client.submit(deposit))).toBe("NetworkUnavailable");
+  });
+
+  it("no answer to the sending is settled by looking for the transaction", async () => {
+    const { client, deposit } = await entered();
+    network.silent.add("sendTransaction");
+    await expect(client.submit(deposit)).resolves.toMatchObject({ simulated: false });
+    expect(count("sendTransaction")).toBe(1);
+  });
+
+  it("a network that refuses the transaction says so", async () => {
+    const { client, deposit } = await entered();
+    network.send = { status: "ERROR", hash: "", latestLedger: 1, latestLedgerCloseTime: 1 };
+    expect(await rejection(client.submit(deposit))).toBe("TransactionRejected");
+  });
+
+  it("does not read from a node that has not seen the last transaction", async () => {
+    const { address, client, deposit } = await entered();
+    await client.submit(deposit);
+    network.calls.length = 0;
+    network.behind = 2;
+    await client.position(address);
+    expect(count("views")).toBe(3);
+  });
+
+  it("only signs for its own account, and sends nothing for the rest", async () => {
+    const { client } = await entered();
+    const theirs: Operation = { kind: "withdraw", user: TESTNET_DEPLOYMENT.payee, amount: 1n };
+    expect(await rejection(client.submit(theirs))).toBe("NotAuthorized");
+    expect(await rejection(client.simulate(theirs))).toBe("NotAuthorized");
+    expect(await rejection(client.as(TESTNET_DEPLOYMENT.payee).submit(theirs))).toBe("NotAuthorized");
+    expect(network.calls).toEqual([]);
+  });
+
+  it("a call that needs somebody else's signature is not sent", async () => {
+    const { client, deposit } = await entered();
+    network.simulation = recorded.simulations.notMine;
+    expect(await rejection(client.submit(deposit))).toBe("NotAuthorized");
+    expect(count("sendTransaction")).toBe(0);
+  });
+
+  it("operations the deployed vault does not have are refused without a request", async () => {
+    const { address, client } = await entered();
+    expect(await rejection(client.syncFreeze(address))).toBe("NotAvailable");
+    expect(await rejection(client.agentRepay(address, address, 1n))).toBe("NotAvailable");
+    expect(network.calls).toEqual([]);
+  });
+});

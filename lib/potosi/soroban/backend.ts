@@ -1,0 +1,113 @@
+import { Keypair } from "@stellar/stellar-sdk";
+import type { Backend } from "../backend";
+import type { Address } from "../client";
+import { PotosiError } from "../errors";
+import { SCALE } from "../units";
+import { PriceSetupReader, SorobanClient } from "./client";
+import { encodeAddress, encodeAmount, readAmount } from "./codec";
+import { TESTNET_URLS } from "./deployment";
+import { SorobanNetwork, type NetworkOptions } from "./network";
+import { SessionStore, tabStore, type KeyValueStore } from "./store";
+
+/** The bond's faucet gives at most this much to one account. */
+const FAUCET_BONDS = 10_000n * SCALE;
+
+export interface TestnetOptions extends NetworkOptions {
+  storage?: KeyValueStore;
+  horizonUrl?: string;
+  friendbotUrl?: string;
+}
+
+/** The mode in which everything is a real transaction on Stellar testnet. */
+export function testnetBackend(options: TestnetOptions = {}): Backend {
+  const network = new SorobanNetwork(options);
+  const { bond, vault, payee } = network.deployment;
+  const horizonUrl = options.horizonUrl ?? TESTNET_URLS.horizon;
+  const friendbotUrl = options.friendbotUrl ?? TESTNET_URLS.friendbot;
+  const session = new SessionStore(options.storage ?? tabStore(), vault);
+  const setup = new PriceSetupReader(network);
+  const listeners = new Set<() => void>();
+  const changed = () => listeners.forEach((listener) => listener());
+  let entering: Promise<Address> | null = null;
+
+  const get = (url: string) => fetch(url, { signal: AbortSignal.timeout(network.timeoutMs) });
+
+  async function exists(address: Address): Promise<boolean> {
+    const response = await network.retry(() => get(`${horizonUrl}/accounts/${address}`));
+    if (response.status === 404) return false;
+    if (!response.ok) throw new PotosiError("NetworkUnavailable");
+    return true;
+  }
+
+  /** Friendbot creates the account with test XLM, which pays the fees. */
+  async function fund(address: Address): Promise<void> {
+    const funded = await get(`${friendbotUrl}/?addr=${address}`).then(
+      (response) => response.ok,
+      () => false,
+    );
+    // A slow or repeated request can still have worked.
+    if (!funded && !(await exists(address))) {
+      throw new PotosiError("NetworkUnavailable", "The account could not be funded: Friendbot, the testnet faucet, is not available.");
+    }
+    await network.waitForAccount(address);
+  }
+
+  async function enter(bonds: bigint): Promise<Address> {
+    // An account left half ready by a failure is finished, not replaced.
+    const pending = session.account();
+    if (pending?.ready) return pending.keypair.publicKey();
+    const keypair = pending?.keypair ?? Keypair.random();
+    const address = keypair.publicKey();
+    session.saveAccount(keypair, false);
+    if (pending === null || !(await exists(address))) await fund(address);
+    const held = pending === null ? 0n : readAmount(await network.view(bond, "balance", [encodeAddress(address)]));
+    if (held < bonds) {
+      await network.exclusively(address, () =>
+        network.invoke(keypair, { contractId: bond, method: "faucet", args: [encodeAddress(address), encodeAmount(bonds - held)] }),
+      );
+    }
+    session.saveAccount(keypair, true);
+    return address;
+  }
+
+  /** Tells the app about every change this tab makes. */
+  class NotifyingClient extends SorobanClient {
+    override as(signer: Address) {
+      return new NotifyingClient(network, session, signer, setup);
+    }
+    override async submit(...args: Parameters<SorobanClient["submit"]>) {
+      try {
+        return await super.submit(...args);
+      } finally {
+        // Also after a failure: the reason may be that the numbers on screen are old.
+        changed();
+      }
+    }
+  }
+
+  return {
+    mode: "testnet",
+    client: (account) => new NotifyingClient(network, session, account ?? "", setup),
+    enter: (bonds = FAUCET_BONDS) => {
+      entering ??= enter(bonds).finally(() => {
+        entering = null;
+      });
+      return entering;
+    },
+    restore: () => {
+      const account = session.account();
+      return account?.ready ? account.keypair.publicKey() : null;
+    },
+    reset: () => {
+      session.clear();
+      return testnetBackend(options);
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    refreshSecs: 15,
+    demo: null,
+    payee: { story: payee, screen: payee },
+  };
+}
