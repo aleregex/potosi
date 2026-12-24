@@ -63,6 +63,17 @@ describe("preflight", () => {
     expect(verdicts[0].detail).toContain("Node 24");
   });
 
+  it("takes Node 22 from 22.22.2 and any later major, and nothing older", async () => {
+    const accepts = async (nodeVersion: string) =>
+      (await preflight(probes({ nodeVersion }), false, ENDPOINTS))[0].ok;
+    for (const version of ["v22.22.2", "v22.23.0", "v24.0.0", "v26.1.0"]) {
+      expect(await accepts(version), version).toBe(true);
+    }
+    for (const version of ["v20.19.0", "v22.22.1", "v22.18.0", "v23.9.0"]) {
+      expect(await accepts(version), version).toBe(false);
+    }
+  });
+
   it("only skips testnet without the CLI or an answer", async () => {
     const stub = probes({
       version: async (program) => (program === "stellar" ? null : "10.23.0"),
