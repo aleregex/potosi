@@ -1,4 +1,5 @@
 /** The mint terms of the deployed contracts, and the limit they give. */
+import { oneAbove } from "../../lib/potosi/break-it-rules.ts";
 import { maxDebt, show } from "./break-it.ts";
 import {
   amountOf,
@@ -47,7 +48,7 @@ export function aboveLimit(run: Run, user: Signer): Terms {
   for (let attempt = 0; attempt < 3; attempt++) {
     const before = terms();
     const limit = maxDebt(collateral, before.price, before.ltv);
-    const amount = limit - debt + 1n;
+    const amount = oneAbove(limit, debt);
     const found = simulate(VAULT, user, mintCall(user.address, amount));
     const after = terms();
     if (before.price !== after.price || before.ltv !== after.ltv) continue;
