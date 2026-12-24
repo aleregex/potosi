@@ -190,7 +190,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
           </span>{" "}
           less than it should, and it is not settled who pays for them.
           <span className="mt-1 block">
-            <strong>Stopped for everyone:</strong> taking bonds out, getting dollars, paying, selling and redeeming.{" "}
+            <strong>Stopped for everyone:</strong> taking bonds out, getting dollars, paying, selling and swapping PTSI for bonds.{" "}
             <strong>Still works:</strong> paying back.
           </span>
         </Notice>

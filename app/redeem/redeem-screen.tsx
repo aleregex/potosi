@@ -18,7 +18,7 @@ import {
 
 const EXAMPLE_PTSI = 100n * SCALE;
 
-const LEAD = "Swap PTSI for bond, 1 to 1.";
+const LEAD = "Swap PTSI for bonds at the official price.";
 
 function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
   const { address, balances, position } = account;
@@ -29,12 +29,12 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Redeem" lead={LEAD} />
+      <PageHeader title="Swap for bonds" lead={LEAD} />
       <PtsiNote />
 
       {frozen ? (
         <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
-          {ERROR_MESSAGES.PositionFrozen} If the issuer froze this account, it cannot receive bonds by redeeming either.
+          {ERROR_MESSAGES.PositionFrozen} If the issuer froze this account, it cannot receive bonds by swapping either.
         </Notice>
       ) : null}
       {health.frozen ? (
@@ -56,7 +56,7 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
         </p>
         <p className="text-sm">Fee {formatBps(DEFAULT_PARAMS.redeemFeeBps)}, paid in bonds.</p>
         <p className="mt-2 text-sm text-muted" data-testid="redeem-example">
-          Example: redeeming{" "}
+          Example: swapping{" "}
           <span className="numeric">
             {formatAmount(EXAMPLE_PTSI)} {PTSI_SYMBOL}
           </span>{" "}
@@ -74,7 +74,7 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
 
       {!frozen && !health.frozen ? (
         <Notice testId="redeem-available">
-          Redemption does not depend on fresh prices: it works even when getting new dollars is paused. It is paid from the
+          Swapping does not depend on fresh prices: it works even when getting new dollars is paused. It is paid from the
           vault&apos;s reserve.
         </Notice>
       ) : null}
@@ -87,7 +87,7 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
           unit={PTSI_SYMBOL}
           max={balances.ptsi}
           maxLabel="Wallet"
-          confirmLabel="Confirm redemption"
+          confirmLabel="Confirm swap"
           build={(amount) => ({ kind: "redeem", caller: address, ptsiAmount: amount })}
         />
       </Card>
@@ -100,7 +100,7 @@ export function RedeemScreen() {
     <AccountGate
       intro={
         <>
-          <PageHeader title="Redeem" lead={LEAD} />
+          <PageHeader title="Swap for bonds" lead={LEAD} />
           <div className="mb-5">
             <PtsiNote />
           </div>

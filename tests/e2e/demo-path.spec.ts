@@ -20,7 +20,7 @@ async function act(page: Page, id: string, amount: string | "max") {
   await expect(tid(page, `${id}-result`)).toContainText(HASH);
 }
 
-const ADVANCED = ["My vault", "Pay", "Sell", "Redeem", "Price"];
+const ADVANCED = ["My vault", "Pay", "Sell", "Swap for bonds", "Price"];
 
 /** Opens a screen from the top navigation. The dashboard screens sit under "Advanced". */
 async function goTo(page: Page, name: string) {
@@ -76,7 +76,7 @@ test("the full demo path: enter, deposit, mint, Sunday, pay, redeem, repay, with
   if (LIVE) expect(await chainPtsi(supplier)).toBe(300n * SCALE);
 
   // Redeem 100 PTSI for bonds, 1 to 1.
-  await goTo(page, "Redeem");
+  await goTo(page, "Swap for bonds");
   await act(page, "redeem", "100");
 
   // Back in the vault: 800 owed, 400 PTSI left in the wallet.
@@ -125,7 +125,7 @@ test("every screen is reachable and keeps the mode strip", async ({ page }) => {
   // Three items at the top level; the rest under one menu.
   const nav = page.getByRole("navigation", { name: "Screens" });
   await expect(nav.getByRole("link")).toHaveText(["Demo", "Break It", "Evidence"]);
-  for (const name of ["My vault", "Pay", "Sell", "Redeem", "Price", "Break It", "Evidence"]) {
+  for (const name of ["My vault", "Pay", "Sell", "Swap for bonds", "Price", "Break It", "Evidence"]) {
     await goTo(page, name);
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
     await expect(tid(page, "mode-strip")).toContainText(STRIP);
