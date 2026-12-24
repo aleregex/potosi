@@ -1,0 +1,487 @@
+"use client";
+
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { usePotosi, type AccountSnapshot, type Snapshot } from "@/app/potosi-provider";
+import { AccountGate } from "@/app/ui/account-gate";
+import { Badge, Button, Card, Notice, PageHeader, Row, Stat } from "@/app/ui/primitives";
+import { PtsiNote } from "@/app/ui/ptsi-note";
+import { Loading } from "@/app/ui/read-problem";
+import {
+  BOND_SYMBOL,
+  DAY,
+  ERROR_MESSAGES,
+  PTSI_SYMBOL,
+  TARGET_BPS,
+  TRIGGER_BPS,
+  allowanceFor,
+  decide,
+  formatAmount,
+  formatBps,
+  formatClock,
+  isPotosiError,
+  keeperInput,
+  leftToday,
+  parseAmount,
+  shortAddress,
+  type AgentLimits,
+  type AgentStatus,
+  type Decision,
+  type ErrorName,
+} from "@/lib/potosi";
+
+const LEAD = "A helper that adds bonds or pays back for you when you get close to the limit.";
+const MAX_DAYS = 90;
+
+const CAN = ["Add your own bonds to your locked bonds.", "Pay back what you owe with your own PTSI."];
+const CANNOT = [
+  "Get dollars.",
+  "Take bonds out.",
+  "Pay anyone.",
+  "Sell or swap anything.",
+  "Change its own limits.",
+  "Act for anyone else.",
+];
+
+/** The shared messages that speak of the contract's own words, said plainly. */
+const PLAIN: Partial<Record<ErrorName, string>> = {
+  AgentLimitExceeded: "Over the limits you set for the helper.",
+  AgentExpired: "The helper's time has ended.",
+  InvalidRecipient: "That helper address is not valid.",
+};
+
+function problemText(error: unknown): string {
+  if (!isPotosiError(error)) return "Something went wrong. Nothing was changed.";
+  return PLAIN[error.errorName] ?? error.message;
+}
+
+/** A label for a helper that exists only in the simulation: there is no key behind it. */
+function mockHelperAddress(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(2));
+  return `helper-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+}
+
+interface Entry {
+  id: number;
+  time: number;
+  what: string;
+  reason: string;
+  result: string;
+}
+
+function describeAction({ action }: Decision): string {
+  if (action === null) return "Nothing to do";
+  return action.kind === "topup"
+    ? `Add ${formatAmount(action.amount)} ${BOND_SYMBOL}`
+    : `Pay back ${formatAmount(action.amount)} ${PTSI_SYMBOL}`;
+}
+
+function Field({
+  label,
+  hint,
+  testId,
+  value,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  testId: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
+      <input
+        id={id}
+        data-testid={testId}
+        inputMode="decimal"
+        autoComplete="off"
+        spellCheck={false}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="numeric mt-1 block h-11 w-full rounded-md border border-ink/25 bg-white px-3 text-base"
+      />
+      {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
+    </div>
+  );
+}
+
+function SetUp({
+  busy,
+  onTurnOn,
+  onInvalid,
+}: {
+  busy: boolean;
+  onTurnOn: (helper: string, limits: Omit<AgentLimits, "expiresAt">, days: number) => void;
+  onInvalid: (message: string) => void;
+}) {
+  const { mode } = usePotosi();
+  const [perAction, setPerAction] = useState("100");
+  const [perDay, setPerDay] = useState("300");
+  const [days, setDays] = useState("7");
+  const [address, setAddress] = useState("");
+
+  function turnOn() {
+    const maxPerOp = parseAmount(perAction);
+    const maxPerDay = parseAmount(perDay);
+    const lasts = Number(days.trim());
+    if (maxPerOp === null || maxPerOp === 0n || maxPerDay === null) {
+      return onInvalid("Enter each limit as a number above zero, with up to 7 decimals.");
+    }
+    if (maxPerDay < maxPerOp) return onInvalid("The most per day cannot be less than the most per action.");
+    if (!Number.isInteger(lasts) || lasts < 1 || lasts > MAX_DAYS) {
+      return onInvalid(`Enter a whole number of days, from 1 to ${MAX_DAYS}.`);
+    }
+    const helper = mode === "mock" ? mockHelperAddress() : address.trim();
+    if (helper === "") return onInvalid("Enter the helper's address.");
+    onTurnOn(helper, { maxPerOp, maxPerDay }, lasts);
+  }
+
+  return (
+    <>
+      <Card data-testid="helper-powers">
+        <h2 className="text-lg font-semibold">What it can and cannot do</h2>
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <p className="text-sm font-semibold text-positive">It can</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+              {CAN.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-danger">It cannot</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+              {CANNOT.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-muted">
+          Its rule is fixed: when what you owe is above {formatBps(Number(TRIGGER_BPS))} of your limit, it brings it back
+          to {formatBps(Number(TARGET_BPS))}. It adds bonds first and pays back if it cannot.
+        </p>
+      </Card>
+
+      <Card className="max-w-xl">
+        <h2 className="text-lg font-semibold">Set its limits</h2>
+        <form
+          className="mt-3 space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            turnOn();
+          }}
+        >
+          {mode === "mock" ? null : (
+            <Field
+              label="Helper's address"
+              hint="The Stellar address of the program that holds the helper's key."
+              testId="helper-address-input"
+              value={address}
+              onChange={setAddress}
+            />
+          )}
+          <Field
+            label="Most per action"
+            hint={`Bonds when it adds, ${PTSI_SYMBOL} when it pays back.`}
+            testId="helper-per-action"
+            value={perAction}
+            onChange={setPerAction}
+          />
+          <Field
+            label="Most per day"
+            hint="Counted separately for adding and for paying back."
+            testId="helper-per-day"
+            value={perDay}
+            onChange={setPerDay}
+          />
+          <Field label="How many days it lasts" testId="helper-days" value={days} onChange={setDays} />
+          <Button type="submit" disabled={busy} data-testid="helper-on">
+            {busy ? "Turning it on…" : "Turn the helper on"}
+          </Button>
+        </form>
+      </Card>
+    </>
+  );
+}
+
+function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
+  const { client, mode, submit } = usePotosi();
+  const { address, position, limit } = account;
+  const { price, health } = snapshot;
+  // undefined while the first read is in flight.
+  const [status, setStatus] = useState<AgentStatus | null | undefined>(undefined);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [latest, setLatest] = useState<Entry | null>(null);
+  const [history, setHistory] = useState<Entry[]>([]);
+  // State changes on the next render; this stops a second click before it.
+  const working = useRef(false);
+  const entries = useRef(0);
+
+  const reload = useCallback(async () => {
+    if (client !== null) setStatus(await client.agentOf(address));
+  }, [client, address]);
+
+  // Every change, here or elsewhere, brings a new snapshot.
+  useEffect(() => {
+    if (client === null) return;
+    let current = true;
+    client.agentOf(address).then(
+      (next) => {
+        if (current) setStatus(next);
+      },
+      (error: unknown) => {
+        if (current) setProblem(problemText(error));
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [client, address, snapshot]);
+
+  async function run(task: () => Promise<void>) {
+    if (working.current) return;
+    working.current = true;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await task();
+    } catch (error) {
+      setProblem(problemText(error));
+    }
+    // After a failure too: one of two transactions may have gone through.
+    await reload().catch(() => {});
+    working.current = false;
+    setBusy(false);
+  }
+
+  const turnOn = (helper: string, amounts: Omit<AgentLimits, "expiresAt">, days: number) =>
+    run(async () => {
+      const limits = { ...amounts, expiresAt: price.now + days * DAY };
+      await submit({ kind: "set_agent", user: address, agent: helper, limits });
+      await submit({
+        kind: "approve_topups",
+        user: address,
+        amount: allowanceFor(limits, price.now),
+        expiresAt: limits.expiresAt,
+      });
+    });
+
+  const allowAgain = ({ limits }: AgentStatus) =>
+    run(async () => {
+      await submit({
+        kind: "approve_topups",
+        user: address,
+        amount: allowanceFor(limits, price.now),
+        expiresAt: limits.expiresAt,
+      });
+    });
+
+  const turnOff = () =>
+    run(async () => {
+      await submit({ kind: "revoke_agent", user: address });
+      setLatest(null);
+      // Also takes back the allowance, so a helper named later does not find it.
+      await submit({ kind: "approve_topups", user: address, amount: 0n, expiresAt: 0 });
+    });
+
+  const checkNow = () =>
+    run(async () => {
+      if (client === null) return;
+      const [grant, now, balances, terms, state] = await Promise.all([
+        client.agentOf(address),
+        client.position(address),
+        client.balances(address),
+        client.price(),
+        client.health(),
+      ]);
+      if (grant === null) return;
+      const decision = decide(keeperInput({ status: grant, position: now, balances, price: terms, health: state }));
+      let result = "Nothing sent";
+      if (decision.action !== null) {
+        const { kind, amount } = decision.action;
+        const helper = client.as(grant.agent);
+        try {
+          const receipt =
+            kind === "topup"
+              ? await helper.agentTopup(grant.agent, address, amount)
+              : await helper.agentRepay(grant.agent, address, amount);
+          result = `Done, ${receipt.hash}`;
+        } catch (error) {
+          result = `Not done. ${problemText(error)}`;
+        }
+      }
+      entries.current += 1;
+      const entry = {
+        id: entries.current,
+        time: terms.now,
+        what: describeAction(decision),
+        reason: decision.reason,
+        result,
+      };
+      setLatest(entry);
+      setHistory((list) => [entry, ...list]);
+    });
+
+  const ended = status ? price.now > status.limits.expiresAt : false;
+
+  return (
+    <div className="space-y-5 [overflow-wrap:anywhere]">
+      <PageHeader title="Helper" lead={LEAD} />
+      <PtsiNote />
+
+      {position.state === "frozen" ? (
+        <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
+          {ERROR_MESSAGES.PositionFrozen}
+        </Notice>
+      ) : null}
+      {health.frozen ? (
+        <Notice tone="danger" title="The vault is frozen" testId="vault-frozen-notice">
+          Bonds cannot be locked for now. Paying back still works.
+        </Notice>
+      ) : null}
+
+      {problem !== null ? (
+        <Notice tone="danger" title="That did not work" testId="helper-problem">
+          {problem}
+        </Notice>
+      ) : null}
+
+      {status === undefined ? <Loading>Looking for your helper…</Loading> : null}
+      {status === null ? <SetUp busy={busy} onTurnOn={turnOn} onInvalid={setProblem} /> : null}
+
+      {status ? (
+        <>
+          <Card data-testid="helper-status">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">Your helper</h2>
+              <Badge tone={ended ? "warning" : "positive"} testId="helper-state">
+                {ended ? "Time ended" : "On"}
+              </Badge>
+            </div>
+            <dl className="mt-2">
+              <Row
+                label="Helper's address"
+                value={
+                  <span title={status.agent} data-testid="helper-address">
+                    {shortAddress(status.agent)}
+                  </span>
+                }
+              />
+              <Row label="Most per action" value={<span data-testid="helper-limit-action">{formatAmount(status.limits.maxPerOp)}</span>} />
+              <Row label="Most per day" value={<span data-testid="helper-limit-day">{formatAmount(status.limits.maxPerDay)}</span>} />
+              <Row
+                label="Bonds it can still add today"
+                value={
+                  <span data-testid="helper-left-add">
+                    {formatAmount(leftToday(status.limits.maxPerDay, status.addedToday))} {BOND_SYMBOL}
+                  </span>
+                }
+              />
+              <Row
+                label={`${PTSI_SYMBOL} it can still pay back today`}
+                value={
+                  <span data-testid="helper-left-repay">
+                    {formatAmount(leftToday(status.limits.maxPerDay, status.repaidToday))} {PTSI_SYMBOL}
+                  </span>
+                }
+              />
+              <Row label={ended ? "Ended" : "Ends"} value={<span data-testid="helper-ends">{formatClock(status.limits.expiresAt)}</span>} />
+            </dl>
+            {!ended && status.allowance === 0n ? (
+              <div className="mt-3 space-y-2">
+                <Notice tone="warning" testId="helper-no-allowance">
+                  The vault is not allowed to take bonds from your wallet, so the helper can only pay back.
+                </Notice>
+                <Button variant="secondary" disabled={busy} onClick={() => void allowAgain(status)} data-testid="helper-allow">
+                  Let it add bonds
+                </Button>
+              </div>
+            ) : null}
+          </Card>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Stat label="Locked bonds" value={formatAmount(position.collateral)} unit={BOND_SYMBOL} testId="stat-collateral" />
+            <Stat label="You owe" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
+            <Stat label="Your limit" value={formatAmount(limit.maxDebt)} unit={PTSI_SYMBOL} testId="stat-limit" />
+          </div>
+
+          <Card>
+            <h2 className="text-lg font-semibold">Check now</h2>
+            <p className="mt-0.5 text-sm text-muted">
+              Reads your numbers, applies the rule and, if something is needed, does it with the helper&apos;s limits.
+            </p>
+            {mode === "mock" ? null : (
+              <p className="mt-2 text-sm" data-testid="helper-elsewhere">
+                On testnet the helper runs as a separate program, not in this page.
+              </p>
+            )}
+            <Button className="mt-3" disabled={busy || mode !== "mock"} onClick={() => void checkNow()} data-testid="helper-check">
+              Check now
+            </Button>
+            <div role="status">
+              {latest !== null ? (
+                <div className="mt-3 rounded-lg border border-line bg-silver/60 p-3 text-sm" data-testid="helper-decision">
+                  <p className="font-semibold" data-testid="helper-what">
+                    {latest.what}
+                  </p>
+                  <p className="mt-0.5" data-testid="helper-reason">
+                    {latest.reason}
+                  </p>
+                  <p className="mt-1 text-xs text-muted" data-testid="helper-result">
+                    {latest.result}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </Card>
+
+          <Card>
+            <h2 className="text-lg font-semibold">History</h2>
+            {history.length === 0 ? (
+              <p className="mt-1 text-sm text-muted">No checks yet since you opened this page.</p>
+            ) : (
+              <ol className="mt-2" data-testid="helper-history">
+                {history.map((entry) => (
+                  <li key={entry.id} className="border-b border-line/70 py-2 text-sm last:border-b-0">
+                    <p className="numeric text-xs text-muted">{formatClock(entry.time)}</p>
+                    <p className="font-medium">{entry.what}</p>
+                    <p>{entry.reason}</p>
+                    <p className="text-xs text-muted">{entry.result}</p>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Card>
+
+          <Button variant="secondary" disabled={busy} onClick={() => void turnOff()} data-testid="helper-off">
+            Turn the helper off
+          </Button>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+export function HelperScreen() {
+  return (
+    <AccountGate
+      intro={
+        <>
+          <PageHeader title="Helper" lead={LEAD} />
+          <div className="mb-5">
+            <PtsiNote />
+          </div>
+        </>
+      }
+    >
+      {(account, snapshot) => <HelperContent account={account} snapshot={snapshot} />}
+    </AccountGate>
+  );
+}
