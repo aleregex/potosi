@@ -37,7 +37,7 @@ export const ATTACKS: readonly Attack[] = [
   },
   {
     id: "frozen-collateral",
-    title: "Frozen collateral",
+    title: "Frozen bonds",
     intent: "Get dollars from an account in the vault whose bond the issuer froze.",
     expected: "PositionFrozen",
   },
