@@ -23,6 +23,7 @@ import {
   type AttackResult,
 } from "./lib/break-it.ts";
 import { health, issuer, Run, VAULT, view, type Signer } from "./lib/break-it-net.ts";
+import { thievingAgent } from "./lib/break-it-agent.ts";
 import { overMint } from "./lib/break-it-over-mint.ts";
 
 interface Attack {
@@ -38,6 +39,12 @@ const ATTACKS: Attack[] = [
     intent: "Mint the smallest possible amount of PTSI above the limit of a position.",
     needsIssuer: false,
     run: overMint,
+  },
+  {
+    id: "thieving-agent",
+    intent: "Use the agent's key to take or create what the owner did not allow.",
+    needsIssuer: false,
+    run: thievingAgent,
   },
 ];
 
