@@ -1,5 +1,9 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Keypair } from "@stellar/stellar-sdk";
+import { describe, expect, it, vi } from "vitest";
 import {
   assertMessage,
   assertRecipient,
@@ -14,6 +18,10 @@ import {
   parseUsdc,
   STELLAR,
 } from "../../scripts/lib/cctp.ts";
+import { childEnv, withKey } from "../../scripts/lib/cctp-evm.ts";
+import { readMessages } from "../../scripts/lib/cctp-iris.ts";
+import { stellarClient, stellarSettings } from "../../scripts/lib/cctp-stellar.ts";
+import { store } from "../../scripts/lib/cctp-store.ts";
 import { REAL } from "./cctp-fixtures.ts";
 
 describe("test networks only", () => {
@@ -117,5 +125,72 @@ describe("arguments", () => {
     [["burn"]],
   ])("refuses %j", (args) => {
     expect(() => parseCommand(args)).toThrow();
+  });
+});
+
+describe("what leaves this process", () => {
+  it("gives a child no secret and no override of the tool", () => {
+    const env = childEnv(
+      {
+        PATH: "/bin",
+        POTOSI_EVM_PRIVATE_KEY: "k",
+        POTOSI_SPONSOR_SECRET: "s",
+        ETH_RPC_URL: "https://elsewhere",
+      },
+      /^ETH_/,
+    );
+    expect(env).toEqual({ PATH: "/bin" });
+  });
+
+  it("refuses a malformed private key without repeating it", () => {
+    expect(() => withKey("0xnot-a-key", () => null)).toThrow(/^POTOSI_EVM_PRIVATE_KEY is not 32 bytes of hex$/);
+  });
+});
+
+describe("Circle's answer", () => {
+  it("is pending until it carries a signature", () => {
+    const pending = { status: "pending_confirmations", message: "0x", attestation: "PENDING" };
+    expect(readMessages({ messages: [pending] })?.status).toBe("pending");
+    const complete = { status: "complete", message: REAL.message, attestation: REAL.attestation };
+    expect(readMessages({ messages: [complete] })?.status).toBe("complete");
+    expect(readMessages({ messages: [] })).toBeNull();
+  });
+});
+
+describe("the Stellar side", () => {
+  const stellar = stellarClient(stellarSettings({}, "/nowhere"));
+
+  it("refuses a Horizon of the public network", async () => {
+    const body = { network_passphrase: "Public Global Stellar Network ; September 2015" };
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(body));
+    await expect(stellar.assertNetwork()).rejects.toThrow(/only testnet/);
+  });
+
+  it("refuses a secret key as destination without repeating it", () => {
+    const secret = Keypair.random().secret();
+    expect(() => stellar.destinationOf(secret)).toThrow(
+      /^that destination is a secret key: give the address or the identity's name$/,
+    );
+  });
+});
+
+describe("the state on disk", () => {
+  it("keeps transfers and lets one run sign at a time", () => {
+    const dir = mkdtempSync(join(tmpdir(), "potosi-cctp-test-"));
+    try {
+      const transfers = store(join(dir, "cctp"));
+      expect(transfers.all()).toEqual([]);
+      const release = transfers.lock();
+      expect(() => transfers.lock()).toThrow(/another pnpm cctp is running/);
+      release();
+      // Left behind by a process that is gone.
+      writeFileSync(join(dir, "cctp", "lock"), "999999999");
+      transfers.lock()();
+      transfers.save({ id: "b", step: "burned" } as never);
+      transfers.save({ id: "a", step: "done" } as never);
+      expect(transfers.all().map((t) => t.id)).toEqual(["a", "b"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
