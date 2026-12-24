@@ -117,7 +117,7 @@ function Attack({ attack }: { attack: RecordedAttack }) {
   const verdict = VERDICTS[attack.status];
   return (
     <Card className="min-w-0 text-sm" data-testid={`recorded-${id}`}>
-      <h3 className="text-lg font-semibold">{ATTACKS.find((known) => known.id === id)?.title}</h3>
+      <h3 className="text-[15px] font-semibold">{ATTACKS.find((known) => known.id === id)?.title}</h3>
       <p className="mt-1 text-muted">{INTENTS[id]}</p>
       <p className="mt-3">
         <Badge tone={verdict.tone} testId={`recorded-${id}-verdict`}>
@@ -140,7 +140,7 @@ export function RecordedRun({ record }: { record: BreakItRecord }) {
   return (
     <section className="space-y-4" data-testid="recorded-run" aria-labelledby="recorded-title">
       <div>
-        <h2 id="recorded-title" className="text-xl font-semibold">
+        <h2 id="recorded-title" className="text-base font-semibold">
           What happened on testnet
         </h2>
         <p className="mt-1 max-w-2xl text-sm">
