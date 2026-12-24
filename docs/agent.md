@@ -88,7 +88,7 @@ The app calls the agent a helper. Its rule is a pure function, `decide` in `lib/
 
 One check is one operation. When a cap leaves the debt above the target, the next check carries on. Every decision comes with a sentence saying why.
 
-The screen at `/agent` turns the permission on with two transactions, `set_agent` and an allowance of `max_per_day` for every UTC day until `expires_at`, and off with `revoke_agent` followed by an allowance of zero. In the simulation **Check now** runs the rule once. Nothing runs it on a schedule. On testnet the screen only turns the permission on and off, for an address typed in. The rule runs there from the command line, described next.
+The screen at `/agent` turns the permission on with two transactions, `set_agent` and an allowance of `max_per_day` for every UTC day until `expires_at`, and off with `revoke_agent` followed by an allowance of zero. In the simulation **Check now** runs the rule once. Nothing runs it on a schedule. On testnet the screen can do the same with real transactions. Left without an address, it makes a second throwaway key in the tab, funds it with Friendbot and names it. **Let the helper act now** runs the rule once and sends what it decides, signed and paid for by that key; each transaction is listed with its hash. **Remove the helper** revokes. For an address typed in, the screen only turns the permission on and off; the rule then runs from the command line, described next.
 
 ## Running the helper on testnet
 

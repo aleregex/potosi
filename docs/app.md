@@ -49,12 +49,18 @@ interface PotosiClient {
   history(): Promise<Receipt[]>        // operations applied, oldest first
   recentActivity(limit): Promise<ActivityFeed>  // the vault's last events, for everybody
   usage(): Promise<Usage>              // current totals and what was counted from events
+
+  // The lending pool and the other test USDCs:
+  lending(user): Promise<Lending>      // the pool's totals and what the user has in it
+  simulateLending(action)              // what `lend` would change, or why the pool refuses it
+  lend(action): Promise<LendingReceipt> // supply, borrow, repay, withdraw, or the swap for the interest
+  bridge(user): Promise<Bridge>        // balances of the three test USDCs
 }
 ```
 
 `Operation` is a tagged union, one variant per contract call a user or an agent can make (`{ kind: "mint", user, amount }` and so on). `Effects` lists the signed changes for the account the operation is about: wallet bonds, wallet PTSI, collateral, debt, fee and its asset, the price used and, for `pay`, the recipient and amount. `Receipt` adds the hash, the ledger time, `simulated` and an explorer link.
 
-Extend `BaseClient` and implement `simulate`, `submit`, the ten reads, `mode`, `signer` and `as`. The named wrappers come for free.
+Extend `BaseClient` and implement `simulate`, `submit`, the twelve reads, `simulateLending`, `lend`, `mode`, `signer` and `as`. The named wrappers come for free.
 
 ## What each call must do
 
@@ -181,7 +187,7 @@ Break It does not go through `PotosiClient`, which stands for the shared vault. 
 - **A receipt exists only for a confirmed transaction.** A transaction is valid for 60 seconds. If it is not in a ledger by then it can never be applied, and the client says that nothing changed.
 - **Timeouts:** 15 seconds per request, with one retry for reads.
 - **Several nodes answer the public RPC.** After a transaction, a reply from a node that has not seen it yet is discarded and asked for again.
-- **Who signs.** The client signs with the tab's test account, or with the signed-in [passkey account](entry.md). `sync_freeze` can be sent by any account. `agent_topup` and `agent_repay` need the tab's account to be the agent; the Helper screen grants one by address and does not run it on testnet.
+- **Who signs.** The client signs with the tab's test account, or with the signed-in [passkey account](entry.md). `sync_freeze` can be sent by any account. `agent_topup` and `agent_repay` need the tab's account to be the agent; the Helper screen can make a second key in the tab, name it and run it, and also takes the address of another program.
 - **The allowance** (`approveTopups`) is the one call that goes to the bond. The bond counts its expiry in ledgers, so the client turns the time into a last ledger at about 5 seconds each. The network refuses an expiry beyond the longest lifetime it allows. The agent's own `expiresAt` is exact.
 - **`health().unbooked`** is worked out from the three numbers the vault returns.
 - **Admin functions** (`write_off_loss`, `release_position`, `set_exit_only`) are not in the client. They are run from the command line.
@@ -196,5 +202,14 @@ Unit tests replay replies recorded on testnet (`recorded.fixture.json`), with no
 ## Not in the app yet
 
 `close`, `pause`, `unpause`, `set_exit_only`, `write_off_loss` and `release_position` exist in the vault interface but have no screen and are not in `PotosiClient`. The Helper screen (`/agent`) covers the agent calls.
+
+## Lending and dollars from another chain
+
+| Screen | Figures | Actions |
+|---|---|---|
+| `/lend` | `get_reserve` of both assets (pool totals), `get_positions` (what the visitor has), the pool's price feed and settings; wallet balances from the two tokens. What may still be borrowed or taken back is worked out in `lib/potosi/lending.ts` from the pool's factors, prices and smallest collateral | `submit` with one request: supply or withdraw PTSI as collateral, borrow or repay USDC. A refusal of the dry run is shown with the pool's own error name and number |
+| `/bridge` | `balance` of Circle's USDC, Soroswap's and Blend's for the visitor; the recorded transfer of [cctp.md](cctp.md) and what its recipient holds now | None. The USDC that arrives with CCTP is neither pool's token, so there is nothing to do with it in the app |
+
+On testnet the first loan takes two transactions: a trustline for Blend's USDC (the asset is read from the token's `name`) and the loan. Interest leaves a repayment a few stroops short, so the screen offers to swap 5 test XLM for that USDC on Soroswap, as `blend:demo` does. A [passkey account](entry.md) cannot use the pool: the fee sponsor pays only for calls to Potosí.
 
 The borrowing limit and the close line are two different things. A position above the borrowing limit, which falls as the official price gets old, only stops `mint`, `pay` and `withdraw`. `close` acts on a position whose debt has been above 92% of its locked bonds' value (`closeLtvBps`) for more than 24 hours after somebody reported it, whatever the age of the price: [vault.md](vault.md#closing-a-position). `closeLine` (`lib/potosi/close-line.ts`) works out that line from a position and the price for getting dollars, and My vault uses it to say which of the two situations an account is in. `SorobanClient` does not read the vault's `config()` or `over_limit_since`: the app takes the line from `params.ts`, and does not show whether an account was reported.

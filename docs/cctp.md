@@ -141,4 +141,4 @@ Not proven:
 
 ## Out of scope
 
-The app has no screen for this: it is a command-line flow. Only Ethereum Sepolia is a source, and only towards Stellar. USDC does not go back, and nothing in Potosí uses it yet: the vault takes bonds, not USDC.
+This is a command-line flow: the app starts no transfer. Its screen `/bridge` shows the recorded one and balances. Only Ethereum Sepolia is a source, and only towards Stellar. USDC does not go back, and nothing in Potosí uses it yet: the vault takes bonds, not USDC.
