@@ -1,22 +1,12 @@
+pub use potosi_test_wasm::{bond as bond_wasm, price as price_wasm, ptsi as ptsi_wasm};
 use soroban_sdk::{
-    contractimport, symbol_short,
+    symbol_short,
     testutils::{Address as _, EnvTestConfig, Ledger as _},
     vec, Address, Env, IntoVal, InvokeError, String, Symbol, Val, Vec,
 };
 
 use super::*;
 use crate::{AgentLimits, Config, Vault, VaultClient};
-
-pub mod bond_wasm {
-    super::contractimport!(file = "../bond/target/wasm32v1-none/release/potosi_bond.wasm");
-}
-pub mod ptsi_wasm {
-    super::contractimport!(file = "../ptsi/target/wasm32v1-none/release/potosi_ptsi.wasm");
-}
-#[allow(clippy::too_many_arguments)] // the price contract's constructor
-pub mod price_wasm {
-    super::contractimport!(file = "../price/target/wasm32v1-none/release/potosi_price.wasm");
-}
 
 pub const HOUR: u64 = 3_600;
 pub const DAY: u64 = 24 * HOUR;

@@ -1,0 +1,29 @@
+[package]
+name = "potosi-test-wasm"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+publish = false
+
+# Standalone crate: not a member of any workspace above it.
+[workspace]
+
+[lib]
+doctest = false
+
+# One feature per contract to compile. A crate that needs compiled contracts in
+# its tests lists this one under `[dev-dependencies]` with those features.
+[features]
+bond = []
+price = []
+ptsi = []
+vault = []
+
+[dependencies]
+# The clients are used from tests only, by crates on this version of the SDK.
+soroban-sdk = { version = "=29.0.1", features = ["testutils"] }
+
+[build-dependencies]
+# Official libraries that read a contract's interface and find its unused parts.
+soroban-spec = "=29.0.1"
+stellar-xdr = "=28.0.0"

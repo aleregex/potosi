@@ -43,8 +43,8 @@ To check that a fresh clone works from start to finish, `pnpm rehearse` runs the
 | [Node.js](https://nodejs.org) | 24 (`.nvmrc`), or 22.22.2 or later of 22 | Everything. The scripts are TypeScript files that Node runs directly |
 | [pnpm](https://pnpm.io) | 10.23 (`packageManager` in `package.json`) | Everything. Only pnpm is supported |
 | Chromium for Playwright | `pnpm exec playwright install chromium` | `pnpm test:e2e`, once per machine |
-| [`stellar` CLI](https://developers.stellar.org/docs/tools/cli) | 26.1.0 | Every command that sends testnet transactions, and the contract checks |
-| Rust with the `wasm32v1-none` target, `rustfmt`, `clippy` | 1.99.1 in CI | `pnpm check:contracts` and deploying contracts |
+| [`stellar` CLI](https://developers.stellar.org/docs/tools/cli) | 26.1.0 | Every command that sends testnet transactions, and `pnpm check:contracts` |
+| [rustup](https://rustup.rs) | installs Rust 1.99.1 and the `wasm32v1-none` target by itself (`contracts/rust-toolchain.toml`) | `pnpm test:contracts`, `pnpm check:contracts` and deploying contracts |
 | Foundry's `cast` | any recent | `pnpm cctp` only |
 
 The app in simulated mode and the app on testnet in a browser need only the first two rows.
@@ -123,6 +123,7 @@ pnpm test                # unit and component tests (Vitest)
 pnpm test:e2e            # end-to-end in the simulation, phone and desktop widths
 pnpm test:e2e:testnet    # the same suite with real testnet transactions, plus passkey accounts (about 7 minutes)
 pnpm verify              # lint, typecheck, test, build, test:e2e
+pnpm test:contracts      # every contract test, in a fresh clone too; needs only rustup
 pnpm check:contracts     # build, fmt, clippy and tests of every contract (scripts/check-contracts.sh --long adds the long ones)
 pnpm check:secrets       # secret scan of tracked files
 pnpm proof               # checks every claim in docs/claims.json against testnet

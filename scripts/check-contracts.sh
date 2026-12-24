@@ -3,24 +3,27 @@
 #
 #   scripts/check-contracts.sh           build, format, clippy and tests
 #   scripts/check-contracts.sh --long    the same, plus the ignored (long) tests
+#   scripts/check-contracts.sh --tests-only   only the tests; needs only cargo
 #   scripts/check-contracts.sh --quick   reserved; currently skips nothing
 #
-# Needs the Rust toolchain with the wasm32v1-none target, rustfmt, clippy and
-# the stellar CLI.
+# Needs rustup, which installs what contracts/rust-toolchain.toml lists, and,
+# except with --tests-only, the stellar CLI.
 set -euo pipefail
 
-# The vault's tests load the compiled bond, price and PTSI contracts, so the
-# order matters.
+# The tests of price and vault load the files that `stellar contract build` makes
+# here (see POTOSI_TEST_WASM below), so the vault goes last.
 CRATES="bond price ptsi test-oracle vault"
 
 usage() {
-  echo "usage: $0 [--quick] [--long]" >&2
+  echo "usage: $0 [--quick] [--long] [--tests-only]" >&2
 }
 
 long=0
+tests_only=0
 for arg in "$@"; do
   case "$arg" in
     --long) long=1 ;;
+    --tests-only) tests_only=1 ;;
     --quick) ;;
     -h | --help) usage; exit 0 ;;
     *) usage; exit 2 ;;
@@ -32,10 +35,12 @@ log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 
 # A shared target directory would move the Wasm files away from the paths the
-# vault's tests read.
-unset CARGO_TARGET_DIR
+# deploy scripts read.
+unset CARGO_TARGET_DIR POTOSI_TEST_WASM
 
-for tool in cargo stellar; do
+tools="cargo"
+[ "$tests_only" -eq 1 ] || tools="cargo stellar"
+for tool in $tools; do
   command -v "$tool" >/dev/null 2>&1 || {
     echo "FAILED: '$tool' is not installed" >&2
     exit 1
@@ -57,11 +62,20 @@ count() {
   awk -v key="$1;" '/^test result:/ { for (i = 2; i <= NF; i++) if ($i == key) n += $(i - 1) } END { print n + 0 }' "$log"
 }
 
+if [ "$tests_only" -eq 0 ]; then
+  step test-wasm "format" cargo fmt --check
+  step test-wasm "clippy" cargo clippy --all-features -- -D warnings
+  # From here on, test the Wasm that would be deployed.
+  export POTOSI_TEST_WASM=stellar
+fi
+
 summary=""
 for crate in $CRATES; do
-  step "$crate" "build" stellar contract build
-  step "$crate" "format" cargo fmt --check
-  step "$crate" "clippy" cargo clippy --all-targets -- -D warnings
+  if [ "$tests_only" -eq 0 ]; then
+    step "$crate" "build" stellar contract build
+    step "$crate" "format" cargo fmt --check
+    step "$crate" "clippy" cargo clippy --all-targets -- -D warnings
+  fi
 
   : >"$log"
   step "$crate" "test" cargo test
@@ -80,5 +94,9 @@ for crate in $CRATES; do
 done
 
 echo
-echo "All contract checks passed."
+if [ "$tests_only" -eq 1 ]; then
+  echo "All contract tests passed."
+else
+  echo "All contract checks passed."
+fi
 printf '%s' "$summary"

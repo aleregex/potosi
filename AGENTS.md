@@ -65,12 +65,13 @@ The first `pnpm test:e2e` on a machine needs `pnpm exec playwright install chrom
 #### Contracts
 
 ```bash
+pnpm test:contracts                   # every contract test; needs only rustup (or `cargo test` in any crate folder)
 pnpm check:contracts                  # build, fmt, clippy and tests for every crate
 scripts/check-contracts.sh --long     # also the ignored long tests (10,000 sequences)
 pnpm check:secrets                    # secret scan of tracked files
 ```
 
-Needs Rust with the `wasm32v1-none` target, `rustfmt`, `clippy` and the `stellar` CLI. What each check covers is in [docs/verification.md](docs/verification.md).
+`contracts/rust-toolchain.toml` makes rustup install the Rust version, the `wasm32v1-none` target, `rustfmt` and `clippy` on first use. `pnpm check:contracts` also needs the `stellar` CLI. Compiled contracts used in tests come from `contracts/test-wasm`, which builds them by itself. What each check covers is in [docs/verification.md](docs/verification.md).
 
 ### Rules
 

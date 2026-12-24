@@ -157,9 +157,8 @@ found, so none is used.
 
 ```
 cd contracts/price
-cargo test
+cargo test                # one test compiles the contract to Wasm and repeats the malformed-oracle check on it
 stellar contract build
-cargo test -- --ignored   # repeats the malformed-oracle test on the compiled contract
 ```
 
 `soroban-sdk` is pinned to 29.0.1. Version 30, the one listed for the current network protocol, only builds with `stellar` CLI 30 or newer.

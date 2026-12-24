@@ -18,6 +18,9 @@ soroban-sdk = "=29.0.1"
 [dev-dependencies]
 soroban-sdk = { version = "=29.0.1", features = ["testutils"] }
 proptest = "1.12.0"
+# Compiles the contracts the tests load. They cannot be registered natively:
+# bond and ptsi are on another version of soroban-sdk.
+potosi-test-wasm = { path = "../test-wasm", features = ["bond", "price", "ptsi", "vault"] }
 
 [profile.release]
 opt-level = "z"

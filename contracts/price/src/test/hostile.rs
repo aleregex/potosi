@@ -159,16 +159,9 @@ fn ignores_malformed_replies() {
 }
 
 /// Same check against the compiled contract, where decoding errors behave
-/// differently. Run `stellar contract build` first, then
-/// `cargo test -- --ignored`.
+/// differently. `contracts/test-wasm` compiles it.
 #[test]
-#[ignore = "needs the Wasm file from `stellar contract build`"]
 fn wasm_build_ignores_malformed_replies_and_panics() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/target/wasm32v1-none/release/potosi_price.wasm"
-    );
-    let wasm = std::fs::read(path).unwrap();
     for i in 0..malformed_replies(&new_env()).len() {
         let s = with_extra_oracle(|env| {
             let reply = malformed_replies(env)[i];
@@ -187,7 +180,7 @@ fn wasm_build_ignores_malformed_replies_and_panics() {
             ONE,
             START,
         );
-        let address = s.env.register(wasm.as_slice(), args);
+        let address = s.env.register(potosi_test_wasm::price::WASM, args);
         let client = PriceContractClient::new(&s.env, &address);
         assert_eq!(client.mint_price(), LOW, "reply {i}");
     }
