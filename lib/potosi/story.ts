@@ -92,6 +92,31 @@ export function reconcileStory(state: StoryState, hasAccount: boolean): StorySta
   return hasAccount || state.done === 0 ? state : STORY_START;
 }
 
+// ------------------------------------------------------------------- money
+
+/** Where the visitor's money is at one moment: what the picture on screen shows. */
+export interface Money {
+  /** Bonds in the wallet. */
+  bond: bigint;
+  /** Dollars in the wallet. */
+  ptsi: bigint;
+  /** Bonds locked in the vault. */
+  collateral: bigint;
+  /** Dollars owed to the vault. */
+  debt: bigint;
+  /** Dollars the visitor has paid to somebody else. */
+  paidOut: bigint;
+}
+
+/** Something that just changed hands. Forward goes from the wallet towards the vault and beyond. */
+export interface Move {
+  /** Between the wallet and the vault, or between the vault and whoever was paid. */
+  lane: "vault" | "payee";
+  forward: boolean;
+  amount: bigint;
+  unit: "bonds" | "PTSI";
+}
+
 // ------------------------------------------------------------- persistence
 
 export interface StoryChange {
