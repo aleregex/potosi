@@ -135,6 +135,7 @@ fn close_needs_exactly_the_callers_signature() {
     let user = s.position(1_000 * UNIT, LIMIT_1000);
     let caller = s.holder(LIMIT_1000);
     let args: Vec<Val> = (&caller, &user).into_val(&s.env);
+    s.fall_at(42 * HOUR);
     for elapsed in [42 * HOUR, 66 * HOUR] {
         s.at(elapsed);
         let before = (s.state(&caller), s.state(&user));

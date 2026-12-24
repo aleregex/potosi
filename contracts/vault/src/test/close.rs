@@ -1,19 +1,20 @@
-//! Closing a position that stays above its limit.
+//! Closing a position that stays over the close line.
 
 use soroban_sdk::{testutils::Ledger as _, Address};
 
 use super::*;
 
-/// The limit falls below a full position's debt 12 hours after the report.
+/// When the price falls in these tests.
 const OVER: u64 = 42 * HOUR;
 
-/// A full position, reported as above its limit at `OVER`, and somebody with
+/// A full position, reported as over the line at `OVER`, and somebody with
 /// enough PTSI to close it.
 fn reported(s: &Setup) -> (Address, Address) {
     let user = s.position(1_000 * UNIT, LIMIT_1000);
     let caller = s.holder(LIMIT_1000);
-    s.at(OVER);
+    s.fall_at(OVER);
     assert_eq!(s.close(&caller, &user), Ok(()));
+    assert_eq!(s.vault.over_limit_since(&user), Some(START + OVER));
     (caller, user)
 }
 
@@ -39,7 +40,7 @@ fn the_first_call_only_starts_the_clock() {
     let s = Setup::new();
     let user = s.position(1_000 * UNIT, LIMIT_1000);
     let caller = s.holder(LIMIT_1000);
-    s.at(OVER);
+    s.fall_at(OVER);
     let before = (s.state(&caller), s.state(&user));
     assert_eq!(s.close(&caller, &user), Ok(()));
     let (caller_after, mut user_after) = (s.state(&caller), s.state(&user));
@@ -60,10 +61,11 @@ fn executes_at_exactly_24_hours() {
     let before = s.state(&user);
     assert_eq!(s.close(&caller, &user), Ok(()));
     let after = s.state(&user);
-    // The debt is worth 900 bonds, plus 2%.
-    let seized = 918 * UNIT;
+    // The debt is worth 976.50 / 1.08 bonds, plus 2%.
+    let seized = 9_222_500_000;
+    let left = 1_000 * UNIT - seized;
     let position = Position {
-        collateral: 82 * UNIT,
+        collateral: left,
         debt: 0,
         state: PositionState::Active,
     };
@@ -82,9 +84,9 @@ fn executes_at_exactly_24_hours() {
     assert_eq!(s.ptsi.balance(&caller), 0);
 
     // What was not seized is still the user's.
-    let over = 82 * UNIT + 1;
+    let over = left + 1;
     s.reject(Op::Withdraw, &user, over, Error::InsufficientCollateral);
-    s.accept(Op::Withdraw, &user, 82 * UNIT);
+    s.accept(Op::Withdraw, &user, left);
 }
 
 /// Unlike sales and redemptions, bonds are seized at the mint price.
@@ -93,11 +95,11 @@ fn seizes_at_the_mint_price() {
     let s = Setup::new();
     let (caller, user) = reported(&s);
     s.at(OVER + DAY);
-    s.set_oracles(NAV - 50_000);
-    assert_eq!(s.price.mint_price(), 10_800_000);
+    s.set_oracles(FALLEN - 50_000);
+    assert_eq!(s.price.mint_price(), 10_750_000);
     assert_eq!(s.close(&caller, &user), Ok(()));
-    // 976.5 x 1.02 / 1.08 = 922.25
-    assert_eq!(s.bond.balance(&caller), 9_222_500_000);
+    // 976.5 x 1.02 / 1.075 = 926.53953488..., rounded down.
+    assert_eq!(s.bond.balance(&caller), 9_265_395_348);
 }
 
 #[test]
@@ -116,7 +118,7 @@ fn a_position_that_recovered_gets_its_clock_cleared() {
     let s = Setup::new();
     let (caller, user) = reported(&s);
     s.at(OVER + DAY);
-    s.price.report_nav(&NAV, &(START + OVER + DAY));
+    s.move_nav(NAV);
     let before = s.state(&user);
     assert_eq!(s.close(&caller, &user), Ok(()));
     let after = s.state(&user);
@@ -124,7 +126,7 @@ fn a_position_that_recovered_gets_its_clock_cleared() {
     assert_eq!(after.position, before.position);
 
     // The next time it starts from zero.
-    s.at(2 * OVER + DAY);
+    s.fall_at(2 * OVER + DAY);
     assert_eq!(s.close(&caller, &user), Ok(()));
     s.reject_close(&caller, &user, Error::NotClosable);
 }
@@ -135,22 +137,41 @@ fn a_position_that_recovered_gets_its_clock_cleared() {
 fn an_unnoticed_recovery_keeps_the_clock() {
     let s = Setup::new();
     let (caller, user) = reported(&s);
-    s.price.report_nav(&NAV, &(START + OVER));
-    s.at(2 * OVER);
+    s.move_nav(NAV);
+    s.fall_at(2 * OVER);
     assert_eq!(s.close(&caller, &user), Ok(()));
     assert_eq!(s.vault.position(&user).debt, 0);
 }
 
+/// Nothing can be borrowed against data this old, and the line still holds:
+/// it uses the last official value, as long as the oracles agree with it.
 #[test]
-fn never_executes_on_stale_data() {
+fn old_data_neither_stops_nor_causes_a_closing() {
     let s = Setup::new();
-    let (caller, user) = reported(&s);
-    let late = s.position(1_000 * UNIT, 0);
-    s.at(96 * HOUR + 1);
-    s.reject_close(&caller, &user, Error::StalePrice);
-    s.reject_close(&caller, &late, Error::StalePrice);
-    s.at(96 * HOUR);
+    let full = s.position(1_000 * UNIT, LIMIT_1000);
+    let caller = s.holder(2 * LIMIT_1000);
+    s.fall_at(OVER);
+    // 971.50 of debt is under the line of 972.00.
+    s.accept(Op::Repay, &full, 5 * UNIT);
+    let user = s.position(1_000 * UNIT, 9_720_000_000);
+    s.set_oracles(FALLEN - 10_000);
+    s.at(OVER + 96 * HOUR + 1);
+    assert_eq!(s.price.max_ltv_bps(), 0);
+    s.reject(Op::Mint, &user, 1, Error::StalePrice);
+    // At 1.0790000 the line is 971.10: both are over it now.
+    for position in [&user, &full] {
+        assert_eq!(s.close(&caller, position), Ok(()));
+        s.reject_close(&caller, position, Error::NotClosable);
+    }
+    // Back at the last official value only one of them is.
+    s.set_oracles(FALLEN);
+    assert_eq!(s.close(&caller, &full), Ok(()));
+    assert_eq!(s.vault.over_limit_since(&full), None);
+    s.set_oracles(FALLEN - 10_000);
+    s.at(OVER + 120 * HOUR + 1);
     assert_eq!(s.close(&caller, &user), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, 0);
+    assert_eq!(s.vault.position(&full).debt, 9_715_000_000);
 }
 
 #[test]
@@ -217,7 +238,7 @@ fn a_frozen_caller_cannot_close() {
     let caller = s.holder(LIMIT_1000);
     s.bond.freeze(&caller);
     s.reject_close(&caller, &user, Error::PositionFrozen);
-    s.at(OVER);
+    s.fall_at(OVER);
     s.reject_close(&caller, &user, Error::PositionFrozen);
     s.bond.unfreeze(&caller);
     assert_eq!(s.close(&caller, &user), Ok(()));
@@ -226,6 +247,7 @@ fn a_frozen_caller_cannot_close() {
     s.reject_close(&caller, &user, Error::PositionFrozen);
     s.bond.unfreeze(&caller);
     assert_eq!(s.close(&caller, &user), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, 0);
 }
 
 #[test]
@@ -235,8 +257,8 @@ fn a_user_can_close_their_own_position() {
     s.at(OVER + DAY);
     assert_eq!(s.close(&user, &user), Ok(()));
     let state = s.state(&user);
-    assert_eq!(state.position.collateral, 82 * UNIT);
-    assert_eq!(state.user_bonds, 1_918 * UNIT);
+    assert_eq!(state.position.collateral, 777_500_000);
+    assert_eq!(state.user_bonds, 19_222_500_000);
     assert_eq!(state.user_ptsi, 0);
 }
 
@@ -265,23 +287,22 @@ fn a_deposit_clears_a_clock_without_debt() {
     assert_eq!(s.vault.over_limit_since(&user), None);
 }
 
-/// Each of these proves the position is within its limit, so the next time it
-/// goes above, the whole delay starts again.
+/// Each of these proves the position is not over the line, so the next time it
+/// is, the whole delay starts again.
 #[test]
 fn using_a_recovered_position_clears_its_clock() {
     for op in [Op::Mint, Op::Pay, Op::Withdraw] {
         let s = Setup::new();
         let (caller, user) = reported(&s);
         // A slightly higher value, so that there is room for one unit.
-        s.price.report_nav(&(NAV + 10_000), &(START + OVER));
-        s.set_oracles(NAV + 10_000);
+        s.move_nav(NAV + 10_000);
         assert!(s.vault.over_limit_since(&user).is_some());
         s.accept(op, &user, 1);
         assert_eq!(s.vault.over_limit_since(&user), None, "{op:?}");
 
         // The second time, well over 24 hours after the first report.
         s.ptsi.transfer(&s.holder(UNIT), &caller, &UNIT);
-        s.at(2 * OVER);
+        s.fall_at(2 * OVER);
         assert_eq!(s.close(&caller, &user), Ok(()));
         let since = START + 2 * OVER;
         assert_eq!(s.vault.over_limit_since(&user), Some(since));

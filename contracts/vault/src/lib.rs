@@ -17,7 +17,7 @@ mod test;
 
 use soroban_sdk::{contract, contractimpl, panic_with_error, Address, Env};
 
-use external::{accrual_price, issuance_terms, BondClient, PtsiClient};
+use external::{accrual_price, issuance_terms, mint_price, BondClient, PtsiClient, Terms};
 use math::{
     add, bonds_for, bonds_with_bonus, debt_above, less_fee, max_debt, sale_proceeds, sub, value_of,
     BPS,
@@ -57,6 +57,7 @@ impl Vault {
             && is_share(config.redeem_fee_bps)
             && is_share(config.redeem_from_min_ltv_bps)
             && is_share(config.close_bonus_bps)
+            && close_line_valid(&config)
             && bond != ptsi
             && BondClient::new(&env, &bond).decimals() == DECIMALS
             && PtsiClient::new(&env, &ptsi).decimals() == DECIMALS;
@@ -139,16 +140,19 @@ impl Vault {
         freeze::require_no_unbooked_loss(&env, &bond)?;
 
         position.collateral = sub(position.collateral, amount)?;
+        let mut stops_clock = true;
         if position.debt > 0 {
             let terms = issuance_terms(&env, &contracts.price)?;
-            let limit = max_debt(position.collateral, &terms)?;
+            let limit = max_debt(position.collateral, terms.price, terms.ltv_bps)?;
             require(position.debt <= limit, Error::AboveLimit)?;
+            stops_clock = within_close_line(&env, &position, &terms)?;
         }
         let mut totals = storage::totals(&env);
         totals.collateral = sub(totals.collateral, amount)?;
         storage::save(&env, &user, &position, &totals);
-        // Without debt or proved to be within the limit.
-        clear_clock(&env, &user);
+        if stops_clock {
+            clear_clock(&env, &user);
+        }
 
         bond.transfer(&env.current_contract_address(), &user, &amount);
         let collateral = position.collateral;
@@ -277,10 +281,11 @@ impl Vault {
         Ok(())
     }
 
-    /// Reports a position above its limit, and closes it if it was already
+    /// Reports a position over the close line, and closes it if it was already
     /// reported at least `close_delay_secs` ago: the caller pays the whole
     /// debt and receives bonds of the same value plus the bonus. On a position
-    /// within its limit it only resets the clock.
+    /// at or under the line it only resets the clock. The line does not move
+    /// with the age of the official value, so time alone puts nobody over it.
     pub fn close(env: Env, caller: Address, user: Address) -> Result<(), Error> {
         caller.require_auth();
         let mut position = storage::position(&env, &user);
@@ -289,9 +294,10 @@ impl Vault {
         require_bonds_can_move(&env, &bond, &user, &position)?;
         require(!bond.is_frozen(&caller), Error::PositionFrozen)?;
         freeze::require_no_unbooked_loss(&env, &bond)?;
-        let terms = issuance_terms(&env, &contracts.price)?;
+        let price = mint_price(&env, &contracts.price)?;
+        let config = storage::config(&env);
 
-        if position.debt <= max_debt(position.collateral, &terms)? {
+        if position.debt <= max_debt(position.collateral, price, config.close_ltv_bps)? {
             clear_clock(&env, &user);
             return Ok(());
         }
@@ -301,14 +307,13 @@ impl Vault {
             OverLimitStarted { user, since: now }.publish(&env);
             return Ok(());
         };
-        let config = storage::config(&env);
         let elapsed = now.saturating_sub(since);
         require(elapsed >= config.close_delay_secs, Error::NotClosable)?;
 
         let debt = position.debt;
         let ptsi = PtsiClient::new(&env, &contracts.ptsi);
         require(ptsi.balance(&caller) >= debt, Error::InsufficientBalance)?;
-        let earned = bonds_with_bonus(debt, terms.price, config.close_bonus_bps)?;
+        let earned = bonds_with_bonus(debt, price, config.close_bonus_bps)?;
         let seized = earned.min(position.collateral);
 
         let mut totals = storage::totals(&env);
@@ -326,7 +331,7 @@ impl Vault {
             caller,
             debt,
             seized,
-            price: terms.price,
+            price,
         }
         .publish(&env);
         Ok(())
@@ -449,7 +454,7 @@ impl Vault {
         storage::agent(&env, &user)
     }
 
-    /// When the position was reported above its limit, if it was.
+    /// When the position was reported over the close line, if it was.
     pub fn over_limit_since(env: Env, user: Address) -> Option<u64> {
         storage::over_limit_since(&env, &user)
     }
@@ -556,7 +561,7 @@ fn issue(env: &Env, user: &Address, to: &Address, amount: i128) -> Result<(i128,
     freeze::require_no_unbooked_loss(env, &bond)?;
 
     let terms = issuance_terms(env, &contracts.price)?;
-    let limit = max_debt(position.collateral, &terms)?;
+    let limit = max_debt(position.collateral, terms.price, terms.ltv_bps)?;
     // Same as `debt + amount <= limit`, in a form that cannot overflow.
     require(amount <= sub(limit, position.debt)?, Error::AboveLimit)?;
 
@@ -570,8 +575,9 @@ fn issue(env: &Env, user: &Address, to: &Address, amount: i128) -> Result<(i128,
     )?;
     require_total_cap(&totals, &config)?;
     storage::save(env, user, &position, &totals);
-    // The position was just proved to be within its limit.
-    clear_clock(env, user);
+    if within_close_line(env, &position, &terms)? {
+        clear_clock(env, user);
+    }
 
     PtsiClient::new(env, &contracts.ptsi).mint(to, &amount);
     Ok((position.debt, terms.price))
@@ -623,7 +629,16 @@ fn cancel_sales(totals: &mut Totals, amount: i128) -> Result<(), Error> {
     Ok(())
 }
 
-/// Forgets that the position was above its limit, if somebody reported it.
+/// Whether a position just proved to be within the borrowing limit is also at
+/// or under the close line. It always is, unless the price contract is set to
+/// lend above the line. The lower of the two shares is used, so this cannot
+/// overflow where the borrowing limit did not.
+fn within_close_line(env: &Env, position: &Position, terms: &Terms) -> Result<bool, Error> {
+    let ltv_bps = storage::config(env).close_ltv_bps.min(terms.ltv_bps);
+    Ok(position.debt <= max_debt(position.collateral, terms.price, ltv_bps)?)
+}
+
+/// Forgets that the position was over the close line, if somebody reported it.
 fn clear_clock(env: &Env, user: &Address) {
     if storage::over_limit_since(env, user).is_some() {
         storage::clear_clock(env, user);
@@ -685,6 +700,15 @@ fn require_total_cap(totals: &Totals, config: &Config) -> Result<(), Error> {
 /// At most 100%.
 fn is_share(bps: u32) -> bool {
     i128::from(bps) <= BPS
+}
+
+/// A position at the line can pay whoever closes it, bonus included, out of its
+/// own bonds.
+fn close_line_valid(config: &Config) -> bool {
+    let paid_bps = BPS + i128::from(config.close_bonus_bps);
+    config.close_ltv_bps > 0
+        && is_share(config.close_ltv_bps)
+        && i128::from(config.close_ltv_bps) * paid_bps <= BPS * BPS
 }
 
 /// A cap of zero means no cap.

@@ -1,6 +1,5 @@
 //! Checked arithmetic. Every overflow is a rejection.
 
-use crate::external::Terms;
 use crate::types::Error;
 
 /// One whole unit: amounts and prices have 7 decimals.
@@ -62,10 +61,10 @@ pub fn debt_above(debt: i128, collateral: i128, price: i128, ltv_bps: u32) -> Re
 
 /// Largest debt `collateral` can carry: collateral x price x limit. None of
 /// the factors is negative, so the division rounds down, against the user.
-pub fn max_debt(collateral: i128, terms: &Terms) -> Result<i128, Error> {
+pub fn max_debt(collateral: i128, price: i128, ltv_bps: u32) -> Result<i128, Error> {
     collateral
-        .checked_mul(terms.price)
-        .and_then(|value| value.checked_mul(i128::from(terms.ltv_bps)))
+        .checked_mul(price)
+        .and_then(|value| value.checked_mul(i128::from(ltv_bps)))
         .map(|scaled| scaled / (SCALE * BPS))
         .ok_or(Error::MathOverflow)
 }

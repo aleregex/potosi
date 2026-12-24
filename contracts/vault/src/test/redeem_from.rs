@@ -233,7 +233,7 @@ fn the_close_clock_of_the_target_stops_without_debt() {
     let s = Setup::new();
     let target = s.position(1_000 * UNIT, LIMIT_1000);
     let caller = s.holder(2_000 * UNIT);
-    s.at(42 * HOUR);
+    s.fall_at(42 * HOUR);
     assert_eq!(s.close(&caller, &target), Ok(()));
     let since = s.vault.over_limit_since(&target);
     assert_eq!(since, Some(START + 42 * HOUR));

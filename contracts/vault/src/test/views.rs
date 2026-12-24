@@ -96,7 +96,32 @@ macro_rules! share_is_bounded {
 share_is_bounded!(sell_fee, sell_fee_bps);
 share_is_bounded!(redeem_fee, redeem_fee_bps);
 share_is_bounded!(redeem_from_min_ltv, redeem_from_min_ltv_bps);
-share_is_bounded!(close_bonus, close_bonus_bps);
+
+/// The share of the close line, with whatever bonus.
+fn deploy_with_line(close_ltv_bps: u32, close_bonus_bps: u32) {
+    let config = Config {
+        close_ltv_bps,
+        close_bonus_bps,
+        ..NO_CAPS
+    };
+    deploy_with(config, false);
+}
+
+/// The bonus also goes up to 100%, where the close line leaves room for it.
+mod close_bonus {
+    use super::*;
+
+    #[test]
+    fn accepts_100_percent() {
+        deploy_with_line(5_000, 10_000);
+    }
+
+    #[test]
+    #[should_panic(expected = "Error(Contract, #303)")]
+    fn refuses_one_point_more() {
+        deploy_with_line(1, 10_001);
+    }
+}
 
 #[test]
 #[should_panic(expected = "Error(Contract, #303)")]
@@ -238,14 +263,14 @@ fn closing_emits_one_event_per_stage() {
     s.vault.close(&caller, &user);
     let events = s.env.events().all().filter_by_contract(&s.vault.address);
     assert_eq!(events, none, "nothing to clear");
-    s.at(42 * HOUR);
+    s.fall_at(42 * HOUR);
     s.vault.close(&caller, &user);
     assert_event(&s, start());
-    s.price.report_nav(&NAV, &(START + 42 * HOUR));
+    s.move_nav(NAV);
     s.vault.close(&caller, &user);
     assert_event(&s, OverLimitCleared { user: user.clone() });
 
-    s.at(100 * HOUR);
+    s.fall_at(100 * HOUR);
     s.vault.close(&caller, &user);
     assert_event(&s, start());
     s.at(124 * HOUR);
@@ -254,8 +279,8 @@ fn closing_emits_one_event_per_stage() {
         user: user.clone(),
         caller,
         debt: LIMIT_1000,
-        seized: 918 * UNIT,
-        price: NAV,
+        seized: 9_222_500_000,
+        price: FALLEN,
     };
     let vault = &s.vault.address;
     let found = s.env.events().all().filter_by_contract(vault);
@@ -272,7 +297,7 @@ fn every_operation_that_clears_the_clock_emits_it() {
     for op in [Op::Mint, Op::Pay, Op::Withdraw, Op::Repay] {
         let s = Setup::new();
         let user = s.position(1_000 * UNIT, LIMIT_1000);
-        s.at(42 * HOUR);
+        s.fall_at(42 * HOUR);
         s.vault.close(&user, &user);
         s.move_nav(NAV + 10_000);
         let amount = if op == Op::Repay { LIMIT_1000 } else { 1 };

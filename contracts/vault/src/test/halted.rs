@@ -30,7 +30,8 @@ struct Scene {
     s: Setup,
     /// 1,000 bonds, owes 100 PTSI and holds them.
     user: Address,
-    /// Exactly at the limit on Friday, above it since, and already reported.
+    /// Exactly at the limit before the price fell, over the close line since,
+    /// and already reported.
     risky: Address,
     /// Holds enough PTSI for a redemption or a closing.
     caller: Address,
@@ -47,7 +48,10 @@ impl Scene {
         let agent = s.user(0);
         s.vault.set_agent(&user, &agent, &LIMITS);
         s.approve(&user, 100 * UNIT);
-        s.at(42 * HOUR);
+        // Far enough that `risky` is still over the line after `RedeemFrom`.
+        // Three reports, one an hour.
+        s.at(39 * HOUR);
+        s.move_nav(10_600_000);
         s.vault.close(&caller, &risky);
         s.at(66 * HOUR);
         Self {
@@ -96,7 +100,12 @@ impl Scene {
         let before = self.snapshot();
         let outcome = self.run(call);
         match error {
-            None => assert_eq!(outcome, Ok(()), "{call:?}"),
+            None => {
+                assert_eq!(outcome, Ok(()), "{call:?}");
+                if call == Call::Close {
+                    assert_eq!(self.s.vault.position(&self.risky).debt, 0);
+                }
+            }
             Some(error) => {
                 assert_eq!(outcome, Err(error.into()), "{call:?}");
                 assert_eq!(self.snapshot(), before, "{call:?} changed something");
