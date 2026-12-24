@@ -30,6 +30,9 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Oracle prices | Set by our script to the official value with spreads of -0.02%, 0 and +0.03%. **No real oracle is read on testnet.** |
 | Official values | Invented and published by our own script (`scripts/report-nav.ts`): 1.0850000 at deployment, then a simulated real yield of 0.0001150 per day. No bond issuer or fund administrator is involved. |
 | PTSI and the vault (`contracts/ptsi`, `contracts/vault`) | Our contracts, running for real on testnet, over test money: the bond and oracles above. One test key is the admin of both. |
+| USDC in the pool | Soroswap's test token, free from their faucet. It is not Circle's USDC and has no value. |
+| The PTSI/USDC pool | Real Soroswap testnet contracts, not ours. All its liquidity is our market-maker account's, 500 of each at the start. |
+| The arbitrage | Done by `pnpm markets:demo` itself. No bot or third party watches the price. |
 | The visitor's account | A real testnet account, created in the browser and funded by Friendbot with test XLM. Its secret key lives only in that tab's `sessionStorage`: it is not logged or sent anywhere, only signatures leave the browser. Closing the tab forgets it. It is not a wallet and must never hold anything of value. |
 | The supplier paid by the demo | The project's admin test account. |
 | Break It | Still simulated in the browser, as in mock mode. The page says so. |
