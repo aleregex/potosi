@@ -6,6 +6,7 @@ import {
   type Effects,
   type Health,
   type Limit,
+  type MarketPrice,
   type Operation,
   type Position,
   type PotosiClient,
@@ -14,6 +15,7 @@ import {
 } from "../client";
 import { PotosiError, isPotosiError, type ErrorName } from "../errors";
 import { DAY, type Params } from "../params";
+import { marketOf } from "../pool";
 import { classifyOracles, maxDebt, type OracleInput } from "../pricing";
 import { SCALE, mulDivFloor } from "../units";
 import {
@@ -31,6 +33,7 @@ import {
   readPosition,
   readPriceParams,
   readReport,
+  readReserves,
   readStrings,
   type AccountState,
   subjectOf,
@@ -147,6 +150,16 @@ export class SorobanClient extends BaseClient {
 
   async health(): Promise<Health> {
     return readHealth(await this.vault("health"));
+  }
+
+  /** Soroswap's pair, read with its own views: docs/markets.md. */
+  async marketPrice(): Promise<MarketPrice> {
+    const { market, ptsi } = this.network.deployment;
+    if (market === null) return { available: false };
+    const [reserves, token0, token1] = await Promise.all(
+      ["get_reserves", "token_0", "token_1"].map((method) => this.network.view(market.pair, method)),
+    );
+    return marketOf(market.pair, readReserves({ reserves, token0, token1 }, { ptsi, usdc: market.usdc }));
   }
 
   async price(): Promise<PriceInfo> {

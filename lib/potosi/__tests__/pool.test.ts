@@ -2,13 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   amountOut,
   arbitrageFloor,
+  describeRate,
   deviationBps,
+  marketOf,
   offPeg,
   price,
   ptsiToSellFor,
   sqrt,
   usdcToBuyFor,
 } from "../pool";
+import { MockClient } from "../mock/client";
+import { MockWorld, POOL_ADDRESS } from "../mock/world";
 import { SCALE as ONE } from "../units";
 
 const even = { ptsi: 500n * ONE, usdc: 500n * ONE };
@@ -88,5 +92,64 @@ describe("sizing a trade", () => {
 describe("the arbitrage floor", () => {
   it("puts the arbitrage floor below 1 by both fees", () => {
     expect(arbitrageFloor(10n)).toBe(9_960_030n);
+  });
+});
+
+describe("what the app reads from a pool", () => {
+  it("names the reserves, the price and how far it is from 1", () => {
+    // The pool of testnet on 24 December 2026.
+    expect(marketOf("C", { ptsi: 5_011_141_815n, usdc: 4_991_492_729n })).toEqual({
+      available: true,
+      ptsiReserve: 5_011_141_815n,
+      usdcReserve: 4_991_492_729n,
+      price: 9_960_789n,
+      deviationBps: -40,
+      ok: true,
+      pool: "C",
+    });
+  });
+
+  it("has no price for an empty pool", () => {
+    expect(marketOf("C", { ptsi: 0n, usdc: ONE })).toEqual({ available: false });
+    expect(marketOf("C", { ptsi: ONE, usdc: 0n })).toEqual({ available: false });
+  });
+
+  it("shows a rate to the nearest 4th decimal, and a difference that agrees with it", () => {
+    expect(describeRate(9_960_789n)).toEqual({ rate: "0.9961", difference: "0.39%", side: "below" });
+    expect(describeRate(9_960_000n)).toEqual({ rate: "0.9960", difference: "0.40%", side: "below" });
+    expect(describeRate(10_200_000n)).toEqual({ rate: "1.0200", difference: "2.00%", side: "above" });
+    expect(describeRate(9_999_500n)).toEqual({ rate: "1.0000", difference: "0.00%", side: "at" });
+    expect(describeRate(9_999_499n)).toEqual({ rate: "0.9999", difference: "0.01%", side: "below" });
+  });
+});
+
+describe("the simulated pool", () => {
+  const client = () => {
+    const world = new MockWorld();
+    return { world, reader: new MockClient(world, "visitor") };
+  };
+
+  it("starts at 1 with 500 of each", async () => {
+    const { reader } = client();
+    expect(await reader.marketPrice()).toEqual({
+      available: true,
+      ptsiReserve: 500n * ONE,
+      usdcReserve: 500n * ONE,
+      price: ONE,
+      deviationBps: 0,
+      ok: true,
+      pool: POOL_ADDRESS,
+    });
+  });
+
+  it("can be moved, and says so to whoever listens", async () => {
+    const { world, reader } = client();
+    let changes = 0;
+    world.subscribe(() => (changes += 1));
+    world.movePool({ ptsi: 100n * ONE, usdc: 98n * ONE });
+    expect(changes).toBe(1);
+    expect(await reader.marketPrice()).toMatchObject({ price: 9_800_000n, deviationBps: -200, ok: false });
+    expect(() => world.movePool({ ptsi: -1n, usdc: ONE })).toThrow();
+    expect(await reader.marketPrice()).toMatchObject({ price: 9_800_000n });
   });
 });

@@ -6,6 +6,7 @@ import {
   type Effects,
   type Health,
   type Limit,
+  type MarketPrice,
   type Operation,
   type Position,
   type PotosiClient,
@@ -58,6 +59,10 @@ export class MockClient extends BaseClient {
 
   async health(): Promise<Health> {
     return this.world.health();
+  }
+
+  async marketPrice(): Promise<MarketPrice> {
+    return this.world.marketPrice();
   }
 
   async agentOf(user: Address): Promise<AgentStatus | null> {

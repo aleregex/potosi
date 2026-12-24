@@ -15,6 +15,7 @@ import type {
   Effects,
   Health,
   Limit,
+  MarketPrice,
   Operation,
   Position,
   PositionState,
@@ -22,6 +23,7 @@ import type {
   Receipt,
 } from "../client";
 import { PotosiError, isPotosiError } from "../errors";
+import { marketOf, type Reserves } from "../pool";
 import { DAY, DEFAULT_PARAMS, HOUR, RATE_SCALE, type Params } from "../params";
 import {
   classifyOracles,
@@ -46,6 +48,8 @@ export const REPORT_HOUR_UTC = 21;
 export const REAL_RATE_PER_DAY = 1_150n;
 export const INITIAL_NAV = 10_850_000n; // 1.0850000 dollars per bond
 export const FAUCET_AMOUNT = 10_000n * SCALE;
+/** Address of the simulated swap pool. It is not a contract. */
+export const POOL_ADDRESS: Address = "sim-pool";
 
 export const ORACLE_NAMES = ["Reflector", "RedStone", "Chainlink"] as const;
 
@@ -108,6 +112,8 @@ interface State {
   faucetTaken: Set<Address>;
   agents: Map<Address, AgentGrant>;
   allowances: Map<Address, Allowance>;
+  /** The simulated PTSI/USDC pool. Nothing but `movePool` changes it. */
+  pool: Reserves;
   sequence: number;
 }
 
@@ -200,6 +206,7 @@ export class MockWorld {
       faucetTaken: new Set(),
       agents: new Map(),
       allowances: new Map(),
+      pool: { ptsi: 500n * SCALE, usdc: 500n * SCALE },
       sequence: 0,
     };
     if (options.seed ?? true) this.seed();
@@ -323,6 +330,10 @@ export class MockWorld {
     };
   }
 
+  marketPrice(): MarketPrice {
+    return marketOf(POOL_ADDRESS, this.state.pool);
+  }
+
   agentOf(user: Address): AgentStatus | null {
     const grant = this.state.agents.get(user);
     if (!grant) return null;
@@ -373,6 +384,18 @@ export class MockWorld {
     this.state = draft;
     this.changed();
     return amount;
+  }
+
+  /**
+   * Sets what the simulated pool holds, as other people's swaps would. No
+   * balance in this world moves with it.
+   */
+  movePool(reserves: Reserves): void {
+    if (reserves.ptsi < 0n || reserves.usdc < 0n) throw new PotosiError("InvalidAmount");
+    const draft = cloneState(this.state);
+    draft.pool = { ...reserves };
+    this.state = draft;
+    this.changed();
   }
 
   /** Moves the clock forward. The issuer publishes on business days unless halted. */

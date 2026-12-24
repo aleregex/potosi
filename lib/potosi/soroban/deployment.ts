@@ -15,6 +15,15 @@ export interface Deployment {
   oracles: OracleInfo[];
   /** Receives the invoices of the demo. */
   payee: string;
+  /** The PTSI/USDC pair on Soroswap. null when none is recorded for this PTSI. */
+  market: { pair: string; usdc: string } | null;
+}
+
+/** An entry left by an older deployment names another PTSI, and is not this one's market. */
+function recordedMarket(): Deployment["market"] {
+  const found: { ptsi: string; usdc: string; pair?: string } | undefined = deployment.markets?.soroswap;
+  if (!found?.pair || found.ptsi !== deployment.ptsi.contractId) return null;
+  return { pair: found.pair, usdc: found.usdc };
 }
 
 export const TESTNET_DEPLOYMENT: Deployment = {
@@ -24,6 +33,7 @@ export const TESTNET_DEPLOYMENT: Deployment = {
   vault: deployment.vault.contractId,
   oracles: deployment.testOracles.map(({ contractId, standsFor }) => ({ contractId, name: standsFor })),
   payee: deployment.accounts.admin,
+  market: recordedMarket(),
 };
 
 const EXPLORER = "https://stellar.expert/explorer/testnet";

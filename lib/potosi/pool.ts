@@ -8,7 +8,8 @@
  * docs.soroswap.finance/concepts/fees and checked against the router's
  * `router_get_amount_out` (see docs/markets.md).
  */
-import { BPS, SCALE, mulDivCeil } from "./units.ts";
+import type { MarketPrice } from "./client";
+import { BPS, SCALE, formatAmount, mulDivCeil } from "./units.ts";
 
 /** The pool's fee: 3 of every 1,000 units that go in. */
 export const FEE_PER_THOUSAND = 3n;
@@ -95,4 +96,35 @@ export function usdcToBuyFor(target: bigint, { ptsi, usdc }: Reserves): bigint {
  */
 export function arbitrageFloor(redeemFeeBps: bigint): bigint {
   return (SCALE * (BPS - redeemFeeBps) * (1_000n - FEE_PER_THOUSAND)) / (BPS * 1_000n);
+}
+
+/** What `PotosiClient.marketPrice` answers for a pool with these reserves. An empty pool has no price. */
+export function marketOf(pool: string, reserves: Reserves): MarketPrice {
+  if (reserves.ptsi <= 0n || reserves.usdc <= 0n) return { available: false };
+  return {
+    available: true,
+    ptsiReserve: reserves.ptsi,
+    usdcReserve: reserves.usdc,
+    price: price(reserves),
+    deviationBps: Number(deviationBps(reserves)),
+    ok: !offPeg(reserves),
+    pool,
+  };
+}
+
+/** One step of the 4th decimal of a rate, which is 0.01% of 1. */
+const RATE_STEP = SCALE / 10_000n;
+
+/**
+ * A rate as a screen shows it: 4 decimals, to the nearest, and how far that
+ * shown number is from 1, so that the two always agree.
+ */
+export function describeRate(rate: bigint): { rate: string; difference: string; side: "below" | "at" | "above" } {
+  const shown = ((rate + RATE_STEP / 2n) / RATE_STEP) * RATE_STEP;
+  const gap = shown > SCALE ? shown - SCALE : SCALE - shown;
+  return {
+    rate: formatAmount(shown, { minDecimals: 4, maxDecimals: 4 }),
+    difference: `${(Number(gap / RATE_STEP) / 100).toFixed(2)}%`,
+    side: shown === SCALE ? "at" : shown < SCALE ? "below" : "above",
+  };
 }

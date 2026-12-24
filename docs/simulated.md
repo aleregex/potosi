@@ -15,6 +15,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Official price | Starts at 1.0850000 and grows 0.0001150 per day; "published" on business days at 21:00 UTC. |
 | Oracles (Reflector, RedStone, Chainlink) | Three simulated feeds that repeat the official price with spreads of -0.02%, 0 and +0.03%. No real oracle is read. |
 | Time | The demo clock. It starts on Friday 18 December 2026, 22:00 UTC and only moves when the visitor moves it. |
+| The swap pool on the dashboard | **Simulated.** Two numbers in memory, 500 PTSI and 500 USDC, so it reads 1.0000. It is not on Soroswap or any network, nothing can be swapped in it and no action in the demo moves it. |
 | Other positions (`desk-alpha`, `desk-beta`, `market-maker`) | Created at start so redemption and isolation have something to act on. |
 | Bond issuer actions (freeze, clawback, returning bonds) | Function calls on the mock. |
 | Vault admin actions (writing off a loss, releasing a position, exit-only mode) | Function calls on the mock, with no signature. |

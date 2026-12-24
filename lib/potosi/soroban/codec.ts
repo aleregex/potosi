@@ -7,6 +7,7 @@ import { Address, StrKey, nativeToScVal, scValToNative, type SorobanEvent, type 
 import type { AgentLimits, Balances, Effects, Health, Operation, Position, PositionState } from "../client";
 import { ErrorCode, PotosiError, type ErrorName } from "../errors";
 import { DEFAULT_PARAMS, type Params } from "../params";
+import type { Reserves } from "../pool";
 
 // ---------------------------------------------------------------- arguments
 
@@ -195,6 +196,24 @@ export function readHealth(value: unknown): Health {
   const shortfall = big("shortfall");
   const missing = bondsExpected - bondsHeld - shortfall;
   return { bondsExpected, bondsHeld, shortfall, unbooked: missing > 0n ? missing : 0n, frozen: flag("frozen") };
+}
+
+/**
+ * The reserves of the PTSI/USDC pair, named by what they hold. `get_reserves`
+ * answers in the order of `token_0` and `token_1`, which the pair sorts by
+ * address: PTSI can be either.
+ */
+export function readReserves(
+  reply: { reserves: unknown; token0: unknown; token1: unknown },
+  tokens: { ptsi: string; usdc: string },
+): Reserves {
+  const { reserves, token0, token1 } = reply;
+  if (!Array.isArray(reserves) || reserves.length !== 2) throw unexpected("reserves");
+  const first = asBigint(reserves[0], "reserve 0");
+  const second = asBigint(reserves[1], "reserve 1");
+  if (token0 === tokens.ptsi && token1 === tokens.usdc) return { ptsi: first, usdc: second };
+  if (token0 === tokens.usdc && token1 === tokens.ptsi) return { ptsi: second, usdc: first };
+  throw unexpected("tokens of the pair");
 }
 
 export interface Totals {
