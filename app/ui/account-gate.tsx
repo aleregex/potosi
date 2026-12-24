@@ -36,7 +36,7 @@ export function EnterDemoButton({ label = "Enter the demo", onEntered }: { label
           {problem}
         </Notice>
       ) : null}
-      <Button data-testid="enter-demo" disabled={creating || client === null} onClick={() => void enter()}>
+      <Button data-testid="enter-demo" pending={creating} disabled={creating || client === null} onClick={() => void enter()}>
         {creating ? "Creating your test account…" : problem !== null ? "Try again" : label}
       </Button>
       {creating && mode !== "mock" ? (
@@ -84,10 +84,10 @@ function PasskeyButtons() {
         </Notice>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Button data-testid="passkey-create" disabled={busy} onClick={() => void run("create")}>
+        <Button data-testid="passkey-create" pending={status === "create"} disabled={busy} onClick={() => void run("create")}>
           {status === "create" ? "Creating your account…" : "Create an account with a passkey"}
         </Button>
-        <Button variant="ghost" data-testid="passkey-sign-in" disabled={busy} onClick={() => void run("signIn")}>
+        <Button variant="ghost" data-testid="passkey-sign-in" pending={status === "signIn"} disabled={busy} onClick={() => void run("signIn")}>
           {status === "signIn" ? "Signing in…" : "Sign in with a passkey I already have"}
         </Button>
       </div>
@@ -121,8 +121,8 @@ export function AccountGate({
     return (
       <>
         {intro}
-        <Card className="max-w-xl" data-testid="account-gate">
-          <h2 className="text-lg font-semibold">Start with an account</h2>
+        <Card className="max-w-lg" data-testid="account-gate">
+          <h2 className="text-base font-semibold">Start with an account</h2>
           <p className="mt-1 text-sm text-muted">
             Both are on Stellar testnet and get {bonds}. No wallet and nothing to install.
           </p>
@@ -143,8 +143,8 @@ export function AccountGate({
     return (
       <>
         {intro}
-        <Card className="max-w-xl" data-testid="account-gate">
-          <h2 className="text-lg font-semibold">Start with a test account</h2>
+        <Card className="max-w-lg" data-testid="account-gate">
+          <h2 className="text-base font-semibold">Start with a test account</h2>
           <p className="mt-1 text-sm text-muted">
             One click creates an account and gives it {formatAmount(FAUCET_AMOUNT, { maxDecimals: 0, minDecimals: 0 })}{" "}
             {BOND_SYMBOL} test bonds. No wallet and nothing to install.
