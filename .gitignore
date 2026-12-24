@@ -55,4 +55,4 @@ target/
 .claude/worktrees/
 
 # local keys of the testnet scripts (market maker)
-.potosi/
+.potosi
