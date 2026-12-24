@@ -226,7 +226,7 @@ describe("story steps run on PotosiClient", () => {
     expect(storyRecap(changes)).toEqual([
       "You locked 1,000.00 bonds",
       "You got 500.00 dollars and spent 100.00",
-      "You paid back the rest and took your bonds out",
+      "You paid back what you held and took most of your bonds out",
     ]);
   });
 

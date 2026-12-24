@@ -31,7 +31,7 @@ export const STORY_STEPS: readonly StoryStep[] = [
   { id: "lock", name: "Lock", sentence: "You hold 1,000 in Treasury bonds. They earn yield, but you cannot spend them.", button: "Lock them as collateral", why: "Locking does not sell them. They are still yours and still earn." },
   { id: "mint", name: "Get dollars", sentence: "Get dollars without selling your bonds.", button: "Get 500 PTSI", why: "You can get up to 90% of what the bonds are worth. Here you take about half." },
   { id: "sunday", name: "Sunday", sentence: "It is Sunday. The bond issuer is closed.", button: "Jump to Sunday", why: "On weekends the bond issuer publishes no price. Potosí keeps working and simply lends a little less." },
-  { id: "pay", name: "Pay", sentence: "Pay an invoice anyway.", button: "Pay 100 PTSI", why: "The payment leaves your account right away. The supplier receives real dollars, not a promise." },
+  { id: "pay", name: "Pay", sentence: "Pay an invoice anyway.", button: "Pay 100 PTSI", why: "The vault pays the supplier right away. You owe 100 more and keep the dollars in your wallet." },
   { id: "return", name: "Return", sentence: "Give the dollars back and get your bonds back.", button: "Repay and withdraw", why: "Pay back what you still hold. The 100 you spent stays owed, so a small part of the bonds stays locked." },
 ];
 
@@ -166,7 +166,7 @@ export function storyRecap(changes: readonly StoryChange[][]): string[] {
   return [
     `You locked ${formatAmount(STORY_BONDS)} bonds`,
     `You got ${formatAmount(STORY_MINT)} dollars and spent ${formatAmount(STORY_PAYMENT)}`,
-    "You paid back the rest and took your bonds out",
+    "You paid back what you held and took most of your bonds out",
   ];
 }
 
