@@ -4,8 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { activityText, summarize, type Activity } from "../activity";
 import { SCALE } from "../units";
 import { decodeEvent, ledgerChunks, LEDGERS_PER_REQUEST, OLDEST_MARGIN } from "./events";
+import { SorobanClient } from "./client";
 import recording from "./events.fixture.json";
 import { SorobanNetwork } from "./network";
+import { SessionStore, memoryStore } from "./store";
 
 const scv = (value: string) => xdr.ScVal.fromXdr(value, "base64");
 const events = recording.events.map((event) => ({ ...event, topic: event.topic.map(scv), value: scv(event.value) }));
@@ -104,6 +106,17 @@ describe("reading the history", () => {
     expect(chunks.at(-1)![0]).toBe(1_000 + OLDEST_MARGIN);
     expect(chunks.every(([start, end]) => end - start <= LEDGERS_PER_REQUEST && start < end)).toBe(true);
     chunks.slice(1).forEach(([, end], index) => expect(end).toBe(chunks[index][0]));
+  });
+
+  it("says the history begins where the search did, not at the RPC's oldest ledger", async () => {
+    const network = new SorobanNetwork({ rpcUrl: "https://rpc.test" });
+    vi.spyOn(network, "eventRange").mockResolvedValue({ oldest: 1_000, latest: 6_000 });
+    vi.spyOn(network, "contractEvents").mockResolvedValue({ events: [], oldestTime: 10_000, latestTime: 35_000 });
+    const client = new SorobanClient(network, new SessionStore(memoryStore(), recording.vault), "");
+
+    const feed = await client.recentActivity(8);
+
+    expect(feed).toMatchObject({ items: [], now: 35_000, windowStart: 10_000 + OLDEST_MARGIN * 5 });
   });
 
   it("follows the cursor until it has reached the end of the piece", async () => {

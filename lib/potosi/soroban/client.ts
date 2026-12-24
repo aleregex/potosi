@@ -259,6 +259,9 @@ export class SorobanClient extends BaseClient {
         now = Math.max(now, latestTime);
       }
     }
+    // The search starts a little after the RPC's oldest ledger, and the window must not claim more.
+    const skipped = chunks.length === 0 ? 0 : chunks[chunks.length - 1][0] - oldest;
+    windowStart += Math.ceil((skipped * (now - windowStart)) / Math.max(1, latest - oldest));
     return { items, now, windowStart, simulated: false };
   }
 
