@@ -1,5 +1,7 @@
 # Verification
 
+What can go wrong, the open findings and the tests behind each invariant are in [security.md](security.md).
+
 Merge a change only when every check below is green.
 
 ## Run it locally
@@ -79,6 +81,8 @@ Each network call has 10 seconds and one retry. If testnet does not answer, the 
 
 **The price contract's source has moved on.** The `wasm` claims compare the deployed hash with the recorded one, not with a new build. For `price` the two differ: the deployed Wasm comes from commit `3d6ac20`, reproduced from a clone, and the current source differs in how it extends storage ([price.md](price.md#the-deployed-wasm-is-not-the-current-source)).
 
+**Fresh builds.** `pnpm wasm:hashes` builds the five contracts, and `price` also from `3d6ac20`, and compares them with the recorded hashes. It exits 0 when every recorded hash was reproduced, 1 when one was not and 2 when a build failed. On Linux the vault gives another hash ([security.md](security.md#reproducible-builds)).
+
 **The copied official value.** `node scripts/report-nav.ts --check` exits 0 when testnet's official value and its time are ones USTRY's feed stored, in the committed history or on mainnet now. It is not a claim yet: testnet still held an invented value, newer than the feed's, when the reporter was changed, and the first copy has to wait for the feed's next value.
 
 Claims are added only after they have been seen to pass. A testnet reset removes the transactions and contracts, so after one `pnpm proof` fails until the contracts are redeployed and the file is updated. The same applies after a new run of a deploy script if the claims are moved to the new instances.
@@ -134,6 +138,7 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 | `pnpm test:contracts` | `cargo test` in `bond`, `price`, `ptsi`, `test-oracle` and `vault`, with cargo alone (`scripts/check-contracts.sh --tests-only`) |
 | `scripts/check-contracts.sh` | For the same five crates: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. For `test-wasm`: format and clippy |
 | `scripts/check-contracts.sh --long` | The same, plus `cargo test -- --ignored` where there are ignored tests, including two long runs of the vault: the invariants in 10,000 random sequences, and 3,000 without a price move in which nobody may become closable |
+| `pnpm wasm:hashes` | That fresh builds of the contracts have the hashes recorded for testnet. Run by hand |
 | `scripts/secret-scan.sh` | Tracked files: Stellar secret keys, private key blocks, and common token formats |
 | `scripts/secret-scan.sh --self-test` | That each secret pattern matches a fabricated example |
 
@@ -157,15 +162,15 @@ The workflow is `.github/workflows/ci.yml`.
 | End-to-end | push, pull request | Chromium install, `pnpm test:e2e` |
 | Contracts | push, pull request | In a new clone, before the build cache and the `stellar` CLI: `cargo test` in `contracts/vault`, then every contract test. Then `scripts/check-contracts.sh` |
 | Secret scan | push, pull request | the self-test, then the scan |
-| Contracts, long tests | nightly, 03:17 UTC | `scripts/check-contracts.sh --long` |
+| Contracts, long tests | nightly, 03:17 UTC, or by hand | `scripts/check-contracts.sh --long`, then a summary on the run's page: random sequences passed and tests failed (`scripts/long-tests-summary.mjs`) |
 
-GitHub runs scheduled workflows only from the default branch.
+GitHub runs scheduled workflows only from the default branch, sometimes late, and turns them off in a public repository after 60 days without activity. To start the long tests by hand: `gh workflow run ci.yml` or the **Run workflow** button, which runs only that job. The file has to be on the default branch first.
 
 A red job does not block a merge by itself. To enforce it, the jobs have to be set as required status checks in the repository settings.
 
 ## Not covered yet
 
-- CI has not run on GitHub yet.
+- The nightly job had not run on GitHub by 2026-12-24: the workflow was first pushed after that day's 03:17 UTC.
 - There is no fuzzing across the whole system. Property tests run inside single crates.
 - CI checks nothing against testnet or a deployed contract; `pnpm proof`, `pnpm break-it`, `pnpm keeper --demo`, `pnpm x402:demo`, `pnpm peg:check`, `pnpm markets:demo`, `pnpm blend:demo` and `pnpm cctp` are run by hand.
 - The secret scan reads the current tracked files, not the git history, and only knows the formats listed above.
