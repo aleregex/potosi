@@ -15,6 +15,15 @@ describe("Price screen", () => {
     expect(screen.getByTestId("limit-chart").getAttribute("aria-label")).toBeTruthy();
   });
 
+  it("says that only a debt over the close line can be closed", async () => {
+    renderScreen(<PriceScreen />);
+    await screen.findByTestId("price-limit");
+    const rule = screen.getByText(/The locked bonds are Treasury bonds/).textContent;
+    expect(rule).toContain("that alone never closes an account");
+    expect(rule).toContain("stays above 92% of its locked bonds' value for more than 24 hours after someone reports it");
+    expect(rule).toContain("a weekend or a missing price report cannot");
+  });
+
   it("renders without a demo account", async () => {
     renderScreen(<PriceScreen />, { account: null });
     expect((await screen.findByTestId("price-limit")).textContent).toBe("90%");
