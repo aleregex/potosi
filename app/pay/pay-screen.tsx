@@ -30,8 +30,8 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
       <PtsiNote />
 
       {frozen ? (
-        <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
-          {ERROR_MESSAGES.PositionFrozen} Other positions are not affected.
+        <Notice tone="danger" title="Your account in the vault is frozen" testId="frozen-notice">
+          {ERROR_MESSAGES.PositionFrozen} Other accounts in the vault are not affected.
         </Notice>
       ) : null}
       {health.frozen ? (

@@ -33,7 +33,7 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
       <PtsiNote />
 
       {frozen ? (
-        <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
+        <Notice tone="danger" title="Your account in the vault is frozen" testId="frozen-notice">
           {ERROR_MESSAGES.PositionFrozen} If the issuer froze this account, it cannot receive bonds by swapping either.
         </Notice>
       ) : null}

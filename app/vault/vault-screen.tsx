@@ -169,8 +169,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
       <PtsiNote />
 
       {frozen ? (
-        <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
-          {ERROR_MESSAGES.PositionFrozen} Other positions are not affected.
+        <Notice tone="danger" title="Your account in the vault is frozen" testId="frozen-notice">
+          {ERROR_MESSAGES.PositionFrozen} Other accounts in the vault are not affected.
           <span className="mt-1 block">
             <strong>Stopped:</strong> locking bonds, getting dollars, paying, selling and taking bonds out.{" "}
             <strong>Still works:</strong> paying back.

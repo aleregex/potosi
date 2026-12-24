@@ -337,7 +337,7 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
       <PtsiNote />
 
       {position.state === "frozen" ? (
-        <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
+        <Notice tone="danger" title="Your account in the vault is frozen" testId="frozen-notice">
           {ERROR_MESSAGES.PositionFrozen}
         </Notice>
       ) : null}

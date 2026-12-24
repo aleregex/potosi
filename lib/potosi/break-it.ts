@@ -26,7 +26,7 @@ export const ATTACKS: readonly Attack[] = [
   {
     id: "over-mint",
     title: "Take too many dollars",
-    intent: "Get the smallest possible amount of PTSI above the limit of a position.",
+    intent: "Get the smallest possible amount of PTSI above the limit of an account in the vault.",
     expected: "AboveLimit",
   },
   {
@@ -38,7 +38,7 @@ export const ATTACKS: readonly Attack[] = [
   {
     id: "frozen-collateral",
     title: "Frozen collateral",
-    intent: "Get dollars from a position whose bond the issuer froze.",
+    intent: "Get dollars from an account in the vault whose bond the issuer froze.",
     expected: "PositionFrozen",
   },
   {
@@ -138,7 +138,7 @@ const SCENES: Record<AttackId, () => Scene> = {
       world,
       attack: mint("attacker", available + 1n),
       control: mint("attacker", available),
-      notes: [`The limit of this position is ${formatAmount(available)} PTSI.`],
+      notes: [`The limit of that account is ${formatAmount(available)} PTSI.`],
     };
   },
 
@@ -181,7 +181,7 @@ const SCENES: Record<AttackId, () => Scene> = {
       world,
       attack: mint("attacker", 100n * SCALE),
       control: mint("neighbor", 100n * SCALE),
-      notes: ["The issuer froze the attacker's bond. The neighbor's position is a separate one."],
+      notes: ["The issuer froze the attacker's bond. The neighbor's account in the vault is a separate one."],
     };
   },
 

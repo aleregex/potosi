@@ -12,9 +12,9 @@ import { transactionUrl } from "@/lib/potosi/soroban/deployment";
 
 /** What the script tries on testnet, which is not always what the simulation tries. */
 const INTENTS: Record<AttackId, string> = {
-  "over-mint": "Get the smallest possible amount of PTSI above the limit of a position.",
+  "over-mint": "Get the smallest possible amount of PTSI above the limit of an account in the vault.",
   "lying-oracle": "Make one price source report 5% above the others, then get the dollars that price would allow.",
-  "frozen-collateral": "Take value out of a position whose bond the issuer froze.",
+  "frozen-collateral": "Take value out of an account in the vault whose bond the issuer froze.",
   "thieving-agent": "Use the agent's key to take or create what the owner did not allow.",
   weekend:
     "Get more dollars than the age of the official price allows. The run used the age that price really had: it did not wait out a weekend.",
@@ -104,7 +104,7 @@ function Oracles({ oracles }: { oracles: RecordedOracles }) {
           : ` (it rose by $${formatAmount(moved, { minDecimals: 7 })}, the interest earned in those seconds).`}
       </p>
       <p className="mt-2 text-muted">
-        At the honest price the position could take{" "}
+        At the honest price the account in the vault could take{" "}
         <span className="numeric">{formatAmount(BigInt(oracles.honestLimit))}</span> PTSI. The lying price would have
         allowed <span className="numeric">{formatAmount(BigInt(oracles.lieAllowed))}</span> PTSI.
       </p>
