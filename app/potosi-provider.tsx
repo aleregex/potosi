@@ -2,14 +2,16 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  MockClient,
-  MockWorld,
+  isPotosiError,
+  mockBackend,
   resolveMode,
   type Address,
+  type Backend,
   type Balances,
   type Effects,
   type Health,
   type Limit,
+  type MockWorld,
   type Mode,
   type Operation,
   type Position,
@@ -36,18 +38,27 @@ export interface Snapshot {
 
 export interface PotosiContextValue {
   mode: Mode;
-  /** Signs as the demo account once there is one. */
-  client: PotosiClient;
+  /** Signs as the demo account once there is one. null while the mode is starting. */
+  client: PotosiClient | null;
   account: Address | null;
   /** null while the first read is in flight. */
   snapshot: Snapshot | null;
-  /** Creates a test account and gives it test bonds. No wallet needed. */
-  /** `bonds` defaults to the full faucet amount. */
-  enterDemo: (bonds?: bigint) => Address;
-  /** Throws the whole simulated world away and starts again on Friday. */
+  /** Why the last read failed, in one sentence. The snapshot, if any, is then an old one. */
+  readProblem: string | null;
+  /** Reads everything again. */
+  refresh: () => void;
+  /**
+   * Creates a test account and gives it test bonds. No wallet needed. On
+   * testnet it takes several seconds and can fail.
+   * `bonds` defaults to the full faucet amount.
+   */
+  enterDemo: (bonds?: bigint) => Promise<Address>;
+  /** Forgets the account. In mock mode the whole simulated world starts again on Friday. */
   resetDemo: () => void;
   simulate: (operation: Operation) => Promise<Effects>;
   submit: (operation: Operation) => Promise<Receipt>;
+  /** Who the demo pays its invoices to. null while the mode is starting. */
+  payee: Backend["payee"] | null;
   /**
    * Mock-only controls (clock, issuer, oracles). null outside mock mode,
    * where time and the issuer are real.
@@ -57,59 +68,115 @@ export interface PotosiContextValue {
 
 const PotosiContext = createContext<PotosiContextValue | null>(null);
 
-function randomSuffix(): string {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(4));
-  return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
-}
-
 export interface PotosiProviderProps {
   children: ReactNode;
-  /** Tests inject a prepared world and account. */
+  /** Tests inject a prepared world and account, or a whole backend. */
   world?: MockWorld;
   account?: Address;
+  backend?: Backend;
 }
 
-export function PotosiProvider({ children, world: injectedWorld, account: injectedAccount }: PotosiProviderProps) {
-  const mode = resolveMode();
-  const [world, setWorld] = useState(() => injectedWorld ?? new MockWorld());
+/** Longest wait for fresh balances after a confirmed transaction. */
+const SETTLE_MS = 3_000;
+
+const NO_ANSWER = "Could not read the current numbers. Trying again shortly.";
+
+function notReady(): never {
+  throw new Error("The app is still starting. Try again in a moment.");
+}
+
+async function readSnapshot(client: PotosiClient, account: Address | null): Promise<Snapshot> {
+  const [price, health, history, accountSnapshot] = await Promise.all([
+    client.price(),
+    client.health(),
+    client.history(),
+    account === null
+      ? null
+      : Promise.all([client.balances(account), client.position(account), client.limit(account)]).then(
+          ([balances, position, limit]) => ({ address: account, balances, position, limit }),
+        ),
+  ]);
+  return { price, health, history, account: accountSnapshot };
+}
+
+export function PotosiProvider({ children, world, account: injectedAccount, backend: injectedBackend }: PotosiProviderProps) {
+  const mode = injectedBackend?.mode ?? (world ? "mock" : resolveMode());
+  const [backend, setBackend] = useState<Backend | null>(
+    () => injectedBackend ?? (mode === "mock" ? mockBackend(world) : null),
+  );
   const [account, setAccount] = useState<Address | null>(injectedAccount ?? null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const client = useMemo<PotosiClient>(() => new MockClient(world, account ?? "visitor"), [world, account]);
+  const [readProblem, setReadProblem] = useState<string | null>(null);
+  const client = useMemo<PotosiClient | null>(() => backend?.client(account) ?? null, [backend, account]);
   const readSequence = useRef(0);
+  const lastRead = useRef<Promise<void>>(Promise.resolve());
 
-  const refresh = useCallback(async () => {
+  // Testnet mode brings the Stellar SDK with it, so it is loaded only when
+  // used. It also remembers its account across a reload.
+  useEffect(() => {
+    if (backend !== null) return;
+    let cancelled = false;
+    import("@/lib/potosi/soroban").then(
+      ({ testnetBackend }) => {
+        if (cancelled) return;
+        const loaded = testnetBackend();
+        setAccount(loaded.restore());
+        setBackend(loaded);
+      },
+      () => {
+        if (!cancelled) setReadProblem("The app did not load completely. Reload the page.");
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [backend]);
+
+  const refresh = useCallback(() => {
+    if (client === null) return;
     const sequence = (readSequence.current += 1);
-    const [price, health, history, accountSnapshot] = await Promise.all([
-      client.price(),
-      client.health(),
-      client.history(),
-      account === null
-        ? Promise.resolve(null)
-        : Promise.all([client.balances(account), client.position(account), client.limit(account)]).then(
-            ([balances, position, limit]) => ({ address: account, balances, position, limit }),
-          ),
-    ]);
-    // A newer read may have started while this one was in flight.
-    if (sequence === readSequence.current) setSnapshot({ price, health, history, account: accountSnapshot });
+    // A newer read may have started while this one was in flight: only the last one counts.
+    lastRead.current = readSnapshot(client, account).then(
+      (next) => {
+        if (sequence !== readSequence.current) return;
+        setSnapshot(next);
+        setReadProblem(null);
+      },
+      (error: unknown) => {
+        if (sequence === readSequence.current) setReadProblem(isPotosiError(error) ? error.message : NO_ANSWER);
+      },
+    );
   }, [client, account]);
 
   useEffect(() => {
-    void refresh();
-    return world.subscribe(() => void refresh());
-  }, [world, refresh]);
+    if (backend === null) return;
+    refresh();
+    const unsubscribe = backend.subscribe(refresh);
+    if (backend.refreshSecs === null) return unsubscribe;
+    // Other people move a real network too.
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh();
+    }, backend.refreshSecs * 1000);
+    return () => {
+      unsubscribe();
+      clearInterval(timer);
+    };
+  }, [backend, refresh]);
 
-  const enterDemo = useCallback((bonds?: bigint) => {
-    const address = `demo-${randomSuffix()}`;
-    world.faucet(address, bonds);
-    setAccount(address);
-    return address;
-  }, [world]);
+  const enterDemo = useCallback(
+    async (bonds?: bigint) => {
+      if (backend === null) return notReady();
+      const address = await backend.enter(bonds);
+      setAccount(address);
+      return address;
+    },
+    [backend],
+  );
 
   const resetDemo = useCallback(() => {
     setSnapshot(null);
     setAccount(null);
-    setWorld(new MockWorld());
+    setBackend((current) => current?.reset() ?? null);
   }, []);
 
   const value = useMemo<PotosiContextValue>(
@@ -118,13 +185,22 @@ export function PotosiProvider({ children, world: injectedWorld, account: inject
       client,
       account,
       snapshot,
+      readProblem,
+      refresh,
       enterDemo,
       resetDemo,
-      simulate: (operation) => client.simulate(operation),
-      submit: (operation) => client.submit(operation),
-      demo: mode === "mock" ? world : null,
+      simulate: async (operation) => (client ?? notReady()).simulate(operation),
+      submit: async (operation) => {
+        const receipt = await (client ?? notReady()).submit(operation);
+        // The submission has started a new read. Waiting for it keeps "Done" from
+        // appearing next to old balances, but a slow network must not hide the result.
+        await Promise.race([lastRead.current, new Promise((resolve) => setTimeout(resolve, SETTLE_MS))]);
+        return receipt;
+      },
+      payee: backend?.payee ?? null,
+      demo: backend?.demo ?? null,
     }),
-    [mode, client, account, snapshot, enterDemo, resetDemo, world],
+    [mode, client, account, snapshot, readProblem, refresh, enterDemo, resetDemo, backend],
   );
 
   return <PotosiContext.Provider value={value}>{children}</PotosiContext.Provider>;

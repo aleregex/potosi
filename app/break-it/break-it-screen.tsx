@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Card, PageHeader, Stat } from "@/app/ui/primitives";
+import { usePotosi } from "@/app/potosi-provider";
+import { Badge, Button, Card, Notice, PageHeader, Stat } from "@/app/ui/primitives";
 import { ATTACKS, formatAmount, runAttack, type Attack, type AttackId, type AttackOutcome, type OracleEvidence } from "@/lib/potosi";
 
 interface Session {
@@ -85,6 +86,7 @@ function Result({ outcome }: { outcome: AttackOutcome }) {
 }
 
 export function BreakItScreen() {
+  const { mode } = usePotosi();
   const [session, setSession] = useState<Session>({ tried: 0, through: 0, outcomes: {} });
 
   function run(attack: Attack) {
@@ -102,6 +104,13 @@ export function BreakItScreen() {
         title="Break It"
         lead="Five attacks, one click each. Every run starts from its own fresh simulated world, so you can try them in any order and as often as you like."
       />
+
+      {mode === "mock" ? null : (
+        <Notice tone="warning" title="This page is a simulation" testId="break-it-simulated">
+          The rest of the app is on Stellar {mode}, but these attacks run in your browser against a copy of the rules.
+          Nothing on this page is sent to the network.
+        </Notice>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:max-w-md" aria-live="polite">
         <Stat label="Attacks tried" value={String(session.tried)} testId="attacks-tried" />

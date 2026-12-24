@@ -13,6 +13,11 @@ function signed(value: bigint, symbol: string): string {
   return `${sign}${formatAmount(value)} ${symbol}`;
 }
 
+/** A network address cut to its ends ("GCHR…7GZA"). Short names stay whole. */
+export function shortAddress(address: string): string {
+  return address.length > 24 ? `${address.slice(0, 4)}…${address.slice(-4)}` : address;
+}
+
 /** The lines of a preview or a result: only what actually changes. */
 export function describeEffects(effects: Effects): EffectLine[] {
   const lines: EffectLine[] = [];
@@ -20,7 +25,7 @@ export function describeEffects(effects: Effects): EffectLine[] {
   if (effects.collateralDelta !== 0n) lines.push({ label: "Collateral in the vault", value: signed(effects.collateralDelta, BOND_SYMBOL) });
   if (effects.debtDelta !== 0n) lines.push({ label: "PTSI you owe", value: signed(effects.debtDelta, PTSI_SYMBOL) });
   if (effects.ptsiDelta !== 0n) lines.push({ label: "PTSI in your wallet", value: signed(effects.ptsiDelta, PTSI_SYMBOL) });
-  if (effects.paidTo !== null) lines.push({ label: `Paid to ${effects.paidTo}`, value: `${formatAmount(effects.paidAmount)} ${PTSI_SYMBOL}` });
+  if (effects.paidTo !== null) lines.push({ label: `Paid to ${shortAddress(effects.paidTo)}`, value: `${formatAmount(effects.paidAmount)} ${PTSI_SYMBOL}` });
   if (effects.feeAsset !== null) {
     lines.push({ label: "Fee", value: `${formatAmount(effects.fee)} ${effects.feeAsset === "BOND" ? BOND_SYMBOL : PTSI_SYMBOL}` });
   }

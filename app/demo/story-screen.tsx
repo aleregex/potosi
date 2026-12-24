@@ -19,6 +19,7 @@ import {
   runStep,
   serializeStory,
   storyPhase,
+  storyStep,
   type Address,
   type StoryChange,
   type StoryContext,
@@ -52,17 +53,23 @@ function Progress({ step }: { step: number }) {
 
 /** The guided story at /demo: one sentence, one button, one line of what changed. */
 export function StoryScreen() {
-  const { client, account, enterDemo, resetDemo, demo } = usePotosi();
+  const { mode, client, account, enterDemo, resetDemo, demo, payee, readProblem } = usePotosi();
+  // Real network, real time: steps take seconds and can fail on the way.
+  const live = mode !== "mock";
   const [story, setStory] = useState<StoryState>(STORY_START);
   const [changes, setChanges] = useState<StoryChange[][]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "busy">("loading");
+  const [creating, setCreating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const restored = useRef(false);
 
   function contextFor(address: Address): StoryContext {
+    if (client === null) throw new Error("the demo is still loading");
     return {
       client,
       account: address,
+      live,
+      payee: payee?.story,
       jumpToSunday:
         demo === null
           ? null
@@ -73,15 +80,16 @@ export function StoryScreen() {
   }
 
   // Runs once per page load. A reload loses the simulated world, so the
-  // finished steps are carried out again through the same client.
+  // finished steps are carried out again through the same client. On a real
+  // network they are still there, and only the page's own notes are read back.
   useEffect(() => {
-    if (restored.current) return;
+    if (restored.current || client === null) return;
     restored.current = true;
     void (async () => {
       const stored = parseStory(window.sessionStorage.getItem(STORY_STORAGE_KEY));
       try {
-        if (stored.state.done > 0 && account === null) {
-          const address = enterDemo(STORY_BONDS);
+        if (stored.state.done > 0 && account === null && !live) {
+          const address = await enterDemo(STORY_BONDS);
           setChanges(await replayStory(stored.state.done, contextFor(address)));
         } else {
           setChanges(stored.changes);
@@ -93,7 +101,7 @@ export function StoryScreen() {
       setStatus("ready");
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-time restore, guarded by the ref
-  }, []);
+  }, [client]);
 
   const current = reconcileStory(story, account !== null);
   const currentChanges = current === story ? changes : NO_CHANGES;
@@ -106,7 +114,7 @@ export function StoryScreen() {
   if (status === "loading") {
     return (
       <p className="py-16 text-center text-muted" role="status">
-        Loading the demo…
+        {readProblem !== null && client === null ? readProblem : "Loading the demo…"}
       </p>
     );
   }
@@ -118,13 +126,19 @@ export function StoryScreen() {
     setStatus("busy");
     setProblem(null);
     try {
-      const address = account ?? enterDemo(STORY_BONDS);
+      let address = account;
+      if (address === null) {
+        setCreating(true);
+        address = await enterDemo(STORY_BONDS);
+        setCreating(false);
+      }
       const result = await runStep(current.done, contextFor(address));
       setChanges([...currentChanges.slice(0, current.done), result]);
       setStory(completeStep(current));
     } catch (error) {
       setProblem(isPotosiError(error) ? error.message : "Something went wrong. Start over to try again.");
     }
+    setCreating(false);
     setStatus("ready");
   }
 
@@ -163,7 +177,8 @@ export function StoryScreen() {
     );
   }
 
-  const step = STORY_STEPS[current.view];
+  const step = storyStep(current.view, live);
+  const waiting = creating ? "Creating your test account…" : "Waiting for Stellar testnet…";
   const shown = phase === "result" ? (currentChanges[current.view] ?? []) : [];
 
   return (
@@ -191,18 +206,31 @@ export function StoryScreen() {
 
       <div>
         {problem !== null ? (
-          <button type="button" className={BIG_BUTTON} data-testid="story-restart" onClick={startOver}>
-            Start over
-          </button>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            {live ? (
+              // What is done stays done on a real network, so a hiccup only costs another try.
+              <button type="button" className={BIG_BUTTON} data-testid="story-retry" onClick={() => void act()}>
+                Try again
+              </button>
+            ) : null}
+            <button type="button" className={live ? SECOND_BUTTON : BIG_BUTTON} data-testid="story-restart" onClick={startOver}>
+              Start over
+            </button>
+          </div>
         ) : phase === "result" ? (
           <button type="button" className={BIG_BUTTON} data-testid="story-next" onClick={() => setStory(nextScreen(current))}>
             Continue
           </button>
         ) : (
           <button type="button" className={BIG_BUTTON} data-testid="story-action" disabled={busy} onClick={() => void act()}>
-            {step.button}
+            {busy && live ? waiting : step.button}
           </button>
         )}
+        {busy && live ? (
+          <p className="mt-3 text-sm text-muted" role="status" data-testid="story-waiting">
+            This is a real transaction on a test network. It takes a few seconds.
+          </p>
+        ) : null}
       </div>
 
       <div>{back}</div>

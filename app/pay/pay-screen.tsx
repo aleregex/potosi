@@ -1,15 +1,16 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { AccountSnapshot, Snapshot } from "@/app/potosi-provider";
+import { usePotosi, type AccountSnapshot, type Snapshot } from "@/app/potosi-provider";
 import { AccountGate } from "@/app/ui/account-gate";
 import { ActionPanel } from "@/app/ui/action-panel";
 import { Card, Notice, PageHeader, Stat } from "@/app/ui/primitives";
 import { BOND_SYMBOL, ERROR_MESSAGES, PTSI_SYMBOL, formatAmount, weekdayName } from "@/lib/potosi";
 
 function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
+  const { mode, payee } = usePotosi();
   const recipientId = useId();
-  const [recipient, setRecipient] = useState("supplier-acme");
+  const [recipient, setRecipient] = useState(payee?.screen ?? "");
   const { address, position, limit } = account;
   const { price, health } = snapshot;
 
@@ -85,6 +86,11 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
               onChange={(event) => setRecipient(event.target.value)}
               className="mt-1 block h-11 w-full rounded-md border border-ink/25 bg-white px-3 text-base"
             />
+            {mode === "mock" ? null : (
+              <p className="mt-1 text-xs text-muted">
+                A Stellar address. It starts with a test account of this project, standing in for a supplier.
+              </p>
+            )}
           </div>
         </ActionPanel>
       </Card>

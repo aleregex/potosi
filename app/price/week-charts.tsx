@@ -65,7 +65,8 @@ interface FrameProps {
   points: WeekPoint[];
   scales: Scales;
   ticks: Array<{ value: number; label: string }>;
-  now: number;
+  /** null leaves the marker out. */
+  now: number | null;
   label: string;
   axisTitle: string;
   testId: string;
@@ -76,7 +77,7 @@ interface FrameProps {
 /** Axes, weekend shading and the marker for the demo clock, shared by both charts. */
 function Frame({ points, scales, ticks, now, label, axisTitle, testId, markerTestId, children }: FrameProps) {
   const { x, y } = scales;
-  const marker = x(now);
+  const marker = now === null ? null : x(now);
   const bottom = TOP + PLOT_HEIGHT;
   return (
     <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="mx-auto h-auto w-full max-w-xl" role="img" aria-label={label} data-testid={testId}>
@@ -110,10 +111,14 @@ function Frame({ points, scales, ticks, now, label, axisTitle, testId, markerTes
       ))}
       <line x1={LEFT} x2={WIDTH - RIGHT} y1={bottom} y2={bottom} className="stroke-muted" />
       {children}
-      <line x1={marker} x2={marker} y1={TOP} y2={bottom} className="stroke-ink" strokeWidth={1} strokeDasharray="2 2" data-testid={markerTestId} />
-      <text x={Math.min(Math.max(marker, LEFT + 10), WIDTH - RIGHT - 10)} y={TOP - 4} textAnchor="middle" fontSize={10} className="fill-ink font-semibold">
-        now
-      </text>
+      {marker === null ? null : (
+        <>
+          <line x1={marker} x2={marker} y1={TOP} y2={bottom} className="stroke-ink" strokeWidth={1} strokeDasharray="2 2" data-testid={markerTestId} />
+          <text x={Math.min(Math.max(marker, LEFT + 10), WIDTH - RIGHT - 10)} y={TOP - 4} textAnchor="middle" fontSize={10} className="fill-ink font-semibold">
+            now
+          </text>
+        </>
+      )}
     </svg>
   );
 }
@@ -124,7 +129,7 @@ const SERIES = [
   { name: "Oracle median", className: "stroke-ink", width: 1.5, dash: "5 3", value: (point: WeekPoint) => point.oracleMedian },
 ];
 
-export function PriceChart({ points, now }: { points: WeekPoint[]; now: number }) {
+export function PriceChart({ points, now }: { points: WeekPoint[]; now: number | null }) {
   const values = points.flatMap((point) => SERIES.map((series) => series.value(point))).filter((value) => value !== null);
   const numbers = values.map(Number);
   const low = Math.min(...numbers);
@@ -176,7 +181,7 @@ export function PriceChart({ points, now }: { points: WeekPoint[]; now: number }
   );
 }
 
-export function LimitChart({ points, now }: { points: WeekPoint[]; now: number }) {
+export function LimitChart({ points, now }: { points: WeekPoint[]; now: number | null }) {
   const scales = scalesFor(points, 7800, 9200);
   return (
     <Frame
