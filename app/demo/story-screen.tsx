@@ -28,6 +28,7 @@ import {
   storyStep,
   type Address,
   type Money,
+  type Move,
   type StepMoney,
   type StoryChange,
   type StoryContext,
@@ -44,6 +45,14 @@ const BIG_BUTTON =
 const SECOND_BUTTON =
   "inline-flex min-h-14 w-full items-center justify-center rounded-lg border border-ink/30 bg-surface px-6 text-lg font-semibold text-ink transition-colors hover:border-ink sm:w-auto sm:min-w-72";
 const BACK_LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline";
+
+/** What the arrows alone do not say. */
+function explain(moves: readonly Move[]): string | undefined {
+  if (moves.length === 0) return "Nothing moved on this step.";
+  if (moves.some((move) => move.lane === "payee")) {
+    return "The vault sends the dollars straight to the supplier. Your wallet keeps its own, and you owe that much more.";
+  }
+}
 
 /** The guided story at /demo: one sentence, one button, one line of what changed. */
 export function StoryScreen() {
@@ -247,7 +256,7 @@ export function StoryScreen() {
         money={picture}
         before={before}
         moves={moves}
-        caption={before && moves.length === 0 ? "Nothing moved on this step." : undefined}
+        caption={before ? explain(moves) : undefined}
       />
 
       {shown.length > 0 ? (
