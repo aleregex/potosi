@@ -286,6 +286,8 @@ Soroban charges rent for storage, paid in advance. Each entry has a time to live
 
 The same applies to the vault itself: after a long time without any operation, the first one also has to restore the instance and the code.
 
+PTSI and the price contract follow the same rule for their own instance. PTSI renews it when the vault mints or burns, not on transfers. The price contract renews it with every report and every change by its admin.
+
 The trade-off: extending to the maximum made the first operations after a deployment expensive (about 45.8 XLM for the first deposit on testnet). With 30 days each operation pays less, and a position that is left alone for a long time costs a restoration to whoever uses it next. That includes whoever calls `redeem_from` or `close` on it.
 
 `save` is the only function that writes a position, and it always writes the totals with it.

@@ -3,7 +3,10 @@ extern crate std;
 use core::fmt::Debug;
 
 use soroban_sdk::{
-    testutils::{Address as _, EnvTestConfig, Events as _, Ledger as _, MockAuth, MockAuthInvoke},
+    testutils::{
+        storage::Instance as _, Address as _, EnvTestConfig, Events as _, Ledger as _, MockAuth,
+        MockAuthInvoke,
+    },
     xdr::{ScErrorCode, ScErrorType},
     Address, Env, Error, Event, IntoVal, InvokeError, String, Val, Vec,
 };
@@ -279,4 +282,33 @@ fn transfers_and_approvals_reject_bad_amounts() {
         FungibleTokenError::InsufficientBalance,
     );
     assert_eq!(s.ptsi.balance(&user), UNIT);
+}
+
+// ---------- Lifetime of the storage ----------
+
+/// About 30 days, not the network's maximum, and only when less than about 7
+/// days remain. The ledgers are written out so that a change is noticed.
+#[test]
+fn minting_and_burning_keep_the_contract_alive_for_30_days() {
+    const THIRTY_DAYS: u32 = 518_400;
+    const SEVEN_DAYS: u32 = 120_960;
+    let s = setup();
+    let left = || {
+        s.env
+            .as_contract(&s.ptsi.address, || s.env.storage().instance().get_ttl())
+    };
+    let pass = |ledgers: u32| {
+        let sequence = s.env.ledger().sequence();
+        s.env.ledger().set_sequence_number(sequence + ledgers);
+    };
+    assert_eq!(left(), THIRTY_DAYS, "set_vault");
+    pass(100);
+    let user = s.holder(UNIT);
+    assert_eq!(left(), THIRTY_DAYS - 100, "too soon to extend");
+    pass(THIRTY_DAYS - 100 - SEVEN_DAYS - 1);
+    s.holder(UNIT);
+    assert_eq!(left(), SEVEN_DAYS + 1);
+    pass(2);
+    s.vault().burn(&s.ptsi.address, &user, &1);
+    assert_eq!(left(), THIRTY_DAYS);
 }

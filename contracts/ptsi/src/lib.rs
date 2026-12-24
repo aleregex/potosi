@@ -17,8 +17,12 @@ use stellar_tokens::fungible::{
 
 pub const DECIMALS: u32 = 7;
 
-/// About 30 days of ledgers, at 5 seconds each.
-const TTL_MARGIN_LEDGERS: u32 = 518_400;
+/// Ledgers in a day, at about 5 seconds each.
+const LEDGERS_PER_DAY: u32 = 17_280;
+/// A write keeps the contract available for about 30 more days.
+const TTL_LEDGERS: u32 = 30 * LEDGERS_PER_DAY;
+/// Nothing is extended while more than about 7 days remain.
+const TTL_THRESHOLD_LEDGERS: u32 = 7 * LEDGERS_PER_DAY;
 
 /// Rejections specific to this contract. Balance, allowance and negative
 /// amount rejections use `FungibleTokenError` (100 and up) from
@@ -125,8 +129,8 @@ fn require_vault(e: &Env) {
 
 fn extend_instance(e: &Env) {
     let max = e.storage().max_ttl();
-    let threshold = max.saturating_sub(TTL_MARGIN_LEDGERS);
-    e.storage().instance().extend_ttl(threshold, max);
+    let (threshold, extend_to) = (TTL_THRESHOLD_LEDGERS.min(max), TTL_LEDGERS.min(max));
+    e.storage().instance().extend_ttl(threshold, extend_to);
 }
 
 #[cfg(test)]
