@@ -86,7 +86,7 @@ function LimitMeter({ account, snapshot }: { account: AccountSnapshot; snapshot:
   return (
     <Card data-testid="limit-card">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Current limit</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">How much you can get right now</h2>
         <p className="text-sm">
           <span className="numeric font-semibold" data-testid="limit-percent">
             {paused ? "paused" : formatBps(price.maxLtvBps)}
