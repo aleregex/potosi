@@ -40,7 +40,7 @@ pub fn accrual_price(env: &Env, price: &Address) -> i128 {
     PriceClient::new(env, price).nav_accrued()
 }
 
-/// Price and limit that any debt has to respect right now.
+/// Price and limit that any new debt has to respect right now.
 pub struct Terms {
     /// Dollars per bond, 7 decimals.
     pub price: i128,
@@ -55,8 +55,15 @@ pub fn issuance_terms(env: &Env, price: &Address) -> Result<Terms, Error> {
     if ltv_bps == 0 {
         return Err(Error::StalePrice);
     }
-    match client.try_mint_price() {
-        Ok(Ok(price)) => Ok(Terms { price, ltv_bps }),
+    let price = mint_price(env, price)?;
+    Ok(Terms { price, ltv_bps })
+}
+
+/// Price of the bonds behind a debt, however old the official value is. Fails
+/// when the oracles are too few or disagree with it.
+pub fn mint_price(env: &Env, price: &Address) -> Result<i128, Error> {
+    match PriceClient::new(env, price).try_mint_price() {
+        Ok(Ok(price)) => Ok(price),
         Err(Ok(error)) if error == Error::PriceDeviation.into() => Err(Error::PriceDeviation),
         _ => Err(Error::NotEnoughOracles),
     }

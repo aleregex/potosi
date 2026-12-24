@@ -77,7 +77,7 @@ The check compares the books with the vault's balance at the bond. That is one m
 
 - `Frozen` is stored when `sync_freeze` finds the user frozen by the issuer.
 - It goes back to `Active` when `sync_freeze` finds the user unfrozen, **unless the position lost collateral to a clawback**. Then it stays frozen until the admin calls `release_position`.
-- `release_position` answers `PositionFrozen` while the issuer has the user frozen, and does nothing to a position that lost nothing. It moves no bonds and no debt. Afterwards it is an ordinary position: with debt, the limit applies, and it can be closed.
+- `release_position` answers `PositionFrozen` while the issuer has the user frozen, and does nothing to a position that lost nothing. It moves no bonds and no debt. Afterwards it is an ordinary position: with debt, the borrowing limit applies, and it can be closed if it is over the close line.
 
 ## Exit-only mode
 
@@ -117,4 +117,4 @@ It does not make the bond accept transfers. If the issuer already requires autho
 - **A shortfall falls on the last to leave.** After a write-off exits are open again and the shortfall is not shared out: they are paid in full while the vault has bonds, and then the bond refuses the transfer (its code 100). `health()` shows it in advance.
 - **New reserve pays for old losses.** Bonds sold to the vault while there is a shortfall go to cover it at the next `sync_freeze`, and then they are not there to redeem.
 - **Debt without collateral.** A position that lost its collateral keeps its debt, and the PTSI it issued is backed by the rest of the vault.
-- **The clock of `close` does not stop during a freeze.** A position reported above its limit before the freeze can be closed as soon as it is released or unfrozen, if it is still above it and 24 hours have passed.
+- **The clock of `close` does not stop during a freeze.** A position reported over the [close line](vault.md#closing-a-position) before the freeze can be closed as soon as it is released or unfrozen, if it is still over it and 24 hours have passed. Losing collateral to a clawback can put a position over the line without any fall of the price.

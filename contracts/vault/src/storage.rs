@@ -30,7 +30,7 @@ pub enum DataKey {
     /// Losses the admin wrote off that nothing has paid for.
     Shortfall,
     Position(Address),
-    /// When somebody first reported the position above its limit.
+    /// When somebody first reported the position over the close line.
     OverLimitSince(Address),
     /// Present once the position lost collateral to a clawback, until the admin
     /// releases it.

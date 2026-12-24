@@ -53,7 +53,7 @@ pub enum Error {
     MathOverflow = 304,
     /// Bonds cannot be redeemed from this position.
     TargetNotEligible = 305,
-    /// The position has not been reported above its limit for long enough.
+    /// The position has not been reported over the close line for long enough.
     NotClosable = 306,
     /// The reserve covers this redemption: use `redeem`.
     ReserveSufficient = 307,
@@ -96,9 +96,13 @@ pub struct Config {
     /// `redeem_from` only reaches positions with debt above this share of
     /// their collateral's value.
     pub redeem_from_min_ltv_bps: u32,
+    /// The close line: a position can be reported, and later closed, while its
+    /// debt is above this share of its collateral's value, whatever the age of
+    /// the official value. Never zero, and it leaves room for the bonus.
+    pub close_ltv_bps: u32,
     /// What whoever closes a position earns on top of the debt they pay.
     pub close_bonus_bps: u32,
-    /// Time between reporting a position above its limit and closing it.
+    /// Time between reporting a position over the close line and closing it.
     pub close_delay_secs: u64,
 }
 
@@ -264,7 +268,8 @@ pub struct RedeemedFrom {
     pub debt_lowered: i128,
 }
 
-/// The position was reported above its limit. It can be closed after the delay.
+/// The position was reported over the close line. It can be closed after the
+/// delay.
 #[contractevent]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OverLimitStarted {
@@ -273,7 +278,8 @@ pub struct OverLimitStarted {
     pub since: u64,
 }
 
-/// The clock of the position stopped: it is within its limit, or without debt.
+/// The clock of the position stopped: it is not over the close line, or it has
+/// no debt.
 #[contractevent]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OverLimitCleared {

@@ -59,7 +59,12 @@ fn the_compiled_vault_sells_redeems_and_closes() {
     s.reject_from(&caller, 100 * UNIT, &seller, Error::TargetNotEligible);
     assert_eq!(s.redeem_from(&caller, 100 * UNIT, &target), Ok(()));
 
-    s.at(42 * HOUR);
+    // Age alone reports nobody.
+    s.at(39 * HOUR);
+    assert_eq!(s.close(&caller, &target), Ok(()));
+    assert_eq!(s.vault.over_limit_since(&target), None);
+    // Three reports, one an hour.
+    s.move_nav(10_600_000);
     assert_eq!(s.close(&caller, &target), Ok(()));
     assert_eq!(s.vault.over_limit_since(&target), Some(START + 42 * HOUR));
     s.reject_close(&caller, &target, Error::NotClosable);

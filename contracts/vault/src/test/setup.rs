@@ -28,12 +28,16 @@ pub const NAV: i128 = 10_850_000;
 pub const START: u64 = 1_800_000_000;
 /// What 1,000 bonds allow at the start: 1,085.00 at 90%.
 pub const LIMIT_1000: i128 = 9_765_000_000;
+/// An official value that puts a position at `LIMIT_1000` over the close line:
+/// 90% of 1,080.00 is 972.00.
+pub const FALLEN: i128 = 10_800_000;
 pub const NO_CAPS: Config = Config {
     account_cap: 0,
     total_cap: 0,
     sell_fee_bps: 20,
     redeem_fee_bps: 10,
     redeem_from_min_ltv_bps: 8_000,
+    close_ltv_bps: 9_000,
     close_bonus_bps: 200,
     close_delay_secs: DAY,
 };
@@ -290,6 +294,15 @@ impl Setup {
             self.price.report_nav(&current, &now);
         }
         self.set_oracles(nav);
+    }
+
+    /// The bond is worth `FALLEN` from `elapsed` seconds after the start, by
+    /// one report at that moment and by the oracles.
+    pub fn fall_at(&self, elapsed: u64) {
+        self.at(elapsed - HOUR);
+        self.move_nav(FALLEN);
+        assert_eq!(self.env.ledger().timestamp(), START + elapsed);
+        assert_eq!(self.price.mint_price(), FALLEN);
     }
 
     /// Leaves the position frozen in the vault's storage, although the issuer

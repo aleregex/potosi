@@ -139,8 +139,9 @@ fn both_follow_the_rules_of_deposit_and_repay() {
 fn repaying_everything_clears_the_close_clock() {
     let t = Scene::new();
     t.s.vault.repay(&t.user, &(495 * UNIT));
-    t.s.vault.withdraw(&t.user, &(994 * UNIT + UNIT / 4));
-    t.s.at(72 * HOUR);
+    // 5.13 bonds back 5.00 of debt up to a price of 1.0830.
+    t.s.vault.withdraw(&t.user, &(994 * UNIT + 87 * UNIT / 100));
+    t.s.fall_at(72 * HOUR);
     t.s.vault.close(&t.agent, &t.user);
     assert!(t.s.vault.over_limit_since(&t.user).is_some());
     t.accept(Job::Repay, 5 * UNIT);

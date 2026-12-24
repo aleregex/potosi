@@ -61,7 +61,7 @@ fn every_other_entry_lives_as_long_as_the_position() {
     let s = Setup::new();
     let user = s.position(1_000 * UNIT, LIMIT_1000);
     s.vault.set_agent(&user, &s.supplier, &LIMITS);
-    s.at(42 * HOUR);
+    s.fall_at(42 * HOUR);
     s.vault.close(&user, &user);
     s.bond.freeze(&user);
     s.bond.clawback(&s.vault.address, &1);

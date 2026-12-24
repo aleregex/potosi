@@ -156,7 +156,8 @@ fn fragment() -> impl Strategy<Value = std::vec::Vec<Step>> {
             Step::User(user, Op::Mint, near_limit),
         ]
     });
-    let close = (0..USERS, 0..USERS, 12 * HOUR..50 * HOUR, 0u64..3).prop_map(
+    // Only time passes, so nobody gets over the close line.
+    let weekend = (0..USERS, 0..USERS, 12 * HOUR..50 * HOUR, 0u64..3).prop_map(
         |(caller, user, first, extra)| {
             std::vec![
                 Step::Wait(first, false),
@@ -166,11 +167,59 @@ fn fragment() -> impl Strategy<Value = std::vec::Vec<Step>> {
             ]
         },
     );
+    // A full position on fresh data, and then the oracles fall.
+    let close = (
+        0..USERS,
+        0..USERS,
+        1i128..=BPS,
+        -45i128..=0,
+        0u64..3,
+        any::<bool>(),
+    )
+        .prop_map(|(caller, user, share, fall, extra, recovers)| {
+            let mut steps = std::vec![
+                Step::Wait(HOUR, true),
+                Step::Oracles(0),
+                Step::User(user, Op::Deposit, Size::Share(share)),
+                Step::User(user, Op::Mint, Size::Share(BPS)),
+                Step::Oracles(fall),
+                Step::Close(caller, user),
+                Step::Wait(DAY - 1 + extra, false),
+            ];
+            if recovers {
+                steps.push(Step::Oracles(0));
+            }
+            steps.push(Step::Close(caller, user));
+            steps
+        });
     prop_oneof![
         12 => step().prop_map(|step| std::vec![step]),
         2 => borrow,
-        1 => close,
+        1 => weekend,
+        2 => close,
         2 => issuer(),
+    ]
+}
+
+/// Everything users can do and any wait, up to five days, while the price stays
+/// where it is: the oracles do not move, and every report repeats the value.
+fn quiet_fragment() -> impl Strategy<Value = std::vec::Vec<Step>> {
+    let changes_no_price = |step: &Step| !matches!(step, Step::Oracles(_));
+    let borrow = (0..USERS, 1i128..=BPS, 0i128..=50).prop_map(|(user, share, below)| {
+        std::vec![
+            Step::Wait(1, true),
+            Step::User(user, Op::Deposit, Size::Share(share)),
+            Step::User(user, Op::Mint, Size::Share(BPS - below)),
+        ]
+    });
+    let wait = (1u64..120 * HOUR, any::<bool>())
+        .prop_map(|(secs, report)| std::vec![Step::Wait(secs, report)]);
+    prop_oneof![
+        6 => step()
+            .prop_filter("moves the price", changes_no_price)
+            .prop_map(|step| std::vec![step]),
+        2 => borrow,
+        2 => wait,
     ]
 }
 
@@ -231,16 +280,20 @@ impl Model {
         }
     }
 
+    fn mint_price(&self) -> Result<i128, Error> {
+        let accrued = self.accrued();
+        if (accrued - self.oracle).abs() * BPS > accrued * 50 {
+            return Err(Error::PriceDeviation);
+        }
+        Ok(accrued.min(self.oracle))
+    }
+
     /// Price x limit, which is what one unit of collateral allows.
     fn factor(&self) -> Result<i128, Error> {
         if self.ltv() == 0 {
             return Err(Error::StalePrice);
         }
-        let accrued = self.accrued();
-        if (accrued - self.oracle).abs() * BPS > accrued * 50 {
-            return Err(Error::PriceDeviation);
-        }
-        Ok(accrued.min(self.oracle) * self.ltv())
+        Ok(self.mint_price()? * self.ltv())
     }
 
     /// Whether the collateral covers the debt, without any division.
@@ -412,12 +465,12 @@ impl Model {
         self.can_move(user)?;
         self.can_receive(caller)?;
         self.settled()?;
-        self.factor()?;
-        let price = self.accrued().min(self.oracle);
+        let price = self.mint_price()?;
         let Account {
             collateral, debt, ..
         } = self.accounts[user];
-        if self.covered(collateral, debt)? {
+        // At most 90%, however old the official value is.
+        if debt * UNIT * 10 <= collateral * price * 9 {
             self.accounts[user].over_limit_since = None;
             return Ok(());
         }
@@ -554,7 +607,8 @@ impl Model {
                 self.cancel_sales(amount);
             }
         }
-        // `mint`, `pay` and `withdraw` have just proved it is within the limit.
+        // `mint`, `pay` and `withdraw` have just proved it is within a limit
+        // that is never above the close line.
         let proved = matches!(op, Op::Mint | Op::Pay | Op::Withdraw);
         if proved || next.debt == 0 {
             next.over_limit_since = None;
@@ -594,6 +648,17 @@ struct Reached {
     refused_unbooked: Cell<u32>,
     written_off: Cell<u32>,
     released: Cell<u32>,
+    /// Without any price move, a debt the age of the data puts above the
+    /// borrowing limit.
+    above_aged_limit: Cell<u32>,
+}
+
+/// What a new official value brings in a sequence.
+#[derive(Clone, Copy, PartialEq)]
+enum Yield {
+    Real,
+    /// Nothing: the price never changes, so nobody may become closable.
+    None,
 }
 
 fn count(counter: &Cell<u32>) {
@@ -608,7 +673,7 @@ fn resolve(size: &Size, largest: i128) -> i128 {
     }
 }
 
-fn run_sequence(steps: &[Step], reached: &Reached) {
+fn run_sequence(steps: &[Step], reached: &Reached, yields: Yield) {
     let s = Setup::new();
     let users: [Address; USERS] = std::array::from_fn(|_| s.user(START_BONDS));
     s.set_oracles(NAV);
@@ -719,7 +784,9 @@ fn run_sequence(steps: &[Step], reached: &Reached) {
                 if *report {
                     // The simulated real yield: 0.0001150 a day.
                     let growth = model.nav * 1_150 * model.age() / (UNIT * i128::from(DAY));
-                    model.nav += growth.min(model.nav / 100);
+                    if yields == Yield::Real {
+                        model.nav += growth.min(model.nav / 100);
+                    }
                     model.nav_time = model.now;
                     s.price.report_nav(&model.nav, &model.nav_time);
                 }
@@ -801,6 +868,28 @@ fn run_sequence(steps: &[Step], reached: &Reached) {
         }
         before = after.clone();
         check_books(&s, &after, &model, &taken);
+        if yields == Yield::None {
+            check_nobody_is_closable(&s, &users, &after, reached);
+        }
+    }
+}
+
+/// Reporting anybody does nothing: no clock starts, and nothing is seized.
+fn check_nobody_is_closable(
+    s: &Setup,
+    users: &[Address; USERS],
+    accounts: &[Account; USERS],
+    reached: &Reached,
+) {
+    assert_eq!(s.price.mint_price(), NAV);
+    let limit = i128::from(s.price.max_ltv_bps());
+    for (user, account) in users.iter().zip(accounts) {
+        assert_eq!(account.over_limit_since, None);
+        assert_eq!(s.close(&s.supplier, user), Ok(()));
+        assert_eq!(read(s, user), *account);
+        if account.debt * UNIT * BPS > account.collateral * NAV * limit {
+            count(&reached.above_aged_limit);
+        }
     }
 }
 
@@ -921,7 +1010,7 @@ fn run(cases: u32) {
         .run(
             &proptest::collection::vec(fragment(), FRAGMENTS),
             |fragments| {
-                run_sequence(&fragments.concat(), &reached);
+                run_sequence(&fragments.concat(), &reached, Yield::Real);
                 Ok(())
             },
         )
@@ -947,6 +1036,42 @@ fn run(cases: u32) {
     // Rare, and covered by a test in `freeze.rs`: not required here.
     let refused = reached.refused_by_bond.get();
     std::println!("ran out of bonds in the vault: {refused} times");
+}
+
+fn run_without_price_moves(cases: u32) {
+    let config = ProptestConfig {
+        cases,
+        ..ProptestConfig::with_source_file(file!())
+    };
+    let reached = Reached::default();
+    TestRunner::new(config)
+        .run(
+            &proptest::collection::vec(quiet_fragment(), FRAGMENTS),
+            |fragments| {
+                run_sequence(&fragments.concat(), &reached, Yield::None);
+                Ok(())
+            },
+        )
+        .unwrap();
+    assert_eq!((reached.clock_started.get(), reached.closed.get()), (0, 0));
+    for (name, counter) in [
+        ("redeemed from a position", &reached.redeemed_from),
+        ("aged above the borrowing limit", &reached.above_aged_limit),
+    ] {
+        std::println!("{name}: {} times", counter.get());
+        assert!(counter.get() > 0, "no sequence ever {name}");
+    }
+}
+
+#[test]
+fn nobody_becomes_closable_while_the_price_does_not_change() {
+    run_without_price_moves(200);
+}
+
+#[test]
+#[ignore = "long run"]
+fn nobody_becomes_closable_in_three_thousand_sequences_without_a_price_change() {
+    run_without_price_moves(3_000);
 }
 
 #[test]

@@ -124,7 +124,9 @@ fn every_operation_in_one_life() {
     step(Op::Repay, &alice, 10 * UNIT);
     step(Op::Withdraw, &alice, UNIT);
 
-    s.at(72 * HOUR);
+    // Six reports, one an hour.
+    s.at(66 * HOUR);
+    s.move_nav(10_300_000);
     assert_eq!(s.close(&bob, &alice), Ok(()));
     s.at(96 * HOUR);
     s.reject_close(&bob, &alice, Error::InsufficientBalance);
