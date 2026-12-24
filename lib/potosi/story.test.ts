@@ -175,6 +175,15 @@ describe("story steps run on PotosiClient", () => {
     expect(storyStep(2, true).name).toBe("Today");
   });
 
+  it("says why under every step, without jargon", () => {
+    const lines = [...STORY_STEPS, storyStep(2, true)].map((step) => step.why);
+    for (const line of lines) {
+      expect(line).toMatch(/\.$/);
+      expect(line).not.toMatch(/LTV|collateral ratio|oracle|NAV|mint/i);
+    }
+    expect(storyStep(2, true).why).toContain("today's real limit");
+  });
+
   it("shows the exact before and after of every step", async () => {
     const { world, context } = setup();
     expect(world.balances(USER).bond).toBe(1_000n * SCALE);

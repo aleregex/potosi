@@ -227,9 +227,14 @@ export function StoryScreen() {
         </p>
         <Stepper names={STORY_STEPS.map((_, index) => storyStep(index, live).name)} current={current.view} done={current.done} />
       </div>
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl" data-testid="story-sentence">
-        {step.sentence}
-      </h1>
+      <div>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl" data-testid="story-sentence">
+          {step.sentence}
+        </h1>
+        <p className="mt-2 text-sm text-muted sm:text-base" data-testid="story-why">
+          {step.why}
+        </p>
+      </div>
 
       <MoneyPicture
         money={picture}

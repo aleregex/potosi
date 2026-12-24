@@ -23,14 +23,16 @@ export interface StoryStep {
   name: string;
   sentence: string;
   button: string;
+  /** One plain line under the sentence saying why the step is safe to take. */
+  why: string;
 }
 
 export const STORY_STEPS: readonly StoryStep[] = [
-  { id: "lock", name: "Lock", sentence: "You hold 1,000 in Treasury bonds. They earn yield, but you cannot spend them.", button: "Lock them as collateral" },
-  { id: "mint", name: "Get dollars", sentence: "Get dollars without selling your bonds.", button: "Get 500 PTSI" },
-  { id: "sunday", name: "Sunday", sentence: "It is Sunday. The bond issuer is closed.", button: "Jump to Sunday" },
-  { id: "pay", name: "Pay", sentence: "Pay an invoice anyway.", button: "Pay 100 PTSI" },
-  { id: "return", name: "Return", sentence: "Give the dollars back and get your bonds back.", button: "Repay and withdraw" },
+  { id: "lock", name: "Lock", sentence: "You hold 1,000 in Treasury bonds. They earn yield, but you cannot spend them.", button: "Lock them as collateral", why: "Locking does not sell them. They are still yours and still earn." },
+  { id: "mint", name: "Get dollars", sentence: "Get dollars without selling your bonds.", button: "Get 500 PTSI", why: "You can get up to 90% of what the bonds are worth. Here you take about half." },
+  { id: "sunday", name: "Sunday", sentence: "It is Sunday. The bond issuer is closed.", button: "Jump to Sunday", why: "On weekends the bond issuer publishes no price. Potosí keeps working and simply lends a little less." },
+  { id: "pay", name: "Pay", sentence: "Pay an invoice anyway.", button: "Pay 100 PTSI", why: "The payment leaves your account right away. The supplier receives real dollars, not a promise." },
+  { id: "return", name: "Return", sentence: "Give the dollars back and get your bonds back.", button: "Repay and withdraw", why: "Pay back what you still hold. The 100 you spent stays owed, so a small part of the bonds stays locked." },
 ];
 
 /** Step 3 where time is real: nobody can jump to Sunday, so it shows today as it is. */
@@ -39,6 +41,7 @@ const LIVE_STEP: StoryStep = {
   name: "Today",
   sentence: "Your bonds count for a little less while their official price gets older. This works every day, weekends included.",
   button: "See today's limit",
+  why: "Nobody can move the clock of a real network, so this shows today's real limit.",
 };
 
 /** The text of a step. `live` is true where time is real. */
