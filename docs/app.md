@@ -144,7 +144,7 @@ Things that only exist in the mock (the demo clock, the simulated issuer and ora
 - `limit()` does not subtract the vault's caps (100,000 PTSI per account). The faucet gives 10,000 bonds per account, so a visitor cannot reach them.
 - `limit()` does not look at the pause or the exit-only mode. The preview of an operation does, and names the reason.
 
-What differs on screen: no demo clock; step 3 of the guided story shows today's limit instead of jumping to Sunday; Break It is still a simulation and says so; the two charts on Price are a simulated week in both modes.
+What differs on screen: no demo clock; step 3 of the guided story shows today's limit instead of jumping to Sunday; Break It shows a [recorded testnet run](break-it.md#the-recorded-testnet-run), and the attacks you can run on it are still simulated and say so; the two charts on Price are a simulated week in both modes.
 
 Unit tests replay replies recorded on testnet (`recorded.fixture.json`), with no network. `pnpm test:e2e:testnet` runs the end-to-end suite with real transactions.
 
