@@ -206,10 +206,16 @@ function toLend(pool: string) {
   };
 }
 
+/**
+ * Claims made for the pool being set up. The limit is per pool: a new PTSI needs
+ * a new pool with a backstop of its own, and the old deposit stays queued for 17 days.
+ */
+const claimsForThisPool = () => recordedBlend()?.claims?.length ?? 0;
+
 /** One faucet claim by a new account, passed on to the market maker. */
 async function claimOnce(admin: Signer): Promise<void> {
-  const number = claimsMade(deploymentFile()) + 1;
-  console.log(`  faucet claim ${number} of at most ${MAX_CLAIMS}`);
+  const number = claimsForThisPool() + 1;
+  console.log(`  faucet claim ${number} of at most ${MAX_CLAIMS} for this pool`);
   const claimer = account("claimer");
   const paid = await blendFaucet(claimer);
   sent++;
@@ -250,7 +256,7 @@ async function ensureBackstop(pool: string): Promise<void> {
   await collectClaims({
     next: () =>
       claimDecision({
-        made: claimsMade(deploymentFile()),
+        made: claimsForThisPool(),
         planned: plannedLp(held(BLND, admin.address), spare(), comet()).total,
         missing: missing(),
         usdc: held(BLEND_USDC, admin.address),
