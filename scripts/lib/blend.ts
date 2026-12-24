@@ -25,6 +25,7 @@ export const POOL_ERRORS: Record<number, string> = {
   1206: "InvalidPoolStatus",
   1207: "InvalidUtilRate",
   1210: "InvalidPrice",
+  1220: "ExceededSupplyCap",
   1224: "MinCollateralNotMet",
 };
 
@@ -168,7 +169,57 @@ export function checkFaucet(decoded: unknown, expected: FaucetExpectation): Reco
   return paid;
 }
 
+/** The most claims this setup makes of Blend's faucet, counting all it ever made. */
+export const MAX_CLAIMS = 40;
+
+export interface ClaimState {
+  /** Claims made so far, by this setup and earlier ones. */
+  made: number;
+  /** LP tokens the BLND and USDC held now would become, and how many are still needed. */
+  planned: bigint;
+  missing: bigint;
+  /** USDC held, and how much of it must be left over to lend. */
+  usdc: bigint;
+  usdcToLend: bigint;
+}
+
+/** Whether to ask the faucet again, stop, or give up at the cap. */
+export function claimDecision(state: ClaimState, cap = MAX_CLAIMS): "claim" | "enough" | "cap" {
+  // 1% over what is missing, because the plan is an estimate.
+  const backstop = state.missing <= 0n || state.planned * 100n >= state.missing * 101n;
+  if (backstop && state.usdc >= state.usdcToLend) return "enough";
+  return state.made >= cap ? "cap" : "claim";
+}
+
+/**
+ * Claims one at a time until `next` says enough, pausing between claims. A
+ * claim that fails ends the collection at once: the faucet is not asked again.
+ */
+export async function collectClaims(steps: {
+  next: () => ReturnType<typeof claimDecision>;
+  claim: () => Promise<void>;
+  pause: () => void;
+}): Promise<number> {
+  let claimed = 0;
+  for (;;) {
+    const decision = steps.next();
+    if (decision === "enough") return claimed;
+    if (decision === "cap") {
+      throw new Error(`${MAX_CLAIMS} faucet claims were not enough: the numbers have changed`);
+    }
+    if (claimed > 0) steps.pause();
+    await steps.claim();
+    claimed++;
+  }
+}
+
 // --------------------------------------------------------------------- record
+
+export interface Claim {
+  /** The throwaway account that asked. */
+  account: string;
+  tx: string;
+}
 
 export interface BlendMarket {
   poolFactory: string;
@@ -181,21 +232,47 @@ export interface BlendMarket {
   oracleWasmHash?: string;
   pool?: string;
   admin?: string;
-  /** Reserve settings as they were given to the pool. */
+  /** Reserve settings as read back from the pool, with the index of each. */
   reserves?: Record<string, Record<string, number | string | boolean>>;
   /** LP tokens deposited in the pool's backstop, as a decimal string. */
   backstopLp?: string;
+  /** Claims of Blend's faucet, in order. */
+  claims?: Claim[];
   /** Transaction hashes of the setup, by step. */
   transactions: Record<string, string>;
 }
 
-type Deployment = Record<string, unknown> & { markets?: Record<string, unknown> };
+type Superseded = Partial<BlendMarket> & { transactions?: Record<string, string> };
+
+type Deployment = Record<string, unknown> & {
+  markets?: Record<string, unknown>;
+  superseded?: { markets?: Superseded[] };
+};
 
 export function readBlend(current: string): BlendMarket | undefined {
   return (JSON.parse(current) as Deployment).markets?.blend as BlendMarket | undefined;
 }
 
-/** As `mergeMarket` does for Soroswap: an entry for another PTSI is replaced. */
+/** The entries of `superseded.markets` that are Blend's. */
+export function supersededBlend(current: string): Superseded[] {
+  const listed = (JSON.parse(current) as Deployment).superseded?.markets ?? [];
+  return listed.filter((entry) => entry.poolFactory !== undefined);
+}
+
+/** Every faucet claim the file knows of, including those of replaced pools. */
+export function claimsMade(current: string): number {
+  const old = supersededBlend(current).map(
+    (entry) =>
+      entry.claims?.length ??
+      Object.keys(entry.transactions ?? {}).filter((step) => step.startsWith("faucet")).length,
+  );
+  return old.reduce((sum, count) => sum + count, readBlend(current)?.claims?.length ?? 0);
+}
+
+/**
+ * As `mergeMarket` does for Soroswap: an entry for another PTSI is replaced,
+ * and listed under `superseded.markets` if it had a pool.
+ */
 export function mergeBlend(current: string, market: BlendMarket): string {
   const found = JSON.parse(current) as Deployment;
   if (found.network !== "testnet") {
@@ -208,6 +285,10 @@ export function mergeBlend(current: string, market: BlendMarket): string {
     ...market,
     transactions: { ...kept?.transactions, ...market.transactions },
   };
-  const merged = { ...found, markets: { ...found.markets, blend } };
+  const merged: Deployment = { ...found, markets: { ...found.markets, blend } };
+  if (before?.pool && !kept) {
+    const listed = found.superseded?.markets ?? [];
+    merged.superseded = { ...found.superseded, markets: [...listed, before] };
+  }
   return `${JSON.stringify(merged, null, 2)}\n`;
 }

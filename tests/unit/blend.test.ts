@@ -3,6 +3,9 @@ import {
   backingOf,
   borrowLimit,
   checkFaucet,
+  claimDecision,
+  claimsMade,
+  collectClaims,
   fromBTokens,
   fromDTokens,
   meetsThreshold,
@@ -113,16 +116,77 @@ describe("the record in deployments/testnet.json", () => {
     expect(readBlend(twice)).toMatchObject({ pool: "X", transactions: { deploy: "a", backstop: "b" } });
   });
 
-  it("drops what was recorded for another PTSI", () => {
+  it("moves a pool of another PTSI to superseded", () => {
     const old = mergeBlend(file, { ...market, pool: "X" });
-    expect(readBlend(mergeBlend(old, { ...market, ptsi: "Q", transactions: {} }))).toEqual({
-      ...market,
-      ptsi: "Q",
-      transactions: {},
+    const next = mergeBlend(old, { ...market, ptsi: "Q", transactions: {} });
+    expect(readBlend(next)).toEqual({ ...market, ptsi: "Q", transactions: {} });
+    expect(JSON.parse(next).superseded.markets).toEqual([{ ...market, pool: "X" }]);
+  });
+
+  it("counts the faucet claims of the current and the replaced pools", () => {
+    const replaced = { poolFactory: "F", transactions: { faucet1: "a", deploy: "b" } };
+    const found = JSON.stringify({
+      network: "testnet",
+      markets: { blend: { ...market, claims: [{ account: "A", tx: "t" }] } },
+      superseded: { markets: [{ router: "R", transactions: { faucet: "x" } }, replaced] },
     });
+    expect(claimsMade(found)).toBe(2);
+    expect(claimsMade(file)).toBe(0);
   });
 
   it("refuses a file of another network", () => {
     expect(() => mergeBlend(JSON.stringify({ network: "public" }), market)).toThrow();
+  });
+});
+
+describe("the faucet claims", () => {
+  const short = { made: 0, planned: 10n, missing: 100n, usdc: 5n, usdcToLend: 5n };
+
+  it("asks while the backstop or the USDC to lend is short", () => {
+    expect(claimDecision(short)).toBe("claim");
+    expect(claimDecision({ ...short, planned: 100n })).toBe("claim");
+    expect(claimDecision({ ...short, planned: 101n })).toBe("enough");
+    expect(claimDecision({ ...short, planned: 101n, usdc: 4n })).toBe("claim");
+    expect(claimDecision({ ...short, missing: 0n, planned: 0n })).toBe("enough");
+  });
+
+  it("stops at the cap, counting earlier claims", () => {
+    expect(claimDecision({ ...short, made: 39 })).toBe("claim");
+    expect(claimDecision({ ...short, made: 40 })).toBe("cap");
+  });
+
+  it("claims one at a time, pausing between, until there is enough", async () => {
+    const calls: string[] = [];
+    let made = 0;
+    const count = await collectClaims({
+      next: () => (made === 3 ? "enough" : "claim"),
+      claim: async () => {
+        made++;
+        calls.push("claim");
+      },
+      pause: () => calls.push("pause"),
+    });
+    expect(count).toBe(3);
+    expect(calls).toEqual(["claim", "pause", "claim", "pause", "claim"]);
+  });
+
+  it("stops at once when the faucet refuses", async () => {
+    let asked = 0;
+    const collected = collectClaims({
+      next: () => "claim",
+      claim: async () => {
+        if (++asked === 2) throw new Error("Blend's faucet answered 429");
+      },
+      pause: () => {},
+    });
+    await expect(collected).rejects.toThrow("429");
+    expect(asked).toBe(2);
+  });
+
+  it("fails at the cap without asking", async () => {
+    let asked = 0;
+    const claim = async () => void asked++;
+    await expect(collectClaims({ next: () => "cap", claim, pause: () => {} })).rejects.toThrow("40");
+    expect(asked).toBe(0);
   });
 });
