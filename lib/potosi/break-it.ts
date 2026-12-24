@@ -31,8 +31,8 @@ export const ATTACKS: readonly Attack[] = [
   },
   {
     id: "lying-oracle",
-    title: "Lying oracle",
-    intent: "Make one oracle report double the price, then get the dollars the doubled price would allow.",
+    title: "Lying price source",
+    intent: "Make one price source report double the price, then get the dollars the doubled price would allow.",
     expected: "AboveLimit",
   },
   {
