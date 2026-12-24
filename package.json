@@ -14,7 +14,6 @@
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e",
     "check:contracts": "bash scripts/check-contracts.sh",
     "check:secrets": "bash scripts/secret-scan.sh",
-    "check:secrets": "bash scripts/secret-scan.sh",
     "proof": "node scripts/proof.ts",
     "watch:issuer": "node scripts/watch-issuer.ts"
   },
