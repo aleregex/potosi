@@ -11,11 +11,10 @@ import {
   toInputValue,
   type Effects,
   type Operation,
-  type Receipt,
 } from "@/lib/potosi";
 import { Button, INPUT, Notice, Row } from "./primitives";
 
-export interface ActionPanelProps {
+interface FormProps {
   /** Short id used in test ids: "deposit", "mint", "pay"... */
   id: string;
   title: string;
@@ -26,15 +25,40 @@ export interface ActionPanelProps {
   /** Largest sensible amount; shown as a "Max" shortcut. */
   max?: bigint;
   maxLabel?: string;
-  /** Builds the operation from the amount typed. Return a string to block with that message. */
-  build: (amount: bigint) => Operation | string;
   confirmLabel: string;
   /** Extra fields shown above the amount (for example the recipient of a payment). */
   children?: ReactNode;
   /** Sets the words beside the fields, for a form as wide as the page. */
   wide?: boolean;
+}
+
+export interface ActionPanelProps extends FormProps {
+  /** Builds the operation from the amount typed. Return a string to block with that message. */
+  build: (amount: bigint) => Operation | string;
   /** Extra line shown in the preview, such as "It is Sunday and this still works". */
   previewNote?: (effects: Effects) => ReactNode;
+}
+
+interface Line {
+  label: string;
+  value: string;
+}
+
+/** A transaction that was applied, as the form shows it. */
+export interface Done {
+  lines: Line[];
+  hash: string;
+  simulated: boolean;
+  explorerUrl: string | null;
+}
+
+/** What is about to happen, and the way to make it happen. */
+export interface Review {
+  lines: Line[];
+  note?: ReactNode;
+  /** The contract call, as text. */
+  call: string;
+  send: () => Promise<Done>;
 }
 
 interface Problem {
@@ -44,8 +68,8 @@ interface Problem {
 
 type Step =
   | { name: "edit"; error: Problem | null }
-  | { name: "review"; operation: Operation; effects: Effects }
-  | { name: "done"; receipt: Receipt };
+  | { name: "review"; review: Review }
+  | { name: "done"; done: Done };
 
 const blocked = (text: string): Problem => ({ title: "Rejected", text });
 
@@ -57,13 +81,39 @@ function problemFrom(error: unknown): Problem {
   return blocked(error.message);
 }
 
+/** The result of an applied transaction, with its hash and, when it is real, the link to it. */
+export function DoneNotice({ done }: { done: Done }) {
+  return (
+    <Notice tone="positive" title="Done">
+      <dl className="mt-1">
+        {done.lines.map((line) => (
+          <Row key={line.label} label={line.label} value={line.value} />
+        ))}
+        <Row
+          label={done.simulated ? "Simulated transaction" : "Transaction"}
+          value={
+            done.explorerUrl ? (
+              <a className="code break-all underline" href={done.explorerUrl} target="_blank" rel="noreferrer">
+                {done.hash}
+              </a>
+            ) : (
+              <span className="code break-all">{done.hash}</span>
+            )
+          }
+        />
+      </dl>
+    </Notice>
+  );
+}
+
 /**
  * The one flow every action follows: type an amount, see what is about to
  * happen, confirm, see the result. A rejection is one plain sentence.
+ * `prepare` returns a string to block with that message.
  */
-export function ActionPanel(props: ActionPanelProps) {
-  const { id, title, description, unit, max, maxLabel, build, confirmLabel, children, wide, previewNote } = props;
-  const { mode, simulate, submit, passkey } = usePotosi();
+export function ActionForm({ prepare, ...props }: FormProps & { prepare: (amount: bigint) => Promise<Review | string> }) {
+  const { id, title, description, unit, max, maxLabel, confirmLabel, children, wide } = props;
+  const { mode, passkey } = usePotosi();
   const inputId = useId();
   const [text, setText] = useState("");
   const [step, setStep] = useState<Step>({ name: "edit", error: null });
@@ -79,14 +129,10 @@ export function ActionPanel(props: ActionPanelProps) {
       setStep({ name: "edit", error: blocked("Enter an amount as a number with up to 7 decimals.") });
       return;
     }
-    const operation = build(amount);
-    if (typeof operation === "string") {
-      setStep({ name: "edit", error: blocked(operation) });
-      return;
-    }
     setBusy(true);
     try {
-      setStep({ name: "review", operation, effects: await simulate(operation) });
+      const prepared = await prepare(amount);
+      setStep(typeof prepared === "string" ? { name: "edit", error: blocked(prepared) } : { name: "review", review: prepared });
     } catch (error) {
       setStep({ name: "edit", error: problemFrom(error) });
     } finally {
@@ -94,12 +140,12 @@ export function ActionPanel(props: ActionPanelProps) {
     }
   }
 
-  async function confirm(operation: Operation) {
+  async function confirm({ send }: Review) {
     if (sending.current) return;
     sending.current = true;
     setBusy(true);
     try {
-      setStep({ name: "done", receipt: await submit(operation) });
+      setStep({ name: "done", done: await send() });
       setText("");
     } catch (error) {
       setStep({ name: "edit", error: problemFrom(error) });
@@ -168,14 +214,14 @@ export function ActionPanel(props: ActionPanelProps) {
         <div className={`max-w-lg space-y-3 ${wide ? "mt-4 md:mt-0" : "mt-4"}`} data-testid={`${id}-preview`}>
           <p className="text-sm font-medium">This is what will happen:</p>
           <dl>
-            {describeEffects(step.effects).map((line) => (
+            {step.review.lines.map((line) => (
               <Row key={line.label} label={line.label} value={line.value} />
             ))}
           </dl>
-          {previewNote ? <div className="text-sm">{previewNote(step.effects)}</div> : null}
-          <p className="code break-all text-[13px] text-muted">{describeCall(step.operation)}</p>
+          {step.review.note ? <div className="text-sm">{step.review.note}</div> : null}
+          <p className="code break-all text-[13px] text-muted">{step.review.call}</p>
           <div className="flex flex-wrap gap-2">
-            <Button pending={busy} disabled={busy} onClick={() => void confirm(step.operation)} data-testid={`${id}-confirm`}>
+            <Button pending={busy} disabled={busy} onClick={() => void confirm(step.review)} data-testid={`${id}-confirm`}>
               {busy && live ? "Sending…" : confirmLabel}
             </Button>
             <Button variant="secondary" disabled={busy} onClick={() => setStep({ name: "edit", error: null })}>
@@ -193,25 +239,7 @@ export function ActionPanel(props: ActionPanelProps) {
 
       {step.name === "done" ? (
         <div className={`max-w-lg space-y-3 ${wide ? "mt-4 md:mt-0" : "mt-4"}`} data-testid={`${id}-result`}>
-          <Notice tone="positive" title="Done">
-            <dl className="mt-1">
-              {describeEffects(step.receipt.effects).map((line) => (
-                <Row key={line.label} label={line.label} value={line.value} />
-              ))}
-              <Row
-                label={step.receipt.simulated ? "Simulated transaction" : "Transaction"}
-                value={
-                  step.receipt.explorerUrl ? (
-                    <a className="code break-all underline" href={step.receipt.explorerUrl} target="_blank" rel="noreferrer">
-                      {step.receipt.hash}
-                    </a>
-                  ) : (
-                    <span className="code break-all">{step.receipt.hash}</span>
-                  )
-                }
-              />
-            </dl>
-          </Notice>
+          <DoneNotice done={step.done} />
           <Button variant="secondary" onClick={() => setStep({ name: "edit", error: null })} data-testid={`${id}-again`}>
             Do another
           </Button>
@@ -219,4 +247,31 @@ export function ActionPanel(props: ActionPanelProps) {
       ) : null}
     </div>
   );
+}
+
+/** The form of one vault operation: it is run as a dry run first, then sent. */
+export function ActionPanel({ build, previewNote, ...props }: ActionPanelProps) {
+  const { simulate, submit } = usePotosi();
+
+  async function prepare(amount: bigint): Promise<Review | string> {
+    const operation = build(amount);
+    if (typeof operation === "string") return operation;
+    const effects = await simulate(operation);
+    return {
+      lines: describeEffects(effects),
+      note: previewNote?.(effects),
+      call: describeCall(operation),
+      send: async () => {
+        const receipt = await submit(operation);
+        return {
+          lines: describeEffects(receipt.effects),
+          hash: receipt.hash,
+          simulated: receipt.simulated,
+          explorerUrl: receipt.explorerUrl,
+        };
+      },
+    };
+  }
+
+  return <ActionForm {...props} prepare={prepare} />;
 }
