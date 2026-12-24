@@ -164,6 +164,18 @@ export interface CheckRecord {
   error: string | null;
 }
 
+/**
+ * The useful part of a failed call on one line: why first, then what was
+ * called. The CLI's message starts with the whole command, too long to keep.
+ */
+export function shortError(message: string): string {
+  const [first, ...rest] = message.split("\n").map((line) => line.trim()).filter(Boolean);
+  if (rest.length === 0) return (first ?? "").slice(0, 300);
+  const why = rest.filter((line) => /error|fail|timeout|timed out/i.test(line));
+  const call = first.match(/ -- (\S+)/)?.[1] ?? first.slice(0, 80);
+  return `${(why.length > 0 ? why : rest).join(" ").slice(0, 300)} (${call})`;
+}
+
 /** A record as one line of JSON. Amounts and prices are decimal text. */
 export function logLine(record: CheckRecord): string {
   const { time, user, helper, input, decision, hash, error } = record;

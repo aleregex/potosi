@@ -6,7 +6,7 @@ import { decide } from "../../lib/potosi/keeper.ts";
 import { formatAmount } from "../../lib/potosi/units.ts";
 import { contractErrorCode } from "./break-it.ts";
 import { BOND, PRICE, PTSI, send, VAULT, view, type Signer } from "./break-it-net.ts";
-import { readViews, type CheckRecord, type Views } from "./keeper.ts";
+import { readViews, shortError, type CheckRecord, type Views } from "./keeper.ts";
 
 /** A refusal of the price contract means there is no price. Any other failure is an error. */
 function mintPrice(): unknown {
@@ -32,13 +32,6 @@ export function readState(user: string) {
     stalenessSecs: view(PRICE, "staleness_secs"),
   };
   return readViews(views);
-}
-
-/** The useful part of a failed call: what failed and why, on one line. */
-function short(message: string): string {
-  const lines = message.split("\n").map((line) => line.trim());
-  const why = lines.find((line) => /error|timeout/i.test(line) && line !== lines[0]);
-  return [lines[0], why].filter(Boolean).join(" ").slice(0, 300);
 }
 
 /**
@@ -78,7 +71,7 @@ export function check(user: string, helper: Signer, print: (line: string) => voi
     const message = error instanceof Error ? error.message : String(error);
     // A signed transaction may be applied although the call failed: keep its hash.
     record.hash = message.match(/Signing transaction: ([0-9a-f]{64})/)?.[1] ?? null;
-    record.error = short(message);
+    record.error = shortError(message);
   }
   return record;
 }

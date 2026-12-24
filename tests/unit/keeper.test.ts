@@ -7,6 +7,7 @@ import {
   parseKeeperArgs,
   readViews,
   shareBps,
+  shortError,
   type CheckRecord,
   type DemoFindings,
   type Views,
@@ -125,6 +126,17 @@ describe("shareBps", () => {
     expect(shareBps(85n, 100n)).toBe(8_500);
     expect(shareBps(1n, 3n)).toBe(3_334);
     expect(shareBps(1n, 0n)).toBeNull();
+  });
+});
+
+describe("shortError", () => {
+  it("keeps the reason of a long failed call and the function called", () => {
+    const message = `stellar contract invoke --id ${"C".repeat(400)} -- allowance --owner x failed:\n❌ error: connection closed`;
+    expect(shortError(message)).toBe("❌ error: connection closed (allowance)");
+  });
+
+  it("keeps a one-line message as it is", () => {
+    expect(shortError("unexpected health.frozen")).toBe("unexpected health.frozen");
   });
 });
 
