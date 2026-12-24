@@ -76,8 +76,12 @@ export class SessionStore {
   }
 
   clear(): void {
-    this.receipts = [];
     this.storage.removeItem(this.accountKey);
+    this.clearHistory();
+  }
+
+  clearHistory(): void {
+    this.receipts = [];
     this.storage.removeItem(this.historyKey);
   }
 }

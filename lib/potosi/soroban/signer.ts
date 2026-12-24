@@ -1,0 +1,35 @@
+/**
+ * How an account signs a call and gets it applied. Two kinds exist: the test
+ * key kept in this tab (here), and a passkey smart account (./passkey).
+ */
+import type { SorobanEvent } from "@stellar/stellar-sdk";
+import type { Address } from "../client";
+import type { Confirmed, Invocation, SorobanNetwork } from "./network";
+import type { SessionStore } from "./store";
+
+export interface AccountSigner {
+  readonly address: Address;
+  /** Runs the call without sending it. Returns the events it would emit. */
+  dryRun(invocation: Invocation): Promise<SorobanEvent[]>;
+  /**
+   * Signs, sends and waits until the network has decided. `beforeSending` sees
+   * the dry run's events and can still stop everything by throwing.
+   */
+  send(invocation: Invocation, beforeSending?: (events: SorobanEvent[]) => void): Promise<Confirmed>;
+}
+
+/** The signer of an address, or null when nothing here can sign for it. */
+export type Signers = (address: Address) => AccountSigner | null;
+
+/** The test key of this tab: it is the source of its own transactions and pays their fees. */
+export function sessionKeySigners(network: SorobanNetwork, session: SessionStore): Signers {
+  return (address) => {
+    const keypair = session.account()?.keypair;
+    if (keypair?.publicKey() !== address) return null;
+    return {
+      address,
+      dryRun: (invocation) => network.dryRun(address, invocation),
+      send: (invocation, beforeSending) => network.invoke(keypair, invocation, beforeSending),
+    };
+  };
+}

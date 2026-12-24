@@ -45,6 +45,11 @@ export interface Confirmed {
   events: SorobanEvent[];
 }
 
+export interface Recorded {
+  auth: xdr.SorobanAuthorizationEntry[];
+  events: SorobanEvent[];
+}
+
 interface PendingView {
   key: string;
   invocation: Invocation;
@@ -198,12 +203,17 @@ export class SorobanNetwork {
       .build();
   }
 
-  private async simulate(transaction: Transaction): Promise<rpc.Api.SimulateTransactionSuccessResponse> {
+  private async ask(transaction: Transaction): Promise<rpc.Api.SimulateTransactionSuccessResponse> {
     const [reply] = await this.fresh(async () => [await this.retry(() => this.server.simulateTransaction(transaction))]);
     if (rpc.Api.isSimulationError(reply)) throw hostError(reply.error);
     if (!reply.result) throw new PotosiError("TransactionRejected");
+    return reply;
+  }
+
+  private async simulate(transaction: Transaction): Promise<rpc.Api.SimulateTransactionSuccessResponse> {
+    const reply = await this.ask(transaction);
     // An entry that is not covered by the source account needs a signature this client does not have.
-    if (reply.result.auth.some((entry) => entry.credentials.type !== "sorobanCredentialsSourceAccount")) {
+    if (reply.result!.auth.some((entry) => entry.credentials.type !== "sorobanCredentialsSourceAccount")) {
       throw new PotosiError("NotAuthorized");
     }
     return reply;
@@ -213,6 +223,32 @@ export class SorobanNetwork {
   async dryRun(source: string, invocation: Invocation): Promise<SorobanEvent[]> {
     const reply = await this.simulate(this.build(new Account(source, "0"), invocation, 0));
     return humanizeEvents(reply.events);
+  }
+
+  /**
+   * Runs a call without any signature and without a paying account. Returns the
+   * authorizations it asks for, unsigned, and the events it would emit. This is
+   * the dry run of an account that cannot be the source of a transaction.
+   */
+  async record(invocation: Invocation): Promise<Recorded> {
+    const reply = await this.ask(this.build(new Account(NOBODY, "0"), invocation, 0));
+    return { auth: reply.result!.auth, events: humanizeEvents(reply.events) };
+  }
+
+  /** Waits for a transaction somebody else sent. `maxTime` is the end of its validity. */
+  async confirm(hash: string, maxTime: number, applied?: () => void): Promise<Confirmed> {
+    const result = await this.waitFor(hash, maxTime);
+    applied?.();
+    this.minLedger = Math.max(this.minLedger, result.ledger);
+    if (result.status === rpc.Api.GetTransactionStatus.FAILED) {
+      throw failureFromEvents(rpc.inspectDiagnosticEvents(result));
+    }
+    return {
+      hash,
+      // The RPC sends this number as text.
+      time: Number(result.createdAt),
+      events: result.events.contractEventsXdr.flatMap((events) => humanizeEvents(events)),
+    };
   }
 
   // -------------------------------------------------------------- sending
@@ -275,18 +311,8 @@ export class SorobanNetwork {
     const transaction = rpc.assembleTransaction(draft, simulation).build();
     transaction.sign(signer);
     const hash = await this.send(transaction);
-    const result = await this.waitFor(hash, maxTime);
-    this.sequences.set(address, BigInt(transaction.sequence));
-    this.minLedger = Math.max(this.minLedger, result.ledger);
-    if (result.status === rpc.Api.GetTransactionStatus.FAILED) {
-      throw failureFromEvents(rpc.inspectDiagnosticEvents(result));
-    }
-    return {
-      hash,
-      // The RPC sends this number as text.
-      time: Number(result.createdAt),
-      events: result.events.contractEventsXdr.flatMap((events) => humanizeEvents(events)),
-    };
+    // A transaction that was applied used its sequence number, even if it failed.
+    return this.confirm(hash, maxTime, () => this.sequences.set(address, BigInt(transaction.sequence)));
   }
 
   private async send(transaction: Transaction): Promise<string> {

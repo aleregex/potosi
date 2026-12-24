@@ -7,12 +7,25 @@ import type { Address, Mode, PotosiClient } from "./client";
 import { MockClient } from "./mock/client";
 import { MockWorld } from "./mock/world";
 
+/** An account signed for by a passkey on the visitor's device, with no key kept by the app. */
+export interface PasskeyAccess {
+  /** Creates the passkey and its account, and gives the account test bonds. */
+  create(): Promise<Address>;
+  /** Asks for a passkey and opens its account. */
+  signIn(): Promise<Address>;
+  signOut(): Promise<void>;
+  /** The signed-in passkey account, if there is one. */
+  current(): Address | null;
+}
+
 export interface Backend {
   readonly mode: Mode;
   /** A client that signs as `account`, or a read-only one before there is an account. */
   client(account: Address | null): PotosiClient;
   /** Creates a test account and gives it test bonds. `bonds` defaults to the full faucet amount. */
   enter(bonds?: bigint): Promise<Address>;
+  /** null where passkey accounts cannot be used. */
+  readonly passkey: PasskeyAccess | null;
   /** The account this tab already had before a reload, if it survives one. */
   restore(): Address | null;
   /** Forgets everything and returns the backend to start again with. */
@@ -42,6 +55,7 @@ export function mockBackend(world: MockWorld = new MockWorld()): Backend {
       world.faucet(address, bonds);
       return address;
     },
+    passkey: null,
     restore: () => null,
     reset: () => mockBackend(),
     subscribe: (listener) => world.subscribe(listener),
