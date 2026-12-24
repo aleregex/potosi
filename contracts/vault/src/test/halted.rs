@@ -1,5 +1,6 @@
-//! Every function, one by one, in the three situations that stop some of
-//! them: the vault frozen, one position frozen, and exit-only.
+//! Every function, one by one, in the four situations that stop some of
+//! them: the vault frozen, one position frozen, exit-only, and a loss nobody
+//! has booked.
 
 use soroban_sdk::{vec, Address};
 
@@ -15,6 +16,9 @@ enum Call {
     Close,
     Sync,
     Pause,
+    SetExitOnly,
+    WriteOffLoss,
+    ReleasePosition,
     /// By the agent of `Scene::user`.
     AgentTopup,
     AgentRepay,
@@ -64,6 +68,15 @@ impl Scene {
                 .s
                 .invoke("sync_freeze", vec![&self.s.env, self.user.to_val()]),
             Call::Pause => self.s.invoke("pause", vec![&self.s.env]),
+            Call::SetExitOnly => {
+                let args = vec![&self.s.env, false.into()];
+                self.s.invoke("set_exit_only", args)
+            }
+            Call::WriteOffLoss => self.s.invoke("write_off_loss", vec![&self.s.env]),
+            Call::ReleasePosition => {
+                let args = vec![&self.s.env, self.caller.to_val()];
+                self.s.invoke("release_position", args)
+            }
             Call::AgentTopup => self.s.agent_topup(&self.agent, &self.user, UNIT),
             Call::AgentRepay => self.s.agent_repay(&self.agent, &self.user, UNIT),
             Call::SetAgent => self.s.set_agent(&self.user, &self.agent, &LIMITS),
@@ -118,6 +131,7 @@ macro_rules! each_function {
 
 const VAULT: Option<Error> = Some(Error::VaultFrozen);
 const POSITION: Option<Error> = Some(Error::PositionFrozen);
+const UNBOOKED: Option<Error> = Some(Error::UnbookedLoss);
 const EXIT: Option<Error> = Some(Error::ExitOnly);
 const WORKS: Option<Error> = None;
 
@@ -139,6 +153,8 @@ each_function! {
     close_stops: Call::Close => VAULT;
     repay_works: Call::User(Op::Repay) => WORKS;
     sync_freeze_works: Call::Sync => WORKS;
+    write_off_loss_works: Call::WriteOffLoss => WORKS;
+    release_position_works: Call::ReleasePosition => WORKS;
     pause_works: Call::Pause => WORKS;
 }
 
@@ -161,6 +177,8 @@ each_function! {
     being_closed_stops: Call::Close => POSITION;
     repay_works: Call::User(Op::Repay) => WORKS;
     sync_freeze_works: Call::Sync => WORKS;
+    write_off_loss_works: Call::WriteOffLoss => WORKS;
+    release_position_works: Call::ReleasePosition => WORKS;
 }
 
 each_function! {
@@ -181,7 +199,55 @@ each_function! {
     close_works: Call::Close => WORKS;
     repay_works: Call::User(Op::Repay) => WORKS;
     sync_freeze_works: Call::Sync => WORKS;
+    write_off_loss_works: Call::WriteOffLoss => WORKS;
+    release_position_works: Call::ReleasePosition => WORKS;
     pause_works: Call::Pause => WORKS;
+}
+
+each_function! {
+    loss_unbooked,
+    |t| t.s.bond.clawback(&t.s.vault.address, &1),
+    |t| t.s.vault.write_off_loss(),
+    withdraw_stops: Call::User(Op::Withdraw) => UNBOOKED;
+    redeem_stops: Call::User(Op::Redeem) => UNBOOKED;
+    redeem_from_stops: Call::RedeemFrom => UNBOOKED;
+    close_stops: Call::Close => UNBOOKED;
+    mint_stops: Call::User(Op::Mint) => UNBOOKED;
+    pay_stops: Call::User(Op::Pay) => UNBOOKED;
+    sell_stops: Call::User(Op::Sell) => UNBOOKED;
+    repay_works: Call::User(Op::Repay) => WORKS;
+    deposit_works: Call::User(Op::Deposit) => WORKS;
+    agent_topup_works: Call::AgentTopup => WORKS;
+    agent_repay_works: Call::AgentRepay => WORKS;
+    set_agent_works: Call::SetAgent => WORKS;
+    revoke_agent_works: Call::RevokeAgent => WORKS;
+    sync_freeze_works: Call::Sync => WORKS;
+    write_off_loss_works: Call::WriteOffLoss => WORKS;
+    release_position_works: Call::ReleasePosition => WORKS;
+    pause_works: Call::Pause => WORKS;
+    set_exit_only_works: Call::SetExitOnly => WORKS;
+}
+
+/// After the freeze checks, and before anything that needs a price.
+#[test]
+fn an_unbooked_loss_is_checked_between_the_freezes_and_the_price() {
+    let t = Scene::new();
+    t.s.bond.clawback(&t.s.vault.address, &1);
+    t.s.at(200 * HOUR);
+    let outgoing = [Op::Mint, Op::Pay, Op::Sell, Op::Withdraw, Op::Redeem];
+    let all = |error| {
+        for op in outgoing {
+            t.check(Call::User(op), Some(error));
+        }
+        t.check(Call::RedeemFrom, Some(error));
+        t.check(Call::Close, Some(error));
+    };
+    all(Error::UnbookedLoss);
+    t.s.bond.freeze(&t.user);
+    t.s.bond.freeze(&t.caller);
+    all(Error::PositionFrozen);
+    t.s.bond.freeze(&t.s.vault.address);
+    all(Error::VaultFrozen);
 }
 
 /// A position that lost collateral is as halted as one the issuer has frozen

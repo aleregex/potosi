@@ -42,13 +42,15 @@ Errors: `VaultNotSet` 400, `VaultAlreadySet` 401, `VaultNotContract` 402, plus t
 | `agent_topup(agent, user, amount)` | agent | `deposit` for the user, with the allowance the user gave the vault |
 | `agent_repay(agent, user, amount)` | agent | `repay` for the user |
 | `sync_freeze(user)` | nobody | Books freezes and clawbacks by the bond issuer: [freeze.md](freeze.md) |
+| `write_off_loss()` | admin | Books a loss nobody has paid for: the reserve, then the shortfall |
+| `release_position(user)` | admin | Reopens a position that lost collateral, once the issuer has unfrozen the user |
 | `pause()`, `unpause()` | admin | Stops and resumes `mint`, `pay` and `sell` only |
 | `set_exit_only(on)` | admin | While on, `deposit`, `mint`, `pay` and `sell` are refused, and everything that lets people leave works |
 | `position(user)` | nobody | `collateral`, `debt`, `state` |
 | `agent_of(user)` | nobody | The agent, its limits and what it has used, if there is one |
 | `over_limit_since(user)` | nobody | When the position was reported above its limit, if it was |
 | `totals()` | nobody | Total collateral, total debt, reserve, `sold` (PTSI issued by sales and not redeemed yet) and `surplus` (see [Invariants](#invariants)) |
-| `health()` | nobody | `bonds_expected` (collateral plus reserve), `bonds_held`, `shortfall` (known losses that nobody has paid for), `frozen` (the vault, by the bond issuer) |
+| `health()` | nobody | `bonds_expected` (collateral plus reserve), `bonds_held`, `shortfall` (losses written off that nothing has paid for), `frozen` (the vault, by the bond issuer) |
 | `admin()`, `contracts()`, `config()`, `paused()`, `exit_only()` | nobody | Configuration |
 
 The constructor takes `admin, bond, ptsi, price, config`. It refuses negative caps, basis points above 10,000, the same contract as bond and PTSI, and tokens without 7 decimals.
@@ -139,25 +141,27 @@ The first check that fails decides the error. The signature always comes first.
 | 2 | `ExitOnly` | `ExitOnly` | then as `mint` | `RepayExceedsDebt` | `InsufficientCollateral` |
 | 3 | `VaultFrozen` | `Paused` | | `InsufficientBalance` | `VaultFrozen` |
 | 4 | `PositionFrozen` | `VaultFrozen` | | | `PositionFrozen` |
-| 5 | `InsufficientBalance` | `PositionFrozen` | | | `StalePrice` (only with debt) |
-| 6 | | `StalePrice` | | | price errors (only with debt) |
-| 7 | | `PriceDeviation`, `NotEnoughOracles` | | | `AboveLimit` (only with debt) |
-| 8 | | `AboveLimit` | | | |
-| 9 | | `AccountCapExceeded` | | | |
-| 10 | | `TotalCapExceeded` | | | |
+| 5 | `InsufficientBalance` | `PositionFrozen` | | | `UnbookedLoss` |
+| 6 | | `UnbookedLoss` | | | `StalePrice` (only with debt) |
+| 7 | | `StalePrice` | | | price errors (only with debt) |
+| 8 | | `PriceDeviation`, `NotEnoughOracles` | | | `AboveLimit` (only with debt) |
+| 9 | | `AboveLimit` | | | |
+| 10 | | `AccountCapExceeded` | | | |
+| 11 | | `TotalCapExceeded` | | | |
 
 | Step | `sell` | `redeem` | `redeem_from` | `close` |
 |---|---|---|---|---|
-| 1 | `InvalidAmount` | `InvalidAmount` | as `redeem`, 1 to 5 | `VaultFrozen` |
+| 1 | `InvalidAmount` | `InvalidAmount` | as `redeem`, 1 to 6 | `VaultFrozen` |
 | 2 | `ExitOnly` | `VaultFrozen` | | `PositionFrozen` |
-| 3 | `Paused` | `PositionFrozen` | | `StalePrice` |
-| 4 | `VaultFrozen` | `AmountTooSmall` | | `PriceDeviation`, `NotEnoughOracles` |
-| 5 | `PositionFrozen` | `InsufficientBalance` | | `NotClosable` |
-| 6 | `StalePrice` | `NotEnoughBacking` | `ReserveSufficient` | `InsufficientBalance` |
-| 7 | `PriceDeviation`, `NotEnoughOracles` | | `TargetNotEligible` | |
-| 8 | `AmountTooSmall` | | `NotEnoughBacking` | |
-| 9 | `InsufficientBalance` | | | |
-| 10 | `TotalCapExceeded` | | | |
+| 3 | `Paused` | `PositionFrozen` | | `UnbookedLoss` |
+| 4 | `VaultFrozen` | `UnbookedLoss` | | `StalePrice` |
+| 5 | `PositionFrozen` | `AmountTooSmall` | | `PriceDeviation`, `NotEnoughOracles` |
+| 6 | `UnbookedLoss` | `InsufficientBalance` | | `NotClosable` |
+| 7 | `StalePrice` | `NotEnoughBacking` | `ReserveSufficient` | `InsufficientBalance` |
+| 8 | `PriceDeviation`, `NotEnoughOracles` | | `TargetNotEligible` | |
+| 9 | `AmountTooSmall` | | `NotEnoughBacking` | |
+| 10 | `InsufficientBalance` | | | |
+| 11 | `TotalCapExceeded` | | | |
 
 - In a redemption, `PositionFrozen` means that the bond issuer froze the caller.
 - `sell`, `redeem` and `redeem_from` answer `MathOverflow` before `InsufficientBalance` for amounts whose value does not fit in 128 bits.
@@ -175,6 +179,7 @@ What still works in each situation:
 | User frozen by the issuer | no | no | yes | no | no |
 | Vault frozen by the issuer | no | no | yes | no | no |
 | Exit-only | no | no | yes | yes | yes |
+| A loss is unbooked | yes | no | yes | no | no |
 
 | Situation | `sell` | `redeem`, `redeem_from` | `close` |
 |---|---|---|---|
@@ -183,6 +188,7 @@ What still works in each situation:
 | User, or whoever calls `redeem`, `redeem_from` or `close`, frozen by the issuer | no | no | no |
 | Vault frozen by the issuer | no | no | no |
 | Exit-only | no | yes | yes |
+| A loss is unbooked | no | no | no |
 
 `sync_freeze` works in all of them. `agent_topup` is like `deposit`, and `agent_repay` like `repay`.
 
@@ -215,10 +221,11 @@ What still works in each situation:
 | 306 | `NotClosable` | Reported above its limit less than 24 hours ago |
 | 307 | `ReserveSufficient` | The reserve covers the redemption: use `redeem` |
 | 308 | `ExitOnly` | The admin only lets value out |
+| 309 | `UnbookedLoss` | Bonds are missing, and it is not settled who pays for them |
 
 A missing signature is refused by the network with an authorization error (`Error(Context, InvalidAction)`), not with code 1.
 
-When a contract called by the vault refuses, its own code reaches the caller. The case to expect is code 1 from the bond, when the bond requires authorization and the user or the vault is not on its allowlist. The other is code 100 from the bond (`InsufficientBalance` of the token library, not code 3): the vault no longer holds the bonds it has to pay, after a clawback.
+When a contract called by the vault refuses, its own code reaches the caller. The case to expect is code 1 from the bond, when the bond requires authorization and the user or the vault is not on its allowlist. The other is code 100 from the bond (`InsufficientBalance` of the token library, not code 3): the vault no longer holds the bonds it has to pay, because there is a shortfall.
 
 ## Events
 
@@ -226,14 +233,14 @@ When a contract called by the vault refuses, its own code reaches the caller. Th
 
 `sold`, `redeemed` and `redeemed_from` carry the amount, what was paid out, the fee and the price; `redeemed_from` also has the target as a topic, with the collateral and debt it lost. `close` emits `over_limit_started`, or `over_limit_cleared` followed by `position_closed`, or nothing when there was no clock to clear. Every other operation that stops a clock emits `over_limit_cleared` before its own event.
 
-The events of `sync_freeze` and `set_exit_only` are in [freeze.md](freeze.md#events), and those of the agent in [agent.md](agent.md#events).
+The events of `sync_freeze`, `write_off_loss`, `release_position` and `set_exit_only` are in [freeze.md](freeze.md#events), and those of the agent in [agent.md](agent.md#events).
 
 ## Invariants
 
 The property test checks these after every step of random sequences with three users, and compares each result with a second implementation of the rules.
 
 1. `ptsi.total_supply() + totals.surplus == totals.debt + totals.sold`, exactly. Anyone can check it with two reads.
-2. Bonds held by the vault plus `shortfall` equal the sum of collateral plus the reserve (`health`), after every `sync_freeze` and as long as the issuer does not move the vault's bonds again.
+2. Bonds held by the vault plus `shortfall` equal the sum of collateral plus the reserve (`health`), except for the bonds the issuer took and nobody has paid for yet. While any are missing, no bonds leave and no PTSI is issued.
 3. No successful `mint`, `pay` or `withdraw` leaves a position with debt above its limit.
 4. A user's collateral moves only through that user's calls, a top-up by their agent, a `redeem_from` that names them or a `close` on them, by the exact amounts above. The only other way is a `sync_freeze` on that user while the issuer has them frozen and bonds are missing.
 5. The bonds held, valued at `nav_accrued`, plus those the issuer took and did not return, are worth at least the PTSI supply, as long as the official value does not fall.
@@ -243,7 +250,7 @@ The property test checks these after every step of random sequences with three u
 
 It exists because the reserve is worth more than the PTSI its sales issued: it keeps the sale fee, the redemption fees and the accrual. Example: selling 1,000 bonds issues 1,082.83 PTSI, and redeeming those 1,000 bonds burns 1,085.00. The other 2.17 were issued against somebody's debt, so `sold` stops at zero and `surplus` grows by 2.17. Rounding in `redeem_from` adds a unit or two. `surplus` never goes down.
 
-Between a clawback, or bonds sent to the vault directly, and the next `sync_freeze`, invariant 2 is off by exactly that amount. The property test tracks it.
+The property test tracks what the issuer took, on its own, and checks that the difference in invariant 2 is exactly that at every step. Bonds sent to the vault directly are the same difference with the opposite sign, until the next `sync_freeze`.
 
 ## External calls and reentrancy
 
@@ -293,14 +300,15 @@ The trade-off: extending to the maximum made the first operations after a deploy
 - `sell` uses the accrual price.
 - `sell` and `mint` count `sold` towards the total cap, and `sell` stops while paused. The mock has no caps and no pause.
 - `close` and `set_exit_only` do not exist in the mock.
-- In the mock the issuer says whose bonds it takes. Here `sync_freeze` only knows whom the issuer froze, so a clawback without a freeze never reaches a position, and one booked with the wrong user is not corrected later.
+- In the mock the issuer says whose bonds it takes. Here `sync_freeze` only knows whom the issuer froze, so a clawback without a freeze never reaches a position.
+- The mock has no `write_off_loss`, `release_position` or `UnbookedLoss`: its `sync_freeze` sends losses to the reserve and the shortfall by itself, and nothing stops meanwhile.
 - In the mock an agent has one cap for all top-ups and one for all repayments, for as long as the permission lasts. Here there is one limit per operation and one per day, the same for both kinds. The mock has no `revoke_agent` and needs no allowance, and it lets a user name the vault.
 - The mock never lowers the shortfall. Here returned bonds and the reserve do, and extra bonds become reserve.
 - The mock has no `MathOverflow`.
 
 ## Known limits
 
-- **Clawback.** No operation notices missing bonds until somebody calls `sync_freeze`, and the vault cannot tell whose they were. A shortfall falls on whoever leaves last. See [freeze.md](freeze.md#what-risk-remains).
+- **Clawback.** The vault cannot tell whose bonds were taken. Exits stop until the loss is booked, which can need the admin. A shortfall falls on whoever leaves last. See [freeze.md](freeze.md#what-risk-remains).
 - **Redemptions can run out of targets.** With an empty reserve and every position at 80% or below, PTSI cannot be redeemed, although the bonds exist. It can still be used to repay debt, or be redeemed once somebody sells bonds to the vault or a position goes above 80%.
 - **Sales have no margin.** A sale issues PTSI for 99.8% of the accrual price, even when the oracle median is up to 0.50% lower. Somebody who buys bonds at that lower price can sell them to the vault at a profit. If the official value then falls, the reserve can be worth less than the PTSI it issued, and somebody who expected the fall can gain by selling before it and redeeming after it.
 - **A fall in the official value** can leave a position with less collateral than debt. `close` then pays the caller less than the debt, so nobody has a reason to call it.

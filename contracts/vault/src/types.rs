@@ -59,6 +59,8 @@ pub enum Error {
     ReserveSufficient = 307,
     /// The admin only lets value out: no deposits, no new PTSI.
     ExitOnly = 308,
+    /// Bonds are missing, and who pays for them is not settled yet.
+    UnbookedLoss = 309,
 }
 
 #[contracttype]
@@ -155,15 +157,15 @@ pub struct AgentGrant {
     pub repayments: DailyUse,
 }
 
-/// Whether the vault holds the bonds its books say. Right after `sync_freeze`,
-/// `bonds_expected == bonds_held + shortfall`.
+/// Whether the vault holds the bonds its books say. A loss is waiting to be
+/// booked while `bonds_held + shortfall < bonds_expected`.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Health {
     /// Collateral plus reserve.
     pub bonds_expected: i128,
     pub bonds_held: i128,
-    /// Known losses that neither a position nor the reserve paid for.
+    /// Losses the admin wrote off that the reserve could not pay for.
     pub shortfall: i128,
     /// The bond issuer froze the vault.
     pub frozen: bool,
@@ -333,17 +335,34 @@ pub struct PositionUnfrozen {
     pub user: Address,
 }
 
-/// `missing` bonds were gone, and who paid for them. The three parts add up.
+/// The frozen `user` paid for `amount` missing bonds out of their collateral.
 #[contractevent]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LossBooked {
-    /// The user of the call. Lost `from_position`, which can be zero.
     #[topic]
     pub user: Address,
+    pub amount: i128,
+    /// What the user has left.
+    pub collateral: i128,
+    /// Bonds still missing.
+    pub unbooked: i128,
+}
+
+/// The admin booked the `missing` bonds nobody had paid for.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LossWrittenOff {
     pub missing: i128,
-    pub from_position: i128,
     pub from_reserve: i128,
     pub to_shortfall: i128,
+}
+
+/// The admin reopened a position that had lost collateral.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PositionReleased {
+    #[topic]
+    pub user: Address,
 }
 
 /// The vault held `excess` bonds that the books did not expect.

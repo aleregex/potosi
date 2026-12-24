@@ -188,6 +188,38 @@ fn only_the_admin_switches_exit_only() {
     }
 }
 
+#[test]
+fn only_the_admin_writes_off_and_releases() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, 0);
+    s.bond.freeze(&user);
+    s.bond.clawback(&s.vault.address, &(1_000 * UNIT));
+    s.vault.sync_freeze(&user);
+    s.bond.unfreeze(&user);
+    let other = s.position(10 * UNIT, 0);
+    s.bond.clawback(&s.vault.address, &UNIT);
+
+    let none: Vec<Val> = vec![&s.env];
+    let release: Vec<Val> = vec![&s.env, user.to_val()];
+    let before = (s.state(&user), s.vault.health());
+    for (function, args) in [("write_off_loss", none), ("release_position", release)] {
+        s.env.set_auths(&[]);
+        assert_eq!(s.invoke(function, args.clone()), unauthorized());
+        for forger in [&user, &other] {
+            sign(&s, forger, function, &args, None);
+            assert_eq!(s.invoke(function, args.clone()), unauthorized());
+        }
+        assert_eq!(s.vault.position(&user), before.0.position);
+        if function == "write_off_loss" {
+            assert_eq!((s.state(&user), s.vault.health()), before);
+        }
+        sign(&s, &s.admin, function, &args, None);
+        assert_eq!(s.invoke(function, args), Ok(()));
+    }
+    assert_eq!(s.vault.health().shortfall, UNIT);
+    assert_eq!(s.vault.position(&user).state, PositionState::Active);
+}
+
 /// The tokens behind the vault cannot be moved around it.
 #[test]
 fn nobody_reaches_the_tokens_directly() {

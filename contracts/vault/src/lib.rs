@@ -26,9 +26,9 @@ use math::{
 pub use types::{
     AgentGrant, AgentLimits, AgentRepaid, AgentRevoked, AgentSet, AgentToppedUp, Config, Contracts,
     DailyUse, Deposited, Error, ExcessBooked, ExitOnlySet, Health, IssuancePaused, IssuanceResumed,
-    LossBooked, Minted, OverLimitCleared, OverLimitStarted, Paid, Position, PositionClosed,
-    PositionFrozen, PositionState, PositionUnfrozen, Redeemed, RedeemedFrom, Repaid,
-    ShortfallCovered, Sold, Totals, VaultFrozen, VaultUnfrozen, Withdrawn,
+    LossBooked, LossWrittenOff, Minted, OverLimitCleared, OverLimitStarted, Paid, Position,
+    PositionClosed, PositionFrozen, PositionReleased, PositionState, PositionUnfrozen, Redeemed,
+    RedeemedFrom, Repaid, ShortfallCovered, Sold, Totals, VaultFrozen, VaultUnfrozen, Withdrawn,
 };
 
 /// Decimals of the bond, of PTSI and of every amount here.
@@ -136,6 +136,7 @@ impl Vault {
         let contracts = storage::contracts(&env);
         let bond = BondClient::new(&env, &contracts.bond);
         require_bonds_can_move(&env, &bond, &user, &position)?;
+        freeze::require_no_unbooked_loss(&env, &bond)?;
 
         position.collateral = sub(position.collateral, amount)?;
         if position.debt > 0 {
@@ -170,6 +171,7 @@ impl Vault {
         let contracts = storage::contracts(&env);
         let bond = BondClient::new(&env, &contracts.bond);
         require_bonds_can_move(&env, &bond, &user, &storage::position(&env, &user))?;
+        freeze::require_no_unbooked_loss(&env, &bond)?;
 
         // The sale needs fresh data and agreeing oracles, like any issuance,
         // but it is priced like a redemption.
@@ -286,6 +288,7 @@ impl Vault {
         let bond = BondClient::new(&env, &contracts.bond);
         require_bonds_can_move(&env, &bond, &user, &position)?;
         require(!bond.is_frozen(&caller), Error::PositionFrozen)?;
+        freeze::require_no_unbooked_loss(&env, &bond)?;
         let terms = issuance_terms(&env, &contracts.price)?;
 
         if position.debt <= max_debt(position.collateral, &terms)? {
@@ -331,7 +334,8 @@ impl Vault {
 
     /// Books what the bond issuer did: freezes, and bonds taken from or
     /// returned to the vault. Anyone can call it. Missing bonds come out of
-    /// the position of `user` only if the issuer froze that user.
+    /// the position of `user` if the issuer froze that user, and otherwise
+    /// stay unbooked.
     pub fn sync_freeze(env: Env, user: Address) -> Result<(), Error> {
         freeze::sync(&env, &user)
     }
@@ -413,6 +417,21 @@ impl Vault {
         ExitOnlySet { on }.publish(&env);
     }
 
+    /// Accepts the loss nobody has paid for: out of the reserve, and then as
+    /// shortfall. It cannot be undone, so `sync_freeze` the frozen holder
+    /// first. Without an unbooked loss it does nothing.
+    pub fn write_off_loss(env: Env) -> Result<(), Error> {
+        storage::admin(&env).require_auth();
+        freeze::write_off(&env)
+    }
+
+    /// Reopens a position that lost collateral to a clawback, once the issuer
+    /// has unfrozen the user. On any other position it does nothing.
+    pub fn release_position(env: Env, user: Address) -> Result<(), Error> {
+        storage::admin(&env).require_auth();
+        freeze::release(&env, user)
+    }
+
     // ---- Views ----
 
     /// A user the bond issuer froze shows as `Frozen` right away.
@@ -436,7 +455,7 @@ impl Vault {
     }
 
     /// Bonds the books expect against bonds the vault really holds. The two
-    /// differ by the shortfall, or by what `sync_freeze` has not booked yet.
+    /// differ by the shortfall, and by any loss not booked yet.
     pub fn health(env: Env) -> Health {
         let totals = storage::totals(&env);
         let vault = env.current_contract_address();
@@ -534,6 +553,7 @@ fn issue(env: &Env, user: &Address, to: &Address, amount: i128) -> Result<(i128,
     let contracts = storage::contracts(env);
     let bond = BondClient::new(env, &contracts.bond);
     require_bonds_can_move(env, &bond, user, &position)?;
+    freeze::require_no_unbooked_loss(env, &bond)?;
 
     let terms = issuance_terms(env, &contracts.price)?;
     let limit = max_debt(position.collateral, &terms)?;
@@ -577,6 +597,7 @@ fn quote_redemption(env: &Env, caller: &Address, amount: i128) -> Result<Redempt
     let vault = env.current_contract_address();
     require(!bond.is_frozen(&vault), Error::VaultFrozen)?;
     require(!bond.is_frozen(caller), Error::PositionFrozen)?;
+    freeze::require_no_unbooked_loss(env, &bond)?;
 
     let price = accrual_price(env, &contracts.price);
     let gross = bonds_for(amount, price)?;

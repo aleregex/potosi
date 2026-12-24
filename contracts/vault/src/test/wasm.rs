@@ -81,6 +81,8 @@ fn the_compiled_vault_books_a_clawback_and_lets_people_leave() {
     s.bond.freeze(&user);
     s.bond.clawback(&s.vault.address, &(1_015 * UNIT));
     s.vault.sync_freeze(&user);
+    s.reject(Op::Withdraw, &other, 1, Error::UnbookedLoss);
+    s.vault.write_off_loss();
     let position = s.vault.position(&user);
     assert_eq!(position.collateral, 0);
     assert_eq!(position.state, PositionState::Frozen);
@@ -88,6 +90,9 @@ fn the_compiled_vault_books_a_clawback_and_lets_people_leave() {
     assert_eq!(health.shortfall, 5 * UNIT);
     assert_eq!(health.bonds_expected, health.bonds_held + health.shortfall);
 
+    s.bond.unfreeze(&user);
+    s.vault.release_position(&user);
+    assert_eq!(s.vault.position(&user).state, PositionState::Active);
     s.vault.set_exit_only(&true);
     s.reject(Op::Deposit, &other, 1, Error::ExitOnly);
     s.accept(Op::Repay, &user, 100 * UNIT);

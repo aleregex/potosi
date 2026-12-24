@@ -27,12 +27,13 @@ pub enum DataKey {
     /// Whether the last `sync_freeze` found the vault frozen by the issuer.
     VaultSeenFrozen,
     Totals,
-    /// Bonds known to be missing that nobody's books account for.
+    /// Losses the admin wrote off that nothing has paid for.
     Shortfall,
     Position(Address),
     /// When somebody first reported the position above its limit.
     OverLimitSince(Address),
-    /// Present once the position lost collateral to a clawback. Never removed.
+    /// Present once the position lost collateral to a clawback, until the admin
+    /// releases it.
     ClawedBack(Address),
     /// What the user lets their agent do.
     Agent(Address),
@@ -168,6 +169,11 @@ pub fn start_clock(env: &Env, user: &Address, now: u64) {
 
 pub fn clear_clock(env: &Env, user: &Address) {
     let key = DataKey::OverLimitSince(user.clone());
+    env.storage().persistent().remove(&key);
+}
+
+pub fn clear_clawed_back(env: &Env, user: &Address) {
+    let key = DataKey::ClawedBack(user.clone());
     env.storage().persistent().remove(&key);
 }
 

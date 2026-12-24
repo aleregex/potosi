@@ -507,6 +507,8 @@ fn forbidden(t: &Scene) -> std::vec::Vec<(&'static str, Vec<Val>)> {
         ("pause", vec![env]),
         ("unpause", vec![env]),
         ("set_exit_only", (true,).into_val(env)),
+        ("write_off_loss", vec![env]),
+        ("release_position", vec![env, user.to_val()]),
     ]);
     calls
 }
@@ -518,7 +520,7 @@ fn the_agents_key_can_do_nothing_else() {
     t.s.fund_reserve(10 * UNIT);
     let before = (t.s.state(&t.user), t.grant());
     let calls = forbidden(&t);
-    assert_eq!(calls.len(), 15);
+    assert_eq!(calls.len(), 17);
     for (function, args) in calls {
         sign(&t.s, &t.agent, function, &args, None);
         let outcome = t.s.invoke(function, args);
@@ -623,7 +625,7 @@ fn step() -> impl Strategy<Value = Step> {
     prop_oneof![
         8 => (any::<bool>(), amount)
             .prop_map(|(topup, amount)| Step::Run(JOBS[usize::from(topup)], amount)),
-        1 => (0usize..15).prop_map(Step::Forbidden),
+        1 => (0usize..17).prop_map(Step::Forbidden),
         3 => (1u64..2 * DAY).prop_map(Step::Wait),
     ]
 }
