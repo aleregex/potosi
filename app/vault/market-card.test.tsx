@@ -24,12 +24,12 @@ function show(read: () => Promise<MarketPrice>) {
 }
 
 describe("where you can use your dollars", () => {
-  it("shows the rate, the size of the pool and that lending is not there", async () => {
+  it("shows the rate, the size of the pool and where lending stands", async () => {
     renderScreen(<VaultScreen />, { scenario: "normal" });
     expect(await found("market-rate")).toBe("1 PTSI = 1.0000 USDC");
     expect(text("market-difference")).toBe("at 1 dollar");
     expect(text("market-pool")).toBe("500.00 PTSI and 500.00 USDC in the pool");
-    expect(text("market-lending")).toBe("Not available on testnet yet");
+    expect(text("market-lending")).toBe("A test pool on testnet lends USDC against PTSI. This app has no screen for it yet.");
     expect(screen.queryByTestId("market-warning")).toBeNull();
     expect(screen.getByTestId("market-card").querySelector("button")).toBeNull();
     expect(text("market-card")).not.toMatch(/peg|AMM|liquidity|bps/i);
