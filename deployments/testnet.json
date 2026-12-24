@@ -36,12 +36,12 @@
     }
   ],
   "ptsi": {
-    "contractId": "CANZ7X3Z6V6I4EU4YXU4RQBJRHZFHQEB25PZKSSNUXAMSPVLAUKYYAWQ",
+    "contractId": "CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F",
     "wasmSha256": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72"
   },
   "vault": {
-    "contractId": "CCEFDIJ73CCL2PY7EXKIL2TAGDBKESUFPN7FM3E62CEZR2HICI2LG43X",
-    "wasmSha256": "0a13df6a7baa8a9001943f0936b92a8ed825ab257662abba6a0176e81e30eb8c"
+    "contractId": "CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7",
+    "wasmSha256": "1d0abe17e6f5b846e75339321ca54b1e7ffc7e72a58d030ea1f0e233f9a475af"
   },
   "markets": {
     "soroswap": {
@@ -63,5 +63,19 @@
         "usdc": "500.0000000"
       }
     }
+  },
+  "superseded": {
+    "contracts": [
+      {
+        "ptsi": {
+          "contractId": "CANZ7X3Z6V6I4EU4YXU4RQBJRHZFHQEB25PZKSSNUXAMSPVLAUKYYAWQ",
+          "wasmSha256": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72"
+        },
+        "vault": {
+          "contractId": "CCEFDIJ73CCL2PY7EXKIL2TAGDBKESUFPN7FM3E62CEZR2HICI2LG43X",
+          "wasmSha256": "0a13df6a7baa8a9001943f0936b92a8ed825ab257662abba6a0176e81e30eb8c"
+        }
+      }
+    ]
   }
 }
