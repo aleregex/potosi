@@ -80,13 +80,11 @@ async function main(): Promise<void> {
 
   const label = `market maker: seed the pool with ${show(SEED)} PTSI and ${show(SEED)} USDC`;
   const hash = addLiquidity(label, maker, SEED, SEED);
+  // Recorded before the next read, so that a node that fails to answer it loses nothing.
+  record({ seeded: { ptsi: show(SEED), usdc: show(SEED) }, transactions: { addLiquidity: hash } });
   const pair = findPair();
   if (!pair) throw new Error("the pair does not exist after adding liquidity");
-  record({
-    pair,
-    seeded: { ptsi: show(SEED), usdc: show(SEED) },
-    transactions: { addLiquidity: hash },
-  });
+  record({ pair });
   console.log("Recorded under markets.soroswap in deployments/testnet.json.");
   console.log(JSON.stringify(pegReport(pair, reserves(pair)), null, 2));
 }
