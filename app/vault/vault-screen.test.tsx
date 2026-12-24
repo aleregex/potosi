@@ -109,7 +109,8 @@ describe("My vault screen", () => {
   it("refuses text that is not an amount", async () => {
     const user = userEvent.setup();
     renderScreen(<VaultScreen />, { scenario: "normal" });
-    await user.type(await screen.findByTestId("deposit-amount"), "12abc");
+    await user.click(await screen.findByTestId("tab-deposit"));
+    await user.type(screen.getByTestId("deposit-amount"), "12abc");
     await user.click(screen.getByTestId("deposit-review"));
     expect((await screen.findByTestId("deposit-rejection")).textContent).toContain("Enter an amount");
   });
@@ -167,6 +168,32 @@ describe("My vault screen", () => {
     expect(notice).toContain("Pay back or lock more bonds to get under it.");
     expect(screen.queryByTestId("above-limit-text")).toBeNull();
     expect(screen.queryByTestId("next-step")).toBeNull();
+  });
+
+  it("says in one sentence where the account stands", async () => {
+    const { world } = renderScreen(<VaultScreen />, { scenario: "empty" });
+    const status = () => screen.getByTestId("vault-status").textContent;
+    await screen.findByTestId("vault-status");
+    expect(status()).toBe("You have 10,000.00 bonds in your wallet and nothing locked yet.");
+    act(() => void world.execute(TEST_ACCOUNT, { kind: "deposit", user: TEST_ACCOUNT, amount: units(1_000) }));
+    await waitFor(() => expect(status()).toBe("You have 1,000.00 bonds locked and owe nothing."));
+    act(() => void world.execute(TEST_ACCOUNT, { kind: "mint", user: TEST_ACCOUNT, amount: 9_765_000_000n }));
+    await waitFor(() => expect(status()).toBe("You have 976.50 dollars to spend and owe 976.50, backed by 1,000.00 locked bonds."));
+    act(() => world.advanceToWeekday(0));
+    await waitFor(() => expect(status()).toBe("You owe 976.50 dollars, above today's limit of 922.25."));
+    act(() => lowerPrice(world, 3));
+    await waitFor(() => expect(status()).toBe("You owe 976.50 dollars, more than 92% of what your locked bonds are worth."));
+  });
+
+  it("opens one form at a time and closes it", async () => {
+    renderScreen(<VaultScreen />, { scenario: "normal" });
+    await userEvent.click(await screen.findByTestId("tab-mint"));
+    await userEvent.click(screen.getByTestId("tab-repay"));
+    expect(screen.queryByTestId("mint-panel")).toBeNull();
+    expect(screen.getByTestId("repay-panel")).toBeTruthy();
+    await userEvent.click(screen.getByTestId("action-close"));
+    expect(screen.queryByTestId("repay-panel")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByTestId("tab-repay"));
   });
 
   const nextStep = async () => (await screen.findByTestId("next-step")).textContent;

@@ -5,7 +5,8 @@ import { useRef, useState } from "react";
 import type { AccountSnapshot, Snapshot } from "@/app/potosi-provider";
 import { AccountGate } from "@/app/ui/account-gate";
 import { ActionPanel } from "@/app/ui/action-panel";
-import { Badge, Button, Card, Notice, PageHeader, SECTION_TITLE, Stat } from "@/app/ui/primitives";
+import { MoneyMap } from "@/app/ui/money-map";
+import { Badge, Button, FORM_SURFACE, LABEL, Notice, PageHeader, SECTION_TITLE, TEXT_LINK } from "@/app/ui/primitives";
 import { PtsiNote } from "@/app/ui/ptsi-note";
 import { MarketCard } from "./market-card";
 import {
@@ -17,7 +18,10 @@ import {
   formatAge,
   formatAmount,
   formatBps,
+  movements,
   shortAddress,
+  type Money,
+  type Move,
 } from "@/lib/potosi";
 
 const ACTIONS = ["deposit", "mint", "repay", "withdraw"] as const;
@@ -28,6 +32,18 @@ const ACTION_LABELS: Record<Action, string> = {
   mint: "Get dollars",
   repay: "Pay back",
   withdraw: "Take bonds out",
+};
+
+/**
+ * Where each action sits in the row: the two that move bonds first, then the
+ * two that move dollars. The keyboard goes through them in the order a visitor
+ * does, from locking bonds to taking them out.
+ */
+const ACTION_PLACE: Record<Action, string> = {
+  deposit: "col-start-1 row-start-1",
+  withdraw: "col-start-1 row-start-2 md:col-start-2 md:row-start-1",
+  mint: "col-start-2 row-start-1 md:col-start-4",
+  repay: "col-start-2 row-start-2 md:col-start-5 md:row-start-1",
 };
 
 const LEAD = "Lock bonds, get dollars against them, and pay to get them back.";
@@ -57,22 +73,19 @@ function suggest({ balances, position }: AccountSnapshot, canGetDollars: boolean
 function NextStep({ suggestion, onSelect }: { suggestion: Suggestion; onSelect: (action: Action) => void }) {
   const { text, action, link } = suggestion;
   return (
-    <div
-      className="flex flex-col gap-3 rounded-[10px] border border-accent/40 bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
-      data-testid="next-step"
-    >
-      <p>
-        <span className="block text-xs font-semibold uppercase tracking-wide text-muted">What you can do now</span>
-        <span className="mt-0.5 block font-semibold">{text}</span>
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2" data-testid="next-step">
+      <p className="text-[15px]">
+        <span className="text-muted">What you can do now: </span>
+        <span className="font-semibold">{text}</span>
       </p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {action ? (
           <Button data-testid="next-step-action" onClick={() => onSelect(action)}>
             {ACTION_LABELS[action]}
           </Button>
         ) : null}
         {link ? (
-          <Link href={link.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline underline-offset-4">
+          <Link href={link.href} className={TEXT_LINK}>
             {link.label}
           </Link>
         ) : null}
@@ -81,115 +94,61 @@ function NextStep({ suggestion, onSelect }: { suggestion: Suggestion; onSelect: 
   );
 }
 
-/** Where a debt sits on the bar, as a share of its width. */
-const share = (value: bigint, scale: bigint) => (scale > 0n ? Number((value * 10_000n) / scale) / 100 : 0);
-
-function LimitMeter({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
-  const { position, limit } = account;
-  const { price } = snapshot;
-  const used = limit.maxDebt > 0n ? Number((position.debt * 10_000n) / limit.maxDebt) / 100 : position.debt > 0n ? 100 : 0;
-  const paused = price.maxLtvBps === 0 || price.mintPrice === null;
-  const close = closeLine(position, price.mintPrice).amount ?? 0n;
-  // The bar ends a little past whichever of the three is largest, so that both marks fit.
-  const largest = [position.debt, limit.maxDebt, close].reduce((a, b) => (a > b ? a : b));
-  const scale = (largest * 105n) / 100n;
-
-  return (
-    <Card data-testid="limit-card">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className={SECTION_TITLE}>How much you can get right now</h2>
-        <p className="text-sm">
-          <span className="numeric font-semibold" data-testid="limit-percent">
-            {paused ? "paused" : formatBps(price.maxLtvBps)}
-          </span>
-          <span className="ml-1 text-muted">of the bond&apos;s value</span>
-        </p>
-      </div>
-      <div
-        className="relative mt-3 h-2.5 w-full rounded-full bg-silver"
-        role="meter"
-        aria-label="Share of the limit in use"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(Math.min(100, used))}
-      >
-        <div
-          className={`h-full rounded-full ${limit.overLimit ? "bg-danger" : "bg-accent"}`}
-          style={{ width: `${scale > 0n ? share(position.debt, scale) : Math.min(100, used)}%` }}
-        />
-        {limit.maxDebt > 0n ? <span aria-hidden="true" className="absolute -top-1 h-[18px] w-0.5 bg-ink" style={{ left: `${share(limit.maxDebt, scale)}%` }} /> : null}
-        {close > 0n ? <span aria-hidden="true" className="absolute -top-1 h-[18px] w-0.5 bg-danger" style={{ left: `${share(close, scale)}%` }} /> : null}
-      </div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        <li className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={`size-2 rounded-full ${limit.overLimit ? "bg-danger" : "bg-accent"}`} />
-          What you owe
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="h-3 w-0.5 bg-ink" />
-          Today&apos;s limit
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="h-3 w-0.5 bg-danger" />
-          Close line, {formatBps(DEFAULT_PARAMS.closeLtvBps)}
-        </li>
-      </ul>
-      <dl className="mt-3 grid grid-cols-3 gap-x-3 border-t border-line pt-3 text-[13px] lg:gap-x-6 lg:text-sm">
-        <div>
-          <dt className="text-muted">Dollars you owe</dt>
-          <dd className="numeric font-medium">
-            {formatAmount(position.debt)} {PTSI_SYMBOL}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted">Limit</dt>
-          <dd className="numeric font-medium" data-testid="limit-max">
-            {formatAmount(limit.maxDebt)} {PTSI_SYMBOL}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted">You can still get</dt>
-          <dd className="numeric font-medium" data-testid="limit-available">
-            {formatAmount(limit.available)} {PTSI_SYMBOL}
-          </dd>
-        </div>
-      </dl>
-    </Card>
-  );
+/** Where the account stands, in one sentence. */
+function statusSentence({ balances, position, limit }: AccountSnapshot, closeable: boolean): string {
+  const [bonds, dollars, locked, owed] = [balances.bond, balances.ptsi, position.collateral, position.debt].map((amount) => formatAmount(amount));
+  if (closeable) return `You owe ${owed} dollars, more than ${formatBps(DEFAULT_PARAMS.closeLtvBps)} of what your locked bonds are worth.`;
+  if (limit.overLimit) return `You owe ${owed} dollars, above today's limit of ${formatAmount(limit.maxDebt)}.`;
+  if (position.debt > 0n) return `You have ${dollars} dollars to spend and owe ${owed}, backed by ${locked} locked bonds.`;
+  if (position.collateral > 0n) return `You have ${locked} bonds locked and owe nothing.`;
+  if (balances.ptsi > 0n) return `You have ${dollars} dollars to spend and ${bonds} bonds, with nothing locked yet.`;
+  return `You have ${bonds} bonds in your wallet and nothing locked yet.`;
 }
 
-/** Today's price in three lines, with the way to the whole story. */
+/** Today's price in two lines, with the way to the whole story. */
 function PriceSummary({ snapshot }: { snapshot: Snapshot }) {
   const { price } = snapshot;
   return (
-    <Card>
+    <section>
       <h2 className={SECTION_TITLE}>Price today</h2>
-      <dl className="mt-2 space-y-1 text-sm">
-        <div className="flex justify-between gap-3">
-          <dt className="text-muted">Price for getting dollars</dt>
-          <dd className="numeric text-right font-medium">
+      <dl className="mt-3 space-y-3">
+        <div>
+          <dt className={LABEL}>Price for getting dollars</dt>
+          <dd className="display text-xl">
             {price.mintPrice === null ? "unavailable" : `$${formatAmount(price.mintPrice, { minDecimals: 7 })}`}
           </dd>
         </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-muted">Official price age</dt>
-          <dd className="numeric text-right font-medium">{formatAge(price.stalenessSecs)}</dd>
+        <div>
+          <dt className={LABEL}>Official price age</dt>
+          <dd className="display text-xl">{formatAge(price.stalenessSecs)}</dd>
         </div>
       </dl>
-      <Link href="/price" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-4 hover:underline lg:min-h-8">
-        Price details →
+      <Link href="/price" className={`mt-1 ${TEXT_LINK}`}>
+        Price details
       </Link>
-    </Card>
+    </section>
   );
 }
 
+/** What moved between the last two readings of the account, for the map to play once. */
+function useMoves(money: Money): { moves: Move[]; turn: number } {
+  const [seen, setSeen] = useState<{ money: Money; moves: Move[]; turn: number }>({ money, moves: [], turn: 0 });
+  const moves = movements(seen.money, money);
+  const changed = moves.length > 0 || seen.money.debt !== money.debt;
+  if (changed) setSeen({ money, moves, turn: seen.turn + 1 });
+  return seen;
+}
+
 function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
-  const [action, setAction] = useState<Action>("deposit");
-  const tabs = useRef<Partial<Record<Action, HTMLButtonElement | null>>>({});
   const { address, balances, position, limit } = account;
   const { price } = snapshot;
   const frozen = position.state === "frozen";
   const empty = position.collateral === 0n && position.debt === 0n;
+  // The first thing to do is already open. After that the form waits to be asked for.
+  const [action, setAction] = useState<Action | null>(empty ? "deposit" : null);
+  const tabs = useRef<Partial<Record<Action, HTMLButtonElement | null>>>({});
+  const money: Money = { bond: balances.bond, ptsi: balances.ptsi, collateral: position.collateral, debt: position.debt, paidOut: 0n };
+  const { moves, turn } = useMoves(money);
   const repayMax = position.debt < balances.ptsi ? position.debt : balances.ptsi;
   const { unbooked } = snapshot.health;
   const lossOpen = unbooked > 0n;
@@ -203,66 +162,137 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
     tabs.current[name]?.focus();
   }
 
+  const notices = frozen || snapshot.health.frozen || lossOpen || limit.overLimit || closeable || price.maxLtvBps === 0;
+
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title="My vault"
-        lead={LEAD}
-        aside={
-          <div className="flex items-center gap-2 text-sm">
-            <span className="numeric text-muted" data-testid="account-address" title={address}>
-              {shortAddress(address)}
-            </span>
-            <Badge tone={frozen ? "danger" : "positive"} testId="position-state">
-              {frozen ? "Frozen" : "Active"}
-            </Badge>
+    <div className="space-y-5">
+      <header>
+        <div className="flex items-center gap-2 text-sm text-muted">
+          <span>My vault</span>
+          <span className="code" data-testid="account-address" title={address}>
+            {shortAddress(address)}
+          </span>
+          <Badge tone={frozen ? "danger" : "positive"} testId="position-state">
+            {frozen ? "Frozen" : "Active"}
+          </Badge>
+        </div>
+        <h1 className="display mt-2 max-w-[34ch] text-[22px] lg:text-[32px]" data-testid="vault-status">
+          {statusSentence(account, closeable)}
+        </h1>
+        {suggestion ? (
+          <div className="mt-3">
+            <NextStep suggestion={suggestion} onSelect={select} />
           </div>
-        }
+        ) : null}
+      </header>
+
+      {notices ? (
+        <div className="max-w-3xl space-y-3">
+          {frozen ? (
+            <Notice tone="danger" title="Your account in the vault is frozen" testId="frozen-notice">
+              {ERROR_MESSAGES.PositionFrozen} Other accounts in the vault are not affected.
+              <span className="mt-1 block">
+                <strong>Stopped:</strong> locking bonds, getting dollars, paying, selling and taking bonds out.{" "}
+                <strong>Still works:</strong> paying back.
+              </span>
+            </Notice>
+          ) : null}
+          {snapshot.health.frozen ? (
+            <Notice tone="danger" title="The vault is frozen" testId="vault-frozen-notice">
+              {ERROR_MESSAGES.VaultFrozen}
+            </Notice>
+          ) : null}
+          {lossOpen ? (
+            <Notice tone="danger" title="Bonds are missing from the vault" testId="unbooked-loss-notice">
+              The vault holds{" "}
+              <span className="numeric font-semibold">
+                {formatAmount(unbooked, { maxDecimals: 7 })} {BOND_SYMBOL}
+              </span>{" "}
+              less than it should, and it is not settled who pays for them.
+              <span className="mt-1 block">
+                <strong>Stopped for everyone:</strong> taking bonds out, getting dollars, paying, selling and swapping PTSI for bonds.{" "}
+                <strong>Still works:</strong> paying back.
+              </span>
+            </Notice>
+          ) : null}
+          {!frozen && (limit.overLimit || closeable) ? (
+            <Notice tone="warning" title={closeable ? "Too close to your locked bonds' value" : "Above the current limit"} testId="over-limit-notice">
+              {closeable ? (
+                <span data-testid="over-close-line-text">
+                  What you owe is above {formatBps(DEFAULT_PARAMS.closeLtvBps)} of your locked bonds&apos; value. If it stays
+                  there for more than 24 hours after someone reports it, the vault lets anyone pay back what you owe and take
+                  locked bonds worth that amount plus 2%. Pay back or lock more bonds to get under it.
+                </span>
+              ) : (
+                <span data-testid="above-limit-text">
+                  You are above today&apos;s limit, so you cannot get more dollars or take bonds out until you pay back or the
+                  limit rises. Nothing is sold: the limit falls when the official price is old, and that alone never closes an
+                  account.
+                </span>
+              )}
+            </Notice>
+          ) : null}
+          {price.maxLtvBps === 0 ? (
+            <Notice tone="warning" title="Getting new dollars is paused" testId="stale-notice">
+              {ERROR_MESSAGES.StalePrice}
+            </Notice>
+          ) : null}
+        </div>
+      ) : null}
+
+      <MoneyMap
+        money={money}
+        price={price}
+        moves={moves}
+        turn={turn}
+        quiet
+        room={limit}
+        worth={limit.collateralValue}
+        testIds={{ bond: "stat-bond-balance", collateral: "stat-collateral", debt: "stat-debt", ptsi: "stat-ptsi-balance" }}
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Your bonds" value={formatAmount(balances.bond)} testId="stat-bond-balance" />
-        <Stat
-          label="Locked as collateral"
-          value={formatAmount(position.collateral)}
-          hint={`Worth $${formatAmount(limit.collateralValue)} and still earning`}
-          testId="stat-collateral"
-        />
-        <Stat label="Dollars you owe" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
-        <Stat label="Dollars you have" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
-      </div>
+      <div className="space-y-3">
+        {/* Bonds on the left, dollars on the right, each pair under the way it moves things. */}
+        <div role="tablist" aria-label="Vault actions" className="grid grid-cols-2 gap-2 md:grid-cols-[1fr_1fr_1.5rem_1fr_1fr]">
+          {ACTIONS.map((name) => (
+            <button
+              key={name}
+              type="button"
+              role="tab"
+              ref={(node) => {
+                tabs.current[name] = node;
+              }}
+              aria-selected={action === name}
+              data-testid={`tab-${name}`}
+              onClick={() => setAction(name)}
+              className={`min-h-12 rounded-control border border-accent px-2 text-[15px] font-semibold ${ACTION_PLACE[name]} ${
+                action === name ? "bg-accent text-white" : "text-accent hover:bg-mint-light"
+              }`}
+            >
+              {ACTION_LABELS[name]}
+            </button>
+          ))}
+        </div>
 
-      <LimitMeter account={account} snapshot={snapshot} />
-
-      {/* On a phone the two columns melt into one, with the notices above the actions. */}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
-        <div className="order-2 flex min-w-0 flex-col gap-4 lg:col-span-2 lg:order-1">
-          {suggestion ? <NextStep suggestion={suggestion} onSelect={select} /> : null}
-
-          <Card>
-            <div role="tablist" aria-label="Vault actions" className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-silver p-1 sm:grid-cols-4">
-              {ACTIONS.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  role="tab"
-                  ref={(node) => {
-                    tabs.current[name] = node;
-                  }}
-                  aria-selected={action === name}
-                  data-testid={`tab-${name}`}
-                  onClick={() => setAction(name)}
-                  className={`min-h-11 rounded-md px-2 text-sm font-semibold lg:min-h-9 ${
-                    action === name ? "border border-line bg-surface text-ink" : "border border-transparent text-muted hover:bg-surface/60 hover:text-ink"
-                  }`}
-                >
-                  {ACTION_LABELS[name]}
-                </button>
-              ))}
-            </div>
-
+        {action !== null ? (
+          <div className={`relative ${FORM_SURFACE}`}>
+            <button
+              type="button"
+              data-testid="action-close"
+              aria-label="Close the form"
+              onClick={() => {
+                tabs.current[action]?.focus();
+                setAction(null);
+              }}
+              className="absolute right-2 top-2 flex size-11 items-center justify-center rounded-control text-muted hover:bg-silver-light hover:text-ink lg:size-9"
+            >
+              <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="m3.5 3.5 9 9m0-9-9 9" />
+              </svg>
+            </button>
             {action === "deposit" ? (
               <ActionPanel
+                wide
                 key="deposit"
                 id="deposit"
                 title="Lock bonds"
@@ -276,6 +306,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             ) : null}
             {action === "mint" ? (
               <ActionPanel
+                wide
                 key="mint"
                 id="mint"
                 title="Get dollars"
@@ -289,6 +320,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             ) : null}
             {action === "repay" ? (
               <ActionPanel
+                wide
                 key="repay"
                 id="repay"
                 title="Pay back"
@@ -302,6 +334,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             ) : null}
             {action === "withdraw" ? (
               <ActionPanel
+                wide
                 key="withdraw"
                 id="withdraw"
                 title="Take bonds out"
@@ -313,70 +346,19 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
                 build={(amount) => ({ kind: "withdraw", user: address, amount })}
               />
             ) : null}
-          </Card>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="grid gap-6 border-t border-line pt-5 md:grid-cols-2 md:gap-0">
+        <div className="md:pr-8">
+          <PriceSummary snapshot={snapshot} />
         </div>
-        <div className="contents lg:order-2 lg:flex lg:flex-col lg:gap-4">
-          <div className="order-1 space-y-3 empty:hidden lg:order-none">
-            {frozen ? (
-              <Notice tone="danger" title="Your account in the vault is frozen" testId="frozen-notice">
-                {ERROR_MESSAGES.PositionFrozen} Other accounts in the vault are not affected.
-                <span className="mt-1 block">
-                  <strong>Stopped:</strong> locking bonds, getting dollars, paying, selling and taking bonds out.{" "}
-                  <strong>Still works:</strong> paying back.
-                </span>
-              </Notice>
-            ) : null}
-            {snapshot.health.frozen ? (
-              <Notice tone="danger" title="The vault is frozen" testId="vault-frozen-notice">
-                {ERROR_MESSAGES.VaultFrozen}
-              </Notice>
-            ) : null}
-            {lossOpen ? (
-              <Notice tone="danger" title="Bonds are missing from the vault" testId="unbooked-loss-notice">
-                The vault holds{" "}
-                <span className="numeric font-semibold">
-                  {formatAmount(unbooked, { maxDecimals: 7 })} {BOND_SYMBOL}
-                </span>{" "}
-                less than it should, and it is not settled who pays for them.
-                <span className="mt-1 block">
-                  <strong>Stopped for everyone:</strong> taking bonds out, getting dollars, paying, selling and swapping PTSI for bonds.{" "}
-                  <strong>Still works:</strong> paying back.
-                </span>
-              </Notice>
-            ) : null}
-            {!frozen && (limit.overLimit || closeable) ? (
-              <Notice tone="warning" title={closeable ? "Too close to your locked bonds' value" : "Above the current limit"} testId="over-limit-notice">
-                {closeable ? (
-                  <span data-testid="over-close-line-text">
-                    What you owe is above {formatBps(DEFAULT_PARAMS.closeLtvBps)} of your locked bonds&apos; value. If it stays
-                    there for more than 24 hours after someone reports it, the vault lets anyone pay back what you owe and take
-                    locked bonds worth that amount plus 2%. Pay back or lock more bonds to get under it.
-                  </span>
-                ) : (
-                  <span data-testid="above-limit-text">
-                    You are above today&apos;s limit, so you cannot get more dollars or take bonds out until you pay back or the
-                    limit rises. Nothing is sold: the limit falls when the official price is old, and that alone never closes an
-                    account.
-                  </span>
-                )}
-              </Notice>
-            ) : null}
-            {price.maxLtvBps === 0 ? (
-              <Notice tone="warning" title="Getting new dollars is paused" testId="stale-notice">
-                {ERROR_MESSAGES.StalePrice}
-              </Notice>
-            ) : null}
-            {empty && !frozen ? (
-              <Notice testId="empty-notice">Your vault is empty.</Notice>
-            ) : null}
-          </div>
-          <div className="order-3 flex flex-col gap-4 lg:order-none">
-            <MarketCard />
-            <PriceSummary snapshot={snapshot} />
-            <PtsiNote />
-          </div>
+        <div className="border-t border-line pt-5 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+          <MarketCard />
         </div>
       </div>
+      <PtsiNote />
     </div>
   );
 }
