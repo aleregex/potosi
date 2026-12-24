@@ -8,6 +8,7 @@ import { TESTNET_DEPLOYMENT, contractUrl } from "@/lib/potosi/soroban/deployment
 
 const CONTRACTS = ["bond", "price", "vault"] as const;
 const TESTNET_CONTRACTS = ["bond", "price", "ptsi", "vault"] as const;
+const PROGRAM_LABELS = { bond: "Bond program", price: "Price program", ptsi: "PTSI program", vault: "Vault program" };
 
 function OperationRow({ receipt }: { receipt: Receipt }) {
   return (
@@ -57,13 +58,13 @@ export function EvidenceScreen() {
       </Notice>
 
       <Card>
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Contracts</h2>
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">The programs on Stellar that hold the rules</h2>
         <dl>
           {mode === "testnet"
             ? TESTNET_CONTRACTS.map((name) => (
                 <Row
                   key={name}
-                  label={`${name} contract`}
+                  label={PROGRAM_LABELS[name]}
                   value={
                     <a
                       className="break-all underline"
@@ -77,7 +78,7 @@ export function EvidenceScreen() {
                   }
                 />
               ))
-            : CONTRACTS.map((name) => <Row key={name} label={`${name} contract`} value="not deployed in this mode" />)}
+            : CONTRACTS.map((name) => <Row key={name} label={PROGRAM_LABELS[name]} value="not deployed in this mode" />)}
         </dl>
       </Card>
 
