@@ -365,16 +365,13 @@ The trade-off: extending to the maximum made the first operations after a deploy
 
 ## Build and test
 
-The vault's tests run against the compiled bond, PTSI and price contracts, so build those first. From the repository root:
+The vault's tests run against the compiled bond, PTSI and price contracts. `contracts/test-wasm` compiles them during `cargo test`, so nothing has to be built first:
 
 ```bash
-(cd contracts/bond && stellar contract build)
-(cd contracts/price && stellar contract build)
-(cd contracts/ptsi && cargo test && stellar contract build)
 cd contracts/vault
-cargo test                   # includes 500 random sequences
-stellar contract build
-cargo test -- --ignored      # 10,000 sequences, and the main flows on the compiled vault
+cargo test                   # includes 500 random sequences, and the main flows on the compiled vault
+cargo test -- --ignored      # 10,000 sequences
+stellar contract build       # the Wasm to deploy; needs the stellar CLI
 ```
 
 | Crate | `soroban-sdk` | Other |

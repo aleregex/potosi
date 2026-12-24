@@ -123,8 +123,8 @@ fungible token; the allowlist, freeze, clawback and faucet are written here.
 
 ## Build and test
 
-From `contracts/bond`, with Rust, the `wasm32v1-none` target and the Stellar
-CLI installed:
+From `contracts/bond`, with rustup (it installs the Rust version and the target
+by itself). Only the last command needs the Stellar CLI:
 
 ```bash
 cargo fmt --check

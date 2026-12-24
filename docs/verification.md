@@ -8,11 +8,18 @@ Merge a change only when every check below is green.
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium   # once per machine
 pnpm verify                             # app: lint, typecheck, tests, build, end-to-end
+pnpm test:contracts                     # every contract test; needs only rustup
 pnpm check:contracts                    # every contract check
 pnpm check:secrets                      # secret scan
 ```
 
-The contract checks need Rust with the `wasm32v1-none` target, `rustfmt`, `clippy` and the `stellar` CLI. CI uses Rust 1.99.1 and stellar CLI 26.1.0.
+The contract tests need only [rustup](https://rustup.rs): `contracts/rust-toolchain.toml` makes it install Rust 1.99.1, the `wasm32v1-none` target, `rustfmt` and `clippy` on first use. `pnpm check:contracts` also needs the `stellar` CLI; CI uses 26.1.0.
+
+`cargo test` works in any crate folder of a fresh clone, in any order. The tests of `vault` and `price` that run compiled contracts get them from `contracts/test-wasm`, a test-only crate whose build script compiles them.
+
+- **Why Wasm.** The bond and PTSI use `soroban-sdk` 28, because `stellar-tokens` does, and the vault uses 29. The types of one version cannot be registered in the test environment of the other, so the vault's tests load all three contracts compiled.
+- **Where.** In `contracts/test-wasm/target/contracts`, apart from every other build: the outer `cargo test` holds the lock of its own target directory, and the files `stellar contract build` leaves are not touched.
+- **How it differs from the deployed Wasm.** Same sources, lock file, release profile and cargo command. Like the `stellar` CLI, the build script then removes the unused entries of the interface description. Unlike it, it does not add the CLI version to the metadata or run `wasm-opt`. The hashes therefore differ; those in [claims.json](claims.json) are of files made by `stellar contract build`. `scripts/check-contracts.sh` sets `POTOSI_TEST_WASM=stellar`, which runs the same tests on the files it has just built with the CLI.
 
 ## One-command demo
 
@@ -102,20 +109,21 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 | `pnpm blend:demo` | With real testnet transactions on the Blend pool: PTSI supplied as collateral, USDC borrowed, a borrow over the limit refused (in simulation), repayment and withdrawal. Run by hand; [what it does not show](markets.md#what-this-shows-and-what-it-does-not-1) |
 | `pnpm cctp` | USDC from Ethereum Sepolia to Stellar testnet with Circle's CCTP. Run by hand, needs a funded test wallet; [no transfer of ours has run](cctp.md#what-is-proven-and-what-is-not) |
 | `pnpm test:e2e` | The browser smoke test at phone and desktop widths, in mock mode |
-| `scripts/check-contracts.sh` | For `bond`, `price`, `ptsi`, `test-oracle` and `vault`: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` |
+| `pnpm test:contracts` | `cargo test` in `bond`, `price`, `ptsi`, `test-oracle` and `vault`, with cargo alone (`scripts/check-contracts.sh --tests-only`) |
+| `scripts/check-contracts.sh` | For the same five crates: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. For `test-wasm`: format and clippy |
 | `scripts/check-contracts.sh --long` | The same, plus `cargo test -- --ignored` where there are ignored tests, including two long runs of the vault: the invariants in 10,000 random sequences, and 3,000 without a price move in which nobody may become closable |
 | `scripts/secret-scan.sh` | Tracked files: Stellar secret keys, private key blocks, and common token formats |
 | `scripts/secret-scan.sh --self-test` | That each secret pattern matches a fabricated example |
 
-The contract script stops at the first failure and names the crate and the step. The order of the crates matters: the vault's tests load the compiled bond, price and PTSI contracts. `--quick` is accepted and reserved; it skips nothing.
+The contract script stops at the first failure and names the crate and the step. The vault goes last, because here its tests load the CLI builds of the other contracts. `--quick` is accepted and reserved; it skips nothing.
 
 | Crate | Tests | Ignored, run by `--long` |
 |---|---:|---:|
 | `bond` | 27 | |
-| `price` | 105 | 1 |
+| `price` | 106 | |
 | `ptsi` | 12 | |
 | `test-oracle` | 3 | |
-| `vault` | 307 | 6 |
+| `vault` | 311 | 2 |
 
 ## What CI runs
 
@@ -125,7 +133,7 @@ The workflow is `.github/workflows/ci.yml`.
 |---|---|---|
 | App | push, pull request | install with the lockfile, lint, typecheck, test, build |
 | End-to-end | push, pull request | Chromium install, `pnpm test:e2e` |
-| Contracts | push, pull request | `scripts/check-contracts.sh` |
+| Contracts | push, pull request | In a new clone, before the build cache and the `stellar` CLI: `cargo test` in `contracts/vault`, then every contract test. Then `scripts/check-contracts.sh` |
 | Secret scan | push, pull request | the self-test, then the scan |
 | Contracts, long tests | nightly, 03:17 UTC | `scripts/check-contracts.sh --long` |
 
