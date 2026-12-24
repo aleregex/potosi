@@ -105,7 +105,7 @@ The 10^18 ceiling (100 billion dollars per bond) keeps the arithmetic from overf
 
 ## What is not covered
 
-- **A real yield below the accrual rate.** The accrual price would then run ahead of the real value until the next report. With the rate used until 2026-12-24, 0.0001000 a day, this is what happened with USTRY for most of 2026. With 0.0000800 it still does in months when the official value falls ([accrual.md](accrual.md)). The admin must lower `accrual_rate_per_day` first.
+- **A real yield below the accrual rate.** The accrual price would then run ahead of the real value until the next report. With the rate used until 2026-12-24, 0.0001000 a day, this is what happened with USTRY for most of 2026. With 0.0000800 it still does in months when the official value falls ([accrual.md](accrual.md)). The admin must lower `accrual_rate_per_day` first; `scripts/set-price-params.sh` does it on testnet.
 - **A dishonest or compromised reporter.** Each report can move the value by up to 1%, and there is no limit on how many reports arrive. Oracles more than 0.50% away then block minting, but anything that uses `nav_accrued()` alone is exposed.
 - **A dishonest majority of oracles.** They can lower the mint price by up to 0.50% or block minting.
 - **An oracle that burns the transaction's resources.** Running out of budget cannot be caught, so such an oracle blocks `oracle_median()` and `mint_price()` until the admin removes it.

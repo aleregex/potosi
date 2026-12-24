@@ -13,6 +13,9 @@
     "wasmSha256": "e1ce1fbe02115c4bd0bb76a06dd3782ada4718e0cb79b727a5ed873b1a35fcdc",
     "asset": {
       "Other": "TBOND"
+    },
+    "transactions": {
+      "setParams": "5edb322adf03cb5c8980e1b8c466723313e2cade51ed158518cdf1bf08be0e98"
     }
   },
   "testOracles": [

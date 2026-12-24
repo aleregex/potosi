@@ -143,6 +143,14 @@ and sent, leaving the reporter's authorization unsigned. (A plain
 `stellar contract invoke` stops earlier, in the CLI, with `Missing signing key
 for account GA6Z…`.)
 
+### Accrual rate lowered
+
+On 2026-12-24 `scripts/set-price-params.sh --send`, signed by `potosi-issuer`,
+changed `accrual_rate_per_day` from 1000 to 800 with `set_params`. The other
+parameters were sent back unchanged, and `params()` then returned exactly what
+was sent. Why: [accrual.md](accrual.md). Transaction:
+[`5edb322adf03cb5c8980e1b8c466723313e2cade51ed158518cdf1bf08be0e98`](https://stellar.expert/explorer/testnet/tx/5edb322adf03cb5c8980e1b8c466723313e2cade51ed158518cdf1bf08be0e98).
+
 ### Oracle readings
 
 Each cell is `price` / `timestamp` as returned by `lastprice`.
