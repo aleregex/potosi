@@ -1,3 +1,4 @@
+import { activityOfReceipt, summarize, type Activity, type ActivityFeed, type Usage } from "../activity";
 import {
   BaseClient,
   type Address,
@@ -71,5 +72,35 @@ export class MockClient extends BaseClient {
 
   async history(): Promise<Receipt[]> {
     return this.world.history();
+  }
+
+  private activity(): Activity[] {
+    return this.world
+      .history()
+      .flatMap((receipt, index) => activityOfReceipt(receipt, index) ?? [])
+      .reverse();
+  }
+
+  private feed(items: Activity[]): ActivityFeed {
+    return { items, now: this.world.now(), windowStart: null, simulated: true };
+  }
+
+  async recentActivity(limit: number): Promise<ActivityFeed> {
+    return this.feed(this.activity().slice(0, limit));
+  }
+
+  async usage(): Promise<Usage> {
+    const items = this.activity();
+    const positions = this.world.positionOwners().map((owner) => this.world.position(owner));
+    return {
+      ...this.feed(items),
+      current: {
+        bondsLocked: positions.reduce((sum, position) => sum + position.collateral, 0n),
+        dollarsOutstanding: this.world.ptsiSupply(),
+        owed: positions.reduce((sum, position) => sum + position.debt, 0n),
+        reserve: this.world.reserve(),
+      },
+      counted: summarize(items),
+    };
   }
 }

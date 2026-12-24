@@ -1,0 +1,88 @@
+/**
+ * The vault's events as `getEvents` returns them, read into `Activity`. Pure:
+ * no network here. The event names and their data are in
+ * `contracts/vault/src/types.rs`.
+ */
+import { scValToNative, type rpc } from "@stellar/stellar-sdk";
+import type { Activity, ActivityKind } from "../activity";
+import { transactionUrl } from "./deployment";
+
+/** How many ledgers one request is asked to cover. The public RPC looks through no more than this. */
+export const LEDGERS_PER_REQUEST = 10_000;
+/** The oldest ledger moves on while the requests are on their way: start a few minutes after it. */
+export const OLDEST_MARGIN = 120;
+
+/** The history from `oldest` to `latest` cut into `[start, end)` pieces, the newest first. */
+export function ledgerChunks(oldest: number, latest: number): Array<[number, number]> {
+  const first = Math.min(oldest + OLDEST_MARGIN, latest);
+  const chunks: Array<[number, number]> = [];
+  for (let end = latest + 1; end > first; end -= LEDGERS_PER_REQUEST) {
+    chunks.push([Math.max(first, end - LEDGERS_PER_REQUEST), end]);
+  }
+  return chunks;
+}
+
+interface Shape {
+  kind: ActivityKind;
+  /** Whether the first topic after the name is the account. */
+  account?: true;
+  /** Fields of the data. */
+  amount?: string;
+  other?: string;
+}
+
+const SHAPES: Record<string, Shape> = {
+  deposited: { kind: "deposit", account: true, amount: "amount" },
+  minted: { kind: "mint", account: true, amount: "amount" },
+  paid: { kind: "pay", account: true, amount: "amount" },
+  repaid: { kind: "repay", account: true, amount: "amount" },
+  withdrawn: { kind: "withdraw", account: true, amount: "amount" },
+  sold: { kind: "sell", account: true, amount: "amount", other: "paid" },
+  redeemed: { kind: "redeem", account: true, amount: "amount", other: "bonds" },
+  redeemed_from: { kind: "redeem_from", account: true, amount: "amount", other: "bonds" },
+  position_closed: { kind: "close", account: true, amount: "debt", other: "seized" },
+  over_limit_started: { kind: "over_limit_started", account: true },
+  over_limit_cleared: { kind: "over_limit_cleared", account: true },
+  agent_set: { kind: "agent_set", account: true },
+  agent_revoked: { kind: "agent_revoked", account: true },
+  agent_topped_up: { kind: "agent_topup", account: true, amount: "amount" },
+  agent_repaid: { kind: "agent_repay", account: true, amount: "amount" },
+  position_frozen: { kind: "position_frozen", account: true },
+  position_unfrozen: { kind: "position_unfrozen", account: true },
+  loss_booked: { kind: "loss_booked", account: true, amount: "amount" },
+  position_released: { kind: "position_released", account: true },
+  vault_frozen: { kind: "vault_frozen" },
+  vault_unfrozen: { kind: "vault_unfrozen" },
+  issuance_paused: { kind: "issuance_paused" },
+  issuance_resumed: { kind: "issuance_resumed" },
+  exit_only_set: { kind: "exit_only" },
+  loss_written_off: { kind: "loss_written_off", amount: "missing" },
+  excess_booked: { kind: "excess_booked", amount: "excess" },
+  shortfall_covered: { kind: "shortfall_covered", amount: "amount" },
+};
+
+type EventReply = Pick<rpc.Api.EventResponse, "id" | "topic" | "value" | "ledgerClosedAt" | "txHash">;
+
+/** null for an event this app does not know, or whose data is not what the vault writes. */
+export function decodeEvent({ id, topic, value, ledgerClosedAt, txHash }: EventReply): Activity | null {
+  const [name, subject] = topic.map((item) => scValToNative(item) as unknown);
+  if (typeof name !== "string" || !Object.hasOwn(SHAPES, name)) return null;
+  const { kind, account, amount, other } = SHAPES[name];
+  const data = (scValToNative(value) ?? {}) as Record<string, unknown>;
+  const read = (field: string | undefined) => (field === undefined ? null : data[field]);
+  const main = read(amount);
+  const second = read(other);
+  if (account && typeof subject !== "string") return null;
+  if ((amount !== undefined && typeof main !== "bigint") || (other !== undefined && typeof second !== "bigint")) return null;
+  return {
+    id,
+    kind,
+    account: account ? (subject as string) : null,
+    amount: main as bigint | null,
+    other: second as bigint | null,
+    on: kind === "exit_only" ? data.on === true : null,
+    time: Math.floor(Date.parse(ledgerClosedAt) / 1000),
+    hash: txHash,
+    explorerUrl: transactionUrl(txHash),
+  };
+}

@@ -65,6 +65,13 @@ export interface Unsigned {
   authError: string | null;
 }
 
+export interface ContractEvents {
+  events: rpc.Api.EventResponse[];
+  /** Close times of the oldest and newest ledger the RPC has. */
+  oldestTime: number;
+  latestTime: number;
+}
+
 export interface Recorded {
   auth: xdr.SorobanAuthorizationEntry[];
   events: SorobanEvent[];
@@ -78,6 +85,8 @@ interface PendingView {
   reject: (error: unknown) => void;
 }
 
+/** Events asked for at once. */
+const EVENT_PAGE = 1_000;
 /** The public RPC refuses more calls than this in one request. */
 const BATCH_LIMIT = 10;
 /** A transaction not applied this long after it was built never will be. */
@@ -345,6 +354,37 @@ export class SorobanNetwork {
     const { price } = this.deployment;
     const [report, age] = await Promise.all([this.view(price, "last_report"), this.view(price, "staleness_secs")]);
     return Number((report as { timestamp: bigint }).timestamp + (age as bigint));
+  }
+
+  // ---------------------------------------------------------------- events
+
+  /** The ledgers whose events the RPC still has. */
+  async eventRange(): Promise<{ oldest: number; latest: number }> {
+    const { oldestLedger, latestLedger } = await this.retry(() => this.server.getHealth());
+    return { oldest: oldestLedger, latest: latestLedger };
+  }
+
+  /**
+   * The events one contract emitted from ledger `start` up to, not including,
+   * `end`, oldest first. The RPC looks through a limited number of ledgers per
+   * request, so this follows its cursor until it has reached `end`.
+   */
+  async contractEvents(contractId: string, start: number, end: number): Promise<ContractEvents> {
+    const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [contractId] }];
+    const page = async (request: rpc.Api.GetEventsRequest) => {
+      const [reply] = await this.fresh(async () => [await this.retry(() => this.server.getEvents(request))]);
+      return reply;
+    };
+    let reply = await page({ filters, startLedger: start, endLedger: end, limit: EVENT_PAGE });
+    const events = [...reply.events];
+    // A cursor names a ledger in its upper half.
+    while (BigInt(reply.cursor.split("-")[0]) >> 32n < BigInt(end - 1)) {
+      const cursor = reply.cursor;
+      reply = await page({ filters, cursor, limit: EVENT_PAGE });
+      events.push(...reply.events.filter((event) => event.ledger < end));
+      if (reply.cursor === cursor) break;
+    }
+    return { events, oldestTime: Number(reply.oldestLedgerCloseTime), latestTime: Number(reply.latestLedgerCloseTime) };
   }
 
   /** Number of the latest ledger, which allowances are counted in. */
