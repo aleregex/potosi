@@ -62,7 +62,7 @@ Its key is a `stellar` CLI identity (`potosi-market-maker`) in `.potosi/stellar`
 
 ## The demo run
 
-Output: [evidence/markets-demo.txt](evidence/markets-demo.txt), with Node's module-type warning removed.
+Output: [evidence/markets-demo.txt](evidence/markets-demo.txt), without the package manager's header and Node's module-type warning.
 
 | Step | Result |
 |---|---|
