@@ -3,7 +3,11 @@
  * on Stellar testnet, and exits 0 only if each was rejected for the expected
  * reason.
  *
- * Usage: pnpm break-it [--no-admin]
+ * Usage: pnpm break-it [--no-admin] [--record]
+ *
+ * With --record, a run in which all five attacks were rejected is written to
+ * docs/evidence/break-it.json, which the app shows in testnet mode. Any other
+ * run leaves that file as it was.
  *
  * Every attack creates and funds its own throwaway accounts. Two attacks need
  * the `potosi-issuer` identity of the CLI (the bond issuer and the admin of the
@@ -13,14 +17,18 @@
  * Testnet only. Signing is done by the `stellar` CLI; no secret passes through
  * this script.
  */
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseBreakItRecord, RECORD_PATH, type RecordedAttack } from "../lib/potosi/break-it-record.ts";
 import {
+  complete,
   exitCode,
   failures,
   parseBreakItArgs,
   summary,
   USAGE,
   type AttackId,
-  type AttackResult,
 } from "./lib/break-it.ts";
 import { health, issuer, PRICE, Run, VAULT, view, type Signer } from "./lib/break-it-net.ts";
 import { thievingAgent } from "./lib/break-it-agent.ts";
@@ -69,12 +77,12 @@ const ATTACKS: Attack[] = [
   },
 ];
 
-async function attack(entry: Attack, admin: Signer | string): Promise<AttackResult> {
+async function attack(entry: Attack, admin: Signer | string): Promise<RecordedAttack> {
   const { id } = entry;
   console.log(`\n=== ${id}: ${entry.intent}`);
   if (entry.needsIssuer && typeof admin === "string") {
     console.log(`  skipped: needs the issuer identity (${admin})`);
-    return { id, status: "skipped", detail: "needs the issuer identity" };
+    return { id, status: "skipped", detail: "needs the issuer identity", steps: [] };
   }
   const run = new Run();
   try {
@@ -86,9 +94,23 @@ async function attack(entry: Attack, admin: Signer | string): Promise<AttackResu
     run.check(false, lines.find((line) => line.includes("error:"))?.trim() ?? lines[0]);
   }
   const wrong = failures(run.checks);
+  const kept = { steps: run.steps, oracles: run.oracles };
   return wrong.length === 0
-    ? { id, status: "rejected", detail: "as expected" }
-    : { id, status: "failed", detail: wrong.join("; ") };
+    ? { id, status: "rejected", detail: "as expected", ...kept }
+    : { id, status: "failed", detail: wrong.join("; "), ...kept };
+}
+
+/** Writes the record the app shows. The old file stays unless the new one is whole. */
+function writeRecord(attacks: RecordedAttack[]): void {
+  const record = { recordedAt: new Date().toISOString(), network: "testnet", vault: VAULT, attacks };
+  if (!parseBreakItRecord(JSON.parse(JSON.stringify(record)))) {
+    throw new Error("the run does not make a well formed record: nothing was written");
+  }
+  const path = fileURLToPath(new URL(`../${RECORD_PATH}`, import.meta.url));
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(`${path}.tmp`, `${JSON.stringify(record, null, 2)}\n`);
+  renameSync(`${path}.tmp`, path);
+  console.log(`\nrecorded in ${RECORD_PATH}`);
 }
 
 /** The attacks need a price: without one every mint fails for another reason. */
@@ -132,13 +154,13 @@ async function main(): Promise<number> {
   console.log(`Break It on Stellar testnet, vault ${VAULT}`);
   requirePrice();
   const admin = options.noAdmin ? "--no-admin" : issuer();
-  const results: AttackResult[] = [];
+  const results: RecordedAttack[] = [];
   for (const entry of ATTACKS) {
     // Lets a signal that arrived during the last attack be seen.
     await new Promise((resolve) => setImmediate(resolve));
     results.push(
       interrupted
-        ? { id: entry.id, status: "failed", detail: "not run: interrupted" }
+        ? { id: entry.id, status: "failed", detail: "not run: interrupted", steps: [] }
         : await attack(entry, admin),
     );
   }
@@ -153,6 +175,10 @@ async function main(): Promise<number> {
     );
   }
   console.log(code === 0 ? "\nEvery attack run was rejected as expected." : "\nbreak-it: FAILED");
+  if (options.record) {
+    if (complete(results, code)) writeRecord(results);
+    else console.error(`\nbreak-it: the run is not complete, ${RECORD_PATH} was left as it was`);
+  }
   return code;
 }
 
