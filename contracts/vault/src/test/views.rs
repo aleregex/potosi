@@ -38,6 +38,7 @@ fn starts_empty_and_open() {
     assert_eq!(state.totals.debt, 0);
     assert_eq!(state.totals.reserve, 0);
     assert_eq!(state.totals.sold, 0);
+    assert_eq!(state.totals.surplus, 0);
     assert_eq!(state.over_limit_since, None);
     assert_eq!(state.position.collateral, 0);
     assert_eq!(state.position.debt, 0);
@@ -277,16 +278,46 @@ fn closing_emits_one_event_per_stage() {
     assert_event(&s, start());
     s.at(124 * HOUR);
     s.vault.close(&caller, &user);
-    assert_event(
-        &s,
-        PositionClosed {
-            user,
-            caller,
-            debt: LIMIT_1000,
-            seized: 918 * UNIT,
-            price: NAV,
-        },
+    let closed = PositionClosed {
+        user: user.clone(),
+        caller,
+        debt: LIMIT_1000,
+        seized: 918 * UNIT,
+        price: NAV,
+    };
+    let vault = &s.vault.address;
+    let found = s.env.events().all().filter_by_contract(vault);
+    let cleared = OverLimitCleared { user };
+    assert_eq!(
+        found,
+        [cleared.to_xdr(&s.env, vault), closed.to_xdr(&s.env, vault)]
     );
+}
+
+/// Whatever operation clears the clock says so, once.
+#[test]
+fn every_operation_that_clears_the_clock_emits_it() {
+    for op in [Op::Mint, Op::Pay, Op::Withdraw, Op::Repay] {
+        let s = Setup::new();
+        let user = s.position(1_000 * UNIT, LIMIT_1000);
+        s.at(42 * HOUR);
+        s.vault.close(&user, &user);
+        s.move_nav(NAV + 10_000);
+        let amount = if op == Op::Repay { LIMIT_1000 } else { 1 };
+        let clears = |expected: usize| {
+            s.accept(op, &user, amount);
+            let cleared = OverLimitCleared { user: user.clone() };
+            let vault = &s.vault.address;
+            let cleared = cleared.to_xdr(&s.env, vault);
+            let found = s.env.events().all().filter_by_contract(vault);
+            let count = found.events().iter().filter(|e| **e == cleared).count();
+            assert_eq!(count, expected, "{op:?}");
+        };
+        clears(1);
+        if op != Op::Repay {
+            clears(0);
+        }
+    }
 }
 
 #[test]

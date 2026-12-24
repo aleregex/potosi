@@ -110,6 +110,9 @@ pub struct Totals {
     pub reserve: i128,
     /// PTSI issued by sales and not redeemed yet.
     pub sold: i128,
+    /// PTSI burned by redemptions that cancelled neither debt nor sales. Only
+    /// grows. PTSI supply + surplus = debt + sold, always.
+    pub surplus: i128,
 }
 
 /// Whether the vault holds the bonds its books say.
@@ -225,7 +228,7 @@ pub struct OverLimitStarted {
     pub since: u64,
 }
 
-/// `close` found the position within its limit again.
+/// The clock of the position stopped: it is within its limit, or without debt.
 #[contractevent]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OverLimitCleared {

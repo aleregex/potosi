@@ -82,14 +82,14 @@ fn debt_can_be_repaid_with_ptsi_from_another_position() {
     assert_eq!(s.vault.totals().debt, s.ptsi.total_supply());
 }
 
-/// Bonds held match the books, and the PTSI supply matches debt plus sales
-/// except for `burned`, the PTSI redeemed beyond them.
+/// Bonds held match the books, and so does the PTSI supply.
 #[track_caller]
-fn assert_books(s: &Setup, burned: i128) {
+fn assert_books(s: &Setup, surplus: i128) {
     let (health, totals) = (s.vault.health(), s.vault.totals());
     assert_eq!(health.bonds_held, health.bonds_expected);
     let supply = s.ptsi.total_supply();
-    assert_eq!(supply + burned, totals.debt + totals.sold);
+    assert_eq!(supply + totals.surplus, totals.debt + totals.sold);
+    assert_eq!(totals.surplus, surplus);
 }
 
 #[test]
@@ -109,17 +109,17 @@ fn every_operation_in_one_life() {
     s.ptsi.transfer(&alice, &bob, &(400 * UNIT));
 
     // The reserve holds about 54 bonds: the rest comes from Alice. The reserve
-    // was worth more than the PTSI it issued, and the difference is burned.
+    // was worth more than the PTSI it issued, and the difference is surplus.
     let before = s.vault.totals();
     assert_eq!(s.redeem_from(&bob, 100 * UNIT, &alice), Ok(()));
     let after = s.vault.totals();
     assert_eq!(after.sold, 0);
-    let burned = 100 * UNIT - (before.debt - after.debt) - before.sold;
-    assert!(burned > 0);
-    assert_books(&s, burned);
+    let surplus = 100 * UNIT - (before.debt - after.debt) - before.sold;
+    assert!(surplus > 0);
+    assert_books(&s, surplus);
     let step = |op, user, amount| {
         s.accept(op, user, amount);
-        assert_books(&s, burned);
+        assert_books(&s, surplus);
     };
     step(Op::Repay, &alice, 10 * UNIT);
     step(Op::Withdraw, &alice, UNIT);
@@ -130,7 +130,7 @@ fn every_operation_in_one_life() {
     s.reject_close(&bob, &alice, Error::InsufficientBalance);
     step(Op::Sell, &bob, 1_000 * UNIT);
     assert_eq!(s.close(&bob, &alice), Ok(()));
-    assert_books(&s, burned);
+    assert_books(&s, surplus);
 
     let left = s.vault.position(&alice);
     assert_eq!(left.debt, 0);
@@ -149,13 +149,13 @@ fn redemptions_first_and_then_a_new_loan() {
     let totals = s.vault.totals();
     // At most the fee of the sale, 0.20% of 10.85 PTSI, and one unit of
     // rounding.
-    let burned = totals.debt + totals.sold - s.ptsi.total_supply();
-    assert!((1..=217_001).contains(&burned), "{burned}");
+    let surplus = totals.debt + totals.sold - s.ptsi.total_supply();
+    assert!((1..=217_001).contains(&surplus), "{surplus}");
     s.accept(Op::Deposit, &alice, 500 * UNIT);
     s.accept(Op::Pay, &alice, 400 * UNIT);
     s.accept(Op::Sell, &alice, 400 * UNIT);
     s.accept(Op::Repay, &alice, 400 * UNIT);
     s.accept(Op::Withdraw, &alice, 500 * UNIT);
     s.accept(Op::Redeem, &alice, 30 * UNIT);
-    assert_books(&s, burned);
+    assert_books(&s, surplus);
 }

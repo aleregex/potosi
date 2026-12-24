@@ -129,8 +129,8 @@ fn a_position_that_recovered_gets_its_clock_cleared() {
     s.reject_close(&caller, &user, Error::NotClosable);
 }
 
-/// Documented limit: nobody called `close` while the position was healthy, so
-/// the old clock still counts.
+/// Documented limit: nobody touched the position while it was healthy, so the
+/// old clock still counts.
 #[test]
 fn an_unnoticed_recovery_keeps_the_clock() {
     let s = Setup::new();
@@ -209,17 +209,23 @@ fn stops_while_the_position_or_the_vault_is_frozen() {
     s.reject_close(&caller, &user, Error::PositionFrozen);
 }
 
-/// The bond refuses to deliver to a frozen caller, with its own code.
+/// At every stage, and even when there is nothing to pay.
 #[test]
-fn a_frozen_caller_cannot_receive_the_bonds() {
+fn a_frozen_caller_cannot_close() {
     let s = Setup::new();
-    let (caller, user) = reported(&s);
+    let user = s.position(1_000 * UNIT, LIMIT_1000);
+    let caller = s.holder(LIMIT_1000);
+    s.bond.freeze(&caller);
+    s.reject_close(&caller, &user, Error::PositionFrozen);
+    s.at(OVER);
+    s.reject_close(&caller, &user, Error::PositionFrozen);
+    s.bond.unfreeze(&caller);
+    assert_eq!(s.close(&caller, &user), Ok(()));
     s.at(OVER + DAY);
     s.bond.freeze(&caller);
-    let before = (s.state(&caller), s.state(&user));
-    let refused = soroban_sdk::Error::from_contract_error(200);
-    assert_eq!(s.close(&caller, &user), Err(refused));
-    assert_eq!((s.state(&caller), s.state(&user)), before);
+    s.reject_close(&caller, &user, Error::PositionFrozen);
+    s.bond.unfreeze(&caller);
+    assert_eq!(s.close(&caller, &user), Ok(()));
 }
 
 #[test]
@@ -240,7 +246,6 @@ fn repaying_everything_clears_the_clock_and_a_part_does_not() {
     let (caller, user) = reported(&s);
     s.accept(Op::Repay, &user, LIMIT_1000 - 1);
     s.accept(Op::Deposit, &user, 1);
-    s.accept(Op::Withdraw, &user, 1);
     assert_eq!(s.vault.over_limit_since(&user), Some(START + OVER));
     s.accept(Op::Repay, &user, 1);
     assert_eq!(s.vault.over_limit_since(&user), None);
@@ -248,20 +253,53 @@ fn repaying_everything_clears_the_clock_and_a_part_does_not() {
     assert_eq!(s.vault.over_limit_since(&user), None);
 }
 
-/// A redemption can cancel the whole debt and leaves the clock. The user's
-/// next deposit or withdrawal clears it.
+/// No operation leaves a clock without debt, so the test stores one.
 #[test]
-fn deposit_and_withdraw_clear_the_clock_of_a_position_without_debt() {
-    for op in [Op::Deposit, Op::Withdraw] {
+fn a_deposit_clears_a_clock_without_debt() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, 0);
+    s.env.as_contract(&s.vault.address, || {
+        crate::storage::start_clock(&s.env, &user, START);
+    });
+    s.accept(Op::Deposit, &user, 1);
+    assert_eq!(s.vault.over_limit_since(&user), None);
+}
+
+/// Each of these proves the position is within its limit, so the next time it
+/// goes above, the whole delay starts again.
+#[test]
+fn using_a_recovered_position_clears_its_clock() {
+    for op in [Op::Mint, Op::Pay, Op::Withdraw] {
         let s = Setup::new();
-        let user = s.position(1_000 * UNIT, LIMIT_1000);
-        let caller = s.holder(2_000 * UNIT);
-        s.move_nav(10_000_000);
-        assert_eq!(s.close(&caller, &user), Ok(()));
-        assert_eq!(s.redeem_from(&caller, LIMIT_1000, &user), Ok(()));
-        assert_eq!(s.vault.position(&user).debt, 0);
+        let (caller, user) = reported(&s);
+        // A slightly higher value, so that there is room for one unit.
+        s.price.report_nav(&(NAV + 10_000), &(START + OVER));
+        s.set_oracles(NAV + 10_000);
         assert!(s.vault.over_limit_since(&user).is_some());
         s.accept(op, &user, 1);
         assert_eq!(s.vault.over_limit_since(&user), None, "{op:?}");
+
+        // The second time, well over 24 hours after the first report.
+        s.ptsi.transfer(&s.holder(UNIT), &caller, &UNIT);
+        s.at(2 * OVER);
+        assert_eq!(s.close(&caller, &user), Ok(()));
+        let since = START + 2 * OVER;
+        assert_eq!(s.vault.over_limit_since(&user), Some(since));
+        s.at(2 * OVER + DAY - 1);
+        s.reject_close(&caller, &user, Error::NotClosable);
+        s.at(2 * OVER + DAY);
+        assert_eq!(s.close(&caller, &user), Ok(()));
+        assert_eq!(s.vault.position(&user).debt, 0);
     }
+}
+
+/// A rejected operation proves nothing.
+#[test]
+fn a_rejected_operation_keeps_the_clock() {
+    let s = Setup::new();
+    let (_, user) = reported(&s);
+    for op in [Op::Mint, Op::Pay, Op::Withdraw] {
+        s.reject(op, &user, 1, Error::AboveLimit);
+    }
+    assert_eq!(s.vault.over_limit_since(&user), Some(START + OVER));
 }

@@ -41,7 +41,7 @@ Errors: `VaultNotSet` 400, `VaultAlreadySet` 401, `VaultNotContract` 402, plus t
 | `pause()`, `unpause()` | admin | Stops and resumes `mint`, `pay` and `sell` only |
 | `position(user)` | nobody | `collateral`, `debt`, `state` |
 | `over_limit_since(user)` | nobody | When the position was reported above its limit, if it was |
-| `totals()` | nobody | Total collateral, total debt, reserve, and `sold`: PTSI issued by sales and not redeemed yet |
+| `totals()` | nobody | Total collateral, total debt, reserve, `sold` (PTSI issued by sales and not redeemed yet) and `surplus` (see [Invariants](#invariants)) |
 | `health()` | nobody | `bonds_expected` (collateral plus reserve), `bonds_held`, `shortfall` (always 0 for now), `frozen` (the vault, by the bond issuer) |
 | `admin()`, `contracts()`, `config()`, `paused()` | nobody | Configuration |
 
@@ -116,9 +116,12 @@ The caller chooses the target, because a contract cannot search all positions. L
 
 After closing, the debt is zero, the position stays active, and the user can withdraw the remaining collateral.
 
-`deposit`, `repay` and `withdraw` also clear the clock when the position is left without debt. They emit no event for it.
+Other operations clear the clock too, and emit `over_limit_cleared` when there was one:
 
-**Limit of the clock.** Nothing runs on its own. A position that recovers without a call keeps its old clock, and if it goes above the limit again later it can be closed at once. That is why `close` on a healthy position is allowed: anyone, the user included, can call it to reset the clock. The same applies to a position whose whole debt was cancelled by `redeem_from`, until its next `deposit` or `withdraw`.
+- `mint`, `pay` and `withdraw`, always: they only succeed if the position is within its limit.
+- `deposit`, `repay` and `redeem_from` (for the target), when the position is left without debt.
+
+**Limit of the clock.** Nothing runs on its own. A position that recovers, because of a new official value or a partial `repay` or `deposit`, keeps its old clock until one of the calls above. If nobody makes one and it goes above the limit again later, it can be closed without another 24 hours. That is why `close` on a healthy position is allowed: anyone, the user included, can call it to reset the clock.
 
 ## Order of checks
 
@@ -150,7 +153,7 @@ The first check that fails decides the error. The signature always comes first.
 
 - In a redemption, `PositionFrozen` means that the bond issuer froze the caller.
 - `sell`, `redeem` and `redeem_from` answer `MathOverflow` before `InsufficientBalance` for amounts whose value does not fit in 128 bits.
-- `close` does not check whether the caller is frozen. The bond refuses the delivery with its own code (200 in the test bond), and nothing changes.
+- In `close` it means that the position is halted or that the bond issuer froze the caller. A frozen caller cannot start or clear a clock either.
 - `StalePrice` means `max_ltv_bps()` is 0. The vault checks it itself because `mint_price()` does not fail on old data.
 - Any failure of `mint_price()` other than `PriceDeviation` is reported as `NotEnoughOracles`.
 - A position is halted when its stored state is `Frozen` or when the bond reports the user as frozen. `position` shows both as `Frozen`.
@@ -168,7 +171,7 @@ What still works in each situation:
 |---|---|---|---|
 | Paused | no | yes | yes |
 | Stale data, or no valid price | no | yes | no |
-| User (or caller of a redemption) frozen by the issuer | no | no | no |
+| User, or whoever calls `redeem`, `redeem_from` or `close`, frozen by the issuer | no | no | no |
 | Vault frozen by the issuer | no | no | no |
 
 ## Error codes
@@ -206,20 +209,22 @@ When a contract called by the vault refuses, its own code reaches the caller. Th
 
 `deposited`, `minted`, `paid`, `repaid`, `withdrawn`, `issuance_paused`, `issuance_resumed`. The first five have the user as a topic (`paid` also has the recipient) and carry the amount and the resulting debt or collateral. `minted` and `paid` also carry the price used. The constructor emits none.
 
-`sold`, `redeemed` and `redeemed_from` carry the amount, what was paid out, the fee and the price; `redeemed_from` also has the target as a topic, with the collateral and debt it lost. `close` emits `over_limit_started`, `over_limit_cleared` or `position_closed`, and nothing when there was no clock to clear.
+`sold`, `redeemed` and `redeemed_from` carry the amount, what was paid out, the fee and the price; `redeemed_from` also has the target as a topic, with the collateral and debt it lost. `close` emits `over_limit_started`, or `over_limit_cleared` followed by `position_closed`, or nothing when there was no clock to clear. Every other operation that stops a clock emits `over_limit_cleared` before its own event.
 
 ## Invariants
 
 The property test checks these after every step of random sequences with three users, and compares each result with a second implementation of the rules.
 
-1. PTSI total supply is never above total debt plus `sold`, and the difference is exactly the PTSI redeemed beyond both (see below). `sold` is never negative.
+1. `ptsi.total_supply() + totals.surplus == totals.debt + totals.sold`, exactly. Anyone can check it with two reads.
 2. Bonds held by the vault equal the sum of collateral plus the reserve (`health`).
 3. No successful `mint`, `pay` or `withdraw` leaves a position with debt above its limit.
 4. A user's collateral moves only through that user's calls, a `redeem_from` that names them or a `close` on them, by the exact amounts above.
 5. The bonds held, valued at `nav_accrued`, are worth at least the PTSI supply, as long as the official value does not fall.
 6. No payout is worth more than what was paid in, except the bonus of `close`.
 
-**Why invariant 1 is not an equality.** The reserve is worth more than the PTSI its sales issued: it keeps the sale fee, the redemption fees and the accrual. Redeeming all of it burns more PTSI than `sold`, which stops at zero. Example: selling 1,000 bonds issues 1,082.83 PTSI, and redeeming those 1,000 bonds burns 1,085.00. The other 2.17 came from somebody's debt, so total debt is then 2.17 above the supply. This does not reduce the backing, but the last borrowers need new PTSI (from `sell`, for example) to repay everything.
+**What `surplus` is.** PTSI burned by redemptions that cancelled neither debt nor `sold`. It is debt that can only be repaid with PTSI obtained by selling bonds to the vault. It is never PTSI without backing: the supply is lower than the books, not higher.
+
+It exists because the reserve is worth more than the PTSI its sales issued: it keeps the sale fee, the redemption fees and the accrual. Example: selling 1,000 bonds issues 1,082.83 PTSI, and redeeming those 1,000 bonds burns 1,085.00. The other 2.17 were issued against somebody's debt, so `sold` stops at zero and `surplus` grows by 2.17. Rounding in `redeem_from` adds a unit or two. `surplus` never goes down.
 
 Invariant 2 stops holding if the issuer claws bonds back from the vault, or if someone sends bonds to it directly. The first is not booked yet; the second only leaves extra bonds that nobody can claim.
 
@@ -259,8 +264,8 @@ One persistent entry per position; administrator, addresses, caps, pause flag an
 ## Known limits
 
 - **Clawback.** Until `sync_freeze` exists, no operation notices missing bonds. Users who withdraw first get theirs in full and the last ones cannot.
-- **Redemptions can run out of targets.** With an empty reserve and every position at 80% or below, PTSI cannot be redeemed, although the bonds exist. It can still be sold on the market or used to repay.
-- **Sales have no margin.** A sale issues PTSI for 99.8% of the accrual price, even when the oracle median is up to 0.50% lower. If the official value then falls, the reserve can be worth less than the PTSI it issued.
+- **Redemptions can run out of targets.** With an empty reserve and every position at 80% or below, PTSI cannot be redeemed, although the bonds exist. It can still be used to repay debt, or be redeemed once somebody sells bonds to the vault or a position goes above 80%.
+- **Sales have no margin.** A sale issues PTSI for 99.8% of the accrual price, even when the oracle median is up to 0.50% lower. Somebody who buys bonds at that lower price can sell them to the vault at a profit. If the official value then falls, the reserve can be worth less than the PTSI it issued, and somebody who expected the fall can gain by selling before it and redeeming after it.
 - **A fall in the official value** can leave a position with less collateral than debt. `close` then pays the caller less than the debt, so nobody has a reason to call it.
 - **Fixed configuration.** The caps, the fees, the admin and the three addresses cannot be changed, and the code cannot be upgraded.
 - **Price contract.** The vault trusts its price and limit without bounds of its own.

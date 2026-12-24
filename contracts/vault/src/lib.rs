@@ -77,7 +77,7 @@ impl Vault {
         totals.collateral = add(totals.collateral, amount)?;
         storage::save(&env, &user, &position, &totals);
         if position.debt == 0 {
-            storage::clear_clock(&env, &user);
+            clear_clock(&env, &user);
         }
 
         bond.transfer(&user, &env.current_contract_address(), &amount);
@@ -140,7 +140,7 @@ impl Vault {
         totals.debt = sub(totals.debt, amount)?;
         storage::save(&env, &user, &position, &totals);
         if position.debt == 0 {
-            storage::clear_clock(&env, &user);
+            clear_clock(&env, &user);
         }
 
         ptsi.burn_from_vault(&user, &amount);
@@ -168,9 +168,8 @@ impl Vault {
         let mut totals = storage::totals(&env);
         totals.collateral = sub(totals.collateral, amount)?;
         storage::save(&env, &user, &position, &totals);
-        if position.debt == 0 {
-            storage::clear_clock(&env, &user);
-        }
+        // Without debt or proved to be within the limit.
+        clear_clock(&env, &user);
 
         bond.transfer(&env.current_contract_address(), &user, &amount);
         let collateral = position.collateral;
@@ -232,7 +231,7 @@ impl Vault {
         require(totals.reserve >= quote.gross, Error::NotEnoughBacking)?;
 
         totals.reserve = add(sub(totals.reserve, quote.gross)?, quote.fee)?;
-        totals.sold = sub(totals.sold, ptsi_amount.min(totals.sold))?;
+        cancel_sales(&mut totals, ptsi_amount)?;
         storage::save_totals(&env, &totals);
 
         deliver_redemption(&env, &caller, ptsi_amount, quote.out);
@@ -276,9 +275,11 @@ impl Vault {
         // All of it was used, and the fee comes back.
         totals.reserve = quote.fee;
         // What did not cancel debt cancels PTSI issued by sales.
-        let from_sales = sub(ptsi_amount, debt_lowered)?;
-        totals.sold = sub(totals.sold, from_sales.min(totals.sold))?;
+        cancel_sales(&mut totals, sub(ptsi_amount, debt_lowered)?)?;
         storage::save(&env, &target, &position, &totals);
+        if position.debt == 0 {
+            clear_clock(&env, &target);
+        }
 
         deliver_redemption(&env, &caller, ptsi_amount, quote.out);
         RedeemedFrom {
@@ -305,18 +306,15 @@ impl Vault {
         let contracts = storage::contracts(&env);
         let bond = BondClient::new(&env, &contracts.bond);
         require_bonds_can_move(&env, &bond, &user, &position)?;
+        require(!bond.is_frozen(&caller), Error::PositionFrozen)?;
         let terms = issuance_terms(&env, &contracts.price)?;
-        let clock = storage::over_limit_since(&env, &user);
 
         if position.debt <= max_debt(position.collateral, &terms)? {
-            if clock.is_some() {
-                storage::clear_clock(&env, &user);
-                OverLimitCleared { user }.publish(&env);
-            }
+            clear_clock(&env, &user);
             return Ok(());
         }
         let now = env.ledger().timestamp();
-        let Some(since) = clock else {
+        let Some(since) = storage::over_limit_since(&env, &user) else {
             storage::start_clock(&env, &user, now);
             OverLimitStarted { user, since: now }.publish(&env);
             return Ok(());
@@ -337,7 +335,7 @@ impl Vault {
         totals.debt = sub(totals.debt, debt)?;
         totals.collateral = sub(totals.collateral, seized)?;
         storage::save(&env, &user, &position, &totals);
-        storage::clear_clock(&env, &user);
+        clear_clock(&env, &user);
 
         ptsi.burn_from_vault(&caller, &debt);
         bond.transfer(&env.current_contract_address(), &caller, &seized);
@@ -447,6 +445,8 @@ fn issue(env: &Env, user: &Address, to: &Address, amount: i128) -> Result<(i128,
     )?;
     require_total_cap(&totals, &config)?;
     storage::save(env, user, &position, &totals);
+    // The position was just proved to be within its limit.
+    clear_clock(env, user);
 
     PtsiClient::new(env, &contracts.ptsi).mint(to, &amount);
     Ok((position.debt, terms.price))
@@ -486,6 +486,23 @@ fn quote_redemption(env: &Env, caller: &Address, amount: i128) -> Result<Redempt
         out,
         fee,
     })
+}
+
+/// Books PTSI burned without cancelling debt: first against sales, and what
+/// is left as surplus.
+fn cancel_sales(totals: &mut Totals, amount: i128) -> Result<(), Error> {
+    let from_sales = amount.min(totals.sold);
+    totals.sold = sub(totals.sold, from_sales)?;
+    totals.surplus = add(totals.surplus, sub(amount, from_sales)?)?;
+    Ok(())
+}
+
+/// Forgets that the position was above its limit, if somebody reported it.
+fn clear_clock(env: &Env, user: &Address) {
+    if storage::over_limit_since(env, user).is_some() {
+        storage::clear_clock(env, user);
+        OverLimitCleared { user: user.clone() }.publish(env);
+    }
 }
 
 /// The token side of a redemption, once the books are written.

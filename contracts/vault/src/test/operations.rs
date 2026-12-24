@@ -45,7 +45,8 @@ fn deposit_moves_bonds_into_the_vault() {
             collateral: 400 * UNIT,
             debt: 0,
             reserve: 0,
-            sold: 0
+            sold: 0,
+            surplus: 0
         }
     );
     assert_eq!(state.user_bonds, 600 * UNIT);

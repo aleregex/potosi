@@ -36,6 +36,7 @@ pub fn initialize(env: &Env, admin: &Address, contracts: &Contracts, config: &Co
         debt: 0,
         reserve: 0,
         sold: 0,
+        surplus: 0,
     };
     store.set(&DataKey::Totals, &empty);
     store.set(&DataKey::Shortfall, &0i128);

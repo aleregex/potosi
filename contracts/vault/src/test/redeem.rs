@@ -104,7 +104,7 @@ fn stops_while_the_caller_or_the_vault_is_frozen() {
 /// The reserve is worth more than the PTSI its sales issued, so redeeming all
 /// of it burns PTSI that belongs to debt. `sold` stops at zero.
 #[test]
-fn redeeming_more_than_was_sold_leaves_sold_at_zero() {
+fn redeeming_more_than_was_sold_becomes_surplus() {
     let s = Setup::new();
     s.fund_reserve(1_000 * UNIT);
     let caller = s.holder(1_085 * UNIT);
@@ -112,8 +112,13 @@ fn redeeming_more_than_was_sold_leaves_sold_at_zero() {
     s.accept(Op::Redeem, &caller, 1_085 * UNIT);
     let totals = s.vault.totals();
     assert_eq!((totals.sold, totals.debt), (0, debt));
-    // The fee of the sale, 2.17, is missing from the supply.
+    // 1,085.00 burned less 1,082.83 sold: the fee of the sale.
+    assert_eq!(totals.surplus, 21_700_000);
     assert_eq!(s.ptsi.total_supply(), debt - 21_700_000);
+
+    // It only grows. A new sale does not lower it.
+    s.fund_reserve(UNIT);
+    assert_eq!(s.vault.totals().surplus, 21_700_000);
 }
 
 /// The order documented in `docs/vault.md`, from the last check to the first.

@@ -30,6 +30,7 @@ fn an_empty_reserve_takes_everything_from_the_target() {
         debt: before.totals.debt - lowered,
         reserve: GROSS - OUT,
         sold: 0,
+        surplus: 1,
     };
     assert_eq!(after.totals, totals);
     assert_eq!(s.bond.balance(&caller), OUT);
@@ -60,6 +61,7 @@ fn the_reserve_goes_first() {
         // The sale paid less than its bonds are worth, so cancelling all of
         // it does not make up for what did not cancel debt.
         sold: 0,
+        surplus: 100 * UNIT - lowered - before.sold,
     };
     assert_eq!(s.vault.totals(), totals);
     assert_eq!(s.bond.balance(&caller), OUT);
@@ -221,13 +223,13 @@ fn what_cancels_debt_does_not_cancel_sales() {
     s.move_nav(10_000_000);
     assert_eq!(s.redeem_from(&caller, 100 * UNIT, &target), Ok(()));
     let totals = s.vault.totals();
-    assert_eq!(totals.sold, sold - 50 * UNIT);
+    assert_eq!((totals.sold, totals.surplus), (sold - 50 * UNIT, 0));
     assert_eq!(s.ptsi.total_supply(), totals.debt + totals.sold);
 }
 
-/// Nothing about the target changes except its collateral and its debt.
+/// The clock only stops when no debt is left.
 #[test]
-fn the_close_clock_of_the_target_stays() {
+fn the_close_clock_of_the_target_stops_without_debt() {
     let s = Setup::new();
     let target = s.position(1_000 * UNIT, LIMIT_1000);
     let caller = s.holder(2_000 * UNIT);
@@ -237,4 +239,14 @@ fn the_close_clock_of_the_target_stays() {
     assert_eq!(since, Some(START + 42 * HOUR));
     assert_eq!(s.redeem_from(&caller, 100 * UNIT, &target), Ok(()));
     assert_eq!(s.vault.over_limit_since(&target), since);
+
+    let s = Setup::new();
+    let target = s.position(1_000 * UNIT, LIMIT_1000);
+    let caller = s.holder(2_000 * UNIT);
+    s.move_nav(10_000_000);
+    assert_eq!(s.close(&caller, &target), Ok(()));
+    assert!(s.vault.over_limit_since(&target).is_some());
+    assert_eq!(s.redeem_from(&caller, LIMIT_1000, &target), Ok(()));
+    assert_eq!(s.vault.position(&target).debt, 0);
+    assert_eq!(s.vault.over_limit_since(&target), None);
 }

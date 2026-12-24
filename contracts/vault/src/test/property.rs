@@ -110,7 +110,7 @@ struct Model {
     sold: i128,
     /// PTSI redeemed that cancelled neither debt nor sales. It comes from the
     /// fees and accrual the reserve gained, and from rounding.
-    burned: i128,
+    surplus: i128,
     now: u64,
     nav: i128,
     nav_time: u64,
@@ -181,7 +181,7 @@ impl Model {
     fn cancel_sales(&mut self, amount: i128) {
         let cancelled = amount.min(self.sold);
         self.sold -= cancelled;
-        self.burned += amount - cancelled;
+        self.surplus += amount - cancelled;
     }
 
     fn redeem_from(&mut self, caller: usize, target: usize, amount: i128) -> Result<(), Error> {
@@ -211,6 +211,9 @@ impl Model {
         let lowered = taken * price / UNIT;
         from.collateral -= taken;
         from.debt -= lowered;
+        if from.debt == 0 {
+            from.over_limit_since = None;
+        }
         self.reserve = gross - out;
         self.cancel_sales(amount - lowered);
         self.accounts[caller].ptsi -= amount;
@@ -343,8 +346,9 @@ impl Model {
                 self.cancel_sales(amount);
             }
         }
-        let clears = matches!(op, Op::Deposit | Op::Repay | Op::Withdraw);
-        if clears && next.debt == 0 {
+        // `mint`, `pay` and `withdraw` have just proved it is within the limit.
+        let proved = matches!(op, Op::Mint | Op::Pay | Op::Withdraw);
+        if proved || next.debt == 0 {
             next.over_limit_since = None;
         }
         self.accounts[user] = next;
@@ -398,7 +402,7 @@ fn run_sequence(steps: &[Step], reached: &Reached) {
         supplier_ptsi: 0,
         reserve: 0,
         sold: 0,
-        burned: 0,
+        surplus: 0,
         now: START,
         nav: NAV,
         nav_time: START,
@@ -517,10 +521,11 @@ fn check_books(s: &Setup, accounts: &[Account; USERS], model: &Model) {
     let vault_bonds = s.bond.balance(&s.vault.address);
     let supplier_ptsi = s.ptsi.balance(&s.supplier);
 
-    // 1. PTSI in circulation is all debt plus sales, less what redemptions
-    // burned beyond them, and somebody holds it.
-    assert!(totals.sold >= 0 && model.burned >= 0);
-    assert_eq!(supply + model.burned, debt + totals.sold);
+    // 1. PTSI in circulation plus surplus is all debt plus sales, by what the
+    // contracts say, and somebody holds it.
+    assert!(totals.sold >= 0 && totals.surplus >= 0);
+    assert_eq!(supply + totals.surplus, totals.debt + totals.sold);
+    assert_eq!(totals.surplus, model.surplus);
     assert_eq!((totals.sold, totals.reserve), (model.sold, model.reserve));
     assert_eq!(supply, sum(|a| a.ptsi) + supplier_ptsi);
     assert_eq!(supplier_ptsi, model.supplier_ptsi);
