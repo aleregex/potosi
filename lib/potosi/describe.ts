@@ -44,11 +44,11 @@ const OPERATION_TITLES: Record<Operation["kind"], string> = {
   redeem: "Swap PTSI for bonds",
   redeem_from: "Swap PTSI for someone's locked bonds",
   sync_freeze: "Check for a freeze",
-  set_agent: "Give an agent permission",
-  revoke_agent: "Remove the agent's permission",
-  approve_topups: "Let the agent add bonds",
-  agent_topup: "Agent adds bonds",
-  agent_repay: "Agent pays back",
+  set_agent: "Give a helper permission",
+  revoke_agent: "Remove the helper's permission",
+  approve_topups: "Let the helper add bonds",
+  agent_topup: "Helper adds bonds",
+  agent_repay: "Helper pays back",
 };
 
 export function operationTitle(kind: Operation["kind"]): string {
