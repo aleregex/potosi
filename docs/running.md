@@ -129,6 +129,8 @@ pnpm test:contracts      # every contract test, in a fresh clone too; needs only
 pnpm check:contracts     # build, fmt, clippy and tests of every contract (scripts/check-contracts.sh --long adds the long ones)
 pnpm check:secrets       # secret scan of tracked files
 pnpm proof               # checks every claim in docs/claims.json against testnet
+pnpm market:figure       # how much USTRY is on mainnet and in pools, read only (docs/market.md)
+pnpm readme:figures      # fills in the README's numbers; --check only compares; --update counts the tests again
 ```
 
 ### Proofs with real testnet transactions
@@ -252,4 +254,5 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 - [`docs/break-it.md`](break-it.md): the five attacks
 - [`docs/verification.md`](verification.md): what each check covers and what CI runs
 - [`docs/evidence.md`](evidence.md): transactions on testnet
+- [`docs/market.md`](market.md): how the README's figure of USTRY on Stellar is measured
 - [`docs/simulated.md`](simulated.md): what is a stand-in
