@@ -25,8 +25,8 @@ export function DemoClock() {
   const today = new Date(price.now * 1000).getUTCDay();
 
   return (
-    <div className="border-b border-line bg-silver/70" data-testid="demo-clock">
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="border-b border-line bg-silver/60" data-testid="demo-clock">
+      <div className="mx-auto flex w-full max-w-[1168px] flex-col gap-1 px-4 py-1.5 text-[13px] lg:flex-row lg:items-center lg:justify-between lg:px-6">
         <p>
           <span className="font-semibold" data-testid="clock-now">
             {formatClock(price.now)}
@@ -38,8 +38,8 @@ export function DemoClock() {
             </span>
           </span>
         </p>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Move the demo clock forward">
-          <span className="mr-1 text-xs text-muted">Jump to</span>
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Move the demo clock forward">
+          <span className="mr-1 hidden text-xs text-muted sm:inline">Jump to</span>
           {DAYS.map((day) => (
             <button
               key={day.weekday}
@@ -47,7 +47,7 @@ export function DemoClock() {
               data-testid={`clock-${day.label.toLowerCase()}`}
               aria-pressed={today === day.weekday}
               onClick={() => demo.advanceToWeekday(day.weekday)}
-              className={`min-h-9 rounded-md border px-2.5 text-xs font-semibold ${
+              className={`min-h-11 rounded-md border px-2 text-xs lg:min-h-8 font-semibold ${
                 today === day.weekday ? "border-ink bg-ink text-paper" : "border-ink/25 bg-surface hover:border-ink/60"
               }`}
             >
@@ -58,7 +58,7 @@ export function DemoClock() {
             type="button"
             data-testid="clock-reset"
             onClick={resetDemo}
-            className="ml-1 min-h-9 px-1 text-xs font-semibold text-accent underline-offset-2 hover:underline"
+            className="min-h-11 px-1 lg:min-h-8 text-xs font-semibold text-accent underline-offset-2 hover:underline"
           >
             Reset demo
           </button>
