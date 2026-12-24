@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # Only main: every branch reaches it through dev, and each run costs minutes.
   push:
+    branches: [main]
   pull_request:
   schedule:
     # Nightly, 03:17 UTC: the long contract tests.
@@ -11,6 +13,11 @@ on:
 
 permissions:
   contents: read
+
+# A newer push to the same branch replaces the run in progress.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 env:
   # The Rust and stellar CLI versions the contracts were checked with.
@@ -51,7 +58,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [22, 24]
+        # One Node here: the app job checks both, and `pnpm rehearse` runs this suite on both.
+        node: [24]
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -78,27 +86,52 @@ jobs:
       attestations: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # The contract checks take about 20 minutes. They run when a contract,
+      # their script or this file changed; the nightly job runs them every day.
+      - name: Did the contracts change?
+        id: changed
+        env:
+          BEFORE: ${{ github.event.before || github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "no earlier commit to compare with: running"; exit 0
+          fi
+          if git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -qE '^(contracts/|scripts/check-contracts\.sh$|\.github/workflows/ci\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "contracts changed: running"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "contracts did not change: skipping" >> "$GITHUB_STEP_SUMMARY"
+          fi
       # What a visitor does: a new clone, rustup and nothing else. It runs before
       # Rust, the stellar CLI and the build cache are set up, so that nothing
       # hides a missing step. The vault goes first: it needs the most.
       - name: Clone into an empty directory
+        if: steps.changed.outputs.run == 'true'
         run: git clone "$GITHUB_WORKSPACE" "$RUNNER_TEMP/clean-clone"
       - name: "Clean clone: cargo test in contracts/vault"
+        if: steps.changed.outputs.run == 'true'
         run: cargo test
         working-directory: ${{ runner.temp }}/clean-clone/contracts/vault
       - name: "Clean clone: every contract test"
+        if: steps.changed.outputs.run == 'true'
         run: scripts/check-contracts.sh --tests-only
         working-directory: ${{ runner.temp }}/clean-clone
       - name: Delete the clone to free disk space
+        if: steps.changed.outputs.run == 'true'
         run: rm -rf "$RUNNER_TEMP/clean-clone"
       - name: Install Rust
+        if: steps.changed.outputs.run == 'true'
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal --target wasm32v1-none --component rustfmt,clippy
           rustup default "$RUST_VERSION"
       - uses: stellar/stellar-cli@v26.1.0
+        if: steps.changed.outputs.run == 'true'
       - name: Free disk space before restoring the build cache
+        if: steps.changed.outputs.run == 'true'
         run: df -h / | tail -1
       - uses: Swatinem/rust-cache@v2
+        if: steps.changed.outputs.run == 'true'
         with:
           # v1: caches built without debug information. The v0 ones filled the runner's disk.
           prefix-key: v1-rust
@@ -110,6 +143,7 @@ jobs:
             contracts/test-wasm
             contracts/vault
       - run: scripts/check-contracts.sh
+        if: steps.changed.outputs.run == 'true'
 
   contracts-nightly:
     name: Contracts, long tests (nightly)
