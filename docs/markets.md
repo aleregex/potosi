@@ -15,6 +15,19 @@ pnpm markets:demo       # swaps, a price drop and the arbitrage that undoes it
 
 All three need the `stellar` CLI and a network. `markets:setup` and `markets:demo` also need a test price (they wait up to 40 minutes for the reporter) and Soroswap's faucet. `peg:check` needs no key; it exits 2 when the pool cannot be read.
 
+## What the app shows
+
+My vault has a card, **Where you can use your dollars**, that reads the pool and sends nothing. It has no swap button.
+
+| Row | What it says |
+|---|---|
+| Swap for USDC on Soroswap | The rate, such as `1 PTSI = 0.9961 USDC`; how far that is from 1 dollar; and what the pool holds. More than 1% away from 1, the limit of `peg:check`, it adds a warning that swapping PTSI for bonds at the vault still gives the official price |
+| Lend on Blend | `Not available on testnet yet` ([why](#lending-on-blend-blocked)) |
+
+The rate is the pool's middle price, USDC over PTSI, with no fee: a real swap pays less, by the 0.3% fee and by how much it moves the pool. The screen rounds it to 4 decimals and works out the difference from that rounded number. The warning uses the exact price. The dollar is the test USDC, taken to be worth 1.
+
+The app calls `get_reserves`, `token_0` and `token_1` on the pair recorded in `deployments/testnet.json`, and matches each reserve to its token by address. It reads them again whenever it refreshes its other numbers. When nothing is recorded for the deployed PTSI, or the pool is empty, the card says there is no pool to read. In mock mode the pool is [simulated](simulated.md). The math is `lib/potosi/pool.ts`, which the scripts use too.
+
 ## Contracts
 
 Listed in `deployments/testnet.json` under `markets.soroswap`.
@@ -80,7 +93,7 @@ Shown, with real testnet transactions:
 
 Not shown:
 
-- **Nobody arbitrages by themselves.** The demo's own account does it. No bot watches the pool, and `peg:check` runs only when somebody runs it.
+- **Nobody arbitrages by themselves.** The demo's own account does it. No bot watches the pool: `peg:check` runs only when somebody runs it, and the app warns only whoever has My vault open.
 - **A price above 1.** The opposite trade (getting PTSI from the vault and selling it) was not run.
 - **Depth.** The pool holds about 500 of each. A few dozen PTSI move it by percents.
 - **Value.** Both tokens are test tokens. The gain is counted with the test USDC at 1 and the bond at our own official value.

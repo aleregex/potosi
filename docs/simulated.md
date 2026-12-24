@@ -33,6 +33,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | PTSI and the vault (`contracts/ptsi`, `contracts/vault`) | Our contracts, running for real on testnet, over test money: the bond and oracles above. One test key is the admin of both. |
 | USDC in the pool | Soroswap's test token, free from their faucet. It is not Circle's USDC and has no value. |
 | The PTSI/USDC pool | Real Soroswap testnet contracts, not ours. All its liquidity is our market-maker account's, 500 of each at the start. |
+| The rate on My vault | Read live from that pool. It is a price in the test USDC, not in dollars anybody can receive. |
 | The arbitrage | Done by `pnpm markets:demo` itself. No bot or third party watches the price. |
 | Lending on Blend | **Not there.** One testnet pool was created and cannot lend: its backstop is empty and cannot be filled from one faucet claim ([why](markets.md#lending-on-blend-blocked)). |
 | The visitor's test account | A real testnet account, created in the browser and funded by Friendbot with test XLM. Its secret key lives only in that tab's `sessionStorage`: it is not logged or sent anywhere, only signatures leave the browser. Closing the tab forgets it. It is not a wallet and must never hold anything of value. |
