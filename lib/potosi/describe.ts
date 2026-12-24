@@ -49,7 +49,8 @@ export function operationTitle(kind: Operation["kind"]): string {
 
 /** The exact call, written the way the contract receives it. */
 export function describeCall(operation: Operation): string {
-  const amount = (value: bigint) => formatAmount(value);
+  // Exact, not rounded for display: an attack can differ from the limit by one unit.
+  const amount = (value: bigint) => formatAmount(value, { maxDecimals: 7 });
   switch (operation.kind) {
     case "deposit":
     case "mint":

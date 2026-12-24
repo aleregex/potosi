@@ -1,0 +1,104 @@
+"use client";
+
+import type { AccountSnapshot, Snapshot } from "@/app/potosi-provider";
+import { AccountGate } from "@/app/ui/account-gate";
+import { ActionPanel } from "@/app/ui/action-panel";
+import { Card, Notice, PageHeader, Stat } from "@/app/ui/primitives";
+import {
+  BOND_SYMBOL,
+  DEFAULT_PARAMS,
+  ERROR_MESSAGES,
+  PTSI_SYMBOL,
+  SCALE,
+  formatAmount,
+  formatBps,
+  sellQuote,
+} from "@/lib/potosi";
+
+const EXAMPLE_BONDS = 1_000n * SCALE;
+
+function SellContent({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
+  const { address, balances, position } = account;
+  const { price, health } = snapshot;
+
+  const frozen = position.state === "frozen";
+  const pausedError = price.maxLtvBps === 0 ? "StalePrice" : (price.mintPriceError ?? "NotEnoughOracles");
+  const sellPrice = price.maxLtvBps === 0 ? null : price.mintPrice;
+  const example = sellPrice === null ? null : sellQuote(EXAMPLE_BONDS, sellPrice, DEFAULT_PARAMS);
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Sell" lead="Sell the bond to the vault and receive PTSI instantly." />
+
+      {frozen ? (
+        <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
+          {ERROR_MESSAGES.PositionFrozen} Other positions are not affected.
+        </Notice>
+      ) : null}
+      {health.frozen ? (
+        <Notice tone="danger" title="The vault is frozen" testId="vault-frozen-notice">
+          {ERROR_MESSAGES.VaultFrozen}
+        </Notice>
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Stat label="Your bonds" value={formatAmount(balances.bond)} unit={BOND_SYMBOL} testId="stat-bond-balance" />
+        <Stat label="Dollars you have" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
+      </div>
+
+      <Card data-testid="sell-fee">
+        <h2 className="text-lg font-semibold">Fee {formatBps(DEFAULT_PARAMS.sellFeeBps)}</h2>
+        <p className="mt-1 text-sm">
+          {sellPrice === null ? (
+            "The price per bond is not available right now."
+          ) : (
+            <>
+              Price per bond:{" "}
+              <span className="numeric font-semibold">${formatAmount(sellPrice, { minDecimals: 7 })}</span>
+            </>
+          )}
+        </p>
+        {example === null ? null : (
+          <p className="mt-2 text-sm text-muted" data-testid="sell-example">
+            Example: selling{" "}
+            <span className="numeric">
+              {formatAmount(EXAMPLE_BONDS)} {BOND_SYMBOL}
+            </span>{" "}
+            pays{" "}
+            <span className="numeric font-semibold">
+              {formatAmount(example.out)} {PTSI_SYMBOL}
+            </span>
+            , after a fee of{" "}
+            <span className="numeric">
+              {formatAmount(example.fee)} {PTSI_SYMBOL}
+            </span>
+            .
+          </p>
+        )}
+      </Card>
+
+      {sellPrice === null ? (
+        <Notice tone="warning" title="Selling is paused" testId="paused-notice">
+          {ERROR_MESSAGES[pausedError]}
+        </Notice>
+      ) : null}
+
+      <Card>
+        <ActionPanel
+          id="sell"
+          title="Sell bonds"
+          description="Moves bonds from your wallet to the vault and pays you PTSI at once."
+          unit={BOND_SYMBOL}
+          max={balances.bond}
+          maxLabel="Wallet"
+          confirmLabel="Confirm sale"
+          build={(amount) => ({ kind: "sell", user: address, bondAmount: amount })}
+        />
+      </Card>
+    </div>
+  );
+}
+
+export function SellScreen() {
+  return <AccountGate>{(account, snapshot) => <SellContent account={account} snapshot={snapshot} />}</AccountGate>;
+}

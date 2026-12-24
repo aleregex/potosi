@@ -1,0 +1,97 @@
+"use client";
+
+import { useId, useState } from "react";
+import type { AccountSnapshot, Snapshot } from "@/app/potosi-provider";
+import { AccountGate } from "@/app/ui/account-gate";
+import { ActionPanel } from "@/app/ui/action-panel";
+import { Card, Notice, PageHeader, Stat } from "@/app/ui/primitives";
+import { BOND_SYMBOL, ERROR_MESSAGES, PTSI_SYMBOL, formatAmount, weekdayName } from "@/lib/potosi";
+
+function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
+  const recipientId = useId();
+  const [recipient, setRecipient] = useState("supplier-acme");
+  const { address, position, limit } = account;
+  const { price, health } = snapshot;
+
+  const frozen = position.state === "frozen";
+  const paused = price.maxLtvBps === 0 || price.mintPrice === null;
+  const pausedError = price.maxLtvBps === 0 ? "StalePrice" : (price.mintPriceError ?? "NotEnoughOracles");
+  const day = weekdayName(price.now);
+  const weekend = day === "Saturday" || day === "Sunday";
+  const blocked = frozen || paused || health.frozen;
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Pay" lead="Pay an invoice to an address in one step, straight from your collateral." />
+
+      {frozen ? (
+        <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
+          {ERROR_MESSAGES.PositionFrozen} Other positions are not affected.
+        </Notice>
+      ) : null}
+      {health.frozen ? (
+        <Notice tone="danger" title="The vault is frozen" testId="vault-frozen-notice">
+          {ERROR_MESSAGES.VaultFrozen}
+        </Notice>
+      ) : null}
+      {paused ? (
+        <Notice tone="warning" title="New payments are paused" testId="paused-notice">
+          {ERROR_MESSAGES[pausedError]}
+        </Notice>
+      ) : null}
+
+      <Notice tone={weekend && !blocked ? "positive" : "neutral"} testId="pay-weekday">
+        {weekend
+          ? `It is ${day}. Banks are closed${
+              blocked
+                ? " and the bond issuer is not redeeming."
+                : ", the bond issuer is not redeeming, and this payment still settles in one step."
+            }`
+          : `It is ${day}. A payment settles in one step, on any day of the week.`}
+      </Notice>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Stat label="Room left to pay" value={formatAmount(limit.available)} unit={PTSI_SYMBOL} testId="stat-available" />
+        <Stat label="Collateral" value={formatAmount(position.collateral)} unit={BOND_SYMBOL} testId="stat-collateral" />
+        <Stat label="PTSI owed" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
+      </div>
+
+      <Card className="[overflow-wrap:anywhere]">
+        <ActionPanel
+          id="pay"
+          title="Pay an invoice"
+          description="Mints PTSI against your collateral and delivers it to the recipient."
+          unit={PTSI_SYMBOL}
+          max={limit.available}
+          maxLabel="Room left"
+          confirmLabel="Confirm payment"
+          build={(amount) => {
+            const to = recipient.trim();
+            if (to === "") return "Enter the recipient address.";
+            return { kind: "pay", user: address, to, amount };
+          }}
+          previewNote={() => "Your bonds stay in the vault and keep earning."}
+        >
+          <div>
+            <label htmlFor={recipientId} className="text-sm font-medium">
+              Recipient address
+            </label>
+            <input
+              id={recipientId}
+              data-testid="pay-recipient"
+              autoComplete="off"
+              spellCheck={false}
+              value={recipient}
+              onChange={(event) => setRecipient(event.target.value)}
+              className="mt-1 block h-11 w-full rounded-md border border-ink/25 bg-white px-3 text-base"
+            />
+          </div>
+        </ActionPanel>
+      </Card>
+    </div>
+  );
+}
+
+export function PayScreen() {
+  return <AccountGate>{(account, snapshot) => <PayContent account={account} snapshot={snapshot} />}</AccountGate>;
+}

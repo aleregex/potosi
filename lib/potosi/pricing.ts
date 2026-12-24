@@ -95,6 +95,14 @@ export function maxDebt(collateral: bigint, price: bigint, ltvBps: number): bigi
   return mulDivFloor(collateral * price, BigInt(ltvBps), SCALE * BPS);
 }
 
+/**
+ * Smallest collateral that still carries `debt`: the inverse of `maxDebt`,
+ * rounded up so the vault is never left short.
+ */
+export function minCollateral(debt: bigint, price: bigint, ltvBps: number): bigint {
+  return mulDivCeil(debt, SCALE * BPS, price * BigInt(ltvBps));
+}
+
 /** PTSI handed over for selling bonds to the vault, and the fee kept. */
 export function sellQuote(bondAmount: bigint, price: bigint, params: Params): { out: bigint; fee: bigint } {
   const gross = mulDivFloor(bondAmount, price, SCALE);

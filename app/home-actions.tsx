@@ -1,10 +1,20 @@
-"use client";
+import Link from "next/link";
 
-import { useRouter } from "next/navigation";
-import { EnterDemoButton } from "./ui/account-gate";
+const PRIMARY =
+  "inline-flex min-h-12 items-center justify-center rounded-md bg-accent px-5 text-base font-semibold text-white transition-colors hover:bg-accent/90";
+const SECONDARY =
+  "inline-flex min-h-12 items-center justify-center rounded-md border border-ink/30 bg-surface px-5 text-base font-semibold text-ink transition-colors hover:border-ink";
 
-/** Creates the test account and goes straight to the vault. */
+/** The two ways in: the guided story, or straight to the attacks. */
 export function HomeActions() {
-  const router = useRouter();
-  return <EnterDemoButton label="Enter the demo" onEntered={() => router.push("/vault")} />;
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row">
+      <Link href="/demo" className={PRIMARY} data-testid="start-story">
+        Enter the demo
+      </Link>
+      <Link href="/break-it" className={SECONDARY} data-testid="home-break-it">
+        Try to break it
+      </Link>
+    </div>
+  );
 }

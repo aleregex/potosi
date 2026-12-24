@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { usePotosi } from "@/app/potosi-provider";
 import { formatAge, formatBps, formatClock } from "@/lib/potosi";
 
@@ -16,6 +17,9 @@ const DAYS = [
  */
 export function DemoClock() {
   const { demo, snapshot, resetDemo } = usePotosi();
+  const pathname = usePathname();
+  // The home page and the guided story move through the days themselves.
+  if (pathname === "/" || pathname === "/demo") return null;
   if (demo === null || snapshot === null) return null;
   const { price } = snapshot;
   const today = new Date(price.now * 1000).getUTCDay();

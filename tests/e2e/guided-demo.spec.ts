@@ -1,0 +1,143 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** Next.js keeps visited screens mounted but hidden; only the visible one counts. */
+function tid(page: Page, id: string) {
+  return page.getByTestId(id).filter({ visible: true });
+}
+
+interface Step {
+  sentence: string;
+  button: string;
+  changes: string[];
+}
+
+const STEPS: Step[] = [
+  {
+    sentence: "You hold 1,000 in Treasury bonds. They earn yield, but you cannot spend them.",
+    button: "Lock them as collateral",
+    changes: ["Locked as collateral: 0.00 → 1,000.00"],
+  },
+  {
+    sentence: "Get dollars without selling your bonds.",
+    button: "Get 500 PTSI",
+    changes: ["Dollars you owe: 0.00 → 500.00"],
+  },
+  {
+    sentence: "It is Sunday. The bond issuer is closed.",
+    button: "Jump to Sunday",
+    changes: ["Day: Friday → Sunday", "Mint limit: 90% → 85%, because the official price is 42 hours old"],
+  },
+  {
+    sentence: "Pay an invoice anyway.",
+    button: "Pay 100 PTSI",
+    changes: ["Dollars you owe: 500.00 → 600.00"],
+  },
+  {
+    sentence: "Give the dollars back and get your bonds back.",
+    button: "Repay and withdraw",
+    changes: [
+      "Dollars you owe: 600.00 → 100.00",
+      "Locked as collateral: 1,000.00 → 108.43, because the 100.00 PTSI you paid out is still owed",
+    ],
+  },
+];
+
+/** On a step that is not done yet: one sentence, one button, a Back link and nothing else to click. */
+async function expectStep(page: Page, index: number) {
+  await expect(tid(page, "story-progress")).toHaveText(`Step ${index + 1} of 5`);
+  await expect(tid(page, "story-sentence")).toHaveText(STEPS[index].sentence);
+  await expect(tid(page, "story-action")).toHaveText(STEPS[index].button);
+  await expect(tid(page, "story-change")).toHaveCount(0);
+  await expect(page.locator("main").locator("a, button").filter({ visible: true })).toHaveCount(2);
+  // No top navigation and no day selector inside the story.
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await expect(tid(page, "demo-clock")).toHaveCount(0);
+  await expect(tid(page, "mode-strip")).toContainText("simulated");
+}
+
+async function runStep(page: Page, index: number) {
+  await expectStep(page, index);
+  await tid(page, "story-action").click();
+  await expect(tid(page, "story-change")).toHaveText(STEPS[index].changes);
+  await expect(tid(page, "story-progress")).toHaveText(`Step ${index + 1} of 5`);
+}
+
+test("the guided demo: five steps, each with its before and after", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  await page.goto("/");
+  await tid(page, "start-story").click();
+  await expect(page).toHaveURL(/\/demo$/);
+
+  for (let index = 0; index < STEPS.length; index += 1) {
+    await runStep(page, index);
+    await tid(page, "story-next").click();
+  }
+
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("That is Potosí. Now try to break it.");
+  await expect(tid(page, "story-break-it")).toHaveText("Try to break it");
+  await expect(tid(page, "story-dashboard")).toHaveText("Open the full dashboard");
+
+  // The dashboard shows the same account, with the plain labels and 2 decimals.
+  await tid(page, "story-dashboard").click();
+  await expect(page).toHaveURL(/\/vault$/);
+  await expect(tid(page, "stat-bond-balance")).toHaveText("891.56");
+  await expect(tid(page, "stat-collateral")).toHaveText("108.43");
+  await expect(tid(page, "stat-debt")).toHaveText("100.00");
+  await expect(tid(page, "stat-ptsi-balance")).toHaveText("0.00");
+  for (const label of ["Your bonds", "Locked as collateral", "Dollars you owe", "Dollars you have"]) {
+    await expect(page.getByText(label, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  }
+
+  expect(errors).toEqual([]);
+});
+
+test("Back shows the earlier step's result and repeats nothing", async ({ page }) => {
+  await page.goto("/demo");
+  await runStep(page, 0);
+  await tid(page, "story-next").click();
+  await runStep(page, 1);
+  await tid(page, "story-next").click();
+  await expectStep(page, 2);
+
+  await tid(page, "story-back").click();
+  await expect(tid(page, "story-progress")).toHaveText("Step 2 of 5");
+  await expect(tid(page, "story-change")).toHaveText(STEPS[1].changes);
+  await expect(tid(page, "story-action")).toHaveCount(0);
+  await tid(page, "story-back").click();
+  await expect(tid(page, "story-change")).toHaveText(STEPS[0].changes);
+
+  // Forward again lands on the pending step, and the debt was minted only once.
+  await tid(page, "story-next").click();
+  await tid(page, "story-next").click();
+  await runStep(page, 2);
+  await tid(page, "story-next").click();
+  await runStep(page, 3);
+});
+
+test("reloading mid-story stays on the same step with the same numbers", async ({ page }) => {
+  await page.goto("/demo");
+  for (const index of [0, 1, 2]) {
+    await runStep(page, index);
+    if (index < 2) await tid(page, "story-next").click();
+  }
+
+  await page.reload();
+  await expect(tid(page, "story-progress")).toHaveText("Step 3 of 5");
+  await expect(tid(page, "story-change")).toHaveText(STEPS[2].changes);
+
+  await tid(page, "story-next").click();
+  await runStep(page, 3);
+  await tid(page, "story-next").click();
+  await runStep(page, 4);
+
+  // Back on step 1 leaves the story for the home page.
+  for (let count = 0; count < 4; count += 1) await tid(page, "story-back").click();
+  await expect(tid(page, "story-progress")).toHaveText("Step 1 of 5");
+  await tid(page, "story-back").click();
+  await expect(page).toHaveURL(/\/$/);
+});

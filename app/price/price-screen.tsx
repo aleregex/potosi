@@ -1,0 +1,119 @@
+"use client";
+
+import { useMemo } from "react";
+import { usePotosi } from "@/app/potosi-provider";
+import { Badge, Card, PageHeader, Stat } from "@/app/ui/primitives";
+import { ERROR_MESSAGES, formatAge, formatAmount, formatBps, simulateWeek, type OracleStatus, type PriceInfo } from "@/lib/potosi";
+import { LimitChart, PriceChart } from "./week-charts";
+
+const STATUS = {
+  ok: { label: "ok", tone: "positive" },
+  stale: { label: "stale", tone: "warning" },
+  out_of_range: { label: "out of range", tone: "danger" },
+  failed: { label: "failed", tone: "danger" },
+} as const satisfies Record<OracleStatus, { label: string; tone: string }>;
+
+const price7 = (value: bigint) => formatAmount(value, { minDecimals: 7 });
+
+function MintPrice({ price }: { price: PriceInfo }) {
+  if (price.mintPrice !== null) {
+    return <Stat label="Mint price" value={price7(price.mintPrice)} unit="USD" hint="The lower of accrual and median" testId="price-mint" />;
+  }
+  return (
+    <div className="rounded-lg border border-danger/40 bg-danger/10 p-4">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted">Mint price</p>
+      <p className="mt-1 text-sm font-semibold" data-testid="price-mint">
+        {price.mintPriceError ? ERROR_MESSAGES[price.mintPriceError] : "Unavailable"}
+      </p>
+    </div>
+  );
+}
+
+function Oracles({ price }: { price: PriceInfo }) {
+  return (
+    <Card>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Oracles</h2>
+      <table className="mt-2 w-full text-sm">
+        <thead>
+          <tr className="border-b border-line text-left text-muted">
+            <th scope="col" className="py-1.5 font-medium">Oracle</th>
+            <th scope="col" className="py-1.5 text-right font-medium">Value (USD)</th>
+            <th scope="col" className="py-1.5 text-right font-medium">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {price.oracles.map((oracle) => (
+            <tr key={oracle.name} className="border-b border-line/70 last:border-b-0" data-testid={`oracle-row-${oracle.name}`}>
+              <th scope="row" className="py-1.5 text-left font-medium">{oracle.name}</th>
+              <td className="numeric py-1.5 text-right">{oracle.price === null ? "no value" : price7(oracle.price)}</td>
+              <td className="py-1.5 text-right">
+                <Badge tone={STATUS[oracle.status].tone}>{STATUS[oracle.status].label}</Badge>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-xs text-muted">Only readings marked ok count toward the median.</p>
+    </Card>
+  );
+}
+
+export function PriceScreen() {
+  const { snapshot } = usePotosi();
+  const week = useMemo(() => simulateWeek(), []);
+
+  if (snapshot === null) return <p className="text-sm text-muted">Loading the price…</p>;
+  const { price } = snapshot;
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Price" lead="How a bond is priced between official updates, and how much can be minted against it." />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <Stat label="Accrual price" value={price7(price.navAccrued)} unit="USD" hint="Last official value plus conservative accrual" testId="price-accrued" />
+        <Stat
+          label="Oracle median"
+          value={price.oracleMedian === null ? "unavailable" : price7(price.oracleMedian)}
+          unit={price.oracleMedian === null ? undefined : "USD"}
+          hint="Cross-check from three oracles"
+          testId="price-median"
+        />
+        <MintPrice price={price} />
+        <Stat label="Official price age" value={formatAge(price.stalenessSecs)} hint={`Official value ${price7(price.nav)} USD`} testId="price-age" />
+        <Stat
+          label="Mint limit"
+          value={price.maxLtvBps === 0 ? "paused" : formatBps(price.maxLtvBps)}
+          hint="Share of the bond's value"
+          testId="price-limit"
+        />
+      </div>
+
+      <Oracles price={price} />
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <Card>
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Price over a week</h2>
+          <PriceChart points={week} now={price.now} />
+        </Card>
+        <Card>
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Mint limit over the same week</h2>
+          <LimitChart points={week} now={price.now} />
+        </Card>
+      </div>
+      <p className="text-xs text-muted">
+        Both charts show a simulated week with the issuer publishing as usual and all oracles healthy. In this simulation the
+        median repeats the official value, so those two lines overlap.
+      </p>
+
+      <Card>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Why there are no price-drop liquidations</h2>
+        <p className="mt-2 max-w-3xl text-sm">
+          The collateral is a Treasury bond, whose official value rises a little at a time. What can go wrong is that the
+          information gets old, so Potosí reacts by lowering how much new PTSI can be minted. If your debt ends up above
+          that lower limit, your collateral is not sold to close the gap: you cannot mint more until you repay or a new
+          official price arrives.
+        </p>
+      </Card>
+    </div>
+  );
+}

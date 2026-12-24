@@ -42,7 +42,8 @@ export interface PotosiContextValue {
   /** null while the first read is in flight. */
   snapshot: Snapshot | null;
   /** Creates a test account and gives it test bonds. No wallet needed. */
-  enterDemo: () => Address;
+  /** `bonds` defaults to the full faucet amount. */
+  enterDemo: (bonds?: bigint) => Address;
   /** Throws the whole simulated world away and starts again on Friday. */
   resetDemo: () => void;
   simulate: (operation: Operation) => Promise<Effects>;
@@ -98,9 +99,9 @@ export function PotosiProvider({ children, world: injectedWorld, account: inject
     return world.subscribe(() => void refresh());
   }, [world, refresh]);
 
-  const enterDemo = useCallback(() => {
+  const enterDemo = useCallback((bonds?: bigint) => {
     const address = `demo-${randomSuffix()}`;
-    world.faucet(address);
+    world.faucet(address, bonds);
     setAccount(address);
     return address;
   }, [world]);

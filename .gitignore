@@ -50,3 +50,6 @@ docsAI/
 target/
 
 !.env.example
+
+# agent worktrees
+.claude/worktrees/

@@ -1,0 +1,233 @@
+/**
+ * The guided story: five steps a first-time visitor clicks through.
+ *
+ * Every step is one or two ordinary operations sent through `PotosiClient`,
+ * the same door the dashboard uses, and each "before → after" line is read
+ * back from that client. There is no second set of rules here.
+ */
+import type { Address, PotosiClient } from "./client";
+import { PTSI_SYMBOL } from "./config";
+import { weekdayName } from "./describe";
+import { minCollateral } from "./pricing";
+import { SCALE, formatAmount, formatBps } from "./units";
+
+export const STORY_BONDS = 1_000n * SCALE;
+export const STORY_MINT = 500n * SCALE;
+export const STORY_PAYMENT = 100n * SCALE;
+/** Who the invoice of step 4 is paid to. */
+export const STORY_PAYEE: Address = "invoice-supplier";
+
+export interface StoryStep {
+  id: "lock" | "mint" | "sunday" | "pay" | "return";
+  sentence: string;
+  button: string;
+}
+
+export const STORY_STEPS: readonly StoryStep[] = [
+  { id: "lock", sentence: "You hold 1,000 in Treasury bonds. They earn yield, but you cannot spend them.", button: "Lock them as collateral" },
+  { id: "mint", sentence: "Get dollars without selling your bonds.", button: "Get 500 PTSI" },
+  { id: "sunday", sentence: "It is Sunday. The bond issuer is closed.", button: "Jump to Sunday" },
+  { id: "pay", sentence: "Pay an invoice anyway.", button: "Pay 100 PTSI" },
+  { id: "return", sentence: "Give the dollars back and get your bonds back.", button: "Repay and withdraw" },
+];
+
+export const STORY_LENGTH = STORY_STEPS.length;
+
+// ------------------------------------------------------------ state machine
+
+/**
+ * `done` counts the steps already carried out (0 to 5). `view` is the screen
+ * on display: a step index, or 5 for the final screen. A visitor can look
+ * back at finished steps but can never be ahead of what was done.
+ */
+export interface StoryState {
+  done: number;
+  view: number;
+}
+
+export const STORY_START: StoryState = { done: 0, view: 0 };
+
+export type StoryPhase = "action" | "result" | "final";
+
+/** What the screen offers: the step's own button, its result, or the ending. */
+export function storyPhase(state: StoryState): StoryPhase {
+  if (state.view >= STORY_LENGTH) return "final";
+  return state.view < state.done ? "result" : "action";
+}
+
+/** The step on display was carried out. Its result is shown next, on the same screen. */
+export function completeStep(state: StoryState): StoryState {
+  if (storyPhase(state) !== "action") return state;
+  return { done: state.done + 1, view: state.view };
+}
+
+/** From a result to the next screen. Does nothing on a step that is not done yet. */
+export function nextScreen(state: StoryState): StoryState {
+  if (storyPhase(state) !== "result") return state;
+  return { done: state.done, view: state.view + 1 };
+}
+
+/** One screen back. Nothing is undone: the earlier step shows its result again. */
+export function previousScreen(state: StoryState): StoryState {
+  return state.view === 0 ? state : { done: state.done, view: state.view - 1 };
+}
+
+/**
+ * A story that was started needs its account. Without one (the simulated
+ * world was reset) it begins again.
+ */
+export function reconcileStory(state: StoryState, hasAccount: boolean): StoryState {
+  return hasAccount || state.done === 0 ? state : STORY_START;
+}
+
+// ------------------------------------------------------------- persistence
+
+export interface StoryChange {
+  label: string;
+  before: string;
+  after: string;
+  /** Why it changed, when that is not obvious. */
+  reason?: string;
+}
+
+export interface StoredStory {
+  state: StoryState;
+  /** One list of changes per finished step. */
+  changes: StoryChange[][];
+}
+
+export function formatChange(change: StoryChange): string {
+  const line = `${change.label}: ${change.before} → ${change.after}`;
+  return change.reason ? `${line}, ${change.reason}` : line;
+}
+
+export function serializeStory(stored: StoredStory): string {
+  return JSON.stringify(stored);
+}
+
+function isChange(value: unknown): value is StoryChange {
+  if (typeof value !== "object" || value === null) return false;
+  const { label, before, after, reason } = value as Record<string, unknown>;
+  return (
+    typeof label === "string" &&
+    typeof before === "string" &&
+    typeof after === "string" &&
+    (reason === undefined || typeof reason === "string")
+  );
+}
+
+/** Reads what `serializeStory` wrote. Anything unexpected means a fresh start. */
+export function parseStory(text: string | null): StoredStory {
+  const fresh: StoredStory = { state: STORY_START, changes: [] };
+  if (text === null) return fresh;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (typeof parsed !== "object" || parsed === null) return fresh;
+    const { state, changes } = parsed as { state?: Partial<StoryState>; changes?: unknown };
+    const done = state?.done;
+    const view = state?.view;
+    if (!Number.isInteger(done) || !Number.isInteger(view)) return fresh;
+    if (done! < 0 || done! > STORY_LENGTH || view! < 0 || view! > done!) return fresh;
+    if (!Array.isArray(changes) || changes.length !== done) return fresh;
+    if (!changes.every((step) => Array.isArray(step) && step.every(isChange))) return fresh;
+    return { state: { done: done!, view: view! }, changes: changes as StoryChange[][] };
+  } catch {
+    return fresh;
+  }
+}
+
+// ------------------------------------------------------------------- steps
+
+export interface StoryContext {
+  client: PotosiClient;
+  account: Address;
+  /**
+   * Moves the simulated clock to Sunday. null where time is real: step 3
+   * then reports the day and the limit as they are.
+   */
+  jumpToSunday: (() => void) | null;
+}
+
+function limitText(maxLtvBps: number): string {
+  return maxLtvBps === 0 ? "paused" : formatBps(maxLtvBps);
+}
+
+/** Carries out step `index` for the account and returns what changed. Rejections propagate. */
+export async function runStep(index: number, context: StoryContext): Promise<StoryChange[]> {
+  const { account } = context;
+  const client = context.client.as(account);
+  const step = STORY_STEPS[index];
+  if (step === undefined) throw new RangeError(`no story step ${index}`);
+
+  switch (step.id) {
+    case "lock": {
+      const before = await client.position(account);
+      await client.deposit(account, STORY_BONDS);
+      const after = await client.position(account);
+      return [{ label: "Locked as collateral", before: formatAmount(before.collateral), after: formatAmount(after.collateral) }];
+    }
+    case "mint": {
+      const before = await client.position(account);
+      await client.mint(account, STORY_MINT);
+      const after = await client.position(account);
+      return [{ label: "Dollars you owe", before: formatAmount(before.debt), after: formatAmount(after.debt) }];
+    }
+    case "sunday": {
+      const before = await client.price();
+      context.jumpToSunday?.();
+      const after = await client.price();
+      const hours = Math.floor(after.stalenessSecs / 3600);
+      return [
+        { label: "Day", before: weekdayName(before.now), after: weekdayName(after.now) },
+        {
+          label: "Mint limit",
+          before: limitText(before.maxLtvBps),
+          after: limitText(after.maxLtvBps),
+          reason: `because the official price is ${hours} hours old`,
+        },
+      ];
+    }
+    case "pay": {
+      const before = await client.position(account);
+      await client.pay(account, STORY_PAYEE, STORY_PAYMENT);
+      const after = await client.position(account);
+      return [{ label: "Dollars you owe", before: formatAmount(before.debt), after: formatAmount(after.debt) }];
+    }
+    case "return": {
+      const before = await client.position(account);
+      const { ptsi } = await client.balances(account);
+      const repayment = ptsi < before.debt ? ptsi : before.debt;
+      if (repayment > 0n) await client.repay(account, repayment);
+      const repaid = await client.position(account);
+      // Whatever is still owed keeps just enough bonds locked to cover it.
+      let locked = 0n;
+      if (repaid.debt > 0n) {
+        const price = await client.price();
+        locked =
+          price.mintPrice === null || price.maxLtvBps === 0
+            ? repaid.collateral
+            : minCollateral(repaid.debt, price.mintPrice, price.maxLtvBps);
+      }
+      if (repaid.collateral > locked) await client.withdraw(account, repaid.collateral - locked);
+      const after = await client.position(account);
+      const changes: StoryChange[] = [{ label: "Dollars you owe", before: formatAmount(before.debt), after: formatAmount(after.debt) }];
+      const collateral: StoryChange = {
+        label: "Locked as collateral",
+        before: formatAmount(before.collateral),
+        after: formatAmount(after.collateral),
+      };
+      if (after.debt > 0n) {
+        collateral.reason = `because the ${formatAmount(after.debt)} ${PTSI_SYMBOL} you paid out is still owed`;
+      }
+      changes.push(collateral);
+      return changes;
+    }
+  }
+}
+
+/** Carries out the first `done` steps again, in order: how a reloaded page catches up. */
+export async function replayStory(done: number, context: StoryContext): Promise<StoryChange[][]> {
+  const changes: StoryChange[][] = [];
+  for (let index = 0; index < done; index += 1) changes.push(await runStep(index, context));
+  return changes;
+}

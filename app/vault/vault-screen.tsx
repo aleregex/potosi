@@ -47,7 +47,7 @@ function LimitMeter({ account, snapshot }: { account: AccountSnapshot; snapshot:
       </div>
       <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-muted">Minted</dt>
+          <dt className="text-muted">Dollars you owe</dt>
           <dd className="numeric font-medium">
             {formatAmount(position.debt)} {PTSI_SYMBOL}
           </dd>
@@ -124,16 +124,16 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
       ) : null}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Bonds in wallet" value={formatAmount(balances.bond)} unit={BOND_SYMBOL} testId="stat-bond-balance" />
+        <Stat label="Your bonds" value={formatAmount(balances.bond)} unit={BOND_SYMBOL} testId="stat-bond-balance" />
         <Stat
-          label="Collateral deposited"
+          label="Locked as collateral"
           value={formatAmount(position.collateral)}
           unit={BOND_SYMBOL}
-          hint={`Worth $${formatAmount(limit.collateralValue, { maxDecimals: 2 })} and still earning`}
+          hint={`Worth $${formatAmount(limit.collateralValue)} and still earning`}
           testId="stat-collateral"
         />
-        <Stat label="PTSI minted" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} hint="What you owe the vault" testId="stat-debt" />
-        <Stat label="PTSI in wallet" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
+        <Stat label="Dollars you owe" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
+        <Stat label="Dollars you have" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
       </div>
 
       <LimitMeter account={account} snapshot={snapshot} />
