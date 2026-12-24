@@ -58,7 +58,7 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label="You can still get" value={formatAmount(limit.available)} unit={PTSI_SYMBOL} testId="stat-available" />
         <Stat label="Locked bonds" value={formatAmount(position.collateral)} unit={BOND_SYMBOL} testId="stat-collateral" />
-        <Stat label="PTSI owed" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
+        <Stat label="Dollars you owe" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
       </div>
 
       <Card className="[overflow-wrap:anywhere]">

@@ -202,8 +202,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
           <span className="numeric font-semibold">
             {formatAmount(position.debt - limit.maxDebt)} {PTSI_SYMBOL}
           </span>{" "}
-          or the next official price arrives. If the debt stays above the limit for more than 24 hours, the vault
-          contract lets anyone repay it and take locked bonds worth the debt plus 2%.
+          or the next official price arrives. If what you owe stays above the limit for more than 24 hours, the vault
+          contract lets anyone repay it and take locked bonds worth that amount plus 2%.
         </Notice>
       ) : null}
       {price.maxLtvBps === 0 ? (
