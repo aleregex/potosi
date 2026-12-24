@@ -14,6 +14,10 @@ env:
   # The Rust and stellar CLI versions the contracts were checked with.
   # The CLI version is set in the `stellar/stellar-cli` steps below.
   RUST_VERSION: "1.99.1"
+  # Test builds of five crates with debug information grew past the runner's disk.
+  # The tests are the same without it; only backtraces lose line numbers.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
 
 jobs:
   app:
@@ -68,8 +72,12 @@ jobs:
           rustup toolchain install "$RUST_VERSION" --profile minimal --target wasm32v1-none --component rustfmt,clippy
           rustup default "$RUST_VERSION"
       - uses: stellar/stellar-cli@v26.1.0
+      - name: Free disk space before restoring the build cache
+        run: df -h / | tail -1
       - uses: Swatinem/rust-cache@v2
         with:
+          # v1: caches built without debug information. The v0 ones filled the runner's disk.
+          prefix-key: v1-rust
           workspaces: |
             contracts/bond
             contracts/price
@@ -93,8 +101,12 @@ jobs:
           rustup toolchain install "$RUST_VERSION" --profile minimal --target wasm32v1-none --component rustfmt,clippy
           rustup default "$RUST_VERSION"
       - uses: stellar/stellar-cli@v26.1.0
+      - name: Free disk space before restoring the build cache
+        run: df -h / | tail -1
       - uses: Swatinem/rust-cache@v2
         with:
+          # v1: caches built without debug information. The v0 ones filled the runner's disk.
+          prefix-key: v1-rust
           workspaces: |
             contracts/bond
             contracts/price
