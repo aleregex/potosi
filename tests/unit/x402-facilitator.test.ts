@@ -1,5 +1,13 @@
 // @vitest-environment node
-import { Account, Keypair, MuxedAccount, Networks, Transaction } from "@stellar/stellar-sdk";
+import {
+  Account,
+  Keypair,
+  MuxedAccount,
+  Networks,
+  Transaction,
+  decodeAddressToMuxedAccount,
+  xdr,
+} from "@stellar/stellar-sdk";
 import { describe, expect, it, vi } from "vitest";
 import { ReplayStore } from "../../services/x402-api/replay.ts";
 import {
@@ -18,8 +26,6 @@ import {
 } from "./x402-fixtures.ts";
 
 const PAYLOAD = "invalid_exact_stellar_payload_";
-
-const muxed = (address: string) => new MuxedAccount(new Account(address, "0"), "1").accountId();
 
 /** Both `/verify` and `/settle` refuse for `reason`, and nothing is sent. */
 async function refused(reason: string, paymentPayload: unknown, chain = network(), terms: unknown = requirements) {
@@ -77,7 +83,6 @@ describe("rejections", () => {
     ["two operations", { twice: true }, "wrong_operation"],
     ["the facilitator as source", { source: facilitatorKey.publicKey() }, "unsafe_tx_or_op_source"],
     ["the facilitator as operation source", { operationSource: facilitatorKey.publicKey() }, "unsafe_tx_or_op_source"],
-    ["a muxed form of the facilitator as operation source", { operationSource: muxed(facilitatorKey.publicKey()) }, "unsafe_tx_or_op_source"],
     ["the facilitator as payer", { from: facilitatorKey }, "facilitator_is_payer"],
     ["no authorization", { noAuth: true }, "no_auth_entries"],
     ["an unsigned authorization", { unsigned: true }, "missing_payer_signature"],
@@ -85,6 +90,15 @@ describe("rejections", () => {
     ["a sub-invocation", { subInvocation: true }, "has_subinvocations"],
   ])("refuses %s", async (_, changes, reason) => {
     await refused(PAYLOAD + reason, payment(await signed(changes)));
+  });
+
+  it("refuses a muxed form of the facilitator as transaction source", async () => {
+    // The SDK will not build one for a contract call, so it is written into the envelope.
+    const envelope = xdr.TransactionEnvelope.fromXdr(await signed(), "base64");
+    if (envelope.type !== "envelopeTypeTx") throw new Error("unexpected envelope");
+    const muxed = new MuxedAccount(new Account(facilitatorKey.publicKey(), "0"), "1").accountId();
+    Object.assign(envelope.v1.tx, { sourceAccount: decodeAddressToMuxedAccount(muxed) });
+    await refused(`${PAYLOAD}unsafe_tx_or_op_source`, payment(envelope.toXdr("base64")));
   });
 
   it("refuses an expired authorization", async () => {
