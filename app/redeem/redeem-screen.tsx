@@ -4,6 +4,7 @@ import type { AccountSnapshot, Snapshot } from "@/app/potosi-provider";
 import { AccountGate } from "@/app/ui/account-gate";
 import { ActionPanel } from "@/app/ui/action-panel";
 import { Card, Notice, PageHeader, Stat } from "@/app/ui/primitives";
+import { PtsiNote } from "@/app/ui/ptsi-note";
 import {
   BOND_SYMBOL,
   DEFAULT_PARAMS,
@@ -29,6 +30,7 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
   return (
     <div className="space-y-5">
       <PageHeader title="Redeem" lead={LEAD} />
+      <PtsiNote />
 
       {frozen ? (
         <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
@@ -95,7 +97,16 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
 
 export function RedeemScreen() {
   return (
-    <AccountGate intro={<PageHeader title="Redeem" lead={LEAD} />}>
+    <AccountGate
+      intro={
+        <>
+          <PageHeader title="Redeem" lead={LEAD} />
+          <div className="mb-5">
+            <PtsiNote />
+          </div>
+        </>
+      }
+    >
       {(account, snapshot) => <RedeemContent account={account} snapshot={snapshot} />}
     </AccountGate>
   );

@@ -5,6 +5,7 @@ import { usePotosi, type AccountSnapshot, type Snapshot } from "@/app/potosi-pro
 import { AccountGate } from "@/app/ui/account-gate";
 import { ActionPanel } from "@/app/ui/action-panel";
 import { Card, Notice, PageHeader, Stat } from "@/app/ui/primitives";
+import { PtsiNote } from "@/app/ui/ptsi-note";
 import { BOND_SYMBOL, ERROR_MESSAGES, PTSI_SYMBOL, formatAmount, weekdayName } from "@/lib/potosi";
 
 const LEAD = "Pay an invoice in one step, straight from your locked bonds.";
@@ -26,6 +27,7 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
   return (
     <div className="space-y-5">
       <PageHeader title="Pay" lead={LEAD} />
+      <PtsiNote />
 
       {frozen ? (
         <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
@@ -102,7 +104,16 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
 
 export function PayScreen() {
   return (
-    <AccountGate intro={<PageHeader title="Pay" lead={LEAD} />}>
+    <AccountGate
+      intro={
+        <>
+          <PageHeader title="Pay" lead={LEAD} />
+          <div className="mb-5">
+            <PtsiNote />
+          </div>
+        </>
+      }
+    >
       {(account, snapshot) => <PayContent account={account} snapshot={snapshot} />}
     </AccountGate>
   );
