@@ -1,0 +1,252 @@
+use soroban_sdk::{
+    contractimport, symbol_short,
+    testutils::{Address as _, EnvTestConfig, Ledger as _},
+    vec, Address, Env, IntoVal, InvokeError, String, Symbol, Val, Vec,
+};
+
+use super::*;
+use crate::{Config, Vault, VaultClient};
+
+pub mod bond_wasm {
+    super::contractimport!(file = "../bond/target/wasm32v1-none/release/potosi_bond.wasm");
+}
+pub mod ptsi_wasm {
+    super::contractimport!(file = "../ptsi/target/wasm32v1-none/release/potosi_ptsi.wasm");
+}
+#[allow(clippy::too_many_arguments)] // the price contract's constructor
+pub mod price_wasm {
+    super::contractimport!(file = "../price/target/wasm32v1-none/release/potosi_price.wasm");
+}
+
+pub const HOUR: u64 = 3_600;
+pub const DAY: u64 = 24 * HOUR;
+/// One whole bond or PTSI.
+pub const UNIT: i128 = 10_000_000;
+/// Official value at the start: 1.0850000 dollars per bond.
+pub const NAV: i128 = 10_850_000;
+/// Ledger time at deployment, and time of the first official value.
+pub const START: u64 = 1_800_000_000;
+/// What 1,000 bonds allow at the start: 1,085.00 at 90%.
+pub const LIMIT_1000: i128 = 9_765_000_000;
+pub const NO_CAPS: Config = Config {
+    account_cap: 0,
+    total_cap: 0,
+};
+
+/// Success, or the error exactly as the host reports it.
+pub type Outcome = Result<(), soroban_sdk::Error>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Op {
+    Deposit,
+    Mint,
+    Repay,
+    Withdraw,
+    /// Pays `Setup::supplier`.
+    Pay,
+}
+
+pub const ALL_OPS: [Op; 5] = [Op::Deposit, Op::Mint, Op::Repay, Op::Withdraw, Op::Pay];
+
+/// Everything one user's operation can change.
+#[derive(Clone, Debug, PartialEq)]
+pub struct State {
+    pub position: Position,
+    pub totals: Totals,
+    pub user_bonds: i128,
+    pub user_ptsi: i128,
+    pub supplier_ptsi: i128,
+    pub vault_bonds: i128,
+    pub supply: i128,
+}
+
+pub struct Setup {
+    pub env: Env,
+    pub admin: Address,
+    pub supplier: Address,
+    pub vault: VaultClient<'static>,
+    pub bond: bond_wasm::Client<'static>,
+    pub ptsi: ptsi_wasm::Client<'static>,
+    pub price: price_wasm::Client<'static>,
+    pub oracles: std::vec::Vec<TestOracleClient<'static>>,
+}
+
+pub fn default_params() -> price_wasm::Params {
+    price_wasm::Params {
+        ltv_fresh_bps: 9_000,
+        ltv_aged_bps: 8_000,
+        fresh_secs: 12 * HOUR,
+        aged_secs: 72 * HOUR,
+        pause_secs: 96 * HOUR,
+        max_deviation_bps: 50,
+        accrual_rate_per_day: 1_000,
+        accrual_cap_secs: 7 * DAY,
+        oracle_max_age_secs: 2 * HOUR,
+        oracle_range_bps: 500,
+        min_oracles: 2,
+        max_nav_jump_bps: 100,
+    }
+}
+
+impl Setup {
+    pub fn new() -> Self {
+        Self::with_caps(NO_CAPS)
+    }
+
+    pub fn with_caps(config: Config) -> Self {
+        Self::deploy(config, |env, args| env.register(Vault, args))
+    }
+
+    /// `register` deploys the vault, so that a test can use the compiled one.
+    pub fn deploy(
+        config: Config,
+        register: impl FnOnce(&Env, (&Address, &Address, &Address, &Address, Config)) -> Address,
+    ) -> Self {
+        let env = Env::new_with_config(EnvTestConfig {
+            capture_snapshot_at_drop: false,
+        });
+        env.ledger().set_timestamp(START);
+        env.mock_all_auths();
+        let admin = Address::generate(&env);
+
+        let issuer = Address::generate(&env);
+        let name = String::from_str(&env, "Test Bond");
+        let symbol = String::from_str(&env, "TBOND");
+        let bond = env.register(
+            bond_wasm::WASM,
+            (&issuer, name, symbol, false, false, 0i128),
+        );
+        let ptsi = env.register(ptsi_wasm::WASM, (&admin,));
+
+        // Same spreads as the mock: 2 bps below, exact, 3 bps above.
+        let oracles: std::vec::Vec<_> = [NAV - 2_170, NAV, NAV + 3_255]
+            .iter()
+            .map(|price| TestOracleClient::new(&env, &env.register(TestOracle, (price,))))
+            .collect();
+        let mut addresses = Vec::new(&env);
+        for oracle in &oracles {
+            addresses.push_back(oracle.address.clone());
+        }
+        let asset = price_wasm::Asset::Other(symbol_short!("BOND"));
+        let price = env.register(
+            price_wasm::WASM,
+            (
+                &admin,
+                &admin,
+                default_params(),
+                addresses,
+                asset,
+                NAV,
+                START,
+            ),
+        );
+
+        let vault = register(&env, (&admin, &bond, &ptsi, &price, config));
+        let ptsi = ptsi_wasm::Client::new(&env, &ptsi);
+        ptsi.set_vault(&vault);
+        Self {
+            supplier: Address::generate(&env),
+            vault: VaultClient::new(&env, &vault),
+            bond: bond_wasm::Client::new(&env, &bond),
+            price: price_wasm::Client::new(&env, &price),
+            ptsi,
+            oracles,
+            admin,
+            env,
+        }
+    }
+
+    /// A new user with this many minimum units of bond in the wallet.
+    pub fn user(&self, bonds: i128) -> Address {
+        let user = Address::generate(&self.env);
+        self.bond.mint(&user, &bonds);
+        user
+    }
+
+    /// A new user with collateral, debt, and that much again in the wallet.
+    pub fn position(&self, collateral: i128, debt: i128) -> Address {
+        let user = self.user(2 * collateral);
+        self.vault.deposit(&user, &collateral);
+        if debt > 0 {
+            self.vault.mint(&user, &debt);
+        }
+        user
+    }
+
+    /// Function name and arguments of an operation.
+    pub fn call(&self, op: Op, user: &Address, amount: i128) -> (&'static str, Vec<Val>) {
+        let env = &self.env;
+        let plain: Vec<Val> = vec![env, user.into_val(env), amount.into_val(env)];
+        match op {
+            Op::Deposit => ("deposit", plain),
+            Op::Mint => ("mint", plain),
+            Op::Repay => ("repay", plain),
+            Op::Withdraw => ("withdraw", plain),
+            Op::Pay => ("pay", (user, &self.supplier, amount).into_val(env)),
+        }
+    }
+
+    pub fn run(&self, op: Op, user: &Address, amount: i128) -> Outcome {
+        let (function, args) = self.call(op, user, amount);
+        self.invoke(function, args)
+    }
+
+    /// Calls a vault function and returns the raw error.
+    pub fn invoke(&self, function: &str, args: Vec<Val>) -> Outcome {
+        let function = Symbol::new(&self.env, function);
+        let outcome = self.env.try_invoke_contract::<(), soroban_sdk::Error>(
+            &self.vault.address,
+            &function,
+            args,
+        );
+        match outcome {
+            Ok(result) => {
+                result.expect("the function returns nothing");
+                Ok(())
+            }
+            Err(Ok(error)) => Err(error),
+            Err(Err(InvokeError::Contract(code))) => {
+                Err(soroban_sdk::Error::from_contract_error(code))
+            }
+            Err(Err(InvokeError::Abort)) => panic!("aborted without an error"),
+        }
+    }
+
+    pub fn state(&self, user: &Address) -> State {
+        State {
+            position: self.vault.position(user),
+            totals: self.vault.totals(),
+            user_bonds: self.bond.balance(user),
+            user_ptsi: self.ptsi.balance(user),
+            supplier_ptsi: self.ptsi.balance(&self.supplier),
+            vault_bonds: self.bond.balance(&self.vault.address),
+            supply: self.ptsi.total_supply(),
+        }
+    }
+
+    /// The operation succeeds.
+    #[track_caller]
+    pub fn accept(&self, op: Op, user: &Address, amount: i128) {
+        assert_eq!(self.run(op, user, amount), Ok(()), "{op:?} {amount}");
+    }
+
+    /// The operation fails with exactly `expected`, and nothing changes.
+    #[track_caller]
+    pub fn reject(&self, op: Op, user: &Address, amount: i128, expected: Error) {
+        let before = self.state(user);
+        let outcome = self.run(op, user, amount);
+        assert_eq!(outcome, Err(expected.into()), "{op:?} {amount}");
+        assert_eq!(self.state(user), before, "{op:?} changed something");
+    }
+
+    /// Moves the ledger to `elapsed` seconds after the first official value.
+    pub fn at(&self, elapsed: u64) {
+        self.env.ledger().set_timestamp(START + elapsed);
+    }
+
+    pub fn set_oracles(&self, price: i128) {
+        for oracle in &self.oracles {
+            oracle.set_price(&price);
+        }
+    }
+}

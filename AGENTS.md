@@ -46,6 +46,16 @@ pnpm verify           # all of the above, in order
 
 The first `pnpm test:e2e` on a machine needs `pnpm exec playwright install chromium`.
 
+#### Contracts
+
+```bash
+pnpm check:contracts                  # build, fmt, clippy and tests for every crate
+scripts/check-contracts.sh --long     # also the ignored long tests (10,000 sequences)
+pnpm check:secrets                    # secret scan of tracked files
+```
+
+Needs Rust with the `wasm32v1-none` target, `rustfmt`, `clippy` and the `stellar` CLI. What each check covers is in [docs/verification.md](docs/verification.md).
+
 ### Rules
 
 - All code is written from scratch. Official libraries are normal dependencies.

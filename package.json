@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e"
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e",
+    "check:contracts": "bash scripts/check-contracts.sh",
+    "check:secrets": "bash scripts/secret-scan.sh"
   },
   "dependencies": {
     "next": "16.5.3",
