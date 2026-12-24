@@ -135,6 +135,24 @@ round stops the script with a non-zero exit code.
 Node prints a `MODULE_TYPELESS_PACKAGE_JSON` warning when it runs the script.
 It is harmless.
 
+### The deployed Wasm is not the current source
+
+The contract on testnet runs the Wasm `e1ce1fbe…fcdc`. It was built from commit
+`3d6ac20`: building that commit again, with Rust 1.99.1 and `stellar` CLI
+26.1.0, gives the same hash. The current source gives `726f97b0…bc9e`.
+
+- **What differs.** Commit `90f4a02` changed how a write extends the contract's
+  storage. The deployed contract extends it to the network's maximum; the
+  current source, to about 30 days and only when less than about 7 remain. That
+  is the only change to the code since. Prices, limits, checks and permissions
+  are the same.
+- **Why it was not redeployed.** The vault takes its price contract when it is
+  created and has no function to change it. A new price contract would need a
+  new vault, and every position and pool would have to move.
+
+`pnpm proof` checks that the deployed hash is the recorded one (`price-wasm`),
+not that the current source builds it.
+
 ### Real feeds checked (December 2026)
 
 No documented testnet feed for a tokenized US Treasury bond such as USTRY was

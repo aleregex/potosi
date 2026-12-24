@@ -171,6 +171,8 @@ The source of truth is [`deployments/testnet.json`](deployments/testnet.json); `
 | PTSI/USDC pair on Soroswap | `CBBTWAS2JBVYKNZLWXCR5ZRH2PTJGJJMBYJHNZXDXU35HKH4EEJ37PDW` |
 | Lending pool on Blend v2 | `CAZLZTMU3TSXGFTNNAH4T3Z3MV2ZKEWYVGG6ESG2OHZHC6WLU4RA54RD` |
 
+The price contract runs the Wasm of commit `3d6ac20`, not of the current `contracts/price`: a later change to how it extends its storage was not redeployed, because the vault cannot be pointed at another price contract ([details](docs/price.md#the-deployed-wasm-is-not-the-current-source)).
+
 The rules in short: borrow up to 90% of the bonds' value while the official price is under 12 hours old, falling to 80% at 72 hours and to nothing after 96; an account can be closed by anyone only if its debt stays above 92% of its bonds' value for more than 24 hours after being reported. All parameters and why: [`docs/parameters.md`](docs/parameters.md), [`docs/vault.md`](docs/vault.md).
 
 ## What keeps testnet alive

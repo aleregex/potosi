@@ -73,8 +73,10 @@ our own script.
 | Wasm SHA-256 | `e1ce1fbe02115c4bd0bb76a06dd3782ada4718e0cb79b727a5ed873b1a35fcdc` |
 | Test oracle Wasm SHA-256 | `67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae` |
 
-For all four contracts, the hash of the built file and the one reported by
-`stellar contract info hash --id` are the same. The transactions below were
+For all four contracts, the hash of the file built at deployment and the one
+reported by `stellar contract info hash --id` are the same. Today's
+`contracts/price` source builds another file:
+[price.md](price.md#the-deployed-wasm-is-not-the-current-source). The transactions below were
 looked up on `horizon-testnet.stellar.org`: all are successful except the one
 marked as failed.
 
