@@ -5,6 +5,8 @@ import { usePotosi } from "@/app/potosi-provider";
 import { Badge, Button, Notice, PageHeader, SECTION, SECTION_TITLE, Stat } from "@/app/ui/primitives";
 import { ATTACKS, formatAmount, runAttack, type Attack, type AttackId, type AttackOutcome, type OracleEvidence } from "@/lib/potosi";
 import type { LoadedRecord } from "@/lib/potosi/break-it-record";
+import { LiveRun } from "./live-run";
+import { NoRecord } from "./no-record";
 import { RecordedRun } from "./recorded-run";
 
 interface Session {
@@ -87,14 +89,8 @@ function Result({ outcome }: { outcome: AttackOutcome }) {
   );
 }
 
-const NO_RECORD: Record<NonNullable<LoadedRecord["problem"]>, string> = {
-  missing: "No run has been recorded.",
-  malformed: "The recorded run cannot be read.",
-  "other-vault": "The recorded run was made against a different vault from the one this app uses.",
-};
-
-export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
-  const { mode } = usePotosi();
+/** The attacks on a copy of the rules in this page, with no network. */
+function Simulation() {
   const [session, setSession] = useState<Session>({ tried: 0, through: 0, outcomes: {} });
 
   function run(attack: Attack) {
@@ -106,33 +102,8 @@ export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
     }));
   }
 
-  // The record is of testnet, so it is shown in that mode alone.
-  const record = mode === "testnet" ? (recorded?.record ?? null) : null;
-
   return (
-    <div className="space-y-4">
-      <PageHeader title="Break It" lead="Try five attacks and see Potosí's rules stop each one." />
-
-      {mode === "testnet" && record === null ? (
-        <Notice title="No recorded testnet run to show" testId="break-it-no-record">
-          {NO_RECORD[recorded?.problem ?? "missing"]} What you can run here is a simulation.
-        </Notice>
-      ) : null}
-
-      {record === null ? null : (
-        <>
-          <RecordedRun record={record} />
-          <h2 className={`${SECTION} ${SECTION_TITLE}`}>Run the simulation</h2>
-        </>
-      )}
-
-      {mode === "mock" ? null : (
-        <Notice tone="warning" title={record === null ? "This page is a simulation" : "This section is a simulation"} testId="break-it-simulated">
-          The rest of the app is on Stellar {mode}, but these attacks run in your browser against a copy of the rules.
-          Nothing on this page is sent to the network.
-        </Notice>
-      )}
-
+    <>
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
         <p className="max-w-[52ch] text-[15px] text-muted">
           One click each. Every run starts from its own fresh simulated world, so you can try them in any order and as
@@ -163,6 +134,41 @@ export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
           );
         })}
       </ul>
+    </>
+  );
+}
+
+/** What testnet mode shows when the live attacks cannot run: the recorded run, and the simulation under it. */
+function Fallback({ recorded }: { recorded?: LoadedRecord }) {
+  const record = recorded?.record ?? null;
+  return (
+    <>
+      {record === null ? (
+        <NoRecord problem={recorded?.problem ?? "missing"}>What you can run here is a simulation.</NoRecord>
+      ) : (
+        <>
+          <RecordedRun record={record} />
+          <h2 className={`${SECTION} ${SECTION_TITLE}`}>Run the simulation</h2>
+        </>
+      )}
+      <Notice tone="warning" title={record === null ? "This page is a simulation" : "This section is a simulation"} testId="break-it-simulated">
+        The rest of the app is on Stellar testnet, but these attacks run in your browser against a copy of the rules.
+        Nothing on this page is sent to the network.
+      </Notice>
+      <Simulation />
+    </>
+  );
+}
+
+export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
+  const { mode, client, breakIt } = usePotosi();
+  const fallback = <Fallback recorded={recorded} />;
+  // Without a client the mode is still starting: the live screen waits for it.
+  const live = mode === "testnet" && (breakIt !== null || client === null);
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Break It" lead="Try five attacks and see Potosí's rules stop each one." />
+      {live ? <LiveRun scenario={breakIt} recorded={recorded} fallback={fallback} /> : mode === "mock" ? <Simulation /> : fallback}
     </div>
   );
 }
