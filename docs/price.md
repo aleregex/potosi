@@ -62,8 +62,6 @@ At least `min_oracles` readings must remain. With an even count the lower of the
 
 ## Report limits
 
-**The contract on testnet does not have these limits yet**, except the 1% step from the last value ([below](#the-deployed-wasm-is-not-the-current-source)).
-
 A report is accepted only if all of this holds:
 
 1. The value is positive and its time is not in the future, and is later than that of the last report. Otherwise `InvalidReport`.
@@ -133,7 +131,7 @@ The 10^18 ceiling (100 billion dollars per bond) keeps the arithmetic from overf
 ## What is not covered
 
 - **A real yield below the accrual rate.** The accrual price would then run ahead of the real value until the next report. With the rate used until 2026-12-24, 0.0001000 a day, this is what happened with USTRY for most of 2026. With 0.0000800 it still does in months when the official value falls ([accrual.md](accrual.md)). The admin must lower `accrual_rate_per_day` first; `scripts/set-price-params.sh` does it on testnet.
-- **A dishonest or compromised reporter, slowly.** It can move the value by 1% every 24 hours. Oracles more than 0.50% away then block minting, but redemptions use `nav_accrued()` alone and follow it. The admin has to notice and replace the reporter. The contract on testnet has no limit on how many reports arrive ([S-1](security.md#s-1)).
+- **A dishonest or compromised reporter, slowly.** It can move the value by 1% every 24 hours. Oracles more than 0.50% away then block minting, but redemptions use `nav_accrued()` alone and follow it. The admin has to notice and replace the reporter.
 - **A dishonest majority of oracles.** They can lower the mint price by up to 0.50% or block minting.
 - **An oracle that burns the transaction's resources.** Running out of budget cannot be caught, so such an oracle blocks `oracle_median()` and `mint_price()` until the admin removes it.
 - **A real official move above 1% in 24 hours.** It is rejected until the admin raises `max_nav_jump_bps`.
@@ -168,7 +166,7 @@ decimals to 7, then does one of these on testnet and logs it on one line:
 | Newer than testnet's, by its own time | `report_nav` with that value and that time |
 | Not newer | Reports nothing |
 | Dated after testnet's latest ledger | Reports nothing; the contract would refuse it |
-| Within an hour of the last report | Reports nothing. The next round, or the next value, will do. The contract on testnet has no such rule, so the script skips it there |
+| Within an hour of the last report | Reports nothing. The next round, or the next value, will do. |
 | More than `max_nav_jump_bps` away from testnet's value, or from one of the last 24 hours | Reports nothing and fails. The contract refuses the step, and going there in smaller ones would publish values that never existed. The admin decides |
 | Could not be read | Reports nothing. Fails only if testnet's value is over 72 hours old: one missed read costs nothing, because the feed writes about every 12 hours and the next round tries again. At 72 hours the mint limit is at its lowest and there is a day left before minting pauses |
 
@@ -192,31 +190,16 @@ with a non-zero exit code.
 Node prints a `MODULE_TYPELESS_PACKAGE_JSON` warning when it runs the script.
 It is harmless.
 
-### The deployed Wasm is not the current source
+### The deployed Wasm
 
-The contract on testnet runs the Wasm `e1ce1fbe…fcdc`. It was built from commit
-`3d6ac20`: building that commit again, with Rust 1.99.1 and `stellar` CLI
-26.1.0, gives the same hash. The current source gives `2be3820b…5d00`.
+The contract on testnet runs the Wasm `2be3820b…5d00`, which the current source
+builds with Rust 1.99.1 and `stellar` CLI 26.1.0 (`pnpm wasm:hashes`). `pnpm
+proof` checks that the deployed hash is the recorded one (`price-wasm`).
 
-- **The report limits.** The deployed contract only compares a report with the
-  last value, and takes any number of them. So [S-1](security.md#s-1) is still
-  open on testnet. It has no `min_report_gap_secs`, no `recent_values()` and no
-  code 19.
-- **Storage.** Commit `90f4a02` changed how a write extends the contract's
-  storage. The deployed contract extends it to the network's maximum; the
-  current source, to about 30 days and only when less than about 7 remain.
-- Prices, the mint limit and permissions are the same.
-- **Why it was not redeployed.** The vault takes its price contract when it is
-  created and has no function to change it. A new price contract would need a
-  new vault, and every position and pool would have to move.
-- **What a new deployment takes.** `scripts/deploy-price.sh --fresh`, then
-  `scripts/deploy-vault.sh --fresh`, then the pools. The parameters need
-  `min_report_gap_secs`. The first real value is accepted once it is dated, and
-  arrives, an hour after the deployment. `docs/claims.json` and `DEPLOYED_FROM`
-  in `scripts/lib/wasm-hashes.ts` have to follow.
-
-`pnpm proof` checks that the deployed hash is the recorded one (`price-wasm`),
-not that the current source builds it.
+The first price contract, `CC7XWBQG…`, ran commit
+`3d6ac20`, without the report limits. A vault cannot be pointed at another price
+contract, so replacing it took a new price contract, PTSI, vault and pools. It is
+listed under `superseded` in `deployments/testnet.json`.
 
 ### Real feeds checked (December 2026)
 

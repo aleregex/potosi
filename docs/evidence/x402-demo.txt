@@ -2,43 +2,43 @@
 > potosi@0.1.0 x402:demo .
 > node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/x402-demo.ts
 
-x402:demo on Stellar testnet, PTSI CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F
+x402:demo on Stellar testnet, PTSI CD2OXLLM3S7WL6Y65XDIVFRNW4TNKYFCQIQFV7AEIRQUSGCV4JPVZEKX
 
 Accounts
-  account payer: GDYWQD5YBU4VA3MMFLUHL3WINWMNSZVHPDC7CT2TDGPTTTXTBY7C7ZAH
-  account recipient: GD7K525H6ADFKF3IUASXQUE66CRSFKYIVTF6WPNKZZEAYUS3W4BBLHDV
-  account facilitator: GCORS7P2YUK427MK3I3IMHTABVG7AWKMRMV323HP3RLNXNIYZCF23PSZ
+  account payer: GDZ7WCPJUSMZRSAXB6YQFUDC7GDZ5RJYD7MSEWLJN5VLTTAWH2G23O5F
+  account recipient: GD2DNDZCHPS3KDRP5O75LF7SJXQX22HW6NZO25K3C22Y634W7ETX32C5
+  account facilitator: GAETQ3ODUFPKBCG2LICLN6E5RCWJ52B7EWMWYGN7MJIQPMXVBALBVA4N
 
 Setup: PTSI for the payer through the vault
   setup: faucet 11.0000000 TBOND
-    tx 5e5c075d469c06f5e754fdbb0f714b0c7ac7957dbd4814967807c2ee0c943e05
+    tx 78a1fac6dfcebae4accddeafc9a504fa2d6d5f1075ec3fce21a4aaf02e1c6b98
   setup: deposit 10.0000000 bonds
-    tx c4ba64350ff93a87f86f40adb7a5c01d29bc2557b712b7de040819b660ef9fee
+    tx 96000028512a12ed32652dc14e0030383137d0a76d5313e04d2c20668cf90ddc
   setup: the payer takes 1 PTSI
-    tx e46f5438d410aaa2106a215fd41c03bf2e2d40320c72f170f088c28ffc8efad6
+    tx 0444a6569e69362ec289531c5e1efb768be53b132a91249ef1f94732c4ce50ac
 
 === the server refuses to start on mainnet
   server: x402-api: X402_NETWORK must be stellar:testnet. Mainnet and other networks are refused.
   the server exited with 1: x402-api: X402_NETWORK must be stellar:testnet. Mainnet and other networks are refused.
   ok   X402_NETWORK=stellar:pubnet is refused
 
-Server http://127.0.0.1:49735, facilitator GCORS7P2YUK427MK3I3IMHTABVG7AWKMRMV323HP3RLNXNIYZCF23PSZ
+Server http://127.0.0.1:61298, facilitator GAETQ3ODUFPKBCG2LICLN6E5RCWJ52B7EWMWYGN7MJIQPMXVBALBVA4N
 PTSI before: payer 1.0000000, recipient 0.0000000
   ok   the payer holds 1 PTSI and the recipient none
 
 === a call without payment
   HTTP 402
-  PAYMENT-REQUIRED: {"x402Version":2,"error":"PAYMENT-SIGNATURE header is required","resource":{"url":"http://127.0.0.1:49735/price","description":"Potosí bond price with interest, market price and borrowing limit (testnet)","mimeType":"application/json","serviceName":"Potosi price API"},"accepts":[{"scheme":"exact","network":"stellar:testnet","amount":"100000","asset":"CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F","payTo":"GD7K525H6ADFKF3IUASXQUE66CRSFKYIVTF6WPNKZZEAYUS3W4BBLHDV","maxTimeoutSeconds":60,"extra":{"areFeesSponsored":true}}]}
+  PAYMENT-REQUIRED: {"x402Version":2,"error":"PAYMENT-SIGNATURE header is required","resource":{"url":"http://127.0.0.1:61298/price","description":"Potosí bond price with interest, market price and borrowing limit (testnet)","mimeType":"application/json","serviceName":"Potosi price API"},"accepts":[{"scheme":"exact","network":"stellar:testnet","amount":"100000","asset":"CD2OXLLM3S7WL6Y65XDIVFRNW4TNKYFCQIQFV7AEIRQUSGCV4JPVZEKX","payTo":"GD2DNDZCHPS3KDRP5O75LF7SJXQX22HW6NZO25K3C22Y634W7ETX32C5","maxTimeoutSeconds":60,"extra":{"areFeesSponsored":true}}]}
   ok   402 asking 0.01 PTSI for the recipient
 
 === a paid call
-  POST /verify: {"isValid":true,"payer":"GDYWQD5YBU4VA3MMFLUHL3WINWMNSZVHPDC7CT2TDGPTTTXTBY7C7ZAH"}
+  POST /verify: {"isValid":true,"payer":"GDZ7WCPJUSMZRSAXB6YQFUDC7GDZ5RJYD7MSEWLJN5VLTTAWH2G23O5F"}
   ok   /verify accepts it and moves nothing
   ok   the recipient still has nothing after /verify
-  HTTP 200 {"officialPriceWithInterest":"1.0850629","marketPrice":"1.0850619","borrowingLimitBps":9000,"priceContract":"CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC","network":"stellar:testnet"}
-  PAYMENT-RESPONSE: {"success":true,"payer":"GDYWQD5YBU4VA3MMFLUHL3WINWMNSZVHPDC7CT2TDGPTTTXTBY7C7ZAH","transaction":"e4a2bb992e793e91346d05089c74b084460cd18bc857d8c77766482388479172","network":"stellar:testnet"}
+  HTTP 200 {"officialPriceWithInterest":"1.0850022","marketPrice":"1.0850000","borrowingLimitBps":9000,"priceContract":"CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX","network":"stellar:testnet"}
+  PAYMENT-RESPONSE: {"success":true,"payer":"GDZ7WCPJUSMZRSAXB6YQFUDC7GDZ5RJYD7MSEWLJN5VLTTAWH2G23O5F","transaction":"ce141fee76f7df9a6d4f2fa2eaa49b8599919e23c6198b0bf0affd914469f47d","network":"stellar:testnet"}
   ok   200 with data and hash
-  Horizon: successful true, fee 74411 stroops paid by GCORS7P2YUK427MK3I3IMHTABVG7AWKMRMV323HP3RLNXNIYZCF23PSZ
+  Horizon: successful true, fee 74411 stroops paid by GAETQ3ODUFPKBCG2LICLN6E5RCWJ52B7EWMWYGN7MJIQPMXVBALBVA4N
   ok   the transaction succeeded and the facilitator paid its fee
 PTSI after: payer 0.9900000, recipient 0.0100000
   ok   the recipient has 0.01 PTSI more
@@ -70,12 +70,12 @@ PTSI after: payer 0.9900000, recipient 0.0100000
   ok   nothing was broadcast
 
 === refused: an expired authorization
-  HTTP 402 {"error":"invalid_exact_stellar_payload_simulation_failed","message":"the authorization expired at ledger 6420733; the latest is 6420734"}
+  HTTP 402 {"error":"invalid_exact_stellar_payload_simulation_failed","message":"the authorization expired at ledger 6425979; the latest is 6425981"}
   ok   402 invalid_exact_stellar_payload_simulation_failed
   ok   nothing was broadcast
 
 === refused: an authorization that lasts too long
-  HTTP 402 {"error":"invalid_exact_stellar_signature_expiration_too_far","message":"expiration ledger 6421735 is after 6420747"}
+  HTTP 402 {"error":"invalid_exact_stellar_signature_expiration_too_far","message":"expiration ledger 6426981 is after 6425993"}
   ok   402 invalid_exact_stellar_signature_expiration_too_far
   ok   nothing was broadcast
 
@@ -104,8 +104,8 @@ PTSI after: payer 0.9900000, recipient 0.0100000
   ok   invalid_payment_requirements
 
 === two requests at once with one payment
-  HTTP 402 {"success":false,"errorReason":"duplicate_settlement","errorMessage":"this payment is already being settled","payer":"GDYWQD5YBU4VA3MMFLUHL3WINWMNSZVHPDC7CT2TDGPTTTXTBY7C7ZAH","transaction":"","network":"stellar:testnet"}
-  HTTP 200 {"success":true,"payer":"GDYWQD5YBU4VA3MMFLUHL3WINWMNSZVHPDC7CT2TDGPTTTXTBY7C7ZAH","transaction":"f2eb2d5f6727285749caa5d1d4b26eb042ae4002fefd2dd451e08bfe2bec1345","network":"stellar:testnet"}
+  HTTP 200 {"success":true,"payer":"GDZ7WCPJUSMZRSAXB6YQFUDC7GDZ5RJYD7MSEWLJN5VLTTAWH2G23O5F","transaction":"2333ffab33de46e0560cb51d5ba663337b889bf45f78bf6d2b1a46691aaa7c88","network":"stellar:testnet"}
+  HTTP 402 {"success":false,"errorReason":"duplicate_settlement","errorMessage":"this payment is already being settled","payer":"GDZ7WCPJUSMZRSAXB6YQFUDC7GDZ5RJYD7MSEWLJN5VLTTAWH2G23O5F","transaction":"","network":"stellar:testnet"}
   ok   one is served, the other gets duplicate_settlement
   ok   charged once: recipient 0.0100000 -> 0.0200000
 
@@ -118,11 +118,11 @@ PTSI at the end: payer 0.9800000, recipient 0.0200000
 
 === tidying up
   the recipient gives the payments back
-    tx e68f663f677b63f3a045347e93b2e126a7cb2109038293560acd9cb5b5824a15
+    tx 87b70076f0bd9ff8e52018eac891cb4417b0b5ad744bc2b9a6a6f32be0d4efa9
   the payer repays
-    tx a5772e4b631b90560739c9c4f74ea1b7d0f2a18a49556eee44bf52999a536225
+    tx 43363ec73da9d3066fbe62347b5991e7dc695b6eb6c38a0210f66b8f98123377
   the payer withdraws the collateral
-    tx e021ba6dc76222d6a1060acfdb9534cb407999d88b50648e6117e29c81181047
+    tx 54c86968c0ac81fe991120c6fa3fc255bb3fff1dba0252302248101ab7a2c6c9
   ok   no debt and no collateral are left behind
 
 x402:demo: PASSED

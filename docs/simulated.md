@@ -40,7 +40,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | The arbitrage | Done by `pnpm markets:demo` itself. No bot or third party watches the price. |
 | The PTSI and USDC lending pool | Real Blend v2 testnet contracts, not ours; the pool was created by Blend's factory with our market-maker account as admin. Its backstop and all its starting liquidity are that account's ([markets.md](markets.md#lending-on-blend)). |
 | The lending pool's prices | **Assumed, not measured:** our own stand-in oracle says PTSI and USDC are each worth 1. It goes stale for the pool after a day unless `pnpm markets:setup` renews it. |
-| USDC, BLND and the backstop's tokens in the lending pool | Blend's test tokens, free from their faucet, claimed from 27 accounts in all with the project owner's authorization. No value. |
+| USDC, BLND and the backstop's tokens in the lending pool | Blend's test tokens, free from their faucet, claimed from 54 accounts in all with the project owner's authorization. No value. |
 | The visitor's test accounts | One, or two after setting up Break It. A real testnet account, created in the browser and funded by Friendbot with test XLM. Its secret key lives only in that tab's `sessionStorage`: it is not logged or sent anywhere, only signatures leave the browser. Closing the tab forgets it. It is not a wallet and must never hold anything of value. |
 | A passkey account | A real smart account contract (OpenZeppelin's, deployed by Smart Account Kit), signed for by a passkey on the visitor's device. It holds test tokens only, has one signer and no recovery: losing the passkey loses it. The kit and our sponsor are unaudited. |
 | Who pays a passkey account's fees | Our sponsor service (`services/sponsor`), with a test key and daily limits. It runs only when somebody starts it. See [entry.md](entry.md). |
@@ -60,6 +60,14 @@ Contract IDs and transactions: [evidence.md](evidence.md).
 ## The helper on testnet
 
 The permission, the allowance and what the helper sends are real transactions. The helper can be a second throwaway key made in the tab: it runs [the rule](agent.md#the-helpers-rule) only when the visitor presses **Let the helper act now**, so it is not a program watching on its own, and the key is gone when the tab is closed. With another address as the helper the screen cannot act for it. [`pnpm keeper`](agent.md#running-the-helper-on-testnet) runs the same rule from the command line; nothing keeps it running.
+
+## The security demo
+
+`pnpm security:demo` runs real testnet transactions on contracts of its own, with
+two things that the shared ones do not have: a close delay of 60 seconds instead
+of 24 hours, and, for the close, an admin that widens `max_deviation_bps` to 500
+so that its stand-in oracles can fall 4%. The official value does not fall. What
+it showed is in [security.md](security.md#shown-on-testnet).
 
 ## Closing a position is not simulated
 

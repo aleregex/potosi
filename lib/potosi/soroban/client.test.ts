@@ -12,9 +12,9 @@ import { NOT_FOUND, fastOptions, recorded, stubNetwork } from "./testing";
 
 vi.mock("./deployment", async (original) => {
   const actual = await original<typeof import("./deployment")>();
-  // The recorded events name the vault of that day, whatever is deployed now.
+  // The recording names the vault and the oracles of its day, whatever is deployed now.
   const { default: recording } = await import("./recorded.fixture.json");
-  return { ...actual, TESTNET_DEPLOYMENT: { ...actual.TESTNET_DEPLOYMENT, vault: recording.vault } };
+  return { ...actual, TESTNET_DEPLOYMENT: { ...actual.TESTNET_DEPLOYMENT, vault: recording.vault, oracles: recording.oracles } };
 });
 
 const AMOUNT = 20n * SCALE;

@@ -27,8 +27,12 @@ export interface Row extends Build {
 /** In the order scripts/check-contracts.sh builds them. */
 export const CRATES = ["bond", "price", "ptsi", "test-oracle", "vault"] as const;
 
-/** Contracts whose Wasm on testnet comes from an earlier commit (docs/security.md#reproducible-builds). */
-export const DEPLOYED_FROM: Record<string, string> = { price: "3d6ac20", vault: "e8cbd35" };
+/**
+ * Contracts whose Wasm on testnet comes from an earlier commit, by crate
+ * (docs/security.md#reproducible-builds). None since the deployment with the
+ * report limits and `settle`: this tree builds all of them.
+ */
+export const DEPLOYED_FROM: Record<string, string> = {};
 
 const HASH = /^[0-9a-f]{64}$/;
 

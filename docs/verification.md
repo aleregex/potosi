@@ -79,11 +79,11 @@ Nothing is signed or sent. Calls use `--send=no`, the source account is a public
 
 Each network call has 10 seconds and one retry. If testnet does not answer, the claim fails and says so. `POTOSI_HORIZON_URL` and `POTOSI_RPC_URL` replace the endpoints, to rehearse an outage.
 
-**The source of the price contract and the vault has moved on.** The `wasm` claims compare the deployed hash with the recorded one, not with a new build. For `price` the two differ: the deployed Wasm comes from commit `3d6ac20`, reproduced from a clone, and the current source adds the report limits and extends storage in another way ([price.md](price.md#the-deployed-wasm-is-not-the-current-source)). For `vault` too: the deployed one is commit `e8cbd35`, without `settle`.
+**Deployed hashes and source.** The `wasm` claims compare the deployed hash with the recorded one, not with a new build. `pnpm wasm:hashes` does the other half.
 
-**Fresh builds.** `pnpm wasm:hashes` builds the five contracts, `price` also from `3d6ac20` and `vault` also from `e8cbd35`, and compares them with the recorded hashes. It exits 0 when every recorded hash was reproduced, 1 when one was not and 2 when a build failed. On Linux the vault gives another hash ([security.md](security.md#reproducible-builds)).
+**Fresh builds.** `pnpm wasm:hashes` builds the five contracts and compares them with the recorded hashes. It exits 0 when every recorded hash was reproduced, 1 when one was not and 2 when a build failed. On Linux the vault may give another hash ([security.md](security.md#reproducible-builds)).
 
-**The copied official value.** `node scripts/report-nav.ts --check` exits 0 when testnet's official value and its time are ones USTRY's feed stored, in the committed history or on mainnet now. It is not a claim yet: testnet still held an invented value, newer than the feed's, when the reporter was changed, and the first copy has to wait for the feed's next value.
+**The copied official value.** `node scripts/report-nav.ts --check` exits 0 when testnet's official value and its time are ones USTRY's feed stored, in the committed history or on mainnet now. It is not a claim yet: the value on testnet is still the one the deployment started with, and the first copy has to wait for the feed's next value.
 
 **The front page.** `readme-figures` runs `pnpm readme:figures --check`: it fails when a number between markers in `README.md` or `docs/market.md` is not what its source says, when a relative link there or in `docs/running.md` is broken, or when tests were added or removed since they were last counted. `pnpm readme:figures` fills the numbers in; `pnpm readme:figures --update` runs the app's and the contracts' tests first and records how many passed. `market-figure` measures the USTRY figure again ([market.md](market.md)). The `live-*` and `issuer-*` claims open a public web page and look for the words quoted from it, with `scripts/check-page.ts`.
 

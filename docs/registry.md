@@ -20,7 +20,7 @@ From Stellar's guide, [Verify a deployed contract](https://developers.stellar.or
 **Our contracts cannot get it as they are.** They were built on a computer, without `source_repo`:
 
 ```
-$ stellar contract info build --id CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7 --network testnet
+$ stellar contract info build --id CDNL7T5L3H7SNPK4GFJ2RWDURP3UH3LKNMPL3R2P6BELQ52EHMJG655S --network testnet
 ❌ error: 'source_repo' meta entry is not stored in the contract
 ```
 
@@ -75,11 +75,11 @@ cargo install --locked stellar-registry-cli
 | Name | Version | Wasm | Contract |
 |---|---|---|---|
 | `unverified/potosi-bond` | 0.1.0 | `31b965a4f37e27327dcdbfebf6c293f1ee51066f4fba2ca24a2fdb11e77822de` | `CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY` |
-| `unverified/potosi-price` | 0.1.0 | `e1ce1fbe02115c4bd0bb76a06dd3782ada4718e0cb79b727a5ed873b1a35fcdc` | `CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC` |
-| `unverified/potosi-ptsi` | 0.1.0 | `0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72` | `CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F` |
-| `unverified/potosi-vault` | 0.1.0 | `1d0abe17e6f5b846e75339321ca54b1e7ffc7e72a58d030ea1f0e233f9a475af` | `CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7` |
+| `unverified/potosi-price` | 0.1.0 | `2be3820b962d2e31c5b19d091cadbfb3604ebed234c7ddcd401106da18275d00` | `CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX` |
+| `unverified/potosi-ptsi` | 0.1.0 | `0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72` | `CD2OXLLM3S7WL6Y65XDIVFRNW4TNKYFCQIQFV7AEIRQUSGCV4JPVZEKX` |
+| `unverified/potosi-vault` | 0.1.0 | `5b22076779ef8c6300d445edff5533d1f88b44a8c5a76136d492ba2a7228cb58` | `CDNL7T5L3H7SNPK4GFJ2RWDURP3UH3LKNMPL3R2P6BELQ52EHMJG655S` |
 
-The names are proposals. Whether they are free was not checked. The price Wasm is the deployed one, not a build of the current source. The test oracle is a stand-in, so there is no reason to publish it.
+The names are proposals. Whether they are free was not checked. The test oracle is a stand-in, so there is no reason to publish it.
 
 **Steps, for each row.** Both commands take `--dry-run`. Run that first.
 

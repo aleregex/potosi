@@ -143,7 +143,7 @@ export function checkFaucet(decoded: unknown, expected: FaucetExpectation): Reco
   return paid;
 }
 
-/** The most claims this setup makes of Blend's faucet, counting all it ever made. */
+/** The most claims the setup makes of Blend's faucet for one pool. */
 export const MAX_CLAIMS = 40;
 
 export interface ClaimState {

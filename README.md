@@ -16,18 +16,18 @@ pnpm install && pnpm demo
 
 It builds the app. If the `stellar` CLI is installed, it then runs a whole loan on testnet in the terminal, with a link per transaction. Last, it serves a simulated copy of the app for your browser; `pnpm demo --mode testnet` serves the real one.
 
-**Check it.** `pnpm proof` checks <!-- figure:claims -->112<!-- /figure --> claims about this project against the network, public pages and the code. After `pnpm install`, it needs a network and the [`stellar` CLI](https://developers.stellar.org/docs/tools/cli), but no key. It prints one line per claim, with PASS or FAIL and a link.
+**Check it.** `pnpm proof` checks <!-- figure:claims -->117<!-- /figure --> claims about this project against the network, public pages and the code. After `pnpm install`, it needs a network and the [`stellar` CLI](https://developers.stellar.org/docs/tools/cli), but no key. It prints one line per claim, with PASS or FAIL and a link.
 
 <!-- figure:contracts -->
 
 | Contract on testnet | ID |
 |---|---|
-| Vault: holds the bonds, issues the dollars | [`CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7`](https://stellar.expert/explorer/testnet/contract/CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7) |
-| PTSI: the dollars | [`CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F`](https://stellar.expert/explorer/testnet/contract/CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F) |
-| Price: official value, accrual, limits | [`CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC`](https://stellar.expert/explorer/testnet/contract/CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC) |
+| Vault: holds the bonds, issues the dollars | [`CDNL7T5L3H7SNPK4GFJ2RWDURP3UH3LKNMPL3R2P6BELQ52EHMJG655S`](https://stellar.expert/explorer/testnet/contract/CDNL7T5L3H7SNPK4GFJ2RWDURP3UH3LKNMPL3R2P6BELQ52EHMJG655S) |
+| PTSI: the dollars | [`CD2OXLLM3S7WL6Y65XDIVFRNW4TNKYFCQIQFV7AEIRQUSGCV4JPVZEKX`](https://stellar.expert/explorer/testnet/contract/CD2OXLLM3S7WL6Y65XDIVFRNW4TNKYFCQIQFV7AEIRQUSGCV4JPVZEKX) |
+| Price: official value, accrual, limits | [`CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX`](https://stellar.expert/explorer/testnet/contract/CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX) |
 | Bond: our test bond, TBOND | [`CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY`](https://stellar.expert/explorer/testnet/contract/CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY) |
-| PTSI/USDC pool on Soroswap | [`CBBTWAS2JBVYKNZLWXCR5ZRH2PTJGJJMBYJHNZXDXU35HKH4EEJ37PDW`](https://stellar.expert/explorer/testnet/contract/CBBTWAS2JBVYKNZLWXCR5ZRH2PTJGJJMBYJHNZXDXU35HKH4EEJ37PDW) |
-| PTSI and USDC lending pool on Blend | [`CAZLZTMU3TSXGFTNNAH4T3Z3MV2ZKEWYVGG6ESG2OHZHC6WLU4RA54RD`](https://stellar.expert/explorer/testnet/contract/CAZLZTMU3TSXGFTNNAH4T3Z3MV2ZKEWYVGG6ESG2OHZHC6WLU4RA54RD) |
+| PTSI/USDC pool on Soroswap | [`CDD2U4PIWARPKOQYDDI3HK2IR22LSSMYHPY22YNBBBT77WHDWB34VPWL`](https://stellar.expert/explorer/testnet/contract/CDD2U4PIWARPKOQYDDI3HK2IR22LSSMYHPY22YNBBBT77WHDWB34VPWL) |
+| PTSI and USDC lending pool on Blend | [`CCOBT2BEENVBSXJVOW6KS3R4XLTICQ77QE4HQF4PRYH64ZHGBXZI6LCG`](https://stellar.expert/explorer/testnet/contract/CCOBT2BEENVBSXJVOW6KS3R4XLTICQ77QE4HQF4PRYH64ZHGBXZI6LCG) |
 
 <!-- /figure -->
 
@@ -75,12 +75,11 @@ In the simulated app nothing leaves the browser. [Every stand-in](docs/simulated
 
 ## What is not finished
 
-- **Closing a loan over the 92% line** has contract tests, but [has never happened on testnet](docs/simulated.md#closing-a-position-is-not-simulated).
+- **Closing a loan over the 92% line** has contract tests, and has run on testnet only [on separate contracts, with a 60-second delay instead of 24 hours](docs/security.md#shown-on-testnet). The app does not simulate it.
 - **A real weekend.** Break It uses the age the price has at that moment. [The 42-hour case](docs/break-it.md#live-on-testnet) is only in the contract tests.
 - **New dollars depend on our price job.** It refreshes the three sources. If it stops for 2 hours, [nobody can get dollars on testnet](docs/running.md#what-keeps-testnet-alive) until it runs again.
 - **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet only [from the command line](docs/simulated.md#the-helper-on-testnet).
 - **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](docs/entry.md#not-done): losing the passkey loses the account. They were tested [only with a simulated reader](docs/entry.md#what-is-proven-and-what-is-not).
-- **The deployed price contract** was built from [an earlier commit](docs/price.md#the-deployed-wasm-is-not-the-current-source) than the code here.
 - **No audit**, and nothing on mainnet.
 
 ## Run it and test it
