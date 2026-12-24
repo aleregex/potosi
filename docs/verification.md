@@ -66,7 +66,7 @@ node scripts/proof.ts --claims <file>    # another claims file
 | `view` | A simulated call returns a value that meets `equals`, `atLeast`, `atMost` or `oneOf`. `field` picks one field of the result. |
 | `command` | The local command exits 0 within `timeoutSecs`. It is run without a shell. |
 
-Nothing is signed or sent. Calls use `--send=no`, the source account is a public key, and the CLI gets an empty temporary config directory, so it has no identity to sign with. A `command` claim runs a local program, so only run a claims file you trust.
+Nothing is signed or sent. Calls use `--send=no`, the source account is a public key, and the CLI gets an empty temporary config directory, so it has no identity to sign with. The `accrual-archive` and `accrual-feed` claims read Stellar mainnet the same way, through public ledger files and simulated calls ([accrual.md](accrual.md)). A `command` claim runs a local program, so only run a claims file you trust.
 
 Each network call has 10 seconds and one retry. If testnet does not answer, the claim fails and says so. `POTOSI_HORIZON_URL` and `POTOSI_RPC_URL` replace the endpoints, to rehearse an outage.
 

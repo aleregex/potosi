@@ -47,6 +47,7 @@ pnpm sponsor          # pays the fees of passkey accounts on testnet; needs POTO
 pnpm verify           # all of the above, in order
 pnpm rehearse         # clone into a temporary directory and run the README commands there (docs/verification.md)
 pnpm proof            # check docs/claims.json against testnet (needs the stellar CLI and a network)
+pnpm accrual          # the accrual rule against USTRY's real history, read from mainnet (--offline, --latest; docs/accrual.md)
 pnpm cctp status      # USDC from Sepolia to Stellar testnet: status, send, resume (needs cast; docs/cctp.md)
 pnpm x402:api         # the paid price API and its facilitator on testnet (docs/x402.md)
 pnpm x402:call        # pay for one call of it (--identity <name> or --throwaway)
