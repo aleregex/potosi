@@ -136,6 +136,8 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 | `pnpm markets:demo` | With real testnet transactions: swaps at the quote, a sale that breaks the peg and an arbitrage through `redeem` that restores it. Run by hand; [what it does not show](markets.md#what-this-shows-and-what-it-does-not) |
 | `pnpm blend:demo` | With real testnet transactions on the Blend pool: PTSI supplied as collateral, USDC borrowed, a borrow over the limit refused (in simulation), repayment and withdrawal. Run by hand; [what it does not show](markets.md#what-this-shows-and-what-it-does-not-1) |
 | `pnpm cctp` | USDC from Ethereum Sepolia to Stellar testnet with Circle's CCTP. Run by hand, needs a funded test wallet; [one transfer has run](cctp.md#what-is-proven-and-what-is-not) |
+| `pnpm mainnet:plan` | Reads mainnet and simulates the uploads of a small run there; signs and sends nothing. [What it cannot simulate](mainnet.md#what-was-simulated-and-what-was-estimated) |
+| `pnpm mainnet:rehearse` | The list of that run on testnet, with its caps and a 2-of-3 admin, on contracts of its own. Run by hand |
 | `pnpm test:e2e` | The browser smoke test at phone and desktop widths, in mock mode |
 | `pnpm test:contracts` | `cargo test` in `bond`, `price`, `ptsi`, `test-oracle` and `vault`, with cargo alone (`scripts/check-contracts.sh --tests-only`) |
 | `scripts/check-contracts.sh` | For the same five crates: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. For `test-wasm`: format and clippy |
