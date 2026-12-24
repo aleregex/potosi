@@ -6,6 +6,8 @@ on:
   schedule:
     # Nightly, 03:17 UTC: the long contract tests.
     - cron: "17 3 * * *"
+  # By hand, from any branch: only the long contract tests.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,7 +29,7 @@ jobs:
       fail-fast: false
       matrix:
         node: [22, 24]
-    if: github.event_name != 'schedule'
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -50,7 +52,7 @@ jobs:
       fail-fast: false
       matrix:
         node: [22, 24]
-    if: github.event_name != 'schedule'
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -67,7 +69,7 @@ jobs:
 
   contracts:
     name: Contracts
-    if: github.event_name != 'schedule'
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     permissions:
@@ -111,7 +113,7 @@ jobs:
 
   contracts-nightly:
     name: Contracts, long tests (nightly)
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -137,11 +139,19 @@ jobs:
             contracts/test-oracle
             contracts/test-wasm
             contracts/vault
-      - run: scripts/check-contracts.sh --long
+      - name: Every contract check, with the long tests
+        # With `shell: bash` a failure is not hidden by `tee`.
+        shell: bash
+        run: scripts/check-contracts.sh --long 2>&1 | tee "$RUNNER_TEMP/long-tests.log"
+      - name: Say how many sequences ran and how many tests failed
+        if: always()
+        run: |
+          touch "$RUNNER_TEMP/long-tests.log"
+          node scripts/long-tests-summary.mjs "$RUNNER_TEMP/long-tests.log" >> "$GITHUB_STEP_SUMMARY"
 
   secrets:
     name: Secret scan
-    if: github.event_name != 'schedule'
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
