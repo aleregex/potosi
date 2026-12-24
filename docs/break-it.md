@@ -7,7 +7,7 @@ legitimate version of the same action in the same world. Runs do not share anyth
 
 | Attack | What it tries | Rejection (code) | Control that must succeed |
 |---|---|---|---|
-| Over-mint | Mint the smallest unit (0.0000001 PTSI) above the limit | `AboveLimit` (4) | Mint exactly the limit |
+| Take too many dollars | Mint the smallest unit (0.0000001 PTSI) above the limit | `AboveLimit` (4) | Mint exactly the limit |
 | Lying oracle | One oracle reports double the price, then mint what that price would allow | `AboveLimit` (4) | Mint the true limit |
 | Frozen collateral | Mint from a position whose bond the issuer froze | `PositionFrozen` (8) | Another, unfrozen account mints |
 | Thieving agent | The agent key withdraws the owner's collateral | `NotAuthorized` (1) | The agent tops up within its limit (`agent_topup`) |
