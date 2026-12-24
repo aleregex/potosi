@@ -25,7 +25,8 @@
     "x402:call": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/x402-call.ts",
     "x402:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/x402-demo.ts",
     "markets:setup": "node scripts/setup-markets.ts",
-    "peg:check": "node scripts/peg-check.ts"
+    "peg:check": "node scripts/peg-check.ts",
+    "markets:demo": "node scripts/markets-demo.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
