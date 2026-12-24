@@ -87,4 +87,79 @@ Not shown:
 - **A lasting deployment.** A testnet reset removes the pool and Soroswap's addresses may change. Update the constants in `scripts/lib/markets-net.ts` from their file and run the setup again.
 - **The other exchanges.** Soroswap's aggregator is not used: its documentation says it has no testnet deployment with live venues.
 
-A lending market for PTSI on [Blend](https://www.blend.capital) is not done.
+A lending market for PTSI on [Blend](https://www.blend.capital) is not done: see below.
+
+## Lending on Blend: blocked
+
+**There is no working Blend market for PTSI.** Nothing can be supplied or borrowed. A Blend v2 pool lends only once its backstop holds a minimum deposit, and one claim from Blend's testnet faucet gives about 4% of it. Found on 24 December 2026.
+
+### What is required
+
+- Borrowing needs pool status 0 or 1. Status 0, which the admin sets, and status 1, which `update_status` sets, both need the backstop threshold.
+- The threshold is `BLND^4 * USDC >= 100,000^5`, in whole tokens, over what the deposited BLND:USDC LP tokens are a share of.
+- At the pool's ratio of that day (14,269,830 BLND, 1,058,047 USDC, 1,771,890 LP tokens) that is **20,894 LP tokens: about 168,270 BLND and 12,477 USDC**, or about 62,400 USDC bought in as one asset.
+
+### What can be obtained
+
+| Route | What it gives |
+|---|---|
+| [Blend's faucet](https://github.com/blend-capital/blend-ui/blob/main/src/contexts/wallet.tsx), one claim | 5,000 BLND, 1,000 USDC, 0.5 wETH, 0.05 wBTC. The BLND and USDC make about 831 LP tokens |
+| The same account asking again | A transaction with no operations: the faucet pays an account once |
+| Stellar's order book | No offers selling Blend's USDC or BLND for XLM |
+| Soroswap | An XLM/USDC pair holding about 5,800 USDC; no XLM/BLND pair |
+
+Borrowing against everything else the account holds would not close the gap. At the mock oracle's prices, its about 20,000 XLM (0.42 each) and the claim's wETH (4,000) and wBTC (100,000) are worth about 15,400. Adding the claim's 2,500 in BLND and USDC, the total stays under 30% of what is needed even with every unit borrowed. That borrowing was not tried.
+
+About 26 claims from 26 throwaway accounts, sent on to one, would reach the threshold. **We did not do that.** It works around the faucet's once-per-account limit on a shared service that is not ours. To go on, either:
+
+- Blend's team sends or approves about 130,000 BLND and 26,000 test USDC, or about 21,500 LP tokens; or
+- the project owner decides that claiming from many accounts is acceptable.
+
+### What was left on testnet
+
+Created before the limit showed, by the market-maker account. None of it is recorded in `deployments/testnet.json`, and nothing uses it.
+
+| What | Address or amount |
+|---|---|
+| Pool, status 6 (setup): no supplying, no borrowing | `CBOTU5VL7Y6CXFTLDJZKTFM375AIYZZ5F3MLDLFJQCUATLMMZXQI64DX` ([creation](https://stellar.expert/explorer/testnet/tx/bd94d710e702cd7ff5b8ecb4f47cbad5585521a532c359f715f7ca0f042036ae)) |
+| Its PTSI reserve | collateral factor 0.75, liability factor 0.75 |
+| Its USDC reserve | collateral factor 0.90, liability factor 0.90 |
+| Its backstop | empty |
+| Its price feed: a second instance of `contracts/test-oracle`, price 1 for any asset | `CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ`. The price expires for the pool after a day |
+| One faucet claim, held by the market maker | 5,000 BLND, 1,000 USDC, 0.5 wETH, 0.05 wBTC ([transaction](https://stellar.expert/explorer/testnet/tx/680650dbe7c2c272a52407943f434fe03a26a29ee98ae0c97cdfae3506b0add2)) |
+
+The factors were chosen so that at most 67.5 USDC could be owed against 100 PTSI. No deposit, borrow, repayment, withdrawal or refusal was ever run.
+
+The local branch `markets/blend-wip` keeps the unfinished setup script. Its backstop, activation and lending steps have never run.
+
+### Blend's contracts
+
+All are Blend's, from [`testnet.contracts.json`](https://github.com/blend-capital/blend-utils/blob/main/testnet.contracts.json). Each was found on testnet, and the WASM hashes of the last seven are the ones in that file.
+
+| What | Address |
+|---|---|
+| BLND | `CB22KRA3YZVCNCQI64JQ5WE7UY2VAV7WFLK6A2JN3HEX56T2EDAFO7QF` |
+| Test USDC | `CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU` |
+| Pool factory v2 | `CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6` |
+| Backstop v2 | `CBDVWXT433PRVTUNM56C3JREF3HIZHRBA64NB2C3B2UNCKIS65ZYCLZA` |
+| Emitter | `CC3WJVJINN4E3LPMNTWKK7LQZLYDQMZHZA7EZGXATPHHBPKNZRIO3KZ6` |
+| BLND:USDC pool (Comet), whose token the backstop takes | `CA5UTUUPHYL5K22UBRUVC37EARZUGYOSGK3IKIXG2JLCC5ZZLI4BDWDM` |
+| Comet factory | `CDX2TKELFKHP2MWISDCXWWZ73CL7F57GHYRJAWJWNOTLNJNNM7XLT4JY` |
+| Mock oracle | `CAZOKR2Y5E2OSWSIBRVZMJ47RUTQPIGVWSAQ2UISGAVC46XKPGDG5PKI` |
+| A deployed v2 pool | `CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF` |
+
+Blend's test USDC is **not** the USDC of the Soroswap pool. It is another token, from another issuer.
+
+Blend's mock oracle prices USDC, XLM, wETH and wBTC, not PTSI, and it is shared, so its asset list is not ours to change.
+
+### Sources
+
+All read on 24 December 2026.
+
+| Source | Used for |
+|---|---|
+| <https://github.com/blend-capital/blend-utils> (`testnet.contracts.json`, `README.md`, `src/`) | Addresses, deployment parameters, the mock oracle's setup |
+| <https://github.com/blend-capital/blend-contracts-v2> (`pool-factory/`, `pool/src/pool/`, `backstop/src/`) | `deploy`, reserve settings, statuses, the threshold, the price checks. Read only; no code was copied |
+| <https://github.com/blend-capital/blend-ui> (`src/contexts/wallet.tsx`, `.env.testnet`) | The faucet |
+| <https://docs.blend.capital/tech-docs/core-contracts/lending-pool/pool-management> | Pool statuses |
+| <https://docs.blend.capital/pool-creators/selecting-an-oracle> | A pool's oracle needs SEP-40 `lastprice` and `decimals`, and cannot be changed |
