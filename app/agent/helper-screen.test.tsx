@@ -143,7 +143,7 @@ describe("Helper screen", () => {
     });
     renderScreen(<HelperScreen />, { backend, account: address, world });
     expect((await screen.findByTestId("helper-elsewhere")).textContent).toBe(
-      "On testnet the helper runs as a separate program, not in this page.",
+      "On testnet this page cannot sign as the helper, so it cannot act from here.",
     );
     expect((screen.getByTestId("helper-check") as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByTestId("helper-off") as HTMLButtonElement).disabled).toBe(false);

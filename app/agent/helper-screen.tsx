@@ -419,7 +419,7 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
             </p>
             {mode === "mock" ? null : (
               <p className="mt-2 text-sm" data-testid="helper-elsewhere">
-                On testnet the helper runs as a separate program, not in this page.
+                On testnet this page cannot sign as the helper, so it cannot act from here.
               </p>
             )}
             <Button className="mt-3" disabled={busy || mode !== "mock"} onClick={() => void checkNow()} data-testid="helper-check">
