@@ -25,8 +25,8 @@ export function DemoClock() {
   const today = new Date(price.now * 1000).getUTCDay();
 
   return (
-    <div className="border-b border-line bg-silver/60" data-testid="demo-clock">
-      <div className="mx-auto flex w-full max-w-[1168px] flex-col gap-1 px-4 py-1.5 text-[13px] lg:flex-row lg:items-center lg:justify-between lg:px-6">
+    <div className="border-b border-line bg-silver-light" data-testid="demo-clock">
+      <div className="mx-auto flex w-full max-w-[1168px] flex-col gap-1 px-4 py-1.5 text-[13px] lg:px-6 xl:flex-row xl:items-center xl:justify-between">
         <p>
           <span className="font-semibold" data-testid="clock-now">
             {formatClock(price.now)}
@@ -39,7 +39,7 @@ export function DemoClock() {
           </span>
         </p>
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Move the demo clock forward">
-          <span className="mr-1 hidden text-xs text-muted sm:inline">Jump to</span>
+          <span className="mr-1 hidden text-muted sm:inline">Jump to</span>
           {DAYS.map((day) => (
             <button
               key={day.weekday}
@@ -47,8 +47,8 @@ export function DemoClock() {
               data-testid={`clock-${day.label.toLowerCase()}`}
               aria-pressed={today === day.weekday}
               onClick={() => demo.advanceToWeekday(day.weekday)}
-              className={`min-h-11 rounded-md border px-2 text-xs lg:min-h-8 font-semibold ${
-                today === day.weekday ? "border-ink bg-ink text-paper" : "border-ink/25 bg-surface hover:border-ink/60"
+              className={`min-h-11 rounded-control border px-2.5 text-[13px] lg:min-h-8 ${
+                today === day.weekday ? "border-accent bg-accent font-semibold text-white" : "border-muted/60 hover:bg-surface"
               }`}
             >
               {day.label}
@@ -58,7 +58,7 @@ export function DemoClock() {
             type="button"
             data-testid="clock-reset"
             onClick={resetDemo}
-            className="min-h-11 px-1 lg:min-h-8 text-xs font-semibold text-accent underline-offset-2 hover:underline"
+            className="min-h-11 px-2 text-[13px] text-accent underline underline-offset-4 lg:min-h-8"
           >
             Reset demo
           </button>

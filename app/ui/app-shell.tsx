@@ -45,11 +45,16 @@ const TABS = [
 
 const MORE = NAV_GROUPS.flatMap((group) => [...group.items]).filter((item) => !TABS.some((tab) => tab.href === item.href));
 
-function Brand() {
+function Brand({ dark = false }: { dark?: boolean }) {
   return (
     <Link href="/" className="inline-flex min-h-11 items-center gap-2" aria-label="Potosí home">
-      <span className="text-lg font-semibold tracking-tight">Potosí</span>
-      <span className="numeric rounded border border-ink/30 px-1.5 text-[11px] font-semibold tracking-widest">PTSI</span>
+      {/* The coin of the money map: the two pillars of the Spanish dollar. */}
+      <svg viewBox="0 0 34 34" className="size-7" fill="none" aria-hidden="true">
+        <circle cx="17" cy="17" r="15.5" className={dark ? "fill-mint" : "fill-greenback"} />
+        <circle cx="17" cy="17" r="12" stroke="white" strokeOpacity="0.8" strokeWidth="1.2" strokeDasharray="1.2 1.7" />
+        <path d="M11.5 11h4M11.5 23h4M13.5 11v12M18.5 11h4M18.5 23h4M20.5 11v12" stroke="white" strokeWidth="1.8" />
+      </svg>
+      <span className="display text-xl">Potosí</span>
     </Link>
   );
 }
@@ -64,15 +69,15 @@ function Icon({ path }: { path: string }) {
 
 function Sidebar({ pathname }: { pathname: string }) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col border-r border-line bg-sidebar lg:flex">
-      <div className="px-4 py-2">
-        <Brand />
+    <aside className="fixed inset-y-0 on-dark left-0 z-30 hidden w-[232px] flex-col bg-sidebar text-white lg:flex">
+      <div className="px-4 py-3">
+        <Brand dark />
       </div>
       {/* The bottom padding is the room for the two chips. */}
       <nav aria-label="Screens" className="flex-1 overflow-y-auto pb-32">
         {NAV_GROUPS.map((group) => (
-          <div key={group.title} className="mt-3">
-            <p className="px-4 pb-1 text-[11px] font-semibold uppercase tracking-widest text-muted">{group.title}</p>
+          <div key={group.title} className="mt-4">
+            <p className="px-4 pb-1 text-[13px] text-on-greenback">{group.title}</p>
             <ul>
               {group.items.map((item) => {
                 const active = pathname === item.href;
@@ -81,8 +86,8 @@ function Sidebar({ pathname }: { pathname: string }) {
                     <Link
                       href={item.href}
                       aria-current={active ? "page" : undefined}
-                      className={`flex min-h-9 items-center border-l-[3px] px-[13px] text-sm ${
-                        active ? "border-accent bg-surface font-semibold" : "border-transparent font-medium hover:bg-surface/60"
+                      className={`flex min-h-9 items-center border-l-4 px-3 text-[15px] ${
+                        active ? "border-mint bg-greenback-light font-semibold" : "border-transparent hover:bg-greenback-light"
                       }`}
                     >
                       {item.label}
@@ -98,8 +103,8 @@ function Sidebar({ pathname }: { pathname: string }) {
   );
 }
 
-const TAB = "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 border-t-2 text-[11px] font-semibold";
-const tabTone = (active: boolean) => (active ? "border-accent text-accent" : "border-transparent text-muted");
+const TAB = "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 border-t-[3px] text-xs font-semibold";
+const tabTone = (active: boolean) => (active ? "border-mint text-accent" : "border-transparent text-muted");
 
 function TabBar({ pathname }: { pathname: string }) {
   // Remembers where the sheet was opened, so that going elsewhere closes it.
@@ -129,14 +134,14 @@ function TabBar({ pathname }: { pathname: string }) {
   return (
     <nav ref={bar} aria-label="Screens" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
       {open ? (
-        <ul id="more-screens" className="absolute inset-x-0 bottom-full rounded-t-[12px] border-t border-line bg-surface p-2 shadow-float">
+        <ul id="more-screens" className="absolute inset-x-0 bottom-full rounded-t-form border-t-2 border-greenback bg-surface p-2">
           {MORE.map((item) => (
             <li key={item.href}>
               <Link
                 href={item.href}
                 aria-current={pathname === item.href ? "page" : undefined}
                 onClick={() => setOpenAt(null)}
-                className={`flex min-h-11 items-center rounded-lg px-3 text-[15px] ${pathname === item.href ? "bg-silver font-semibold" : "font-medium hover:bg-silver"}`}
+                className={`flex min-h-11 items-center rounded-control px-3 text-base ${pathname === item.href ? "bg-mint-light font-semibold" : "hover:bg-silver-light"}`}
               >
                 {item.label}
               </Link>
@@ -174,7 +179,7 @@ function TabBar({ pathname }: { pathname: string }) {
 
 function Footer({ className = "" }: { className?: string }) {
   return (
-    <footer className={`border-t border-line px-4 py-3 text-center text-xs text-muted ${className}`}>
+    <footer className={`border-t border-line px-4 py-3 text-center text-[13px] text-muted ${className}`}>
       Potosí is a hackathon project. <span id={NETWORK_NOTE_ID}>{MODE_NOTE[resolveMode()]}</span>
     </footer>
   );
@@ -186,7 +191,7 @@ const MAIN = "mx-auto w-full max-w-[1168px] flex-1 px-4 lg:px-6";
 function Landing({ children }: { children: ReactNode }) {
   return (
     <>
-      <header className="border-b border-line bg-surface">
+      <header className="border-b border-line">
         <div className="mx-auto flex min-h-14 w-full max-w-[1168px] items-center gap-3 px-4 lg:px-6">
           <Brand />
           <nav aria-label="Screens" className="ml-auto hidden md:block">
@@ -198,7 +203,7 @@ function Landing({ children }: { children: ReactNode }) {
                 { href: "/evidence", label: "Evidence" },
               ].map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium hover:bg-silver">
+                  <Link href={item.href} className="inline-flex min-h-10 items-center rounded-control px-3 text-[15px] hover:bg-silver-light">
                     {item.label}
                   </Link>
                 </li>
@@ -231,18 +236,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
       <Sidebar pathname={pathname} />
-      <header className="sticky top-0 z-30 flex h-12 items-center border-b border-line bg-surface px-4 lg:hidden">
-        <Brand />
+      <header className="on-dark sticky top-0 z-30 flex h-12 items-center bg-greenback px-4 text-white lg:hidden">
+        <Brand dark />
       </header>
       {/* One pair of chips: in the top bar on a phone, at the foot of the sidebar on a wide window. */}
-      <div className="fixed right-2 top-0 z-40 flex h-12 items-center gap-2 lg:bottom-0 lg:left-0 lg:right-auto lg:top-auto lg:h-auto lg:w-[231px] lg:flex-col lg:items-stretch lg:border-t lg:border-line lg:bg-sidebar lg:p-3">
-        <NetworkChip />
-        <PasskeyBar up />
+      <div className="on-dark fixed right-2 top-0 z-40 flex h-12 items-center gap-2 lg:bottom-0 lg:left-0 lg:right-auto lg:top-auto lg:h-auto lg:w-[231px] lg:flex-col lg:items-stretch lg:border-t lg:border-white/15 lg:bg-sidebar lg:p-3">
+        <NetworkChip dark />
+        <PasskeyBar up dark />
       </div>
       <div className="flex min-h-full flex-1 flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-[232px]">
         <DemoClock />
         <ReadProblem />
-        <main className={`${MAIN} py-4 lg:py-6`}>{children}</main>
+        <main className={`${MAIN} py-4 lg:py-7`}>{children}</main>
         <Footer />
       </div>
       <TabBar pathname={pathname} />

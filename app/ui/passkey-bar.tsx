@@ -6,7 +6,9 @@ import { usePotosi } from "@/app/potosi-provider";
 import { shortAddress } from "@/lib/potosi";
 import { Button, buttonClass } from "./primitives";
 
-const CHIP = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-xs font-semibold lg:min-h-9";
+const CHIP = "inline-flex min-h-11 items-center gap-1.5 rounded-control px-2.5 text-[13px] lg:min-h-9";
+/** On the deep green of the frame, or on the landing page's light header. */
+const chipTone = (dark: boolean) => (dark ? "bg-greenback-light text-white" : "bg-silver-light text-ink");
 
 /** With the account gate already on screen, "Start" goes to it instead of leaving the page. */
 function goToGate(event: MouseEvent) {
@@ -17,7 +19,7 @@ function goToGate(event: MouseEvent) {
   visible.focus();
 }
 
-function CopyButton({ address }: { address: string }) {
+function CopyButton({ address, dark }: { address: string; dark: boolean }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -31,7 +33,7 @@ function CopyButton({ address }: { address: string }) {
       type="button"
       aria-label={copied ? "Address copied" : "Copy account address"}
       title={copied ? "Copied" : "Copy account address"}
-      className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-silver hover:text-ink lg:size-9"
+      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-control lg:size-9 ${dark ? "text-on-greenback hover:bg-greenback-light hover:text-white" : "text-muted hover:bg-silver-light hover:text-ink"}`}
       onClick={() => void navigator.clipboard?.writeText(address).then(() => setCopied(true), () => {})}
     >
       <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -53,7 +55,7 @@ function CopyButton({ address }: { address: string }) {
  * an account. A passkey account's chip opens a menu with the way out.
  * `up` opens that menu upwards, for a chip at the bottom of the screen.
  */
-export function PasskeyBar({ up = false }: { up?: boolean }) {
+export function PasskeyBar({ up = false, dark = false }: { up?: boolean; dark?: boolean }) {
   const { account, passkey } = usePotosi();
   const [leaving, setLeaving] = useState(false);
   const menu = useRef<HTMLDetailsElement>(null);
@@ -74,7 +76,7 @@ export function PasskeyBar({ up = false }: { up?: boolean }) {
 
   if (account === null) {
     return (
-      <Link href="/vault" onClick={goToGate} className={`${buttonClass("secondary")} !text-xs`} data-testid="account-start">
+      <Link href="/vault" onClick={goToGate} className={`${buttonClass("secondary")} ${dark ? "!border-on-greenback !text-white hover:!bg-greenback-light" : ""}`} data-testid="account-start">
         Start
       </Link>
     );
@@ -92,10 +94,10 @@ export function PasskeyBar({ up = false }: { up?: boolean }) {
   if (!passkey?.active) {
     return (
       <div className="flex items-center gap-1">
-        <span className={`${CHIP} numeric min-w-0 flex-1`} title={account} data-testid="chip-address">
+        <span className={`${CHIP} ${chipTone(dark)} code min-w-0 flex-1`} title={account} data-testid="chip-address">
           {shortAddress(account)}
         </span>
-        <CopyButton address={account} />
+        <CopyButton address={account} dark={dark} />
       </div>
     );
   }
@@ -103,25 +105,25 @@ export function PasskeyBar({ up = false }: { up?: boolean }) {
   return (
     <div data-testid="passkey-account" className="flex items-center gap-1">
       <details ref={menu} className="relative min-w-0 flex-1">
-        <summary className={`${CHIP} w-full list-none hover:border-ink/40 [&::-webkit-details-marker]:hidden`}>
-          <span className="numeric" data-testid="passkey-address" title={account}>
+        <summary className={`${CHIP} ${chipTone(dark)} w-full list-none [&::-webkit-details-marker]:hidden`}>
+          <span className="code" data-testid="passkey-address" title={account}>
             {shortAddress(account)}
           </span>
-          <span aria-hidden="true" className="ml-auto text-muted">
+          <span aria-hidden="true" className="ml-auto">
             ▾
           </span>
           <span className="sr-only">Account menu</span>
         </summary>
         <div
-          className={`absolute right-0 z-50 w-52 rounded-[10px] border border-line bg-surface p-2 shadow-float ${up ? "top-full mt-1 lg:bottom-full lg:left-0 lg:right-auto lg:top-auto lg:mb-1" : "top-full mt-1"}`}
+          className={`absolute right-0 z-50 w-52 rounded-control border border-greenback bg-surface p-2 text-ink ${up ? "top-full mt-1 lg:bottom-full lg:left-0 lg:right-auto lg:top-auto lg:mb-1" : "top-full mt-1"}`}
         >
-          <p className="px-2 pb-1 text-xs text-muted">Passkey account</p>
+          <p className="px-2 pb-1 text-[13px] text-muted">Passkey account</p>
           <Button variant="ghost" className="w-full !justify-start !px-2" data-testid="passkey-sign-out" disabled={leaving} pending={leaving} onClick={() => void signOut()}>
             Sign out
           </Button>
         </div>
       </details>
-      <CopyButton address={account} />
+      <CopyButton address={account} dark={dark} />
     </div>
   );
 }
