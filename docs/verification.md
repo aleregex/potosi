@@ -56,6 +56,35 @@ Each network call has 10 seconds and one retry. If testnet does not answer, the 
 
 Claims are added only after they have been seen to pass. A testnet reset removes the transactions and contracts, so after one `pnpm proof` fails until the contracts are redeployed and the file is updated. The same applies after a new run of a deploy script if the claims are moved to the new instances.
 
+## Break It on testnet
+
+```bash
+pnpm break-it              # the five attacks, needs the potosi-issuer identity
+pnpm break-it --no-admin   # the three that need no identity
+```
+
+[`scripts/break-it.ts`](../scripts/break-it.ts) runs the attacks of the app's Break It screen against the contracts in `deployments/testnet.json`. Each attack creates its own accounts, funded by Friendbot and kept in a temporary CLI config directory that is deleted on exit. It needs the `stellar` CLI, a network and a price: if the test oracle readings are older than 2 hours it stops and says to run `node scripts/report-nav.ts --once`.
+
+| Attack | What is tried | Passes when | How it is seen |
+|---|---|---|---|
+| `over-mint` | Mint one unit above the limit computed from `mint_price` and `max_ltv_bps` | `AboveLimit` (4), and a mint just under the limit succeeds | Simulation, then one real mint |
+| `lying-oracle` | The Reflector stand-in reports 5% above the others, then a mint of what that price would allow | The reading is outside the 5% range, `oracle_median` is the same, `mint_price` moves by no more than the accrual of the seconds elapsed, `AboveLimit` (4) | Real `set_price` transactions, then simulation |
+| `frozen-collateral` | The bond issuer freezes a holder, who then mints and withdraws | `PositionFrozen` (8) for both, and `repay` works | Real freeze and repay, rejections in simulation |
+| `thieving-agent` | The agent mints, withdraws and pays for the owner, exceeds its limit, acts on another user | Three transactions fail on chain with an authorization error, then `AgentLimitExceeded` (15) and `NotAuthorized` (1); balances, positions, allowance and counters are unchanged | Real failed transactions, then simulation |
+| `weekend` | Mint above the limit left by the age of the official value | The contract's limit follows the schedule of [price.md](price.md), `AboveLimit` (4) | Simulation |
+
+A rejection with a contract error is seen in simulation: the CLI does not submit a call that fails, so it has no transaction hash.
+
+The exit status is 0 only if every attack that ran was rejected for the expected reason and, afterwards, the vault has no shortfall, is not frozen or in exit-only mode, and the three stand-in oracles are counted again. Without the `potosi-issuer` identity, `lying-oracle` and `frozen-collateral` are reported as skipped and the exit status is 1, unless `--no-admin` was passed.
+
+What it does not show:
+
+- **The weekend itself.** A network's clock cannot be moved, so the run uses the age the official value really has. The 42-hour case is covered by the contract tests `the_age_of_the_data_drives_the_limit` (vault) and `limit_at_42_h` (price), and by the simulated screen.
+- **Other lies.** Only the lowest stand-in lies. Dropping it leaves the median where it was; if the middle or highest one lied, the median would step down by the stand-ins' own spread.
+- **Who counted.** The price contract does not report which readings it used. The table applies its documented rule; the unchanged `oracle_median` is what the contract itself answers.
+
+The lying oracle writes to the shared stand-in for the few seconds the reads take, and writes the honest reading back, also when the attack fails. If the process is killed meanwhile, `node scripts/report-nav.ts --once` restores it.
+
 ## What each check covers
 
 | Command | Covers |
@@ -92,5 +121,5 @@ A red job does not block a merge by itself. To enforce it, the jobs have to be s
 
 - CI has not run on GitHub yet.
 - There is no fuzzing across the whole system. Property tests run inside single crates.
-- CI checks nothing against testnet or a deployed contract; `pnpm proof` is run by hand.
+- CI checks nothing against testnet or a deployed contract; `pnpm proof` and `pnpm break-it` are run by hand.
 - The secret scan reads the current tracked files, not the git history, and only knows the formats listed above.

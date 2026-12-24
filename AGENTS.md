@@ -45,6 +45,7 @@ pnpm test:e2e         # Playwright at phone and desktop widths (builds and start
 pnpm test:e2e:testnet # the same suite with real transactions on Stellar testnet (slow)
 pnpm verify           # all of the above, in order
 pnpm proof            # check docs/claims.json against testnet (needs the stellar CLI and a network)
+pnpm break-it         # the five Break It attacks as real testnet transactions (--no-admin without potosi-issuer)
 ```
 
 The first `pnpm test:e2e` on a machine needs `pnpm exec playwright install chromium`.
