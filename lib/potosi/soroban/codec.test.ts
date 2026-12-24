@@ -157,7 +157,7 @@ describe("errors", () => {
   });
 
   it("names every code of the vault, with a sentence each", () => {
-    const vault = { 300: "Paused", 301: "AccountCapExceeded", 302: "TotalCapExceeded", 303: "InvalidConfig", 304: "MathOverflow", 305: "TargetNotEligible", 306: "NotClosable", 307: "ReserveSufficient" };
+    const vault = { 300: "Paused", 301: "AccountCapExceeded", 302: "TotalCapExceeded", 303: "InvalidConfig", 304: "MathOverflow", 305: "TargetNotEligible", 306: "NotClosable", 307: "ReserveSufficient", 308: "ExitOnly", 309: "UnbookedLoss" };
     for (const [code, name] of Object.entries(vault)) expect(contractError(Number(code)).errorName).toBe(name);
     expect(contractError(200).errorName).toBe("AccountFrozen");
     expect(contractError(17).errorName).toBe("FaucetCapReached");
