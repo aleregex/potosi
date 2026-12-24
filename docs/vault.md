@@ -7,7 +7,7 @@ A user deposits bonds, receives PTSI up to a limit, and gets the bonds back afte
 There is no instant liquidation, and two different thresholds:
 
 - **The borrowing limit** falls as the official value ages: 90%, down to 80% at 72 hours, and 0 after 96. A position above it can no longer mint or withdraw, and it can always repay. Nothing else happens to it.
-- **The close line** is fixed at 90% of what the bonds are worth, whatever the age of the official value. If a position is still over it 24 hours after somebody reports it, anyone can pay its debt and take bonds of that value plus 2%; the rest of the collateral stays with the user.
+- **The close line** is fixed at a share of what the bonds are worth (`close_ltv_bps`, 92% on testnet), whatever the age of the official value. If a position is still over it 24 hours after somebody reports it, anyone can pay its debt and take bonds of that value plus 2%; the rest of the collateral stays with the user.
 
 So a position is only closed because its bonds are worth less, never because time passed.
 
@@ -67,7 +67,7 @@ The constructor takes `admin, bond, ptsi, price, config`. It refuses negative ca
 | `sell_fee_bps` | 20 | Fee of `sell`, in PTSI that is never issued |
 | `redeem_fee_bps` | 10 | Fee of a redemption, in bonds that stay in the reserve |
 | `redeem_from_min_ltv_bps` | 8000 | `redeem_from` only reaches positions with debt above this share of their value |
-| `close_ltv_bps` | 9000 | The close line: `close` only acts on positions with debt above this share of their value |
+| `close_ltv_bps` | 9200 | The close line: `close` only acts on positions with debt above this share of their value |
 | `close_bonus_bps` | 200 | What whoever closes a position earns |
 | `close_delay_secs` | 86400 | Time between reporting a position and closing it |
 
@@ -144,30 +144,36 @@ Other operations clear the clock too, and emit `over_limit_cleared` when there w
 
 1,000 bonds at 1.0850000 are worth 1,085.00, and their owner borrows the most possible, 976.50.
 
+With the deployed line of 92%, and two points between it and the largest loan:
+
 | When | Price | Borrowing limit | Close line | What `close` does |
 |---|---:|---:|---:|---|
-| Friday | 1.0850000 | 976.50 | 976.50 | Nothing: exactly at the line |
-| Sunday, 42 h without a report | 1.0850000 | 922.25 | 976.50 | Nothing. Borrowing one more unit fails with `AboveLimit` |
-| 100 h without a report | 1.0850000 | 0 | 976.50 | Nothing. Borrowing fails with `StalePrice` |
-| A report 0.46% lower | 1.0800000 | 972.00 | 972.00 | Starts the clock |
-| 23 h 59 min 59 s later | 1.0800000 | | 972.00 | `NotClosable` |
-| 24 h later | 1.0800000 | | 972.00 | The caller pays 976.50 PTSI and gets 922.25 bonds, worth 996.03. The owner keeps 77.75 |
+| Friday | 1.0850000 | 976.50 | 998.20 | Nothing |
+| Sunday, 42 h without a report | 1.0850000 | 922.25 | 998.20 | Nothing. Borrowing one more unit fails with `AboveLimit` |
+| 100 h without a report | 1.0850000 | 0 | 998.20 | Nothing. Borrowing fails with `StalePrice` |
+| A report 0.46% lower | 1.0800000 | 972.00 | 993.60 | Nothing: still under the line |
+| Later reports, 2.30% lower in all | 1.0600000 | 954.00 | 975.20 | Starts the clock |
+| 23 h 59 min 59 s later | 1.0600000 | | 975.20 | `NotClosable` |
+| 24 h later | 1.0600000 | | 975.20 | The caller pays 976.50 PTSI and gets 939.6509433 bonds, worth 996.03. The owner keeps 60.3490567 |
 
-Repaying 4.50 PTSI or adding 4.6296297 bonds before that puts it back at the line, and the next `close` stops the clock.
+Repaying 1.30 PTSI or adding 1.3330599 bonds before that puts it back at the line, and the next `close` stops the clock.
 
 ### Why the line protects the vault
 
 The falling limit exists to stop new debt against an old price. It says nothing about whether an existing debt is covered. That depends only on what the bonds are worth:
 
-- A close burns `debt` PTSI and pays out bonds worth `debt * 1.02`. At the line that is `0.90 * 1.02 = 0.918` of the value of the collateral, so the bonds of the position pay for all of it and at least 8.2% stays with the user. The constructor refuses a line and a bonus that do not leave this room.
-- The value can fall between the line and the close. The close still pays the debt and the whole bonus while `debt <= value / 1.02`. From the line, that is a fall of up to 8.2%.
-- Between 8.2% and 10%, `seized` is all the collateral. The vault still recovers the whole debt, and the caller earns less than 2%.
+- A close burns `debt` PTSI and pays out bonds worth `debt * (1 + bonus)`. At the line that is `line * (1 + bonus)` of the value of the collateral. The constructor refuses a line and a bonus that make this more than 100%.
+- On testnet the line is 92% and the bonus 2%: a close at the line pays out `0.92 * 1.02 = 93.84%` of the value, so the bonds of the position pay for all of it and at least 6.16% stays with the user.
+- The value can fall between the line and the close. The close still pays the debt and the whole bonus while `debt <= value / 1.02`. From the line, that is a fall of up to about 6.2%.
+- Between about 6.2% and 8%, `seized` is all the collateral. The vault still recovers the whole debt, and the caller earns less than 2%.
 
-**What the rule does not protect against.** A real fall of the price of more than about 8% between the line and the close: that is, within the 24 hours of the clock plus the time until somebody reports the position. Past 8.2% the reward shrinks. Past 10% the bonds are worth less than the debt, nobody gains by closing, and the PTSI issued against the difference is backed only by the rest of the vault.
+In general, from a line `L` with a bonus `b`, the whole bonus is covered for a fall of up to `1 - L * (1 + b)`, and the debt for a fall of up to `1 - L`.
+
+**What the rule does not protect against.** A real fall of the price of more than about 6% between the line and the close: that is, within the 24 hours of the clock plus the time until somebody reports the position. Past 6.2% the reward shrinks. Past 8% the bonds are worth less than the debt, nobody gains by closing, and the PTSI issued against the difference is backed only by the rest of the vault.
 
 The same happens while there is no price, because no clock can start and nobody can close. In a fast fall that is likely: each report moves the official value by at most 1%, and `close` waits until the reports have caught up with the oracles.
 
-**There is no margin for whoever borrows the maximum.** The borrowing limit on fresh data and the line are both 90%. For a position at the limit, any fall of the price is enough to start the clock, including the oracle median dipping a little below the accrual price. The owner has 24 hours to react, and one `close` once the price is back stops the clock.
+**The margin of whoever borrows the maximum is small.** The borrowing limit on fresh data is 90% and the line 92%. A position at the limit goes over the line when the value of its bonds falls by more than about 2.2%. The gap keeps small price noise, such as the oracle median dipping a little below the accrual price, from starting the clock. The owner then has 24 hours to react, and one `close` once the price is back stops the clock.
 
 ## Order of checks
 
@@ -349,7 +355,7 @@ The trade-off: extending to the maximum made the first operations after a deploy
 - **Clawback.** The vault cannot tell whose bonds were taken. Exits stop until the loss is booked, which can need the admin. A shortfall falls on whoever leaves last. See [freeze.md](freeze.md#what-risk-remains).
 - **Redemptions can run out of targets.** With an empty reserve and every position at 80% or below, PTSI cannot be redeemed, although the bonds exist. It can still be used to repay debt, or be redeemed once somebody sells bonds to the vault or a position goes above 80%.
 - **Sales have no margin.** A sale issues PTSI for 99.8% of the accrual price, even when the oracle median is up to 0.50% lower. Somebody who buys bonds at that lower price can sell them to the vault at a profit. If the official value then falls, the reserve can be worth less than the PTSI it issued, and somebody who expected the fall can gain by selling before it and redeeming after it.
-- **A fall in the official value** of more than 10% from the close line leaves a position with less collateral than debt. `close` then pays the caller less than the debt, so nobody has a reason to call it. See [why the line protects the vault](#why-the-line-protects-the-vault).
+- **A fall in the official value** of more than 8% from the close line leaves a position with less collateral than debt. `close` then pays the caller less than the debt, so nobody has a reason to call it. See [why the line protects the vault](#why-the-line-protects-the-vault).
 - **Fixed configuration.** The caps, the fees, the admin and the three addresses cannot be changed, and the code cannot be upgraded.
 - **Price contract.** The vault trusts its price and borrowing limit without bounds of its own. Only the close line is the vault's.
 - **Very large positions.** Above about 1.7 x 10^20 bonds the value does not fit in 128 bits, and `mint` answers `MathOverflow`. The collateral can still be withdrawn if there is no debt.
