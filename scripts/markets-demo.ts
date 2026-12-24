@@ -47,13 +47,11 @@ import {
   arbitrageFloor,
   deviationBps,
   offPeg,
-  ONE,
   price,
   ptsiToSellFor,
-  redeemedBonds,
-  show,
   usdcToBuyFor,
-} from "./lib/peg.ts";
+} from "../lib/potosi/pool.ts";
+import { ONE, redeemedBonds, show } from "./lib/peg.ts";
 
 const SMALL = 2n * ONE;
 /** The smallest amount accepted below the quote of the small swap: 0.5%. */
