@@ -47,6 +47,8 @@ import { show } from "./lib/peg.ts";
 const XLM = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 const SUPPLIED = 100n * ONE;
 const BORROWED = 60n * ONE;
+/** With what is borrowed, just under the limit, and then over it. */
+const STILL_ALLOWED = 7n * ONE;
 const TOO_MUCH = 10n * ONE;
 /** XLM swapped for the little USDC that pays the interest. */
 const INTEREST_XLM = 5n * ONE;
@@ -130,6 +132,9 @@ async function main(): Promise<void> {
   check(now.usdc.debt >= BORROWED && now.usdc.debt < BORROWED + ONE / 1000n, "the debt is recorded");
 
   console.log("\n4. Borrow more than the factors allow");
+  console.log(`  for comparison: ${show(STILL_ALLOWED)} USDC more, ${show(BORROWED + STILL_ALLOWED)} in all`);
+  const allowed = simulate(pool, user, submitCall(user, REQUEST.borrow, BLEND_USDC, STILL_ALLOWED));
+  check(allowed === null, "the pool would accept it (simulated, not submitted)");
   console.log(
     `  attempt: ${show(TOO_MUCH)} USDC more, ${show(BORROWED + TOO_MUCH)} in all, over ${show(limit)}`,
   );
