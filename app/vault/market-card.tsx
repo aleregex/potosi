@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePotosi } from "@/app/potosi-provider";
-import { Button, Notice, SECTION_TITLE, Skeleton } from "@/app/ui/primitives";
+import { Button, Notice, SECTION_TITLE, Skeleton, TEXT_LINK } from "@/app/ui/primitives";
 import { PTSI_SYMBOL, describeRate, formatAmount, type MarketPrice } from "@/lib/potosi";
 
 /**
@@ -104,8 +105,11 @@ export function MarketCard() {
         <li>
           <h3 className="text-sm font-semibold">Lend on Blend</h3>
           <p className="mt-1 text-sm text-muted" data-testid="market-lending">
-            A test pool on testnet lends USDC against PTSI. This app has no screen for it yet.
+            A test pool lends USDC against PTSI.
           </p>
+          <Link href="/lend" className={TEXT_LINK}>
+            Supply and borrow on the Lending screen
+          </Link>
         </li>
       </ul>
     </section>
