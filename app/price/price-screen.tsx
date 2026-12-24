@@ -110,7 +110,7 @@ export function PriceScreen() {
       </p>
 
       <Card>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Why there are no price-drop liquidations</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Why there is no forced closing when the price drops</h2>
         <p className="mt-2 max-w-3xl text-sm">
           The locked bonds are Treasury bonds, whose official price rises a little at a time. What can go wrong is that the
           information gets old, so Potosí reacts by lowering how many new PTSI dollars you can get. If what you owe ends up above
