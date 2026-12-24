@@ -18,3 +18,4 @@ export {
   type MockWorldOptions,
   type OracleTamper,
 } from "./mock/world";
+export { simulateWeek, type WeekPoint } from "./week";
