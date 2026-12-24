@@ -1,10 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { renderScreen } from "@/tests/render";
 import Home from "./page";
 
 describe("Home page", () => {
   it("shows three steps and an example of the money after the second one", () => {
-    render(<Home />);
+    renderScreen(<Home />, { account: null });
     expect(screen.getAllByTestId("home-step")).toHaveLength(3);
     expect(screen.getByTestId("money-locked").textContent).toBe("1,000.00");
     expect(screen.getByTestId("money-dollars").textContent).toBe("500.00");

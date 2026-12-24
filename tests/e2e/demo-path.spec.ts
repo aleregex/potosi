@@ -127,9 +127,9 @@ test("every screen is reachable and keeps the mode strip", async ({ page }) => {
   await expect(nav.getByRole("link")).toHaveText(
     phone
       ? ["Overview", "Tour", "Break It"]
-      : ["Overview", "Guided tour", "Price", "Helper", "Pay", "Sell", "Swap for bonds", "Break It", "Evidence"],
+      : ["Overview", "Guided tour", "Price", "Helper", "Pay", "Sell", "Swap for bonds", "Break It", "Evidence", "Usage"],
   );
-  for (const name of ["Overview", "Pay", "Sell", "Swap for bonds", "Price", "Break It", "Evidence"]) {
+  for (const name of ["Overview", "Pay", "Sell", "Swap for bonds", "Price", "Break It", "Evidence", "Usage"]) {
     await goTo(page, name);
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
     await expect(tid(page, "mode-strip")).toContainText(STRIP);
