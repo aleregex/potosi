@@ -25,7 +25,7 @@
     "x402:api": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env services/x402-api/main.ts",
     "x402:call": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/x402-call.ts",
     "x402:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/x402-demo.ts",
-    "markets:setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/setup-markets.ts",
+    "markets:setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/setup-markets.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/setup-blend.ts",
     "peg:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/peg-check.ts",
     "markets:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/markets-demo.ts",
     "sponsor": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env services/sponsor/main.ts"
