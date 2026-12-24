@@ -16,7 +16,8 @@
     "check:secrets": "bash scripts/secret-scan.sh",
     "proof": "node scripts/proof.ts",
     "watch:issuer": "node scripts/watch-issuer.ts",
-    "path:testnet": "node scripts/run-path.ts"
+    "path:testnet": "node scripts/run-path.ts",
+    "demo": "node scripts/demo.ts"
   },
   "dependencies": {
     "next": "16.5.3",

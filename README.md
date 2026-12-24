@@ -7,11 +7,12 @@ Potosí is a digital dollar (symbol `PTSI`) issued against tokenized Treasury bo
 Requires Node 24 and pnpm. No keys, no wallet, no secrets.
 
 ```bash
-pnpm install
-pnpm dev
+pnpm install && pnpm demo
 ```
 
-Open http://localhost:3000 and press **Enter the demo**. A test account with test bonds is created for you.
+It builds the app, runs the whole user path on Stellar testnet with a throwaway account, printing each transaction, and then serves the app at the address it prints (http://localhost:3000 if that port is free). Open it and press **Enter the demo**. A test account with test bonds is created for you.
+
+The testnet transactions also need the `stellar` CLI and a fresh test price (see [the one-command demo](docs/verification.md#one-command-demo)). Without either, the command says so and serves the simulated app. For development, `pnpm dev` runs the app alone.
 
 ## What works today, and what is simulated
 

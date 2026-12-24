@@ -2,7 +2,12 @@
 # Deploys three test oracles and a fresh instance of the price contract
 # (contracts/price) to Stellar testnet.
 #
-# Usage: scripts/deploy-price.sh
+# Usage: scripts/deploy-price.sh [--fresh]
+#
+#   --fresh  deploy new instances even if deployments/testnet.json already
+#            names a price contract or test oracles. Without it the script
+#            refuses. A vault already deployed keeps using the old price
+#            contract, so follow with scripts/deploy-vault.sh --fresh.
 #
 # The test oracles are stand-ins written by us. No real oracle is involved.
 #
@@ -11,7 +16,8 @@
 # directory; no secret is read, printed or written by this script.
 #
 # Progress goes to stderr. Stdout gets one "name contract-id" line per contract.
-# The same public IDs are written to deployments/testnet.json.
+# The same public IDs are merged into deployments/testnet.json: every other
+# entry of that file is kept.
 set -euo pipefail
 
 # Testnet only. Drop any environment override that could point elsewhere.
@@ -41,6 +47,19 @@ log() { printf '%s\n' "$*" >&2; }
 
 # Runs a command and kills it after the given number of seconds.
 limit() { perl -e 'alarm shift; exec @ARGV or die "exec: $!\n"' "$@"; }
+
+FRESH=()
+case "${1-}" in
+  "") ;;
+  --fresh) FRESH=(--fresh) ;;
+  *)
+    log "deploy-price: unknown argument \"$1\" (usage: scripts/deploy-price.sh [--fresh])"
+    exit 1
+    ;;
+esac
+# Refuse before deploying anything, not after.
+RECORD="$ROOT/scripts/lib/record-price.ts"
+node "$RECORD" check "$OUTPUT" ${FRESH[@]+"${FRESH[@]}"}
 
 trap 'log "Deployment failed. If a command timed out, testnet may not be answering."' ERR
 
@@ -131,8 +150,7 @@ PRICE_ID=$(deploy "$PRICE_WASM" \
   --nav "$NAV" \
   --timestamp "$now")
 
-mkdir -p "$(dirname "$OUTPUT")"
-cat >"$OUTPUT" <<JSON
+node "$RECORD" merge "$OUTPUT" ${FRESH[@]+"${FRESH[@]}"} <<JSON
 {
   "network": "testnet",
   "accounts": {
@@ -151,6 +169,7 @@ cat >"$OUTPUT" <<JSON
   ]
 }
 JSON
+log "Recorded in $OUTPUT"
 
 printf 'price %s\n' "$PRICE_ID"
 for i in 0 1 2; do
