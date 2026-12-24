@@ -20,7 +20,10 @@
     "path:testnet": "node scripts/run-path.ts",
     "demo": "node scripts/demo.ts",
     "break-it": "node scripts/break-it.ts",
-    "keeper": "node scripts/keeper.ts"
+    "keeper": "node scripts/keeper.ts",
+    "x402:api": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env services/x402-api/main.ts",
+    "x402:call": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/x402-call.ts",
+    "x402:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/x402-demo.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
