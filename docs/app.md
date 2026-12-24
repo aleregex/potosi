@@ -116,9 +116,17 @@ Five names belong to the client and carry code 0, because no contract returns th
 
 `enterDemo()` returns a promise in both modes. On testnet it takes several seconds and can fail, so whoever calls it shows both states. `readProblem` says why the last reading failed; `app/ui/read-problem.tsx` shows it above every screen.
 
+## The frame around the screens
+
+`app/ui/app-shell.tsx` wraps every screen. From 1024px wide it is a fixed sidebar with three groups (My money, Tools, Proof); below that it is a top bar and a tab bar with Overview, Tour, Break It and More. The landing page keeps a plain header. A screen added to `NAV_GROUPS` shows up in both.
+
+Two chips are always on screen. The network chip (`data-testid="mode-strip"`) says Testnet or Simulated, and the footer holds the sentence that explains it. The account chip (`app/ui/passkey-bar.tsx`) shows the short address with a copy button, a menu with Sign out for a passkey account, or a Start button when there is no account. Both are rendered once and moved with CSS, so each test id exists once.
+
 ## Showing where the money is
 
 `app/ui/money-picture.tsx` draws the wallet, the vault and, once something was paid, the recipient. It only formats what it is given. The guided story, the dashboard and the example on the home page use it.
+
+On a wide window the guided story is a checklist of its five steps next to the money picture, which stays in view; on a phone the money comes first.
 
 The story reads `position` and `balances` before and after each step (`runPictured` in `lib/potosi/story.ts`) and `movements` turns the two readings into the arrows. When a reading fails, the picture keeps the last numbers it had. The "Paid out" amount is the story's own record of its payment, not a balance of the recipient, which other visitors pay too.
 
