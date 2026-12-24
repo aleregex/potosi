@@ -1,0 +1,103 @@
+use super::*;
+
+#[test]
+fn takes_the_middle_of_three_healthy_sources() {
+    let s = Setup::with_prices(&[9_990_000, 10_000_000, 10_020_000]);
+    assert_eq!(s.client.oracle_median(), 10_000_000);
+}
+
+#[test]
+fn does_not_depend_on_the_order_of_the_sources() {
+    for prices in [
+        [10_020_000, 9_990_000, 10_000_000],
+        [10_000_000, 10_020_000, 9_990_000],
+        [10_020_000, 10_000_000, 9_990_000],
+    ] {
+        assert_eq!(Setup::with_prices(&prices).client.oracle_median(), ONE);
+    }
+}
+
+#[test]
+fn returns_the_shared_value_when_all_agree() {
+    assert_eq!(Setup::new().client.oracle_median(), ONE);
+}
+
+#[test]
+fn drops_a_stale_source_and_takes_the_lower_of_the_two_left() {
+    let s = Setup::with_prices(&[9_990_000, 10_000_000, 10_020_000]);
+    s.oracles[1].set_price(&10_000_000, &(START - 2 * HOUR - 1));
+    assert_eq!(s.client.oracle_median(), 9_990_000);
+}
+
+#[test]
+fn keeps_a_source_exactly_at_the_maximum_age() {
+    let s = Setup::with_prices(&[9_990_000, 10_000_000, 10_020_000]);
+    s.oracles[1].set_price(&10_000_000, &(START - 2 * HOUR));
+    assert_eq!(s.client.oracle_median(), 10_000_000);
+}
+
+#[test]
+fn drops_a_source_with_a_time_in_the_future() {
+    let s = Setup::with_prices(&[9_990_000, 10_000_000, 10_020_000]);
+    s.oracles[1].set_price(&10_000_000, &(START + 1));
+    assert_eq!(s.client.oracle_median(), 9_990_000);
+}
+
+#[test]
+fn drops_a_source_reporting_double() {
+    let s = Setup::with_prices(&[9_990_000, 20_000_000, 10_020_000]);
+    assert_eq!(s.client.oracle_median(), 9_990_000);
+}
+
+#[test]
+fn keeps_sources_exactly_at_the_range_limit() {
+    let s = Setup::with_prices(&[9_500_000, 10_500_000]);
+    assert_eq!(s.client.oracle_median(), 9_500_000);
+}
+
+#[test]
+fn drops_a_source_one_unit_above_the_range() {
+    let s = Setup::with_prices(&[10_000_000, 10_500_001]);
+    assert_rejected(s.client.try_oracle_median(), Error::NotEnoughOracles);
+}
+
+#[test]
+fn drops_a_source_one_unit_below_the_range() {
+    let s = Setup::with_prices(&[10_000_000, 9_499_999]);
+    assert_rejected(s.client.try_oracle_median(), Error::NotEnoughOracles);
+}
+
+#[test]
+fn fails_when_two_of_three_sources_are_invalid() {
+    let s = Setup::with_prices(&[10_000_000, 0, 30_000_000]);
+    assert_rejected(s.client.try_oracle_median(), Error::NotEnoughOracles);
+    assert_rejected(s.client.try_mint_price(), Error::NotEnoughOracles);
+}
+
+#[test]
+fn fails_without_any_source() {
+    let s = Setup::with_prices(&[]);
+    assert_rejected(s.client.try_oracle_median(), Error::NotEnoughOracles);
+}
+
+#[test]
+fn with_four_sources_takes_the_lower_middle_value() {
+    let s = Setup::with_prices(&[10_020_000, 9_980_000, 10_010_000, 9_990_000]);
+    assert_eq!(s.client.oracle_median(), 9_990_000);
+}
+
+#[test]
+fn a_single_source_is_enough_only_if_the_admin_says_so() {
+    let s = Setup::with_prices(&[9_990_000]);
+    assert_rejected(s.client.try_oracle_median(), Error::NotEnoughOracles);
+    s.tune(|p| p.min_oracles = 1);
+    assert_eq!(s.client.oracle_median(), 9_990_000);
+}
+
+#[test]
+fn accrual_and_limit_do_not_depend_on_the_oracles() {
+    let s = Setup::with_prices(&[]);
+    s.at(12 * HOUR);
+    assert_eq!(s.client.nav_accrued(), 10_000_500);
+    assert_eq!(s.client.max_ltv_bps(), 9_000);
+}
