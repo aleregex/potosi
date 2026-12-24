@@ -307,7 +307,7 @@ export async function runStep(index: number, context: StoryContext): Promise<Sto
         return [
           { label: "Today", before: "", after: weekdayName(before.now) },
           {
-            label: "Mint limit",
+            label: "Borrowing limit",
             before: "",
             after: limitText(before.maxLtvBps),
             reason: `because the official price is ${formatAge(before.stalenessSecs)} old`,
@@ -320,7 +320,7 @@ export async function runStep(index: number, context: StoryContext): Promise<Sto
       return [
         { label: "Day", before: weekdayName(before.now), after: weekdayName(after.now) },
         {
-          label: "Mint limit",
+          label: "Borrowing limit",
           before: limitText(before.maxLtvBps),
           after: limitText(after.maxLtvBps),
           reason: `because the official price is ${hours} hours old`,

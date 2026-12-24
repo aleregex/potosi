@@ -111,7 +111,7 @@ describe("story persistence (reloading the page)", () => {
       state: { done: 2, view: 1 },
       changes: [
         [{ label: "Locked as collateral", before: "0.00", after: "1,000.00" }],
-        [{ label: "Mint limit", before: "90%", after: "85%", reason: "because" }],
+        [{ label: "Borrowing limit", before: "90%", after: "85%", reason: "because" }],
       ],
     };
     expect(parseStory(serializeStory(stored))).toEqual(stored);
@@ -197,7 +197,7 @@ describe("story steps run on PotosiClient", () => {
 
     expect(await lines(2, context)).toEqual([
       "Day: Friday → Sunday",
-      "Mint limit: 90% → 85%, because the official price is 42 hours old",
+      "Borrowing limit: 90% → 85%, because the official price is 42 hours old",
     ]);
 
     expect(await lines(3, context)).toEqual(["Dollars you owe: 500.00 → 600.00"]);
@@ -243,7 +243,7 @@ describe("story steps run on PotosiClient", () => {
     const before = world.now();
     expect((await runStep(2, { ...context, jumpToSunday: null })).map(formatChange)).toEqual([
       "Day: Friday → Friday",
-      "Mint limit: 90% → 90%, because the official price is 1 hours old",
+      "Borrowing limit: 90% → 90%, because the official price is 1 hours old",
     ]);
     expect(world.now()).toBe(before);
   });
@@ -256,7 +256,7 @@ describe("story steps run on PotosiClient", () => {
     expect(storyStep(0, true)).toBe(STORY_STEPS[0]);
     await runStep(0, live);
     await runStep(1, live);
-    expect(await lines(2, live)).toEqual(["Today: Friday", "Mint limit: 90%, because the official price is 1 h old"]);
+    expect(await lines(2, live)).toEqual(["Today: Friday", "Borrowing limit: 90%, because the official price is 1 h old"]);
     await runStep(3, live);
     expect(world.balances("somebody-real").ptsi).toBe(100n * SCALE);
     await runStep(4, live);

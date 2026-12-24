@@ -189,8 +189,8 @@ export function LimitChart({ points, now }: { points: WeekPoint[]; now: number |
       scales={scales}
       ticks={[8000, 8500, 9000].map((value) => ({ value, label: `${value / 100}%` }))}
       now={now}
-      label="Mint limit over a simulated week. It starts at 90%, falls over the weekend to about 80% and returns to 90% with Monday's official price."
-      axisTitle="Mint limit, share of the bond's value"
+      label="Borrowing limit over a simulated week. It starts at 90%, falls over the weekend to about 80% and returns to 90% with Monday's official price."
+      axisTitle="Borrowing limit, share of the bond's value"
       testId="limit-chart"
       markerTestId="limit-now-marker"
     >

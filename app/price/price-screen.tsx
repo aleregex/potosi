@@ -84,9 +84,9 @@ export function PriceScreen() {
         <MintPrice price={price} />
         <Stat label="Official price age" value={formatAge(price.stalenessSecs)} hint={`Official value ${price7(price.nav)} USD`} testId="price-age" />
         <Stat
-          label="Mint limit"
+          label="Borrowing limit"
           value={price.maxLtvBps === 0 ? "paused" : formatBps(price.maxLtvBps)}
-          hint="Share of the bond's value"
+          hint="How many dollars you can get for each 100 of bonds."
           testId="price-limit"
         />
       </div>
@@ -99,7 +99,7 @@ export function PriceScreen() {
           <PriceChart points={week} now={chartNow} />
         </Card>
         <Card>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Mint limit over the same week</h2>
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Borrowing limit over the same week</h2>
           <LimitChart points={week} now={chartNow} />
         </Card>
       </div>
