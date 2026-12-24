@@ -99,7 +99,7 @@ export function UsageScreen() {
           <p className="mt-2 max-w-2xl text-[15px] text-muted">
             {simulated
               ? "These figures are from the simulation in this tab. Nothing here is on a network."
-              : "Everything on this page is read from Stellar testnet when you open it. Test tokens with no value."}
+              : "Everything on this page is read from Stellar testnet when you open it. Test tokens with no value. Much of this activity comes from our own tests and demos: the network cannot tell them from visitors."}
           </p>
         </div>
         <Button variant="secondary" onClick={refresh} pending={busy} disabled={busy} data-testid="usage-refresh">
