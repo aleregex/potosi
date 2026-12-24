@@ -15,9 +15,9 @@ export default function Home() {
     <div className="space-y-10 lg:space-y-12">
       <section className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start lg:gap-14">
         <div className="lg:pt-14">
-          {/* Figures from DefiLlama, to be re-checked on submission day (see docs/claims.json). */}
+          {/* Measured on Stellar mainnet on 24 December 2026 by `pnpm market:figure` (docs/market.md); checked by the market-figure claim. */}
           <h1 className="display-wide text-pretty text-[32px] sm:text-[40px] lg:text-[52px]">
-            $11 million of tokenized Treasuries sit on Stellar. $0 of it is at work in DeFi.
+            $12 million of a tokenized Treasury bond sits on Stellar. Almost none of it backs a loan.
           </h1>
           <p className="mt-5 max-w-[52ch] text-base text-muted lg:text-[17px]">
             Potosí lets you deposit a tokenized Treasury bond (a US government bond held as a digital token), get dollars against it and spend them at any hour, while
