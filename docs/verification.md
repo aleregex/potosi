@@ -25,7 +25,7 @@ pnpm demo --mode testnet   # build with NEXT_PUBLIC_POTOSI_MODE=testnet (default
 
 1. **Preflight.** Node 24 or later and pnpm are required. The `stellar` CLI, the testnet RPC, Friendbot and Horizon are needed only for the testnet path; each network probe waits 10 seconds.
 2. **Build.** `pnpm install --frozen-lockfile` if `node_modules` is missing, then `pnpm build`.
-3. **Testnet path.** [`scripts/run-path.ts`](../scripts/run-path.ts) against the contracts in `deployments/testnet.json`, with an explorer link per transaction. The CLI gets an empty temporary config directory: the three accounts are new, funded by Friendbot and deleted with the directory, and your own identities are not used.
+3. **Testnet path.** [`scripts/run-path.ts`](../scripts/run-path.ts) against the contracts in `deployments/testnet.json`, with an explorer link per transaction. The CLI gets an empty temporary config directory: its accounts are new, funded by Friendbot and deleted with the directory, and your own identities are not used.
 4. **App.** The production server, on port 3000 or the next free one.
 
 The testnet path is skipped, with the reason, when something it needs is missing. The test oracle readings expire after 2 hours and only the project's price reporter (`scripts/report-nav.ts`) can refresh them, so the path runs only while that reporter has run recently.
@@ -94,6 +94,7 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 | `pnpm typecheck` | Next.js route types and `tsc` |
 | `pnpm test` | Pricing and vault rules of the mock data layer, and component tests |
 | `pnpm build` | The production build |
+| `pnpm path:testnet` | The user path on the deployed vault and the rejections that must happen; that `config()` has `close_ltv_bps` 9200, and that `close` on a new position at the largest debt starts no clock; with `potosi-issuer`, also the agent permission, a freeze with a clawback and the exit-only mode. Run by hand |
 | `pnpm keeper --demo` | The helper's rule with real testnet transactions: a top-up, a check that sends nothing and a capped top-up. Run by hand; [what it does not show](agent.md#what-the-demo-shows) |
 | `pnpm x402:demo` | The paid price API on testnet: a 402, a paid call, balances, and each refusal against the running server. Run by hand; [what it does not show](x402.md#proven-and-not-proven) |
 | `pnpm peg:check` | The price of PTSI in the testnet pool: exit 1 above 100 bps from 1. Run by hand |

@@ -9,6 +9,7 @@
 #            names a PTSI and a vault. Without it the script refuses.
 #
 # A vault can only be named in PTSI once, so both are always deployed together.
+# The pair a --fresh run replaces stays listed under superseded.contracts.
 #
 # Needs: the Stellar CLI, Rust with the wasm32v1-none target, node, curl, perl
 # and shasum. Test identities are created by the CLI and stay in its own config
@@ -25,7 +26,7 @@ HORIZON=https://horizon-testnet.stellar.org
 ADMIN=potosi-issuer
 
 # Amounts have 7 decimals: 100,000 PTSI per account, 10,000,000 PTSI in total.
-CONFIG='{"account_cap":"1000000000000","total_cap":"100000000000000","sell_fee_bps":20,"redeem_fee_bps":10,"redeem_from_min_ltv_bps":8000,"close_bonus_bps":200,"close_delay_secs":86400}'
+CONFIG='{"account_cap":"1000000000000","total_cap":"100000000000000","sell_fee_bps":20,"redeem_fee_bps":10,"redeem_from_min_ltv_bps":8000,"close_ltv_bps":9200,"close_bonus_bps":200,"close_delay_secs":86400}'
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DEPLOYMENT="$ROOT/deployments/testnet.json"
@@ -159,6 +160,10 @@ node -e 'const [contracts, found, named, config, bond, ptsi, price, vault] = pro
 node -e 'const fs = require("fs");
   const [file, ptsiId, ptsiHash, vaultId, vaultHash] = process.argv.slice(1);
   const d = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (d.ptsi || d.vault) {
+    d.superseded = { ...d.superseded };
+    d.superseded.contracts = [...(d.superseded.contracts ?? []), { ptsi: d.ptsi, vault: d.vault }];
+  }
   d.ptsi = { contractId: ptsiId, wasmSha256: ptsiHash };
   d.vault = { contractId: vaultId, wasmSha256: vaultHash };
   fs.writeFileSync(file, JSON.stringify(d, null, 2) + "\n");' \

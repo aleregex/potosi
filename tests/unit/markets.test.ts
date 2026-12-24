@@ -26,6 +26,13 @@ describe("the record in deployments/testnet.json", () => {
     expect(readMarket(next)).toEqual({ ...market, ptsi: "Q", transactions: {} });
   });
 
+  it("lists a replaced pair once", () => {
+    const old = mergeMarket(file, { ...market, pair: "X" });
+    const next = mergeMarket(old, { ...market, ptsi: "Q", transactions: {} });
+    const again = mergeMarket(next, { ...market, ptsi: "Q", pair: "Y", transactions: {} });
+    expect(JSON.parse(again).superseded.markets).toEqual([{ ...market, pair: "X" }]);
+  });
+
   it("refuses a file of another network", () => {
     expect(() => mergeMarket(JSON.stringify({ network: "public" }), market)).toThrow();
   });

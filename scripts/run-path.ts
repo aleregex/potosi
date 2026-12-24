@@ -4,6 +4,9 @@
  *
  * Usage: node scripts/run-path.ts
  *
+ * It also checks that the deployed vault closes above 92% of the bonds' value,
+ * and that `close` on a new position at the largest debt starts no clock.
+ *
  * Every run creates and funds a new test account (potosi-path-<random>), so it
  * starts from an empty position. potosi-bob receives the payment and
  * potosi-alice is the account somebody else tries to act for. Contract IDs come
@@ -38,6 +41,8 @@ const CALL_TIMEOUT_MS = 180_000;
 /** One unit of an amount with 7 decimals. */
 const ONE = 10_000_000n;
 const BPS = 10_000n;
+/** The close line of the deployed vault (scripts/deploy-vault.sh). */
+const CLOSE_LTV_BPS = 9_200;
 
 interface Deployment {
   network: string;
@@ -406,6 +411,33 @@ function invariants(): void {
   console.log(`   bonds_held == bonds_expected: ${health.bonds_held}`);
 }
 
+/** The close line, and `close` on a healthy position that borrowed all it could. */
+async function closeLine(bob: string): Promise<void> {
+  console.log("\n### close line");
+  const config = view(VAULT, "config") as { close_ltv_bps?: number };
+  console.log(`   config close_ltv_bps ${config.close_ltv_bps}`);
+  check(config.close_ltv_bps === CLOSE_LTV_BPS, `close_ltv_bps is not ${CLOSE_LTV_BPS}`);
+
+  const user = await account("close-user");
+  const collateral = 100n * ONE;
+  const { price, ltv } = terms();
+  const debt = maxDebt(collateral, price, ltv);
+  await open("user", user, collateral, debt);
+  const close = ["close", "--caller", bob, "--user", user.address];
+  await send("potosi-bob: close the healthy position", VAULT, BOB, close);
+  const since = view(VAULT, "over_limit_since", "--user", user.address);
+  console.log(`   over_limit_since ${JSON.stringify(since)}`);
+  check(since === null, "close started a clock on a healthy position");
+  check(position(user.address).debt === debt, "close changed the debt");
+  check(position(user.address).collateral === collateral, "close changed the collateral");
+
+  // Left empty: nothing at its limit stays behind.
+  await send("user: repay everything", VAULT, user.name, userCall("repay", user.address, debt));
+  const withdraw = userCall("withdraw", user.address, collateral);
+  await send("user: withdraw everything", VAULT, user.name, withdraw);
+  showPosition("user", user.address);
+}
+
 // ---- Second section: agent and freeze ----
 
 /** Creates a test account with a random name and funds it with Friendbot. */
@@ -640,6 +672,7 @@ async function main(): Promise<void> {
   rejections(user, me, bob);
   await forged(bob);
   invariants();
+  await closeLine(bob);
   await agentAndFreeze();
   console.log("\nEvery step gave the expected result.");
 }

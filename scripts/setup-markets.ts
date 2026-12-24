@@ -8,7 +8,9 @@
  * each into the pool. Its key is a `stellar` CLI identity kept only in
  * .potosi/stellar, which git ignores. Your own identities are not used.
  *
- * Running it again changes nothing on testnet. It says so.
+ * Running it again changes nothing on testnet. It says so. After a new PTSI is
+ * deployed, it creates the pair of the new one and keeps the old entry under
+ * `superseded.markets`.
  */
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -60,6 +62,10 @@ async function main(): Promise<void> {
     return;
   }
 
+  const stale = recordedMarket();
+  if (stale?.pair && stale.ptsi !== PTSI) {
+    console.log(`The recorded pair ${stale.pair} is for another PTSI: it moves to superseded.`);
+  }
   const maker = marketMaker();
   record({ marketMaker: maker.address });
 
@@ -74,13 +80,11 @@ async function main(): Promise<void> {
 
   const label = `market maker: seed the pool with ${show(SEED)} PTSI and ${show(SEED)} USDC`;
   const hash = addLiquidity(label, maker, SEED, SEED);
+  // Recorded before the next read, so that a node that fails to answer it loses nothing.
+  record({ seeded: { ptsi: show(SEED), usdc: show(SEED) }, transactions: { addLiquidity: hash } });
   const pair = findPair();
   if (!pair) throw new Error("the pair does not exist after adding liquidity");
-  record({
-    pair,
-    seeded: { ptsi: show(SEED), usdc: show(SEED) },
-    transactions: { addLiquidity: hash },
-  });
+  record({ pair });
   console.log("Recorded under markets.soroswap in deployments/testnet.json.");
   console.log(JSON.stringify(pegReport(pair, reserves(pair)), null, 2));
 }
