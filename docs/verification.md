@@ -14,6 +14,22 @@ pnpm check:secrets                      # secret scan
 
 The contract checks need Rust with the `wasm32v1-none` target, `rustfmt`, `clippy` and the `stellar` CLI. CI uses Rust 1.99.1 and stellar CLI 26.1.0.
 
+## Fresh machine rehearsal
+
+```bash
+pnpm rehearse                          # this repository at HEAD, on the newest Node 22 and 24 under nvm
+pnpm rehearse --ref <ref> --repo <url> # another commit, or the public repository
+pnpm rehearse --node-bin <dir>         # a given Node; repeat for one run per version
+pnpm rehearse --docker <image>         # inside a new container; needs a running Docker daemon
+pnpm rehearse --keep                   # leave the temporary clone in place
+```
+
+[`scripts/clean-clone.sh`](../scripts/clean-clone.sh) makes a real `git clone` in a temporary directory, so only committed files are there: no `node_modules`, `.next` or `.env`, and a new pnpm store. It runs install, lint, typecheck, test, build, the Chromium install, `pnpm test:e2e` and `pnpm demo --check --no-testnet`, then `pnpm proof` when the `stellar` CLI and testnet are there, and `pnpm test:contracts` when `cargo` is installed and the script exists. No step sends a transaction.
+
+The report is [evidence/clean-clone.md](evidence/clean-clone.md): each command with its exit code, time and last lines, and what was skipped and why. The script exits 1 if a step failed. Playwright's browsers and Cargo's downloaded crates are reused from the machine.
+
+The `--docker` path has not been run yet.
+
 ## One-command demo
 
 ```bash
