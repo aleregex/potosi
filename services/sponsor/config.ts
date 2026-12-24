@@ -51,7 +51,7 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     port: positive(env, "POTOSI_SPONSOR_PORT", 8787),
     origins,
     rpcUrl: env.POTOSI_SPONSOR_RPC_URL || "https://soroban-testnet.stellar.org",
-    maxFee: BigInt(positive(env, "POTOSI_SPONSOR_MAX_FEE_STROOPS", 100_000_000)),
+    maxFee: BigInt(positive(env, "POTOSI_SPONSOR_MAX_FEE_STROOPS", 20_000_000)),
     limits: {
       dailyPerAccount: positive(env, "POTOSI_SPONSOR_DAILY_PER_ACCOUNT", 40),
       dailyTotal: positive(env, "POTOSI_SPONSOR_DAILY_TOTAL", 500),
