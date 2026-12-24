@@ -22,8 +22,8 @@ export function SiteHeader() {
           <span className="text-lg font-semibold tracking-tight">Potosí</span>
           <span className="numeric rounded border border-ink/30 px-1.5 text-[11px] font-semibold tracking-widest">PTSI</span>
         </Link>
-        <nav aria-label="Screens" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <ul className="flex gap-1 whitespace-nowrap">
+        <nav aria-label="Screens">
+          <ul className="flex flex-wrap gap-1">
             {SCREENS.map((screen) => {
               const active = pathname === screen.href;
               return (
