@@ -121,7 +121,7 @@ export function ActionPanel(props: ActionPanelProps) {
         >
           {children}
           <div>
-            <div className="flex items-baseline justify-between">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <label htmlFor={inputId} className="text-sm font-medium">
                 Amount ({unit})
               </label>

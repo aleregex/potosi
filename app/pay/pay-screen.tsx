@@ -54,7 +54,7 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
       </Notice>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat label="Room left to pay" value={formatAmount(limit.available)} unit={PTSI_SYMBOL} testId="stat-available" />
+        <Stat label="You can still get" value={formatAmount(limit.available)} unit={PTSI_SYMBOL} testId="stat-available" />
         <Stat label="Locked bonds" value={formatAmount(position.collateral)} unit={BOND_SYMBOL} testId="stat-collateral" />
         <Stat label="PTSI owed" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
       </div>
@@ -66,7 +66,7 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
           description="Gets PTSI dollars against your locked bonds and sends them to the recipient."
           unit={PTSI_SYMBOL}
           max={limit.available}
-          maxLabel="Room left"
+          maxLabel="You can still get"
           confirmLabel="Confirm payment"
           build={(amount) => {
             const to = recipient.trim();

@@ -120,7 +120,7 @@ function LimitMeter({ account, snapshot }: { account: AccountSnapshot; snapshot:
           </dd>
         </div>
         <div>
-          <dt className="text-muted">Room left</dt>
+          <dt className="text-muted">You can still get</dt>
           <dd className="numeric font-medium" data-testid="limit-available">
             {formatAmount(limit.available)} {PTSI_SYMBOL}
           </dd>
@@ -269,7 +269,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             description="Puts PTSI dollars in your wallet against your locked bonds, up to the current limit."
             unit={PTSI_SYMBOL}
             max={limit.available}
-            maxLabel="Room left"
+            maxLabel="You can still get"
             confirmLabel="Confirm getting dollars"
             build={(amount) => ({ kind: "mint", user: address, amount })}
           />
@@ -282,7 +282,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             description="Takes PTSI from your wallet and lowers what you owe. Always available."
             unit={PTSI_SYMBOL}
             max={repayMax}
-            maxLabel="Can repay"
+            maxLabel="You can pay back"
             confirmLabel="Confirm repayment"
             build={(amount) => ({ kind: "repay", user: address, amount })}
           />
