@@ -11,7 +11,7 @@ Values the mock (`lib/potosi/params.ts`) and the contracts share. Amounts and pr
 | Fee for selling to the vault | 0.20% | |
 | Redemption fee | 0.10% | |
 | Max gap between accrual price and oracle median | 0.50% of the accrual price | Above it, no minting. |
-| Accrual rate | 0.0001000 per day (about 3.65% a year), simple, rounded down | Deliberately below the bond's real yield, so the accrual price never runs ahead of the official one. |
+| Accrual rate | 0.0001000 per day (about 3.65% a year), simple, rounded down | Meant to be below the bond's real yield. It is for our simulated bond; it was not for USTRY over most of its on-chain history, where the accrual price ran ahead by a few basis points at most ([accrual.md](accrual.md)). |
 | Accrual cap | 7 days | Accrual stops growing if the issuer goes silent. |
 | Oracle reading max age | 2 h | Older readings are dropped. |
 | Oracle range | 5% around the accrual price | Readings outside are dropped before the median. |
