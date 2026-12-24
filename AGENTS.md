@@ -70,10 +70,56 @@ The first `pnpm test:e2e` on a machine needs `pnpm exec playwright install chrom
 pnpm test:contracts                   # every contract test; needs only rustup (or `cargo test` in any crate folder)
 pnpm check:contracts                  # build, fmt, clippy and tests for every crate
 scripts/check-contracts.sh --long     # also the ignored long tests (10,000 sequences)
+pnpm wasm:hashes                      # build every contract and compare it with the hashes recorded for testnet
 pnpm check:secrets                    # secret scan of tracked files
 ```
 
 `contracts/rust-toolchain.toml` makes rustup install the Rust version, the `wasm32v1-none` target, `rustfmt` and `clippy` on first use. `pnpm check:contracts` also needs the `stellar` CLI. Compiled contracts used in tests come from `contracts/test-wasm`, which builds them by itself. What each check covers is in [docs/verification.md](docs/verification.md).
+
+### Exact commands and what each should print
+
+The last lines on success, copied from runs on 2026-12-24 (macOS arm64, Node 24.23.0, pnpm 10.23.0). `N` stands for a count that changes: the command itself reports the current one. Times change too. Each exits 0.
+
+| Command | Needs | Ends with |
+|---|---|---|
+| `pnpm install` | network the first time | `Done in 3s using pnpm v10.23.0` |
+| `pnpm dev` | | `✓ Ready in 299ms`, after `- Local: http://localhost:3000`. More lines may follow. It runs until Ctrl+C |
+| `pnpm test` | | `Test Files  N passed (N)` and `Tests  N passed (N)`, then the duration and a tip about the test environment. No `failed` |
+| `pnpm test:contracts` | rustup | `All contract tests passed.`, then one line per crate, like `bond: ok, 27 tests passed, 0 ignored` |
+| `pnpm test:e2e` | Chromium, see above | `8 skipped` and `22 passed (24.5s)`. The skipped ones need testnet: `pnpm test:e2e:testnet` |
+| `pnpm proof` | `stellar` CLI, network | `N of N claims passed`, with both numbers equal. The claims are in `docs/claims.json` |
+| `pnpm demo --check --no-testnet` | | The summary below |
+| `pnpm accrual --offline` | | `any length at most 2.254 bps` and `OK` |
+| `pnpm break-it --no-admin` | `stellar` CLI, network, oracle readings under 2 hours old | The summary below |
+| `pnpm rehearse` | Node 22 and 24 under nvm; optional: rustup, `stellar` CLI, network | `rehearse: N passed, 0 failed; report in …/docs/evidence/clean-clone.md`. It rewrites that file; `--out <file>` writes elsewhere |
+| `pnpm wasm:hashes` | rustup, `stellar` CLI 26.1.0, macOS on arm64 | `All 5 recorded Wasm hashes were reproduced.` One `DIFFER`, for `price` built from this tree, is [expected](docs/security.md#reproducible-builds). On Linux it exits 1 and names `vault` |
+
+`pnpm demo --check --no-testnet`:
+
+```text
+### Web app
+The home page answers with HTTP 200 at http://localhost:3000
+
+### Summary
+build       ran (mock mode)
+testnet     skipped: --no-testnet
+web app     started, checked and stopped
+total time  7 s
+```
+
+`pnpm break-it --no-admin`. It sends real testnet transactions, from accounts it creates:
+
+```text
+  over-mint          rejected  as expected
+  lying-oracle       skipped   needs the issuer identity
+  frozen-collateral  skipped   needs the issuer identity
+  thieving-agent     rejected  as expected
+  weekend            rejected  as expected
+
+Every attack run was rejected as expected.
+```
+
+What the contracts do not defend against, and the open findings, are in [docs/security.md](docs/security.md).
 
 ### Rules
 
