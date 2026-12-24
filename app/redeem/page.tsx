@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/app/ui/coming-soon";
+import { RedeemScreen } from "./redeem-screen";
 
 export const metadata: Metadata = { title: "Redeem" };
 
-export default function Page() {
-  return <ComingSoon title="Redeem" lead="Swap PTSI for bond, 1 to 1." />;
+export default function RedeemPage() {
+  return <RedeemScreen />;
 }
