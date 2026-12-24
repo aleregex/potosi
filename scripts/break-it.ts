@@ -112,6 +112,17 @@ function leftClean(): boolean {
   return honest && found.shortfall === "0" && found.frozen === false && exitOnly === false;
 }
 
+// An interrupt stops before the next attack, never in the middle of one, so
+// that an attack can undo what it changed. Ctrl+C also reaches the running
+// `stellar` process, which makes the current step fail.
+let interrupted = false;
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+  process.on(signal, () => {
+    interrupted = true;
+    console.error("\nbreak-it: interrupted, stopping after the current attack");
+  });
+}
+
 async function main(): Promise<number> {
   const options = parseBreakItArgs(process.argv.slice(2));
   if (options.help) {
@@ -122,7 +133,15 @@ async function main(): Promise<number> {
   requirePrice();
   const admin = options.noAdmin ? "--no-admin" : issuer();
   const results: AttackResult[] = [];
-  for (const entry of ATTACKS) results.push(await attack(entry, admin));
+  for (const entry of ATTACKS) {
+    // Lets a signal that arrived during the last attack be seen.
+    await new Promise((resolve) => setImmediate(resolve));
+    results.push(
+      interrupted
+        ? { id: entry.id, status: "failed", detail: "not run: interrupted" }
+        : await attack(entry, admin),
+    );
+  }
 
   const clean = leftClean();
   console.log(`\n${summary(results)}`);
@@ -136,12 +155,6 @@ async function main(): Promise<number> {
   console.log(code === 0 ? "\nEvery attack run was rejected as expected." : "\nbreak-it: FAILED");
   return code;
 }
-
-// Ctrl+C also reaches the running `stellar` process, which makes the current
-// step fail, so the clean-up of an attack still runs.
-process.on("SIGINT", () => {
-  console.error("\nbreak-it: interrupted, finishing the clean-up first");
-});
 
 main().then(
   (code) => process.exit(code),
