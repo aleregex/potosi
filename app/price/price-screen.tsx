@@ -18,7 +18,7 @@ const price7 = (value: bigint) => formatAmount(value, { minDecimals: 7 });
 
 function MintPrice({ price }: { price: PriceInfo }) {
   if (price.mintPrice !== null) {
-    return <Stat label="Price for getting dollars" value={price7(price.mintPrice)} unit="USD" hint="The lower of accrual and median" testId="price-mint" />;
+    return <Stat label="Price for getting dollars" value={price7(price.mintPrice)} unit="USD" hint="The lower of the official price with interest and the market price" testId="price-mint" />;
   }
   return (
     <div className="rounded-lg border border-danger/40 bg-danger/10 p-4">
@@ -33,11 +33,11 @@ function MintPrice({ price }: { price: PriceInfo }) {
 function Oracles({ price }: { price: PriceInfo }) {
   return (
     <Card>
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Oracles</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Price sources</h2>
       <table className="mt-2 w-full text-sm">
         <thead>
           <tr className="border-b border-line text-left text-muted">
-            <th scope="col" className="py-1.5 font-medium">Oracle</th>
+            <th scope="col" className="py-1.5 font-medium">Price source</th>
             <th scope="col" className="py-1.5 text-right font-medium">Value (USD)</th>
             <th scope="col" className="py-1.5 text-right font-medium">Status</th>
           </tr>
@@ -54,7 +54,7 @@ function Oracles({ price }: { price: PriceInfo }) {
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-muted">Only readings marked ok count toward the median.</p>
+      <p className="mt-2 text-xs text-muted">Only readings marked ok count toward the market price.</p>
     </Card>
   );
 }
@@ -73,12 +73,12 @@ export function PriceScreen() {
       <PageHeader title="Price" lead="The bond's price and how much you can borrow against it today." />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Stat label="Accrual price" value={price7(price.navAccrued)} unit="USD" hint="Last official value plus conservative accrual" testId="price-accrued" />
+        <Stat label="Official price, with interest added" value={price7(price.navAccrued)} unit="USD" hint="The issuer's last price plus the interest earned since." testId="price-accrued" />
         <Stat
-          label="Oracle median"
+          label="Market price (middle of 3 sources)"
           value={price.oracleMedian === null ? "unavailable" : price7(price.oracleMedian)}
           unit={price.oracleMedian === null ? undefined : "USD"}
-          hint="Cross-check from three oracles"
+          hint="Cross-check from three price sources"
           testId="price-median"
         />
         <MintPrice price={price} />
@@ -105,8 +105,8 @@ export function PriceScreen() {
       </div>
       <p className="text-xs text-muted">
         {mode === "mock" ? null : "The numbers above are live from testnet; the charts are not. "}
-        Both charts show a simulated week with the issuer publishing as usual and all oracles healthy. In this simulation the
-        median repeats the official value, so those two lines overlap.
+        Both charts show a simulated week with the issuer publishing as usual and all price sources healthy. In this simulation the
+        market price repeats the official value, so those two lines overlap.
       </p>
 
       <Card>

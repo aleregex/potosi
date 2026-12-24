@@ -125,8 +125,8 @@ function Frame({ points, scales, ticks, now, label, axisTitle, testId, markerTes
 
 const SERIES = [
   { name: "Official value", className: "stroke-muted/50", width: 5, dash: undefined, value: (point: WeekPoint) => point.nav },
-  { name: "Accrual price", className: "stroke-accent", width: 2, dash: undefined, value: (point: WeekPoint) => point.navAccrued },
-  { name: "Oracle median", className: "stroke-ink", width: 1.5, dash: "5 3", value: (point: WeekPoint) => point.oracleMedian },
+  { name: "Official price, with interest added", className: "stroke-accent", width: 2, dash: undefined, value: (point: WeekPoint) => point.navAccrued },
+  { name: "Market price (middle of 3 sources)", className: "stroke-ink", width: 1.5, dash: "5 3", value: (point: WeekPoint) => point.oracleMedian },
 ];
 
 export function PriceChart({ points, now }: { points: WeekPoint[]; now: number | null }) {
@@ -148,7 +148,7 @@ export function PriceChart({ points, now }: { points: WeekPoint[]; now: number |
         scales={scales}
         ticks={ticks}
         now={now}
-        label="Official value, accrual price and oracle median over a simulated week. The official value steps up on business days and stays flat over the weekend while the accrual price keeps rising slowly."
+        label="Official value, official price with interest added and market price over a simulated week. The official value steps up on business days and stays flat over the weekend while the official price with interest added keeps rising slowly."
         axisTitle="Dollars per bond"
         testId="price-chart"
         markerTestId="chart-now-marker"
