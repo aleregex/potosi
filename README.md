@@ -14,13 +14,24 @@ It builds the app, runs the whole user path on Stellar testnet with a throwaway 
 
 The testnet transactions also need the `stellar` CLI and a fresh test price (see [the one-command demo](docs/verification.md#one-command-demo)). Without either, the command says so and serves the simulated app. For development, `pnpm dev` runs the app alone.
 
+### On Stellar testnet
+
+The same app, with real transactions against the deployed contracts. Still no wallet: the browser creates a test account and asks for free test tokens.
+
+```bash
+NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev
+```
+
+The mode is fixed when the app is built, so `pnpm build` needs the variable too. Minting needs an official price less than 96 hours old and oracle readings less than 2 hours old. `node scripts/report-nav.ts --every 30` keeps both fresh; it needs the project's test keys.
+
 ## What works today, and what is simulated
 
 | Piece | State |
 |---|---|
-| Web app, 8 screens | Runs in **mock mode**: an in-memory model of the contracts that follows the real rules and rejects what the contracts will reject |
-| Bond, price and vault contracts | In progress. Not deployed |
-| Anything on Stellar testnet or mainnet | Not yet |
+| Web app, 8 screens | Runs in **mock mode** by default: an in-memory model of the contracts that follows the real rules and rejects what the contracts reject |
+| Bond, price, PTSI and vault contracts | Deployed on Stellar testnet, with a test bond and stand-in oracles |
+| Web app on testnet | Works with real transactions. Break It is still a simulation there |
+| Mainnet | Nothing, and the app cannot select it |
 
 Everything simulated is listed in [`docs/simulated.md`](docs/simulated.md). The strip at the top of every page says which mode you are in.
 
@@ -32,6 +43,7 @@ pnpm typecheck
 pnpm test        # unit and component tests
 pnpm build
 pnpm test:e2e    # end-to-end, phone and desktop widths (first time: pnpm exec playwright install chromium)
+pnpm test:e2e:testnet   # the same suite with real transactions on testnet, about 3 minutes per width
 ```
 
 ## Documentation

@@ -2,9 +2,12 @@
 
 import { usePotosi } from "@/app/potosi-provider";
 import { Card, Notice, PageHeader, Row } from "@/app/ui/primitives";
+import { Loading } from "@/app/ui/read-problem";
 import { describeCall, formatClock, operationTitle, type Receipt } from "@/lib/potosi";
+import { TESTNET_DEPLOYMENT, contractUrl } from "@/lib/potosi/soroban/deployment";
 
 const CONTRACTS = ["bond", "price", "vault"] as const;
+const TESTNET_CONTRACTS = ["bond", "price", "ptsi", "vault"] as const;
 
 function OperationRow({ receipt }: { receipt: Receipt }) {
   return (
@@ -37,7 +40,7 @@ export function EvidenceScreen() {
     <div className="space-y-5">
       <PageHeader title="Evidence" lead="Contract IDs, transaction hashes and explorer links." />
 
-      <Notice tone="warning">
+      <Notice tone={simulated ? "warning" : "positive"}>
         <p className="text-lg font-semibold" data-testid="evidence-mode">
           {simulated ? "simulated data" : `${mode} data`}
         </p>
@@ -45,22 +48,45 @@ export function EvidenceScreen() {
           <p className="mt-1">
             Nothing here is on a network. Contract IDs and explorer links appear on this page in testnet mode.
           </p>
-        ) : null}
+        ) : (
+          <p className="mt-1">
+            Every line below is a real transaction on Stellar {mode}, with test tokens that have no value. Each link opens
+            a public explorer.
+          </p>
+        )}
       </Notice>
 
       <Card>
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Contracts</h2>
         <dl>
-          {CONTRACTS.map((name) => (
-            <Row key={name} label={`${name} contract`} value="not deployed in this mode" />
-          ))}
+          {mode === "testnet"
+            ? TESTNET_CONTRACTS.map((name) => (
+                <Row
+                  key={name}
+                  label={`${name} contract`}
+                  value={
+                    <a
+                      className="break-all underline"
+                      href={contractUrl(TESTNET_DEPLOYMENT[name])}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-testid={`contract-${name}`}
+                    >
+                      {TESTNET_DEPLOYMENT[name]}
+                    </a>
+                  }
+                />
+              ))
+            : CONTRACTS.map((name) => <Row key={name} label={`${name} contract`} value="not deployed in this mode" />)}
         </dl>
       </Card>
 
       <Card>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Operations in this session</h2>
         {snapshot === null ? (
-          <p className="mt-2 text-sm text-muted">Loading…</p>
+          <div className="mt-2">
+            <Loading>Loading…</Loading>
+          </div>
         ) : history.length === 0 ? (
           <p className="mt-2 text-sm text-muted" data-testid="evidence-empty">
             No operations yet. What you do in this session is listed here, newest first.

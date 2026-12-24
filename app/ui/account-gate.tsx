@@ -1,23 +1,50 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { usePotosi, type AccountSnapshot, type Snapshot } from "@/app/potosi-provider";
-import { BOND_SYMBOL, FAUCET_AMOUNT, formatAmount } from "@/lib/potosi";
-import { Button, Card } from "./primitives";
+import { BOND_SYMBOL, FAUCET_AMOUNT, formatAmount, isPotosiError } from "@/lib/potosi";
+import { Button, Card, Notice } from "./primitives";
+import { Loading } from "./read-problem";
 
 /** Button that creates the test account. Shared by the home page and the gate. */
 export function EnterDemoButton({ label = "Enter the demo", onEntered }: { label?: string; onEntered?: () => void }) {
-  const { enterDemo } = usePotosi();
+  const { client, mode, enterDemo } = usePotosi();
+  const [status, setStatus] = useState<"idle" | "creating">("idle");
+  const [problem, setProblem] = useState<string | null>(null);
+  const running = useRef(false);
+
+  async function enter() {
+    if (running.current) return;
+    running.current = true;
+    setStatus("creating");
+    setProblem(null);
+    try {
+      await enterDemo();
+      onEntered?.();
+    } catch (error) {
+      setProblem(isPotosiError(error) ? error.message : "The test account could not be created. Try again.");
+    }
+    running.current = false;
+    setStatus("idle");
+  }
+
+  const creating = status === "creating";
   return (
-    <Button
-      data-testid="enter-demo"
-      onClick={() => {
-        enterDemo();
-        onEntered?.();
-      }}
-    >
-      {label}
-    </Button>
+    <div className="space-y-3">
+      {problem !== null ? (
+        <Notice tone="danger" title="No account yet" testId="enter-demo-problem">
+          {problem}
+        </Notice>
+      ) : null}
+      <Button data-testid="enter-demo" disabled={creating || client === null} onClick={() => void enter()}>
+        {creating ? "Creating your test account…" : problem !== null ? "Try again" : label}
+      </Button>
+      {creating && mode !== "mock" ? (
+        <p className="text-sm text-muted" role="status" data-testid="enter-demo-waiting">
+          Creating an account on Stellar testnet and asking for test bonds. This takes up to half a minute.
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -44,11 +71,7 @@ export function AccountGate({ children }: { children: (account: AccountSnapshot,
   }
 
   if (snapshot === null || snapshot.account === null) {
-    return (
-      <p className="text-sm text-muted" role="status">
-        Loading your account…
-      </p>
-    );
+    return <Loading>Loading your account…</Loading>;
   }
 
   return <>{children(snapshot.account, snapshot)}</>;

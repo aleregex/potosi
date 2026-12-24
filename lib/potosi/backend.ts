@@ -1,0 +1,52 @@
+/**
+ * What the app needs from a mode besides `PotosiClient`: a test account to act
+ * as, and a way to hear about changes. The provider works on this interface
+ * and does not know which mode it is in.
+ */
+import type { Address, Mode, PotosiClient } from "./client";
+import { MockClient } from "./mock/client";
+import { MockWorld } from "./mock/world";
+
+export interface Backend {
+  readonly mode: Mode;
+  /** A client that signs as `account`, or a read-only one before there is an account. */
+  client(account: Address | null): PotosiClient;
+  /** Creates a test account and gives it test bonds. `bonds` defaults to the full faucet amount. */
+  enter(bonds?: bigint): Promise<Address>;
+  /** The account this tab already had before a reload, if it survives one. */
+  restore(): Address | null;
+  /** Forgets everything and returns the backend to start again with. */
+  reset(): Backend;
+  /** Calls back after every change made from this tab. Returns the way to stop. */
+  subscribe(listener: () => void): () => void;
+  /** Seconds between two readings when others can change the state too. null when nobody can. */
+  readonly refreshSecs: number | null;
+  /** The simulated world and its controls. null where time and the issuer are real. */
+  readonly demo: MockWorld | null;
+  /** Who the demo pays its invoices to. */
+  readonly payee: { story: Address; screen: Address };
+}
+
+function randomSuffix(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(4));
+  return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
+}
+
+export function mockBackend(world: MockWorld = new MockWorld()): Backend {
+  return {
+    mode: "mock",
+    client: (account) => new MockClient(world, account ?? "visitor"),
+    enter: async (bonds) => {
+      const address = `demo-${randomSuffix()}`;
+      world.faucet(address, bonds);
+      return address;
+    },
+    restore: () => null,
+    reset: () => mockBackend(),
+    subscribe: (listener) => world.subscribe(listener),
+    refreshSecs: null,
+    demo: world,
+    payee: { story: "invoice-supplier", screen: "supplier-acme" },
+  };
+}

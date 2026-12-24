@@ -21,6 +21,7 @@ import {
   runStep,
   serializeStory,
   storyPhase,
+  storyStep,
   type StoryContext,
   type StoryState,
 } from "@/lib/potosi";
@@ -215,6 +216,23 @@ describe("story steps run on PotosiClient", () => {
       "Mint limit: 90% → 90%, because the official price is 1 hours old",
     ]);
     expect(world.now()).toBe(before);
+  });
+
+  it("on a real network step 3 only reads today's limit, and the payee is the one given", async () => {
+    const { world, context } = setup();
+    const live = { ...context, jumpToSunday: null, live: true, payee: "somebody-real" };
+    expect(storyStep(2, true).button).toBe("See today's limit");
+    expect(storyStep(2, false)).toBe(STORY_STEPS[2]);
+    expect(storyStep(0, true)).toBe(STORY_STEPS[0]);
+    await runStep(0, live);
+    await runStep(1, live);
+    expect(await lines(2, live)).toEqual(["Today: Friday", "Mint limit: 90%, because the official price is 1 h old"]);
+    await runStep(3, live);
+    expect(world.balances("somebody-real").ptsi).toBe(100n * SCALE);
+    await runStep(4, live);
+    // A hair more than the bare minimum stays locked, so a small change of the limit does not reject it.
+    const { mintPrice, maxLtvBps } = world.price();
+    expect(world.position(USER).collateral).toBe(minCollateral(100n * SCALE, mintPrice!, maxLtvBps - 1));
   });
 
   it("a rejected step changes nothing and surfaces the error", async () => {

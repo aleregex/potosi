@@ -5,7 +5,7 @@ import type { AccountSnapshot, Snapshot } from "@/app/potosi-provider";
 import { AccountGate } from "@/app/ui/account-gate";
 import { ActionPanel } from "@/app/ui/action-panel";
 import { Badge, Card, Notice, PageHeader, Stat } from "@/app/ui/primitives";
-import { BOND_SYMBOL, ERROR_MESSAGES, PTSI_SYMBOL, formatAmount, formatBps } from "@/lib/potosi";
+import { BOND_SYMBOL, ERROR_MESSAGES, PTSI_SYMBOL, formatAmount, formatBps, shortAddress } from "@/lib/potosi";
 
 const ACTIONS = ["deposit", "mint", "repay", "withdraw"] as const;
 type Action = (typeof ACTIONS)[number];
@@ -84,8 +84,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
         lead="Deposit bonds as collateral, mint PTSI against them and get the bonds back when you repay."
         aside={
           <div className="flex items-center gap-2 text-sm">
-            <span className="numeric text-muted" data-testid="account-address">
-              {address}
+            <span className="numeric text-muted" data-testid="account-address" title={address}>
+              {shortAddress(address)}
             </span>
             <Badge tone={frozen ? "danger" : "positive"} testId="position-state">
               {frozen ? "Frozen" : "Active"}

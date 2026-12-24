@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { usePotosi } from "@/app/potosi-provider";
 import { Badge, Card, PageHeader, Stat } from "@/app/ui/primitives";
+import { Loading } from "@/app/ui/read-problem";
 import { ERROR_MESSAGES, formatAge, formatAmount, formatBps, simulateWeek, type OracleStatus, type PriceInfo } from "@/lib/potosi";
 import { LimitChart, PriceChart } from "./week-charts";
 
@@ -59,11 +60,13 @@ function Oracles({ price }: { price: PriceInfo }) {
 }
 
 export function PriceScreen() {
-  const { snapshot } = usePotosi();
+  const { mode, snapshot } = usePotosi();
   const week = useMemo(() => simulateWeek(), []);
 
-  if (snapshot === null) return <p className="text-sm text-muted">Loading the price…</p>;
+  if (snapshot === null) return <Loading>Loading the price…</Loading>;
   const { price } = snapshot;
+  // The charts are a simulated week. Real time has no place on them.
+  const chartNow = mode === "mock" ? price.now : null;
 
   return (
     <div className="space-y-5">
@@ -93,14 +96,15 @@ export function PriceScreen() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card>
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Price over a week</h2>
-          <PriceChart points={week} now={price.now} />
+          <PriceChart points={week} now={chartNow} />
         </Card>
         <Card>
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Mint limit over the same week</h2>
-          <LimitChart points={week} now={price.now} />
+          <LimitChart points={week} now={chartNow} />
         </Card>
       </div>
       <p className="text-xs text-muted">
+        {mode === "mock" ? null : "The numbers above are live from testnet; the charts are not. "}
         Both charts show a simulated week with the issuer publishing as usual and all oracles healthy. In this simulation the
         median repeats the official value, so those two lines overlap.
       </p>

@@ -1,10 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = Number(process.env.E2E_PORT ?? 3100);
+/** `pnpm test:e2e:testnet` runs the same files against the contracts on Stellar testnet. */
+const LIVE = process.env.E2E_MODE === "testnet";
+const PORT = Number(process.env.E2E_PORT ?? (LIVE ? 3200 : 3100));
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  fullyParallel: true,
+  // Real transactions take seconds each, and the public network limits how many requests one address makes.
+  fullyParallel: !LIVE,
+  workers: LIVE ? 1 : undefined,
+  timeout: LIVE ? 300_000 : 30_000,
+  expect: { timeout: LIVE ? 60_000 : 5_000 },
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
@@ -22,6 +28,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
-    env: { NEXT_PUBLIC_POTOSI_MODE: "mock" },
+    env: { NEXT_PUBLIC_POTOSI_MODE: LIVE ? "testnet" : "mock" },
   },
 });

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { LIVE } from "./mode";
 
 const CODES = {
   "over-mint": "AboveLimit (4)",
@@ -32,6 +33,8 @@ async function expectCounters(page: Page, tried: number) {
 test("all five attacks are rejected, in any order and repeated", async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto("/break-it");
+  // The attacks are simulated in both modes; on testnet the page has to say so.
+  await expect(page.getByTestId("break-it-simulated")).toHaveCount(LIVE ? 1 : 0);
 
   const order: AttackId[] = ["weekend", "over-mint", "thieving-agent", "lying-oracle", "frozen-collateral"];
   for (const id of order) await attack(page, id);
@@ -56,7 +59,7 @@ test("all five attacks are rejected, in any order and repeated", async ({ page }
   await expectCounters(page, 7);
 
   await page.goto("/evidence");
-  await expect(page.getByText("simulated data", { exact: true })).toBeVisible();
+  await expect(page.getByText(LIVE ? "testnet data" : "simulated data", { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

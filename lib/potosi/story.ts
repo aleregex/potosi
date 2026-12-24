@@ -7,7 +7,7 @@
  */
 import type { Address, PotosiClient } from "./client";
 import { PTSI_SYMBOL } from "./config";
-import { weekdayName } from "./describe";
+import { formatAge, weekdayName } from "./describe";
 import { minCollateral } from "./pricing";
 import { SCALE, formatAmount, formatBps } from "./units";
 
@@ -30,6 +30,18 @@ export const STORY_STEPS: readonly StoryStep[] = [
   { id: "pay", sentence: "Pay an invoice anyway.", button: "Pay 100 PTSI" },
   { id: "return", sentence: "Give the dollars back and get your bonds back.", button: "Repay and withdraw" },
 ];
+
+/** Step 3 where time is real: nobody can jump to Sunday, so it shows today as it is. */
+const LIVE_STEP: StoryStep = {
+  id: "sunday",
+  sentence: "Your bonds count for a little less while their official price gets older. This works every day, weekends included.",
+  button: "See today's limit",
+};
+
+/** The text of a step. `live` is true where time is real. */
+export function storyStep(index: number, live: boolean): StoryStep {
+  return live && STORY_STEPS[index].id === "sunday" ? LIVE_STEP : STORY_STEPS[index];
+}
 
 export const STORY_LENGTH = STORY_STEPS.length;
 
@@ -84,6 +96,7 @@ export function reconcileStory(state: StoryState, hasAccount: boolean): StorySta
 
 export interface StoryChange {
   label: string;
+  /** Empty for a reading of something the step did not change. */
   before: string;
   after: string;
   /** Why it changed, when that is not obvious. */
@@ -97,7 +110,7 @@ export interface StoredStory {
 }
 
 export function formatChange(change: StoryChange): string {
-  const line = `${change.label}: ${change.before} → ${change.after}`;
+  const line = change.before === "" ? `${change.label}: ${change.after}` : `${change.label}: ${change.before} → ${change.after}`;
   return change.reason ? `${line}, ${change.reason}` : line;
 }
 
@@ -146,6 +159,10 @@ export interface StoryContext {
    * then reports the day and the limit as they are.
    */
   jumpToSunday: (() => void) | null;
+  /** True on a real network: step 3 only reads. */
+  live?: boolean;
+  /** Who gets paid in step 4. Defaults to STORY_PAYEE, which only exists in the simulation. */
+  payee?: Address;
 }
 
 function limitText(maxLtvBps: number): string {
@@ -174,6 +191,17 @@ export async function runStep(index: number, context: StoryContext): Promise<Sto
     }
     case "sunday": {
       const before = await client.price();
+      if (context.live) {
+        return [
+          { label: "Today", before: "", after: weekdayName(before.now) },
+          {
+            label: "Mint limit",
+            before: "",
+            after: limitText(before.maxLtvBps),
+            reason: `because the official price is ${formatAge(before.stalenessSecs)} old`,
+          },
+        ];
+      }
       context.jumpToSunday?.();
       const after = await client.price();
       const hours = Math.floor(after.stalenessSecs / 3600);
@@ -189,7 +217,7 @@ export async function runStep(index: number, context: StoryContext): Promise<Sto
     }
     case "pay": {
       const before = await client.position(account);
-      await client.pay(account, STORY_PAYEE, STORY_PAYMENT);
+      await client.pay(account, context.payee ?? STORY_PAYEE, STORY_PAYMENT);
       const after = await client.position(account);
       return [{ label: "Dollars you owe", before: formatAmount(before.debt), after: formatAmount(after.debt) }];
     }
@@ -203,10 +231,12 @@ export async function runStep(index: number, context: StoryContext): Promise<Sto
       let locked = 0n;
       if (repaid.debt > 0n) {
         const price = await client.price();
+        // On a real network the limit can drop by a hundredth of a percent before this is applied.
+        const ltvBps = context.live ? price.maxLtvBps - 1 : price.maxLtvBps;
         locked =
           price.mintPrice === null || price.maxLtvBps === 0
             ? repaid.collateral
-            : minCollateral(repaid.debt, price.mintPrice, price.maxLtvBps);
+            : minCollateral(repaid.debt, price.mintPrice, ltvBps);
       }
       if (repaid.collateral > locked) await client.withdraw(account, repaid.collateral - locked);
       const after = await client.position(account);

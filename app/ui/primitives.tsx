@@ -28,7 +28,7 @@ export function Stat({ label, value, unit, hint, testId }: { label: string; valu
         <span className="numeric" data-testid={testId}>
           {value}
         </span>
-        {unit ? <span className="ml-1.5 text-sm font-medium text-muted">{unit}</span> : null}
+        {unit ? <span className="ml-1.5 inline-block text-sm font-medium text-muted">{unit}</span> : null}
       </p>
       {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
     </div>
@@ -90,8 +90,8 @@ export function Button({ variant = "primary", className = "", ...rest }: ButtonH
 export function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-line/70 py-1.5 last:border-b-0">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="numeric text-right text-sm font-medium">{value}</dd>
+      <dt className="break-normal text-sm text-muted">{label}</dt>
+      <dd className="numeric min-w-0 text-right text-sm font-medium">{value}</dd>
     </div>
   );
 }

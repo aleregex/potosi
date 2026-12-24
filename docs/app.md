@@ -5,7 +5,9 @@ The web app never talks to a contract directly. Every screen goes through one in
 | Mode | `NEXT_PUBLIC_POTOSI_MODE` | Implementation | Status |
 |---|---|---|---|
 | Simulated | `mock` (default) | `MockClient` over `MockWorld`, in memory | Working |
-| Testnet | `testnet` | `SorobanClient` over the deployed contracts | Not written yet |
+| Testnet | `testnet` | `SorobanClient` over the deployed contracts, with real transactions | Working |
+
+Mainnet cannot be selected: any other value means mock, and `mainnet` also prints a warning.
 
 ## Conventions
 
@@ -83,19 +85,52 @@ Defined in `lib/potosi/errors.ts`. The contracts use the same numbers.
 | 8 | `PositionFrozen` | 17 | `FaucetCapReached` |
 | 9 | `VaultFrozen` | 18 | `InvalidReport` |
 
+From the bond only: 200 `AccountFrozen`, 201 `FaucetDisabled`. From the vault only: 300 `Paused`, 301 `AccountCapExceeded`, 302 `TotalCapExceeded`, 303 `InvalidConfig`, 304 `MathOverflow`, 305 `TargetNotEligible`, 306 `NotClosable`, 307 `ReserveSufficient`.
+
+Five names belong to the client and carry code 0, because no contract returns them:
+
+| Name | Meaning |
+|---|---|
+| `NotAvailable` | The deployed vault does not have this function yet. Nothing was sent |
+| `AlreadySending` | This account has another transaction in flight |
+| `NetworkUnavailable` | No answer, or the transaction expired without being applied. Nothing changed |
+| `Unconfirmed` | Sent, and still not confirmed after two minutes. It may go through |
+| `TransactionRejected` | The network refused it for a reason none of the other names covers |
+
 ## How screens use it
 
-`app/potosi-provider.tsx` builds the client and keeps a `Snapshot` (price, health, history and the account's balances, position and limit) that it re-reads after every change. Screens read the snapshot with `usePotosi()` and send operations through `ActionPanel` (`app/ui/action-panel.tsx`), which always runs `simulate` to show what is about to happen, then `submit`, then the result with its hash.
+`app/potosi-provider.tsx` works on a `Backend` (`lib/potosi/backend.ts`): how to get a client, a test account and news of changes in one mode. It keeps a `Snapshot` (price, health, history and the account's balances, position and limit) that it re-reads after every change, and every 15 seconds on testnet. Screens read the snapshot with `usePotosi()` and send operations through `ActionPanel` (`app/ui/action-panel.tsx`), which always runs `simulate` to show what is about to happen, then `submit`, then the result with its hash.
 
-Things that only exist in the mock (the demo clock, the faucet, the simulated issuer and oracles) are reached through `usePotosi().demo`, which is `null` outside mock mode.
+`enterDemo()` returns a promise in both modes. On testnet it takes several seconds and can fail, so whoever calls it shows both states. `readProblem` says why the last reading failed; `app/ui/read-problem.tsx` shows it above every screen.
 
-## Writing `SorobanClient`
+Things that only exist in the mock (the demo clock, the simulated issuer and oracles) are reached through `usePotosi().demo`, which is `null` outside mock mode.
 
-1. Extend `BaseClient` in `lib/potosi/soroban/client.ts`.
-2. `simulate` maps to a transaction simulation and decodes the result into `Effects`; `submit` signs, sends, waits and returns a `Receipt` with the real hash and explorer link.
-3. Map contract error codes back to `PotosiError` by number.
-4. Select it in `app/potosi-provider.tsx` when `resolveMode()` is `testnet`.
-5. Run the same end-to-end suite against it. Any difference from mock mode is a bug in one of the two.
+## Testnet mode
+
+`lib/potosi/soroban/` holds `SorobanClient` and what it needs. It is imported only in testnet mode, so the simulated mode does not download the Stellar SDK.
+
+| File | What it does |
+|---|---|
+| `deployment.ts` | Contract IDs from `deployments/testnet.json`, read at build time, and service URLs |
+| `codec.ts` | Pure translation: arguments, structs, error codes, effects |
+| `network.ts` | Requests: batched reads, dry runs, sign, send and wait |
+| `client.ts` | `SorobanClient` |
+| `store.ts` | Test account and receipts, in the tab's `sessionStorage` |
+| `backend.ts` | Creates the test account: Friendbot, then the bond's faucet |
+
+- **Reads** are contract views run as simulations, with no signature. They travel in batches of 10, the most the public RPC accepts, so a full refresh takes two requests.
+- **`price()`** takes the values from the price contract. The oracles' status is worked out with `classifyOracles` from `pricing.ts`, using the parameters on chain.
+- **`simulate`** runs the real call without sending it. **`submit`** does the same, then signs, sends and waits. The effects come from the event the vault emits, applied to the account as read just before.
+- **A receipt exists only for a confirmed transaction.** A transaction is valid for 60 seconds. If it is not in a ledger by then it can never be applied, and the client says that nothing changed.
+- **Timeouts:** 15 seconds per request, with one retry for reads.
+- **Several nodes answer the public RPC.** After a transaction, a reply from a node that has not seen it yet is discarded and asked for again.
+- `sync_freeze`, `set_agent`, `agent_topup` and `agent_repay` throw `NotAvailable`: the deployed vault does not have them.
+- The price named in a withdrawal's effects is read just before the call, because the vault does not report it.
+- `limit()` does not subtract the vault's caps (100,000 PTSI per account). The faucet gives 10,000 bonds per account, so a visitor cannot reach them.
+
+What differs on screen: no demo clock; step 3 of the guided story shows today's limit instead of jumping to Sunday; Break It is still a simulation and says so; the two charts on Price are a simulated week in both modes.
+
+Unit tests replay replies recorded on testnet (`recorded.fixture.json`), with no network. `pnpm test:e2e:testnet` runs the end-to-end suite with real transactions.
 
 ## Not in the app yet
 

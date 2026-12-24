@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { PotosiProvider } from "./potosi-provider";
 import { DemoClock } from "./ui/demo-clock";
 import { ModeStrip } from "./ui/mode-strip";
+import { ReadProblem } from "./ui/read-problem";
 import { SiteHeader } from "./ui/site-header";
 import "./globals.css";
 
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PotosiProvider>
           <SiteHeader />
           <DemoClock />
+          <ReadProblem />
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">{children}</main>
         </PotosiProvider>
         <footer className="border-t border-line px-4 py-4 text-center text-xs text-muted">

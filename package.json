@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:testnet": "E2E_MODE=testnet playwright test",
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e",
     "check:contracts": "bash scripts/check-contracts.sh",
     "check:secrets": "bash scripts/secret-scan.sh",
@@ -20,6 +21,7 @@
     "demo": "node scripts/demo.ts"
   },
   "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

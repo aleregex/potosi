@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { usePotosi } from "@/app/potosi-provider";
 import {
   describeCall,
@@ -35,14 +35,23 @@ export interface ActionPanelProps {
   previewNote?: (effects: Effects) => ReactNode;
 }
 
+interface Problem {
+  title: string;
+  text: string;
+}
+
 type Step =
-  | { name: "edit"; error: string | null }
+  | { name: "edit"; error: Problem | null }
   | { name: "review"; operation: Operation; effects: Effects }
   | { name: "done"; receipt: Receipt };
 
-function rejectionText(error: unknown): string {
-  if (isPotosiError(error)) return error.message;
-  return "Something went wrong. Nothing was changed.";
+const blocked = (text: string): Problem => ({ title: "Rejected", text });
+
+function problemFrom(error: unknown): Problem {
+  if (!isPotosiError(error)) return blocked("Something went wrong. Nothing was changed.");
+  if (error.errorName === "NetworkUnavailable") return { title: "No answer", text: error.message };
+  if (error.errorName === "Unconfirmed") return { title: "Not confirmed yet", text: error.message };
+  return blocked(error.message);
 }
 
 /**
@@ -51,41 +60,48 @@ function rejectionText(error: unknown): string {
  */
 export function ActionPanel(props: ActionPanelProps) {
   const { id, title, description, unit, max, maxLabel, build, confirmLabel, children, previewNote } = props;
-  const { simulate, submit } = usePotosi();
+  const { mode, simulate, submit } = usePotosi();
   const inputId = useId();
   const [text, setText] = useState("");
   const [step, setStep] = useState<Step>({ name: "edit", error: null });
   const [busy, setBusy] = useState(false);
+  // State changes on the next render; this stops a second click before it.
+  const sending = useRef(false);
+
+  const live = mode !== "mock";
 
   async function review() {
     const amount = parseAmount(text);
     if (amount === null) {
-      setStep({ name: "edit", error: "Enter an amount as a number with up to 7 decimals." });
+      setStep({ name: "edit", error: blocked("Enter an amount as a number with up to 7 decimals.") });
       return;
     }
     const operation = build(amount);
     if (typeof operation === "string") {
-      setStep({ name: "edit", error: operation });
+      setStep({ name: "edit", error: blocked(operation) });
       return;
     }
     setBusy(true);
     try {
       setStep({ name: "review", operation, effects: await simulate(operation) });
     } catch (error) {
-      setStep({ name: "edit", error: rejectionText(error) });
+      setStep({ name: "edit", error: problemFrom(error) });
     } finally {
       setBusy(false);
     }
   }
 
   async function confirm(operation: Operation) {
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     try {
       setStep({ name: "done", receipt: await submit(operation) });
       setText("");
     } catch (error) {
-      setStep({ name: "edit", error: rejectionText(error) });
+      setStep({ name: "edit", error: problemFrom(error) });
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
@@ -135,12 +151,12 @@ export function ActionPanel(props: ActionPanelProps) {
             />
           </div>
           {step.error !== null ? (
-            <Notice tone="danger" title="Rejected" testId={`${id}-rejection`}>
-              {step.error}
+            <Notice tone="danger" title={step.error.title} testId={`${id}-rejection`}>
+              {step.error.text}
             </Notice>
           ) : null}
           <Button type="submit" disabled={busy || text.trim() === ""} data-testid={`${id}-review`}>
-            Review
+            {busy && live ? "Checking…" : "Review"}
           </Button>
         </form>
       ) : null}
@@ -157,12 +173,17 @@ export function ActionPanel(props: ActionPanelProps) {
           <p className="numeric break-all text-xs text-muted">{describeCall(step.operation)}</p>
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy} onClick={() => void confirm(step.operation)} data-testid={`${id}-confirm`}>
-              {confirmLabel}
+              {busy && live ? "Sending…" : confirmLabel}
             </Button>
             <Button variant="secondary" disabled={busy} onClick={() => setStep({ name: "edit", error: null })}>
               Back
             </Button>
           </div>
+          {busy && live ? (
+            <p className="text-sm text-muted" role="status" data-testid={`${id}-pending`}>
+              Sending the transaction to Stellar testnet and waiting until it is confirmed. This takes a few seconds.
+            </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -177,7 +198,7 @@ export function ActionPanel(props: ActionPanelProps) {
                 label={step.receipt.simulated ? "Simulated transaction" : "Transaction"}
                 value={
                   step.receipt.explorerUrl ? (
-                    <a className="underline" href={step.receipt.explorerUrl} target="_blank" rel="noreferrer">
+                    <a className="break-all underline" href={step.receipt.explorerUrl} target="_blank" rel="noreferrer">
                       {step.receipt.hash}
                     </a>
                   ) : (
