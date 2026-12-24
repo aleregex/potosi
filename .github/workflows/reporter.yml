@@ -1,7 +1,8 @@
 name: Price reporter
 
-# Publishes the official value and refreshes the three test oracles on Stellar
-# testnet (scripts/report-nav.ts). The price contract drops an oracle reading
+# Copies the real bond's official value from Stellar mainnet to testnet and
+# refreshes the three test oracles there (scripts/report-nav.ts). Mainnet is
+# only read, which needs no key. The price contract drops an oracle reading
 # older than 2 hours, so without this nobody can get dollars on testnet.
 #
 # It needs two repository secrets (Settings > Secrets and variables > Actions),
@@ -47,10 +48,21 @@ jobs:
           fi
       - uses: actions/checkout@v7
         if: steps.keys.outputs.ready == 'true'
+      # Reads the pnpm version from `packageManager` in package.json.
+      - uses: pnpm/action-setup@v6
+        if: steps.keys.outputs.ready == 'true'
       - uses: actions/setup-node@v7
         if: steps.keys.outputs.ready == 'true'
         with:
           node-version: 24
+          cache: pnpm
+      - name: Install the packages that read mainnet
+        if: steps.keys.outputs.ready == 'true'
+        env:
+          # Packages get no key: neither here nor, as they install first, on disk.
+          POTOSI_ISSUER_SECRET: ""
+          POTOSI_REPORTER_SECRET: ""
+        run: pnpm install --frozen-lockfile --prod --ignore-scripts
       - uses: stellar/stellar-cli@v26.1.0
         if: steps.keys.outputs.ready == 'true'
       - name: Load the two identities
