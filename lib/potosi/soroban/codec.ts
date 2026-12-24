@@ -264,6 +264,33 @@ export function readOraclePrice(value: unknown, decimals: number): { price: bigi
   }
 }
 
+/** A daily counter as the vault stores it: it counts only on its own UTC day. */
+interface DailyUse {
+  day: number;
+  used: bigint;
+}
+
+function readDailyUse(value: unknown): DailyUse {
+  const { big, int } = reader(value, "DailyUse");
+  return { day: int("day"), used: big("used") };
+}
+
+/** `agent_of`: the vault's `AgentGrant`, or null when the user named nobody. */
+export function readAgentGrant(
+  value: unknown,
+): { agent: string; limits: AgentLimits; topups: DailyUse; repayments: DailyUse } | null {
+  if (value === null || value === undefined) return null;
+  const { agent, limits, topups, repayments } = asFields(value, "AgentGrant");
+  if (typeof agent !== "string") throw unexpected("AgentGrant.agent");
+  const { big, int } = reader(limits, "AgentLimits");
+  return {
+    agent,
+    limits: { maxPerOp: big("max_per_op"), maxPerDay: big("max_per_day"), expiresAt: int("expires_at") },
+    topups: readDailyUse(topups),
+    repayments: readDailyUse(repayments),
+  };
+}
+
 // ------------------------------------------------------------------- errors
 
 /** Code 0 marks the client-side names, which no contract returns. */

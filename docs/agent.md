@@ -76,6 +76,20 @@ Any other function called for the user with only the agent's signature fails wit
 
 The agent's operations do not emit `deposited` or `repaid`. Whoever follows a position has to read these too. As in `deposit` and `repay`, `over_limit_cleared` comes before if a clock was stopped.
 
+## The helper's rule
+
+The app calls the agent a helper. Its rule is a pure function, `decide` in `lib/potosi/keeper.ts`, with no model and no memory. The limit below is the borrowing limit right now: locked bonds times the price for getting dollars times the limit in basis points, rounded down.
+
+1. After `expires_at`, or with nothing owed, it does nothing.
+2. While the debt is at most 95% of the limit (`TRIGGER_BPS`), it does nothing.
+3. Above that, it adds bonds, enough to bring the debt to 85% of the limit (`TARGET_BPS`):
+   `min_collateral(ceil(debt x 10000 / 8500)) - collateral`, rounded up both times. The amount is capped by the free bonds in the wallet, the allowance left, `max_per_op` and what is left of today's limit.
+4. If it can add no bonds at all (none free, no allowance, a cap at zero, the position or the vault frozen, or a limit of 0 because there is no price), it pays back `debt - floor(limit x 8500 / 10000)` instead, capped by the PTSI in the wallet, `max_per_op` and what is left of today's limit. With a limit of 0 that is the whole debt, as far as the caps allow.
+
+One check is one operation. When a cap leaves the debt above the target, the next check carries on. Every decision comes with a sentence saying why.
+
+The screen at `/agent` turns the permission on with two transactions, `set_agent` and an allowance of `max_per_day` for every UTC day until `expires_at`, and off with `revoke_agent` followed by an allowance of zero. In the simulation **Check now** runs the rule once. Nothing runs it on a schedule. On testnet the screen only turns the permission on and off, for an address typed in: no program that runs the rule there is part of this repository yet.
+
 ## What risk remains
 
 A stolen agent key cannot take anything, but within the limits it can:

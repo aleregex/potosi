@@ -16,6 +16,7 @@ export const ADVANCED_SCREENS = [
   { href: "/sell", label: "Sell" },
   { href: "/redeem", label: "Redeem" },
   { href: "/price", label: "Price" },
+  { href: "/agent", label: "Helper" },
 ] as const;
 
 /** The guided story has its own Back link and nothing else to click. */

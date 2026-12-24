@@ -10,6 +10,7 @@
 import type {
   Address,
   AgentLimits,
+  AgentStatus,
   Balances,
   Effects,
   Health,
@@ -319,6 +320,21 @@ export class MockWorld {
       shortfall: this.state.shortfall,
       unbooked: unbookedLoss(this.state),
       frozen: this.state.bondFrozen.has(VAULT_ADDRESS),
+    };
+  }
+
+  agentOf(user: Address): AgentStatus | null {
+    const grant = this.state.agents.get(user);
+    if (!grant) return null;
+    const today = Math.floor(this.state.now / DAY);
+    const used = (counter: DailyUse) => (counter.day === today ? counter.used : 0n);
+    const allowance = this.state.allowances.get(user);
+    return {
+      agent: grant.agent,
+      limits: { ...grant.limits },
+      addedToday: used(grant.topups),
+      repaidToday: used(grant.repayments),
+      allowance: allowance && this.state.now <= allowance.expiresAt ? allowance.amount : 0n,
     };
   }
 

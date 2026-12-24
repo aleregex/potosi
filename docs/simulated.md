@@ -18,7 +18,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Other positions (`desk-alpha`, `desk-beta`, `market-maker`) | Created at start so redemption and isolation have something to act on. |
 | Bond issuer actions (freeze, clawback, returning bonds) | Function calls on the mock. |
 | Vault admin actions (writing off a loss, releasing a position, exit-only mode) | Function calls on the mock, with no signature. |
-| The agent and its bond allowance | A label and a number in memory. |
+| The agent ("helper") and its bond allowance | A label (`helper-XXXX`) and a number in memory, with no key behind them. The rule runs in the page, only when the visitor presses **Check now**. Nothing watches the position in the background, and the list of checks lives only in the open page. |
 | Home page figures | Typed in from DefiLlama, not fetched live. |
 
 ## Testnet
@@ -39,6 +39,10 @@ The median and deviation checks therefore show that the contract's rules work.
 They say nothing about independent price sources.
 
 Contract IDs and transactions: [evidence.md](evidence.md).
+
+## The helper on testnet
+
+The permission and the allowance are real transactions. The helper itself is not there: the Helper screen takes any address as the helper's, **Check now** is disabled, and no program in this repository runs [the rule](agent.md#the-helpers-rule) against testnet.
 
 ## Closing a position is not simulated
 

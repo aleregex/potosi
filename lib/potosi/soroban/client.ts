@@ -1,6 +1,7 @@
 import {
   BaseClient,
   type Address,
+  type AgentStatus,
   type Balances,
   type Effects,
   type Health,
@@ -12,7 +13,7 @@ import {
   type Receipt,
 } from "../client";
 import { PotosiError, isPotosiError, type ErrorName } from "../errors";
-import type { Params } from "../params";
+import { DAY, type Params } from "../params";
 import { classifyOracles, maxDebt, type OracleInput } from "../pricing";
 import { SCALE, mulDivFloor } from "../units";
 import {
@@ -22,6 +23,7 @@ import {
   encodeAsset,
   encodeOperation,
   findEvent,
+  readAgentGrant,
   readAmount,
   readHealth,
   readInteger,
@@ -186,6 +188,26 @@ export class SorobanClient extends BaseClient {
       available: open && cap > position.debt ? cap - position.debt : 0n,
       collateralValue: mulDivFloor(position.collateral, info.mintPrice ?? info.navAccrued, SCALE),
       overLimit: position.debt > cap,
+    };
+  }
+
+  async agentOf(user: Address): Promise<AgentStatus | null> {
+    const grant = readAgentGrant(await this.vault("agent_of", user));
+    if (grant === null) return null;
+    const { bond, vault } = this.network.deployment;
+    const [now, allowance] = await Promise.all([
+      this.network.ledgerTime(),
+      // The bond answers 0 once the allowance has expired.
+      this.network.view(bond, "allowance", [encodeAddress(user), encodeAddress(vault)]).then(readAmount),
+    ]);
+    const today = Math.floor(now / DAY);
+    const { agent, limits, topups, repayments } = grant;
+    return {
+      agent,
+      limits,
+      addedToday: topups.day === today ? topups.used : 0n,
+      repaidToday: repayments.day === today ? repayments.used : 0n,
+      allowance,
     };
   }
 
