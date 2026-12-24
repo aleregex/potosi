@@ -94,5 +94,49 @@ describe("My vault screen", () => {
     world.advanceToWeekday(0);
     expect((await screen.findByTestId("over-limit-notice")).textContent).toContain("more than 24 hours");
     expect(screen.getByTestId("limit-percent").textContent).toBe("85%");
+    // The notice says what to do, so there is no second suggestion.
+    expect(screen.queryByTestId("next-step")).toBeNull();
+  });
+
+  const nextStep = async () => (await screen.findByTestId("next-step")).textContent;
+
+  it.each([
+    ["empty", "Lock some bonds to start", "tab-deposit"],
+    ["normal", "Pay someone, or pay back to unlock your bonds", "tab-repay"],
+  ] as const)("says what to do with a %s position and opens that tab", async (scenario, text, tab) => {
+    renderScreen(<VaultScreen />, { scenario });
+    expect(await nextStep()).toContain(text);
+    await userEvent.click(screen.getByTestId("next-step-action"));
+    expect(screen.getByTestId(tab).getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByTestId(tab));
+  });
+
+  it("suggests getting dollars when bonds are locked and nothing is owed", async () => {
+    const { world } = renderScreen(<VaultScreen />, { scenario: "empty" });
+    world.execute(TEST_ACCOUNT, { kind: "deposit", user: TEST_ACCOUNT, amount: units(1_000) });
+    expect(await screen.findByText("Get dollars against your bonds")).toBeTruthy();
+    await userEvent.click(screen.getByTestId("next-step-action"));
+    expect(screen.getByTestId("tab-mint").getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("points to selling bonds when the dollars are spent and something is still owed", async () => {
+    const { world } = renderScreen(<VaultScreen />, { scenario: "normal" });
+    world.execute(TEST_ACCOUNT, { kind: "pay", user: TEST_ACCOUNT, to: "supplier", amount: units(1) });
+    world.execute(TEST_ACCOUNT, { kind: "repay", user: TEST_ACCOUNT, amount: units(500) });
+    expect(await screen.findByText(/You have spent your dollars/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sell bonds for dollars" }).getAttribute("href")).toBe("/sell");
+    expect(screen.queryByTestId("next-step-action")).toBeNull();
+  });
+
+  it("leaves the suggestion to the notices when the position is frozen", async () => {
+    renderScreen(<VaultScreen />, { scenario: "frozen" });
+    await screen.findByTestId("frozen-notice");
+    expect(screen.queryByTestId("next-step")).toBeNull();
+  });
+
+  it("names the tabs with plain verbs", async () => {
+    renderScreen(<VaultScreen />, { scenario: "empty" });
+    await screen.findByTestId("tab-deposit");
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Lock bonds", "Get dollars", "Pay back", "Take bonds out"]);
   });
 });

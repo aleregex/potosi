@@ -1,21 +1,79 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useRef, useState } from "react";
 import type { AccountSnapshot, Snapshot } from "@/app/potosi-provider";
 import { AccountGate } from "@/app/ui/account-gate";
 import { ActionPanel } from "@/app/ui/action-panel";
-import { Badge, Card, Notice, PageHeader, Stat } from "@/app/ui/primitives";
+import { MoneyPicture } from "@/app/ui/money-picture";
+import { Badge, Button, Card, Notice, PageHeader } from "@/app/ui/primitives";
 import { BOND_SYMBOL, ERROR_MESSAGES, PTSI_SYMBOL, formatAmount, formatBps, shortAddress } from "@/lib/potosi";
 
 const ACTIONS = ["deposit", "mint", "repay", "withdraw"] as const;
 type Action = (typeof ACTIONS)[number];
 
 const ACTION_LABELS: Record<Action, string> = {
-  deposit: "Deposit",
-  mint: "Mint",
-  repay: "Repay",
-  withdraw: "Withdraw",
+  deposit: "Lock bonds",
+  mint: "Get dollars",
+  repay: "Pay back",
+  withdraw: "Take bonds out",
 };
+
+const STAT_IDS = {
+  bond: "stat-bond-balance",
+  collateral: "stat-collateral",
+  debt: "stat-debt",
+  ptsi: "stat-ptsi-balance",
+};
+
+interface Suggestion {
+  text: string;
+  /** The tab that does it. */
+  action?: Action;
+  link?: { href: "/pay" | "/sell"; label: string };
+}
+
+/** The sensible next move for this position. Notices speak for the unusual states. */
+function suggest({ balances, position }: AccountSnapshot, canGetDollars: boolean): Suggestion | null {
+  if (position.debt === 0n) {
+    if (position.collateral === 0n) return { text: "Lock some bonds to start", action: "deposit" };
+    return canGetDollars ? { text: "Get dollars against your bonds", action: "mint" } : null;
+  }
+  if (balances.ptsi > 0n) {
+    return { text: "Pay someone, or pay back to unlock your bonds", action: "repay", link: { href: "/pay", label: "Pay someone" } };
+  }
+  return {
+    text: "You have spent your dollars. To unlock your bonds you need dollars to pay back.",
+    link: balances.bond > 0n ? { href: "/sell", label: "Sell bonds for dollars" } : undefined,
+  };
+}
+
+function NextStep({ suggestion, onSelect }: { suggestion: Suggestion; onSelect: (action: Action) => void }) {
+  const { text, action, link } = suggestion;
+  return (
+    <div
+      className="flex flex-col gap-3 rounded-lg border border-accent/40 bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
+      data-testid="next-step"
+    >
+      <p>
+        <span className="block text-xs font-semibold uppercase tracking-wide text-muted">What you can do now</span>
+        <span className="mt-0.5 block font-semibold">{text}</span>
+      </p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {action ? (
+          <Button data-testid="next-step-action" onClick={() => onSelect(action)}>
+            {ACTION_LABELS[action]}
+          </Button>
+        ) : null}
+        {link ? (
+          <Link href={link.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline underline-offset-4">
+            {link.label}
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}
 
 function LimitMeter({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
   const { position, limit } = account;
@@ -71,17 +129,26 @@ function LimitMeter({ account, snapshot }: { account: AccountSnapshot; snapshot:
 
 function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
   const [action, setAction] = useState<Action>("deposit");
+  const tabs = useRef<Partial<Record<Action, HTMLButtonElement | null>>>({});
   const { address, balances, position, limit } = account;
   const { price } = snapshot;
   const frozen = position.state === "frozen";
   const empty = position.collateral === 0n && position.debt === 0n;
   const repayMax = position.debt < balances.ptsi ? position.debt : balances.ptsi;
+  const unusual = frozen || snapshot.health.frozen || limit.overLimit;
+  const suggestion = unusual ? null : suggest(account, price.maxLtvBps > 0 && price.mintPrice !== null);
+
+  function select(name: Action) {
+    setAction(name);
+    // Focusing the tab also scrolls the form into view.
+    tabs.current[name]?.focus();
+  }
 
   return (
     <div className="space-y-5">
       <PageHeader
         title="My vault"
-        lead="Deposit bonds as collateral, mint PTSI against them and get the bonds back when you repay."
+        lead="Lock bonds, get dollars against them, and take the bonds back when you pay."
         aside={
           <div className="flex items-center gap-2 text-sm">
             <span className="numeric text-muted" data-testid="account-address" title={address}>
@@ -121,21 +188,17 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
         </Notice>
       ) : null}
       {empty && !frozen ? (
-        <Notice testId="empty-notice">Your vault is empty. Deposit bonds to start minting PTSI.</Notice>
+        <Notice testId="empty-notice">Your vault is empty.</Notice>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Your bonds" value={formatAmount(balances.bond)} unit={BOND_SYMBOL} testId="stat-bond-balance" />
-        <Stat
-          label="Locked as collateral"
-          value={formatAmount(position.collateral)}
-          unit={BOND_SYMBOL}
-          hint={`Worth $${formatAmount(limit.collateralValue)} and still earning`}
-          testId="stat-collateral"
-        />
-        <Stat label="Dollars you owe" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
-        <Stat label="Dollars you have" value={formatAmount(balances.ptsi)} unit={PTSI_SYMBOL} testId="stat-ptsi-balance" />
-      </div>
+      <MoneyPicture
+        money={{ bond: balances.bond, ptsi: balances.ptsi, collateral: position.collateral, debt: position.debt, paidOut: 0n }}
+        lockedHint={`Worth $${formatAmount(limit.collateralValue)} and still earning`}
+        testIds={STAT_IDS}
+        wide
+      />
+
+      {suggestion ? <NextStep suggestion={suggestion} onSelect={select} /> : null}
 
       <LimitMeter account={account} snapshot={snapshot} />
 
@@ -146,6 +209,9 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
               key={name}
               type="button"
               role="tab"
+              ref={(node) => {
+                tabs.current[name] = node;
+              }}
               aria-selected={action === name}
               data-testid={`tab-${name}`}
               onClick={() => setAction(name)}
@@ -162,8 +228,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
           <ActionPanel
             key="deposit"
             id="deposit"
-            title="Deposit bonds"
-            description="Moves bonds from your wallet into the vault as collateral. They keep earning."
+            title="Lock bonds"
+            description="Moves bonds from your wallet into the vault. They stay yours and keep earning."
             unit={BOND_SYMBOL}
             max={balances.bond}
             maxLabel="Wallet"
@@ -175,8 +241,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
           <ActionPanel
             key="mint"
             id="mint"
-            title="Mint PTSI"
-            description="Mints PTSI to your wallet against your collateral, up to the current limit."
+            title="Get dollars"
+            description="Puts PTSI dollars in your wallet against your locked bonds, up to the current limit."
             unit={PTSI_SYMBOL}
             max={limit.available}
             maxLabel="Room left"
@@ -188,8 +254,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
           <ActionPanel
             key="repay"
             id="repay"
-            title="Repay PTSI"
-            description="Burns PTSI from your wallet and lowers what you owe. Always available."
+            title="Pay back"
+            description="Takes PTSI from your wallet and lowers what you owe. Always available."
             unit={PTSI_SYMBOL}
             max={repayMax}
             maxLabel="Can repay"
@@ -201,7 +267,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
           <ActionPanel
             key="withdraw"
             id="withdraw"
-            title="Withdraw bonds"
+            title="Take bonds out"
             description="Returns bonds to your wallet, as long as what stays still covers what you owe."
             unit={BOND_SYMBOL}
             max={position.debt === 0n ? position.collateral : undefined}
