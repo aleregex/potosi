@@ -101,7 +101,7 @@ export function MarketCard() {
         <li className="pt-3">
           <h3 className="font-semibold">Lend on Blend</h3>
           <p className="mt-1 text-sm text-muted" data-testid="market-lending">
-            Not available on testnet yet
+            A test pool on testnet lends USDC against PTSI. This app has no screen for it yet.
           </p>
         </li>
       </ul>

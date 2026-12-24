@@ -26,7 +26,7 @@ My vault has a card, **Where you can use your dollars**, that reads the pool and
 | Row | What it says |
 |---|---|
 | Swap for USDC on Soroswap | The rate, such as `1 PTSI = 0.9961 USDC`; how far that is from 1 dollar; and what the pool holds. More than 1% away from 1, the limit of `peg:check`, it adds a warning that swapping PTSI for bonds at the vault still gives the official price |
-| Lend on Blend | `Not available on testnet yet`. **This is out of date:** the [pool](#lending-on-blend) now exists, and the app does not read it yet |
+| Lend on Blend | A fixed sentence: a test pool on testnet lends USDC against PTSI, and the app has no screen for it. The app does not read the [pool](#lending-on-blend) |
 
 The rate is the pool's middle price, USDC over PTSI, with no fee: a real swap pays less, by the 0.3% fee and by how much it moves the pool. The screen rounds it to 4 decimals and works out the difference from that rounded number. The warning uses the exact price. The dollar is the test USDC, taken to be worth 1.
 
