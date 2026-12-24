@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Potosí
 
-## Getting Started
+Potosí is a digital dollar (symbol `PTSI`) issued against tokenized Treasury bonds on Stellar. Someone who holds a tokenized bond deposits it as collateral, mints PTSI for almost its value and spends it at any hour, while the bond keeps earning. Returning the PTSI gives the bond back.
 
-First, run the development server:
+## Run the demo
+
+Requires Node 24 and pnpm. No keys, no wallet, no secrets.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 and press **Enter the demo**. A test account with test bonds is created for you.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## What works today, and what is simulated
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Piece | State |
+|---|---|
+| Web app, 8 screens | Runs in **mock mode**: an in-memory model of the contracts that follows the real rules and rejects what the contracts will reject |
+| Bond, price and vault contracts | In progress. Not deployed |
+| Anything on Stellar testnet or mainnet | Not yet |
 
-## Learn More
+Everything simulated is listed in [`docs/simulated.md`](docs/simulated.md). The strip at the top of every page says which mode you are in.
 
-To learn more about Next.js, take a look at the following resources:
+## Checks
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test        # unit and component tests
+pnpm build
+pnpm test:e2e    # end-to-end, phone and desktop widths (first time: pnpm exec playwright install chromium)
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Documentation
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [`docs/app.md`](docs/app.md): the app and the `PotosiClient` interface
+- [`docs/parameters.md`](docs/parameters.md): limits, fees and why
+- [`docs/simulated.md`](docs/simulated.md): what is a stand-in
+- [`AGENTS.md`](AGENTS.md): how to build, test and run, step by step
