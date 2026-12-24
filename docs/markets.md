@@ -1,19 +1,23 @@
 # Markets
 
-PTSI has a swap market on Stellar testnet: a PTSI/USDC pool on [Soroswap](https://soroswap.finance), a third-party exchange. We use its deployed contracts; we deploy and copy none of them.
+PTSI has two markets on Stellar testnet, both on third-party contracts that we use as deployed and do not copy:
 
-**Testnet only.** The USDC is Soroswap's test token, which anybody can get for free. It is not Circle's USDC and it has no value. Every price here is PTSI in that token, taken to be worth 1.
+- a swap pool, PTSI/USDC, on [Soroswap](https://soroswap.finance);
+- a lending pool, PTSI and USDC, on [Blend](https://www.blend.capital) v2 ([below](#lending-on-blend)). The lending pool itself is created by Blend's factory for us.
+
+**Testnet only.** Each market has its own test USDC: Soroswap's in the swap pool, Blend's in the lending pool. Neither is Circle's USDC and neither has a value. Every swap price here is PTSI in Soroswap's token, taken to be worth 1.
 
 ## Run it
 
 ```bash
-pnpm markets:setup      # create and seed the pool; does nothing if it is seeded
+pnpm markets:setup      # set up both pools; sends nothing when they are set up
 pnpm peg:check          # price of PTSI in the pool; exit 1 above 100 bps from 1
 pnpm peg:check --json   # the same as one JSON line
 pnpm markets:demo       # swaps, a price drop and the arbitrage that undoes it
+pnpm blend:demo         # supply, borrow, a refused over-borrow, repay and withdraw
 ```
 
-All three need the `stellar` CLI and a network. `markets:setup` and `markets:demo` also need a test price (they wait up to 40 minutes for the reporter) and Soroswap's faucet. `peg:check` needs no key; it exits 2 when the pool cannot be read.
+All need the `stellar` CLI and a network. `markets:demo` and `blend:demo` also need a test price (they wait up to 40 minutes for the reporter); `markets:demo` needs Soroswap's faucet. `markets:setup` needs those only when something is missing. `peg:check` needs no key; it exits 2 when the pool cannot be read.
 
 ## What the app shows
 
@@ -22,7 +26,7 @@ My vault has a card, **Where you can use your dollars**, that reads the pool and
 | Row | What it says |
 |---|---|
 | Swap for USDC on Soroswap | The rate, such as `1 PTSI = 0.9961 USDC`; how far that is from 1 dollar; and what the pool holds. More than 1% away from 1, the limit of `peg:check`, it adds a warning that swapping PTSI for bonds at the vault still gives the official price |
-| Lend on Blend | `Not available on testnet yet` ([why](#lending-on-blend-blocked)) |
+| Lend on Blend | `Not available on testnet yet`. **This is out of date:** the [pool](#lending-on-blend) now exists, and the app does not read it yet |
 
 The rate is the pool's middle price, USDC over PTSI, with no fee: a real swap pays less, by the 0.3% fee and by how much it moves the pool. The screen rounds it to 4 decimals and works out the difference from that rounded number. The warning uses the exact price. The dollar is the test USDC, taken to be worth 1.
 
@@ -114,50 +118,87 @@ Not shown:
 - **A lasting deployment.** A testnet reset removes the pool and Soroswap's addresses may change. Update the constants in `scripts/lib/markets-net.ts` from their file and run the setup again.
 - **The other exchanges.** Soroswap's aggregator is not used: its documentation says it has no testnet deployment with live venues.
 
-A lending market for PTSI on [Blend](https://www.blend.capital) is not done: see below.
+## Lending on Blend
 
-## Lending on Blend: blocked
+A Blend v2 pool holds PTSI and Blend's test USDC. Either can be supplied, used as collateral and borrowed. It was set up and used with real testnet transactions on 24 December 2026.
 
-**There is no working Blend market for PTSI.** Nothing can be supplied or borrowed. A Blend v2 pool lends only once its backstop holds a minimum deposit, and one claim from Blend's testnet faucet gives about 4% of it. Found on 24 December 2026.
-
-### What is required
-
-- Borrowing needs pool status 0 or 1. Status 0, which the admin sets, and status 1, which `update_status` sets, both need the backstop threshold.
-- The threshold is `BLND^4 * USDC >= 100,000^5`, in whole tokens, over what the deposited BLND:USDC LP tokens are a share of.
-- At the pool's ratio of that day (14,269,830 BLND, 1,058,047 USDC, 1,771,890 LP tokens) that is **20,894 LP tokens: about 168,270 BLND and 12,477 USDC**, or about 62,400 USDC bought in as one asset.
-
-### What can be obtained
-
-| Route | What it gives |
+| | |
 |---|---|
-| [Blend's faucet](https://github.com/blend-capital/blend-ui/blob/main/src/contexts/wallet.tsx), one claim | 5,000 BLND, 1,000 USDC, 0.5 wETH, 0.05 wBTC. The BLND and USDC make about 831 LP tokens |
-| The same account asking again | A transaction with no operations: the faucet pays an account once |
-| Stellar's order book | No offers selling Blend's USDC or BLND for XLM |
-| Soroswap | An XLM/USDC pair holding about 5,800 USDC; no XLM/BLND pair |
+| Pool | `CAZLZTMU3TSXGFTNNAH4T3Z3MV2ZKEWYVGG6ESG2OHZHC6WLU4RA54RD`, "Potosi PTSI-USDC test" |
+| Admin | the market-maker account |
+| Status | 0, active: it lends |
+| Liquidity supplied at the start | 200 PTSI and 500 USDC, both the market maker's |
+| Backstop's share of borrowers' interest | 20% |
+| Smallest collateral of a borrower | 1 |
 
-Borrowing against everything else the account holds would not close the gap. At the mock oracle's prices, its about 20,000 XLM (0.42 each) and the claim's wETH (4,000) and wBTC (100,000) are worth about 15,400. Adding the claim's 2,500 in BLND and USDC, the total stays under 30% of what is needed even with every unit borrowed. That borrowing was not tried.
+| Reserve (index) | Collateral factor | Liability factor | Target utilization | Maximum utilization | Supply cap |
+|---|---|---|---|---|---|
+| PTSI (0) | 0.75 | 0.75 | 50% | 90% | 10,000 |
+| USDC (1) | 0.90 | 0.90 | 75% | 90% | 10,000 |
 
-About 26 claims from 26 throwaway accounts, sent on to one, would reach the threshold. **We did not do that.** It works around the faucet's once-per-account limit on a shared service that is not ours. To go on, either:
+- Against 100 PTSI at most 67.5 USDC can be owed: 100 × 0.75 × 0.90. PTSI counts for less than USDC because it is new and thinly traded. The values are a cautious choice for a demo, not a risk study.
+- Interest a year, both reserves: 1% with nothing borrowed, rising to 6% at the target utilization, then steeply. The rate modifier moves at Blend's slow speed (`reactivity` 100).
 
-- Blend's team sends or approves about 130,000 BLND and 26,000 test USDC, or about 21,500 LP tokens; or
-- the project owner decides that claiming from many accounts is acceptable.
+Everything is recorded in `deployments/testnet.json` under `markets.blend`: addresses, reserve settings and indexes read back from the pool, faucet claims and transaction hashes. `markets:setup` reads testnet before each step, so a run that stopped half way goes on from there, and a second run sends nothing.
 
-### What was left on testnet
+### The assumed prices
 
-Created before the limit showed, by the market-maker account. None of it is recorded in `deployments/testnet.json`, and nothing uses it.
+**The pool is told that PTSI and USDC are each worth 1. That is assumed, not measured.** Its price feed is a second instance of our own `contracts/test-oracle`, which returns 1 for any asset asked about. It does not follow the swap pool, the vault or any market. A lending pool with real money could not use it.
 
-| What | Address or amount |
+**The price goes stale after a day.** A Blend pool refuses a price older than 24 hours. `markets:setup` renews it when it is more than 12 hours old, and nothing else does. By Blend's source, a stale price makes every request that checks a position's health fail (`InvalidPrice`, 1210), borrowing among them; this was not run. Run `markets:setup` before using the pool.
+
+A pool's oracle cannot be changed: a real price feed needs a new pool.
+
+### The backstop, and how it was met
+
+A Blend pool lends only once its backstop holds enough BLND:USDC LP tokens: `BLND^4 * USDC >= 100,000^5`, in whole tokens, over what the tokens are a share of. At the ratio of that day this is **20,894 LP tokens**. The market maker deposited **22,226** (a share of 178,448 BLND and 13,436 USDC).
+
+[Blend's faucet](https://github.com/blend-capital/blend-ui/blob/main/src/contexts/wallet.tsx) pays an account once: 5,000 BLND and 1,000 USDC, about 831 LP tokens. So the setup claimed **from many throwaway accounts, which the project owner authorized**: each was created for one claim, passed the BLND and USDC to the market maker and was dropped.
+
+| | |
 |---|---|
-| Pool, status 6 (setup): no supplying, no borrowing | `CBOTU5VL7Y6CXFTLDJZKTFM375AIYZZ5F3MLDLFJQCUATLMMZXQI64DX` ([creation](https://stellar.expert/explorer/testnet/tx/bd94d710e702cd7ff5b8ecb4f47cbad5585521a532c359f715f7ca0f042036ae)) |
-| Its PTSI reserve | collateral factor 0.75, liability factor 0.75 |
-| Its USDC reserve | collateral factor 0.90, liability factor 0.90 |
-| Its backstop | empty |
-| Its price feed: a second instance of `contracts/test-oracle`, price 1 for any asset | `CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ`. The price expires for the pool after a day |
-| One faucet claim, held by the market maker | 5,000 BLND, 1,000 USDC, 0.5 wETH, 0.05 wBTC ([transaction](https://stellar.expert/explorer/testnet/tx/680650dbe7c2c272a52407943f434fe03a26a29ee98ae0c97cdfae3506b0add2)) |
+| Claims by this setup | 26, one after another with a pause between, none refused |
+| Claims in all, with the [first pool's](#the-first-pool) | 27. The setup refuses to go over 40 |
+| Collected in all | 135,000 BLND and 27,000 test USDC |
+| Where it went | 22,226 LP tokens in the backstop, 500 USDC lent to the pool, 135 BLND left over |
 
-The factors were chosen so that at most 67.5 USDC could be owed against 100 PTSI. No deposit, borrow, repayment, withdrawal or refusal was ever run.
+The setup asks once per account and stops at the first refusal or error, with no second try. These are valueless test tokens on a shared service that is not ours; do not rerun it to claim more without need.
 
-The local branch `markets/blend-wip` keeps the unfinished setup script. Its backstop, activation and lending steps have never run.
+The margin over the threshold is about 6%. The ratio of the BLND:USDC pool moves when others trade in it: if the backstop falls under the threshold, anyone can have Blend put the pool "on ice" (no borrowing). The deposit can only be withdrawn after Blend's 17-day queue.
+
+### The demo run
+
+Output of `pnpm blend:demo`: [evidence/blend-demo.txt](evidence/blend-demo.txt).
+
+| Step | Result | Transaction |
+|---|---|---|
+| Supply 100 PTSI as collateral | Position: 100 PTSI | [`01478bb2…9070`](https://stellar.expert/explorer/testnet/tx/01478bb25e9403ee390e6d2393161334a8c1656014d715db5f6bebf65cdb9070) |
+| Borrow 60 USDC | Health factor 1.1249999 | [`fd1853f4…9f14`](https://stellar.expert/explorer/testnet/tx/fd1853f435066e7b962a97e011e76cc7ea443f06b3dac6abbdb38221221b9f14) |
+| Ask for 7 more (67 in all) | Would be accepted | simulated, not submitted |
+| Ask for 10 more (70 in all) | Refused: `InvalidHf`, 1205 | simulated, not submitted |
+| Repay | 60.000001 USDC paid; nothing owed | [`d5716e63…fa47`](https://stellar.expert/explorer/testnet/tx/d5716e6310ea82b6e039bf1af92b8548b95f59bcc312f80048847e5cae92fa47) |
+| Withdraw the collateral | 100 PTSI back in the wallet | [`3339d5ea…b850`](https://stellar.expert/explorer/testnet/tx/3339d5ea8e3ecf1b0698807b0eea13c0d8871d2c79584c4501e59c202b60b850) |
+
+The account needs a little more USDC than it borrowed, for the interest. It swaps 5 XLM for it on Soroswap, in an XLM pair of Blend's USDC that is not ours.
+
+### What this shows, and what it does not
+
+Shown: PTSI from our vault is accepted by a lending protocol we did not write; it can be supplied, borrowed against within the factors, not beyond them, and taken back after repaying.
+
+Not shown:
+
+- **Any price.** 1 and 1 are typed in by us.
+- **Liquidation**, bad debt and the backstop's auctions. None was run.
+- **Borrowing PTSI**, or supplying USDC as collateral.
+- **Rewards.** The pool is not in Blend's reward zone and emits no BLND.
+- **Users.** All liquidity and the whole backstop are our own account's.
+- **A lasting deployment.** A testnet reset removes everything. The claim count is read from `deployments/testnet.json`: after a reset, remove the Blend entries there first.
+
+A new PTSI needs a new pool: `markets:setup` creates it and moves the old entry to `superseded.markets`. It needs a new backstop too, so about 26 more faucet claims, which the limit of 40 does not allow: the setup then stops without claiming. It needs a new decision, or the old deposit after its 17-day queue.
+
+### The first pool
+
+`CBOTU5VL7Y6CXFTLDJZKTFM375AIYZZ5F3MLDLFJQCUATLMMZXQI64DX` was created for the PTSI of an earlier deployment, before faucet claims from several accounts were authorized. It stays in status 6 (setup) with an empty backstop, and is listed under `superseded.markets`. Nothing uses it. The new pool reuses its price feed.
 
 ### Blend's contracts
 
@@ -177,7 +218,7 @@ All are Blend's, from [`testnet.contracts.json`](https://github.com/blend-capita
 
 Blend's test USDC is **not** the USDC of the Soroswap pool. It is another token, from another issuer.
 
-Blend's mock oracle prices USDC, XLM, wETH and wBTC, not PTSI, and it is shared, so its asset list is not ours to change.
+Blend's mock oracle prices USDC, XLM, wETH and wBTC, not PTSI, and it is shared, so its asset list is not ours to change. Hence our own price feed, `CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ`.
 
 ### Sources
 
@@ -185,8 +226,10 @@ All read on 24 December 2026.
 
 | Source | Used for |
 |---|---|
-| <https://github.com/blend-capital/blend-utils> (`testnet.contracts.json`, `README.md`, `src/`) | Addresses, deployment parameters, the mock oracle's setup |
-| <https://github.com/blend-capital/blend-contracts-v2> (`pool-factory/`, `pool/src/pool/`, `backstop/src/`) | `deploy`, reserve settings, statuses, the threshold, the price checks. Read only; no code was copied |
+| <https://github.com/blend-capital/blend-utils> (`testnet.contracts.json`, `README.md`, `src/`) | Addresses, deployment parameters |
+| <https://github.com/blend-capital/blend-contracts-v2> (`pool-factory/`, `pool/src/`, `backstop/src/`, at `0bf9b74`) | `deploy`, reserve settings, `submit` request types, statuses, the threshold, the price checks, error codes. Read only; no code was copied |
 | <https://github.com/blend-capital/blend-ui> (`src/contexts/wallet.tsx`, `.env.testnet`) | The faucet |
 | <https://docs.blend.capital/tech-docs/core-contracts/lending-pool/pool-management> | Pool statuses |
 | <https://docs.blend.capital/pool-creators/selecting-an-oracle> | A pool's oracle needs SEP-40 `lastprice` and `decimals`, and cannot be changed |
+
+The function names and argument names were also read from the deployed contracts with `stellar contract info interface`.
