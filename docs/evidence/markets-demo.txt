@@ -1,0 +1,74 @@
+$ pnpm markets:demo    # Stellar testnet, 24 December 2026
+
+pool CBGCZ7EIH6EIWHGATIUIASE3BKCBPMYZORQSJS4KO32XEIBQU7TMHBBJ
+  ok: the vault is healthy
+  at the start: 500.0000000 PTSI, 500.0000000 USDC, price 1.0000000, deviation 0 bps
+
+1. A small swap, there and back
+  account trader: GBRM3VFLEBGCBTYDOI2LZUBJ656WUHGYYUTY33D5EGDSAMGHKV2OSUGR
+  trader: faucet 3.0000000 TBOND
+    tx f98c752ccadd749cb49984fa187e91ee94ab8c5a902679f95b833fc8ceb95eb5
+  trader: lock 3.0000000 bonds
+    tx 1deff4d27929196e094dda45d57e59a947ff9d5db6320eb40c40718741d94f44
+  trader: mint 2.0000000 PTSI
+    tx bdc5699c74584ee6f45ba85eaa5bb9b86447307da9160367ef913b0300d24044
+  ok: our math gives the router's quote
+  trader: swap 2.0000000 PTSI for USDC
+    tx ce308353a6e30fe9299b68f8acd7493ceb2bd86d6c0b305b0547d753d89cdc2a
+    expected 1.9860795, minimum 1.9761491, received 1.9860795 USDC
+  ok: received the quoted amount
+  ok: our math gives the router's quote
+  trader: swap 1.9860795 USDC for PTSI
+    tx 0b9e08170bf05583a89093563ca26314ecd6585d507ff5914f218d64dae219ae
+    expected 1.9880653, minimum 1.9781249, received 1.9880653 PTSI
+  ok: received the quoted amount
+  ok: the round trip cost 0.0119347 PTSI in fees
+
+2. A large sale of PTSI
+  before: 500.0119347 PTSI, 500.0000000 USDC, price 0.9999761, deviation -1 bps
+  account seller: GCTJIFEQC6XAETLSNI635Y2SRFIYE35EJR25PZUNMCQZ7XSPJDT4CXHK
+  seller: faucet 15.0000000 TBOND
+    tx 1bc7458b1e786c2e7d5857d128a15c40577fae372d4b5e625ed7b27dc1a5012e
+  seller: lock 15.0000000 bonds
+    tx 3f7812cf664b816d49815f8eb42b4979798c73898b885b470155e194f7c53b38
+  seller: mint 13.0286056 PTSI
+    tx f8fd8d3ae3d499c8ad5a4368aec9a319bc9dc2d221949b367f29fa62339815c4
+  ok: our math gives the router's quote
+  seller: swap 13.0286056 PTSI for USDC
+    tx 3a105f41ba7b7572077f612199ca607d7d69a6c5652453bfad59fb534fd6ff80
+    expected 12.6603146, minimum 12.5970130, received 12.6603146 USDC
+  ok: received the quoted amount
+  after the sale: 513.0405403 PTSI, 487.3396854 USDC, price 0.9499048, deviation -501 bps
+  ok: PTSI is more than 100 bps below 1
+  peg:check (exit 1) {"pair":"CBGCZ7EIH6EIWHGATIUIASE3BKCBPMYZORQSJS4KO32XEIBQU7TMHBBJ","reservePtsi":"513.0405403","reserveUsdc":"487.3396854","price":"0.9499048","deviationBps":-501,"limitBps":100,"ok":false}
+  ok: peg:check flags it
+
+3. The arbitrage: buy in the pool, redeem at the vault
+  buying pays until the pool price is 0.9960030: spend 11.7201895 USDC
+  account arbitrageur: GBQA4OCIG47JJHAOZ6BKJ4BEXSMN2QHHZXFO66TGD4ONSQ4RU2WUCXV5
+  Soroswap faucet: test USDC to GBQA…
+    tx 92a1d8b790b81d4145d5bab08d5b129b2be0da59533487beb0555ce5006918a8
+  ok: the faucet gave enough USDC
+  vault reserve 5634.4063805 bonds, redemption needs 11.0715398
+  earlier sales left enough in the reserve: plain redeem works, no sale needed
+  ok: our math gives the router's quote
+  arbitrageur: swap 11.7201895 USDC for PTSI
+    tx bf86e5c23f7df794553d7398262ddf4a8ece2a5edd4e46d336ba741422e2a7a9
+    expected 12.0132197, minimum 11.9531536, received 12.0132197 PTSI
+  ok: received the quoted amount
+  arbitrageur: redeem 12.0132197 PTSI for bonds
+    tx 66cf165976572e615a20c00a03728c8b8363e21632b58ef959f870ff4d0a6c5c
+  ok: redeem paid 11.0604672 bonds, as docs/vault.md says
+  ok: the PTSI bought was burned
+  value in   11.7201895 USDC
+  value out  12.0012063 (11.0604672 bonds at 1.0850542)
+  gain       0.2810168
+  ok: the arbitrage paid
+  after the arbitrage: 501.0273206 PTSI, 499.0598749 USDC, price 0.9960731, deviation -40 bps
+  ok: the price moved back towards 1
+  ok: PTSI is within 100 bps of 1 again
+  peg:check (exit 0) {"pair":"CBGCZ7EIH6EIWHGATIUIASE3BKCBPMYZORQSJS4KO32XEIBQU7TMHBBJ","reservePtsi":"501.0273206","reserveUsdc":"499.0598749","price":"0.9960731","deviationBps":-40,"limitBps":100,"ok":true}
+  ok: peg:check passes
+  ok: the vault is still healthy
+
+Every expectation held.
