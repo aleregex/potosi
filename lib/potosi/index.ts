@@ -5,6 +5,7 @@ export * from "./describe";
 export * from "./errors";
 export * from "./params";
 export * from "./pricing";
+export * from "./pool";
 export * from "./units";
 export { MockClient } from "./mock/client";
 export {
@@ -13,6 +14,7 @@ export {
   FAUCET_AMOUNT,
   INITIAL_NAV,
   ORACLE_NAMES,
+  POOL_ADDRESS,
   REAL_RATE_PER_DAY,
   REPORT_HOUR_UTC,
   VAULT_ADDRESS,

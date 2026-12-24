@@ -26,6 +26,7 @@ import {
   readPosition,
   readPriceParams,
   readReport,
+  readReserves,
   readStrings,
   readTotals,
   rescalePrice,
@@ -409,5 +410,32 @@ describe("receipts in sessionStorage", () => {
   it("keep their bigints exactly", () => {
     const value = { a: 1n, b: [-(2n ** 100n)], c: "1", d: null, e: { f: 0n } };
     expect(fromJson(toJson(value))).toEqual(value);
+  });
+});
+
+describe("the reserves of the pool", () => {
+  // As the pair on testnet answered on 24 December 2026: PTSI is its token_0.
+  const tokens = { ptsi: TESTNET_DEPLOYMENT.ptsi, usdc: TESTNET_DEPLOYMENT.market!.usdc };
+  const reserves = [5_011_141_815n, 4_991_492_729n];
+
+  it("gives each side the reserve of its own token", () => {
+    expect(readReserves({ reserves, token0: tokens.ptsi, token1: tokens.usdc }, tokens)).toEqual({
+      ptsi: 5_011_141_815n,
+      usdc: 4_991_492_729n,
+    });
+  });
+
+  it("does not swap the sides when the pair sorts PTSI second", () => {
+    expect(readReserves({ reserves, token0: tokens.usdc, token1: tokens.ptsi }, tokens)).toEqual({
+      ptsi: 4_991_492_729n,
+      usdc: 5_011_141_815n,
+    });
+  });
+
+  it("refuses a pair of other tokens or a reply of another shape", () => {
+    expect(() => readReserves({ reserves, token0: tokens.ptsi, token1: "C" }, tokens)).toThrow();
+    expect(() => readReserves({ reserves, token0: tokens.ptsi, token1: tokens.ptsi }, tokens)).toThrow();
+    expect(() => readReserves({ reserves: [1n], token0: tokens.ptsi, token1: tokens.usdc }, tokens)).toThrow();
+    expect(() => readReserves({ reserves: ["1", "2"], token0: tokens.ptsi, token1: tokens.usdc }, tokens)).toThrow();
   });
 });

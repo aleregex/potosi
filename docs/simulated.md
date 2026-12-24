@@ -15,6 +15,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Official price | Starts at 1.0850000 and grows 0.0001150 per day; "published" on business days at 21:00 UTC. |
 | Oracles (Reflector, RedStone, Chainlink) | Three simulated feeds that repeat the official price with spreads of -0.02%, 0 and +0.03%. No real oracle is read. |
 | Time | The demo clock. It starts on Friday 18 December 2026, 22:00 UTC and only moves when the visitor moves it. |
+| The swap pool on the dashboard | **Simulated.** Two numbers in memory, 500 PTSI and 500 USDC, so it reads 1.0000. It is not on Soroswap or any network, nothing can be swapped in it and no action in the demo moves it. |
 | Other positions (`desk-alpha`, `desk-beta`, `market-maker`) | Created at start so redemption and isolation have something to act on. |
 | Bond issuer actions (freeze, clawback, returning bonds) | Function calls on the mock. |
 | Vault admin actions (writing off a loss, releasing a position, exit-only mode) | Function calls on the mock, with no signature. |
@@ -32,6 +33,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | PTSI and the vault (`contracts/ptsi`, `contracts/vault`) | Our contracts, running for real on testnet, over test money: the bond and oracles above. One test key is the admin of both. |
 | USDC in the pool | Soroswap's test token, free from their faucet. It is not Circle's USDC and has no value. |
 | The PTSI/USDC pool | Real Soroswap testnet contracts, not ours. All its liquidity is our market-maker account's, 500 of each at the start. |
+| The rate on My vault | Read live from that pool. It is a price in the test USDC, not in dollars anybody can receive. |
 | The arbitrage | Done by `pnpm markets:demo` itself. No bot or third party watches the price. |
 | Lending on Blend | **Not there.** One testnet pool was created and cannot lend: its backstop is empty and cannot be filled from one faucet claim ([why](markets.md#lending-on-blend-blocked)). |
 | The visitor's test account | A real testnet account, created in the browser and funded by Friendbot with test XLM. Its secret key lives only in that tab's `sessionStorage`: it is not logged or sent anywhere, only signatures leave the browser. Closing the tab forgets it. It is not a wallet and must never hold anything of value. |

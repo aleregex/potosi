@@ -44,6 +44,7 @@ interface PotosiClient {
   price(): Promise<PriceInfo>          // official value, accrual, oracles, median, mint price, age, limit
   limit(user): Promise<Limit>          // max debt, room left, collateral value, over-limit flag
   health(): Promise<Health>            // bonds expected, held, shortfall, unbooked, vault frozen
+  marketPrice(): Promise<MarketPrice>  // the swap pool: reserves, price, distance from 1; or not available
   agentOf(user): Promise<AgentStatus | null> // helper, limits, used today, bond allowance left
   history(): Promise<Receipt[]>        // operations applied, oldest first
 }
@@ -51,7 +52,7 @@ interface PotosiClient {
 
 `Operation` is a tagged union, one variant per contract call a user or an agent can make (`{ kind: "mint", user, amount }` and so on). `Effects` lists the signed changes for the account the operation is about: wallet bonds, wallet PTSI, collateral, debt, fee and its asset, the price used and, for `pay`, the recipient and amount. `Receipt` adds the hash, the ledger time, `simulated` and an explorer link.
 
-Extend `BaseClient` and implement `simulate`, `submit`, the seven reads, `mode`, `signer` and `as`. The named wrappers come for free.
+Extend `BaseClient` and implement `simulate`, `submit`, the eight reads, `mode`, `signer` and `as`. The named wrappers come for free.
 
 ## What each call must do
 
@@ -138,7 +139,8 @@ Things that only exist in the mock (the demo clock, the simulated issuer and ora
 | `signer.ts` | How an account signs a call and gets it applied; the tab's test key |
 | `passkey/` | Passkey accounts and their signer ([entry.md](entry.md)) |
 
-- **Reads** are contract views run as simulations, with no signature. They travel in batches of 10, the most the public RPC accepts, so a full refresh takes two requests.
+- **Reads** are contract views run as simulations, with no signature. They travel in batches of 10, the most the public RPC accepts, so a full refresh takes two requests. My vault makes one more for the pool.
+- **`marketPrice()`** reads the reserves and the two tokens of the Soroswap pair ([markets.md](markets.md#what-the-app-shows)). It is not part of the `Snapshot`: the card on My vault reads it after each refresh, so a pool that cannot be read leaves the rest of the screen working.
 - **`price()`** takes the values from the price contract. The oracles' status is worked out with `classifyOracles` from `pricing.ts`, using the parameters on chain.
 - **`simulate`** runs the real call without sending it. **`submit`** does the same, then signs, sends and waits. The effects come from the event the vault emits, applied to the account as read just before.
 - **A receipt exists only for a confirmed transaction.** A transaction is valid for 60 seconds. If it is not in a ledger by then it can never be applied, and the client says that nothing changed.

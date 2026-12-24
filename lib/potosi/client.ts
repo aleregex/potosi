@@ -93,6 +93,24 @@ export interface AgentStatus {
   allowance: bigint;
 }
 
+/** The PTSI/USDC pool on Soroswap, or why there is none to read. */
+export type MarketPrice =
+  | {
+      available: true;
+      /** What the pool holds. */
+      ptsiReserve: bigint;
+      usdcReserve: bigint;
+      /** USDC for one PTSI at the middle of the pool, with no fee. */
+      price: bigint;
+      /** Distance of the price from 1 in basis points, negative when PTSI is cheap. */
+      deviationBps: number;
+      /** False when the price is more than 100 basis points from 1. */
+      ok: boolean;
+      /** Address of the pool's contract. */
+      pool: string;
+    }
+  | { available: false };
+
 export type Operation =
   | { kind: "deposit"; user: Address; amount: bigint }
   | { kind: "mint"; user: Address; amount: bigint }
@@ -182,6 +200,8 @@ export interface PotosiClient {
   price(): Promise<PriceInfo>;
   limit(user: Address): Promise<Limit>;
   health(): Promise<Health>;
+  /** Read from the pool. It moves no money and needs no signature. */
+  marketPrice(): Promise<MarketPrice>;
   /** null when the user has no helper. An expired one is still returned. */
   agentOf(user: Address): Promise<AgentStatus | null>;
   /** Operations applied through this network, oldest first. */
@@ -200,6 +220,7 @@ export abstract class BaseClient implements PotosiClient {
   abstract price(): Promise<PriceInfo>;
   abstract limit(user: Address): Promise<Limit>;
   abstract health(): Promise<Health>;
+  abstract marketPrice(): Promise<MarketPrice>;
   abstract agentOf(user: Address): Promise<AgentStatus | null>;
   abstract history(): Promise<Receipt[]>;
 

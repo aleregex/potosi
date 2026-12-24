@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { amountOf, deployment, PTSI, send, view, type Signer } from "./break-it-net.ts";
 import { readMarket, mergeMarket, type SoroswapMarket } from "./markets.ts";
-import type { Reserves } from "./peg.ts";
+import type { Reserves } from "../../lib/potosi/pool.ts";
 
 /** github.com/soroswap/core, public/testnet.contracts.json */
 export const ROUTER = "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD";

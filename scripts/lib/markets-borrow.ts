@@ -1,7 +1,8 @@
 /** How the market scripts get PTSI: test bonds, locked in the vault, then minted. */
 import { balance, BOND, position, send, VAULT, type Signer } from "./break-it-net.ts";
 import { mintTerms } from "./markets-net.ts";
-import { BPS, ONE, show } from "./peg.ts";
+import { BPS } from "../../lib/potosi/units.ts";
+import { ONE, show } from "./peg.ts";
 
 /** How long to wait for the price reporter, which publishes every 30 minutes. */
 const PRICE_WAIT_MS = 40 * 60_000;

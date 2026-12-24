@@ -1,10 +1,12 @@
 // @vitest-environment node
+import { nativeToScVal } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Backend } from "../backend";
 import type { Operation, PotosiClient } from "../client";
 import { PotosiError } from "../errors";
 import { SCALE } from "../units";
 import { testnetBackend, type TestnetOptions } from "./backend";
+import { encodeAddress } from "./codec";
 import { TESTNET_DEPLOYMENT } from "./deployment";
 import { NOT_FOUND, fastOptions, recorded, stubNetwork } from "./testing";
 
@@ -48,6 +50,26 @@ async function entered(): Promise<{ address: string; client: PotosiClient; depos
 }
 
 describe("reads", () => {
+  it("reads the pool from its pair contract", async () => {
+    const { ptsi, market } = TESTNET_DEPLOYMENT;
+    network.views.get_reserves = nativeToScVal([5_011_141_815n, 4_991_492_729n], { type: "i128" }).toXdr("base64");
+    network.views.token_0 = encodeAddress(ptsi).toXdr("base64");
+    network.views.token_1 = encodeAddress(market!.usdc).toXdr("base64");
+    expect(await backend.client(null).marketPrice()).toMatchObject({
+      available: true,
+      ptsiReserve: 5_011_141_815n,
+      usdcReserve: 4_991_492_729n,
+      price: 9_960_789n,
+      pool: market!.pair,
+    });
+    expect(network.calls).toEqual(["views"]);
+  });
+
+  it("says the pool cannot be read when the network gives no answer", async () => {
+    network.silent.add("views");
+    expect(await rejection(backend.client(null).marketPrice())).toBe("NetworkUnavailable");
+  });
+
   it("assembles the price from the contract's views", async () => {
     const price = await backend.client(null).price();
     expect(price).toMatchObject({
