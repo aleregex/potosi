@@ -47,7 +47,7 @@ pnpm typecheck
 pnpm test        # unit and component tests
 pnpm build
 pnpm test:e2e    # end-to-end, phone and desktop widths (first time: pnpm exec playwright install chromium)
-pnpm test:e2e:testnet   # the same suite with real transactions on testnet, plus passkey accounts, about 4 minutes per width
+pnpm test:e2e:testnet   # the same suite with real transactions on testnet, plus passkey accounts, about 3 minutes per width
 pnpm sponsor     # pays the fees of passkey accounts on testnet (docs/entry.md)
 pnpm break-it    # attack the deployed contracts on testnet; needs the stellar CLI and a fresh test price
 pnpm keeper --demo   # the helper's rule with real testnet transactions; same needs
