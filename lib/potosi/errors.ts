@@ -1,0 +1,66 @@
+/**
+ * Error codes shared by the mock and the contracts. The numbers are part of
+ * the interface: the vault and price contracts return the same code for the
+ * same rejection, and the Break It page checks them exactly.
+ */
+export const ErrorCode = {
+  NotAuthorized: 1,
+  InvalidAmount: 2,
+  InsufficientBalance: 3,
+  AboveLimit: 4,
+  StalePrice: 5,
+  PriceDeviation: 6,
+  NotEnoughOracles: 7,
+  PositionFrozen: 8,
+  VaultFrozen: 9,
+  InsufficientCollateral: 10,
+  RepayExceedsDebt: 11,
+  NotEnoughBacking: 12,
+  AmountTooSmall: 13,
+  InvalidRecipient: 14,
+  AgentLimitExceeded: 15,
+  AgentExpired: 16,
+  FaucetCapReached: 17,
+  InvalidReport: 18,
+} as const;
+
+export type ErrorName = keyof typeof ErrorCode;
+export type ErrorCodeValue = (typeof ErrorCode)[ErrorName];
+
+/** One plain sentence per rejection. This is the text people see. */
+export const ERROR_MESSAGES: Record<ErrorName, string> = {
+  NotAuthorized: "This key is not allowed to do that.",
+  InvalidAmount: "The amount must be greater than zero.",
+  InsufficientBalance: "Not enough balance for this amount.",
+  AboveLimit: "Above the current limit.",
+  StalePrice: "The official price is more than 96 hours old, so new minting is paused. Repaying and redeeming still work.",
+  PriceDeviation: "The accrual price and the oracles disagree by more than 0.50%, so minting is paused.",
+  NotEnoughOracles: "Too few oracles are reporting a valid price.",
+  PositionFrozen: "This position is halted because the bond issuer froze or clawed back its collateral. It can still repay.",
+  VaultFrozen: "The bond issuer froze the vault, so bonds cannot move. Repaying still works.",
+  InsufficientCollateral: "More than the collateral deposited.",
+  RepayExceedsDebt: "More than what is owed.",
+  NotEnoughBacking: "Not enough bonds available to redeem this amount right now.",
+  AmountTooSmall: "The amount is too small to produce anything after rounding.",
+  InvalidRecipient: "The recipient address is not valid.",
+  AgentLimitExceeded: "Over the limit the owner signed for this agent.",
+  AgentExpired: "This agent's permission has expired.",
+  FaucetCapReached: "This account already received its share of test bonds.",
+  InvalidReport: "The price report was rejected.",
+};
+
+export class PotosiError extends Error {
+  readonly name = "PotosiError";
+  readonly code: ErrorCodeValue;
+  readonly errorName: ErrorName;
+
+  constructor(errorName: ErrorName, detail?: string) {
+    super(detail ? `${ERROR_MESSAGES[errorName]} ${detail}` : ERROR_MESSAGES[errorName]);
+    this.errorName = errorName;
+    this.code = ErrorCode[errorName];
+  }
+}
+
+export function isPotosiError(value: unknown): value is PotosiError {
+  return value instanceof PotosiError;
+}

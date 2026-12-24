@@ -1,0 +1,31 @@
+# Parameters
+
+Values the mock (`lib/potosi/params.ts`) and the contracts share. Amounts and prices use 7 decimals.
+
+| Parameter | Value | Why |
+|---|---|---|
+| Mint limit, official price up to 12 h old | 90% | A Treasury bond moves little in a day; 10% covers it many times over. |
+| Mint limit, 12 h to 72 h | Straight line from 90% to 80%, rounded down to the basis point | The longer without an official price, the more could have changed. |
+| Mint limit, 72 h to 96 h | 80% | Covers a normal weekend plus a holiday. |
+| Older than 96 h | New minting paused | Past a long weekend the data is not trusted for new debt. Repay and redeem stay on. |
+| Fee for selling to the vault | 0.20% | |
+| Redemption fee | 0.10% | |
+| Max gap between accrual price and oracle median | 0.50% of the accrual price | Above it, no minting. |
+| Accrual rate | 0.0001000 per day (about 3.65% a year), simple, rounded down | Deliberately below the bond's real yield, so the accrual price never runs ahead of the official one. |
+| Accrual cap | 7 days | Accrual stops growing if the issuer goes silent. |
+| Oracle reading max age | 2 h | Older readings are dropped. |
+| Oracle range | 5% around the accrual price | Readings outside are dropped before the median. |
+| Minimum valid oracles | 2 | Fewer and there is no median, so no minting. |
+| Median with an even count | The lower of the two middle values | The conservative side for minting. |
+| Max jump between official prices | 1% | Larger reports are rejected. |
+
+## Decisions on points the brief left open
+
+- **Selling to the vault** is priced at `mint_price` (the lower of accrual and median) and obeys the same freshness gate as minting, because it issues PTSI.
+- **Redemption** is priced at the accrual price alone, so it never depends on the oracles and is always available.
+- **Withdrawing** with debt outstanding needs a valid price and limit; with no debt it always works.
+- **Repaying more than is owed** is rejected rather than trimmed.
+- **A frozen position** cannot deposit, mint, pay, sell or withdraw. It can repay.
+- **Agent permission**: the agent key can move the owner's wallet bonds into the owner's vault and burn the owner's wallet PTSI against the owner's debt, each up to a signed total and until an expiry. It can never move value out.
+
+The simulated values used only by the mock (starting official price 1.0850000, simulated real yield 0.0001150 per day, issuer publishing on business days at 21:00 UTC) are listed in `docs/simulated.md`.

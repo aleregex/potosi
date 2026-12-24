@@ -41,3 +41,12 @@ yarn-error.log*
 next-env.d.ts
 
 docsAI/
+# tests
+/test-results/
+/playwright-report/
+/blob-report/
+
+# rust
+target/
+
+!.env.example

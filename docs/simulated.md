@@ -1,0 +1,20 @@
+# What is simulated
+
+Everything that is a stand-in or a simulation is listed here, no exceptions.
+
+## Mock mode (`NEXT_PUBLIC_POTOSI_MODE=mock`, the default)
+
+The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory model of the bond, price and vault contracts. Nothing is on a network.
+
+| Thing | What it really is |
+|---|---|
+| The bond (`TBOND`) | A balance in memory. Not USTRY, not any real security. |
+| PTSI | A balance in memory. |
+| Accounts (`demo-XXXX`) | Random labels, not Stellar addresses. No keys exist. |
+| Transaction hashes (`sim-…`) | Generated locally. They are not on any ledger. |
+| Official price | Starts at 1.0850000 and grows 0.0001150 per day; "published" on business days at 21:00 UTC. |
+| Oracles (Reflector, RedStone, Chainlink) | Three simulated feeds that repeat the official price with spreads of -0.02%, 0 and +0.03%. No real oracle is read. |
+| Time | The demo clock. It starts on Friday 18 December 2026, 22:00 UTC and only moves when the visitor moves it. |
+| Other positions (`desk-alpha`, `desk-beta`, `market-maker`) | Created at start so redemption and isolation have something to act on. |
+| Bond issuer actions (freeze, clawback) | Function calls on the mock. |
+| Home page figures | Typed in from DefiLlama, not fetched live. |

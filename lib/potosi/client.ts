@@ -1,0 +1,200 @@
+/**
+ * PotosiClient is the single door between the app and the protocol.
+ * `MockClient` implements it in memory. `SorobanClient` will implement it
+ * against the deployed contracts. Screens only ever talk to this interface.
+ *
+ * Amounts and prices are bigint with 7 decimals. Times are unix seconds.
+ */
+import type { ErrorName } from "./errors";
+import type { OracleReading } from "./pricing";
+
+export type Address = string;
+export type Mode = "mock" | "testnet" | "mainnet";
+export type PositionState = "active" | "frozen" | "closed";
+
+export interface Position {
+  /** Bonds deposited. */
+  collateral: bigint;
+  /** PTSI owed. */
+  debt: bigint;
+  state: PositionState;
+}
+
+export interface Balances {
+  bond: bigint;
+  ptsi: bigint;
+}
+
+export interface PriceInfo {
+  /** Ledger time of this reading. */
+  now: number;
+  /** Last official value and when it was reported. */
+  nav: bigint;
+  navTimestamp: number;
+  navAccrued: bigint;
+  oracles: OracleReading[];
+  /** null when too few oracles are valid. */
+  oracleMedian: bigint | null;
+  /** null when minting cannot be priced; `mintPriceError` says why. */
+  mintPrice: bigint | null;
+  mintPriceError: ErrorName | null;
+  stalenessSecs: number;
+  /** 0 means new minting is paused. */
+  maxLtvBps: number;
+}
+
+export interface Limit {
+  /** Largest debt this position may hold right now. */
+  maxDebt: bigint;
+  /** How much more can be minted or paid. */
+  available: bigint;
+  /** Value of the collateral in dollars at the mint price (0 when unpriced). */
+  collateralValue: bigint;
+  /** True when the debt is above the limit because the data aged. */
+  overLimit: boolean;
+}
+
+export interface Health {
+  bondsExpected: bigint;
+  bondsHeld: bigint;
+  shortfall: bigint;
+  /** True when the issuer froze the vault itself. */
+  frozen: boolean;
+}
+
+export interface AgentLimits {
+  /** Total bonds the agent may move from the owner's wallet into the owner's vault. */
+  topupCap: bigint;
+  /** Total PTSI the agent may burn from the owner's wallet against the owner's debt. */
+  repayCap: bigint;
+  /** Unix seconds after which the permission is void. */
+  expiresAt: number;
+}
+
+export type Operation =
+  | { kind: "deposit"; user: Address; amount: bigint }
+  | { kind: "mint"; user: Address; amount: bigint }
+  | { kind: "repay"; user: Address; amount: bigint }
+  | { kind: "withdraw"; user: Address; amount: bigint }
+  | { kind: "pay"; user: Address; to: Address; amount: bigint }
+  | { kind: "sell"; user: Address; bondAmount: bigint }
+  | { kind: "redeem"; caller: Address; ptsiAmount: bigint }
+  | { kind: "sync_freeze"; user: Address }
+  | { kind: "set_agent"; user: Address; agent: Address; limits: AgentLimits }
+  | { kind: "agent_topup"; agent: Address; user: Address; amount: bigint }
+  | { kind: "agent_repay"; agent: Address; user: Address; amount: bigint };
+
+export type OperationKind = Operation["kind"];
+
+/** What an operation changes for the account it is about. Deltas are signed. */
+export interface Effects {
+  /** The account the deltas refer to (the user, or the caller of a redemption). */
+  subject: Address;
+  bondDelta: bigint;
+  ptsiDelta: bigint;
+  collateralDelta: bigint;
+  debtDelta: bigint;
+  /** Fee charged, in `feeAsset` units. 0 when there is none. */
+  fee: bigint;
+  feeAsset: "PTSI" | "BOND" | null;
+  /** Price the operation was computed at, when it used one. */
+  priceUsed: bigint | null;
+  /** PTSI delivered to a third party by `pay`. */
+  paidTo: Address | null;
+  paidAmount: bigint;
+}
+
+export interface Receipt {
+  operation: Operation;
+  signer: Address;
+  effects: Effects;
+  /** Transaction hash. In mock mode it starts with "sim-" and is not on any network. */
+  hash: string;
+  simulated: boolean;
+  /** Ledger time at which it was applied. */
+  time: number;
+  /** Explorer link when the transaction is real. */
+  explorerUrl: string | null;
+}
+
+export interface PotosiClient {
+  readonly mode: Mode;
+  /** The key that signs. A call only passes authorization for this address. */
+  readonly signer: Address;
+  /** A client for the same network signing with another key. */
+  as(signer: Address): PotosiClient;
+
+  /** Dry run: what `submit` would do, or the PotosiError it would be rejected with. Changes nothing. */
+  simulate(operation: Operation): Promise<Effects>;
+  /** Applies the operation atomically. Rejects with a PotosiError and no state change. */
+  submit(operation: Operation): Promise<Receipt>;
+
+  deposit(user: Address, amount: bigint): Promise<Receipt>;
+  mint(user: Address, amount: bigint): Promise<Receipt>;
+  repay(user: Address, amount: bigint): Promise<Receipt>;
+  withdraw(user: Address, amount: bigint): Promise<Receipt>;
+  pay(user: Address, to: Address, amount: bigint): Promise<Receipt>;
+  sell(user: Address, bondAmount: bigint): Promise<Receipt>;
+  redeem(caller: Address, ptsiAmount: bigint): Promise<Receipt>;
+  syncFreeze(user: Address): Promise<Receipt>;
+  setAgent(user: Address, agent: Address, limits: AgentLimits): Promise<Receipt>;
+  agentTopup(agent: Address, user: Address, amount: bigint): Promise<Receipt>;
+  agentRepay(agent: Address, user: Address, amount: bigint): Promise<Receipt>;
+
+  position(user: Address): Promise<Position>;
+  balances(address: Address): Promise<Balances>;
+  price(): Promise<PriceInfo>;
+  limit(user: Address): Promise<Limit>;
+  health(): Promise<Health>;
+  /** Operations applied through this network, oldest first. */
+  history(): Promise<Receipt[]>;
+}
+
+/** Shared plumbing: the named operations are thin wrappers over `submit`. */
+export abstract class BaseClient implements PotosiClient {
+  abstract readonly mode: Mode;
+  abstract readonly signer: Address;
+  abstract as(signer: Address): PotosiClient;
+  abstract simulate(operation: Operation): Promise<Effects>;
+  abstract submit(operation: Operation): Promise<Receipt>;
+  abstract position(user: Address): Promise<Position>;
+  abstract balances(address: Address): Promise<Balances>;
+  abstract price(): Promise<PriceInfo>;
+  abstract limit(user: Address): Promise<Limit>;
+  abstract health(): Promise<Health>;
+  abstract history(): Promise<Receipt[]>;
+
+  deposit(user: Address, amount: bigint) {
+    return this.submit({ kind: "deposit", user, amount });
+  }
+  mint(user: Address, amount: bigint) {
+    return this.submit({ kind: "mint", user, amount });
+  }
+  repay(user: Address, amount: bigint) {
+    return this.submit({ kind: "repay", user, amount });
+  }
+  withdraw(user: Address, amount: bigint) {
+    return this.submit({ kind: "withdraw", user, amount });
+  }
+  pay(user: Address, to: Address, amount: bigint) {
+    return this.submit({ kind: "pay", user, to, amount });
+  }
+  sell(user: Address, bondAmount: bigint) {
+    return this.submit({ kind: "sell", user, bondAmount });
+  }
+  redeem(caller: Address, ptsiAmount: bigint) {
+    return this.submit({ kind: "redeem", caller, ptsiAmount });
+  }
+  syncFreeze(user: Address) {
+    return this.submit({ kind: "sync_freeze", user });
+  }
+  setAgent(user: Address, agent: Address, limits: AgentLimits) {
+    return this.submit({ kind: "set_agent", user, agent, limits });
+  }
+  agentTopup(agent: Address, user: Address, amount: bigint) {
+    return this.submit({ kind: "agent_topup", agent, user, amount });
+  }
+  agentRepay(agent: Address, user: Address, amount: bigint) {
+    return this.submit({ kind: "agent_repay", agent, user, amount });
+  }
+}

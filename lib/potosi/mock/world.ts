@@ -1,0 +1,803 @@
+/**
+ * MockWorld is an in-memory stand-in for the bond, price and vault contracts.
+ * It follows the real product rules and rejects exactly what the contracts
+ * reject, with the same error codes. Everything here is simulated: no network,
+ * no keys, no real value.
+ *
+ * Every operation is applied to a copy of the state and committed only if it
+ * succeeds, so a rejected operation never leaves a partial change behind.
+ */
+import type {
+  Address,
+  AgentLimits,
+  Balances,
+  Effects,
+  Health,
+  Limit,
+  Operation,
+  Position,
+  PositionState,
+  PriceInfo,
+  Receipt,
+} from "../client";
+import { PotosiError, isPotosiError } from "../errors";
+import { DAY, DEFAULT_PARAMS, HOUR, RATE_SCALE, type Params } from "../params";
+import {
+  classifyOracles,
+  maxDebt,
+  maxLtvBps,
+  mintPrice,
+  navAccrued,
+  oracleMedian,
+  redeemQuote,
+  sellQuote,
+  type OracleInput,
+} from "../pricing";
+import { BPS, SCALE, mulDivFloor } from "../units";
+
+export const VAULT_ADDRESS: Address = "potosi-vault";
+
+/** The demo opens on Friday 18 December 2026 at 22:00 UTC, one hour after the last official price. */
+export const DEMO_EPOCH = Date.UTC(2026, 11, 18, 22, 0, 0) / 1000;
+/** The simulated issuer publishes the official value on business days at this UTC hour. */
+export const REPORT_HOUR_UTC = 21;
+/** Simulated real yield of the bond per day (7 decimals). Higher than the accrual rate on purpose. */
+export const REAL_RATE_PER_DAY = 1_150n;
+export const INITIAL_NAV = 10_850_000n; // 1.0850000 dollars per bond
+export const FAUCET_AMOUNT = 10_000n * SCALE;
+
+export const ORACLE_NAMES = ["Reflector", "RedStone", "Chainlink"] as const;
+
+interface StoredPosition {
+  collateral: bigint;
+  debt: bigint;
+  state: PositionState;
+  /** Set once collateral was clawed back; such a position stays halted. */
+  clawedBack: boolean;
+}
+
+interface OracleState {
+  name: string;
+  /** Spread against the official value, in basis points. */
+  offsetBps: number;
+  /** When set, the oracle reports this price instead. */
+  overridePrice: bigint | null;
+  /** When set, the oracle stopped publishing at this time. */
+  stalledAt: number | null;
+  failing: boolean;
+}
+
+interface AgentGrant {
+  agent: Address;
+  limits: AgentLimits;
+  topupUsed: bigint;
+  repayUsed: bigint;
+}
+
+interface State {
+  now: number;
+  nav: bigint;
+  navTimestamp: number;
+  reporterHalted: boolean;
+  oracles: OracleState[];
+  bond: Map<Address, bigint>;
+  ptsi: Map<Address, bigint>;
+  ptsiSupply: bigint;
+  bondFrozen: Set<Address>;
+  positions: Map<Address, StoredPosition>;
+  /** Bonds the vault bought through `sell`, plus redemption fees. */
+  reserve: bigint;
+  /** Bonds the vault really holds. Falls below the books after a clawback. */
+  vaultBonds: bigint;
+  /** Clawbacks the issuer aimed at one position and that are not yet booked. */
+  clawbackPending: Map<Address, bigint>;
+  shortfall: bigint;
+  faucetTaken: Set<Address>;
+  agents: Map<Address, AgentGrant>;
+  sequence: number;
+}
+
+interface Detail {
+  subject: Address;
+  fee: bigint;
+  feeAsset: "PTSI" | "BOND" | null;
+  priceUsed: bigint | null;
+  paidTo: Address | null;
+  paidAmount: bigint;
+}
+
+export interface OracleTamper {
+  /** Report this multiple of the official value (20000 = double). null clears it. */
+  multiplierBps?: number | null;
+  /** Report exactly this price. null clears it. */
+  price?: bigint | null;
+  /** Stop or resume publishing. */
+  stalled?: boolean;
+  /** Make the call fail. */
+  failing?: boolean;
+}
+
+export interface MockWorldOptions {
+  params?: Partial<Params>;
+  /** Create the other positions and the reserve that a live system would have. Default true. */
+  seed?: boolean;
+  startTime?: number;
+}
+
+function cloneState(state: State): State {
+  return {
+    ...state,
+    oracles: state.oracles.map((oracle) => ({ ...oracle })),
+    bond: new Map(state.bond),
+    ptsi: new Map(state.ptsi),
+    bondFrozen: new Set(state.bondFrozen),
+    positions: new Map([...state.positions].map(([key, value]) => [key, { ...value }])),
+    clawbackPending: new Map(state.clawbackPending),
+    faucetTaken: new Set(state.faucetTaken),
+    agents: new Map(
+      [...state.agents].map(([key, value]) => [key, { ...value, limits: { ...value.limits } }]),
+    ),
+  };
+}
+
+function simulatedHash(sequence: number, operation: Operation, signer: Address): string {
+  let a = 0x811c9dc5;
+  let b = 0x01000193;
+  const text = `${sequence}|${operation.kind}|${signer}`;
+  for (let i = 0; i < text.length; i += 1) {
+    a = Math.imul(a ^ text.charCodeAt(i), 0x01000193) >>> 0;
+    b = Math.imul(b ^ a, 0x85ebca6b) >>> 0;
+  }
+  const hex = (value: number) => value.toString(16).padStart(8, "0");
+  return `sim-${sequence.toString().padStart(4, "0")}-${hex(a)}${hex(b)}`;
+}
+
+export class MockWorld {
+  readonly params: Params;
+  private state: State;
+  private receipts: Receipt[] = [];
+  private listeners = new Set<() => void>();
+
+  constructor(options: MockWorldOptions = {}) {
+    this.params = { ...DEFAULT_PARAMS, ...options.params };
+    const now = options.startTime ?? DEMO_EPOCH;
+    this.state = {
+      now,
+      nav: INITIAL_NAV,
+      navTimestamp: now - HOUR,
+      reporterHalted: false,
+      oracles: [
+        { name: ORACLE_NAMES[0], offsetBps: -2, overridePrice: null, stalledAt: null, failing: false },
+        { name: ORACLE_NAMES[1], offsetBps: 0, overridePrice: null, stalledAt: null, failing: false },
+        { name: ORACLE_NAMES[2], offsetBps: 3, overridePrice: null, stalledAt: null, failing: false },
+      ],
+      bond: new Map(),
+      ptsi: new Map(),
+      ptsiSupply: 0n,
+      bondFrozen: new Set(),
+      positions: new Map(),
+      reserve: 0n,
+      vaultBonds: 0n,
+      clawbackPending: new Map(),
+      shortfall: 0n,
+      faucetTaken: new Set(),
+      agents: new Map(),
+      sequence: 0,
+    };
+    if (options.seed ?? true) this.seed();
+  }
+
+  /** Other participants, created through the same rules as everyone else. */
+  private seed(): void {
+    const setup: Array<[Address, bigint, Operation[]]> = [
+      [
+        "desk-alpha",
+        40_000n * SCALE,
+        [
+          { kind: "deposit", user: "desk-alpha", amount: 40_000n * SCALE },
+          { kind: "mint", user: "desk-alpha", amount: 30_000n * SCALE },
+        ],
+      ],
+      [
+        "desk-beta",
+        25_000n * SCALE,
+        [
+          { kind: "deposit", user: "desk-beta", amount: 25_000n * SCALE },
+          { kind: "mint", user: "desk-beta", amount: 12_000n * SCALE },
+        ],
+      ],
+      ["market-maker", 5_000n * SCALE, [{ kind: "sell", user: "market-maker", bondAmount: 5_000n * SCALE }]],
+    ];
+    for (const [address, bonds, operations] of setup) {
+      this.state.bond.set(address, bonds);
+      for (const operation of operations) applyOperation(this.state, address, operation, this.params);
+    }
+  }
+
+  // ---------------------------------------------------------------- changes
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private changed(): void {
+    for (const listener of this.listeners) listener();
+  }
+
+  /** Applies an operation signed by `signer`. Throws PotosiError and changes nothing when rejected. */
+  execute(signer: Address, operation: Operation): Receipt {
+    const before = this.state;
+    const draft = cloneState(before);
+    const detail = applyOperation(draft, signer, operation, this.params);
+    draft.sequence += 1;
+    const receipt: Receipt = {
+      operation,
+      signer,
+      effects: diff(before, draft, detail),
+      hash: simulatedHash(draft.sequence, operation, signer),
+      simulated: true,
+      time: draft.now,
+      explorerUrl: null,
+    };
+    this.state = draft;
+    this.receipts.push(receipt);
+    this.changed();
+    return receipt;
+  }
+
+  /** Dry run of `execute`. Never changes anything. */
+  simulate(signer: Address, operation: Operation): Effects {
+    const draft = cloneState(this.state);
+    const detail = applyOperation(draft, signer, operation, this.params);
+    return diff(this.state, draft, detail);
+  }
+
+  // ------------------------------------------------------------------ views
+
+  now(): number {
+    return this.state.now;
+  }
+
+  position(user: Address): Position {
+    const stored = this.state.positions.get(user);
+    if (!stored) {
+      return { collateral: 0n, debt: 0n, state: this.state.bondFrozen.has(user) ? "frozen" : "active" };
+    }
+    return {
+      collateral: stored.collateral,
+      debt: stored.debt,
+      state: isHalted(this.state, user) ? "frozen" : stored.state,
+    };
+  }
+
+  balances(address: Address): Balances {
+    return { bond: this.state.bond.get(address) ?? 0n, ptsi: this.state.ptsi.get(address) ?? 0n };
+  }
+
+  price(): PriceInfo {
+    return readPrice(this.state, this.params);
+  }
+
+  limit(user: Address): Limit {
+    const position = this.position(user);
+    const info = this.price();
+    const priced = info.mintPrice !== null && info.maxLtvBps > 0;
+    const cap = priced ? maxDebt(position.collateral, info.mintPrice as bigint, info.maxLtvBps) : 0n;
+    const valuePrice = info.mintPrice ?? info.navAccrued;
+    const open = position.state === "active" && !this.state.bondFrozen.has(VAULT_ADDRESS);
+    return {
+      maxDebt: cap,
+      available: open && cap > position.debt ? cap - position.debt : 0n,
+      collateralValue: mulDivFloor(position.collateral, valuePrice, SCALE),
+      overLimit: position.debt > cap,
+    };
+  }
+
+  health(): Health {
+    return {
+      bondsExpected: booksTotal(this.state),
+      bondsHeld: this.state.vaultBonds,
+      shortfall: this.state.shortfall,
+      frozen: this.state.bondFrozen.has(VAULT_ADDRESS),
+    };
+  }
+
+  history(): Receipt[] {
+    return [...this.receipts];
+  }
+
+  ptsiSupply(): bigint {
+    return this.state.ptsiSupply;
+  }
+
+  reserve(): bigint {
+    return this.state.reserve;
+  }
+
+  /** Every address that has a position, for invariant checks. */
+  positionOwners(): Address[] {
+    return [...this.state.positions.keys()];
+  }
+
+  isReporterHalted(): boolean {
+    return this.state.reporterHalted;
+  }
+
+  // ---------------------------------------------------------- demo controls
+  // These stand in for things that live outside the vault: the passing of
+  // time, the faucet, the bond issuer, the price reporter and the oracles.
+
+  /** Hands out test bonds once per account. */
+  faucet(address: Address): bigint {
+    if (this.state.faucetTaken.has(address)) throw new PotosiError("FaucetCapReached");
+    const draft = cloneState(this.state);
+    draft.faucetTaken.add(address);
+    credit(draft.bond, address, FAUCET_AMOUNT);
+    this.state = draft;
+    this.changed();
+    return FAUCET_AMOUNT;
+  }
+
+  /** Moves the clock forward. The issuer publishes on business days unless halted. */
+  advance(seconds: number): void {
+    if (!Number.isInteger(seconds) || seconds < 0) throw new RangeError("time only moves forward");
+    const draft = cloneState(this.state);
+    const target = draft.now + seconds;
+    let report = Math.floor(draft.now / DAY) * DAY + REPORT_HOUR_UTC * HOUR;
+    if (report <= draft.now) report += DAY;
+    for (; report <= target; report += DAY) {
+      const weekday = new Date(report * 1000).getUTCDay();
+      if (draft.reporterHalted || weekday === 0 || weekday === 6) continue;
+      const elapsed = BigInt(report - draft.navTimestamp);
+      const growth = mulDivFloor(draft.nav, REAL_RATE_PER_DAY * elapsed, RATE_SCALE * BigInt(DAY));
+      const cap = mulDivFloor(draft.nav, BigInt(this.params.maxNavJumpBps), BPS);
+      draft.nav += growth < cap ? growth : cap;
+      draft.navTimestamp = report;
+    }
+    draft.now = target;
+    this.state = draft;
+    this.changed();
+  }
+
+  /** Jumps to the next time it is `weekday` (0 = Sunday) at `hourUtc`. Always forward. */
+  advanceToWeekday(weekday: number, hourUtc = 15): void {
+    let target = Math.floor(this.state.now / DAY) * DAY + hourUtc * HOUR;
+    while (target <= this.state.now || new Date(target * 1000).getUTCDay() !== weekday) target += DAY;
+    this.advance(target - this.state.now);
+  }
+
+  /**
+   * Official price report, with the checks the price contract applies:
+   * no future time, no time at or before the last report, no excessive jump.
+   */
+  reportNav(nav: bigint, timestamp: number): void {
+    const { state, params } = this;
+    if (nav <= 0n) throw new PotosiError("InvalidReport", "The value must be positive.");
+    if (timestamp > state.now) throw new PotosiError("InvalidReport", "The time is in the future.");
+    if (timestamp <= state.navTimestamp) {
+      throw new PotosiError("InvalidReport", "The time is not after the last report.");
+    }
+    const gap = nav > state.nav ? nav - state.nav : state.nav - nav;
+    if (gap * BPS > state.nav * BigInt(params.maxNavJumpBps)) {
+      throw new PotosiError("InvalidReport", "The jump from the last value is too large.");
+    }
+    const draft = cloneState(state);
+    draft.nav = nav;
+    draft.navTimestamp = timestamp;
+    this.state = draft;
+    this.changed();
+  }
+
+  /** Simulates a holiday or an outage: the issuer stops publishing. */
+  setReporterHalted(halted: boolean): void {
+    const draft = cloneState(this.state);
+    draft.reporterHalted = halted;
+    this.state = draft;
+    this.changed();
+  }
+
+  tamperOracle(name: string, tamper: OracleTamper): void {
+    const draft = cloneState(this.state);
+    const oracle = draft.oracles.find((candidate) => candidate.name === name);
+    if (!oracle) throw new RangeError(`unknown oracle ${name}`);
+    if (tamper.multiplierBps !== undefined) {
+      oracle.overridePrice =
+        tamper.multiplierBps === null ? null : mulDivFloor(draft.nav, BigInt(tamper.multiplierBps), BPS);
+    }
+    if (tamper.price !== undefined) oracle.overridePrice = tamper.price;
+    if (tamper.stalled !== undefined) oracle.stalledAt = tamper.stalled ? draft.now : null;
+    if (tamper.failing !== undefined) oracle.failing = tamper.failing;
+    this.state = draft;
+    this.changed();
+  }
+
+  /** The bond issuer freezes an account (or the vault itself, with VAULT_ADDRESS). */
+  issuerFreeze(address: Address): void {
+    const draft = cloneState(this.state);
+    draft.bondFrozen.add(address);
+    this.state = draft;
+    this.changed();
+  }
+
+  issuerUnfreeze(address: Address): void {
+    const draft = cloneState(this.state);
+    draft.bondFrozen.delete(address);
+    this.state = draft;
+    this.changed();
+  }
+
+  /**
+   * The bond issuer claws bonds back out of the vault. With `user` the
+   * clawback is aimed at that position's collateral; without it nobody can
+   * tell whose bonds they were. The vault only notices on `sync_freeze`.
+   */
+  issuerClawback(amount: bigint, user?: Address): void {
+    if (amount <= 0n || amount > this.state.vaultBonds) {
+      throw new PotosiError("InvalidAmount", "The vault does not hold that many bonds.");
+    }
+    const draft = cloneState(this.state);
+    draft.vaultBonds -= amount;
+    if (user !== undefined) credit(draft.clawbackPending, user, amount);
+    this.state = draft;
+    this.changed();
+  }
+}
+
+// -------------------------------------------------------------------- rules
+
+function credit(ledger: Map<Address, bigint>, address: Address, amount: bigint): void {
+  ledger.set(address, (ledger.get(address) ?? 0n) + amount);
+}
+
+function debit(ledger: Map<Address, bigint>, address: Address, amount: bigint): void {
+  const balance = ledger.get(address) ?? 0n;
+  if (balance < amount) throw new PotosiError("InsufficientBalance");
+  ledger.set(address, balance - amount);
+}
+
+function positionOf(state: State, user: Address): StoredPosition {
+  let position = state.positions.get(user);
+  if (!position) {
+    position = { collateral: 0n, debt: 0n, state: "active", clawedBack: false };
+    state.positions.set(user, position);
+  }
+  return position;
+}
+
+function isHalted(state: State, user: Address): boolean {
+  return state.positions.get(user)?.state === "frozen" || state.bondFrozen.has(user);
+}
+
+function booksTotal(state: State): bigint {
+  let total = state.reserve;
+  for (const position of state.positions.values()) total += position.collateral;
+  return total;
+}
+
+function readPrice(state: State, params: Params): PriceInfo {
+  const stalenessSecs = state.now - state.navTimestamp;
+  const accrued = navAccrued(state.nav, stalenessSecs, params);
+  const inputs: OracleInput[] = state.oracles.map((oracle) => ({
+    name: oracle.name,
+    price: oracle.failing
+      ? null
+      : (oracle.overridePrice ?? state.nav + (state.nav * BigInt(oracle.offsetBps)) / BPS),
+    timestamp: oracle.stalledAt ?? state.now,
+  }));
+  const oracles = classifyOracles(inputs, state.now, accrued, params);
+  const info: PriceInfo = {
+    now: state.now,
+    nav: state.nav,
+    navTimestamp: state.navTimestamp,
+    navAccrued: accrued,
+    oracles,
+    oracleMedian: null,
+    mintPrice: null,
+    mintPriceError: null,
+    stalenessSecs,
+    maxLtvBps: maxLtvBps(stalenessSecs, params),
+  };
+  try {
+    info.oracleMedian = oracleMedian(oracles, params);
+    info.mintPrice = mintPrice(accrued, info.oracleMedian, params);
+  } catch (error) {
+    if (!isPotosiError(error)) throw error;
+    info.mintPriceError = error.errorName;
+  }
+  return info;
+}
+
+/** Price and limit for anything that issues PTSI. Throws when issuance is not allowed. */
+function issuanceTerms(state: State, params: Params): { price: bigint; ltvBps: number } {
+  const info = readPrice(state, params);
+  if (info.maxLtvBps === 0) throw new PotosiError("StalePrice");
+  if (info.mintPrice === null) throw new PotosiError(info.mintPriceError ?? "NotEnoughOracles");
+  return { price: info.mintPrice, ltvBps: info.maxLtvBps };
+}
+
+function requireAuth(signer: Address, required: Address): void {
+  if (signer !== required) throw new PotosiError("NotAuthorized");
+}
+
+function requirePositive(amount: bigint): void {
+  if (amount <= 0n) throw new PotosiError("InvalidAmount");
+}
+
+function requireVaultOpen(state: State): void {
+  if (state.bondFrozen.has(VAULT_ADDRESS)) throw new PotosiError("VaultFrozen");
+}
+
+function requireNotHalted(state: State, user: Address): void {
+  if (isHalted(state, user)) throw new PotosiError("PositionFrozen");
+}
+
+function doDeposit(state: State, user: Address, amount: bigint): void {
+  requirePositive(amount);
+  requireVaultOpen(state);
+  requireNotHalted(state, user);
+  debit(state.bond, user, amount);
+  state.vaultBonds += amount;
+  positionOf(state, user).collateral += amount;
+}
+
+function doMint(state: State, params: Params, user: Address, to: Address, amount: bigint): bigint {
+  requirePositive(amount);
+  requireVaultOpen(state);
+  requireNotHalted(state, user);
+  const { price, ltvBps } = issuanceTerms(state, params);
+  const position = positionOf(state, user);
+  if (position.debt + amount > maxDebt(position.collateral, price, ltvBps)) {
+    throw new PotosiError("AboveLimit");
+  }
+  position.debt += amount;
+  credit(state.ptsi, to, amount);
+  state.ptsiSupply += amount;
+  return price;
+}
+
+function doRepay(state: State, user: Address, amount: bigint): void {
+  requirePositive(amount);
+  const position = positionOf(state, user);
+  if (amount > position.debt) throw new PotosiError("RepayExceedsDebt");
+  debit(state.ptsi, user, amount);
+  position.debt -= amount;
+  state.ptsiSupply -= amount;
+}
+
+function doWithdraw(state: State, params: Params, user: Address, amount: bigint): bigint | null {
+  requirePositive(amount);
+  const position = positionOf(state, user);
+  if (amount > position.collateral) throw new PotosiError("InsufficientCollateral");
+  requireVaultOpen(state);
+  requireNotHalted(state, user);
+  let priceUsed: bigint | null = null;
+  if (position.debt > 0n) {
+    const { price, ltvBps } = issuanceTerms(state, params);
+    priceUsed = price;
+    if (position.debt > maxDebt(position.collateral - amount, price, ltvBps)) {
+      throw new PotosiError("AboveLimit");
+    }
+  }
+  position.collateral -= amount;
+  state.vaultBonds -= amount;
+  credit(state.bond, user, amount);
+  return priceUsed;
+}
+
+function doRedeem(state: State, params: Params, caller: Address, ptsiAmount: bigint, detail: Detail): void {
+  requirePositive(ptsiAmount);
+  requireVaultOpen(state);
+  if (state.bondFrozen.has(caller)) throw new PotosiError("PositionFrozen");
+  // Redemption never depends on the oracles: it uses the accrual price alone.
+  const price = navAccrued(state.nav, state.now - state.navTimestamp, params);
+  const { gross, out, fee } = redeemQuote(ptsiAmount, price, params);
+  if (out <= 0n) throw new PotosiError("AmountTooSmall");
+  debit(state.ptsi, caller, ptsiAmount);
+  state.ptsiSupply -= ptsiAmount;
+
+  // Reserve first.
+  let remaining = gross;
+  const fromReserve = remaining < state.reserve ? remaining : state.reserve;
+  state.reserve -= fromReserve;
+  remaining -= fromReserve;
+
+  // Then the positions with the lowest coverage, lowering their debt by the same value.
+  if (remaining > 0n) {
+    const candidates = [...state.positions]
+      .filter(([owner, candidate]) => candidate.debt > 0n && candidate.collateral > 0n && !isHalted(state, owner))
+      .map(([, candidate]) => candidate)
+      .sort((a, b) => {
+        const left = a.collateral * b.debt;
+        const right = b.collateral * a.debt;
+        return left < right ? -1 : left > right ? 1 : 0;
+      });
+    for (const target of candidates) {
+      if (remaining === 0n) break;
+      // Never take more bonds than the position's debt is worth (rounded down).
+      const debtInBonds = mulDivFloor(target.debt, SCALE, price);
+      let take = remaining;
+      if (take > target.collateral) take = target.collateral;
+      if (take > debtInBonds) take = debtInBonds;
+      if (take === 0n) continue;
+      target.collateral -= take;
+      target.debt -= mulDivFloor(take, price, SCALE);
+      remaining -= take;
+    }
+    if (remaining > 0n) throw new PotosiError("NotEnoughBacking");
+  }
+
+  state.reserve += fee;
+  state.vaultBonds -= out;
+  credit(state.bond, caller, out);
+  detail.fee = fee;
+  detail.feeAsset = "BOND";
+  detail.priceUsed = price;
+}
+
+function doSyncFreeze(state: State, user: Address): void {
+  const position = positionOf(state, user);
+  let missing = booksTotal(state) - state.vaultBonds - state.shortfall;
+
+  if (missing > 0n) {
+    // Loss aimed at this position comes out of its collateral.
+    const aimed = state.clawbackPending.get(user) ?? 0n;
+    if (aimed > 0n) {
+      let loss = aimed < missing ? aimed : missing;
+      if (loss > position.collateral) loss = position.collateral;
+      position.collateral -= loss;
+      position.clawedBack = true;
+      missing -= loss;
+      state.clawbackPending.delete(user);
+    }
+    // Whatever nobody's position accounts for is taken from the reserve, then recorded as shortfall.
+    let stillAimed = 0n;
+    for (const pending of state.clawbackPending.values()) stillAimed += pending;
+    let unassigned = missing > stillAimed ? missing - stillAimed : 0n;
+    const fromReserve = unassigned < state.reserve ? unassigned : state.reserve;
+    state.reserve -= fromReserve;
+    unassigned -= fromReserve;
+    state.shortfall += unassigned;
+  }
+
+  if (position.clawedBack || state.bondFrozen.has(user)) position.state = "frozen";
+  else if (position.state === "frozen") position.state = "active";
+}
+
+function agentGrant(state: State, signer: Address, agent: Address, user: Address): AgentGrant {
+  requireAuth(signer, agent);
+  const grant = state.agents.get(user);
+  if (!grant || grant.agent !== agent) throw new PotosiError("NotAuthorized");
+  if (state.now > grant.limits.expiresAt) throw new PotosiError("AgentExpired");
+  return grant;
+}
+
+function applyOperation(state: State, signer: Address, operation: Operation, params: Params): Detail {
+  const detail: Detail = {
+    subject: "caller" in operation ? operation.caller : operation.user,
+    fee: 0n,
+    feeAsset: null,
+    priceUsed: null,
+    paidTo: null,
+    paidAmount: 0n,
+  };
+
+  switch (operation.kind) {
+    case "deposit":
+      requireAuth(signer, operation.user);
+      doDeposit(state, operation.user, operation.amount);
+      break;
+
+    case "mint":
+      requireAuth(signer, operation.user);
+      detail.priceUsed = doMint(state, params, operation.user, operation.user, operation.amount);
+      break;
+
+    case "pay":
+      requireAuth(signer, operation.user);
+      if (operation.to.trim() === "" || operation.to === VAULT_ADDRESS) {
+        throw new PotosiError("InvalidRecipient");
+      }
+      detail.priceUsed = doMint(state, params, operation.user, operation.to, operation.amount);
+      detail.paidTo = operation.to;
+      detail.paidAmount = operation.amount;
+      break;
+
+    case "repay":
+      requireAuth(signer, operation.user);
+      doRepay(state, operation.user, operation.amount);
+      break;
+
+    case "withdraw":
+      requireAuth(signer, operation.user);
+      detail.priceUsed = doWithdraw(state, params, operation.user, operation.amount);
+      break;
+
+    case "sell": {
+      requireAuth(signer, operation.user);
+      requirePositive(operation.bondAmount);
+      requireVaultOpen(state);
+      requireNotHalted(state, operation.user);
+      const { price } = issuanceTerms(state, params);
+      const { out, fee } = sellQuote(operation.bondAmount, price, params);
+      if (out <= 0n) throw new PotosiError("AmountTooSmall");
+      debit(state.bond, operation.user, operation.bondAmount);
+      state.vaultBonds += operation.bondAmount;
+      state.reserve += operation.bondAmount;
+      credit(state.ptsi, operation.user, out);
+      state.ptsiSupply += out;
+      detail.fee = fee;
+      detail.feeAsset = "PTSI";
+      detail.priceUsed = price;
+      break;
+    }
+
+    case "redeem":
+      requireAuth(signer, operation.caller);
+      doRedeem(state, params, operation.caller, operation.ptsiAmount, detail);
+      break;
+
+    case "sync_freeze":
+      // Anyone may call it.
+      doSyncFreeze(state, operation.user);
+      break;
+
+    case "set_agent": {
+      requireAuth(signer, operation.user);
+      const { topupCap, repayCap, expiresAt } = operation.limits;
+      if (topupCap < 0n || repayCap < 0n) throw new PotosiError("InvalidAmount");
+      if (operation.agent.trim() === "" || operation.agent === operation.user) {
+        throw new PotosiError("InvalidRecipient");
+      }
+      state.agents.set(operation.user, {
+        agent: operation.agent,
+        limits: { topupCap, repayCap, expiresAt },
+        topupUsed: 0n,
+        repayUsed: 0n,
+      });
+      break;
+    }
+
+    case "agent_topup": {
+      const grant = agentGrant(state, signer, operation.agent, operation.user);
+      requirePositive(operation.amount);
+      if (grant.topupUsed + operation.amount > grant.limits.topupCap) {
+        throw new PotosiError("AgentLimitExceeded");
+      }
+      doDeposit(state, operation.user, operation.amount);
+      grant.topupUsed += operation.amount;
+      break;
+    }
+
+    case "agent_repay": {
+      const grant = agentGrant(state, signer, operation.agent, operation.user);
+      requirePositive(operation.amount);
+      if (grant.repayUsed + operation.amount > grant.limits.repayCap) {
+        throw new PotosiError("AgentLimitExceeded");
+      }
+      doRepay(state, operation.user, operation.amount);
+      grant.repayUsed += operation.amount;
+      break;
+    }
+  }
+
+  return detail;
+}
+
+function diff(before: State, after: State, detail: Detail): Effects {
+  const { subject } = detail;
+  const positionBefore = before.positions.get(subject);
+  const positionAfter = after.positions.get(subject);
+  return {
+    subject,
+    bondDelta: (after.bond.get(subject) ?? 0n) - (before.bond.get(subject) ?? 0n),
+    ptsiDelta: (after.ptsi.get(subject) ?? 0n) - (before.ptsi.get(subject) ?? 0n),
+    collateralDelta: (positionAfter?.collateral ?? 0n) - (positionBefore?.collateral ?? 0n),
+    debtDelta: (positionAfter?.debt ?? 0n) - (positionBefore?.debt ?? 0n),
+    fee: detail.fee,
+    feeAsset: detail.feeAsset,
+    priceUsed: detail.priceUsed,
+    paidTo: detail.paidTo,
+    paidAmount: detail.paidAmount,
+  };
+}

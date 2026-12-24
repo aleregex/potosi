@@ -1,0 +1,216 @@
+import { describe, expect, it } from "vitest";
+import { DAY, DEFAULT_PARAMS as P, HOUR } from "../params";
+import {
+  classifyOracles,
+  maxDebt,
+  maxLtvBps,
+  mintPrice,
+  navAccrued,
+  oracleMedian,
+  redeemQuote,
+  sellQuote,
+  type OracleInput,
+} from "../pricing";
+import { REAL_RATE_PER_DAY } from "../mock/world";
+import { SCALE } from "../units";
+import { expectReject, prng } from "./helpers";
+
+const ONE = SCALE; // 1.0000000
+
+describe("rule 4: the mint limit falls with the age of the official price", () => {
+  it.each([
+    [0, 9000],
+    [1, 9000],
+    [12 * HOUR - 1, 9000],
+    [12 * HOUR, 9000],
+    [12 * HOUR + 1, 8999],
+    [42 * HOUR, 8500],
+    [72 * HOUR - 1, 8000],
+    [72 * HOUR, 8000],
+    [72 * HOUR + 1, 8000],
+    [96 * HOUR - 1, 8000],
+    [96 * HOUR, 8000],
+    [96 * HOUR + 1, 0],
+    [97 * HOUR, 0],
+    [240 * HOUR, 0],
+  ])("data aged %i s gives a limit of %i bps", (age, expected) => {
+    expect(maxLtvBps(age, P)).toBe(expected);
+  });
+
+  it("never rises as the data gets older", () => {
+    let previous = maxLtvBps(0, P);
+    for (let age = 0; age <= 100 * HOUR; age += 977) {
+      const current = maxLtvBps(age, P);
+      expect(current).toBeLessThanOrEqual(previous);
+      previous = current;
+    }
+  });
+
+  it("rejects a negative age", () => {
+    expect(() => maxLtvBps(-1, P)).toThrow(RangeError);
+  });
+});
+
+describe("rule 3: accrual pricing", () => {
+  it.each([
+    [0, 10_000_000n],
+    [1 * HOUR, 10_000_041n], // 41.67 rounded down
+    [12 * HOUR, 10_000_500n],
+    [24 * HOUR, 10_001_000n],
+    [72 * HOUR, 10_003_000n],
+    [96 * HOUR, 10_004_000n],
+    [168 * HOUR, 10_007_000n],
+    [240 * HOUR, 10_007_000n], // capped at 7 days
+  ])("after %i s a value of 1.0000000 accrues to %i", (elapsed, expected) => {
+    expect(navAccrued(ONE, elapsed, P)).toBe(expected);
+  });
+
+  it("never exceeds what the real yield would give", () => {
+    for (const hours of [0, 1, 12, 24, 72, 96, 240]) {
+      const real = ONE + (ONE * REAL_RATE_PER_DAY * BigInt(hours * HOUR)) / (SCALE * BigInt(DAY));
+      expect(navAccrued(ONE, hours * HOUR, P)).toBeLessThanOrEqual(real);
+    }
+  });
+
+  it("rejects negative elapsed time", () => {
+    expect(() => navAccrued(ONE, -1, P)).toThrow(RangeError);
+  });
+});
+
+describe("rule 3: oracle median", () => {
+  const now = 1_000_000;
+  const reading = (name: string, price: bigint | null, age = 0): OracleInput => ({ name, price, timestamp: now - age });
+  const median = (inputs: OracleInput[]) => oracleMedian(classifyOracles(inputs, now, ONE, P), P);
+
+  it("takes the middle of three healthy sources", () => {
+    expect(median([reading("a", 9_990_000n), reading("b", 10_000_000n), reading("c", 10_020_000n)])).toBe(10_000_000n);
+  });
+
+  it("returns the shared value when all agree", () => {
+    expect(median([reading("a", ONE), reading("b", ONE), reading("c", ONE)])).toBe(ONE);
+  });
+
+  it("drops a stale source and takes the lower of the two left", () => {
+    const inputs = [reading("a", 9_990_000n), reading("b", 10_000_000n, P.oracleMaxAgeSecs + 1), reading("c", 10_020_000n)];
+    expect(classifyOracles(inputs, now, ONE, P)[1].status).toBe("stale");
+    expect(median(inputs)).toBe(9_990_000n);
+  });
+
+  it("keeps a source that is exactly at the maximum age", () => {
+    const inputs = [reading("a", ONE, P.oracleMaxAgeSecs), reading("b", ONE)];
+    expect(classifyOracles(inputs, now, ONE, P)[0].status).toBe("ok");
+  });
+
+  it("drops a source reporting double the price", () => {
+    const inputs = [reading("a", 9_990_000n), reading("b", 20_000_000n), reading("c", 10_020_000n)];
+    expect(classifyOracles(inputs, now, ONE, P)[1].status).toBe("out_of_range");
+    expect(median(inputs)).toBe(9_990_000n);
+  });
+
+  it("with an even number of sources takes the lower middle value", () => {
+    const inputs = [reading("a", 9_980_000n), reading("b", 9_990_000n), reading("c", 10_010_000n), reading("d", 10_020_000n)];
+    expect(median(inputs)).toBe(9_990_000n);
+  });
+
+  it("fails when two of three sources are invalid", () => {
+    expectReject(() => median([reading("a", ONE), reading("b", null), reading("c", 30_000_000n)]), "NotEnoughOracles");
+  });
+
+  it.each([
+    ["zero", 0n],
+    ["a negative", -5n],
+    ["a huge value", 2n ** 100n],
+    ["different decimals", 100n], // 1.00 with 2 decimals
+  ])("never lets a source reporting %s into the median", (_label, price) => {
+    const inputs = [reading("a", 9_999_000n), reading("liar", price), reading("c", 10_001_000n)];
+    const readings = classifyOracles(inputs, now, ONE, P);
+    expect(readings[1].status).not.toBe("ok");
+    expect(oracleMedian(readings, P)).toBe(9_999_000n);
+  });
+
+  it("treats a failed call and a timestamp from the future as unusable", () => {
+    const readings = classifyOracles([reading("a", null), reading("b", ONE, -60)], now, ONE, P);
+    expect(readings.map((r) => r.status)).toEqual(["failed", "stale"]);
+  });
+});
+
+describe("rule 3: mint price is the lower of accrual and median", () => {
+  it("takes the accrual price when the median is higher", () => {
+    expect(mintPrice(10_000_000n, 10_020_000n, P)).toBe(10_000_000n);
+  });
+
+  it("takes the median when the accrual price is higher", () => {
+    expect(mintPrice(10_000_000n, 9_980_000n, P)).toBe(9_980_000n);
+  });
+
+  it("allows a gap of exactly 0.50% on either side", () => {
+    expect(mintPrice(10_000_000n, 10_050_000n, P)).toBe(10_000_000n);
+    expect(mintPrice(10_000_000n, 9_950_000n, P)).toBe(9_950_000n);
+  });
+
+  it("fails one unit past 0.50% on either side", () => {
+    expectReject(() => mintPrice(10_000_000n, 10_050_001n, P), "PriceDeviation");
+    expectReject(() => mintPrice(10_000_000n, 9_949_999n, P), "PriceDeviation");
+  });
+
+  it("is never above the real official value, whatever the sources say", () => {
+    const random = prng(7);
+    for (let i = 0; i < 2_000; i += 1) {
+      const nav = 9_000_000n + BigInt(Math.floor(random() * 3_000_000));
+      const elapsed = Math.floor(random() * 10 * DAY);
+      const real = nav + (nav * REAL_RATE_PER_DAY * BigInt(elapsed)) / (SCALE * BigInt(DAY));
+      const accrued = navAccrued(nav, elapsed, P);
+      const inputs: OracleInput[] = [0, 1, 2].map((n) => ({
+        name: `o${n}`,
+        price: random() < 0.15 ? null : BigInt(Math.floor(Number(nav) * (0.5 + random() * 1.5))),
+        timestamp: 1_000_000 - Math.floor(random() * 4 * HOUR),
+      }));
+      try {
+        const price = mintPrice(accrued, oracleMedian(classifyOracles(inputs, 1_000_000, accrued, P), P), P);
+        expect(price).toBeLessThanOrEqual(real);
+      } catch (error) {
+        expect((error as Error).name).toBe("PotosiError");
+      }
+    }
+  });
+});
+
+describe("limits and fees, rounded in the vault's favor", () => {
+  it("caps debt at collateral x price x limit, rounded down", () => {
+    expect(maxDebt(1_000n * SCALE, 10_850_000n, 9000)).toBe(9_765_000_000n); // 976.50
+    expect(maxDebt(1n, 10_850_000n, 9000)).toBe(0n);
+    expect(maxDebt(2n, 10_850_000n, 9000)).toBe(1n); // 1.953 rounded down
+    expect(maxDebt(1_000n * SCALE, 10_850_000n, 0)).toBe(0n);
+  });
+
+  it("charges exactly 0.20% for selling to the vault", () => {
+    expect(sellQuote(1_000n * SCALE, 10_850_000n, P)).toEqual({ out: 10_828_300_000n, fee: 21_700_000n });
+    expect(sellQuote(1_000n * SCALE, ONE, P)).toEqual({ out: 9_980_000_000n, fee: 20_000_000n });
+  });
+
+  it("charges exactly 0.10% for redeeming", () => {
+    expect(redeemQuote(100n * SCALE, ONE, P)).toEqual({ gross: 1_000_000_000n, out: 999_000_000n, fee: 1_000_000n });
+  });
+
+  it("gives nothing for one minimum unit and never rounds up", () => {
+    // 1 unit of bond at 1.085 less the fee is worth 1.08 units: 1 out, never 2.
+    expect(sellQuote(1n, 10_850_000n, P)).toEqual({ out: 1n, fee: 0n });
+    expect(sellQuote(1n, 9_000_000n, P).out).toBe(0n);
+    expect(redeemQuote(1n, 10_850_000n, P).out).toBe(0n);
+    // 3 units of PTSI at 1.085 are worth 2.76 units of bond: 2 gross, 1 out.
+    expect(redeemQuote(3n, 10_850_000n, P)).toEqual({ gross: 2n, out: 1n, fee: 1n });
+  });
+
+  it("never pays out more value than came in, for any amount", () => {
+    const random = prng(11);
+    for (let i = 0; i < 2_000; i += 1) {
+      const amount = BigInt(Math.floor(random() * 1e15)) + 1n;
+      const price = 9_000_000n + BigInt(Math.floor(random() * 3_000_000));
+      const sold = sellQuote(amount, price, P);
+      expect(sold.out * SCALE).toBeLessThanOrEqual(amount * price);
+      const redeemed = redeemQuote(amount, price, P);
+      expect(redeemed.out * price).toBeLessThanOrEqual(amount * SCALE);
+      expect(redeemed.fee).toBeGreaterThanOrEqual(0n);
+    }
+  });
+});

@@ -1,0 +1,58 @@
+import { SCALE } from "./units";
+
+export const HOUR = 3600;
+export const DAY = 24 * HOUR;
+
+/**
+ * Protocol parameters. The mock and the contracts read the same values.
+ * The reasoning behind each number lives in docs/parameters.md.
+ */
+export interface Params {
+  /** Mint limit while the official price is at most `freshSecs` old. */
+  ltvFreshBps: number;
+  /** Mint limit once the official price is `agedSecs` old. */
+  ltvAgedBps: number;
+  freshSecs: number;
+  agedSecs: number;
+  /** Past this age new minting is paused. */
+  pauseSecs: number;
+  sellFeeBps: number;
+  redeemFeeBps: number;
+  /** Largest allowed gap between the accrual price and the oracle median. */
+  maxDeviationBps: number;
+  /**
+   * Accrual per day, per unit of official value, with 7 decimals.
+   * Deliberately below the real yield of the bond.
+   */
+  accrualRatePerDay: bigint;
+  /** Accrual stops growing after this much time without an official price. */
+  accrualCapSecs: number;
+  /** An oracle reading older than this is dropped. */
+  oracleMaxAgeSecs: number;
+  /** An oracle reading further than this from the accrual price is dropped. */
+  oracleRangeBps: number;
+  /** Fewer valid readings than this and there is no median. */
+  minOracles: number;
+  /** Largest allowed jump between two official prices. */
+  maxNavJumpBps: number;
+}
+
+export const DEFAULT_PARAMS: Params = {
+  ltvFreshBps: 9000,
+  ltvAgedBps: 8000,
+  freshSecs: 12 * HOUR,
+  agedSecs: 72 * HOUR,
+  pauseSecs: 96 * HOUR,
+  sellFeeBps: 20,
+  redeemFeeBps: 10,
+  maxDeviationBps: 50,
+  accrualRatePerDay: 1_000n, // 0.0001000 per day, about 3.65% a year
+  accrualCapSecs: 7 * DAY,
+  oracleMaxAgeSecs: 2 * HOUR,
+  oracleRangeBps: 500,
+  minOracles: 2,
+  maxNavJumpBps: 100,
+};
+
+/** Rate scale for `accrualRatePerDay`. */
+export const RATE_SCALE = SCALE;

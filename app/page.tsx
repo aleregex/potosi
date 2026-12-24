@@ -1,69 +1,72 @@
-import Image from "next/image";
+import Link from "next/link";
+import { HomeActions } from "./home-actions";
+
+// Figures from DefiLlama, to be re-checked on submission day (see docs/claims.json).
+const BONDS_ON_STELLAR = "$11M";
+const BONDS_IN_DEFI = "$0";
+
+const RULES = [
+  { title: "Deposit and mint", text: "Deposit a tokenized Treasury bond and mint PTSI for almost its value." },
+  { title: "Three exits", text: "Borrow against the bond, sell it to the vault, or pay someone in one step." },
+  { title: "Accrual pricing", text: "The price is computed between official updates and checked against several oracles. No price-drop liquidations." },
+  { title: "A limit that falls with the hours", text: "The older the official price, the less can be minted. Repaying is never switched off." },
+  { title: "1 to 1 redemption", text: "Anyone can swap 1 PTSI for 1 dollar of bond. That holds the price." },
+  { title: "Freeze handling", text: "If the issuer freezes a position's collateral, that position is halted and the others carry on." },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div className="space-y-10">
+      <section className="grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-widest text-accent">A dollar minted from Treasury bonds</p>
+          <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
+            $11 million of tokenized Treasuries sit on Stellar. $0 of it is at work in DeFi.
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-4 max-w-xl text-lg text-muted">
+            Potosí lets you deposit a tokenized Treasury bond, mint PTSI dollars against it and spend them at any hour,
+            while the bond keeps earning.
           </p>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <HomeActions />
+            <Link href="/price" className="text-sm font-semibold underline underline-offset-4">
+              See how the price works
+            </Link>
+          </div>
+          <p className="mt-2 text-xs text-muted">Nothing to install. A test account is created for you.</p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+        <dl className="grid grid-cols-2 gap-3">
+          <div className="rounded-lg border border-line bg-surface p-5">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted">Tokenized US Treasury bonds on Stellar (USTRY)</dt>
+            <dd className="numeric mt-2 text-4xl font-semibold" data-testid="figure-on-stellar">
+              {BONDS_ON_STELLAR}
+            </dd>
+          </div>
+          <div className="rounded-lg border border-accent/40 bg-surface p-5">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted">Of them, used in DeFi</dt>
+            <dd className="numeric mt-2 text-4xl font-semibold text-accent" data-testid="figure-in-defi">
+              {BONDS_IN_DEFI}
+            </dd>
+          </div>
+          <p className="col-span-2 text-xs text-muted">Approximate figures from DefiLlama.</p>
+        </dl>
+      </section>
+
+      <section aria-labelledby="rules-heading">
+        <h2 id="rules-heading" className="text-xl font-semibold">
+          How it works
+        </h2>
+        <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {RULES.map((rule, index) => (
+            <li key={rule.title} className="rounded-lg border border-line bg-surface p-4">
+              <p className="numeric text-xs font-semibold text-accent">{String(index + 1).padStart(2, "0")}</p>
+              <h3 className="mt-1 font-semibold">{rule.title}</h3>
+              <p className="mt-1 text-sm text-muted">{rule.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 }

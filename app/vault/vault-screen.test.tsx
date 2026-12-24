@@ -1,0 +1,98 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { TEST_ACCOUNT, renderScreen, units } from "@/tests/render";
+import { VaultScreen } from "./vault-screen";
+
+describe("My vault screen", () => {
+  it("offers to create a test account when there is none", async () => {
+    const { world } = renderScreen(<VaultScreen />, { account: null });
+    expect(screen.getByTestId("account-gate")).toBeTruthy();
+    await userEvent.click(screen.getByTestId("enter-demo"));
+    const address = (await screen.findByTestId("account-address")).textContent as string;
+    expect(address.startsWith("demo-")).toBe(true);
+    expect(world.balances(address).bond).toBe(units(10_000));
+    expect(screen.getByTestId("stat-bond-balance").textContent).toBe("10,000.00");
+  });
+
+  it("renders an empty position", async () => {
+    renderScreen(<VaultScreen />, { scenario: "empty" });
+    expect((await screen.findByTestId("position-state")).textContent).toBe("Active");
+    expect(screen.getByTestId("empty-notice")).toBeTruthy();
+    expect(screen.getByTestId("stat-collateral").textContent).toBe("0.00");
+    expect(screen.getByTestId("stat-debt").textContent).toBe("0.00");
+    expect(screen.getByTestId("limit-percent").textContent).toBe("90%");
+    expect(screen.getByTestId("limit-available").textContent).toContain("0.00");
+  });
+
+  it("renders a normal position with its limit and room left", async () => {
+    renderScreen(<VaultScreen />, { scenario: "normal" });
+    expect((await screen.findByTestId("stat-collateral")).textContent).toBe("1,000.00");
+    expect(screen.getByTestId("stat-debt").textContent).toBe("500.00");
+    expect(screen.getByTestId("stat-ptsi-balance").textContent).toBe("500.00");
+    expect(screen.getByTestId("limit-max").textContent).toContain("976.50");
+    expect(screen.getByTestId("limit-available").textContent).toContain("476.50");
+    expect(screen.queryByTestId("empty-notice")).toBeNull();
+    expect(screen.queryByTestId("frozen-notice")).toBeNull();
+  });
+
+  it("renders a frozen position and says it can still repay", async () => {
+    renderScreen(<VaultScreen />, { scenario: "frozen" });
+    expect((await screen.findByTestId("position-state")).textContent).toBe("Frozen");
+    expect(screen.getByTestId("frozen-notice").textContent).toContain("It can still repay");
+    expect(screen.getByTestId("limit-available").textContent).toContain("0.00");
+  });
+
+  it("previews a deposit, applies it on confirm and shows the simulated hash", async () => {
+    const user = userEvent.setup();
+    const { world } = renderScreen(<VaultScreen />, { scenario: "empty" });
+    await user.type(await screen.findByTestId("deposit-amount"), "1000");
+    await user.click(screen.getByTestId("deposit-review"));
+    const preview = await screen.findByTestId("deposit-preview");
+    expect(preview.textContent).toContain("-1,000.00 TBOND");
+    expect(preview.textContent).toContain("+1,000.00 TBOND");
+    expect(world.position(TEST_ACCOUNT).collateral).toBe(0n); // nothing happened yet
+    await user.click(screen.getByTestId("deposit-confirm"));
+    expect((await screen.findByTestId("deposit-result")).textContent).toContain("sim-");
+    expect(world.position(TEST_ACCOUNT).collateral).toBe(units(1_000));
+    await waitFor(() => expect(screen.getByTestId("stat-collateral").textContent).toBe("1,000.00"));
+  });
+
+  it("explains a rejection in one sentence and changes nothing", async () => {
+    const user = userEvent.setup();
+    const { world } = renderScreen(<VaultScreen />, { scenario: "normal" });
+    await user.click(await screen.findByTestId("tab-mint"));
+    await user.type(screen.getByTestId("mint-amount"), "476.5000001");
+    await user.click(screen.getByTestId("mint-review"));
+    expect((await screen.findByTestId("mint-rejection")).textContent).toContain("Above the current limit.");
+    expect(world.position(TEST_ACCOUNT).debt).toBe(units(500));
+  });
+
+  it("mints exactly the room left with the Max shortcut", async () => {
+    const user = userEvent.setup();
+    const { world } = renderScreen(<VaultScreen />, { scenario: "normal" });
+    await user.click(await screen.findByTestId("tab-mint"));
+    await user.click(screen.getByTestId("mint-max"));
+    await user.click(screen.getByTestId("mint-review"));
+    await user.click(await screen.findByTestId("mint-confirm"));
+    await screen.findByTestId("mint-result");
+    expect(world.position(TEST_ACCOUNT).debt).toBe(9_765_000_000n);
+  });
+
+  it("refuses text that is not an amount", async () => {
+    const user = userEvent.setup();
+    renderScreen(<VaultScreen />, { scenario: "normal" });
+    await user.type(await screen.findByTestId("deposit-amount"), "12abc");
+    await user.click(screen.getByTestId("deposit-review"));
+    expect((await screen.findByTestId("deposit-rejection")).textContent).toContain("Enter an amount");
+  });
+
+  it("warns when the data aged and the position is above the limit", async () => {
+    const { world } = renderScreen(<VaultScreen />, { scenario: "empty" });
+    world.execute(TEST_ACCOUNT, { kind: "deposit", user: TEST_ACCOUNT, amount: units(1_000) });
+    world.execute(TEST_ACCOUNT, { kind: "mint", user: TEST_ACCOUNT, amount: 9_765_000_000n });
+    world.advanceToWeekday(0);
+    expect((await screen.findByTestId("over-limit-notice")).textContent).toContain("Nothing is liquidated");
+    expect(screen.getByTestId("limit-percent").textContent).toBe("85%");
+  });
+});

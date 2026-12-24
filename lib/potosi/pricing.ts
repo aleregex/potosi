@@ -1,0 +1,117 @@
+/**
+ * Pure pricing rules. This file is the executable specification of the
+ * `price` contract: same inputs, same integers out.
+ */
+import { PotosiError } from "./errors";
+import { DAY, RATE_SCALE, type Params } from "./params";
+import { BPS, SCALE, mulDivCeil, mulDivFloor } from "./units";
+
+/**
+ * Mint limit, in basis points, for an official price that is `stalenessSecs` old.
+ *
+ *   up to 12 h          90%
+ *   12 h to 72 h        straight line from 90% down to 80% (rounded down)
+ *   72 h to 96 h        80%
+ *   older than 96 h     0, new minting is paused
+ */
+export function maxLtvBps(stalenessSecs: number, params: Params): number {
+  if (stalenessSecs < 0) throw new RangeError("staleness cannot be negative");
+  if (stalenessSecs <= params.freshSecs) return params.ltvFreshBps;
+  if (stalenessSecs > params.pauseSecs) return 0;
+  if (stalenessSecs >= params.agedSecs) return params.ltvAgedBps;
+  const drop = mulDivCeil(
+    BigInt(params.ltvFreshBps - params.ltvAgedBps),
+    BigInt(stalenessSecs - params.freshSecs),
+    BigInt(params.agedSecs - params.freshSecs),
+  );
+  return params.ltvFreshBps - Number(drop);
+}
+
+/**
+ * Last official value plus conservative accrual for the time elapsed.
+ * Accrual is rounded down and stops growing at `accrualCapSecs`.
+ */
+export function navAccrued(nav: bigint, elapsedSecs: number, params: Params): bigint {
+  if (elapsedSecs < 0) throw new RangeError("elapsed time cannot be negative");
+  const counted = BigInt(Math.min(elapsedSecs, params.accrualCapSecs));
+  return nav + mulDivFloor(nav, params.accrualRatePerDay * counted, RATE_SCALE * BigInt(DAY));
+}
+
+export type OracleStatus = "ok" | "stale" | "out_of_range" | "failed";
+
+export interface OracleInput {
+  name: string;
+  /** null when the oracle call failed. */
+  price: bigint | null;
+  timestamp: number;
+}
+
+export interface OracleReading extends OracleInput {
+  status: OracleStatus;
+}
+
+/** Marks each reading as usable or not. `anchor` is the accrual price. */
+export function classifyOracles(
+  inputs: OracleInput[],
+  now: number,
+  anchor: bigint,
+  params: Params,
+): OracleReading[] {
+  return inputs.map((input) => {
+    if (input.price === null || input.price <= 0n) return { ...input, status: "failed" as const };
+    if (input.timestamp > now || now - input.timestamp > params.oracleMaxAgeSecs) {
+      return { ...input, status: "stale" as const };
+    }
+    const gap = input.price > anchor ? input.price - anchor : anchor - input.price;
+    if (gap * BPS > anchor * BigInt(params.oracleRangeBps)) {
+      return { ...input, status: "out_of_range" as const };
+    }
+    return { ...input, status: "ok" as const };
+  });
+}
+
+/**
+ * Median of the usable readings. With an even count it takes the lower of the
+ * two middle values, which is the conservative side for minting.
+ */
+export function oracleMedian(readings: OracleReading[], params: Params): bigint {
+  const valid = readings
+    .filter((reading) => reading.status === "ok")
+    .map((reading) => reading.price as bigint)
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  if (valid.length < params.minOracles) throw new PotosiError("NotEnoughOracles");
+  return valid[Math.floor((valid.length - 1) / 2)];
+}
+
+/** The lower of accrual and median. Fails when the two are too far apart. */
+export function mintPrice(accrued: bigint, median: bigint, params: Params): bigint {
+  const gap = accrued > median ? accrued - median : median - accrued;
+  if (gap * BPS > accrued * BigInt(params.maxDeviationBps)) throw new PotosiError("PriceDeviation");
+  return accrued < median ? accrued : median;
+}
+
+/** Largest debt a position may hold: collateral x price x limit, rounded down. */
+export function maxDebt(collateral: bigint, price: bigint, ltvBps: number): bigint {
+  return mulDivFloor(collateral * price, BigInt(ltvBps), SCALE * BPS);
+}
+
+/** PTSI handed over for selling bonds to the vault, and the fee kept. */
+export function sellQuote(bondAmount: bigint, price: bigint, params: Params): { out: bigint; fee: bigint } {
+  const gross = mulDivFloor(bondAmount, price, SCALE);
+  const out = mulDivFloor(bondAmount * price, BPS - BigInt(params.sellFeeBps), SCALE * BPS);
+  return { out, fee: gross - out };
+}
+
+/**
+ * Bonds handed over for redeeming PTSI. `gross` is what leaves its source,
+ * `out` is what the redeemer receives, the difference stays in the reserve.
+ */
+export function redeemQuote(
+  ptsiAmount: bigint,
+  price: bigint,
+  params: Params,
+): { gross: bigint; out: bigint; fee: bigint } {
+  const gross = mulDivFloor(ptsiAmount, SCALE, price);
+  const out = mulDivFloor(gross, BPS - BigInt(params.redeemFeeBps), BPS);
+  return { gross, out, fee: gross - out };
+}

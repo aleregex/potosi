@@ -1,0 +1,102 @@
+/** Turns operations, effects and times into the plain text the interface shows. */
+import type { Effects, Operation } from "./client";
+import { BOND_SYMBOL, PTSI_SYMBOL } from "./config";
+import { formatAmount } from "./units";
+
+export interface EffectLine {
+  label: string;
+  value: string;
+}
+
+function signed(value: bigint, symbol: string): string {
+  const sign = value > 0n ? "+" : "";
+  return `${sign}${formatAmount(value)} ${symbol}`;
+}
+
+/** The lines of a preview or a result: only what actually changes. */
+export function describeEffects(effects: Effects): EffectLine[] {
+  const lines: EffectLine[] = [];
+  if (effects.bondDelta !== 0n) lines.push({ label: "Bonds in your wallet", value: signed(effects.bondDelta, BOND_SYMBOL) });
+  if (effects.collateralDelta !== 0n) lines.push({ label: "Collateral in the vault", value: signed(effects.collateralDelta, BOND_SYMBOL) });
+  if (effects.debtDelta !== 0n) lines.push({ label: "PTSI you owe", value: signed(effects.debtDelta, PTSI_SYMBOL) });
+  if (effects.ptsiDelta !== 0n) lines.push({ label: "PTSI in your wallet", value: signed(effects.ptsiDelta, PTSI_SYMBOL) });
+  if (effects.paidTo !== null) lines.push({ label: `Paid to ${effects.paidTo}`, value: `${formatAmount(effects.paidAmount)} ${PTSI_SYMBOL}` });
+  if (effects.feeAsset !== null) {
+    lines.push({ label: "Fee", value: `${formatAmount(effects.fee)} ${effects.feeAsset === "BOND" ? BOND_SYMBOL : PTSI_SYMBOL}` });
+  }
+  if (effects.priceUsed !== null) lines.push({ label: "Price used", value: `$${formatAmount(effects.priceUsed, { minDecimals: 7 })} per bond` });
+  if (lines.length === 0) lines.push({ label: "Balances", value: "No change" });
+  return lines;
+}
+
+const OPERATION_TITLES: Record<Operation["kind"], string> = {
+  deposit: "Deposit",
+  mint: "Mint",
+  repay: "Repay",
+  withdraw: "Withdraw",
+  pay: "Pay",
+  sell: "Sell to the vault",
+  redeem: "Redeem",
+  sync_freeze: "Sync freeze",
+  set_agent: "Set agent",
+  agent_topup: "Agent top-up",
+  agent_repay: "Agent repay",
+};
+
+export function operationTitle(kind: Operation["kind"]): string {
+  return OPERATION_TITLES[kind];
+}
+
+/** The exact call, written the way the contract receives it. */
+export function describeCall(operation: Operation): string {
+  const amount = (value: bigint) => formatAmount(value);
+  switch (operation.kind) {
+    case "deposit":
+    case "mint":
+    case "repay":
+    case "withdraw":
+      return `${operation.kind}(${operation.user}, ${amount(operation.amount)})`;
+    case "pay":
+      return `pay(${operation.user}, ${operation.to}, ${amount(operation.amount)})`;
+    case "sell":
+      return `sell(${operation.user}, ${amount(operation.bondAmount)})`;
+    case "redeem":
+      return `redeem(${operation.caller}, ${amount(operation.ptsiAmount)})`;
+    case "sync_freeze":
+      return `sync_freeze(${operation.user})`;
+    case "set_agent":
+      return `set_agent(${operation.user}, ${operation.agent}, limits)`;
+    case "agent_topup":
+    case "agent_repay":
+      return `${operation.kind}(${operation.agent}, ${operation.user}, ${amount(operation.amount)})`;
+  }
+}
+
+const CLOCK_FORMAT = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "UTC",
+});
+
+/** "Friday, Dec 18, 22:00 UTC" */
+export function formatClock(unixSeconds: number): string {
+  return `${CLOCK_FORMAT.format(new Date(unixSeconds * 1000))} UTC`;
+}
+
+export function weekdayName(unixSeconds: number): string {
+  return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][
+    new Date(unixSeconds * 1000).getUTCDay()
+  ];
+}
+
+/** "1 h", "18 h", "2 d 18 h" */
+export function formatAge(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  if (hours < 1) return `${Math.floor(seconds / 60)} min`;
+  if (hours < 48) return `${hours} h`;
+  return `${Math.floor(hours / 24)} d ${hours % 24} h`;
+}

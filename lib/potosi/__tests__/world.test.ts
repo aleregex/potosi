@@ -1,0 +1,402 @@
+import { describe, expect, it } from "vitest";
+import type { Operation } from "../client";
+import { DEMO_EPOCH, INITIAL_NAV, MockWorld, VAULT_ADDRESS } from "../mock/world";
+import { DAY, HOUR } from "../params";
+import { SCALE } from "../units";
+import { expectReject, prng, units, worldWithAlice } from "./helpers";
+
+function aliceIndebted(): MockWorld {
+  const world = worldWithAlice();
+  world.execute("alice", { kind: "deposit", user: "alice", amount: units(1_000) });
+  world.execute("alice", { kind: "mint", user: "alice", amount: units(500) });
+  return world;
+}
+
+describe("the demo clock and rule 4 over a weekend", () => {
+  it("opens on a Friday evening with fresh data and a 90% limit", () => {
+    const world = new MockWorld();
+    expect(new Date(world.now() * 1000).getUTCDay()).toBe(5);
+    expect(world.price()).toMatchObject({ stalenessSecs: HOUR, maxLtvBps: 9000, nav: INITIAL_NAV });
+  });
+
+  it("lowers the limit through Saturday and Sunday and restores it after Monday's report", () => {
+    const world = new MockWorld();
+    world.advanceToWeekday(6);
+    expect(world.price()).toMatchObject({ stalenessSecs: 18 * HOUR, maxLtvBps: 8900, nav: INITIAL_NAV });
+    world.advanceToWeekday(0);
+    expect(world.price()).toMatchObject({ stalenessSecs: 42 * HOUR, maxLtvBps: 8500, nav: INITIAL_NAV });
+    world.advanceToWeekday(1);
+    expect(world.price()).toMatchObject({ stalenessSecs: 66 * HOUR, maxLtvBps: 8100 });
+    world.advance(6 * HOUR); // Monday 21:00 UTC: the issuer publishes
+    const monday = world.price();
+    expect(monday).toMatchObject({ stalenessSecs: 0, maxLtvBps: 9000 });
+    expect(monday.nav).toBeGreaterThan(INITIAL_NAV);
+  });
+
+  it("accrues the price between reports and never above the next official value", () => {
+    const world = new MockWorld();
+    world.advanceToWeekday(1); // Monday 15:00, before the report
+    const before = world.price();
+    expect(before.navAccrued).toBeGreaterThan(before.nav);
+    world.advance(6 * HOUR);
+    expect(before.navAccrued).toBeLessThanOrEqual(world.price().nav);
+  });
+
+  it("only moves forward", () => {
+    const world = new MockWorld();
+    expect(() => world.advance(-1)).toThrow(RangeError);
+    world.advanceToWeekday(5); // already Friday: goes to next Friday
+    expect(world.now() - DEMO_EPOCH).toBe(7 * DAY - 7 * HOUR);
+  });
+
+  it("a healthy position ends up above the limit when the data ages, without anyone touching it", () => {
+    const world = worldWithAlice();
+    world.execute("alice", { kind: "deposit", user: "alice", amount: units(1_000) });
+    world.execute("alice", { kind: "mint", user: "alice", amount: 9_765_000_000n });
+    world.advanceToWeekday(0);
+    expect(world.limit("alice")).toMatchObject({ overLimit: true, available: 0n });
+    expectReject(() => world.execute("alice", { kind: "mint", user: "alice", amount: 1n }), "AboveLimit");
+    world.execute("alice", { kind: "repay", user: "alice", amount: units(100) });
+    expect(world.limit("alice").overLimit).toBe(false);
+  });
+
+  it("pays an invoice on a Sunday within the lower limit", () => {
+    const world = worldWithAlice();
+    world.execute("alice", { kind: "deposit", user: "alice", amount: units(1_000) });
+    world.advanceToWeekday(0);
+    const available = world.limit("alice").available;
+    expect(available).toBe(9_222_500_000n); // 1,085.00 x 85%
+    world.execute("alice", { kind: "pay", user: "alice", to: "supplier", amount: available });
+    expectReject(() => world.execute("alice", { kind: "pay", user: "alice", to: "supplier", amount: 1n }), "AboveLimit");
+  });
+
+  it("pauses new minting on data older than 96 hours, while repaying still works", () => {
+    const world = aliceIndebted();
+    world.setReporterHalted(true);
+    world.advance(95 * HOUR); // data is 96 h old: still allowed
+    expect(world.price().maxLtvBps).toBe(8000);
+    world.execute("alice", { kind: "mint", user: "alice", amount: 1n });
+    world.advance(1);
+    expect(world.price()).toMatchObject({ stalenessSecs: 96 * HOUR + 1, maxLtvBps: 0 });
+    for (const operation of [
+      { kind: "mint", user: "alice", amount: 1n },
+      { kind: "pay", user: "alice", to: "bob", amount: 1n },
+      { kind: "sell", user: "alice", bondAmount: units(1) },
+      { kind: "withdraw", user: "alice", amount: 1n },
+    ] as const) {
+      expectReject(() => world.execute("alice", operation), "StalePrice");
+    }
+    world.execute("alice", { kind: "repay", user: "alice", amount: units(500) + 1n });
+    world.execute("alice", { kind: "withdraw", user: "alice", amount: units(1_000) });
+    expect(world.position("alice")).toMatchObject({ collateral: 0n, debt: 0n });
+  });
+
+  it("resumes when the issuer publishes again", () => {
+    const world = aliceIndebted();
+    world.setReporterHalted(true);
+    world.advance(100 * HOUR);
+    world.setReporterHalted(false);
+    world.advance(DAY);
+    expect(world.price().maxLtvBps).toBe(9000);
+    world.execute("alice", { kind: "mint", user: "alice", amount: 1n });
+  });
+});
+
+describe("official price reports", () => {
+  it("accepts a later, plausible value", () => {
+    const world = new MockWorld();
+    world.advance(HOUR);
+    world.reportNav(INITIAL_NAV + 100n, world.now());
+    expect(world.price()).toMatchObject({ nav: INITIAL_NAV + 100n, stalenessSecs: 0 });
+  });
+
+  it("rejects a future time, a repeated or earlier time, a jump above 1% and a non-positive value", () => {
+    const world = new MockWorld();
+    const last = world.price().navTimestamp;
+    expectReject(() => world.reportNav(INITIAL_NAV, world.now() + 1), "InvalidReport");
+    expectReject(() => world.reportNav(INITIAL_NAV, last), "InvalidReport");
+    expectReject(() => world.reportNav(INITIAL_NAV, last - 1), "InvalidReport");
+    expectReject(() => world.reportNav((INITIAL_NAV * 101n) / 100n + 1n, world.now()), "InvalidReport");
+    expectReject(() => world.reportNav(0n, world.now()), "InvalidReport");
+    world.reportNav((INITIAL_NAV * 101n) / 100n, world.now()); // exactly 1% passes
+  });
+});
+
+describe("oracles", () => {
+  it("ignores one oracle that reports double: the price does not move", () => {
+    const world = new MockWorld();
+    const before = world.price();
+    world.tamperOracle("RedStone", { multiplierBps: 20_000 });
+    const after = world.price();
+    expect(after.oracles.find((o) => o.name === "RedStone")?.status).toBe("out_of_range");
+    expect(after.mintPrice).not.toBeNull();
+    expect(after.mintPrice as bigint).toBeLessThanOrEqual(before.mintPrice as bigint);
+    expect(world.limit("desk-alpha").maxDebt).toBeLessThanOrEqual(new MockWorld().limit("desk-alpha").maxDebt);
+  });
+
+  it("stops minting when too few oracles are valid, but not repaying", () => {
+    const world = aliceIndebted();
+    world.tamperOracle("Reflector", { failing: true });
+    world.tamperOracle("Chainlink", { stalled: true });
+    world.advance(3 * HOUR);
+    expect(world.price()).toMatchObject({ mintPrice: null, mintPriceError: "NotEnoughOracles" });
+    expectReject(() => world.execute("alice", { kind: "mint", user: "alice", amount: 1n }), "NotEnoughOracles");
+    world.execute("alice", { kind: "repay", user: "alice", amount: units(100) });
+  });
+
+  it("stops minting when accrual and median are more than 0.50% apart", () => {
+    const world = aliceIndebted();
+    const high = (INITIAL_NAV * 102n) / 100n;
+    world.tamperOracle("Reflector", { price: high });
+    world.tamperOracle("RedStone", { price: high });
+    expect(world.price().mintPriceError).toBe("PriceDeviation");
+    expectReject(() => world.execute("alice", { kind: "mint", user: "alice", amount: 1n }), "PriceDeviation");
+    world.execute("alice", { kind: "repay", user: "alice", amount: units(100) });
+    world.tamperOracle("Reflector", { price: null });
+    world.tamperOracle("RedStone", { price: null });
+    world.execute("alice", { kind: "mint", user: "alice", amount: 1n });
+  });
+
+  it("rejects an unknown oracle name", () => {
+    expect(() => new MockWorld().tamperOracle("nope", { failing: true })).toThrow(RangeError);
+  });
+});
+
+describe("rule 6: freeze handling", () => {
+  it("halts only the frozen position; it can still repay; the others carry on", () => {
+    const world = aliceIndebted();
+    world.faucet("bob");
+    world.execute("bob", { kind: "deposit", user: "bob", amount: units(1_000) });
+    world.issuerFreeze("alice");
+    world.execute("mallory", { kind: "sync_freeze", user: "alice" }); // anyone can call it
+    expect(world.position("alice").state).toBe("frozen");
+    expect(world.limit("alice").available).toBe(0n);
+    for (const operation of [
+      { kind: "deposit", user: "alice", amount: 1n },
+      { kind: "mint", user: "alice", amount: 1n },
+      { kind: "pay", user: "alice", to: "bob", amount: 1n },
+      { kind: "sell", user: "alice", bondAmount: units(1) },
+      { kind: "withdraw", user: "alice", amount: 1n },
+    ] as const) {
+      expectReject(() => world.execute("alice", operation), "PositionFrozen");
+    }
+    world.execute("alice", { kind: "repay", user: "alice", amount: units(100) });
+    world.execute("bob", { kind: "mint", user: "bob", amount: units(100) });
+    expect(world.position("bob").state).toBe("active");
+  });
+
+  it("is halted even before anyone calls sync_freeze", () => {
+    const world = aliceIndebted();
+    world.issuerFreeze("alice");
+    expect(world.position("alice").state).toBe("frozen");
+    expectReject(() => world.execute("alice", { kind: "mint", user: "alice", amount: 1n }), "PositionFrozen");
+  });
+
+  it("works again after the issuer unfreezes, with nothing lost", () => {
+    const world = aliceIndebted();
+    world.issuerFreeze("alice");
+    world.execute("alice", { kind: "sync_freeze", user: "alice" });
+    world.issuerUnfreeze("alice");
+    world.execute("alice", { kind: "sync_freeze", user: "alice" });
+    expect(world.position("alice")).toEqual({ collateral: units(1_000), debt: units(500), state: "active" });
+    world.execute("alice", { kind: "mint", user: "alice", amount: 1n });
+  });
+
+  it("books a clawback against the affected position only, and only once", () => {
+    const world = aliceIndebted();
+    world.faucet("bob");
+    world.execute("bob", { kind: "deposit", user: "bob", amount: units(1_000) });
+    world.issuerClawback(units(400), "alice");
+    expect(world.health()).toMatchObject({ bondsExpected: units(2_000), bondsHeld: units(1_600), shortfall: 0n });
+    world.execute("bob", { kind: "sync_freeze", user: "alice" });
+    world.execute("bob", { kind: "sync_freeze", user: "alice" }); // twice in a row: no double count
+    expect(world.position("alice")).toEqual({ collateral: units(600), debt: units(500), state: "frozen" });
+    expect(world.position("bob")).toEqual({ collateral: units(1_000), debt: 0n, state: "active" });
+    expect(world.health()).toMatchObject({ bondsExpected: units(1_600), bondsHeld: units(1_600), shortfall: 0n });
+    expectReject(() => world.execute("alice", { kind: "mint", user: "alice", amount: 1n }), "PositionFrozen");
+    world.execute("alice", { kind: "repay", user: "alice", amount: units(500) });
+  });
+
+  it("does not touch another position when sync is called for the wrong user", () => {
+    const world = aliceIndebted();
+    world.faucet("bob");
+    world.execute("bob", { kind: "deposit", user: "bob", amount: units(1_000) });
+    world.issuerClawback(units(400), "alice");
+    world.execute("bob", { kind: "sync_freeze", user: "bob" });
+    expect(world.position("bob")).toEqual({ collateral: units(1_000), debt: 0n, state: "active" });
+    expect(world.health().shortfall).toBe(0n);
+  });
+
+  it("takes an unidentified clawback from the reserve first and records the rest as shortfall", () => {
+    const world = aliceIndebted();
+    world.execute("alice", { kind: "sell", user: "alice", bondAmount: units(100) });
+    world.issuerClawback(units(150));
+    world.execute("alice", { kind: "sync_freeze", user: "alice" });
+    expect(world.reserve()).toBe(0n);
+    const health = world.health();
+    expect(health.shortfall).toBe(units(50));
+    expect(health.bondsHeld + health.shortfall).toBe(health.bondsExpected);
+    expect(world.position("alice")).toEqual({ collateral: units(1_000), debt: units(500), state: "active" });
+    world.execute("alice", { kind: "sync_freeze", user: "alice" });
+    expect(world.health().shortfall).toBe(units(50));
+  });
+
+  it("changes nothing when sync is called and nothing happened", () => {
+    const world = aliceIndebted();
+    const before = { position: world.position("alice"), health: world.health() };
+    world.execute("bob", { kind: "sync_freeze", user: "alice" });
+    expect({ position: world.position("alice"), health: world.health() }).toEqual(before);
+  });
+
+  it("when the issuer freezes the vault, bonds stop moving but repaying works", () => {
+    const world = aliceIndebted();
+    world.issuerFreeze(VAULT_ADDRESS);
+    expect(world.health().frozen).toBe(true);
+    for (const operation of [
+      { kind: "deposit", user: "alice", amount: 1n },
+      { kind: "mint", user: "alice", amount: 1n },
+      { kind: "pay", user: "alice", to: "bob", amount: 1n },
+      { kind: "sell", user: "alice", bondAmount: units(1) },
+      { kind: "withdraw", user: "alice", amount: 1n },
+      { kind: "redeem", caller: "alice", ptsiAmount: units(1) },
+    ] as const) {
+      expectReject(() => world.execute("alice", operation), "VaultFrozen");
+    }
+    world.execute("alice", { kind: "repay", user: "alice", amount: units(500) });
+    world.issuerUnfreeze(VAULT_ADDRESS);
+    world.execute("alice", { kind: "withdraw", user: "alice", amount: units(1_000) });
+  });
+
+  it("rejects a clawback of zero or of more than the vault holds", () => {
+    const world = aliceIndebted();
+    expectReject(() => world.issuerClawback(0n), "InvalidAmount");
+    expectReject(() => world.issuerClawback(units(1_000) + 1n), "InvalidAmount");
+  });
+});
+
+describe("agent permissions", () => {
+  const limits = { topupCap: units(300), repayCap: units(200), expiresAt: DEMO_EPOCH + 7 * DAY };
+
+  function withAgent(): MockWorld {
+    const world = aliceIndebted();
+    world.execute("alice", { kind: "set_agent", user: "alice", agent: "keeper", limits });
+    return world;
+  }
+
+  it("lets the agent top up and repay within the signed limits", () => {
+    const world = withAgent();
+    world.execute("keeper", { kind: "agent_topup", agent: "keeper", user: "alice", amount: units(300) });
+    world.execute("keeper", { kind: "agent_repay", agent: "keeper", user: "alice", amount: units(200) });
+    expect(world.position("alice")).toMatchObject({ collateral: units(1_300), debt: units(300) });
+    expect(world.balances("alice")).toEqual({ bond: units(8_700), ptsi: units(300) });
+  });
+
+  it("rejects the agent going one unit over either limit", () => {
+    const world = withAgent();
+    expectReject(() => world.execute("keeper", { kind: "agent_topup", agent: "keeper", user: "alice", amount: units(300) + 1n }), "AgentLimitExceeded");
+    world.execute("keeper", { kind: "agent_repay", agent: "keeper", user: "alice", amount: units(200) });
+    expectReject(() => world.execute("keeper", { kind: "agent_repay", agent: "keeper", user: "alice", amount: 1n }), "AgentLimitExceeded");
+  });
+
+  it("never lets the agent key take value out", () => {
+    const world = withAgent();
+    for (const operation of [
+      { kind: "withdraw", user: "alice", amount: units(1) },
+      { kind: "mint", user: "alice", amount: units(1) },
+      { kind: "pay", user: "alice", to: "keeper", amount: units(1) },
+      { kind: "sell", user: "alice", bondAmount: units(1) },
+      { kind: "set_agent", user: "alice", agent: "keeper", limits: { ...limits, topupCap: units(9_000) } },
+    ] as const) {
+      expectReject(() => world.execute("keeper", operation), "NotAuthorized");
+    }
+    expectReject(() => world.execute("keeper", { kind: "redeem", caller: "alice", ptsiAmount: units(1) }), "NotAuthorized");
+    expect(world.position("alice")).toMatchObject({ collateral: units(1_000), debt: units(500) });
+  });
+
+  it("rejects a key that is not the registered agent, and an agent acting for someone else", () => {
+    const world = withAgent();
+    world.faucet("bob");
+    expectReject(() => world.execute("mallory", { kind: "agent_topup", agent: "mallory", user: "alice", amount: 1n }), "NotAuthorized");
+    expectReject(() => world.execute("mallory", { kind: "agent_topup", agent: "keeper", user: "alice", amount: 1n }), "NotAuthorized");
+    expectReject(() => world.execute("keeper", { kind: "agent_topup", agent: "keeper", user: "bob", amount: 1n }), "NotAuthorized");
+  });
+
+  it("rejects the agent after the permission expires", () => {
+    const world = withAgent();
+    world.advance(7 * DAY + 1);
+    expectReject(() => world.execute("keeper", { kind: "agent_repay", agent: "keeper", user: "alice", amount: 1n }), "AgentExpired");
+  });
+
+  it("rejects zero amounts, negative limits and naming oneself as agent", () => {
+    const world = withAgent();
+    expectReject(() => world.execute("keeper", { kind: "agent_topup", agent: "keeper", user: "alice", amount: 0n }), "InvalidAmount");
+    expectReject(() => world.execute("alice", { kind: "set_agent", user: "alice", agent: "keeper", limits: { ...limits, repayCap: -1n } }), "InvalidAmount");
+    expectReject(() => world.execute("alice", { kind: "set_agent", user: "alice", agent: "alice", limits }), "InvalidRecipient");
+  });
+});
+
+describe("invariants under random sequences", () => {
+  const users = ["u0", "u1", "u2", "u3"];
+
+  function check(world: MockWorld, bondsIssued: bigint): void {
+    const health = world.health();
+    // 2. Bonds held equal collateral plus reserve.
+    expect(health.bondsHeld).toBe(health.bondsExpected);
+    let bonds = health.bondsHeld;
+    let ptsi = 0n;
+    for (const address of [...users, "payee"]) {
+      const balance = world.balances(address);
+      expect(balance.bond >= 0n && balance.ptsi >= 0n).toBe(true);
+      bonds += balance.bond;
+      ptsi += balance.ptsi;
+      const position = world.position(address);
+      expect(position.collateral >= 0n && position.debt >= 0n).toBe(true);
+    }
+    // No bond is created or lost.
+    expect(bonds).toBe(bondsIssued);
+    // 1. PTSI in circulation is exactly what people hold.
+    expect(ptsi).toBe(world.ptsiSupply());
+    // 5. The collateral is worth at least the PTSI in circulation.
+    expect(health.bondsHeld * world.price().navAccrued).toBeGreaterThanOrEqual(world.ptsiSupply() * SCALE);
+  }
+
+  it("holds after every step of 150 sequences of 60 random operations", () => {
+    for (let sequence = 0; sequence < 150; sequence += 1) {
+      const random = prng(1000 + sequence);
+      const world = new MockWorld({ seed: false });
+      for (const user of users) world.faucet(user);
+      const bondsIssued = BigInt(users.length) * units(10_000);
+      const amount = () => BigInt(Math.floor(random() * 3_000 * 1e7)) + 1n;
+
+      for (let step = 0; step < 60; step += 1) {
+        const user = users[Math.floor(random() * users.length)];
+        const roll = Math.floor(random() * 9);
+        const operation: Operation | null =
+          roll === 0 ? { kind: "deposit", user, amount: amount() }
+          : roll === 1 ? { kind: "mint", user, amount: amount() }
+          : roll === 2 ? { kind: "repay", user, amount: amount() }
+          : roll === 3 ? { kind: "withdraw", user, amount: amount() }
+          : roll === 4 ? { kind: "pay", user, to: random() < 0.5 ? "payee" : users[0], amount: amount() }
+          : roll === 5 ? { kind: "sell", user, bondAmount: amount() }
+          : roll === 6 ? { kind: "redeem", caller: user, ptsiAmount: amount() }
+          : null;
+        if (operation === null) {
+          world.advance(Math.floor(random() * 30 * HOUR));
+        } else {
+          const debtBefore = world.position(user).debt;
+          try {
+            world.execute(user, operation);
+            // 3. A successful mint, pay or withdrawal never leaves the position above the limit.
+            if (operation.kind === "mint" || operation.kind === "pay" || operation.kind === "withdraw") {
+              if (world.position(user).debt > 0n) expect(world.limit(user).overLimit).toBe(false);
+            }
+          } catch (error) {
+            expect((error as Error).name).toBe("PotosiError");
+            expect(world.position(user).debt).toBe(debtBefore);
+          }
+        }
+        check(world, bondsIssued);
+      }
+    }
+  });
+});

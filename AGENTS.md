@@ -15,3 +15,45 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Potosí
+
+Potosí issues a digital dollar (PTSI) against tokenized Treasury bonds on Stellar. This repository root is the Next.js app; contracts, services and scripts live beside it.
+
+### Layout
+
+| Path | What is there |
+|---|---|
+| `app/` | Web app (App Router). Shared UI in `app/ui/`, one folder per screen. |
+| `lib/potosi/` | Data layer: `PotosiClient` interface, `MockClient`, pricing rules, error codes. |
+| `contracts/` | Soroban contracts: `bond`, `price`, `vault`. |
+| `services/`, `scripts/` | Off-chain services and command-line tools. |
+| `tests/e2e/` | Playwright end-to-end tests. `tests/render.tsx` is the component-test helper. |
+| `docs/` | Public documentation. |
+
+### Commands (pnpm only)
+
+```bash
+pnpm install          # dependencies
+pnpm dev              # run the demo at http://localhost:3000 (mock mode, no keys needed)
+pnpm lint             # ESLint
+pnpm typecheck        # next typegen + tsc
+pnpm test             # Vitest: unit and component tests
+pnpm build            # production build
+pnpm test:e2e         # Playwright at phone and desktop widths (builds and starts the app itself)
+pnpm verify           # all of the above, in order
+```
+
+The first `pnpm test:e2e` on a machine needs `pnpm exec playwright install chromium`.
+
+### Rules
+
+- All code is written from scratch. Official libraries are normal dependencies.
+- Code, comments and docs are in English.
+- No secrets in tracked files. Configuration goes in `.env` (see `.env.example`).
+- Never invent a contract address, package name or SDK function. Look it up in the official docs.
+- Nothing touches mainnet.
+- A change is done only when `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass.
+- Money rules live in `lib/potosi/pricing.ts` and `lib/potosi/mock/world.ts`. Amounts and prices are `bigint` with 7 decimals; rounding always favors the vault. Screens never compute money themselves: they call `PotosiClient`.
+- Error codes in `lib/potosi/errors.ts` are shared with the contracts. Do not renumber them.
+- `NEXT_PUBLIC_POTOSI_MODE` selects `mock` (default) or `testnet`.
