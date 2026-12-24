@@ -116,6 +116,8 @@ test("a passkey account: create, lock bonds, get dollars, sign out, sign back in
   }
   console.log(`passkey account ${address}\n  deposit ${deposit}\n  mint ${mint}\n  sponsor ${sponsorAddress}`);
 
+  // Signing out sits in the account chip's menu.
+  await tid(page, "passkey-address").click();
   await tid(page, "passkey-sign-out").click();
   await expect(tid(page, "account-gate")).toBeVisible();
   await expect(tid(page, "passkey-account")).toHaveCount(0);

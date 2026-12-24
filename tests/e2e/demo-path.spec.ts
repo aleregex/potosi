@@ -20,13 +20,12 @@ async function act(page: Page, id: string, amount: string | "max") {
   await expect(tid(page, `${id}-result`)).toContainText(HASH);
 }
 
-const ADVANCED = ["My vault", "Pay", "Sell", "Swap for bonds", "Price"];
-
-/** Opens a screen from the top navigation. The dashboard screens sit under "Advanced". */
+/** Opens a screen from the navigation. On a phone most of them sit under "More". */
 async function goTo(page: Page, name: string) {
   const nav = page.getByRole("navigation", { name: "Screens" });
-  if (ADVANCED.includes(name)) await nav.getByRole("button", { name: "Advanced" }).click();
-  await nav.getByRole("link", { name, exact: true }).click();
+  const link = nav.getByRole("link", { name, exact: true });
+  if (!(await link.isVisible())) await nav.getByRole("button", { name: "More" }).click();
+  await link.click();
 }
 
 test("the full demo path: enter, deposit, mint, Sunday, pay, redeem, repay, withdraw", async ({ page }) => {
@@ -80,7 +79,7 @@ test("the full demo path: enter, deposit, mint, Sunday, pay, redeem, repay, with
   await act(page, "redeem", "100");
 
   // Back in the vault: 800 owed, 400 PTSI left in the wallet.
-  await goTo(page, "My vault");
+  await goTo(page, "Overview");
   await expect(tid(page, "stat-debt")).toHaveText("800.00");
   await expect(tid(page, "stat-ptsi-balance")).toHaveText("400.00");
 
@@ -122,10 +121,15 @@ test("the full demo path: enter, deposit, mint, Sunday, pay, redeem, repay, with
 test("every screen is reachable and keeps the mode strip", async ({ page }) => {
   await page.goto("/vault");
   await tid(page, "enter-demo").click();
-  // Three items at the top level; the rest under one menu.
+  // A wide window lists every screen in the sidebar; a phone has three tabs and the rest under "More".
+  const phone = page.viewportSize()!.width < 1024;
   const nav = page.getByRole("navigation", { name: "Screens" });
-  await expect(nav.getByRole("link")).toHaveText(["Demo", "Break It", "Evidence"]);
-  for (const name of ["My vault", "Pay", "Sell", "Swap for bonds", "Price", "Break It", "Evidence"]) {
+  await expect(nav.getByRole("link")).toHaveText(
+    phone
+      ? ["Overview", "Tour", "Break It"]
+      : ["Overview", "Guided tour", "Price", "Helper", "Pay", "Sell", "Swap for bonds", "Break It", "Evidence"],
+  );
+  for (const name of ["Overview", "Pay", "Sell", "Swap for bonds", "Price", "Break It", "Evidence"]) {
     await goTo(page, name);
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
     await expect(tid(page, "mode-strip")).toContainText(STRIP);
@@ -133,9 +137,11 @@ test("every screen is reachable and keeps the mode strip", async ({ page }) => {
     // Nothing is wider than the screen, with the menu closed or open.
     const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
     expect(await fits()).toBe(true);
-    await nav.getByRole("button", { name: "Advanced" }).click();
-    expect(await fits()).toBe(true);
-    await page.keyboard.press("Escape");
+    if (phone) {
+      await nav.getByRole("button", { name: "More" }).click();
+      expect(await fits()).toBe(true);
+      await page.keyboard.press("Escape");
+    }
   }
 });
 
@@ -150,7 +156,7 @@ test("selling to the vault shows the fee and pays instantly", async ({ page }) =
     const price = (await tid(page, "sell-result").textContent())!.match(/\$(\d+\.\d{7}) per bond/)![1];
     paid = formatAmount(sellQuote(1_000n * SCALE, parseAmount(price)!, DEFAULT_PARAMS).out);
   }
-  await goTo(page, "My vault");
+  await goTo(page, "Overview");
   await expect(tid(page, "stat-ptsi-balance")).toHaveText(paid);
   await expect(tid(page, "stat-bond-balance")).toHaveText("9,000.00");
 });

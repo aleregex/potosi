@@ -19,8 +19,10 @@ function tid(page: Page, id: string) {
 
 async function goTo(page: Page, name: string) {
   const nav = page.getByRole("navigation", { name: "Screens" });
-  await nav.getByRole("button", { name: "Advanced" }).click();
-  await nav.getByRole("link", { name, exact: true }).click();
+  const link = nav.getByRole("link", { name, exact: true });
+  // On a phone most screens sit under "More".
+  if (!(await link.isVisible())) await nav.getByRole("button", { name: "More" }).click();
+  await link.click();
 }
 
 async function act(page: Page, id: string, amount: string | "max") {
@@ -133,7 +135,7 @@ test("the helper protects a position after the limit falls, within its limits", 
   await tid(page, "helper-off").click();
   await expect(tid(page, "helper-on")).toBeVisible();
   await twin.user.revokeAgent("user");
-  await goTo(page, "My vault");
+  await goTo(page, "Overview");
   await tid(page, "tab-mint").click();
   // The panel may still show the result of the first time.
   if (await tid(page, "mint-again").isVisible()) await tid(page, "mint-again").click();

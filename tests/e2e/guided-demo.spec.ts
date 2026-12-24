@@ -105,8 +105,8 @@ async function expectStep(page: Page, index: number) {
   await expect(tid(page, "story-action")).toHaveText(STEPS[index].button);
   await expect(tid(page, "story-change")).toHaveCount(0);
   await expect(page.locator("main").locator("a, button").filter({ visible: true })).toHaveCount(2);
-  // No top navigation and no day selector inside the story.
-  await expect(page.getByRole("navigation")).toHaveCount(0);
+  // The app's navigation frames the story; the story itself has none, and no day selector.
+  await expect(page.locator("main").getByRole("navigation")).toHaveCount(0);
   await expect(tid(page, "demo-clock")).toHaveCount(0);
   await expect(tid(page, "mode-strip")).toContainText(STRIP);
   await expect(tid(page, "money-picture")).toBeVisible();
