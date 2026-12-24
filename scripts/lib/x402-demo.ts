@@ -11,7 +11,7 @@ import {
   type SettlementResponse,
   type VerifyResponse,
 } from "../../services/x402-api/protocol.ts";
-import { account, balance, BOND, PTSI, sleep, type Signer } from "./break-it-net.ts";
+import { account, balance, BOND, position, PTSI, send, sleep, VAULT, type Signer } from "./break-it-net.ts";
 import {
   chooseRequirements,
   get,
@@ -127,6 +127,25 @@ async function post(url: string, body: unknown): Promise<VerifyResponse & Settle
     signal: AbortSignal.timeout(120_000),
   });
   return (await response.json()) as VerifyResponse & SettlementResponse;
+}
+
+/** Gives the payments back, repays and withdraws, so that no position stays open in the vault. */
+function tidy(payer: Signer, recipient: Signer): void {
+  console.log("\n=== tidying up");
+  const received = balance(PTSI, recipient.address);
+  if (received > 0n) {
+    send("the recipient gives the payments back", PTSI, recipient, [
+      ...["transfer", "--from", recipient.address, "--to", payer.address, "--amount", `${received}`],
+    ]);
+  }
+  const { debt } = position(payer.address);
+  send("the payer repays", VAULT, payer, ["repay", "--user", payer.address, "--amount", `${debt}`]);
+  const { collateral } = position(payer.address);
+  send("the payer withdraws the collateral", VAULT, payer, [
+    ...["withdraw", "--user", payer.address, "--amount", `${collateral}`],
+  ]);
+  const left = position(payer.address);
+  expect(left.debt === 0n && left.collateral === 0n, "no debt and no collateral are left behind");
 }
 
 export async function demo(): Promise<number> {
@@ -263,6 +282,7 @@ export async function demo(): Promise<number> {
   const recipientEnd = balance(PTSI, recipient.address);
   console.log(`\nPTSI at the end: payer ${show(payerEnd)}, recipient ${show(recipientEnd)}`);
   expect(recipientEnd === 2n * PRICE_PER_CALL && payerEnd === DOLLARS - 2n * PRICE_PER_CALL, "two calls paid, no more");
+  tidy(payerIdentity, recipient);
 
   console.log(failures.length === 0 ? "\nx402:demo: PASSED" : `\nx402:demo: FAILED\n  ${failures.join("\n  ")}`);
   return failures.length === 0 ? 0 : 1;
