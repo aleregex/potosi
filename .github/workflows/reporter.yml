@@ -13,8 +13,9 @@ name: Price reporter
 
 on:
   schedule:
-    # Every 30 minutes. GitHub may start a scheduled run late.
-    - cron: "7,37 * * * *"
+    # Every hour: each run is billed as a full minute, and oracle readings last two hours.
+    # GitHub may start a scheduled run late.
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:

@@ -156,14 +156,14 @@ The contract script stops at the first failure and names the crate and the step.
 
 ## What CI runs
 
-The workflow is `.github/workflows/ci.yml`.
+The workflow is `.github/workflows/ci.yml`. It runs on `main` only, and a newer push replaces a run in progress: a private repository pays for each minute. Branches are checked on the author's machine before they are merged.
 
 | Job | When | Runs |
 |---|---|---|
-| App | push, pull request | install with the lockfile, lint, typecheck, test, build |
-| End-to-end | push, pull request | Chromium install, `pnpm test:e2e` |
-| Contracts | push, pull request | In a new clone, before the build cache and the `stellar` CLI: `cargo test` in `contracts/vault`, then every contract test. Then `scripts/check-contracts.sh` |
-| Secret scan | push, pull request | the self-test, then the scan |
+| App | push to `main`, pull request | on Node 22 and 24: install with the lockfile, lint, typecheck, test, build |
+| End-to-end | push to `main`, pull request | on Node 24: Chromium install, `pnpm test:e2e` |
+| Contracts | push to `main`, pull request, when `contracts/`, `scripts/check-contracts.sh` or the workflow changed | In a new clone, before the build cache and the `stellar` CLI: `cargo test` in `contracts/vault`, then every contract test. Then `scripts/check-contracts.sh` |
+| Secret scan | push to `main`, pull request | the self-test, then the scan |
 | Contracts, long tests | nightly, 03:17 UTC, or by hand | `scripts/check-contracts.sh --long`, then a summary on the run's page: random sequences passed and tests failed (`scripts/long-tests-summary.mjs`) |
 
 GitHub runs scheduled workflows only from the default branch, sometimes late, and turns them off in a public repository after 60 days without activity. To start the long tests by hand: `gh workflow run ci.yml` or the **Run workflow** button, which runs only that job. The file has to be on the default branch first.
