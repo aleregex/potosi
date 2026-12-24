@@ -29,6 +29,7 @@
     "peg:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/peg-check.ts",
     "markets:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/markets-demo.ts",
     "blend:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/blend-demo.ts",
+    "accrual": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/accrual-history.ts",
     "sponsor": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env services/sponsor/main.ts"
   },
   "dependencies": {
