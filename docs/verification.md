@@ -80,7 +80,7 @@ The exit status is 0 only if every attack that ran was rejected for the expected
 
 What it does not show:
 
-- **The weekend itself.** A network's clock cannot be moved, so the run uses the age the official value really has. The 42-hour case is covered by the contract tests `the_age_of_the_data_drives_the_limit` (vault) and `limit_at_42_h` (price), and by the simulated screen.
+- **The weekend itself.** A network's clock cannot be moved, so the run uses the age the official value really has. The 42-hour case is covered by the contract tests `the_age_of_the_data_drives_the_limit` (vault) and `limit_at_42_h` (price), and by the simulated screen. That a weekend closes nobody is covered by `a_weekend_closes_nobody` and `nobody_becomes_closable_while_the_price_does_not_change` (vault).
 - **Other lies.** Only the lowest stand-in lies. Dropping it leaves the median where it was; if the middle or highest one lied, the median would step down by the stand-ins' own spread.
 - **Who counted.** The price contract does not report which readings it used. The table applies its documented rule; the unchanged `oracle_median` is what the contract itself answers.
 
@@ -100,11 +100,19 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 | `pnpm markets:demo` | With real testnet transactions: swaps at the quote, a sale that breaks the peg and an arbitrage through `redeem` that restores it. Run by hand; [what it does not show](markets.md#what-this-shows-and-what-it-does-not) |
 | `pnpm test:e2e` | The browser smoke test at phone and desktop widths, in mock mode |
 | `scripts/check-contracts.sh` | For `bond`, `price`, `ptsi`, `test-oracle` and `vault`: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` |
-| `scripts/check-contracts.sh --long` | The same, plus `cargo test -- --ignored` where there are ignored tests, including the 10,000-sequence invariant run of the vault |
+| `scripts/check-contracts.sh --long` | The same, plus `cargo test -- --ignored` where there are ignored tests, including two long runs of the vault: the invariants in 10,000 random sequences, and 3,000 without a price move in which nobody may become closable |
 | `scripts/secret-scan.sh` | Tracked files: Stellar secret keys, private key blocks, and common token formats |
 | `scripts/secret-scan.sh --self-test` | That each secret pattern matches a fabricated example |
 
 The contract script stops at the first failure and names the crate and the step. The order of the crates matters: the vault's tests load the compiled bond, price and PTSI contracts. `--quick` is accepted and reserved; it skips nothing.
+
+| Crate | Tests | Ignored, run by `--long` |
+|---|---:|---:|
+| `bond` | 27 | |
+| `price` | 105 | 1 |
+| `ptsi` | 12 | |
+| `test-oracle` | 3 | |
+| `vault` | 307 | 6 |
 
 ## What CI runs
 

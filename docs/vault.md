@@ -4,7 +4,12 @@
 
 A user deposits bonds, receives PTSI up to a limit, and gets the bonds back after repaying. Anyone can also sell bonds to the vault for PTSI, or redeem PTSI for bonds.
 
-There is no instant liquidation. When the limit falls below a position's debt, the position can no longer mint or withdraw, and it can always repay. If it stays above the limit for 24 hours after somebody reports it, anyone can pay its debt and take bonds of that value plus 2%; the rest of the collateral stays with the user.
+There is no instant liquidation, and two different thresholds:
+
+- **The borrowing limit** falls as the official value ages: 90%, down to 80% at 72 hours, and 0 after 96. A position above it can no longer mint or withdraw, and it can always repay. Nothing else happens to it.
+- **The close line** is fixed at 90% of what the bonds are worth, whatever the age of the official value. If a position is still over it 24 hours after somebody reports it, anyone can pay its debt and take bonds of that value plus 2%; the rest of the collateral stays with the user.
+
+So a position is only closed because its bonds are worth less, never because time passed.
 
 All amounts and prices have 7 decimals. The rules, the integers and the rejections are those of `lib/potosi/mock/world.ts`, except where [Differences from the mock](#differences-from-the-mock) says otherwise.
 
@@ -37,7 +42,7 @@ Errors: `VaultNotSet` 400, `VaultAlreadySet` 401, `VaultNotContract` 402, plus t
 | `sell(user, bond_amount)` | user, including the bond transfer inside | Wallet bonds go to the reserve, and the user receives new PTSI. No debt |
 | `redeem(caller, ptsi_amount)` | caller | Burns PTSI and pays bonds from the reserve |
 | `redeem_from(caller, ptsi_amount, target)` | caller | The same when the reserve is not enough. The rest comes from `target` |
-| `close(caller, user)` | caller | Reports a position above its limit, and closes it 24 hours later |
+| `close(caller, user)` | caller | Reports a position over the [close line](#closing-a-position), and closes it 24 hours later |
 | `set_agent(user, agent, limits)`, `revoke_agent(user)` | user | Lets an agent add collateral and repay, within limits: [agent.md](agent.md) |
 | `agent_topup(agent, user, amount)` | agent | `deposit` for the user, with the allowance the user gave the vault |
 | `agent_repay(agent, user, amount)` | agent | `repay` for the user |
@@ -48,12 +53,12 @@ Errors: `VaultNotSet` 400, `VaultAlreadySet` 401, `VaultNotContract` 402, plus t
 | `set_exit_only(on)` | admin | While on, `deposit`, `mint`, `pay` and `sell` are refused, and everything that lets people leave works |
 | `position(user)` | nobody | `collateral`, `debt`, `state` |
 | `agent_of(user)` | nobody | The agent, its limits and what it has used, if there is one |
-| `over_limit_since(user)` | nobody | When the position was reported above its limit, if it was |
+| `over_limit_since(user)` | nobody | When the position was reported over the close line, if it was |
 | `totals()` | nobody | Total collateral, total debt, reserve, `sold` (PTSI issued by sales and not redeemed yet) and `surplus` (see [Invariants](#invariants)) |
 | `health()` | nobody | `bonds_expected` (collateral plus reserve), `bonds_held`, `shortfall` (losses written off that nothing has paid for), `frozen` (the vault, by the bond issuer) |
 | `admin()`, `contracts()`, `config()`, `paused()`, `exit_only()` | nobody | Configuration |
 
-The constructor takes `admin, bond, ptsi, price, config`. It refuses negative caps, basis points above 10,000, the same contract as bond and PTSI, and tokens without 7 decimals.
+The constructor takes `admin, bond, ptsi, price, config`. It refuses negative caps, basis points above 10,000, a close line of zero or without room for the bonus (`close_ltv_bps * (10000 + close_bonus_bps)` above 10^8), the same contract as bond and PTSI, and tokens without 7 decimals.
 
 | `config` field | Planned value | Meaning |
 |---|---:|---|
@@ -62,6 +67,7 @@ The constructor takes `admin, bond, ptsi, price, config`. It refuses negative ca
 | `sell_fee_bps` | 20 | Fee of `sell`, in PTSI that is never issued |
 | `redeem_fee_bps` | 10 | Fee of a redemption, in bonds that stay in the reserve |
 | `redeem_from_min_ltv_bps` | 8000 | `redeem_from` only reaches positions with debt above this share of their value |
+| `close_ltv_bps` | 9000 | The close line: `close` only acts on positions with debt above this share of their value |
 | `close_bonus_bps` | 200 | What whoever closes a position earns |
 | `close_delay_secs` | 86400 | Time between reporting a position and closing it |
 
@@ -83,6 +89,7 @@ redeem:       gross = floor(ptsi * 10^7 / nav_accrued)
               fee   = gross - out
 redeem_from:  taken = gross - reserve                      (bonds, from the target's collateral)
               debt lowered = floor(taken * nav_accrued / 10^7)
+close line:   line  = floor(collateral * mint_price * close_ltv_bps / (10^7 * 10^4))
 close:        seized = min(collateral, floor(debt * (10^4 + close_bonus_bps) * 10^7 / (mint_price * 10^4)))
 ```
 
@@ -113,23 +120,54 @@ The caller chooses the target, because a contract cannot search all positions. L
 
 ## Closing a position
 
-`close` needs a trustworthy price and data of at most 96 hours. A position is never closed without them.
+A position is over the close line when `debt > line`. Exactly at the line is not over it.
+
+`close` needs a price: enough oracle readings, no more than 0.50% away from the accrual price. Without one it fails, and a clock that was running keeps running. It does not need a recent official value. The price contract then answers with the last one plus at most 7 days of accrual, or with the oracle median if that is lower, and the line uses that answer even after 96 hours.
 
 | Position | Clock | Result |
 |---|---|---|
-| Within its limit | any | The clock is cleared. Nothing else changes |
-| Above its limit | none | The clock starts. Nothing else changes |
-| Above its limit | under 24 hours | `NotClosable` |
-| Above its limit | 24 hours or more | The caller pays the whole debt and receives `seized` bonds |
+| At or under the line | any | The clock is cleared. Nothing else changes |
+| Over the line | none | The clock starts. Nothing else changes |
+| Over the line | under 24 hours | `NotClosable` |
+| Over the line | 24 hours or more | The caller pays the whole debt and receives `seized` bonds |
 
 After closing, the debt is zero, the position stays active, and the user can withdraw the remaining collateral.
 
 Other operations clear the clock too, and emit `over_limit_cleared` when there was one:
 
-- `mint`, `pay` and `withdraw`, always: they only succeed if the position is within its limit.
+- `mint`, `pay` and `withdraw`: they only succeed if the position is within the borrowing limit, which is never above the line with the planned values. If the price contract were set to lend above the line, they would only clear the clock of a position that is not over it.
 - `deposit`, `repay` and `redeem_from` (for the target), when the position is left without debt.
 
-**Limit of the clock.** Nothing runs on its own. A position that recovers, because of a new official value or a partial `repay` or `deposit`, keeps its old clock until one of the calls above. If nobody makes one and it goes above the limit again later, it can be closed without another 24 hours. That is why `close` on a healthy position is allowed: anyone, the user included, can call it to reset the clock.
+**Limit of the clock.** Nothing runs on its own. A position that recovers, because of a new official value or a partial `repay` or `deposit`, keeps its old clock until one of the calls above. If nobody makes one and it goes over the line again later, it can be closed without another 24 hours. That is why `close` on a healthy position is allowed: anyone, the user included, can call it to reset the clock.
+
+### Example
+
+1,000 bonds at 1.0850000 are worth 1,085.00, and their owner borrows the most possible, 976.50.
+
+| When | Price | Borrowing limit | Close line | What `close` does |
+|---|---:|---:|---:|---|
+| Friday | 1.0850000 | 976.50 | 976.50 | Nothing: exactly at the line |
+| Sunday, 42 h without a report | 1.0850000 | 922.25 | 976.50 | Nothing. Borrowing one more unit fails with `AboveLimit` |
+| 100 h without a report | 1.0850000 | 0 | 976.50 | Nothing. Borrowing fails with `StalePrice` |
+| A report 0.46% lower | 1.0800000 | 972.00 | 972.00 | Starts the clock |
+| 23 h 59 min 59 s later | 1.0800000 | | 972.00 | `NotClosable` |
+| 24 h later | 1.0800000 | | 972.00 | The caller pays 976.50 PTSI and gets 922.25 bonds, worth 996.03. The owner keeps 77.75 |
+
+Repaying 4.50 PTSI or adding 4.6296297 bonds before that puts it back at the line, and the next `close` stops the clock.
+
+### Why the line protects the vault
+
+The falling limit exists to stop new debt against an old price. It says nothing about whether an existing debt is covered. That depends only on what the bonds are worth:
+
+- A close burns `debt` PTSI and pays out bonds worth `debt * 1.02`. At the line that is `0.90 * 1.02 = 0.918` of the value of the collateral, so the bonds of the position pay for all of it and at least 8.2% stays with the user. The constructor refuses a line and a bonus that do not leave this room.
+- The value can fall between the line and the close. The close still pays the debt and the whole bonus while `debt <= value / 1.02`. From the line, that is a fall of up to 8.2%.
+- Between 8.2% and 10%, `seized` is all the collateral. The vault still recovers the whole debt, and the caller earns less than 2%.
+
+**What the rule does not protect against.** A real fall of the price of more than about 8% between the line and the close: that is, within the 24 hours of the clock plus the time until somebody reports the position. Past 8.2% the reward shrinks. Past 10% the bonds are worth less than the debt, nobody gains by closing, and the PTSI issued against the difference is backed only by the rest of the vault.
+
+The same happens while there is no price, because no clock can start and nobody can close. In a fast fall that is likely: each report moves the official value by at most 1%, and `close` waits until the reports have caught up with the oracles.
+
+**There is no margin for whoever borrows the maximum.** The borrowing limit on fresh data and the line are both 90%. For a position at the limit, any fall of the price is enough to start the clock, including the oracle median dipping a little below the accrual price. The owner has 24 hours to react, and one `close` once the price is back stops the clock.
 
 ## Order of checks
 
@@ -154,10 +192,10 @@ The first check that fails decides the error. The signature always comes first.
 | 1 | `InvalidAmount` | `InvalidAmount` | as `redeem`, 1 to 6 | `VaultFrozen` |
 | 2 | `ExitOnly` | `VaultFrozen` | | `PositionFrozen` |
 | 3 | `Paused` | `PositionFrozen` | | `UnbookedLoss` |
-| 4 | `VaultFrozen` | `UnbookedLoss` | | `StalePrice` |
-| 5 | `PositionFrozen` | `AmountTooSmall` | | `PriceDeviation`, `NotEnoughOracles` |
-| 6 | `UnbookedLoss` | `InsufficientBalance` | | `NotClosable` |
-| 7 | `StalePrice` | `NotEnoughBacking` | `ReserveSufficient` | `InsufficientBalance` |
+| 4 | `VaultFrozen` | `UnbookedLoss` | | `PriceDeviation`, `NotEnoughOracles` |
+| 5 | `PositionFrozen` | `AmountTooSmall` | | `NotClosable` |
+| 6 | `UnbookedLoss` | `InsufficientBalance` | | `InsufficientBalance` |
+| 7 | `StalePrice` | `NotEnoughBacking` | `ReserveSufficient` | |
 | 8 | `PriceDeviation`, `NotEnoughOracles` | | `TargetNotEligible` | |
 | 9 | `AmountTooSmall` | | `NotEnoughBacking` | |
 | 10 | `InsufficientBalance` | | | |
@@ -166,7 +204,7 @@ The first check that fails decides the error. The signature always comes first.
 - In a redemption, `PositionFrozen` means that the bond issuer froze the caller.
 - `sell`, `redeem` and `redeem_from` answer `MathOverflow` before `InsufficientBalance` for amounts whose value does not fit in 128 bits.
 - In `close` it means that the position is halted or that the bond issuer froze the caller. A frozen caller cannot start or clear a clock either.
-- `StalePrice` means `max_ltv_bps()` is 0. The vault checks it itself because `mint_price()` does not fail on old data.
+- `StalePrice` means `max_ltv_bps()` is 0. The vault checks it itself because `mint_price()` does not fail on old data. `close` never answers it.
 - Any failure of `mint_price()` other than `PriceDeviation` is reported as `NotEnoughOracles`.
 - A position is halted when its stored state is `Frozen` or when the bond reports the user as frozen. `position` shows both as `Frozen`.
 
@@ -184,7 +222,8 @@ What still works in each situation:
 | Situation | `sell` | `redeem`, `redeem_from` | `close` |
 |---|---|---|---|
 | Paused | no | yes | yes |
-| Stale data, or no valid price | no | yes | no |
+| Stale data | no | yes | yes |
+| No valid price | no | yes | no |
 | User, or whoever calls `redeem`, `redeem_from` or `close`, frozen by the issuer | no | no | no |
 | Vault frozen by the issuer | no | no | no |
 | Exit-only | no | yes | yes |
@@ -218,7 +257,7 @@ What still works in each situation:
 | 303 | `InvalidConfig` | Bad constructor arguments |
 | 304 | `MathOverflow` | A result does not fit in 128 bits |
 | 305 | `TargetNotEligible` | `redeem_from` cannot take bonds from this position |
-| 306 | `NotClosable` | Reported above its limit less than 24 hours ago |
+| 306 | `NotClosable` | Reported over the close line less than 24 hours ago |
 | 307 | `ReserveSufficient` | The reserve covers the redemption: use `redeem` |
 | 308 | `ExitOnly` | The admin only lets value out |
 | 309 | `UnbookedLoss` | Bonds are missing, and it is not settled who pays for them |
@@ -241,7 +280,7 @@ The property test checks these after every step of random sequences with three u
 
 1. `ptsi.total_supply() + totals.surplus == totals.debt + totals.sold`, exactly. Anyone can check it with two reads.
 2. Bonds held by the vault plus `shortfall` equal the sum of collateral plus the reserve (`health`), except for the bonds the issuer took and nobody has paid for yet. While any are missing, no bonds leave and no PTSI is issued.
-3. No successful `mint`, `pay` or `withdraw` leaves a position with debt above its limit.
+3. No successful `mint`, `pay` or `withdraw` leaves a position with debt above its borrowing limit.
 4. A user's collateral moves only through that user's calls, a top-up by their agent, a `redeem_from` that names them or a `close` on them, by the exact amounts above. The only other way is a `sync_freeze` on that user while the issuer has them frozen and bonds are missing.
 5. The bonds held, valued at `nav_accrued`, plus those the issuer took and did not return, are worth at least the PTSI supply, as long as the official value does not fall.
 6. No payout is worth more than what was paid in, except the bonus of `close`.
@@ -310,9 +349,9 @@ The trade-off: extending to the maximum made the first operations after a deploy
 - **Clawback.** The vault cannot tell whose bonds were taken. Exits stop until the loss is booked, which can need the admin. A shortfall falls on whoever leaves last. See [freeze.md](freeze.md#what-risk-remains).
 - **Redemptions can run out of targets.** With an empty reserve and every position at 80% or below, PTSI cannot be redeemed, although the bonds exist. It can still be used to repay debt, or be redeemed once somebody sells bonds to the vault or a position goes above 80%.
 - **Sales have no margin.** A sale issues PTSI for 99.8% of the accrual price, even when the oracle median is up to 0.50% lower. Somebody who buys bonds at that lower price can sell them to the vault at a profit. If the official value then falls, the reserve can be worth less than the PTSI it issued, and somebody who expected the fall can gain by selling before it and redeeming after it.
-- **A fall in the official value** can leave a position with less collateral than debt. `close` then pays the caller less than the debt, so nobody has a reason to call it.
+- **A fall in the official value** of more than 10% from the close line leaves a position with less collateral than debt. `close` then pays the caller less than the debt, so nobody has a reason to call it. See [why the line protects the vault](#why-the-line-protects-the-vault).
 - **Fixed configuration.** The caps, the fees, the admin and the three addresses cannot be changed, and the code cannot be upgraded.
-- **Price contract.** The vault trusts its price and limit without bounds of its own.
+- **Price contract.** The vault trusts its price and borrowing limit without bounds of its own. Only the close line is the vault's.
 - **Very large positions.** Above about 1.7 x 10^20 bonds the value does not fit in 128 bits, and `mint` answers `MathOverflow`. The collateral can still be withdrawn if there is no debt.
 - **Bond interface.** The bond must have `is_frozen(addr)`, as the test bond does. A bond without it needs an adapter.
 - **Exact transfers.** The vault assumes the bond moves exactly the amount asked for. A bond that charges a fee on transfers would break invariant 2.
