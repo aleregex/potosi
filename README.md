@@ -8,7 +8,7 @@ On <!-- figure:market-date -->24 December 2026<!-- /figure -->, <!-- figure:mark
 
 **Who it is for.** Someone who holds a tokenized Treasury bond and needs dollars on a Saturday. The issuer of USTRY redeems for bank money [on business days](https://etherfuse.com/products/stablebonds). On Stellar the holder can also sell into a pool, [if it has enough liquidity](https://support.etherfuse.com/articles/7757063545-+how-on-chain-purchases-and-redemptions-work). Either way the bond is gone, and so is what it would have earned.
 
-**Try it.** Live, with real testnet transactions and nothing to install: **https://potosi-lemon.vercel.app**. Or on your machine, in a clone, with Node 22 or 24 and pnpm:
+**Try it.** Live, with real testnet transactions, no wallet and nothing to install: **https://potosi-lemon.vercel.app**. Or on your machine, in a clone, with Node 22 or 24 and pnpm:
 
 ```bash
 pnpm install && pnpm demo
@@ -31,7 +31,7 @@ It builds the app. If the `stellar` CLI is installed, it then runs a whole loan 
 
 <!-- /figure -->
 
-**Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts, and you run five attacks against them, live: borrow over the limit, a lying price source, frozen bonds, a thieving helper, and an old weekend price. `pnpm break-it` runs them from the command line against the shared contracts; without our admin key, add `--no-admin` to run three of the five.
+**Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts, and you run five attacks against them, live: borrow over the limit, a lying price source, frozen bonds, a helper key that tries to steal, and an aging price. `pnpm break-it` runs them from the command line against the shared contracts; without our admin key, add `--no-admin` to run three of the five.
 
 Everything runs on testnet, with test tokens that have no value: the dollars can be sent and swapped there, not spent in a shop.
 
@@ -45,7 +45,7 @@ Everything runs on testnet, with test tokens that have no value: the dollars can
 
 **Borrow 80% or less and no other user can take your bonds** while their price holds. Above 80%, somebody redeeming PTSI may take some of them when the vault's own reserve runs out, and your debt falls by the same value.
 
-**What is different: an old price.** A bond's official price can go silent, over a weekend for example. As it ages, the limit for new dollars falls from 90% to 80%, and after 96 hours no new dollars are issued. New dollars also need two price sources (oracles) that agree and are under 2 hours old. An old price alone never makes a loan closable. A loan can be closed only when it is above 92% of what its bonds are worth, and still is 24 hours after somebody reports it. [The rules](docs/vault.md), [the numbers and why](docs/parameters.md).
+**What is different: an old price.** A bond's official price can go silent, over a weekend for example. As it ages, the limit for new dollars falls from 90% to 80%, and once it is 96 hours old no new dollars are issued. That is the age of the issuer's official price. Separately, new dollars need readings under 2 hours old from at least two market price sources (oracles), close to the official price. An old price alone never makes a loan closable. A loan can be closed only when it is above 92% of what its bonds are worth, and still is 24 hours after somebody reports it. [The rules](docs/vault.md), [the numbers and why](docs/parameters.md).
 
 ### The price between two official values
 
