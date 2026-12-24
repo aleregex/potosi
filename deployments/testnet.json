@@ -1,0 +1,17 @@
+{
+  "network": "testnet",
+  "accounts": {
+    "admin": "GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA",
+    "reporter": "GA6ZN5UFMQZLETN7DF5PUBMVGGRYC2CQ5LITP4RQCCOXU7DE4CZ6UBTK"
+  },
+  "price": {
+    "contractId": "CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC",
+    "wasmSha256": "e1ce1fbe02115c4bd0bb76a06dd3782ada4718e0cb79b727a5ed873b1a35fcdc",
+    "asset": {"Other":"TBOND"}
+  },
+  "testOracles": [
+    { "standsFor": "Reflector", "contractId": "CBK6K2VTLUILSYQD7MOENHFGV6OUQMLHGAJKB6CN7SP76L3UPSTBF6UH", "decimals": 7, "spreadBps": -2 },
+    { "standsFor": "RedStone", "contractId": "CCTYGLM7HRVKUVCXOSQDZU3INBRVW2MNN7K4PQEFTYRA3KTRCK3YMRZJ", "decimals": 8, "spreadBps": 0 },
+    { "standsFor": "Chainlink", "contractId": "CCQUI4CWFEGXT635PKUBVU7HST5S6LI63JYUIC27WR75UTNCQT7EZOJT", "decimals": 14, "spreadBps": 3 }
+  ]
+}
