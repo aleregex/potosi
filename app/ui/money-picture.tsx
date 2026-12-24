@@ -88,10 +88,10 @@ function Box({ title, wide, testId, children }: { title: string; wide?: boolean;
 function Lane({ moves, wide }: { moves: readonly Move[]; wide?: boolean }) {
   // In a row the lane keeps its width when empty, so the boxes do not jump when an arrow appears.
   // A wide picture never has arrows and only needs a gap.
-  const width = wide ? "md:w-3" : "md:w-32";
+  const width = wide ? "md:w-3" : "md:w-24";
   if (moves.length === 0) return <div className={`h-2 shrink-0 md:h-auto ${width}`} aria-hidden="true" />;
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 py-2 md:w-32 md:flex-col md:px-1 md:py-0">
+    <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 py-2 md:w-24 md:flex-col md:px-1.5 md:py-0">
       {moves.map((move) => {
         // Boxes are stacked on a phone and in a row on wider screens.
         const arrow = (
@@ -103,7 +103,7 @@ function Lane({ moves, wide }: { moves: readonly Move[]; wide?: boolean }) {
         return (
           <p
             key={`${move.unit}-${move.forward}-${move.amount}`}
-            className="whitespace-nowrap rounded-full border border-accent/40 bg-surface px-2.5 py-1 text-xs font-semibold text-accent motion-safe:animate-settle"
+            className="whitespace-nowrap rounded-full border border-accent/40 bg-surface px-2.5 py-1 text-xs font-semibold text-accent motion-safe:animate-settle md:whitespace-normal md:rounded-md md:px-2 md:text-center"
             data-testid="money-move"
           >
             {move.forward ? null : <>{arrow} </>}

@@ -210,7 +210,7 @@ export function StoryScreen() {
 
   if (phase === "final") {
     return (
-      <div className="mx-auto flex max-w-3xl flex-col gap-6 py-6 sm:py-10" data-testid="story-final">
+      <div className="mx-auto flex max-w-4xl flex-col gap-6 py-6 sm:py-10" data-testid="story-final">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">That is Potosí. Now try to break it.</h1>
         <ol className="list-decimal space-y-1 pl-5 text-base sm:text-lg" data-testid="story-recap">
           {storyRecap(currentChanges).map((line) => (
@@ -236,7 +236,7 @@ export function StoryScreen() {
   const shown = phase === "result" ? (currentChanges[current.view] ?? []) : [];
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 py-6 sm:py-10" data-testid="story" data-step={current.view + 1}>
+    <div className="mx-auto flex max-w-4xl flex-col gap-6 py-6 sm:py-10" data-testid="story" data-step={current.view + 1}>
       <div>
         <p className="text-xs font-semibold uppercase tracking-widest text-accent" data-testid="story-progress">
           Step {current.view + 1} of {STORY_LENGTH}
