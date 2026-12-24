@@ -1,0 +1,26 @@
+pnpm cctp send --amount 1   (interrupted on purpose after the burn)
+  created the identity potosi-cctp (GCUV225RQ5H5BCKF72Q3H7MR5DJT3LHZNI42G73JOZTYDI65LBIUBIND) in .potosi/stellar
+  added the USDC trustline of potosi-cctp
+Sending 1.000000 USDC to GCUV225RQ5H5BCKF72Q3H7MR5DJT3LHZNI42G73JOZTYDI65LBIUBIND (fee at most 0.000000)
+  sent the approval 0x1ab515de8eb5e8b82d670462923bca13f6ce1a466b863f7d2892b758eb53292a
+  approved  0x1ab515de8eb5e8b82d670462923bca13f6ce1a466b863f7d2892b758eb53292a
+  sent the burn 0xf9c02e6c39d0cb9e79b5dc43a41e8ce178aa7f5a531f9dba00aed938e3a7730d
+  burned    0xf9c02e6c39d0cb9e79b5dc43a41e8ce178aa7f5a531f9dba00aed938e3a7730d
+  waiting for Circle's attestation (about 20 s with --fast, 15 to 19 min without)
+
+pnpm cctp resume
+Resuming 1.000000 USDC to GCUV225RQ5H5BCKF72Q3H7MR5DJT3LHZNI42G73JOZTYDI65LBIUBIND, at step "burned"
+  waiting for Circle's attestation (about 20 s with --fast, 15 to 19 min without)
+  minted    8d17239c04f5bcd8710cd35684bfc6cc21bb75ae7790178a6441b847dc28071a
+  GCUV225RQ5H5BCKF72Q3H7MR5DJT3LHZNI42G73JOZTYDI65LBIUBIND received 1.000000 USDC
+Done. Sepolia burn 0xf9c02e6c39d0cb9e79b5dc43a41e8ce178aa7f5a531f9dba00aed938e3a7730d
+      Stellar mint 8d17239c04f5bcd8710cd35684bfc6cc21bb75ae7790178a6441b847dc28071a
+
+pnpm cctp status
+Ethereum Sepolia
+  wallet  0x176ff7549a95cc93Fdb983998D1bBDc3DEdC0E35
+  ETH     0.049989689789607635
+  USDC    19.000000
+Stellar testnet
+  destination  GCUV225RQ5H5BCKF72Q3H7MR5DJT3LHZNI42G73JOZTYDI65LBIUBIND
+  USDC         1.0000000
