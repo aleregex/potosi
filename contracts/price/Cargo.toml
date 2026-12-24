@@ -18,6 +18,8 @@ soroban-sdk = "=29.0.1"
 [dev-dependencies]
 soroban-sdk = { version = "=29.0.1", features = ["testutils"] }
 proptest = "1.12.0"
+# Compiles this contract to Wasm for the test that runs it compiled.
+potosi-test-wasm = { path = "../test-wasm", features = ["price"] }
 
 [profile.release]
 opt-level = "z"

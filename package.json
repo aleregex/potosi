@@ -14,6 +14,7 @@
     "test:e2e:testnet": "E2E_MODE=testnet playwright test",
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e",
     "check:contracts": "bash scripts/check-contracts.sh",
+    "test:contracts": "bash scripts/check-contracts.sh --tests-only",
     "check:secrets": "bash scripts/secret-scan.sh",
     "proof": "node scripts/proof.ts",
     "watch:issuer": "node scripts/watch-issuer.ts",

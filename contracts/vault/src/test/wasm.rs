@@ -3,17 +3,12 @@
 use super::*;
 
 fn compiled() -> Setup {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/target/wasm32v1-none/release/potosi_vault.wasm"
-    );
-    let wasm = std::fs::read(path).expect("run `stellar contract build` first");
-    Setup::deploy(NO_CAPS, |env, args| env.register(wasm.as_slice(), args))
+    Setup::deploy(NO_CAPS, |env, args| {
+        env.register(potosi_test_wasm::vault::WASM, args)
+    })
 }
 
-/// Needs `stellar contract build` in this crate first.
 #[test]
-#[ignore = "needs the compiled vault"]
 fn the_compiled_vault_runs_the_main_flow() {
     let s = compiled();
     let user = s.user(1_000 * UNIT);
@@ -43,9 +38,7 @@ fn the_compiled_vault_runs_the_main_flow() {
     s.reject(Op::Deposit, &user, UNIT, Error::NotAuthorized);
 }
 
-/// Needs `stellar contract build` in this crate first.
 #[test]
-#[ignore = "needs the compiled vault"]
 fn the_compiled_vault_sells_redeems_and_closes() {
     let s = compiled();
     let target = s.position(1_000 * UNIT, LIMIT_1000);
@@ -75,9 +68,7 @@ fn the_compiled_vault_sells_redeems_and_closes() {
     assert_eq!(health.bonds_held, health.bonds_expected);
 }
 
-/// Needs `stellar contract build` in this crate first.
 #[test]
-#[ignore = "needs the compiled vault"]
 fn the_compiled_vault_books_a_clawback_and_lets_people_leave() {
     let s = compiled();
     let user = s.position(1_000 * UNIT, 100 * UNIT);
@@ -104,9 +95,7 @@ fn the_compiled_vault_books_a_clawback_and_lets_people_leave() {
     s.accept(Op::Withdraw, &other, 995 * UNIT);
 }
 
-/// Needs `stellar contract build` in this crate first.
 #[test]
-#[ignore = "needs the compiled vault"]
 fn the_compiled_vault_obeys_the_agent_within_its_limits() {
     let s = compiled();
     let user = s.position(1_000 * UNIT, 100 * UNIT);

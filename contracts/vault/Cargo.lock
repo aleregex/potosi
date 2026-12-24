@@ -1340,9 +1340,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "potosi-test-wasm"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "soroban-spec",
+ "stellar-xdr",
+]
+
+[[package]]
 name = "potosi-vault"
 version = "0.1.0"
 dependencies = [
+ "potosi-test-wasm",
  "proptest",
  "soroban-sdk",
 ]
