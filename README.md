@@ -44,6 +44,7 @@ pnpm test        # unit and component tests
 pnpm build
 pnpm test:e2e    # end-to-end, phone and desktop widths (first time: pnpm exec playwright install chromium)
 pnpm test:e2e:testnet   # the same suite with real transactions on testnet, about 3 minutes per width
+pnpm break-it    # attack the deployed contracts on testnet; needs the stellar CLI and a fresh test price
 ```
 
 ## Documentation
