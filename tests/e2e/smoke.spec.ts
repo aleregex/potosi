@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { STRIP } from "./mode";
 
 test("home shows the mode strip and opens the guided demo with nothing to install", async ({ page }) => {
   const errors: string[] = [];
@@ -8,7 +9,7 @@ test("home shows the mode strip and opens the guided demo with nothing to instal
   page.on("pageerror", (error) => errors.push(error.message));
 
   await page.goto("/");
-  await expect(page.getByTestId("mode-strip")).toContainText("simulated");
+  await expect(page.getByTestId("mode-strip")).toContainText(STRIP);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("$11 million of tokenized Treasuries");
   await expect(page.getByTestId("home-step")).toHaveCount(3);
   // The home page has no day selector: the guided story moves through the days.

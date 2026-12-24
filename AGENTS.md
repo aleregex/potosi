@@ -41,6 +41,7 @@ pnpm typecheck        # next typegen + tsc
 pnpm test             # Vitest: unit and component tests
 pnpm build            # production build
 pnpm test:e2e         # Playwright at phone and desktop widths (builds and starts the app itself)
+pnpm test:e2e:testnet # the same suite with real transactions on Stellar testnet (slow)
 pnpm verify           # all of the above, in order
 pnpm proof            # check docs/claims.json against testnet (needs the stellar CLI and a network)
 ```

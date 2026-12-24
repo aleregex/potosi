@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { SCALE, formatAge, formatAmount, formatBps, minCollateral, storyStep, weekdayName } from "../../lib/potosi";
+import { LIVE, STRIP, chainTerms, type Terms } from "./mode";
 
 /** Next.js keeps visited screens mounted but hidden; only the visible one counts. */
 function tid(page: Page, id: string) {
@@ -42,6 +44,35 @@ const STEPS: Step[] = [
   },
 ];
 
+if (LIVE) {
+  // Step 3 cannot jump to Sunday on a real network. Its text is the app's own.
+  const { sentence, button } = storyStep(2, true);
+  STEPS[2] = { sentence, button, changes: [] };
+}
+
+/**
+ * What a step must show. Steps 3 and 5 depend on the price and its age, so on
+ * testnet every value the chain allowed while the step ran is accepted.
+ */
+function expectedChanges(index: number, before: Terms, after: Terms): string[][] {
+  if (index === 2) {
+    const ages = [before.stalenessSecs - 60, before.stalenessSecs, after.stalenessSecs, after.stalenessSecs + 60];
+    return [before, after].flatMap(({ maxLtvBps }) =>
+      ages.filter((age) => age >= 0).map((age) => [
+        `Today: ${weekdayName(Date.now() / 1000)}`,
+        `Mint limit: ${formatBps(maxLtvBps)}, because the official price is ${formatAge(age)} old`,
+      ]),
+    );
+  }
+  return [before, after].map((terms) => [
+    "Dollars you owe: 600.00 → 100.00",
+    `Locked as collateral: 1,000.00 → ${formatAmount(lockedFor(terms))}, because the 100.00 PTSI you paid out is still owed`,
+  ]);
+}
+
+/** Bonds that stay locked for the 100 PTSI paid out: the story leaves 0.01% of room on a real network. */
+const lockedFor = ({ mintPrice, maxLtvBps }: Terms) => minCollateral(100n * SCALE, mintPrice, maxLtvBps - 1);
+
 /** On a step that is not done yet: one sentence, one button, a Back link and nothing else to click. */
 async function expectStep(page: Page, index: number) {
   await expect(tid(page, "story-progress")).toHaveText(`Step ${index + 1} of 5`);
@@ -52,12 +83,21 @@ async function expectStep(page: Page, index: number) {
   // No top navigation and no day selector inside the story.
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await expect(tid(page, "demo-clock")).toHaveCount(0);
-  await expect(tid(page, "mode-strip")).toContainText("simulated");
+  await expect(tid(page, "mode-strip")).toContainText(STRIP);
 }
 
 async function runStep(page: Page, index: number) {
   await expectStep(page, index);
+  const live = LIVE && (index === 2 || index === 4);
+  const before = live ? await chainTerms() : null;
   await tid(page, "story-action").click();
+  if (before !== null) {
+    await expect(tid(page, "story-change")).toHaveCount(2);
+    const shown = await tid(page, "story-change").allTextContents();
+    expect(expectedChanges(index, before, await chainTerms())).toContainEqual(shown);
+    // Kept for the tests that come back to this step later.
+    STEPS[index] = { ...STEPS[index], changes: shown };
+  }
   await expect(tid(page, "story-change")).toHaveText(STEPS[index].changes);
   await expect(tid(page, "story-progress")).toHaveText(`Step ${index + 1} of 5`);
 }
@@ -85,8 +125,18 @@ test("the guided demo: five steps, each with its before and after", async ({ pag
   // The dashboard shows the same account, with the plain labels and 2 decimals.
   await tid(page, "story-dashboard").click();
   await expect(page).toHaveURL(/\/vault$/);
-  await expect(tid(page, "stat-bond-balance")).toHaveText("891.56");
-  await expect(tid(page, "stat-collateral")).toHaveText("108.43");
+  if (LIVE) {
+    // The same amount the story said stays locked, and the rest of the 1,000 back in the wallet.
+    const locked = STEPS[4].changes[1].match(/→ ([\d.,]+), because/)![1];
+    await expect(tid(page, "stat-collateral")).toHaveText(locked);
+    const free = 1_000 - Number(locked);
+    // Both are cut to 2 decimals, so together they can miss one hundredth.
+    const wallet = Number(await tid(page, "stat-bond-balance").textContent());
+    expect([free.toFixed(2), (free - 0.01).toFixed(2)]).toContain(wallet.toFixed(2));
+  } else {
+    await expect(tid(page, "stat-bond-balance")).toHaveText("891.56");
+    await expect(tid(page, "stat-collateral")).toHaveText("108.43");
+  }
   await expect(tid(page, "stat-debt")).toHaveText("100.00");
   await expect(tid(page, "stat-ptsi-balance")).toHaveText("0.00");
   for (const label of ["Your bonds", "Locked as collateral", "Dollars you owe", "Dollars you have"]) {
