@@ -47,12 +47,14 @@ interface PotosiClient {
   marketPrice(): Promise<MarketPrice>  // the swap pool: reserves, price, distance from 1; or not available
   agentOf(user): Promise<AgentStatus | null> // helper, limits, used today, bond allowance left
   history(): Promise<Receipt[]>        // operations applied, oldest first
+  recentActivity(limit): Promise<ActivityFeed>  // the vault's last events, for everybody
+  usage(): Promise<Usage>              // current totals and what was counted from events
 }
 ```
 
 `Operation` is a tagged union, one variant per contract call a user or an agent can make (`{ kind: "mint", user, amount }` and so on). `Effects` lists the signed changes for the account the operation is about: wallet bonds, wallet PTSI, collateral, debt, fee and its asset, the price used and, for `pay`, the recipient and amount. `Receipt` adds the hash, the ledger time, `simulated` and an explorer link.
 
-Extend `BaseClient` and implement `simulate`, `submit`, the eight reads, `mode`, `signer` and `as`. The named wrappers come for free.
+Extend `BaseClient` and implement `simulate`, `submit`, the ten reads, `mode`, `signer` and `as`. The named wrappers come for free.
 
 ## What each call must do
 
@@ -139,6 +141,20 @@ Things that only exist in the mock (the demo clock, the simulated issuer and ora
 ## Colors and type
 
 The tokens are in `app/globals.css`. Silver stands for bonds, mint green for dollars and `greenback` for the vault. `signal` is for danger and the close line, `amber` for warnings. The one typeface is Archivo: `display` is its semi-expanded cut for titles and figures, `display-wide` the expanded one for the landing headline. Digits have one width (`numeric`). Only addresses, calls and hashes are monospaced (`code`). A box is for a form, a notice or a table; everything else is set apart by space or a hairline.
+
+## Latest activity and usage
+
+The landing page lists the last eight events of the vault and `/usage` shows figures for everybody. Both read once when they are shown, after the page is up, and again only on Refresh. In simulated mode they show the simulated world's own history, labelled as such.
+
+| Figure | Where it comes from |
+|---|---|
+| Bonds locked, dollars owed, bonds held for swaps | The vault's `totals()` view |
+| Dollars in circulation | PTSI's `total_supply()` view |
+| Accounts that locked bonds, dollars issued and paid back, sales, swaps, closes | The vault's events |
+
+Events come from the RPC's [`getEvents`](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getEvents), filtered by the vault's address. The public testnet RPC keeps 120,960 ledgers, seven days, so every counted figure covers that window and no more, and the page says so. One request looked through 10,000 ledgers when measured, so the history is asked for in pieces of that size (`lib/potosi/soroban/events.ts`): the landing page goes back from the newest until it has eight entries, the usage page asks for all of them.
+
+Refused attempts are not counted. A failed transaction emits no event, `getEvents` cannot list it, and Horizon lists transactions by account, not by contract.
 
 ## Testnet mode
 
