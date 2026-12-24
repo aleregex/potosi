@@ -16,8 +16,8 @@ new instances of the contracts, and the visitor's throwaway account is their adm
 shared vault, PTSI, bond and price contracts are never written to. The app only reads the ledger's time from the shared
 price contract.
 
-**Set up my contracts** sends 11 transactions and takes about a minute (65 s measured on 24 December 2026, Friendbot
-included). Each step is listed with its hash.
+**Set up my contracts** sends 11 transactions and takes about a minute (65 to 70 s in three runs on 24 December 2026,
+Friendbot included). Each step is listed with its hash.
 
 | Steps | What they do |
 |---|---|

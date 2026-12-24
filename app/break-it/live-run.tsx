@@ -108,7 +108,7 @@ function Setup({ scenario, state }: { scenario: BreakItScenario | null; state: S
       <section className={SECTION} data-testid="scenario-ready">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <h2 className={SECTION_TITLE}>Your contracts are on testnet</h2>
-          <Button variant="ghost" disabled={state.busy !== null} data-testid="scenario-reset" onClick={() => scenario?.startOver()}>
+          <Button variant="ghost" className="-ml-4 sm:ml-0" disabled={state.busy !== null} data-testid="scenario-reset" onClick={() => scenario?.startOver()}>
             Start over with new contracts
           </Button>
         </div>
