@@ -160,3 +160,114 @@ test identity, deploys fresh instances and overwrites
 `deployments/testnet.json`. `node scripts/report-nav.ts` then publishes a
 value. The readings stay usable for 2 hours, so without a new run of the script
 `oracle_median` and `mint_price` fail with `Error(Contract, #7)`.
+
+## PTSI and vault
+
+The PTSI token (`contracts/ptsi`) and the vault (`contracts/vault`) deployed on
+Stellar testnet, using the test bond and the price contract above. The money is
+test money: the bond is a stand-in and the oracles are our own contracts.
+
+| | |
+|---|---|
+| Network | Stellar testnet (`Test SDF Network ; September 2015`) |
+| Date | 2026-12-24 (UTC) |
+| PTSI contract ID | [`CBWTG7L6Z4FBUMIGAI4GFQVVBJP6ZFACN2O72HFPQLSURZNCAIA6ZGPH`](https://stellar.expert/explorer/testnet/contract/CBWTG7L6Z4FBUMIGAI4GFQVVBJP6ZFACN2O72HFPQLSURZNCAIA6ZGPH) |
+| PTSI Wasm SHA-256 | `9a163e852145744b6d2735258ab1d9ecc58a1ee100a4ddab2ed2ab13dde8b967` (14,108 bytes) |
+| Vault contract ID | [`CDPZA22OSJPFXAS4WTPGEGYVNLR5OOSMEDRCWBSCM7IDMA3A52EGX26D`](https://stellar.expert/explorer/testnet/contract/CDPZA22OSJPFXAS4WTPGEGYVNLR5OOSMEDRCWBSCM7IDMA3A52EGX26D) |
+| Vault Wasm SHA-256 | `f493dc203caf13a15f44919ea369935d7efd7449f2e1c21af47c6a48e4e4a4a0` (27,600 bytes) |
+| Admin of both | `potosi-issuer`, `GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA` |
+
+For both contracts, the hash of the built file and the one reported by
+`stellar contract info hash` are the same. Every transaction below was looked up
+on `horizon-testnet.stellar.org`: all are successful except the one marked as
+failed.
+
+### Constructor arguments
+
+PTSI: admin `potosi-issuer`. Vault: admin `potosi-issuer`, the test bond, PTSI,
+the price contract, and `account_cap` 1000000000000 (100,000 PTSI),
+`total_cap` 100000000000000 (10,000,000 PTSI), `sell_fee_bps` 20,
+`redeem_fee_bps` 10, `redeem_from_min_ltv_bps` 8000, `close_bonus_bps` 200,
+`close_delay_secs` 86400.
+
+### Deployment
+
+| Step | Call | Fee (stroops) | Transaction |
+|---|---|---:|---|
+| Upload PTSI Wasm | upload | 7712022 | [`4b785dc8a38e805d86b19b51268c425a16209df15f97d936313524680e09690f`](https://stellar.expert/explorer/testnet/tx/4b785dc8a38e805d86b19b51268c425a16209df15f97d936313524680e09690f) |
+| Deploy PTSI | `__constructor` | 34629 | [`9abc3d97a25ee867e6e382c2e113e503db5e06b49c68b33fbb8d78d380b16d71`](https://stellar.expert/explorer/testnet/tx/9abc3d97a25ee867e6e382c2e113e503db5e06b49c68b33fbb8d78d380b16d71) |
+| Upload vault Wasm | upload | 18495526 | [`678289ccf23219c1b7b8ef6705e3b42a6c46241928b9257fee2fb15310ad10af`](https://stellar.expert/explorer/testnet/tx/678289ccf23219c1b7b8ef6705e3b42a6c46241928b9257fee2fb15310ad10af) |
+| Deploy the vault | `__constructor` | 102632 | [`a2bb92e2dae923bb778687ad7e0473345029c88a0732c0b51aec0aa873ba5beb`](https://stellar.expert/explorer/testnet/tx/a2bb92e2dae923bb778687ad7e0473345029c88a0732c0b51aec0aa873ba5beb) |
+| Name the vault in PTSI | `set_vault` | 190403695 | [`68d34e18b984ba447dd9565df456d577fd6be0f835fa665021412b4bae36ac51`](https://stellar.expert/explorer/testnet/tx/68d34e18b984ba447dd9565df456d577fd6be0f835fa665021412b4bae36ac51) |
+
+### User path
+
+One run of `scripts/run-path.ts` with a new account, `potosi-path-7aaff0`
+(`GBSVKSGI5XUQYGSWSFHLWBSEGBHS7FQTROKSC4U2VLVRIOII6AN6D2XS`). Amounts are shown in bonds and PTSI; the calls pass them with 7
+decimals. The mint price was 1.0850051 and the limit 9000 bps.
+
+| # | Call | Result | Fee (stroops) | Transaction |
+|---|---|---|---:|---|
+| 1 | `bond.faucet(user, 1100 TBOND)` | Wallet 1100 bonds | 87804 | [`7c8ccbb86d32c4f20674973e3ed844444f80a43ee71cc88effd97f6b06f4d172`](https://stellar.expert/explorer/testnet/tx/7c8ccbb86d32c4f20674973e3ed844444f80a43ee71cc88effd97f6b06f4d172) |
+| 2 | `deposit(1000)` | Wallet 100 bonds, collateral 1000 | 458066967 | [`e37d429c010e77431088e25018bf8bc25642a3e2be966b579d9840ae306d30ab`](https://stellar.expert/explorer/testnet/tx/e37d429c010e77431088e25018bf8bc25642a3e2be966b579d9840ae306d30ab) |
+| 3 | `mint(500)` | Wallet 500 PTSI, debt 500 | 40139 | [`6c510fbd9fb724b65a5b0b71369340fc9f77a65416c9019eb610172069d613ff`](https://stellar.expert/explorer/testnet/tx/6c510fbd9fb724b65a5b0b71369340fc9f77a65416c9019eb610172069d613ff) |
+| 4 | `pay(potosi-bob, 100)` | potosi-bob +100 PTSI, debt 600 | 64440 | [`2c4db2104193dd75aac01264634c291acb22c59fb244e6e3329ff92115ab754f`](https://stellar.expert/explorer/testnet/tx/2c4db2104193dd75aac01264634c291acb22c59fb244e6e3329ff92115ab754f) |
+| 5 | `sell(50 bonds)` | 54.1418093 PTSI received, wallet 50 bonds | 111413 | [`12d9849a356bf0915275a474166cbba82348b63ef2ed3c93541be00516028669`](https://stellar.expert/explorer/testnet/tx/12d9849a356bf0915275a474166cbba82348b63ef2ed3c93541be00516028669) |
+| 6 | `redeem(20 PTSI)` | 20 PTSI burned, 18.4146412 bonds received | 13493 | [`99b6d1fcf348325a94cb79540e646dd83b29190d730a76854633fcb13c0b7c03`](https://stellar.expert/explorer/testnet/tx/99b6d1fcf348325a94cb79540e646dd83b29190d730a76854633fcb13c0b7c03) |
+| 7 | `repay(534.1418093)` (its whole balance) | Wallet 0 PTSI, debt 65.8581907 | 9803 | [`1600417d7feec6d63fa6cbfce842dd27d8adff5359a2644e9fb4f3a3919b887b`](https://stellar.expert/explorer/testnet/tx/1600417d7feec6d63fa6cbfce842dd27d8adff5359a2644e9fb4f3a3919b887b) |
+| 8 | `withdraw(931)` | Wallet 999.4146412 bonds, collateral 69, debt 65.8581907 | 12631 | [`d5e8fc24aaff3bc8ea0154664f6ae9e1ee97b329e68a3b406d57f78b372fcd1f`](https://stellar.expert/explorer/testnet/tx/d5e8fc24aaff3bc8ea0154664f6ae9e1ee97b329e68a3b406d57f78b372fcd1f) |
+| 9 | `deposit(potosi-alice, 1)` signed by potosi-bob alone | **Failed on chain**: `InvokeHostFunction(Trapped)`, `Error(Auth, InvalidAction)`. potosi-alice's position unchanged | 13185 | [`bde75b56306eabb3a862acf889e905c514e40eaaa529cbf7734c1fbad8497918`](https://stellar.expert/explorer/testnet/tx/bde75b56306eabb3a862acf889e905c514e40eaaa529cbf7734c1fbad8497918) |
+
+The withdrawal is a safe round amount: the remaining debt needed 67.4427867
+bonds, and 69 stayed.
+
+### Rejections
+
+Refused in simulation, so never submitted and without a transaction hash. The
+CLI reported each as `HostError: Error(Contract, #N)`.
+
+| Call | Error |
+|---|---|
+| `mint` one unit above the limit (1.5206260 PTSI were left) | 4 `AboveLimit` |
+| `repay` one unit more than the debt | 11 `RepayExceedsDebt` |
+| `withdraw` one unit more than the collateral | 10 `InsufficientCollateral` |
+| `deposit` of zero | 2 `InvalidAmount` |
+| potosi-bob: `redeem_from` 1 PTSI while the reserve covers it | 307 `ReserveSufficient` |
+
+The forged deposit (step 9) is the one rejection that reached the chain. It was
+built, simulated, signed by `potosi-bob` alone and sent, leaving
+`potosi-alice`'s authorization unsigned.
+
+### Totals after the run
+
+`totals`: collateral 690000000, debt 658581907, reserve 315853588, sold
+341418093, surplus 0. `total_supply` 1000000000, so supply + surplus = debt +
+sold. `health`: `bonds_held` = `bonds_expected` = 1005853588, shortfall 0, not
+frozen. These figures change with every new run.
+
+### Fees
+
+The first call that touches a new contract pays the rent that extends its
+storage and code to the maximum lifetime: `set_vault` above and the first
+`deposit`. A second run, against the same contracts, paid the usual amounts
+(the hashes are not listed as claims):
+
+| Call | Fee (stroops) | Transaction |
+|---|---:|---|
+| `bond.faucet(user, 1100 TBOND)` | 87804 | [`d90ebe7093cb5dcffaa3b10e75158fb67339a83fac336293657eace1e080290f`](https://stellar.expert/explorer/testnet/tx/d90ebe7093cb5dcffaa3b10e75158fb67339a83fac336293657eace1e080290f) |
+| `deposit(1000)` | 651228 | [`afb74d098adb826395bba801af008759a1e9b9fb935a4dc94a133fc8b444702f`](https://stellar.expert/explorer/testnet/tx/afb74d098adb826395bba801af008759a1e9b9fb935a4dc94a133fc8b444702f) |
+| `mint(500)` | 28376 | [`02058aa10a4fd86bbd1940fa28c5bd9a00dcff67d7b96e96bd82492986557d21`](https://stellar.expert/explorer/testnet/tx/02058aa10a4fd86bbd1940fa28c5bd9a00dcff67d7b96e96bd82492986557d21) |
+| `pay(potosi-bob, 100)` | 61570 | [`83f86c8971b03626a19f350e3f0da392443dd5602f25822153a8ce1b7e5d6247`](https://stellar.expert/explorer/testnet/tx/83f86c8971b03626a19f350e3f0da392443dd5602f25822153a8ce1b7e5d6247) |
+| `sell(50 bonds)` | 64142 | [`bf5c5166f8412ec3c3444e72cc1af9aed33063a31fe8556a660f80438aea8713`](https://stellar.expert/explorer/testnet/tx/bf5c5166f8412ec3c3444e72cc1af9aed33063a31fe8556a660f80438aea8713) |
+| `redeem(20 PTSI)` | 13493 | [`8967e32bdd8bcb29bef104da1f606359046abdc82d0b3c92e662aac20acf505a`](https://stellar.expert/explorer/testnet/tx/8967e32bdd8bcb29bef104da1f606359046abdc82d0b3c92e662aac20acf505a) |
+| `repay(534.1418143)` (its whole balance) | 9803 | [`2e1ef4ea8282248259e68777c42093aade34597a1165c6ce5cd60338b6e04a73`](https://stellar.expert/explorer/testnet/tx/2e1ef4ea8282248259e68777c42093aade34597a1165c6ce5cd60338b6e04a73) |
+| `withdraw(931)` | 12631 | [`99d0655a17b886c599e9bd9e857a6559547562cc88f7ed8807fb1dbe2d9f3fa3`](https://stellar.expert/explorer/testnet/tx/99d0655a17b886c599e9bd9e857a6559547562cc88f7ed8807fb1dbe2d9f3fa3) |
+
+### Reproduce
+
+`scripts/deploy-vault.sh --fresh` builds the four contracts, deploys a new PTSI
+and vault, names the vault and rewrites their entries in
+`deployments/testnet.json`. Without `--fresh` it refuses to replace recorded
+ones. `pnpm path:testnet` then runs the path with a new account. Running
+`scripts/deploy-price.sh` again rewrites the whole deployment file, so the
+`bond`, `ptsi` and `vault` entries have to be recorded again.
