@@ -124,10 +124,11 @@ The raw signature is bound to chain id 11155111 (`--chain`), and every `stellar`
 
 ## What is proven, and what is not
 
-**No transfer of ours has run.** The wallet held 0 ETH and 0 USDC on 24 December 2026.
+**One real transfer of 1 USDC ran on 24 December 2026**, interrupted on purpose after the burn and finished with `pnpm cctp resume`. Output: [evidence/cctp.txt](evidence/cctp.txt). Burn on Sepolia [`0xf9c02e6c…`](https://sepolia.etherscan.io/tx/0xf9c02e6c39d0cb9e79b5dc43a41e8ce178aa7f5a531f9dba00aed938e3a7730d), mint on Stellar [`8d17239c…`](https://stellar.expert/explorer/testnet/tx/8d17239c04f5bcd8710cd35684bfc6cc21bb75ae7790178a6441b847dc28071a). The wallet went from 20 to 19 USDC and the Stellar account received 1.0000000.
 
 Proven:
 
+- An approval and a burn of ours, mined; a standard transfer attested and minted to a `G...` account; `resume` between the real burn and its mint, with no second burn.
 - The addresses above answer on both test networks, and point at each other.
 - `pnpm test` covers the state machine with fakes: an interruption before and after every call, a second resume after completion, an attestation pending then complete, an expired one, a failed mint. It checks the message decoding against a real Sepolia to Stellar burn.
 - With somebody else's real transfer put in a state file at step `burn-signed` (burn [`0x315685b9…`](https://sepolia.etherscan.io/tx/0x315685b97634110edaf0d7720bfbd1cf70878c29af4ee22e49abc95e1f2fe614)), `pnpm cctp resume` found the burn, fetched and checked Circle's attestation, saw the nonce used and reported the [mint](https://stellar.expert/explorer/testnet/tx/f37efe988b6aca622122ce6b71d3c342641aace334b04f8eee83616bbb5a81dd), sending nothing. A second `resume` had nothing to do.
@@ -135,8 +136,7 @@ Proven:
 
 Not proven:
 
-- An approval or a burn of ours, mined.
-- A successful mint of ours, and `resume` between a real burn and its mint.
+- An interruption at any other point of a real transfer (only after the burn was tried live).
 - A Fast Transfer, a re-attestation, and a contract (`C...`) recipient, end to end.
 
 ## Out of scope
