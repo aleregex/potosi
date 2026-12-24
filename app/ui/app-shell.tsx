@@ -32,6 +32,7 @@ export const NAV_GROUPS = [
     items: [
       { href: "/break-it", label: "Break It" },
       { href: "/evidence", label: "Evidence" },
+      { href: "/usage", label: "Usage" },
     ],
   },
 ] as const;

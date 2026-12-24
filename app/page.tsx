@@ -1,4 +1,5 @@
 import { HomeActions } from "./home-actions";
+import { RecentActivity } from "./recent-activity";
 import { SECTION_TITLE } from "./ui/primitives";
 import { PtsiNote } from "./ui/ptsi-note";
 import { StoryLoop } from "./ui/story-loop";
@@ -49,6 +50,8 @@ export default function Home() {
           ))}
         </ol>
       </section>
+
+      <RecentActivity />
     </div>
   );
 }

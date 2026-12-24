@@ -48,6 +48,7 @@ export async function chainTerms(): Promise<Terms> {
 }
 
 export const chainPosition = (user: string) => view<{ collateral: bigint; debt: bigint }>(deployment.vault.contractId, "position", user);
+export const chainTotals = () => view<{ collateral: bigint }>(deployment.vault.contractId, "totals");
 export const chainPtsi = (user: string) => view<bigint>(deployment.ptsi.contractId, "balance", user);
 
 /** Waits until the page shows the limit the chain gives for this much collateral. */

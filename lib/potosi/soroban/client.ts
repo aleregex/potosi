@@ -1,3 +1,4 @@
+import { summarize, type Activity, type ActivityFeed, type Usage } from "../activity";
 import {
   BaseClient,
   type Address,
@@ -35,12 +36,14 @@ import {
   readReport,
   readReserves,
   readStrings,
+  readTotals,
   type AccountState,
   subjectOf,
   type Approval,
   type ContractCall,
 } from "./codec";
 import { transactionUrl } from "./deployment";
+import { decodeEvent, ledgerChunks } from "./events";
 import type { SorobanNetwork } from "./network";
 import { sessionKeySigners, type Signers } from "./signer";
 import type { SessionStore } from "./store";
@@ -229,6 +232,56 @@ export class SorobanClient extends BaseClient {
 
   async history(): Promise<Receipt[]> {
     return this.session.history();
+  }
+
+  // ----------------------------------------------------------- activity
+
+  /**
+   * What the vault did, newest first, read back through the RPC's history until
+   * there are `enough` entries or there is no more of it.
+   */
+  private async activity(enough: number): Promise<ActivityFeed> {
+    const { network } = this;
+    const { oldest, latest } = await network.eventRange();
+    const chunks = ledgerChunks(oldest, latest);
+    // Everything is wanted: ask for all the chunks at once. Otherwise newest first, one by one.
+    const together = enough === Infinity ? chunks.length : 1;
+    const items: Activity[] = [];
+    let windowStart = 0;
+    let now = 0;
+    for (let next = 0; next < chunks.length && items.length < enough; next += together) {
+      const replies = await Promise.all(
+        chunks.slice(next, next + together).map(([start, end]) => network.contractEvents(network.deployment.vault, start, end)),
+      );
+      for (const { events, oldestTime, latestTime } of replies) {
+        items.push(...events.flatMap((event) => decodeEvent(event) ?? []).reverse());
+        windowStart = oldestTime;
+        now = Math.max(now, latestTime);
+      }
+    }
+    // The search starts a little after the RPC's oldest ledger, and the window must not claim more.
+    const skipped = chunks.length === 0 ? 0 : chunks[chunks.length - 1][0] - oldest;
+    windowStart += Math.ceil((skipped * (now - windowStart)) / Math.max(1, latest - oldest));
+    return { items, now, windowStart, simulated: false };
+  }
+
+  async recentActivity(limit: number): Promise<ActivityFeed> {
+    const feed = await this.activity(limit);
+    return { ...feed, items: feed.items.slice(0, limit) };
+  }
+
+  async usage(): Promise<Usage> {
+    const { vault, ptsi } = this.network.deployment;
+    const [feed, totals, supply] = await Promise.all([
+      this.activity(Infinity),
+      this.network.view(vault, "totals").then(readTotals),
+      this.network.view(ptsi, "total_supply").then(readAmount),
+    ]);
+    return {
+      ...feed,
+      current: { bondsLocked: totals.collateral, dollarsOutstanding: supply, owed: totals.debt, reserve: totals.reserve },
+      counted: summarize(feed.items),
+    };
   }
 
   // --------------------------------------------------------- operations

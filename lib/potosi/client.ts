@@ -5,6 +5,7 @@
  *
  * Amounts and prices are bigint with 7 decimals. Times are unix seconds.
  */
+import type { ActivityFeed, Usage } from "./activity";
 import type { ErrorName } from "./errors";
 import type { OracleReading } from "./pricing";
 
@@ -206,6 +207,10 @@ export interface PotosiClient {
   agentOf(user: Address): Promise<AgentStatus | null>;
   /** Operations applied through this network, oldest first. */
   history(): Promise<Receipt[]>;
+  /** The last `limit` things the vault did, for everybody. */
+  recentActivity(limit: number): Promise<ActivityFeed>;
+  /** What the vault holds now, and what was counted in the history the network still has. */
+  usage(): Promise<Usage>;
 }
 
 /** Shared plumbing: the named operations are thin wrappers over `submit`. */
@@ -223,6 +228,8 @@ export abstract class BaseClient implements PotosiClient {
   abstract marketPrice(): Promise<MarketPrice>;
   abstract agentOf(user: Address): Promise<AgentStatus | null>;
   abstract history(): Promise<Receipt[]>;
+  abstract recentActivity(limit: number): Promise<ActivityFeed>;
+  abstract usage(): Promise<Usage>;
 
   deposit(user: Address, amount: bigint) {
     return this.submit({ kind: "deposit", user, amount });
