@@ -49,6 +49,8 @@ pnpm rehearse         # clone into a temporary directory and run the commands of
 pnpm proof            # check docs/claims.json against testnet (needs the stellar CLI and a network)
 pnpm accrual          # the accrual rule against USTRY's real history, read from mainnet (--offline, --latest; docs/accrual.md)
 pnpm market:figure    # how much USTRY is on Stellar mainnet and in pools, read only (--check, --update; docs/market.md)
+pnpm mainnet:plan     # what a small mainnet run would cost, step by step; read only, cannot sign (docs/mainnet.md)
+pnpm mainnet:rehearse # the same list on testnet with throwaway accounts (--record saves it)
 pnpm readme:figures   # fill in the numbers of README.md from their sources (--check; --update runs the tests and counts them)
 pnpm cctp status      # USDC from Sepolia to Stellar testnet: status, send, resume (needs cast; docs/cctp.md)
 pnpm x402:api         # the paid price API and its facilitator on testnet (docs/x402.md)
@@ -127,7 +129,7 @@ What the contracts do not defend against, and the open findings, are in [docs/se
 - Code, comments and docs are in English.
 - No secrets in tracked files. Configuration goes in `.env` (see `.env.example`).
 - Never invent a contract address, package name or SDK function. Look it up in the official docs.
-- Nothing touches mainnet.
+- No script sends a transaction to mainnet or takes a mainnet key. Mainnet is only read and simulated (`docs/mainnet.md`).
 - A change is done only when `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass.
 - Money rules live in `lib/potosi/pricing.ts` and `lib/potosi/mock/world.ts`. Amounts and prices are `bigint` with 7 decimals; rounding always favors the vault. Screens never compute money themselves: they call `PotosiClient`.
 - Error codes in `lib/potosi/errors.ts` are shared with the contracts. Do not renumber them.

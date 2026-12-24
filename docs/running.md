@@ -4,7 +4,7 @@ The manual: requirements, modes, settings, every command, what is deployed and w
 
 Potosí issues a digital dollar (symbol `PTSI`) against tokenized Treasury bonds on Stellar. Someone who holds a tokenized bond locks it in a vault, gets PTSI for up to 90% of its value and spends it at any hour, while the bond keeps earning. Paying the PTSI back unlocks the bond.
 
-Everything here runs on Stellar **testnet** or in a simulation. Nothing touches mainnet and no token has value.
+Everything here runs on Stellar **testnet** or in a simulation. No script sends anything to mainnet, which is only read, and no token has value.
 
 Published app: https://potosi-lemon.vercel.app
 
@@ -130,6 +130,7 @@ pnpm check:contracts     # build, fmt, clippy and tests of every contract (scrip
 pnpm check:secrets       # secret scan of tracked files
 pnpm proof               # checks every claim in docs/claims.json against testnet
 pnpm market:figure       # how much USTRY is on mainnet and in pools, read only (docs/market.md)
+pnpm mainnet:plan        # what a small mainnet run would cost, read only (docs/mainnet.md)
 pnpm readme:figures      # fills in the README's numbers; --check only compares; --update counts the tests again
 ```
 
@@ -144,6 +145,7 @@ pnpm keeper --demo       # the helper's rule (--user and --helper for a real gra
 pnpm x402:demo           # a price API paid per call in PTSI: 402, a paid call, the refusals
 pnpm markets:demo        # push PTSI's price down in the pool and bring it back by redeeming
 pnpm blend:demo          # supply PTSI, borrow USDC, a refused over-borrow, repay, withdraw
+pnpm mainnet:rehearse    # the mainnet run's list with its own contracts (docs/mainnet.md)
 pnpm peg:check           # price of PTSI in the pool; exit 1 beyond 100 bps from 1 (--json)
 ```
 
@@ -210,7 +212,7 @@ No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `
 | Lending market | A Blend v2 pool with [assumed prices](markets.md#the-assumed-prices). The Lending screen uses it |
 | USDC from Ethereum | One real transfer over CCTP from Sepolia, command line only. That USDC is not used by anything else here yet |
 | Closing an account over the 92% line | Covered by contract tests only. Never exercised on testnet, and not simulated in the app |
-| Mainnet | Nothing, and the app cannot select it |
+| Mainnet | Nothing, and the app cannot select it. [What a small run would take](mainnet.md), and what blocks it today |
 
 Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded outputs of the testnet proofs are in [`docs/evidence/`](evidence).
 
@@ -255,4 +257,5 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 - [`docs/verification.md`](verification.md): what each check covers and what CI runs
 - [`docs/evidence.md`](evidence.md): transactions on testnet
 - [`docs/market.md`](market.md): how the README's figure of USTRY on Stellar is measured
+- [`docs/mainnet.md`](mainnet.md): a small run on mainnet: what blocks it, what it costs, what to sign
 - [`docs/simulated.md`](simulated.md): what is a stand-in
