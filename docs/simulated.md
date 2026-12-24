@@ -27,6 +27,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | The three oracles (`contracts/test-oracle`) | Stand-ins written by us, labelled Reflector, RedStone and Chainlink. They are not those services and have no link to them. One test key writes their price, which is returned for any asset. |
 | Oracle prices | Set by our script to the official value with spreads of -0.02%, 0 and +0.03%. **No real oracle is read on testnet.** |
 | Official values | Invented and published by our own script (`scripts/report-nav.ts`): 1.0850000 at deployment, then a simulated real yield of 0.0001150 per day. No bond issuer or fund administrator is involved. |
+| PTSI and the vault (`contracts/ptsi`, `contracts/vault`) | Our contracts, running for real on testnet, over test money: the bond and oracles above. One test key is the admin of both. The web app does not call them yet. |
 
 The median and deviation checks therefore show that the contract's rules work.
 They say nothing about independent price sources.

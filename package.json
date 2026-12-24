@@ -15,7 +15,8 @@
     "check:contracts": "bash scripts/check-contracts.sh",
     "check:secrets": "bash scripts/secret-scan.sh",
     "proof": "node scripts/proof.ts",
-    "watch:issuer": "node scripts/watch-issuer.ts"
+    "watch:issuer": "node scripts/watch-issuer.ts",
+    "path:testnet": "node scripts/run-path.ts"
   },
   "dependencies": {
     "next": "16.5.3",
