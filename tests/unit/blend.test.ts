@@ -8,6 +8,7 @@ import {
   collectClaims,
   fromBTokens,
   fromDTokens,
+  healthFactor,
   meetsThreshold,
   mergeBlend,
   ONE,
@@ -29,6 +30,15 @@ describe("positions", () => {
 
   it("applies both factors to the borrow limit", () => {
     expect(borrowLimit(100n * ONE, 7_500_000n, 9_000_000n)).toBe(675_000_000n);
+  });
+
+  it("gives the health factor the pool checks", () => {
+    const hf = (debt: bigint) => healthFactor(100n * ONE, 7_500_000n, debt, 9_000_000n);
+    expect(hf(0n)).toBeNull();
+    expect(hf(60n * ONE)).toBe(11_249_999n);
+    // At the borrow limit it is 1: under the 1.00001 the pool asks for.
+    expect(hf(675_000_000n)).toBe(ONE);
+    expect(hf(70n * ONE)! < ONE).toBe(true);
   });
 
   it("writes the requests of submit", () => {

@@ -55,6 +55,21 @@ export function borrowLimit(collateral: bigint, cFactor: bigint, lFactor: bigint
   return (((collateral * cFactor) / ONE) * lFactor) / ONE;
 }
 
+/**
+ * The pool's health factor, 7 decimals, for one asset as collateral and one as
+ * debt, both priced at the same value; `null` with no debt. The pool refuses a
+ * request that would leave it under 1.00001.
+ */
+export function healthFactor(
+  collateral: bigint,
+  cFactor: bigint,
+  debt: bigint,
+  lFactor: bigint,
+): bigint | null {
+  if (debt === 0n) return null;
+  return (((collateral * cFactor) / ONE) * ONE) / divCeil(debt * ONE, lFactor);
+}
+
 // ------------------------------------------------------------------- backstop
 
 /** The BLND:USDC pool that the backstop's LP token is a share of. */
