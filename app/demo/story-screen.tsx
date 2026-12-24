@@ -24,6 +24,7 @@ import {
   runPictured,
   serializeStory,
   storyPhase,
+  storyRecap,
   storyStep,
   type Address,
   type Money,
@@ -191,10 +192,23 @@ export function StoryScreen() {
       </button>
     );
 
+  // A result shows the step's own two readings; a pending step shows the money as it is now.
+  const record = phase === "result" ? currentMoney[current.view] : undefined;
+  const known = current === story ? (latest ?? currentMoney[current.done - 1]?.after ?? null) : null;
+  const picture = record?.after ?? known ?? (account === null ? STORY_OPENING : null);
+  const before = record?.after ? record.before : null;
+  const moves = before && record?.after ? movements(before, record.after) : [];
+
   if (phase === "final") {
     return (
-      <div className="mx-auto flex max-w-2xl flex-col gap-8 py-8 sm:py-16" data-testid="story-final">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">That is Potosí. Now try to break it.</h1>
+      <div className="mx-auto flex max-w-3xl flex-col gap-6 py-6 sm:py-10" data-testid="story-final">
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">That is Potosí. Now try to break it.</h1>
+        <ol className="list-decimal space-y-1 pl-5 text-base sm:text-lg" data-testid="story-recap">
+          {storyRecap(currentChanges).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ol>
+        <MoneyPicture money={picture} />
         <div className="flex flex-col gap-3 sm:flex-row">
           <Link href="/break-it" className={BIG_BUTTON} data-testid="story-break-it">
             Try to break it
@@ -211,13 +225,6 @@ export function StoryScreen() {
   const step = storyStep(current.view, live);
   const waiting = creating ? "Creating your test account…" : "Waiting for Stellar testnet…";
   const shown = phase === "result" ? (currentChanges[current.view] ?? []) : [];
-
-  // A result shows the step's own two readings; a pending step shows the money as it is now.
-  const record = phase === "result" ? currentMoney[current.view] : undefined;
-  const known = current === story ? (latest ?? currentMoney[current.done - 1]?.after ?? null) : null;
-  const picture = record?.after ?? known ?? (account === null ? STORY_OPENING : null);
-  const before = record?.after ? record.before : null;
-  const moves = before && record?.after ? movements(before, record.after) : [];
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 py-6 sm:py-10" data-testid="story" data-step={current.view + 1}>

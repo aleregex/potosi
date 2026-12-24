@@ -160,6 +160,16 @@ export function movements(before: Money, after: Money): Move[] {
   return moves;
 }
 
+/** The story in three lines, for the final screen. Empty until every step is recorded. */
+export function storyRecap(changes: readonly StoryChange[][]): string[] {
+  if (changes.length < STORY_LENGTH) return [];
+  return [
+    `You locked ${formatAmount(STORY_BONDS)} bonds`,
+    `You got ${formatAmount(STORY_MINT)} dollars and spent ${formatAmount(STORY_PAYMENT)}`,
+    "You paid back the rest and took your bonds out",
+  ];
+}
+
 // ------------------------------------------------------------- persistence
 
 export interface StoryChange {

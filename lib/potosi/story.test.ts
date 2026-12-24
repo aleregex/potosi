@@ -25,6 +25,7 @@ import {
   runStep,
   serializeStory,
   storyPhase,
+  storyRecap,
   storyStep,
   type StoryContext,
   type StoryState,
@@ -216,6 +217,17 @@ describe("story steps run on PotosiClient", () => {
     // Exactly at the limit: one bond unit less would not cover the debt.
     expect(maxDebt(locked, price.mintPrice!, price.maxLtvBps)).toBeGreaterThanOrEqual(100n * SCALE);
     expect(maxDebt(locked - 1n, price.mintPrice!, price.maxLtvBps)).toBeLessThan(100n * SCALE);
+  });
+
+  it("recaps the story in three lines once all five steps are recorded", async () => {
+    const { context } = setup();
+    const changes = await replayStory(5, context);
+    expect(storyRecap(changes.slice(0, 4))).toEqual([]);
+    expect(storyRecap(changes)).toEqual([
+      "You locked 1,000.00 bonds",
+      "You got 500.00 dollars and spent 100.00",
+      "You paid back the rest and took your bonds out",
+    ]);
   });
 
   it("leaves a receipt for every operation, signed by the account", async () => {
