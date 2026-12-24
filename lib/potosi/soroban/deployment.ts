@@ -40,6 +40,7 @@ const EXPLORER = "https://stellar.expert/explorer/testnet";
 
 export const transactionUrl = (hash: string) => `${EXPLORER}/tx/${hash}`;
 export const contractUrl = (contractId: string) => `${EXPLORER}/contract/${contractId}`;
+export const accountUrl = (address: string) => `${EXPLORER}/account/${address}`;
 
 /** Public testnet services (https://developers.stellar.org/docs/networks). Each can be overridden at build time. */
 export const TESTNET_URLS = {

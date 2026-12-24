@@ -12,6 +12,7 @@ import { sponsorUrl } from "./passkey/config";
 import { loadPasskeyKit } from "./passkey/kit";
 import { SponsorClient } from "./passkey/sponsor";
 import { PasskeyStore, browserStore } from "./passkey/store";
+import { TestnetScenario } from "./scenario/scenario";
 import { sessionKeySigners, type Signers } from "./signer";
 import { SessionStore, memoryStore, tabStore, type KeyValueStore } from "./store";
 
@@ -34,7 +35,8 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
   const { bond, vault, payee } = network.deployment;
   const horizonUrl = options.horizonUrl ?? TESTNET_URLS.horizon;
   const friendbotUrl = options.friendbotUrl ?? TESTNET_URLS.friendbot;
-  const session = new SessionStore(options.storage ?? tabStore(), vault);
+  const storage = options.storage ?? tabStore();
+  const session = new SessionStore(storage, vault);
   const setup = new PriceSetupReader(network);
   const listeners = new Set<() => void>();
   const changed = () => listeners.forEach((listener) => listener());
@@ -92,6 +94,7 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
           bonds: FAUCET_BONDS,
           onSignOut: () => session.clearHistory(),
         });
+  const breakIt = new TestnetScenario({ network, session, storage, exists, fund });
   const sessionSigners = sessionKeySigners(network, session);
   const signers: Signers = (address) => sessionSigners(address) ?? passkeys?.signers(address) ?? null;
 
@@ -120,6 +123,7 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
       return entering;
     },
     passkey: passkeys,
+    breakIt,
     restore: () => {
       const passkey = passkeys?.current();
       if (passkey) return passkey;
@@ -129,6 +133,7 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
     reset: () => {
       void passkeys?.signOut();
       session.clear();
+      breakIt.forget();
       return testnetBackend(options);
     },
     subscribe: (listener) => {

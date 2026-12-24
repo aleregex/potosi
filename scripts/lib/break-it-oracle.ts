@@ -6,7 +6,8 @@
  * Everything between the lie and its restore is synchronous, so an interrupt
  * cannot skip the restore.
  */
-import { maxDebt, ONE, show } from "./break-it.ts";
+import { COLLATERAL, LIAR } from "../../lib/potosi/break-it-rules.ts";
+import { maxDebt, show } from "./break-it.ts";
 import {
   account,
   amountOf,
@@ -30,13 +31,6 @@ import {
   type Reading,
 } from "./break-it-oracle-rules.ts";
 import { deposit, mintCall } from "./break-it-terms.ts";
-
-/**
- * The lowest of the three stand-ins. With it dropped, the lower of the two
- * left is the same reading as the honest median, so the price does not move.
- */
-const LIAR = "Reflector";
-const COLLATERAL = 100n * ONE;
 
 const oracles = deployment.testOracles;
 const liar = oracles.find((oracle) => oracle.standsFor === LIAR)!;

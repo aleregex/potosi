@@ -7,6 +7,7 @@ import { DEFAULT_PARAMS } from "../params";
 import { classifyOracles, maxLtvBps, mintPrice, navAccrued, oracleMedian } from "../pricing";
 import {
   applyEvent,
+  authErrorOf,
   buildEffects,
   contractError,
   decodeAmount,
@@ -226,6 +227,13 @@ describe("errors", () => {
     // A deposit for somebody else, sent without their signature.
     expect(reason(recorded.transactions.unsigned)).toBe("NotAuthorized");
     expect(failureFromEvents([]).errorName).toBe("TransactionRejected");
+  });
+
+  it("quotes the network's own authorization error, and only that kind", () => {
+    const quoted = (raw: { diagnosticEventsXdr: string[] }) =>
+      authErrorOf(humanizeEvents(raw.diagnosticEventsXdr.map((event) => xdr.DiagnosticEvent.fromXdr(event, "base64"))));
+    expect(quoted(recorded.transactions.unsigned)).toBe("Error(Auth, InvalidAction)");
+    expect(quoted(recorded.transactions.failed)).toBeNull();
   });
 });
 

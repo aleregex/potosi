@@ -1,4 +1,10 @@
 /** Thieving agent: the key a user gave limited permission to tries to do more. */
+import {
+  AGENT_ALLOWANCE as ALLOWANCE,
+  AGENT_PER_DAY as PER_DAY,
+  AGENT_PER_OPERATION as PER_OPERATION,
+  ALLOWANCE_LEDGERS,
+} from "../../lib/potosi/break-it-rules.ts";
 import { ONE, show } from "./break-it.ts";
 import {
   account,
@@ -15,12 +21,6 @@ import {
   type Signer,
 } from "./break-it-net.ts";
 import { deposit, mintCall } from "./break-it-terms.ts";
-
-const PER_OPERATION = 10n * ONE;
-const PER_DAY = 100n * ONE;
-const ALLOWANCE = 50n * ONE;
-/** About a day of ledgers, for the bond allowance. */
-const ALLOWANCE_LEDGERS = 17_280;
 
 /** Everything the agent could try to move, as one comparable line. */
 function snapshot(user: Signer, agent: Signer, other: Signer): string {

@@ -39,12 +39,14 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | The PTSI and USDC lending pool | Real Blend v2 testnet contracts, not ours; the pool was created by Blend's factory with our market-maker account as admin. Its backstop and all its starting liquidity are that account's ([markets.md](markets.md#lending-on-blend)). |
 | The lending pool's prices | **Assumed, not measured:** our own stand-in oracle says PTSI and USDC are each worth 1. It goes stale for the pool after a day unless `pnpm markets:setup` renews it. |
 | USDC, BLND and the backstop's tokens in the lending pool | Blend's test tokens, free from their faucet, claimed from 27 accounts in all with the project owner's authorization. No value. |
-| The visitor's test account | A real testnet account, created in the browser and funded by Friendbot with test XLM. Its secret key lives only in that tab's `sessionStorage`: it is not logged or sent anywhere, only signatures leave the browser. Closing the tab forgets it. It is not a wallet and must never hold anything of value. |
+| The visitor's test accounts | One, or two after setting up Break It. A real testnet account, created in the browser and funded by Friendbot with test XLM. Its secret key lives only in that tab's `sessionStorage`: it is not logged or sent anywhere, only signatures leave the browser. Closing the tab forgets it. It is not a wallet and must never hold anything of value. |
 | A passkey account | A real smart account contract (OpenZeppelin's, deployed by Smart Account Kit), signed for by a passkey on the visitor's device. It holds test tokens only, has one signer and no recovery: losing the passkey loses it. The kit and our sponsor are unaudited. |
 | Who pays a passkey account's fees | Our sponsor service (`services/sponsor`), with a test key and daily limits. It runs only when somebody starts it. See [entry.md](entry.md). |
 | The passkey tests | Chromium's virtual authenticator stands in for a fingerprint reader. No physical authenticator was tested. |
 | The supplier paid by the demo | The project's admin test account. |
-| Break It | A recorded run of `pnpm break-it` with real testnet transactions, each linked. Not run live from the browser: two attacks need the issuer's key. The simulation stays below it, labelled. |
+| Break It | Real: each visitor's browser creates its own copy of the contracts and attacks it ([break-it.md](break-it.md#live-on-testnet)). The visitor's account plays the bond issuer, the admin and the price sources of that copy, and one more throwaway account plays every attacker. Calls a contract refuses are simulated on testnet, not sent. |
+| Break It's weekend | **Not live.** The attack uses the age the price has at that moment. The 42 hours themselves are covered by contract tests, which the screen names. |
+| Break It when testnet fails | A recorded run of `pnpm break-it`, labelled "not live", and the in-memory simulation under it, labelled as one. |
 | The two charts on Price | A simulated week, not testnet history. The numbers above them are live. |
 
 The median and deviation checks therefore show that the contract's rules work.

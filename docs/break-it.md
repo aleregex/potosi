@@ -1,11 +1,70 @@
 # Break It
 
-The `/break-it` screen runs five attacks against the protocol rules. In testnet mode it first shows a **recorded run** of
-`pnpm break-it` against the deployed contracts, with a link to every transaction (see below). The attacks that can be run
-from the screen are **simulated** in both modes: each builds its own
-fresh in-memory world (no network, no keys), sets the scene with ordinary operations, sends the attack, and then runs the
-legitimate version of the same action in the same world. Runs do not share anything. The logic is in
-`lib/potosi/break-it.ts`; its tests are in `lib/potosi/__tests__/break-it.test.ts`.
+The `/break-it` screen runs five attacks against the protocol rules.
+
+- **On testnet** every attack runs for real, from the visitor's browser, on contracts that visitor just created. See
+  [Live on testnet](#live-on-testnet).
+- **In mock mode** the attacks are [simulated](#simulated) in the page, with no network.
+- A [recorded run](#the-recorded-testnet-run) of `pnpm break-it` is shown only when testnet does not let the live one
+  finish, labelled "Recorded run from (date), not live".
+
+## Live on testnet
+
+Two of the attacks need the powers of the bond issuer and of a price source. No key with those powers over the shared
+contracts may be in a browser or on a server of ours. So each visitor gets **their own scenario**: the browser creates
+new instances of the contracts, and the visitor's throwaway account is their admin, bond issuer and price reporter. The
+shared vault, PTSI, bond and price contracts are never written to. The app only reads the ledger's time from the shared
+price contract.
+
+**Set up my contracts** sends 11 transactions and takes about a minute (65 to 70 s in three runs on 24 December 2026,
+Friendbot included). Each step is listed with its hash.
+
+| Steps | What they do |
+|---|---|
+| Accounts | Two accounts at most, funded by Friendbot: the owner, which is the tab's test account if it has one, and the attacker |
+| Code | Checks that the Wasm hashes in `deployments/testnet.json` are still on testnet. Nothing is uploaded |
+| 3 x 2 transactions | Creates three `test-oracle` contracts and publishes a price in each |
+| 4 transactions | Creates `price`, `bond`, `ptsi` and `vault` |
+| 1 transaction | `ptsi.set_vault` |
+| Verify | Reads the wiring back |
+
+The constructor arguments, parameters and caps are those of `scripts/deploy-*.sh`; `scenario/plan.test.ts` compares them
+with the scripts. A contract is created with the SDK's `Operation.createCustomContract`, an ordinary transaction
+([Stellar docs](https://developers.stellar.org/docs/build/guides/transactions/install-deploy-contract-with-code)).
+
+| Attack | What is attempted | Must end in | What must still work |
+|---|---|---|---|
+| Take too many dollars | Mint one unit above the limit worked out from the contract's price and limit | `AboveLimit` (4) | Mint 0.1 PTSI under the limit |
+| Lying price source | The Reflector stand-in reports 5% above the others (a real transaction), then a mint of what that price would allow | `AboveLimit` (4). The reading is dropped; median and mint price do not move | Mint 1 PTSI during the lie |
+| Frozen bonds | The issuer freezes the attacker (real transactions), who then mints and withdraws | `PositionFrozen` (8), twice | Repay 10 PTSI while frozen |
+| Thieving agent | The agent mints, withdraws and pays for the owner without their signature; tops up above its limit; acts for a stranger | `Error(Auth, InvalidAction)` three times, `AgentLimitExceeded` (15), `NotAuthorized` (1). Balances, debts, allowance and counters are the same afterwards | Top up 10 bonds, as allowed |
+| Weekend | Mint one unit above the limit that the price's age leaves; the limit is compared with the documented schedule | `AboveLimit` (4) | Mint 1 PTSI within the limit |
+
+**Simulated or sent.** The network does not take a transaction that fails its simulation, so a call the contract refuses
+is shown as "Rejected in simulation, not sent", with the contract's error. The simulation runs on testnet, against the
+visitor's contracts. The agent's three thefts lack a signature, which a simulation does not check: they are sent, and
+the network records them as failed. Everything else is a successful transaction with a link.
+
+**Expected and observed.** Each rejection shows both. The verdict is "Rejected as expected" only if every check held.
+"Got through" goes up if any did not. An attack that testnet did not let finish has no verdict and is not counted.
+
+**Not live: the 42-hour weekend.** Nobody can move the network's clock, so the attack uses the age the price has at that
+moment, usually minutes. The contract tests `the_age_of_the_data_drives_the_limit` and `limit_at_42_h` cover the weekend
+itself, and the screen says so.
+
+The addresses, the results and both secret keys are in the tab's `sessionStorage`. Closing the tab forgets them; the
+contracts stay on testnet with nobody able to administer them. An attack that was cut short is undone at the start of
+the next one, and prices older than 90 minutes are published again.
+
+The setup and the attacks are in `lib/potosi/soroban/scenario/`, the types and verdicts in `lib/potosi/break-it-live.ts`.
+The rules by which an attack is judged are in `lib/potosi/break-it-rules.ts`, shared with `pnpm break-it`.
+
+## Simulated
+
+In mock mode, and under the recorded run when the live setup fails, each attack builds its own fresh in-memory world (no
+network, no keys), sets the scene with ordinary operations, sends the attack, and then runs the legitimate version of
+the same action in the same world. Runs do not share anything. The logic is in `lib/potosi/break-it.ts`; its tests are
+in `lib/potosi/__tests__/break-it.test.ts`.
 
 | Attack | What it tries | Rejection (code) | Control that must succeed |
 |---|---|---|---|
@@ -26,8 +85,8 @@ attacked, and each attack's verdict and steps, with transaction hashes and contr
 five attacks were rejected; any other run leaves the file as it was. Record again and rebuild the app after the contracts
 are redeployed.
 
-The screen reads the file when the app is built. If it is missing, cannot be read or names another vault than
-`deployments/testnet.json`, the screen says so and offers the simulation alone. Two of the attacks need the bond issuer's
-key, so they cannot be run from a browser.
+The screen reads the file when the app is built, and shows it only when the live setup or a live attack did not finish.
+If it is missing, cannot be read or names another vault than `deployments/testnet.json`, the screen says so. When the
+setup fails, the simulation is offered under it.
 
 The testnet attacks are not identical to the simulated ones: see [verification.md](verification.md#break-it-on-testnet).

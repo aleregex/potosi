@@ -84,12 +84,20 @@ export async function ensureReserve(ptsi: bigint): Promise<void> {
   await other.client(seller).sell(seller, 1_000n * SCALE);
 }
 
-/** Asks Horizon, a service the app does not use for this, whether a transaction succeeded. */
-export async function succeededOnTestnet(hash: string): Promise<boolean> {
+/** A transaction as Horizon has it, a service the app does not use for this. null when it never shows up. */
+async function onHorizon(hash: string): Promise<{ successful: boolean; source_account: string } | null> {
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const response = await fetch(`https://horizon-testnet.stellar.org/transactions/${hash}`);
-    if (response.ok) return ((await response.json()) as { successful: boolean }).successful;
+    if (response.ok) return (await response.json()) as { successful: boolean; source_account: string };
     await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
-  return false;
+  return null;
 }
+
+export const succeededOnTestnet = async (hash: string) => (await onHorizon(hash))?.successful === true;
+
+/** Whether testnet recorded this transaction, and recorded it as failed. */
+export const failedOnTestnet = async (hash: string) => (await onHorizon(hash))?.successful === false;
+
+/** The account that sent and paid for a transaction. */
+export const sourceOf = async (hash: string) => (await onHorizon(hash))?.source_account ?? null;

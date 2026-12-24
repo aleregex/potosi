@@ -58,6 +58,8 @@ export interface PotosiContextValue {
    * `active` says the account on screen is one.
    */
   passkey: { active: boolean; create: () => Promise<void>; signIn: () => Promise<void>; signOut: () => Promise<void> } | null;
+  /** The visitor's own contracts for Break It, on testnet. null in mock mode and while the mode is starting. */
+  breakIt: Backend["breakIt"];
   /** Forgets the account. In mock mode the whole simulated world starts again on Friday. */
   resetDemo: () => void;
   simulate: (operation: Operation) => Promise<Effects>;
@@ -214,6 +216,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       refresh,
       enterDemo,
       passkey,
+      breakIt: backend?.breakIt ?? null,
       resetDemo,
       simulate: async (operation) => (client ?? notReady()).simulate(operation),
       submit: async (operation) => {

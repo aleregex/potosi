@@ -6,10 +6,9 @@
  * tests/unit/break-it.test.ts compares the two.
  */
 import { parseArgs } from "node:util";
+import { BPS, ONE } from "../../lib/potosi/break-it-rules.ts";
 
-/** One unit of an amount with 7 decimals. */
-export const ONE = 10_000_000n;
-export const BPS = 10_000n;
+export { BPS, contractErrorCode, failures, ONE, type Check } from "../../lib/potosi/break-it-rules.ts";
 
 export const USAGE = `Usage: pnpm break-it [--no-admin] [--record]
   --no-admin   skip the two attacks that need the potosi-issuer identity
@@ -74,28 +73,11 @@ export function show(amount: bigint): string {
   return `${sign}${abs / ONE}.${String(abs % ONE).padStart(7, "0")}`;
 }
 
-/** The contract error a failed call names, or `null` when it names none. */
-export function contractErrorCode(stderr: string): number | null {
-  const code = stderr.match(/Error\(Contract, #(\d+)\)/)?.[1];
-  return code === undefined ? null : Number(code);
-}
-
 export function describeRejection(code: number): string {
   const known = REJECTIONS[code];
   return known
     ? `Error(Contract, #${code}) ${known.name}: ${known.why}`
     : `Error(Contract, #${code})`;
-}
-
-export interface Check {
-  what: string;
-  ok: boolean;
-}
-
-/** An attack was rejected as expected only if it made checks and all held. */
-export function failures(checks: Check[]): string[] {
-  if (checks.length === 0) return ["nothing was checked"];
-  return checks.filter((check) => !check.ok).map((check) => check.what);
 }
 
 export interface AttackResult {

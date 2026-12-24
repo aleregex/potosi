@@ -7,14 +7,11 @@
 import { ONE } from "./break-it.ts";
 import { account, amountOf, PRICE, Run, view } from "./break-it-net.ts";
 import { aboveLimit, deposit } from "./break-it-terms.ts";
-import { DOCUMENTED_SCHEDULE, maxLtvBps, scheduleTable, type Schedule } from "./break-it-schedule.ts";
+import { followsSchedule, isDocumented, maxLtvBps, scheduleTable, type Schedule } from "./break-it-schedule.ts";
 
 export function weekend(run: Run): void {
   const params = view(PRICE, "params") as Schedule;
-  const documented = Object.entries(DOCUMENTED_SCHEDULE).every(
-    ([name, value]) => params[name as keyof Schedule] === value,
-  );
-  run.check(documented, "the contract's limit parameters are not the documented ones");
+  run.check(isDocumented(params), "the contract's limit parameters are not the documented ones");
   console.log("  the schedule with the contract's parameters:");
   console.log(scheduleTable(params));
 
@@ -27,7 +24,7 @@ export function weekend(run: Run): void {
       `the rule gives ${maxLtvBps(after, params)} bps, the contract ${ltv} bps`,
   );
   run.check(
-    ltv <= maxLtvBps(before, params) && ltv >= maxLtvBps(after, params),
+    followsSchedule(ltv, before, after, params),
     "the contract's limit does not follow the schedule",
   );
   if (ltv === 0) {

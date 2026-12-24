@@ -5,8 +5,10 @@
  */
 import {
   Account,
+  Address,
   Contract,
   Networks,
+  Operation,
   StrKey,
   TransactionBuilder,
   humanizeEvents,
@@ -19,7 +21,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { PotosiError, isPotosiError } from "../errors";
 import { TESTNET_DEPLOYMENT, TESTNET_URLS, transactionUrl, type Deployment } from "./deployment";
-import { failureFromEvents, hostError } from "./codec";
+import { authErrorOf, failureFromEvents, hostError } from "./codec";
 
 export interface NetworkOptions {
   deployment?: Deployment;
@@ -38,11 +40,29 @@ export interface Invocation {
   args: xdr.ScVal[];
 }
 
+/** A new contract made from code that is already on the network. */
+export interface Creation {
+  /** SHA-256 of the Wasm, in hexadecimal. */
+  wasmHash: string;
+  /** Arguments of the contract's constructor. */
+  args: xdr.ScVal[];
+}
+
 export interface Confirmed {
   hash: string;
   /** Close time of the ledger that applied it. */
   time: number;
   events: SorobanEvent[];
+  /** What the call returned. */
+  returned?: xdr.ScVal;
+}
+
+/** How a transaction sent without a signature it needs ended. */
+export interface Unsigned {
+  hash: string;
+  successful: boolean;
+  /** The network's authorization error, such as `Error(Auth, InvalidAction)`. null when there is none. */
+  authError: string | null;
 }
 
 export interface Recorded {
@@ -68,6 +88,8 @@ const INCLUSION_FEE = "100000";
 const CATCH_UP_TRIES = 8;
 /** Source of the reads: the all-zero key. Nobody can sign for it, and a read needs no signature. */
 const NOBODY = StrKey.encodeEd25519PublicKey(new Uint8Array(32));
+
+const bytesOf = (hex: string) => Uint8Array.from(hex.match(/../g) ?? [], (pair) => parseInt(pair, 16));
 
 export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -196,9 +218,18 @@ export class SorobanNetwork {
 
   // ------------------------------------------------------------- dry runs
 
-  private build(source: Account, { contractId, method, args }: Invocation, maxTime: number): Transaction {
+  private build(source: Account, what: Invocation | Creation, maxTime: number): Transaction {
+    const operation =
+      "wasmHash" in what
+        ? Operation.createCustomContract({
+            address: new Address(source.accountId()),
+            wasmHash: bytesOf(what.wasmHash),
+            // Without a salt the SDK picks a random one, so every contract is a new one.
+            constructorArgs: what.args,
+          })
+        : new Contract(what.contractId).call(what.method, ...what.args);
     return new TransactionBuilder(source, { fee: INCLUSION_FEE, networkPassphrase: Networks.TESTNET })
-      .addOperation(new Contract(contractId).call(method, ...args))
+      .addOperation(operation)
       .setTimebounds(0, maxTime)
       .build();
   }
@@ -226,6 +257,17 @@ export class SorobanNetwork {
   }
 
   /**
+   * Runs a call as `source` without sending it, to see it refused. Returns the
+   * network's own text, which names the contract's error, or null when the call
+   * would go through.
+   */
+  async refusal(source: string, invocation: Invocation): Promise<string | null> {
+    const transaction = this.build(new Account(source, "0"), invocation, 0);
+    const [reply] = await this.fresh(async () => [await this.retry(() => this.server.simulateTransaction(transaction))]);
+    return rpc.Api.isSimulationError(reply) ? reply.error : null;
+  }
+
+  /**
    * Runs a call without any signature and without a paying account. Returns the
    * authorizations it asks for, unsigned, and the events it would emit. This is
    * the dry run of an account that cannot be the source of a transaction.
@@ -248,7 +290,22 @@ export class SorobanNetwork {
       // The RPC sends this number as text.
       time: Number(result.createdAt),
       events: result.events.contractEventsXdr.flatMap((events) => humanizeEvents(events)),
+      returned: result.returnValue,
     };
+  }
+
+  /** The code of these contracts that is not on the network, or whose lifetime there has ended. */
+  async missingCode(wasmHashes: string[]): Promise<string[]> {
+    const keys = wasmHashes.map((hash) =>
+      xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: new xdr.Hash(bytesOf(hash)) })),
+    );
+    const { entries, latestLedger } = await this.retry(() => this.server.getLedgerEntries(...keys));
+    const alive = new Set(
+      entries
+        .filter(({ liveUntilLedgerSeq }) => liveUntilLedgerSeq === undefined || liveUntilLedgerSeq >= latestLedger)
+        .map(({ key }) => key.toXdr("base64")),
+    );
+    return wasmHashes.filter((_, index) => !alive.has(keys[index].toXdr("base64")));
   }
 
   // -------------------------------------------------------------- sending
@@ -300,11 +357,11 @@ export class SorobanNetwork {
    * only once it is applied. `beforeSending` sees the dry run's events and can
    * still stop everything by throwing.
    */
-  async invoke(signer: Keypair, invocation: Invocation, beforeSending?: (events: SorobanEvent[]) => void): Promise<Confirmed> {
+  async invoke(signer: Keypair, what: Invocation | Creation, beforeSending?: (events: SorobanEvent[]) => void): Promise<Confirmed> {
     const address = signer.publicKey();
     const [source, now] = await Promise.all([this.sourceAccount(address), this.ledgerTime()]);
     const maxTime = now + VALID_SECS;
-    const draft = this.build(source, invocation, maxTime);
+    const draft = this.build(source, what, maxTime);
     const simulation = await this.simulate(draft);
     beforeSending?.(humanizeEvents(simulation.events));
 
@@ -313,6 +370,32 @@ export class SorobanNetwork {
     const hash = await this.send(transaction);
     // A transaction that was applied used its sequence number, even if it failed.
     return this.confirm(hash, maxTime, () => this.sequences.set(address, BigInt(transaction.sequence)));
+  }
+
+  /** Creates a contract and returns its address with the transaction that made it. */
+  async create(signer: Keypair, creation: Creation): Promise<Confirmed & { contractId: string }> {
+    const confirmed = await this.invoke(signer, creation);
+    if (confirmed.returned === undefined) throw new PotosiError("TransactionRejected");
+    return { ...confirmed, contractId: Address.fromScVal(confirmed.returned).toString() };
+  }
+
+  /**
+   * Sends a call that also needs somebody else's signature, with that one
+   * missing. `invoke` refuses to do it. The network has to record it as failed.
+   */
+  async sendUnsigned(signer: Keypair, invocation: Invocation): Promise<Unsigned> {
+    const address = signer.publicKey();
+    const [source, now] = await Promise.all([this.sourceAccount(address), this.ledgerTime()]);
+    const maxTime = now + VALID_SECS;
+    const draft = this.build(source, invocation, maxTime);
+    const transaction = rpc.assembleTransaction(draft, await this.ask(draft)).build();
+    transaction.sign(signer);
+    const hash = await this.send(transaction);
+    const result = await this.waitFor(hash, maxTime);
+    this.sequences.set(address, BigInt(transaction.sequence));
+    this.minLedger = Math.max(this.minLedger, result.ledger);
+    const successful = result.status === rpc.Api.GetTransactionStatus.SUCCESS;
+    return { hash, successful, authError: successful ? null : authErrorOf(rpc.inspectDiagnosticEvents(result)) };
   }
 
   private async send(transaction: Transaction): Promise<string> {
