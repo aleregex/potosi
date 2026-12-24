@@ -88,11 +88,15 @@ export class TestnetScenario implements BreakItScenario {
     const owner = known?.keypair ?? Keypair.random();
     // Not ready for the rest of the app, which still has to give it bonds: Start finishes it.
     if (known === null) session.saveAccount(owner, false);
-    const attacker = this.attackerKey() ?? Keypair.random();
+    const knownAttacker = this.attackerKey();
+    const attacker = knownAttacker ?? Keypair.random();
     storage.setItem(this.keyKey, attacker.secret());
-    for (const address of [owner.publicKey(), attacker.publicKey()]) {
-      if (!(await exists(address))) await fund(address);
-    }
+    const ensure = async (address: Address, isNew: boolean) => {
+      // Nobody can have funded a key made just now, so there is nothing to ask.
+      if (isNew || !(await exists(address))) await fund(address);
+    };
+    await ensure(owner.publicKey(), known === null);
+    await ensure(attacker.publicKey(), knownAttacker === null);
     return { owner, attacker };
   }
 
