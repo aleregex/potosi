@@ -257,7 +257,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             unit={BOND_SYMBOL}
             max={balances.bond}
             maxLabel="Wallet"
-            confirmLabel="Confirm deposit"
+            confirmLabel="Confirm locking bonds"
             build={(amount) => ({ kind: "deposit", user: address, amount })}
           />
         ) : null}
@@ -283,7 +283,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             unit={PTSI_SYMBOL}
             max={repayMax}
             maxLabel="You can pay back"
-            confirmLabel="Confirm repayment"
+            confirmLabel="Confirm paying back"
             build={(amount) => ({ kind: "repay", user: address, amount })}
           />
         ) : null}
@@ -296,7 +296,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             unit={BOND_SYMBOL}
             max={position.debt === 0n ? position.collateral : undefined}
             maxLabel="Locked bonds"
-            confirmLabel="Confirm withdrawal"
+            confirmLabel="Confirm taking bonds out"
             build={(amount) => ({ kind: "withdraw", user: address, amount })}
           />
         ) : null}
