@@ -116,21 +116,50 @@ The 10^18 ceiling (100 billion dollars per bond) keeps the arithmetic from overf
 ## On testnet
 
 The contract runs on Stellar testnet against three stand-in oracles
-(`contracts/test-oracle`). No real oracle is read and the official values come
-from our own script. IDs are in `deployments/testnet.json`, transactions in
-[evidence.md](evidence.md).
+(`contracts/test-oracle`); it reads no real one. The official value is copied
+from a real bond, USTRY, by our own script. IDs are in
+`deployments/testnet.json`, transactions in [evidence.md](evidence.md).
 
 ```
 scripts/deploy-price.sh                     # fresh oracles and price contract
-node scripts/report-nav.ts                  # publish one value, refresh the oracles
+scripts/set-price-params.sh                 # show the accrual rate change; --send makes it
+node scripts/report-nav.ts                  # one round: copy the real value if newer, refresh the oracles
 node scripts/report-nav.ts --every 30       # repeat every 30 minutes
 node scripts/report-nav.ts --weekend        # publish nothing, keep the oracles fresh
+node scripts/report-nav.ts --simulated      # publish an invented value, for demos without mainnet
+node scripts/report-nav.ts --check          # send nothing: is testnet's value a real one?
 ```
 
-The reporter adds a simulated real yield of 0.0001150 per day to the last value
-on chain, rounding down and never above `max_nav_jump_bps`. Oracle readings
-expire after 2 hours, so `--every` only accepts less than 120 minutes. A failed
-round stops the script with a non-zero exit code.
+### The reporter
+
+Each round reads USTRY's newest official value from RedStone's feed on Stellar
+mainnet, with one simulated call: no key, no transaction. It cuts the feed's 8
+decimals to 7, then does one of these on testnet and logs it on one line:
+
+| The real value | What the round does |
+|---|---|
+| Newer than testnet's, by its own time | `report_nav` with that value and that time |
+| Not newer | Reports nothing |
+| Dated after testnet's latest ledger | Reports nothing; the contract would refuse it |
+| More than `max_nav_jump_bps` away | Reports nothing and fails. The contract refuses the step, and going there in smaller ones would publish values that never existed. The admin decides |
+| Could not be read | Reports nothing. Fails only if testnet's value is over 72 hours old: one missed read costs nothing, because the feed writes about every 12 hours and the next round tries again. At 72 hours the mint limit is at its lowest and there is a day left before minting pauses |
+
+Then it sets the three stand-in oracles around the official value testnet
+holds, whatever happened above. Their readings expire after 2 hours, so
+`--every` only accepts less than 120 minutes. A failed round stops the script
+with a non-zero exit code.
+
+- **Accrual** counts from the feed's time, not from when the report arrived, so
+  a late report loses nothing.
+- **The mint limit** dips below 90% for a while. The feed's values are a little
+  over 12 hours apart, 21 at most so far, and the limit starts to fall at 12:
+  after 13 hours it is 89.83%, after 21 hours 88.50%.
+- **The switch from invented values** lowers the price by about 0.04% once: the
+  last invented value was 1.0850814 and the real one is about 1.0847. A holder's
+  bonds are worth that much less, well inside the 2% between the largest loan and
+  the close line. The contract takes it as one ordinary report.
+- **`--simulated`** adds an invented 0.0001150 per day to the last value and
+  dates it now. The real value then waits until the feed has a newer one.
 
 Node prints a `MODULE_TYPELESS_PACKAGE_JSON` warning when it runs the script.
 It is harmless.
@@ -156,7 +185,8 @@ not that the current source builds it.
 ### Real feeds checked (December 2026)
 
 No documented testnet feed for a tokenized US Treasury bond such as USTRY was
-found, so none is used.
+found, so the contract reads none. The reporter reads USTRY's mainnet feed
+instead.
 
 - [Stellar's oracle provider list](https://developers.stellar.org/docs/data/oracles/oracle-providers)
   mentions USTRY among RedStone's feeds on mainnet. Its testnet adapter entry

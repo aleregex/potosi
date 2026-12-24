@@ -152,7 +152,7 @@ pnpm x402:call           # pay for one call (--identity <name> or --throwaway)
 pnpm markets:setup       # set up the Soroswap and Blend pools; sends nothing when they are set up, and refreshes Blend's price
 pnpm cctp status         # USDC from Ethereum Sepolia: status, send --amount <usdc>, resume (docs/cctp.md). send spends test USDC
 pnpm watch:issuer        # watches the bond issuer's freezes and clawbacks (docs/issuer-monitor.md)
-node scripts/report-nav.ts --once   # publish one price round by hand (needs potosi-issuer and potosi-reporter)
+node scripts/report-nav.ts --once   # copy the real bond's value and refresh the oracles by hand (needs potosi-issuer and potosi-reporter)
 ```
 
 ## What is deployed on testnet
@@ -177,7 +177,7 @@ The rules in short: borrow up to 90% of the bonds' value while the official pric
 
 ## What keeps testnet alive
 
-- **The price.** The GitHub workflow [`Price reporter`](.github/workflows/reporter.yml) runs `scripts/report-nav.ts` every 30 minutes and by hand from the Actions tab. It needs two repository secrets, `POTOSI_ISSUER_SECRET` and `POTOSI_REPORTER_SECRET` (the output of `stellar keys secret potosi-issuer` and `stellar keys secret potosi-reporter`). Without them a run does nothing and says so. If it stops for more than 2 hours, nobody can get dollars on testnet until it runs again; everything else keeps working.
+- **The price.** The GitHub workflow [`Price reporter`](.github/workflows/reporter.yml) runs `scripts/report-nav.ts` every 30 minutes and by hand from the Actions tab. It copies the newest official value of a real tokenized Treasury bond, USTRY, from Stellar mainnet (read-only, no key) and refreshes the three stand-in oracles around it. It needs two repository secrets, `POTOSI_ISSUER_SECRET` and `POTOSI_REPORTER_SECRET` (the output of `stellar keys secret potosi-issuer` and `stellar keys secret potosi-reporter`). Without them a run does nothing and says so. If it stops for more than 2 hours, nobody can get dollars on testnet until it runs again; everything else keeps working.
 - **Blend's price.** The lending pool uses a price typed in by us (PTSI = USDC = 1) and stops accepting it about a day after the last refresh. `pnpm markets:setup` refreshes it once it is more than 12 hours old. Nothing does this automatically: run it before using `pnpm blend:demo`.
 
 ## Publishing the app
