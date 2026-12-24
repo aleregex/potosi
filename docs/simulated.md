@@ -56,4 +56,4 @@ The permission and the allowance are real transactions. The helper itself is not
 
 ## Closing a position is not simulated
 
-The vault contract lets anyone repay a debt that has stayed above the [close line](vault.md#closing-a-position) for more than 24 hours and take collateral worth the debt plus 2% (`close`). The in-memory demo does not simulate this: in mock mode a position above the limit simply cannot mint until it repays or a new official price arrives. The screens describe the contract's rule in words.
+The vault contract lets anyone repay a debt that has stayed above the limit for more than 24 hours and take collateral worth the debt plus 2% (`close`). The in-memory demo does not simulate this: in mock mode a position above the limit simply cannot mint until it repays or a new official price arrives. The screens describe the contract's rule in words.
