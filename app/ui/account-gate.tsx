@@ -48,6 +48,60 @@ export function EnterDemoButton({ label = "Enter the demo", onEntered }: { label
   );
 }
 
+/** The two passkey buttons: make an account, or come back to one. */
+function PasskeyButtons() {
+  const { passkey } = usePotosi();
+  const [status, setStatus] = useState<"idle" | "create" | "signIn">("idle");
+  const [problem, setProblem] = useState<{ title: string; text: string } | null>(null);
+  const running = useRef(false);
+
+  if (passkey === null) return null;
+
+  async function run(action: "create" | "signIn") {
+    if (running.current) return;
+    running.current = true;
+    setStatus(action);
+    setProblem(null);
+    try {
+      await passkey![action]();
+    } catch (error) {
+      const cancelled = isPotosiError(error) && error.errorName === "PasskeyCancelled";
+      setProblem({
+        title: cancelled ? "Cancelled" : action === "create" ? "No account yet" : "Not signed in",
+        text: isPotosiError(error) ? error.message : "Something went wrong with the passkey. Try again.",
+      });
+    }
+    running.current = false;
+    setStatus("idle");
+  }
+
+  const busy = status !== "idle";
+  return (
+    <div className="space-y-3">
+      {problem !== null ? (
+        <Notice tone="danger" title={problem.title} testId="passkey-problem">
+          {problem.text}
+        </Notice>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button data-testid="passkey-create" disabled={busy} onClick={() => void run("create")}>
+          {status === "create" ? "Creating your account…" : "Create an account with a passkey"}
+        </Button>
+        <Button variant="ghost" data-testid="passkey-sign-in" disabled={busy} onClick={() => void run("signIn")}>
+          {status === "signIn" ? "Signing in…" : "Sign in with a passkey I already have"}
+        </Button>
+      </div>
+      {busy ? (
+        <p className="text-sm text-muted" role="status" data-testid="passkey-waiting">
+          {status === "create"
+            ? "Follow your device's passkey prompts: one makes the passkey, one accepts the test bonds. Creating the account on Stellar testnet takes up to a minute."
+            : "Follow your device's passkey prompt."}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Renders its children once there is a demo account, handing them the
  * account's data. Before that it offers to create one: no wallet, no install.
@@ -60,7 +114,30 @@ export function AccountGate({
   intro: ReactNode;
   children: (account: AccountSnapshot, snapshot: Snapshot) => ReactNode;
 }) {
-  const { account, snapshot } = usePotosi();
+  const { account, snapshot, passkey } = usePotosi();
+
+  if (account === null && passkey !== null) {
+    const bonds = `${formatAmount(FAUCET_AMOUNT, { maxDecimals: 0, minDecimals: 0 })} ${BOND_SYMBOL} test bonds`;
+    return (
+      <>
+        {intro}
+        <Card className="max-w-xl" data-testid="account-gate">
+          <h2 className="text-lg font-semibold">Start with an account</h2>
+          <p className="mt-1 text-sm text-muted">
+            Both are on Stellar testnet and get {bonds}. No wallet and nothing to install.
+          </p>
+          <h3 className="mt-4 text-sm font-semibold">With a passkey</h3>
+          <p className="mb-3 mt-0.5 text-sm text-muted">
+            Your fingerprint, face or screen lock signs for you. No seed phrase, and the network fee is paid for you.
+          </p>
+          <PasskeyButtons />
+          <h3 className="mt-5 border-t border-line pt-4 text-sm font-semibold">Without one</h3>
+          <p className="mb-3 mt-0.5 text-sm text-muted">A throwaway account that lasts until you close this tab.</p>
+          <EnterDemoButton label="Use a test account in this tab" />
+        </Card>
+      </>
+    );
+  }
 
   if (account === null) {
     return (

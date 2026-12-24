@@ -49,6 +49,7 @@ const blocked = (text: string): Problem => ({ title: "Rejected", text });
 
 function problemFrom(error: unknown): Problem {
   if (!isPotosiError(error)) return blocked("Something went wrong. Nothing was changed.");
+  if (error.errorName === "PasskeyCancelled") return { title: "Cancelled", text: error.message };
   if (error.errorName === "NetworkUnavailable") return { title: "No answer", text: error.message };
   if (error.errorName === "Unconfirmed") return { title: "Not confirmed yet", text: error.message };
   return blocked(error.message);
@@ -60,7 +61,7 @@ function problemFrom(error: unknown): Problem {
  */
 export function ActionPanel(props: ActionPanelProps) {
   const { id, title, description, unit, max, maxLabel, build, confirmLabel, children, previewNote } = props;
-  const { mode, simulate, submit } = usePotosi();
+  const { mode, simulate, submit, passkey } = usePotosi();
   const inputId = useId();
   const [text, setText] = useState("");
   const [step, setStep] = useState<Step>({ name: "edit", error: null });
@@ -181,7 +182,8 @@ export function ActionPanel(props: ActionPanelProps) {
           </div>
           {busy && live ? (
             <p className="text-sm text-muted" role="status" data-testid={`${id}-pending`}>
-              Sending the transaction to Stellar testnet and waiting until it is confirmed. This takes a few seconds.
+              {passkey?.active ? "Confirm with your passkey when your device asks. " : ""}Sending the transaction to Stellar testnet and
+              waiting until it is confirmed. This takes a few seconds.
             </p>
           ) : null}
         </div>

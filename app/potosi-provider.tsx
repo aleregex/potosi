@@ -53,6 +53,11 @@ export interface PotosiContextValue {
    * `bonds` defaults to the full faucet amount.
    */
   enterDemo: (bonds?: bigint) => Promise<Address>;
+  /**
+   * Passkey accounts, on testnet with a fee sponsor. null everywhere else.
+   * `active` says the account on screen is one.
+   */
+  passkey: { active: boolean; create: () => Promise<void>; signIn: () => Promise<void>; signOut: () => Promise<void> } | null;
   /** Forgets the account. In mock mode the whole simulated world starts again on Friday. */
   resetDemo: () => void;
   simulate: (operation: Operation) => Promise<Effects>;
@@ -173,6 +178,26 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     [backend],
   );
 
+  const passkey = useMemo<PotosiContextValue["passkey"]>(() => {
+    const access = backend?.passkey;
+    if (!backend || !access) return null;
+    const open = async (enter: () => Promise<Address>) => {
+      const address = await enter();
+      setSnapshot(null);
+      setAccount(address);
+    };
+    return {
+      active: account !== null && access.current() === account,
+      create: () => open(access.create),
+      signIn: () => open(access.signIn),
+      signOut: async () => {
+        await access.signOut();
+        setSnapshot(null);
+        setAccount(backend.restore());
+      },
+    };
+  }, [backend, account]);
+
   const resetDemo = useCallback(() => {
     setSnapshot(null);
     setAccount(null);
@@ -188,6 +213,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       readProblem,
       refresh,
       enterDemo,
+      passkey,
       resetDemo,
       simulate: async (operation) => (client ?? notReady()).simulate(operation),
       submit: async (operation) => {
@@ -200,7 +226,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       payee: backend?.payee ?? null,
       demo: backend?.demo ?? null,
     }),
-    [mode, client, account, snapshot, readProblem, refresh, enterDemo, resetDemo, backend],
+    [mode, client, account, snapshot, readProblem, refresh, enterDemo, passkey, resetDemo, backend],
   );
 
   return <PotosiContext.Provider value={value}>{children}</PotosiContext.Provider>;
