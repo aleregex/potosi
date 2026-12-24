@@ -47,7 +47,7 @@ export function EvidenceScreen() {
         </p>
         {simulated ? (
           <p className="mt-1">
-            Nothing here is on a network. Contract IDs and explorer links appear on this page in testnet mode.
+            Nothing here is on a network. Program IDs and explorer links appear on this page in testnet mode.
           </p>
         ) : (
           <p className="mt-1">

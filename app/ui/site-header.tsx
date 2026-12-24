@@ -14,7 +14,7 @@ export const ADVANCED_SCREENS = [
   { href: "/vault", label: "My vault" },
   { href: "/pay", label: "Pay" },
   { href: "/sell", label: "Sell" },
-  { href: "/redeem", label: "Redeem" },
+  { href: "/redeem", label: "Swap for bonds" },
   { href: "/price", label: "Price" },
   { href: "/agent", label: "Helper" },
 ] as const;

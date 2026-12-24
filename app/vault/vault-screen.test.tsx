@@ -58,7 +58,7 @@ describe("My vault screen", () => {
     act(() => world.issuerClawback(units(10)));
     const notice = (await screen.findByTestId("unbooked-loss-notice")).textContent;
     expect(notice).toContain("10.00 TBOND less than it should");
-    expect(notice).toContain("Stopped for everyone: taking bonds out, getting dollars, paying, selling and redeeming.");
+    expect(notice).toContain("Stopped for everyone: taking bonds out, getting dollars, paying, selling and swapping PTSI for bonds.");
     expect(notice).toContain("Still works: paying back.");
     // The position itself is not frozen, and there is no room to get more dollars.
     expect(screen.getByTestId("position-state").textContent).toBe("Active");

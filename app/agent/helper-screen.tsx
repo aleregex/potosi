@@ -337,7 +337,7 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
       <PtsiNote />
 
       {position.state === "frozen" ? (
-        <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
+        <Notice tone="danger" title="Your account in the vault is frozen" testId="frozen-notice">
           {ERROR_MESSAGES.PositionFrozen}
         </Notice>
       ) : null}
@@ -408,7 +408,7 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Stat label="Locked bonds" value={formatAmount(position.collateral)} unit={BOND_SYMBOL} testId="stat-collateral" />
-            <Stat label="You owe" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
+            <Stat label="Dollars you owe" value={formatAmount(position.debt)} unit={PTSI_SYMBOL} testId="stat-debt" />
             <Stat label="Your limit" value={formatAmount(limit.maxDebt)} unit={PTSI_SYMBOL} testId="stat-limit" />
           </div>
 

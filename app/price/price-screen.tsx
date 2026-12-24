@@ -82,7 +82,7 @@ export function PriceScreen() {
           testId="price-median"
         />
         <MintPrice price={price} />
-        <Stat label="Official price age" value={formatAge(price.stalenessSecs)} hint={`Official value ${price7(price.nav)} USD`} testId="price-age" />
+        <Stat label="Official price age" value={formatAge(price.stalenessSecs)} hint={`Official price ${price7(price.nav)} USD, without interest`} testId="price-age" />
         <Stat
           label="Borrowing limit"
           value={price.maxLtvBps === 0 ? "paused" : formatBps(price.maxLtvBps)}
@@ -106,17 +106,17 @@ export function PriceScreen() {
       <p className="text-xs text-muted">
         {mode === "mock" ? null : "The numbers above are live from testnet; the charts are not. "}
         Both charts show a simulated week with the issuer publishing as usual and all price sources healthy. In this simulation the
-        market price repeats the official value, so those two lines overlap.
+        market price repeats the official price without interest, so those two lines overlap.
       </p>
 
       <Card>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Why there are no price-drop liquidations</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Why there is no forced closing when the price drops</h2>
         <p className="mt-2 max-w-3xl text-sm">
-          The locked bonds are Treasury bonds, whose official value rises a little at a time. What can go wrong is that the
-          information gets old, so Potosí reacts by lowering how many new PTSI dollars you can get. If your debt ends up above
+          The locked bonds are Treasury bonds, whose official price rises a little at a time. What can go wrong is that the
+          information gets old, so Potosí reacts by lowering how many new PTSI dollars you can get. If what you owe ends up above
           that lower limit, nothing is sold right away: you cannot get more dollars until you repay or a new official price
-          arrives. Only a debt that stays above the limit for more than 24 hours can be repaid by someone else, who
-          takes locked bonds worth the debt plus 2%.
+          arrives. Only if what you owe stays above the limit for more than 24 hours can someone else repay it, taking locked
+          bonds worth that amount plus 2%.
         </p>
       </Card>
     </div>

@@ -169,8 +169,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
       <PtsiNote />
 
       {frozen ? (
-        <Notice tone="danger" title="This position is frozen" testId="frozen-notice">
-          {ERROR_MESSAGES.PositionFrozen} Other positions are not affected.
+        <Notice tone="danger" title="Your account in the vault is frozen" testId="frozen-notice">
+          {ERROR_MESSAGES.PositionFrozen} Other accounts in the vault are not affected.
           <span className="mt-1 block">
             <strong>Stopped:</strong> locking bonds, getting dollars, paying, selling and taking bonds out.{" "}
             <strong>Still works:</strong> paying back.
@@ -190,7 +190,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
           </span>{" "}
           less than it should, and it is not settled who pays for them.
           <span className="mt-1 block">
-            <strong>Stopped for everyone:</strong> taking bonds out, getting dollars, paying, selling and redeeming.{" "}
+            <strong>Stopped for everyone:</strong> taking bonds out, getting dollars, paying, selling and swapping PTSI for bonds.{" "}
             <strong>Still works:</strong> paying back.
           </span>
         </Notice>
@@ -202,8 +202,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
           <span className="numeric font-semibold">
             {formatAmount(position.debt - limit.maxDebt)} {PTSI_SYMBOL}
           </span>{" "}
-          or the next official price arrives. If the debt stays above the limit for more than 24 hours, the vault
-          contract lets anyone repay it and take locked bonds worth the debt plus 2%.
+          or the next official price arrives. If what you owe stays above the limit for more than 24 hours, the vault
+          contract lets anyone repay it and take locked bonds worth that amount plus 2%.
         </Notice>
       ) : null}
       {price.maxLtvBps === 0 ? (

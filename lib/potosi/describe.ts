@@ -23,7 +23,7 @@ export function describeEffects(effects: Effects): EffectLine[] {
   const lines: EffectLine[] = [];
   if (effects.bondDelta !== 0n) lines.push({ label: "Bonds in your wallet", value: signed(effects.bondDelta, BOND_SYMBOL) });
   if (effects.collateralDelta !== 0n) lines.push({ label: "Bonds locked in the vault", value: signed(effects.collateralDelta, BOND_SYMBOL) });
-  if (effects.debtDelta !== 0n) lines.push({ label: "PTSI you owe", value: signed(effects.debtDelta, PTSI_SYMBOL) });
+  if (effects.debtDelta !== 0n) lines.push({ label: "Dollars you owe", value: signed(effects.debtDelta, PTSI_SYMBOL) });
   if (effects.ptsiDelta !== 0n) lines.push({ label: "PTSI in your wallet", value: signed(effects.ptsiDelta, PTSI_SYMBOL) });
   if (effects.paidTo !== null) lines.push({ label: `Paid to ${shortAddress(effects.paidTo)}`, value: `${formatAmount(effects.paidAmount)} ${PTSI_SYMBOL}` });
   if (effects.feeAsset !== null) {
