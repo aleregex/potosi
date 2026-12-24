@@ -248,10 +248,15 @@ export class SorobanNetwork {
   }
 
   /** Time of the latest ledger, which is what the network checks validity against. */
-  private async ledgerTime(): Promise<number> {
+  async ledgerTime(): Promise<number> {
     const { price } = this.deployment;
     const [report, age] = await Promise.all([this.view(price, "last_report"), this.view(price, "staleness_secs")]);
     return Number((report as { timestamp: bigint }).timestamp + (age as bigint));
+  }
+
+  /** Number of the latest ledger, which allowances are counted in. */
+  async latestLedger(): Promise<number> {
+    return (await this.retry(() => this.server.getHealth())).latestLedger;
   }
 
   /**

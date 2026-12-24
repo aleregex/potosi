@@ -16,13 +16,13 @@ import type { Params } from "../params";
 import { classifyOracles, maxDebt, type OracleInput } from "../pricing";
 import { SCALE, mulDivFloor } from "../units";
 import {
-  applyVaultEvent,
+  applyEvent,
   buildEffects,
   encodeAddress,
   encodeAsset,
   encodeOperation,
-  findVaultEvent,
-    readAmount,
+  findEvent,
+  readAmount,
   readHealth,
   readInteger,
   readOraclePrice,
@@ -31,7 +31,9 @@ import {
   readReport,
   readStrings,
   type AccountState,
-  type VaultCall,
+  subjectOf,
+  type Approval,
+  type ContractCall,
 } from "./codec";
 import { transactionUrl } from "./deployment";
 import type { SorobanNetwork } from "./network";
@@ -45,6 +47,9 @@ interface PriceSetup {
 }
 
 const SETUP_LIFETIME_MS = 10 * 60_000;
+/** About how long one ledger lasts. Used to turn a time into a last ledger. */
+const SECS_PER_LEDGER = 5;
+const U32_MAX = 2 ** 32 - 1;
 
 /** Keeps a contract's refusal as a value. A network failure still throws. */
 async function refusal<T>(read: Promise<T>): Promise<{ value: T; error: null } | { value: null; error: ErrorName }> {
@@ -92,6 +97,13 @@ export class PriceSetupReader {
     );
     return { params: readPriceParams(params), asset, oracles };
   }
+}
+
+/** Whose signature a call needs. null when anyone may send it. */
+function signerOf(operation: Operation): Address | null {
+  if (operation.kind === "sync_freeze") return null;
+  if (operation.kind === "agent_topup" || operation.kind === "agent_repay") return operation.agent;
+  return subjectOf(operation);
 }
 
 /** PotosiClient over the contracts deployed on Stellar testnet. */
@@ -183,11 +195,29 @@ export class SorobanClient extends BaseClient {
 
   // --------------------------------------------------------- operations
 
+  /**
+   * The bond counts an allowance in ledgers, so its expiry is approximate: the
+   * agent's own `expiresAt` is what ends the permission to the second.
+   * Zero takes the allowance back and needs no expiry.
+   */
+  private async approval(operation: Extract<Operation, { kind: "approve_topups" }>): Promise<Approval> {
+    const spender = this.network.deployment.vault;
+    if (operation.amount < 0n) throw new PotosiError("InvalidAmount");
+    if (operation.amount === 0n) return { spender, liveUntilLedger: 0 };
+    const [now, ledger] = await Promise.all([this.network.ledgerTime(), this.network.latestLedger()]);
+    const liveUntilLedger = ledger + Math.ceil((operation.expiresAt - now) / SECS_PER_LEDGER);
+    if (operation.expiresAt < now || liveUntilLedger > U32_MAX) throw new PotosiError("InvalidAmount");
+    return { spender, liveUntilLedger };
+  }
+
   /** Checked here because a dry run would only ask for the missing signature, not refuse. */
-  private call(operation: Operation): VaultCall {
-    const call = encodeOperation(operation);
-    if (call.authorizer !== this.signer) throw new PotosiError("NotAuthorized");
-    return call;
+  private async call(operation: Operation): Promise<ContractCall & { contractId: string }> {
+    // Before any request: the signature the contract asks for has to be this client's.
+    const signedBy = signerOf(operation);
+    if (signedBy !== null && signedBy !== this.signer) throw new PotosiError("NotAuthorized");
+    const approval = operation.kind === "approve_topups" ? await this.approval(operation) : undefined;
+    const call = encodeOperation(operation, approval);
+    return { ...call, contractId: this.network.deployment[call.contract] };
   }
 
   /** The account before the operation, and the price a withdrawal would be checked at. */
@@ -203,36 +233,36 @@ export class SorobanClient extends BaseClient {
   }
 
   async simulate(operation: Operation): Promise<Effects> {
-    const { method, args, authorizer, event } = this.call(operation);
-    const { vault } = this.network.deployment;
+    const { method, args, contractId, event } = await this.call(operation);
     const [{ state, price }, events] = await Promise.all([
-      this.before(operation, authorizer),
-      this.network.dryRun(this.signer, { contractId: vault, method, args }),
+      this.before(operation, subjectOf(operation)),
+      this.network.dryRun(this.signer, { contractId, method, args }),
     ]);
-    const outcome = applyVaultEvent(operation, state, findVaultEvent(events, vault, event), price);
+    const outcome = applyEvent(operation, state, findEvent(events, contractId, event), price);
     return buildEffects(operation, state, outcome);
   }
 
   async submit(operation: Operation): Promise<Receipt> {
-    const { method, args, authorizer, event } = this.call(operation);
+    const { method, args, contractId, event } = await this.call(operation);
     const keypair = this.session.account()?.keypair;
-    if (keypair?.publicKey() !== authorizer) throw new PotosiError("NotAuthorized");
-    const { vault } = this.network.deployment;
+    if (keypair?.publicKey() !== this.signer) throw new PotosiError("NotAuthorized");
 
-    return this.network.exclusively(authorizer, async () => {
-      const { state, price } = await this.before(operation, authorizer);
-      const effectsFrom = (data: unknown) => buildEffects(operation, state, applyVaultEvent(operation, state, data, price));
+    return this.network.exclusively(this.signer, async () => {
+      const { state, price } = await this.before(operation, subjectOf(operation));
+      const effectsFrom = (data: unknown) => buildEffects(operation, state, applyEvent(operation, state, data, price));
+      // These two emit nothing when there was nothing to do, so no event is an answer.
+      const mayBeSilent = operation.kind === "sync_freeze" || operation.kind === "revoke_agent";
       let expected: Effects | null = null;
-      const { hash, time, events } = await this.network.invoke(keypair, { contractId: vault, method, args }, (dryRun) => {
+      const { hash, time, events } = await this.network.invoke(keypair, { contractId, method, args }, (dryRun) => {
         // Proves the reply can be read before anything is sent.
-        expected = effectsFrom(findVaultEvent(dryRun, vault, event));
+        expected = effectsFrom(findEvent(dryRun, contractId, event));
       });
-      const applied = findVaultEvent(events, vault, event);
+      const applied = findEvent(events, contractId, event);
       const receipt: Receipt = {
         operation,
         signer: this.signer,
-        // What the vault reports it did, which may differ from the dry run if the price moved in between.
-        effects: applied === null ? expected! : effectsFrom(applied),
+        // What the contract reports it did, which may differ from the dry run if something moved in between.
+        effects: applied === null && !mayBeSilent ? expected! : effectsFrom(applied),
         hash,
         simulated: false,
         time,

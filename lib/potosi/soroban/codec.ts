@@ -4,7 +4,7 @@
  * chain and bigint here, with no floating point in between.
  */
 import { Address, StrKey, nativeToScVal, scValToNative, type SorobanEvent, type xdr } from "@stellar/stellar-sdk";
-import type { Balances, Effects, Health, Operation, Position, PositionState } from "../client";
+import type { AgentLimits, Balances, Effects, Health, Operation, Position, PositionState } from "../client";
 import { ErrorCode, PotosiError, type ErrorName } from "../errors";
 import { DEFAULT_PARAMS, type Params } from "../params";
 
@@ -37,17 +37,50 @@ export function encodeAsset(asset: unknown): xdr.ScVal {
   return nativeToScVal(asset, { type: ["symbol", kind === "Stellar" ? "address" : "symbol"] });
 }
 
-export interface VaultCall {
+const U64_MAX = 2n ** 64n - 1n;
+
+/** The vault's `AgentLimits` struct: a map with its field names as symbols. */
+export function encodeAgentLimits({ maxPerOp, maxPerDay, expiresAt }: AgentLimits): xdr.ScVal {
+  for (const amount of [maxPerOp, maxPerDay]) {
+    if (amount > I128_MAX || amount < I128_MIN) throw new PotosiError("MathOverflow");
+  }
+  if (!Number.isSafeInteger(expiresAt) || expiresAt < 0 || BigInt(expiresAt) > U64_MAX) {
+    throw new PotosiError("InvalidAmount");
+  }
+  return nativeToScVal(
+    { max_per_op: maxPerOp, max_per_day: maxPerDay, expires_at: BigInt(expiresAt) },
+    { type: { max_per_op: ["symbol", "i128"], max_per_day: ["symbol", "i128"], expires_at: ["symbol", "u64"] } },
+  );
+}
+
+export interface ContractCall {
+  /** Which contract is called. Only the allowance goes to the bond. */
+  contract: "vault" | "bond";
   method: string;
   args: xdr.ScVal[];
-  /** Whose signature the contract asks for. */
-  authorizer: string;
-  /** Name of the event the vault emits when it succeeds. */
+  /** Whose signature the contract asks for. null when anyone may call it. */
+  authorizer: string | null;
+  /** Name of the event that contract emits when it succeeds. */
   event: string;
 }
 
-/** The vault call behind an operation. Throws NotAvailable for the ones the deployed vault does not have. */
-export function encodeOperation(operation: Operation): VaultCall {
+/** What a bond `approve` needs that the operation does not say. */
+export interface Approval {
+  /** The vault: it is the one that moves the bonds. */
+  spender: string;
+  /** Last ledger in which the allowance holds. */
+  liveUntilLedger: number;
+}
+
+/** The contract call behind an operation. */
+export function encodeOperation(operation: Operation, approval?: Approval): ContractCall {
+  const call = (method: string, authorizer: string | null, event: string, args: xdr.ScVal[]): ContractCall => ({
+    contract: "vault",
+    method,
+    args,
+    authorizer,
+    event,
+  });
   switch (operation.kind) {
     case "deposit":
     case "mint":
@@ -55,43 +88,54 @@ export function encodeOperation(operation: Operation): VaultCall {
     case "withdraw": {
       const event = { deposit: "deposited", mint: "minted", repay: "repaid", withdraw: "withdrawn" }[operation.kind];
       const args = [encodeAddress(operation.user), encodeAmount(operation.amount)];
-      return { method: operation.kind, args, authorizer: operation.user, event };
+      return call(operation.kind, operation.user, event, args);
     }
     case "pay":
-      return {
-        method: "pay",
-        args: [encodeAddress(operation.user), encodeAddress(operation.to), encodeAmount(operation.amount)],
-        authorizer: operation.user,
-        event: "paid",
-      };
+      return call("pay", operation.user, "paid", [
+        encodeAddress(operation.user),
+        encodeAddress(operation.to),
+        encodeAmount(operation.amount),
+      ]);
     case "sell":
-      return {
-        method: "sell",
-        args: [encodeAddress(operation.user), encodeAmount(operation.bondAmount)],
-        authorizer: operation.user,
-        event: "sold",
-      };
+      return call("sell", operation.user, "sold", [encodeAddress(operation.user), encodeAmount(operation.bondAmount)]);
     case "redeem":
-      return {
-        method: "redeem",
-        args: [encodeAddress(operation.caller), encodeAmount(operation.ptsiAmount)],
-        authorizer: operation.caller,
-        event: "redeemed",
-      };
+      return call("redeem", operation.caller, "redeemed", [
+        encodeAddress(operation.caller),
+        encodeAmount(operation.ptsiAmount),
+      ]);
     case "redeem_from":
-      return {
-        method: "redeem_from",
-        args: [encodeAddress(operation.caller), encodeAmount(operation.ptsiAmount), encodeAddress(operation.target)],
-        authorizer: operation.caller,
-        event: "redeemed_from",
-      };
+      return call("redeem_from", operation.caller, "redeemed_from", [
+        encodeAddress(operation.caller),
+        encodeAmount(operation.ptsiAmount),
+        encodeAddress(operation.target),
+      ]);
     case "sync_freeze":
+      // The one event that moves the user's money. Without a loss to book there is none.
+      return call("sync_freeze", null, "loss_booked", [encodeAddress(operation.user)]);
     case "set_agent":
+      return call("set_agent", operation.user, "agent_set", [
+        encodeAddress(operation.user),
+        encodeAddress(operation.agent),
+        encodeAgentLimits(operation.limits),
+      ]);
     case "revoke_agent":
-    case "approve_topups":
+      return call("revoke_agent", operation.user, "agent_revoked", [encodeAddress(operation.user)]);
+    case "approve_topups": {
+      if (approval === undefined) throw new TypeError("an allowance needs its spender and last ledger");
+      const args = [
+        encodeAddress(operation.user),
+        encodeAddress(approval.spender),
+        encodeAmount(operation.amount),
+        nativeToScVal(approval.liveUntilLedger, { type: "u32" }),
+      ];
+      return { contract: "bond", method: "approve", args, authorizer: operation.user, event: "approve" };
+    }
     case "agent_topup":
-    case "agent_repay":
-      throw new PotosiError("NotAvailable");
+    case "agent_repay": {
+      const event = operation.kind === "agent_topup" ? "agent_topped_up" : "agent_repaid";
+      const args = [encodeAddress(operation.agent), encodeAddress(operation.user), encodeAmount(operation.amount)];
+      return call(operation.kind, operation.agent, event, args);
+    }
   }
 }
 
@@ -268,9 +312,9 @@ export interface Outcome {
   priceUsed: bigint | null;
 }
 
-/** The data of the vault's own event for a call, or null when it is not there. */
-export function findVaultEvent(events: SorobanEvent[], vault: string, name: string): unknown {
-  const event = events.find((item) => item.type === "contract" && item.contractId === vault && item.topics[0] === name);
+/** The data of one contract's event for a call, or null when it is not there. */
+export function findEvent(events: SorobanEvent[], contractId: string, name: string): unknown {
+  const event = events.find((item) => item.type === "contract" && item.contractId === contractId && item.topics[0] === name);
   return event === undefined ? null : event.data;
 }
 
@@ -279,20 +323,27 @@ export function findVaultEvent(events: SorobanEvent[], vault: string, name: stri
  * the vault itself reports in its event. `withdrawPrice` is the mint price at
  * that moment, the one number a withdrawal uses and does not report.
  */
-export function applyVaultEvent(
+export function applyEvent(
   operation: Operation,
   before: AccountState,
   event: unknown,
   withdrawPrice: bigint | null,
 ): Outcome {
-  const { big } = reader(event, "event");
   const after: AccountState = { balances: { ...before.balances }, position: { ...before.position } };
   const { balances, position } = after;
   const plain = (priceUsed: bigint | null): Outcome => ({ after, fee: 0n, feeAsset: null, priceUsed });
+  // Neither call says anything when there was nothing to do.
+  if (event === null && (operation.kind === "sync_freeze" || operation.kind === "revoke_agent")) return plain(null);
+  const { big } = reader(event, "event");
+  // A grant or an allowance moves no money.
+  if (operation.kind === "set_agent" || operation.kind === "revoke_agent" || operation.kind === "approve_topups") {
+    return plain(null);
+  }
   const amount = big("amount");
 
   switch (operation.kind) {
     case "deposit":
+    case "agent_topup":
       balances.bond -= amount;
       position.collateral += amount;
       return plain(null);
@@ -310,8 +361,13 @@ export function applyVaultEvent(
       position.debt += amount;
       return plain(big("price"));
     case "repay":
+    case "agent_repay":
       balances.ptsi -= amount;
       position.debt -= amount;
+      return plain(null);
+    case "sync_freeze":
+      // Missing bonds charged to the frozen user.
+      position.collateral -= amount;
       return plain(null);
     case "sell":
       balances.bond -= amount;
@@ -326,9 +382,12 @@ export function applyVaultEvent(
         position.debt -= big("debt_lowered");
       }
       return { after, fee: big("fee"), feeAsset: "BOND", priceUsed: big("price") };
-    default:
-      throw new PotosiError("NotAvailable");
   }
+}
+
+/** The account an operation is about, whoever signs it. */
+export function subjectOf(operation: Operation): string {
+  return "caller" in operation ? operation.caller : operation.user;
 }
 
 /** The change between two readings of the account an operation is about. */
@@ -336,7 +395,7 @@ export function buildEffects(operation: Operation, before: AccountState, outcome
   const { after } = outcome;
   const paid = operation.kind === "pay";
   return {
-    subject: "caller" in operation ? operation.caller : operation.user,
+    subject: subjectOf(operation),
     bondDelta: after.balances.bond - before.balances.bond,
     ptsiDelta: after.balances.ptsi - before.balances.ptsi,
     collateralDelta: after.position.collateral - before.position.collateral,
