@@ -128,7 +128,8 @@ function collect(): Record<string, string> {
   const { total, swap, lending, largestAccount } = market.dollars;
   const accrual = accrualFigures(analyse(readHistory(read("docs/evidence/accrual-history.json")).points));
   const counts = JSON.parse(read(COUNTS)) as Counts;
-  const bps = (milli: string) => (Number(milli) / 1000).toFixed(2);
+  // Rounded up, because the page says "at most".
+  const bps = (milli: string) => (Math.ceil(Number(milli) / 10) / 100).toFixed(2);
   const share = (part: number) => `${Math.round((part / total) * 100)}%`;
   const first = firstCommit();
   return {

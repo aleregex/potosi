@@ -2,14 +2,14 @@
 
 The [README](../README.md) says how many dollars of one tokenized US Treasury bond, USTRY, are on Stellar and how many of them are in lending pools. This page says how that is measured. `pnpm market:figure` measures it again; `pnpm proof` fails when the recorded figures stop holding.
 
-Read on <!-- figure:market-date -->?<!-- /figure -->:
+Read on <!-- figure:market-date -->24 December 2026<!-- /figure -->:
 
 | | Dollars |
 |---|---:|
-| All USTRY on Stellar | <!-- figure:market-total-exact -->?<!-- /figure --> |
-| In swap pools | <!-- figure:market-swap-exact -->?<!-- /figure --> |
-| In lending pools | <!-- figure:market-lending-exact -->?<!-- /figure --> |
-| In the largest single account | <!-- figure:market-largest-exact -->?<!-- /figure --> |
+| All USTRY on Stellar | <!-- figure:market-total-exact -->12,114,102<!-- /figure --> |
+| In swap pools | <!-- figure:market-swap-exact -->1,149,674<!-- /figure --> |
+| In lending pools | <!-- figure:market-lending-exact -->1,931<!-- /figure --> |
+| In the largest single account | <!-- figure:market-largest-exact -->10,358,002<!-- /figure --> |
 
 ## How it is measured
 

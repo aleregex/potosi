@@ -1,3 +1,96 @@
 # Potosí
 
-How to run it: [docs/running.md](docs/running.md).
+[![CI](https://github.com/aleregex/potosi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aleregex/potosi/actions/workflows/ci.yml)
+
+**Tokenized Treasury bonds earn interest, but to spend them you have to sell them. Potosí puts them to work: lock your bonds on Stellar, get dollars (PTSI) against them, and spend those dollars any day while the bonds keep earning.**
+
+On <!-- figure:market-date -->24 December 2026<!-- /figure -->, <!-- figure:market-total -->$12.1 million<!-- /figure --> of USTRY, a tokenized US Treasury bond, was on Stellar. Almost none of it was backing a loan there: the 11 lending contracts we checked held <!-- figure:market-lending -->$1,931<!-- /figure --> of it, and swap pools <!-- figure:market-swap -->$1.1 million<!-- /figure -->. Source: Stellar mainnet, read by `pnpm market:figure`. Most of the supply is in one account ([what was counted](docs/market.md)).
+
+**Who it is for.** Someone who holds a tokenized Treasury bond and needs dollars on a Saturday. The issuer of USTRY redeems for bank money [on business days](https://etherfuse.com/products/stablebonds). On Stellar the holder can also sell into a pool, [if it has enough liquidity](https://support.etherfuse.com/articles/7757063545-+how-on-chain-purchases-and-redemptions-work). Either way the bond is gone, and so is what it would have earned.
+
+**Try it.** Live, with real testnet transactions and nothing to install: **https://potosi-lemon.vercel.app**. Or on your machine, in a clone, with Node 22 or 24 and pnpm:
+
+```bash
+pnpm install && pnpm demo
+```
+
+It builds the app. If the `stellar` CLI is installed, it then runs a whole loan on testnet in the terminal, with a link per transaction. Last, it serves a simulated copy of the app for your browser; `pnpm demo --mode testnet` serves the real one.
+
+**Check it.** `pnpm proof` checks <!-- figure:claims -->109<!-- /figure --> claims about this project against the network, public pages and the code. After `pnpm install`, it needs a network and the [`stellar` CLI](https://developers.stellar.org/docs/tools/cli), but no key. It prints one line per claim, with PASS or FAIL and a link.
+
+<!-- figure:contracts -->
+
+| Contract on testnet | ID |
+|---|---|
+| Vault: holds the bonds, issues the dollars | [`CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7`](https://stellar.expert/explorer/testnet/contract/CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7) |
+| PTSI: the dollars | [`CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F`](https://stellar.expert/explorer/testnet/contract/CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F) |
+| Price: official value, accrual, limits | [`CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC`](https://stellar.expert/explorer/testnet/contract/CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC) |
+| Bond: our test bond, TBOND | [`CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY`](https://stellar.expert/explorer/testnet/contract/CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY) |
+| PTSI/USDC pool on Soroswap | [`CBBTWAS2JBVYKNZLWXCR5ZRH2PTJGJJMBYJHNZXDXU35HKH4EEJ37PDW`](https://stellar.expert/explorer/testnet/contract/CBBTWAS2JBVYKNZLWXCR5ZRH2PTJGJJMBYJHNZXDXU35HKH4EEJ37PDW) |
+| PTSI and USDC lending pool on Blend | [`CAZLZTMU3TSXGFTNNAH4T3Z3MV2ZKEWYVGG6ESG2OHZHC6WLU4RA54RD`](https://stellar.expert/explorer/testnet/contract/CAZLZTMU3TSXGFTNNAH4T3Z3MV2ZKEWYVGG6ESG2OHZHC6WLU4RA54RD) |
+
+<!-- /figure -->
+
+**Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts, and you run five attacks against them, live: borrow over the limit, a lying price source, frozen bonds, a thieving helper, and an old weekend price. `pnpm break-it` runs them from the command line against the shared contracts; without our admin key, add `--no-admin` to run three of the five.
+
+Everything runs on testnet, with test tokens that have no value: the dollars can be sent and swapped there, not spent in a shop.
+
+## How it works
+
+![Bonds go into the vault, dollars come out, and paying them back unlocks the bonds](docs/assets/how-it-works.svg)
+
+1. **Lock.** Your bonds go into the vault, and what they earn stays yours.
+2. **Get dollars.** PTSI for up to 90% of what the bonds are worth. The contracts charge no interest or fee for this.
+3. **Spend.** Send PTSI at any hour. Pay it back to unlock the bonds.
+
+**Borrow 80% or less and no other user can take your bonds** while their price holds. Above 80%, somebody redeeming PTSI may take some of them when the vault's own reserve runs out, and your debt falls by the same value.
+
+**What is different: an old price.** A bond's official price can go silent, over a weekend for example. As it ages, the limit for new dollars falls from 90% to 80%, and after 96 hours no new dollars are issued. New dollars also need two price sources (oracles) that agree and are under 2 hours old. An old price alone never makes a loan closable. A loan can be closed only when it is above 92% of what its bonds are worth, and still is 24 hours after somebody reports it. [The rules](docs/vault.md), [the numbers and why](docs/parameters.md).
+
+### The price between two official values
+
+A bond earns a little every day, so between one official value and the next the price contract adds a small daily amount: the accrual price. We replayed that rule over every official value of USTRY from <!-- figure:accrual-first -->12 May 2026<!-- /figure --> to <!-- figure:accrual-last -->24 December 2026<!-- /figure -->. With no update missed, it was at most <!-- figure:accrual-worst -->1.82<!-- /figure --> basis points too high (a basis point is 0.01%). Leaving updates out, to imitate a silence of any length within those months, it was at most <!-- figure:accrual-worst-silence -->2.26<!-- /figure -->. It was above the next official value in <!-- figure:accrual-above -->82<!-- /figure --> of <!-- figure:accrual-updates -->643<!-- /figure --> updates, mostly because the feed repeated a value or because the value fell, which it did <!-- figure:accrual-falls -->19<!-- /figure --> times. [Method and limits](docs/accrual.md).
+
+![Official values of USTRY, the accrual price, and the gap between them](docs/evidence/accrual-history.svg)
+
+### Three ways out
+
+| Way out | What you give and get | Limit |
+|---|---|---|
+| Pay back | Your PTSI for your own locked bonds | Paying back always works. Bonds do not leave while their issuer has frozen you or the vault |
+| Swap at the vault | PTSI for bonds, without having a loan, at the accrual price less 0.10% | The vault's reserve (bonds people sold to it), or [a loan above 80%](docs/vault.md#redeeming-from-a-position), must have the bonds |
+| The market | PTSI for test USDC in a pool on Soroswap, an exchange | A small pool of test tokens, [filled by us](docs/markets.md#what-this-shows-and-what-it-does-not) |
+
+## What is real and what is simulated
+
+| Piece | On testnet |
+|---|---|
+| Vault, PTSI and price contracts | Real: our code, deployed, with real transactions |
+| The bond | A test token of ours. It is not USTRY and nothing backs it |
+| The official price | Started as an invented value. Our reporter copies USTRY's real one from mainnet as soon as the feed has a newer value; testnet can hold either, and `node scripts/report-nav.ts --check` says which |
+| The three price sources (oracles) | Stand-ins of ours, fed from that same price. They are not independent |
+| The swap and lending pools | Real Soroswap and Blend test contracts. The liquidity is ours, and the lending pool's prices are assumed |
+
+In the simulated app nothing leaves the browser. [Every stand-in](docs/simulated.md).
+
+## What is not finished
+
+- **Closing a loan over the 92% line** has contract tests, but [has never happened on testnet](docs/simulated.md#closing-a-position-is-not-simulated).
+- **A real weekend.** Break It uses the age the price has at that moment. [The 42-hour case](docs/break-it.md#live-on-testnet) is only in the contract tests.
+- **New dollars depend on our price job.** It refreshes the three sources. If it stops for 2 hours, [nobody can get dollars on testnet](docs/running.md#what-keeps-testnet-alive) until it runs again.
+- **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet only [from the command line](docs/simulated.md#the-helper-on-testnet).
+- **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](docs/entry.md#not-done): losing the passkey loses the account. They were tested [only with a simulated reader](docs/entry.md#what-is-proven-and-what-is-not).
+- **The deployed price contract** was built from [an earlier commit](docs/price.md#the-deployed-wasm-is-not-the-current-source) than the code here.
+- **No audit**, and nothing on mainnet.
+
+## Run it and test it
+
+```bash
+pnpm install
+pnpm dev                 # the simulated app at http://localhost:3000, no keys
+pnpm test                # the app's tests; pnpm test:contracts runs the contracts'
+```
+
+At the last count <!-- figure:tests-app -->923<!-- /figure --> app tests and <!-- figure:tests-contracts -->459<!-- /figure --> contract tests passed. Every command, setting and fix: [docs/running.md](docs/running.md).
+
+Built during the hackathon: the first commit is from <!-- figure:first-commit -->23 December 2026<!-- /figure -->.
