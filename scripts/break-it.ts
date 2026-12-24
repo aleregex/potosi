@@ -27,6 +27,7 @@ import { thievingAgent } from "./lib/break-it-agent.ts";
 import { frozenCollateral } from "./lib/break-it-frozen.ts";
 import { lyingOracle, oraclesHonest } from "./lib/break-it-oracle.ts";
 import { overMint } from "./lib/break-it-over-mint.ts";
+import { weekend } from "./lib/break-it-weekend.ts";
 
 interface Attack {
   id: AttackId;
@@ -59,6 +60,12 @@ const ATTACKS: Attack[] = [
     intent: "Use the agent's key to take or create what the owner did not allow.",
     needsIssuer: false,
     run: thievingAgent,
+  },
+  {
+    id: "weekend",
+    intent: "Mint above the limit that the age of the official value leaves.",
+    needsIssuer: false,
+    run: weekend,
   },
 ];
 

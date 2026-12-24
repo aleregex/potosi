@@ -20,8 +20,13 @@ import {
   oracleTable,
   type Reading,
 } from "@/scripts/lib/break-it-oracle-rules";
+import {
+  DOCUMENTED_SCHEDULE,
+  maxLtvBps,
+  scheduleTable,
+} from "@/scripts/lib/break-it-schedule";
 import { DEFAULT_PARAMS } from "@/lib/potosi/params";
-import { classifyOracles, navAccrued } from "@/lib/potosi/pricing";
+import { classifyOracles, maxLtvBps as appMaxLtvBps, navAccrued } from "@/lib/potosi/pricing";
 
 describe("the expected limit", () => {
   it("gives the integers of the app's pricing rule", () => {
@@ -143,5 +148,22 @@ describe("the lying oracle", () => {
     const [first, second] = oracleTable(readings, nav, now, params, "Reflector").split("\n");
     expect(first).toMatch(/Reflector\s+1\.1400000\s+DROPPED\s+<- lying/);
     expect(second).toMatch(/RedStone\s+1\.0850293\s+counted$/);
+  });
+});
+
+describe("the weekend schedule", () => {
+  it("is the app's rule at every age", () => {
+    for (let age = 0; age <= 100 * 3600; age += 59) {
+      expect(maxLtvBps(age, DOCUMENTED_SCHEDULE)).toBe(appMaxLtvBps(age, DEFAULT_PARAMS));
+    }
+    for (const age of [43_200, 43_201, 259_199, 259_200, 345_600, 345_601]) {
+      expect(maxLtvBps(age, DOCUMENTED_SCHEDULE)).toBe(appMaxLtvBps(age, DEFAULT_PARAMS));
+    }
+  });
+
+  it("prints the documented points", () => {
+    const table = scheduleTable(DOCUMENTED_SCHEDULE);
+    expect(table).toMatch(/42 h\s+8500 bps/);
+    expect(table).toMatch(/96 h \+ 1 s\s+0 bps/);
   });
 });
