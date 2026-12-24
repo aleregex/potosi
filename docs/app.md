@@ -103,6 +103,12 @@ Five names belong to the client and carry code 0, because no contract returns th
 
 `enterDemo()` returns a promise in both modes. On testnet it takes several seconds and can fail, so whoever calls it shows both states. `readProblem` says why the last reading failed; `app/ui/read-problem.tsx` shows it above every screen.
 
+## Showing where the money is
+
+`app/ui/money-picture.tsx` draws the wallet, the vault and, once something was paid, the recipient. It only formats what it is given. The guided story, the dashboard and the example on the home page use it.
+
+The story reads `position` and `balances` before and after each step (`runPictured` in `lib/potosi/story.ts`) and `movements` turns the two readings into the arrows. When a reading fails, the picture keeps the last numbers it had. The "Paid out" amount is the story's own record of its payment, not a balance of the recipient, which other visitors pay too.
+
 Things that only exist in the mock (the demo clock, the simulated issuer and oracles) are reached through `usePotosi().demo`, which is `null` outside mock mode.
 
 ## Testnet mode

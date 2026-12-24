@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
-import { PotosiError, type Address, type Backend } from "@/lib/potosi";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MockClient, PotosiError, type Address, type Backend } from "@/lib/potosi";
 import { renderScreen, slowBackend, units, type SlowBackend } from "@/tests/render";
 import { BreakItScreen } from "./break-it/break-it-screen";
 import { STORY_STORAGE_KEY, StoryScreen } from "./demo/story-screen";
@@ -60,6 +60,22 @@ describe("guided story", () => {
     await act(async () => slow.finish());
     expect((await screen.findByTestId("story-change")).textContent).toBe("Locked as collateral: 0.00 → 1,000.00");
     expect(slow.entries()).toBe(1);
+  });
+
+  it("keeps the last known numbers in the picture when the reading fails", async () => {
+    show(<StoryScreen />, slow.backend);
+    await userEvent.click(await screen.findByTestId("story-action"));
+    await act(async () => slow.finish());
+    await screen.findByTestId("story-change");
+    expect(text("money-locked")).toBe("1,000.00");
+
+    // Step 2 goes through, but the picture cannot be read afterwards.
+    vi.spyOn(MockClient.prototype, "balances").mockRejectedValue(new PotosiError("NetworkUnavailable"));
+    await userEvent.click(screen.getByTestId("story-next"));
+    await userEvent.click(screen.getByTestId("story-action"));
+    expect((await screen.findByTestId("story-change")).textContent).toBe("Dollars you owe: 0.00 → 500.00");
+    expect(text("money-locked")).toBe("1,000.00");
+    expect(text("money-owed")).toBe("0.00");
   });
 
   it("shows the failure, keeps the step and tries again", async () => {

@@ -73,6 +73,31 @@ function expectedChanges(index: number, before: Terms, after: Terms): string[][]
 /** Bonds that stay locked for the 100 PTSI paid out: the story leaves 0.01% of room on a real network. */
 const lockedFor = ({ mintPrice, maxLtvBps }: Terms) => minCollateral(100n * SCALE, mintPrice, maxLtvBps - 1);
 
+/**
+ * What the money picture reads after a step. Step 3 moves nothing, and what
+ * stays locked at the end depends on the price, so it is stated in mock mode only.
+ */
+const PICTURE: Record<number, Record<string, string>> = {
+  0: { "money-locked": "1,000.00", "money-bonds": "0.00" },
+  1: { "money-dollars": "500.00", "money-owed": "500.00" },
+  3: { "money-dollars": "500.00", "money-owed": "600.00", "money-paid": "100.00" },
+  4: {
+    "money-owed": "100.00",
+    "money-dollars": "0.00",
+    "money-paid": "100.00",
+    ...(LIVE ? {} : { "money-locked": "108.43", "money-bonds": "891.56" }),
+  },
+};
+
+async function expectPicture(page: Page, index: number) {
+  for (const [id, value] of Object.entries(PICTURE[index] ?? {})) await expect(tid(page, id)).toHaveText(value);
+}
+
+/** Nothing is wider than the screen, which matters on the phone project. */
+async function expectNoOverflow(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+}
+
 /** On a step that is not done yet: one sentence, one button, a Back link and nothing else to click. */
 async function expectStep(page: Page, index: number) {
   await expect(tid(page, "story-progress")).toHaveText(`Step ${index + 1} of 5`);
@@ -84,6 +109,8 @@ async function expectStep(page: Page, index: number) {
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await expect(tid(page, "demo-clock")).toHaveCount(0);
   await expect(tid(page, "mode-strip")).toContainText(STRIP);
+  await expect(tid(page, "money-picture")).toBeVisible();
+  await expectNoOverflow(page);
 }
 
 async function runStep(page: Page, index: number) {
@@ -100,6 +127,8 @@ async function runStep(page: Page, index: number) {
   }
   await expect(tid(page, "story-change")).toHaveText(STEPS[index].changes);
   await expect(tid(page, "story-progress")).toHaveText(`Step ${index + 1} of 5`);
+  await expectPicture(page, index);
+  await expectNoOverflow(page);
 }
 
 test("the guided demo: five steps, each with its before and after", async ({ page }) => {
@@ -121,6 +150,10 @@ test("the guided demo: five steps, each with its before and after", async ({ pag
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("That is Potosí. Now try to break it.");
   await expect(tid(page, "story-break-it")).toHaveText("Try to break it");
   await expect(tid(page, "story-dashboard")).toHaveText("Open the full dashboard");
+
+  await expect(tid(page, "story-recap").getByRole("listitem")).toHaveCount(3);
+  await expectPicture(page, 4);
+  await expectNoOverflow(page);
 
   // The dashboard shows the same account, with the plain labels and 2 decimals.
   await tid(page, "story-dashboard").click();
@@ -179,6 +212,9 @@ test("reloading mid-story stays on the same step with the same numbers", async (
   await page.reload();
   await expect(tid(page, "story-progress")).toHaveText("Step 3 of 5");
   await expect(tid(page, "story-change")).toHaveText(STEPS[2].changes);
+  // The picture is back too: replayed in the simulation, read from the chain on testnet.
+  await expect(tid(page, "money-owed")).toHaveText("500.00");
+  await expect(tid(page, "money-locked")).toHaveText("1,000.00");
 
   await tid(page, "story-next").click();
   await runStep(page, 3);
