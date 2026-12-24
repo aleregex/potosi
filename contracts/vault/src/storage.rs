@@ -1,0 +1,94 @@
+//! Every read and write of the vault's storage.
+//!
+//! Positions are persistent entries, one per user. Everything else lives in
+//! the instance and is set by the constructor, so those reads cannot fail.
+
+use soroban_sdk::{contracttype, Address, Env};
+
+use crate::types::{Config, Contracts, Position, PositionState, Totals};
+
+/// About 30 days of ledgers, at 5 seconds each.
+const TTL_MARGIN_LEDGERS: u32 = 518_400;
+
+#[contracttype]
+#[derive(Clone)]
+pub enum DataKey {
+    Admin,
+    Contracts,
+    Config,
+    Paused,
+    Totals,
+    Position(Address),
+}
+
+pub fn initialize(env: &Env, admin: &Address, contracts: &Contracts, config: &Config) {
+    let store = env.storage().instance();
+    store.set(&DataKey::Admin, admin);
+    store.set(&DataKey::Contracts, contracts);
+    store.set(&DataKey::Config, config);
+    store.set(&DataKey::Paused, &false);
+    let empty = Totals {
+        collateral: 0,
+        debt: 0,
+        reserve: 0,
+    };
+    store.set(&DataKey::Totals, &empty);
+}
+
+pub fn admin(env: &Env) -> Address {
+    env.storage().instance().get(&DataKey::Admin).unwrap()
+}
+
+pub fn contracts(env: &Env) -> Contracts {
+    env.storage().instance().get(&DataKey::Contracts).unwrap()
+}
+
+pub fn config(env: &Env) -> Config {
+    env.storage().instance().get(&DataKey::Config).unwrap()
+}
+
+pub fn paused(env: &Env) -> bool {
+    env.storage().instance().get(&DataKey::Paused).unwrap()
+}
+
+pub fn set_paused(env: &Env, paused: bool) {
+    env.storage().instance().set(&DataKey::Paused, &paused);
+    extend_instance(env);
+}
+
+pub fn totals(env: &Env) -> Totals {
+    env.storage().instance().get(&DataKey::Totals).unwrap()
+}
+
+/// The stored position, or an empty active one.
+pub fn position(env: &Env, user: &Address) -> Position {
+    let key = DataKey::Position(user.clone());
+    env.storage().persistent().get(&key).unwrap_or(Position {
+        collateral: 0,
+        debt: 0,
+        state: PositionState::Active,
+    })
+}
+
+/// Writes a position together with the totals it is part of, so the two are
+/// never updated separately.
+pub fn save(env: &Env, user: &Address, position: &Position, totals: &Totals) {
+    let key = DataKey::Position(user.clone());
+    let (threshold, extend_to) = ttl(env);
+    let store = env.storage().persistent();
+    store.set(&key, position);
+    store.extend_ttl(&key, threshold, extend_to);
+    env.storage().instance().set(&DataKey::Totals, totals);
+    extend_instance(env);
+}
+
+fn extend_instance(env: &Env) {
+    let (threshold, extend_to) = ttl(env);
+    env.storage().instance().extend_ttl(threshold, extend_to);
+}
+
+/// Extend to the network's maximum, at most once every 30 days or so.
+fn ttl(env: &Env) -> (u32, u32) {
+    let max = env.storage().max_ttl();
+    (max.saturating_sub(TTL_MARGIN_LEDGERS), max)
+}

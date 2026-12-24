@@ -1,0 +1,83 @@
+//! Several operations in a row, checking everything after each one.
+
+use super::*;
+
+/// Collateral, debt, bonds in the wallet, PTSI in the wallet and PTSI paid to
+/// the supplier, all in whole units.
+type Expected = (i128, i128, i128, i128, i128);
+
+fn play(steps: &[(Op, i128, Expected)]) {
+    let s = Setup::new();
+    let user = s.user(1_000 * UNIT);
+    for (index, (op, amount, expected)) in steps.iter().enumerate() {
+        s.accept(*op, &user, amount * UNIT);
+        let state = s.state(&user);
+        let found = (
+            state.position.collateral / UNIT,
+            state.position.debt / UNIT,
+            state.user_bonds / UNIT,
+            state.user_ptsi / UNIT,
+            state.supplier_ptsi / UNIT,
+        );
+        assert_eq!(found, *expected, "step {index}: {op:?} {amount}");
+        // One user, so the totals are that user's position.
+        assert_eq!(state.totals.collateral, state.position.collateral);
+        assert_eq!(state.totals.debt, state.position.debt);
+        assert_eq!(state.vault_bonds, state.position.collateral);
+        assert_eq!(state.supply, state.position.debt);
+        assert_eq!(state.user_ptsi + state.supplier_ptsi, state.supply);
+    }
+}
+
+#[test]
+fn deposit_mint_repay_withdraw_pay() {
+    play(&[
+        (Op::Deposit, 800, (800, 0, 200, 0, 0)),
+        (Op::Mint, 500, (800, 500, 200, 500, 0)),
+        (Op::Repay, 200, (800, 300, 200, 300, 0)),
+        (Op::Withdraw, 300, (500, 300, 500, 300, 0)),
+        (Op::Pay, 100, (500, 400, 500, 300, 100)),
+    ]);
+}
+
+#[test]
+fn pay_first_then_mint_and_close_the_debt() {
+    play(&[
+        (Op::Deposit, 500, (500, 0, 500, 0, 0)),
+        (Op::Pay, 100, (500, 100, 500, 0, 100)),
+        (Op::Deposit, 500, (1_000, 100, 0, 0, 100)),
+        (Op::Mint, 300, (1_000, 400, 0, 300, 100)),
+        (Op::Withdraw, 400, (600, 400, 400, 300, 100)),
+        (Op::Repay, 300, (600, 100, 400, 0, 100)),
+        (Op::Withdraw, 400, (200, 100, 800, 0, 100)),
+    ]);
+}
+
+#[test]
+fn full_round_trip_twice() {
+    play(&[
+        (Op::Deposit, 1_000, (1_000, 0, 0, 0, 0)),
+        (Op::Mint, 900, (1_000, 900, 0, 900, 0)),
+        (Op::Repay, 900, (1_000, 0, 0, 0, 0)),
+        (Op::Withdraw, 1_000, (0, 0, 1_000, 0, 0)),
+        (Op::Deposit, 100, (100, 0, 900, 0, 0)),
+        (Op::Mint, 50, (100, 50, 900, 50, 0)),
+        (Op::Repay, 50, (100, 0, 900, 0, 0)),
+        (Op::Withdraw, 100, (0, 0, 1_000, 0, 0)),
+    ]);
+}
+
+/// PTSI received from someone else repays debt like any other.
+#[test]
+fn debt_can_be_repaid_with_ptsi_from_another_position() {
+    let s = Setup::new();
+    let alice = s.position(1_000 * UNIT, 500 * UNIT);
+    let bob = s.position(1_000 * UNIT, 100 * UNIT);
+    s.ptsi.transfer(&alice, &bob, &(50 * UNIT));
+    s.vault.pay(&alice, &bob, &(25 * UNIT));
+    s.accept(Op::Repay, &bob, 100 * UNIT);
+    assert_eq!(s.ptsi.balance(&bob), 75 * UNIT);
+    assert_eq!(s.vault.position(&bob).debt, 0);
+    assert_eq!(s.vault.position(&alice).debt, 525 * UNIT);
+    assert_eq!(s.vault.totals().debt, s.ptsi.total_supply());
+}

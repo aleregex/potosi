@@ -1,0 +1,131 @@
+//! Real signatures: nothing here relies on `mock_all_auths` for the call
+//! being tested.
+
+use soroban_sdk::{
+    testutils::{Address as _, MockAuth, MockAuthInvoke},
+    vec,
+    xdr::{ScErrorCode, ScErrorType},
+    Address, IntoVal, Val, Vec,
+};
+
+use super::*;
+
+/// What the host answers when a signature is missing.
+fn unauthorized() -> Outcome {
+    let (kind, code) = (ScErrorType::Context, ScErrorCode::InvalidAction);
+    Err(soroban_sdk::Error::from_type_and_code(kind, code))
+}
+
+/// The next call carries one signature: `who` approving this vault call and,
+/// for a deposit, the bond transfer inside it.
+fn sign(s: &Setup, who: &Address, function: &str, args: &Vec<Val>, transfer: Option<Vec<Val>>) {
+    let nested: std::vec::Vec<_> = transfer
+        .into_iter()
+        .map(|args| MockAuthInvoke {
+            contract: &s.bond.address,
+            fn_name: "transfer",
+            args,
+            sub_invokes: &[],
+        })
+        .collect();
+    s.env.mock_auths(&[MockAuth {
+        address: who,
+        invoke: &MockAuthInvoke {
+            contract: &s.vault.address,
+            fn_name: function,
+            args: args.clone(),
+            sub_invokes: &nested,
+        },
+    }]);
+}
+
+fn transfer_args(s: &Setup, user: &Address, amount: i128) -> Option<Vec<Val>> {
+    Some((user, &s.vault.address, amount).into_val(&s.env))
+}
+
+/// Unsigned, signed by someone else, and signed for another amount: refused.
+/// Signed by the user: accepted, with no other signature needed.
+#[test]
+fn every_operation_needs_exactly_the_users_signature() {
+    for op in ALL_OPS {
+        let s = Setup::new();
+        let user = s.position(1_000 * UNIT, 100 * UNIT);
+        let mallory = Address::generate(&s.env);
+        let before = s.state(&user);
+        let (function, args) = s.call(op, &user, UNIT);
+        let transfer = || match op {
+            Op::Deposit => transfer_args(&s, &user, UNIT),
+            _ => None,
+        };
+
+        s.env.set_auths(&[]);
+        assert_eq!(s.run(op, &user, UNIT), unauthorized(), "{op:?} unsigned");
+        for other in [&mallory, &s.admin] {
+            sign(&s, other, function, &args, transfer());
+            assert_eq!(s.run(op, &user, UNIT), unauthorized(), "{op:?} forged");
+        }
+        sign(&s, &user, function, &args, transfer());
+        assert_eq!(s.run(op, &user, UNIT + 1), unauthorized(), "{op:?} altered");
+        assert_eq!(s.state(&user), before);
+
+        sign(&s, &user, function, &args, transfer());
+        assert_eq!(s.run(op, &user, UNIT), Ok(()), "{op:?} signed");
+        assert_ne!(s.state(&user), before);
+    }
+}
+
+/// Signing the deposit is not enough: the bond asks for its own approval.
+#[test]
+fn a_deposit_also_needs_the_bond_transfer_signed() {
+    let s = Setup::new();
+    let user = s.user(UNIT);
+    let before = s.state(&user);
+    let (function, args) = s.call(Op::Deposit, &user, UNIT);
+    sign(&s, &user, function, &args, None);
+    assert_eq!(s.run(Op::Deposit, &user, UNIT), unauthorized());
+    assert_eq!(s.state(&user), before);
+}
+
+/// A signature for one recipient cannot be used to pay another.
+#[test]
+fn a_payment_cannot_be_redirected() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, 0);
+    let mallory = Address::generate(&s.env);
+    let signed = s.call(Op::Pay, &user, UNIT).1;
+    sign(&s, &user, "pay", &signed, None);
+    let redirected = (&user, &mallory, UNIT).into_val(&s.env);
+    assert_eq!(s.invoke("pay", redirected), unauthorized());
+    assert_eq!(s.ptsi.balance(&mallory), 0);
+}
+
+#[test]
+fn only_the_admin_pauses_and_resumes() {
+    let s = Setup::new();
+    let user = s.user(UNIT);
+    let none: Vec<Val> = vec![&s.env];
+    for (function, after) in [("pause", true), ("unpause", false)] {
+        s.env.set_auths(&[]);
+        assert_eq!(s.invoke(function, none.clone()), unauthorized());
+        sign(&s, &user, function, &none, None);
+        assert_eq!(s.invoke(function, none.clone()), unauthorized());
+        assert_eq!(s.vault.paused(), !after);
+
+        sign(&s, &s.admin, function, &none, None);
+        assert_eq!(s.invoke(function, none.clone()), Ok(()));
+        assert_eq!(s.vault.paused(), after);
+    }
+}
+
+/// The tokens behind the vault cannot be moved around it.
+#[test]
+fn nobody_reaches_the_tokens_directly() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, 100 * UNIT);
+    let before = s.state(&user);
+    s.env.set_auths(&[]);
+    assert!(s.ptsi.try_mint(&user, &1).is_err());
+    assert!(s.ptsi.try_burn_from_vault(&user, &1).is_err());
+    assert!(s.bond.try_transfer(&s.vault.address, &user, &1).is_err());
+    assert_eq!(s.state(&user), before);
+}
