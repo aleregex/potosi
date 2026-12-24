@@ -1,5 +1,6 @@
 export * from "./backend";
 export * from "./client";
+export * from "./close-line";
 export * from "./config";
 export * from "./describe";
 export * from "./errors";
