@@ -26,7 +26,7 @@ Potosí issues a digital dollar (PTSI) against tokenized Treasury bonds on Stell
 |---|---|
 | `app/` | Web app (App Router). Shared UI in `app/ui/`, one folder per screen. |
 | `lib/potosi/` | Data layer: `PotosiClient` interface, `MockClient`, pricing rules, error codes. |
-| `contracts/` | Soroban contracts: `bond`, `price`, `vault`. |
+| `contracts/` | Soroban contracts: `bond`, `price`, `ptsi`, `vault`, and `test-oracle` (a stand-in price feed for testnet). |
 | `services/`, `scripts/` | Off-chain services and command-line tools. |
 | `tests/e2e/` | Playwright end-to-end tests. `tests/render.tsx` is the component-test helper. |
 | `docs/` | Public documentation. |
