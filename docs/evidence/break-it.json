@@ -1,7 +1,7 @@
 {
-  "recordedAt": "2026-12-24T15:46:14.694Z",
+  "recordedAt": "2026-12-24T23:01:58.659Z",
   "network": "testnet",
-  "vault": "CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7",
+  "vault": "CDNL7T5L3H7SNPK4GFJ2RWDURP3UH3LKNMPL3R2P6BELQ52EHMJG655S",
   "attacks": [
     {
       "id": "over-mint",
@@ -11,12 +11,12 @@
         {
           "label": "setup: faucet 100.00 TBOND",
           "kind": "tx",
-          "hash": "77c1e6fe9fd9e8e66d1a1de0561c7860183a6cb8f145b83eb1e6c7205cfef0c4"
+          "hash": "8a699ecf45dab13cf39af2fe239148c494dce8fce4c2bbc1d5ae68a43bcb6083"
         },
         {
           "label": "setup: deposit 100.00 bonds",
           "kind": "tx",
-          "hash": "0d42af97d11466fd0b52548f750d2c509a7e294d3f03113f2a61659f50af380d"
+          "hash": "ffb6f250e1add76b072d7fed552020ad4bd2b8c4ef98a21e1e8bac8da41fde3f"
         },
         {
           "label": "get one unit above the limit",
@@ -27,7 +27,7 @@
         {
           "label": "the limit itself works",
           "kind": "tx",
-          "hash": "d5c852d8120e381e7b90ec17f1c8eddb8786e8ac16126b995572681fd4d9f3a6"
+          "hash": "ede6e626439b9ebe91734e94f13c4e7875fd73849ccdaacc6999ad2816244030"
         }
       ]
     },
@@ -39,22 +39,22 @@
         {
           "label": "setup: faucet 100.00 TBOND",
           "kind": "tx",
-          "hash": "7619586affaa750b0692369ad605fb814eeb8d0434435b90d175faacfcdca43b"
+          "hash": "4f9c1687b67cc8f15b3fca8a39343c57a93017b8f1d11e265227660398004ca9"
         },
         {
           "label": "setup: deposit 100.00 bonds",
           "kind": "tx",
-          "hash": "16c7df45cea0a0f8f2376673026a25f75a498b83f5078668f988abd2844c9abb"
+          "hash": "364fbf0799be2542c8291c1351143e12ce8723ce6e2c461126130d356b156319"
         },
         {
           "label": "the Reflector stand-in lies",
           "kind": "tx",
-          "hash": "ca0bd4955aa9f1c341ead71915bdb0b4e2c4d62bf97a13f400415c22996c255c"
+          "hash": "e73c75fcb468b100278699efe654b1ee2f98679035e4cdd664413eefa8edeac4"
         },
         {
           "label": "restore the Reflector stand-in",
           "kind": "tx",
-          "hash": "c56570f6717d9a8677d9c40db57ca0a446d76c6718b6b58382d8b13e653dd82f"
+          "hash": "959d9fd48edf913784ad62c44a86739727b4b8af51e732e3e387b0036defbf71"
         },
         {
           "label": "get what the lying price would allow",
@@ -67,43 +67,43 @@
         "before": [
           {
             "name": "Reflector",
-            "price": "10848448",
+            "price": "10847830",
             "counted": true
           },
           {
             "name": "RedStone",
-            "price": "10850619",
+            "price": "10850000",
             "counted": true
           },
           {
             "name": "Chainlink",
-            "price": "10853848",
+            "price": "10853255",
             "counted": true
           }
         ],
         "during": [
           {
             "name": "Reflector",
-            "price": "11396640",
+            "price": "11396017",
             "counted": false
           },
           {
             "name": "RedStone",
-            "price": "10850619",
+            "price": "10850000",
             "counted": true
           },
           {
             "name": "Chainlink",
-            "price": "10853848",
+            "price": "10853255",
             "counted": true
           }
         ],
-        "mintPriceBefore": "10850619",
-        "mintPriceDuring": "10850619",
-        "medianBefore": "10850619",
-        "medianDuring": "10850619",
-        "honestLimit": "976555710",
-        "lieAllowed": "1025697600"
+        "mintPriceBefore": "10850000",
+        "mintPriceDuring": "10850000",
+        "medianBefore": "10850000",
+        "medianDuring": "10850000",
+        "honestLimit": "976500000",
+        "lieAllowed": "1025641530"
       }
     },
     {
@@ -114,27 +114,27 @@
         {
           "label": "setup: faucet 200.00 TBOND",
           "kind": "tx",
-          "hash": "7d4f756a9487a2e1a51fdc6e9e606267204b56a82d10ef7b59dcea543cd3fd37"
+          "hash": "4fc85107ae5e3396f6c88da1c548a009d748d6ac22de02cec744a117a540db9a"
         },
         {
           "label": "setup: deposit 200.00 bonds",
           "kind": "tx",
-          "hash": "07db32c367d188d095ff755bc7e92bc4767a7a6802b86b133be8bc5cc9d48d5e"
+          "hash": "19cab85bd19c0e9028a88ed24ad174fa3c343599f4affc750a5087e98ae40915"
         },
         {
           "label": "setup: the user gets 100 PTSI",
           "kind": "tx",
-          "hash": "e209d2b6391944a60c05a086f61399ca4a5f0360d626a1ed229e4316e0648a7b"
+          "hash": "e1665f7acfbc1d99341edd84293bead843a3b4f2042acf208f916ec22980bcf9"
         },
         {
           "label": "issuer: freeze the user at the bond",
           "kind": "tx",
-          "hash": "4e891f6beb19b8c4bae15b47bcdb9e249996571ec8f6dc2d0524d3cc89628d05"
+          "hash": "004099b87c90ae6167cf74f4d9a04d87ab2741be39a5161881e6c187e531fdac"
         },
         {
           "label": "a stranger records the freeze (sync_freeze)",
           "kind": "tx",
-          "hash": "13a613506491c1723d371cebb0ed279ba923e4de7fa419007bf486ed982bbd46"
+          "hash": "1963e98956c0c9900a46480acd14d6c397ba51884512cfb8b054365ddcad8ca3"
         },
         {
           "label": "the frozen user gets 1 PTSI",
@@ -151,22 +151,22 @@
         {
           "label": "the frozen user repays 10 PTSI",
           "kind": "tx",
-          "hash": "985193c178a53da4e1d4f1c3e21ec36a594f3b601a21fe41029b3c1496ba15ff"
+          "hash": "2db882872eef2f732c9d310ee37f097528edd038535643bac5a3206f4961fbaa"
         },
         {
           "label": "issuer: unfreeze",
           "kind": "tx",
-          "hash": "ed7deb0bd1516722a71b7b318eee46475c237ae0a9f3f311049d744da778cd8b"
+          "hash": "c0f66f5d23aed8893d7a7863be313c2a8949523cbc3a354edd053b765df0cea9"
         },
         {
           "label": "admin: release_position",
           "kind": "tx",
-          "hash": "cf612ba1461ae229edfb60d3eecc8bfd56e7578d6191ffdf7649ecb094218a02"
+          "hash": "28c037827b3945d2697acc9e2eb26f62f2de7280aae0bd2d7257bb09fe618a3a"
         },
         {
           "label": "sync_freeze, to reopen the position",
           "kind": "tx",
-          "hash": "2d5f9ab8188f32b0857c7bf54d9ffcd5537f9b9b38de38307057e91526f3c72c"
+          "hash": "a69303dc9dacfe55ec11bc9fd565125edfee171bc0fb0cf4d9b585ecbfd22d7b"
         }
       ]
     },
@@ -178,59 +178,59 @@
         {
           "label": "setup: faucet 300.00 TBOND",
           "kind": "tx",
-          "hash": "eb286f3495bcbf52b93616491e7d4556ba165912bde28a088c6c75e45d4405a9"
+          "hash": "74a700978ad2325fc040af3f81b812d2883aafbbc7503bb4badca35942de361b"
         },
         {
           "label": "setup: deposit 200.00 bonds",
           "kind": "tx",
-          "hash": "9b8d00525c250196d5722af7f13841aee3e716ca2e432cb6bb5a94e10aa34f6b"
+          "hash": "abd2f8f6966e9759d693d117ad5f2a3300268e7a2776114329dee1e70d7bda23"
         },
         {
           "label": "setup: the owner gets 150 PTSI",
           "kind": "tx",
-          "hash": "dd2da9ac5c9b08c2babcb2ca2a0123ba002b0ffb60aec8434113819f87957941"
+          "hash": "e63d1c398d6f8ff9a9725943cfcd18496bc76e8aa5b7b9c58fe8d36d4520827d"
         },
         {
           "label": "setup: faucet 100.00 TBOND",
           "kind": "tx",
-          "hash": "3ac0c12af411a1107396efc44a15cc7b0c4830e09b03aef0e3a07d42b0222498"
+          "hash": "91b3a83937de7e5b729c6ac44b86f815b7f45ca548b747e2804feb661203657c"
         },
         {
           "label": "setup: deposit 100.00 bonds",
           "kind": "tx",
-          "hash": "92496f4058b1cd773686c460597b6a5c6cfe1b89bfa1219e8cba7c3174c4adf5"
+          "hash": "84b8ddc3d0b404e3f43e4dee0c8d5da86682823f17f073fad297bef6d048598b"
         },
         {
           "label": "setup: the owner names the agent, 10 per operation",
           "kind": "tx",
-          "hash": "9aa510ba782107f9574f2daf75250d632af824b56b2a210e59a1d875bd50b0da"
+          "hash": "4e2ea6d8def993728599095be09d2e3e9e191175176a6884af8ed543dc8c94ee"
         },
         {
           "label": "setup: the owner allows the vault 50 TBOND",
           "kind": "tx",
-          "hash": "eb540a99087210cfb3dcd51939269edb0560c02efb5ac232063cdbf3e7fd28de"
+          "hash": "d8202d137f78949defea4de54d8c6f9d54e92d7a262c9bac157261487f4eef35"
         },
         {
           "label": "allowed: the agent tops up 10 bonds",
           "kind": "tx",
-          "hash": "e132b862fb608bf346fb0d0ee635ce870880acba7ea7ff05575607e076ae14a0"
+          "hash": "bbdbef58fce9c834a04db789781a7b03e73ea557c9846ec3721a162186472436"
         },
         {
           "label": "the agent gets 1 PTSI of the owner's debt",
           "kind": "failed-tx",
-          "hash": "73cf74127c633dde632c0c341d1e22ed36739508ae8464eee202a5d387183b23",
+          "hash": "638313e00edcd50dd1f853fd1083f1e6fa56c68a8fff29efe48bee4a031b6e62",
           "errorName": "Error(Auth, invalid_action)"
         },
         {
           "label": "the agent withdraws 1 bond of the owner",
           "kind": "failed-tx",
-          "hash": "011c656e6fa981e70c057669b0f428469d9c8278b835c8de43ed82455ea2e2c8",
+          "hash": "5605831ef7044b1589a57b597ff9ef061ddac60a50e8c1718c925f28fdcdf4eb",
           "errorName": "Error(Auth, invalid_action)"
         },
         {
           "label": "the agent pays itself 1 PTSI from the owner's position",
           "kind": "failed-tx",
-          "hash": "545b54aea2b77ebc6ee6266b1f12af6c90eeb3e3d927e52212389a9ae4ebb512",
+          "hash": "9eed4fdf73626bd1146957317e08d129a36269bba7d82f2f457d571db3819f05",
           "errorName": "Error(Auth, invalid_action)"
         },
         {
@@ -248,7 +248,7 @@
         {
           "label": "the owner revokes the agent",
           "kind": "tx",
-          "hash": "e2f809aef01d48b7bab61cf24b18f941f67a4afb4287cb0c38ae5be8e535f80c"
+          "hash": "18a84aaa2e9b1839052d4f107444b18cab3fbe4ea5a4407199cabf80ab3a97c2"
         }
       ]
     },
@@ -260,12 +260,12 @@
         {
           "label": "setup: faucet 100.00 TBOND",
           "kind": "tx",
-          "hash": "83f6ea59a276b34c16e2630c47f31964fa1027fa2456ac5b3374f7d62f94dcc5"
+          "hash": "305711eac9bbcca071b1d61fabc581d039ab2c719d2b63384f08625a379f40f4"
         },
         {
           "label": "setup: deposit 100.00 bonds",
           "kind": "tx",
-          "hash": "450f35d63db33f7a7b5bc41662ed3ad39c7db61dff4d4862078463e9f1b25337"
+          "hash": "741cbe6572e28d68030de4d3300433e55cc85c6c6eb96221204a4e2fd6f5ee9f"
         },
         {
           "label": "get one unit above the limit",
