@@ -5,10 +5,10 @@
  */
 import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import { expect, test, type Page } from "@playwright/test";
-import { SCALE, formatMoney, formatShare, maxDebt, type Locale } from "../../lib/potosi";
+import { SCALE, TEST_WALLET_BONDS, formatMoney, formatShare, maxDebt, type Locale } from "../../lib/potosi";
 import { COPY } from "../../lib/i18n/load";
 import { fill } from "../../lib/i18n";
-import { LIVE, chainPosition, chainPtsi, chainTerms, sourceOf, succeededOnTestnet } from "./mode";
+import { LIVE, bondsOf, chainPosition, chainPtsi, chainTerms, sourceOf, succeededOnTestnet } from "./mode";
 import { fits, tid } from "./nav";
 
 const BROWSER: Record<Locale, string> = { es: "es-AR", en: "en-US" };
@@ -86,12 +86,13 @@ for (const locale of ["es", "en"] as const) {
       await expect(tid(page, "receipt-amount")).toHaveText(money(300n * SCALE));
       await expect(tid(page, "receipt-owed")).toHaveText(money(300n * SCALE));
       const hash = page.url().split("/").pop()!;
+      const account = LIVE ? await sourceOf(hash) : null;
+      expect(await bondsOf(page, account)).toEqual({ wallet: 0n, kept: TEST_WALLET_BONDS, owed: 300n * SCALE });
       if (LIVE) {
         await expect(tid(page, "receipt-link")).toHaveAttribute("href", `https://stellar.expert/explorer/testnet/tx/${hash}`);
         expect(await succeededOnTestnet(hash)).toBe(true);
-        const address = await sourceOf(hash);
-        expect(await chainPosition(address!)).toMatchObject({ collateral: 1_000n * SCALE, debt: 300n * SCALE });
-        expect(await chainPtsi(address!)).toBe(300n * SCALE);
+        expect(await chainPosition(account!)).toMatchObject({ collateral: 1_000n * SCALE, debt: 300n * SCALE });
+        expect(await chainPtsi(account!)).toBe(300n * SCALE);
       }
       await reload(page, "back-to-account");
       await tid(page, "back-to-account").click();
@@ -107,7 +108,10 @@ for (const locale of ["es", "en"] as const) {
 
       // 5. Free.
       await expectScreen(page, /\/free$/, "ask-too-much");
+      await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(copy.free.title);
       await expect(tid(page, "free-owed")).toHaveText(money(0n));
+      // The headline is true: every bond is in the wallet again.
+      expect(await bondsOf(page, account)).toEqual({ wallet: TEST_WALLET_BONDS, kept: 0n, owed: 0n });
       await reload(page, "ask-too-much");
       await tid(page, "ask-too-much").click();
 
@@ -121,12 +125,19 @@ for (const locale of ["es", "en"] as const) {
       await expect(tid(page, "more-attacks")).toHaveText(fill(copy.refused.more, { count: 4 }));
       await reload(page, "more-attacks");
       await expect(tid(page, "refused-received")).toHaveText(money(0n));
-      await tid(page, "three-operations").locator("summary").click();
-      await expect(tid(page, "operation")).toHaveCount(3);
+      // Bonds in, dollars out, dollars back, bonds out; and the bonds in and out once more for the attempt.
+      const kinds = ["deposit", "mint", "repay", "withdraw", "deposit", "withdraw"];
+      const link = tid(page, "path-operations").locator("summary");
+      await expect(link).toHaveText(fill(LIVE ? copy.refused.see : copy.refused.seeSimulated, { count: kinds.length }));
+      await link.click();
+      const operations = tid(page, "operation");
+      await expect(operations).toHaveCount(kinds.length);
+      expect(await operations.evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.kind))).toEqual(kinds);
+      expect(await bondsOf(page, account)).toEqual({ wallet: TEST_WALLET_BONDS, kept: 0n, owed: 0n });
       if (LIVE) {
-        const address = (await sourceOf(hash))!;
-        expect(await chainPosition(address)).toMatchObject({ collateral: 1_000n * SCALE, debt: 0n });
-        expect(await chainPtsi(address)).toBe(0n);
+        expect(await chainPosition(account!)).toMatchObject({ collateral: 0n, debt: 0n });
+        expect(await chainPtsi(account!)).toBe(0n);
+        for (const row of await operations.all()) expect(await succeededOnTestnet((await row.getAttribute("data-hash"))!)).toBe(true);
       }
 
       console.log(`${locale}: ${Math.round((Date.now() - started) / 1000)} s from the first page to the last, with six reloads`);
