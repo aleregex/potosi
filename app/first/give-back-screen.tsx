@@ -64,6 +64,12 @@ function GiveBackForm({ visit, sending, onSending }: { visit: Visit; sending: bo
   const nothing = statement.returnable === 0n && !sending;
   return (
     <Screen
+      intro={
+        <>
+          <Title>{t.title}</Title>
+          <p className="text-[16px] leading-[1.45] text-muted lg:text-balance">{t.lead}</p>
+        </>
+      }
       actions={
         <>
           <ActionButton testId="give-back-submit" disabled={amount === 0n && !sending} action={submit}>
@@ -73,8 +79,6 @@ function GiveBackForm({ visit, sending, onSending }: { visit: Visit; sending: bo
         </>
       }
     >
-      <Title>{t.title}</Title>
-      <p className="text-[16px] leading-[1.45] text-muted">{t.lead}</p>
       <Document>
         <Caps as="h2">{t.account}</Caps>
         <Line label={t.owed} testId="give-back-owed">

@@ -79,13 +79,13 @@ export function FreeScreen() {
   if (kept) {
     return (
       <Screen
+        intro={<Title>{t.keptTitle}</Title>}
         actions={
           <ActionButton key="release" testId="release" action={release}>
             {t.release}
           </ActionButton>
         }
       >
-        <Title>{t.keptTitle}</Title>
         {sheet}
       </Screen>
     );
@@ -93,6 +93,17 @@ export function FreeScreen() {
 
   return (
     <Screen
+      intro={<Title>{t.title}</Title>}
+      outro={
+        <section className="mt-2 flex flex-col gap-2.5 border-t border-ink pt-4 lg:mt-0">
+          <h2 className="text-wrap font-serif text-[22px] font-semibold leading-[1.2] lg:text-balance">{t.trapTitle}</h2>
+          <p className="text-[16px] leading-[1.45] text-muted" data-testid="trap">
+            {open
+              ? fill(t.trap, { bonds: formatWhole(statement.value, locale), limit: formatWhole(statement.limit, locale), asked })
+              : copy.account.paused}
+          </p>
+        </section>
+      }
       actions={
         <>
           <ActionButton key="ask" testId="ask-too-much" disabled={!open && !asking} action={ask}>
@@ -105,16 +116,7 @@ export function FreeScreen() {
         </>
       }
     >
-      <Title>{t.title}</Title>
       {sheet}
-      <section className="mt-2 flex flex-col gap-2.5 border-t border-ink pt-4">
-        <h2 className="text-wrap font-serif text-[22px] font-semibold leading-[1.2]">{t.trapTitle}</h2>
-        <p className="text-[16px] leading-[1.45] text-muted" data-testid="trap">
-          {open
-            ? fill(t.trap, { bonds: formatWhole(statement.value, locale), limit: formatWhole(statement.limit, locale), asked })
-            : copy.account.paused}
-        </p>
-      </section>
     </Screen>
   );
 }

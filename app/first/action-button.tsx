@@ -18,7 +18,7 @@ export function failureText(error: unknown, errors: Copy["errors"]): string {
 export const BUTTON = {
   primary: "min-h-14 bg-ink px-4 text-[17px] font-semibold text-white hover:bg-ink-soft",
   outlined: "min-h-[50px] border border-ink px-3 text-[15px] font-medium text-ink hover:bg-surface",
-  link: "min-h-11 px-3 text-[14px] text-ink underline underline-offset-2 hover:text-positive",
+  link: "min-h-11 px-3 text-[14px] text-ink underline underline-offset-2 hover:text-positive lg:justify-start lg:px-0",
 };
 
 export const BUTTON_SHAPE = "flex w-full items-center justify-center gap-2.5 rounded-control text-center";
@@ -102,7 +102,7 @@ export function ActionButton({
         {state === "slow" ? copy.common.stillWorking : working ? copy.common.working : ""}
       </p>
       {problem === null ? null : (
-        <p id={`${testId}-problem`} role="alert" data-testid={`${testId}-problem`} className="text-center text-[13px] leading-[1.4]">
+        <p id={`${testId}-problem`} role="alert" data-testid={`${testId}-problem`} className="text-center text-[13px] leading-[1.4] lg:text-left">
           {problem}
         </p>
       )}

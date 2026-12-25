@@ -25,18 +25,26 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
   );
   if (operation === undefined || operation.amount === null) {
     return (
-      <Screen actions={back}>
-        <Title>{copy.meta.receipt}</Title>
-        <p className="text-[15px]" data-testid="receipt-missing">
-          {operations.data === null ? copy.account.noOperations : t.missing}
-        </p>
-      </Screen>
+      <Screen
+        intro={
+          <>
+            <Title>{copy.meta.receipt}</Title>
+            <p className="text-[15px]" data-testid="receipt-missing">
+              {operations.data === null ? copy.account.noOperations : t.missing}
+            </p>
+          </>
+        }
+        actions={back}
+      />
     );
   }
   const taken = operation.kind === "mint";
   return (
-    <Screen actions={back}>
-      <Title>{fill(taken ? t.title : t.returnedTitle, { amount: formatCount(operation.amount, locale) })}</Title>
+    <Screen
+      intro={<Title>{fill(taken ? t.title : t.returnedTitle, { amount: formatCount(operation.amount, locale) })}</Title>}
+      outro={taken ? <p className="text-[15px] leading-[1.45]">{t.yours}</p> : null}
+      actions={back}
+    >
       <Document gap="gap-2.5" testId="receipt">
         <Caps as="h2">{t.label}</Caps>
         <Stamp tone="positive">{taken ? t.delivered : t.received}</Stamp>
@@ -67,7 +75,6 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
           <span className="text-[20px]">{formatMoney(statement.owed, locale)}</span>
         </Line>
       </Document>
-      {taken ? <p className="text-[15px] leading-[1.45]">{t.yours}</p> : null}
     </Screen>
   );
 }

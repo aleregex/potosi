@@ -36,6 +36,9 @@ body {
   font-size: 0.9375rem;
 }
 
+/* Two columns, and a window tall enough for the left one to stay in view. */
+@custom-variant desk (@media (min-width: 64rem) and (min-height: 40rem));
+
 @layer base {
   h1,
   h2,

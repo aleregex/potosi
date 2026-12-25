@@ -25,6 +25,22 @@ export function EnterScreen() {
   return (
     <Screen
       gap="gap-[18px]"
+      intro={
+        <>
+          <Coin legend={t.coin} />
+          <Title large>{t.title}</Title>
+          <ol className="flex flex-col gap-2.5 text-[15px] leading-[1.4]">
+            {t.steps.map((step, index) => (
+              <li key={step} className="flex gap-2.5">
+                <span aria-hidden="true" className="numeric text-muted">
+                  {index + 1}
+                </span>
+                {step}
+              </li>
+            ))}
+          </ol>
+        </>
+      }
       actions={
         <>
           <ActionButton
@@ -60,30 +76,18 @@ export function EnterScreen() {
           >
             {t.wallet}
           </ActionButton>
-          <p className="mt-1.5 text-center text-[12px] leading-[1.4] text-muted" data-testid="enter-note">
+          <p className="mt-1.5 text-center text-[12px] leading-[1.4] text-muted lg:text-pretty lg:text-left" data-testid="enter-note">
             {why === null ? null : <>{why} </>}
             {mode === "mock" ? t.simulated : t.network}
           </p>
         </>
       }
     >
-      <Coin legend={t.coin} />
-      <Title large>{t.title}</Title>
-      <ol className="flex flex-col gap-2.5 text-[15px] leading-[1.4]">
-        {t.steps.map((step, index) => (
-          <li key={step} className="flex gap-2.5">
-            <span aria-hidden="true" className="numeric text-muted">
-              {index + 1}
-            </span>
-            {step}
-          </li>
-        ))}
-      </ol>
-      <dl className="grid grid-cols-3 gap-3 border-y border-ink py-3">
+      <dl className="grid grid-cols-3 gap-3 border-y border-ink py-3 lg:flex-1 lg:auto-rows-fr lg:grid-cols-1 lg:gap-0 lg:py-0">
         {figures.map(({ label, value, testId }) => (
-          <div key={testId} className="flex flex-col-reverse justify-end">
-            <dt className="text-[12px] leading-[1.3] text-muted">{label}</dt>
-            <dd className="numeric min-h-[29px] text-[22px] font-medium" data-testid={testId}>
+          <div key={testId} className="flex flex-col-reverse justify-end lg:flex-row lg:flex-wrap lg:content-end lg:items-baseline lg:justify-between lg:border-t lg:border-line lg:py-5 lg:first:border-t-0">
+            <dt className="text-[12px] leading-[1.3] text-muted lg:text-[17px]">{label}</dt>
+            <dd className="numeric min-h-[29px] text-[22px] font-medium lg:min-h-[108px] lg:text-[96px] lg:leading-[108px]" data-testid={testId}>
               {value}
             </dd>
           </div>

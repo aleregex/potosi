@@ -32,6 +32,7 @@ function Refused({ visit }: { visit: Visit }) {
 
   return (
     <Screen
+      intro={<Title>{refusal === null ? t.skippedTitle : t.title}</Title>}
       actions={
         <>
           <ButtonLink href="/break-it" look="primary" testId="more-attacks">
@@ -43,14 +44,13 @@ function Refused({ visit }: { visit: Visit }) {
               { href: "/builders", text: t.builders },
             ].map(({ href, text }) => (
               <ButtonLink key={href} href={href} look="outlined">
-                <span className="text-[14px]">{text}</span>
+                <span className="text-[14px] lg:text-balance">{text}</span>
               </ButtonLink>
             ))}
           </div>
         </>
       }
     >
-      <Title>{refusal === null ? t.skippedTitle : t.title}</Title>
       {refusal === null ? null : (
         <Document gap="gap-2.5" testId="request">
           <Caps as="h2">{t.request}</Caps>
