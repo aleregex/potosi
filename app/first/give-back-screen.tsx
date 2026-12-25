@@ -5,21 +5,21 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { SCALE, earnedWhileKept, formatCount, formatMoney, giveBack, isPotosiError, wentThrough } from "@/lib/potosi";
+import { SCALE, earnedWhileKept, formatCount, formatMoney, freeBonds, giveBack, isPotosiError, wentThrough } from "@/lib/potosi";
 import { ActionButton, BUTTON, BUTTON_SHAPE } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
 import { Caps, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
 import { useVisit, type Visit } from "./use-statement";
 
-/** Screen 4: the dollars go back, and the bonds are free. */
+/** Screen 4: the dollars go back and, once nothing is owed, the bonds too. */
 export function GiveBackScreen() {
   // Giving everything back ends on the next screen by itself.
   const [sending, setSending] = useState(false);
   const visit = useVisit(({ statement }) => (statement.owed > 0n || sending ? null : statement.kept > 0n ? "/free" : "/account"));
-  return visit === null ? <Waiting /> : <GiveBackForm visit={visit} onSending={setSending} />;
+  return visit === null ? <Waiting /> : <GiveBackForm visit={visit} sending={sending} onSending={setSending} />;
 }
 
-function GiveBackForm({ visit, onSending }: { visit: Visit; onSending: (sending: boolean) => void }) {
+function GiveBackForm({ visit, sending, onSending }: { visit: Visit; sending: boolean; onSending: (sending: boolean) => void }) {
   const { copy, locale } = useCopy();
   const { settle } = usePotosi();
   const { client, account, statement, price } = visit;
@@ -34,18 +34,23 @@ function GiveBackForm({ visit, onSending }: { visit: Visit; onSending: (sending:
     return earnedWhileKept(items, statement.kept, history, price.accrual);
   }).data;
 
+  /** The dollars are back. With nothing owed the bonds follow; if they cannot, the next screen says so and offers it again. */
+  async function finish(everything: boolean): Promise<string> {
+    if (everything) await freeBonds(client, account.address).catch(() => {});
+    await settle();
+    return everything ? "/free" : "/account";
+  }
+
   async function submit(): Promise<string> {
     onSending(true);
     try {
       const before = unknown.current;
       unknown.current = null;
       if (before !== null && (await wentThrough(client, account.address, before.owed, -before.amount))) {
-        await settle();
-        return before.amount === before.owed ? "/free" : "/account";
+        return await finish(before.amount === before.owed);
       }
-      const receipt = await giveBack(client, account.address, amount);
-      await settle();
-      return amount === statement.owed ? "/free" : `/receipt/${receipt.hash}`;
+      await giveBack(client, account.address, amount);
+      return await finish(amount === statement.owed);
     } catch (error) {
       if (isPotosiError(error) && error.errorName === "Unconfirmed") unknown.current = { owed: statement.owed, amount };
       throw error;
@@ -55,12 +60,13 @@ function GiveBackForm({ visit, onSending }: { visit: Visit; onSending: (sending:
     }
   }
 
-  const nothing = statement.returnable === 0n;
+  // While it works the debt is already gone from the account, and the form stays as it was.
+  const nothing = statement.returnable === 0n && !sending;
   return (
     <Screen
       actions={
         <>
-          <ActionButton testId="give-back-submit" disabled={amount === 0n} action={submit}>
+          <ActionButton testId="give-back-submit" disabled={amount === 0n && !sending} action={submit}>
             {fill(t.submit, { amount: formatCount(amount, locale) })}
           </ActionButton>
           <Note>{nothing ? t.empty : t.note}</Note>

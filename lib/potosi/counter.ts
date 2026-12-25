@@ -21,6 +21,15 @@ export async function getDollars(client: Counter, account: Address, amount: bigi
 export const giveBack = (client: Pick<Counter, "submit">, account: Address, amount: bigint): Promise<Receipt> =>
   client.submit({ kind: "repay", user: account, amount });
 
+/**
+ * Takes every kept bond back to the wallet, which the vault allows once nothing
+ * is owed. Without kept bonds it does nothing, so it can always be tried again.
+ */
+export async function freeBonds(client: Pick<PotosiClient, "position" | "submit">, account: Address): Promise<void> {
+  const { collateral } = await client.position(account);
+  if (collateral > 0n) await client.submit({ kind: "withdraw", user: account, amount: collateral });
+}
+
 /** A request over the limit, as the contract answered it. */
 export interface Refusal {
   asked: bigint;
@@ -35,8 +44,25 @@ export interface Refusal {
  * Asks the vault for more than the limit, the way Break It's first attack does:
  * the contract runs the call and refuses it, and a refused call is never sent.
  * Fails when the vault refuses for any other reason or does not refuse at all.
+ *
+ * Without bonds in the vault every amount is refused, which would prove nothing
+ * about the limit. So the bonds of the wallet are put in for the request, and
+ * taken out again whatever the answer. If that last step fails the answer
+ * stands, and the account shows that the bonds are still kept.
  */
-export async function askTooMuch(client: Pick<PotosiClient, "balances" | "limit" | "simulate" | "price">, account: Address): Promise<Refusal> {
+export async function askTooMuch(client: PotosiClient, account: Address): Promise<Refusal> {
+  const { mintPrice, mintPriceError } = await client.price();
+  if (mintPrice === null) throw new PotosiError(mintPriceError ?? "StalePrice");
+  const { bond } = await client.balances(account);
+  if (bond > 0n) await client.submit({ kind: "deposit", user: account, amount: bond });
+  try {
+    return await refusedRequest(client, account);
+  } finally {
+    await freeBonds(client, account).catch(() => {});
+  }
+}
+
+async function refusedRequest(client: PotosiClient, account: Address): Promise<Refusal> {
   const [{ maxDebt, available }, before] = await Promise.all([client.limit(account), client.balances(account)]);
   if (available === 0n) throw new PotosiError((await client.price()).mintPriceError ?? "StalePrice");
   const asked = tooMuch(available);

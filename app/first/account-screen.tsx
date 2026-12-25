@@ -36,6 +36,11 @@ export function AccountScreen() {
               {t.giveBack}
             </ButtonLink>
           ) : null}
+          {statement.owed === 0n && statement.kept > 0n ? (
+            <ButtonLink href="/free" look="outlined" testId="go-free">
+              {copy.free.release}
+            </ButtonLink>
+          ) : null}
           <Note>{t.note}</Note>
         </>
       }

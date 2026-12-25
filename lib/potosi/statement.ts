@@ -155,6 +155,23 @@ export function earnedWhileKept(operations: readonly Activity[], kept: bigint, h
   return earned;
 }
 
+const ON_THE_PATH: readonly string[] = ["deposit", "mint", "repay", "withdraw"];
+
+/**
+ * What the last visit to the counter did, oldest first: from the bonds put in
+ * for the last dollars taken until now. `operations` is newest first. Empty
+ * when no dollars were taken.
+ */
+export function pathOperations(operations: readonly Activity[]): Activity[] {
+  const taken = operations.findIndex(({ kind }) => kind === "mint");
+  if (taken === -1) return [];
+  const opened = operations.findIndex(({ kind }, index) => index > taken && kind === "deposit");
+  return operations
+    .slice(0, (opened === -1 ? taken : opened) + 1)
+    .filter(({ kind }) => ON_THE_PATH.includes(kind))
+    .reverse();
+}
+
 /** Three round amounts under the limit and the limit itself in whole dollars. */
 export function quickChoices(available: bigint): bigint[] {
   const most = available / SCALE;

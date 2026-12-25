@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MockClient, MockWorld, PotosiError, SCALE, TEST_WALLET_BONDS, mockBackend, saveRefusal, tabStore, type Locale } from "@/lib/potosi";
+import { MockClient, MockWorld, PotosiError, SCALE, TEST_WALLET_BONDS, mockBackend, saveRefusal, tabStore, type ErrorName, type Locale } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
 import { EnterScreen } from "./enter-screen";
@@ -29,7 +29,21 @@ beforeEach(() => {
 
 const text = async (id: string) => (await screen.findByTestId(id)).textContent;
 const show = (ui: ReactElement, locale: Locale = "es", account: string | null = ME) => renderScreen(ui, { world, account, locale });
-const run = (kind: "deposit" | "mint" | "repay", dollars: number) => world.execute(ME, { kind, user: ME, amount: BigInt(dollars) * SCALE });
+const run = (kind: "deposit" | "mint" | "repay" | "withdraw", dollars: number) => world.execute(ME, { kind, user: ME, amount: BigInt(dollars) * SCALE });
+/** The network fails for this kind of operation, until told otherwise. */
+const failing = (kind: string, name: ErrorName = "NetworkUnavailable") => {
+  const submit = MockClient.prototype.submit;
+  return vi.spyOn(MockClient.prototype, "submit").mockImplementation(async function (this: MockClient, operation) {
+    if (operation.kind === kind) throw new PotosiError(name);
+    return submit.call(this, operation);
+  });
+};
+/** Took 300, gave them back and has the bonds in the wallet. */
+const freed = () => {
+  take(300);
+  run("repay", 300);
+  run("withdraw", 1_000);
+};
 const take = (dollars: number) => {
   run("deposit", 1_000);
   return run("mint", dollars);
@@ -78,6 +92,16 @@ describe("screen 1, account", () => {
     expect(await text("available")).toBe("$676.50");
     await waitFor(() => expect(screen.getAllByTestId("operation").map((row) => row.dataset.kind)).toEqual(["mint", "deposit"]));
     expect(screen.getByTestId("go-give-back")).toBeTruthy();
+    expect(screen.queryByTestId("go-free")).toBeNull();
+  });
+
+  it("counts the bonds and what they allow the same when they are back in the wallet", async () => {
+    freed();
+    show(<AccountScreen />);
+    expect(await text("value")).toBe("$1.085,00");
+    expect(await text("available")).toBe("$976,50");
+    await waitFor(() => expect(screen.getAllByTestId("operation")[0].textContent).toContain("Liberaste bonos"));
+    expect(screen.queryByTestId("go-free")).toBeNull();
   });
 
   it("says that nothing can be taken when the price is too old", async () => {
@@ -173,18 +197,60 @@ describe("screen 4, give back", () => {
     await userEvent.click(button);
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/free"));
     expect(router.replace).not.toHaveBeenCalled();
-    expect(world.position(ME).debt).toBe(0n);
+    expect(world.position(ME)).toMatchObject({ debt: 0n, collateral: 0n });
+    expect(world.balances(ME)).toMatchObject({ bond: TEST_WALLET_BONDS, ptsi: 0n });
   });
 
-  it("gives back a part, with its own receipt", async () => {
+  it("works through both steps under one press", async () => {
+    take(300);
+    let release = () => {};
+    const submit = MockClient.prototype.submit;
+    const spy = vi.spyOn(MockClient.prototype, "submit").mockImplementation(async function (this: MockClient, operation) {
+      if (operation.kind === "withdraw") await new Promise<void>((resolve) => (release = resolve));
+      return submit.call(this, operation);
+    });
+    show(<GiveBackScreen />);
+    const button = await screen.findByTestId("give-back-submit");
+    await userEvent.click(button);
+    await waitFor(() => expect(spy.mock.calls.map(([{ kind }]) => kind)).toEqual(["repay", "withdraw"]));
+    await waitFor(async () => expect(await text("give-back-owed")).toContain("$0,00"));
+    // The dollars are back and the bonds are not: it is still at it, and nobody left the screen.
+    expect(button.textContent).toBe("Trabajando");
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+    release();
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/free"));
+    expect(world.balances(ME).bond).toBe(TEST_WALLET_BONDS);
+  });
+
+  it("goes on when only the second step fails, and does not repeat the first", async () => {
+    take(300);
+    failing("withdraw");
+    show(<GiveBackScreen />);
+    await userEvent.click(await screen.findByTestId("give-back-submit"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/free"));
+    expect(world.position(ME)).toMatchObject({ debt: 0n, collateral: TEST_WALLET_BONDS });
+  });
+
+  it("stays with the debt when the first step fails", async () => {
+    take(300);
+    failing("repay");
+    show(<GiveBackScreen />);
+    await userEvent.click(await screen.findByTestId("give-back-submit"));
+    expect((await screen.findByTestId("give-back-submit-problem")).textContent).toContain("no se movió nada");
+    expect(router.push).not.toHaveBeenCalled();
+    expect(world.position(ME)).toMatchObject({ debt: 300n * SCALE, collateral: TEST_WALLET_BONDS });
+  });
+
+  it("gives back a part, keeps the bonds and returns to the account", async () => {
     take(300);
     show(<GiveBackScreen />);
     await userEvent.click(await screen.findByTestId("give-back-part"));
     fireEvent.change(screen.getByTestId("give-back-amount"), { target: { value: "100,50" } });
     expect(await text("give-back-submit")).toBe("Devolver 100,50");
     await userEvent.click(screen.getByTestId("give-back-submit"));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/^\/receipt\//)));
-    expect(world.position(ME).debt).toBe(1_995_000_000n);
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+    expect(world.position(ME)).toMatchObject({ debt: 1_995_000_000n, collateral: TEST_WALLET_BONDS });
   });
 
   it("says what the bonds earned while they were kept", async () => {
@@ -202,20 +268,18 @@ describe("screen 4, give back", () => {
 
 describe("screens 5 and 6, free and refused", () => {
   it("asks for a tenth more than the limit and is refused", async () => {
-    take(300);
-    run("repay", 300);
+    freed();
     const before = world.balances(ME).ptsi;
     show(<FreeScreen />);
     expect(await text("trap")).toBe("Con 1.085 en bonos se puede usar hasta 976. Prueba pedir 1.074 y mira qué pasa.");
     await userEvent.click(screen.getByTestId("ask-too-much"));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/refused"));
-    expect(world.balances(ME).ptsi).toBe(before);
-    expect(world.position(ME).debt).toBe(0n);
+    expect(world.balances(ME)).toMatchObject({ ptsi: before, bond: TEST_WALLET_BONDS });
+    expect(world.position(ME)).toMatchObject({ debt: 0n, collateral: 0n });
   });
 
   it("does not call a request refused when the vault would have allowed it", async () => {
-    take(300);
-    run("repay", 300);
+    freed();
     vi.spyOn(MockClient.prototype, "simulate").mockResolvedValue({} as never);
     show(<FreeScreen />);
     await userEvent.click(await screen.findByTestId("ask-too-much"));
@@ -223,9 +287,8 @@ describe("screens 5 and 6, free and refused", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("states the refused request and the three operations", async () => {
-    take(300);
-    run("repay", 300);
+  it("states the refused request and the operations that happened", async () => {
+    freed();
     saveRefusal(tabStore(), ME, { asked: 1_074n * SCALE, limit: 9_765_000_000n, received: 0n, code: 4 });
     show(<RefusedScreen />);
     expect(await text("refused-asked")).toBe("$1.074,00");
@@ -233,17 +296,62 @@ describe("screens 5 and 6, free and refused", () => {
     expect(await text("refused-received")).toBe("$0,00");
     expect(await text("stamp")).toBe("Rechazado");
     expect(await text("more-attacks")).toBe("Ver 4 ataques más");
-    await waitFor(() => expect(screen.getAllByTestId("operation").map((row) => row.dataset.kind)).toEqual(["deposit", "mint", "repay"]));
+    await waitFor(() => expect(screen.getAllByTestId("operation").map((row) => row.dataset.kind)).toEqual(["deposit", "mint", "repay", "withdraw"]));
+    expect(await text("path-operations")).toContain("Ver las 4 operaciones simuladas");
   });
 
   it("claims no request that was not made", async () => {
-    take(300);
-    run("repay", 300);
+    freed();
     window.history.replaceState(null, "", "/refused?skip");
     show(<RefusedScreen />);
     await screen.findByTestId("more-attacks");
     expect(screen.queryByTestId("request")).toBeNull();
     expect(document.body.textContent).not.toContain("Pediste");
+  });
+
+  it("does not call the bonds free while they are kept, and frees them on request", async () => {
+    take(300);
+    run("repay", 300);
+    const network = failing("withdraw");
+    show(<FreeScreen />);
+    expect(await text("release")).toBe("Liberar mis bonos");
+    const title = () => screen.getByRole("heading", { level: 1 }).textContent;
+    expect(title()).toBe("Ya no debes nada. Tus bonos siguen guardados.");
+    expect(screen.queryByTestId("ask-too-much")).toBeNull();
+    expect(screen.queryByTestId("skip")).toBeNull();
+    await userEvent.click(screen.getByTestId("release"));
+    expect(await screen.findByTestId("release-problem")).toBeTruthy();
+    expect(title()).toBe("Ya no debes nada. Tus bonos siguen guardados.");
+    network.mockRestore();
+    await userEvent.click(screen.getByTestId("release"));
+    await screen.findByTestId("ask-too-much");
+    expect(title()).toBe("Tus bonos quedaron libres.");
+    expect(await text("free-bonds")).toContain("$1.085,00");
+    expect(world.balances(ME).bond).toBe(TEST_WALLET_BONDS);
+  });
+
+  it("offers to free the bonds when the attempt could not take them out again", async () => {
+    freed();
+    failing("withdraw");
+    show(<FreeScreen />);
+    await userEvent.click(await screen.findByTestId("ask-too-much"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/refused"));
+    expect(world.position(ME).collateral).toBe(TEST_WALLET_BONDS);
+  });
+
+  it("shows the way to free kept bonds on the account and on the last screen", async () => {
+    take(300);
+    run("repay", 300);
+    const account = show(<AccountScreen />);
+    expect((await screen.findByTestId("go-free")).getAttribute("href")).toBe("/free");
+    account.unmount();
+    show(<RefusedScreen />);
+    expect((await screen.findByTestId("go-free")).getAttribute("href")).toBe("/free");
+  });
+
+  it("has nothing to say to whoever did nothing yet", async () => {
+    show(<FreeScreen />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/account"));
   });
 
   it("goes back to the account while something is owed", async () => {

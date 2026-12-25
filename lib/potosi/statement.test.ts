@@ -1,12 +1,12 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it } from "vitest";
-import { askTooMuch, getDollars, giveBack } from "./counter";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { askTooMuch, freeBonds, getDollars, giveBack } from "./counter";
 import { mockBackend } from "./backend";
-import { ErrorCode } from "./errors";
+import { ErrorCode, PotosiError } from "./errors";
 import { MockClient } from "./mock/client";
 import { MockWorld } from "./mock/world";
 import { DAY, HOUR } from "./params";
-import { TEST_WALLET_BONDS, chartPoints, earnedWhileKept, quickChoices, spanOf, statementOf, tooMuch, valueSeries } from "./statement";
+import { TEST_WALLET_BONDS, chartPoints, earnedWhileKept, pathOperations, quickChoices, spanOf, statementOf, tooMuch, valueSeries } from "./statement";
 import { memoryStore } from "./storage";
 import { SCALE } from "./units";
 
@@ -46,8 +46,19 @@ describe("the visitor's statement", () => {
 
   it("gives everything back and frees the bonds", async () => {
     await getDollars(client, ME, 300n * SCALE);
+    const { statement: owing } = await read();
     await giveBack(client, ME, 300n * SCALE);
-    expect((await read()).statement).toMatchObject({ owed: 0n, usedShare: 0 });
+    await freeBonds(client, ME);
+    expect(await client.balances(ME)).toMatchObject({ bond: TEST_WALLET_BONDS, ptsi: 0n });
+    const { statement } = await read();
+    expect(statement).toMatchObject({ owed: 0n, usedShare: 0, kept: 0n, bonds: TEST_WALLET_BONDS });
+    // Wherever the bonds are, they are worth the same and allow the same.
+    expect([statement.value, statement.limit]).toEqual([owing.value, owing.limit]);
+    // Nothing is left to free, so once more changes nothing.
+    await freeBonds(client, ME);
+    expect((await client.activityOf(ME)).items).toHaveLength(4);
+    await getDollars(client, ME, 100n * SCALE);
+    expect((await read()).statement).toMatchObject({ owed: 100n * SCALE, kept: TEST_WALLET_BONDS });
   });
 
   it("deposits once when the second half is tried again", async () => {
@@ -67,10 +78,58 @@ describe("a request over the limit", () => {
     expect(refusal.asked).toBeGreaterThan(maxDebt);
   });
 
+  it("is refused for the amount, with the bonds in, and leaves them free", async () => {
+    // The very limit is allowed at the moment of the request, so the refusal is about the rest.
+    const simulate = client.simulate.bind(client);
+    const allowed: bigint[] = [];
+    vi.spyOn(client, "simulate").mockImplementation(async (operation) => {
+      const { available } = await client.limit(ME);
+      await simulate({ kind: "mint", user: ME, amount: available });
+      allowed.push(available);
+      return simulate(operation);
+    });
+    const refusal = await askTooMuch(client, ME);
+    expect(allowed).toEqual([refusal.limit]);
+    expect(refusal.limit).toBeGreaterThan(0n);
+    expect(await client.balances(ME)).toMatchObject({ bond: TEST_WALLET_BONDS, ptsi: 0n });
+    expect((await client.position(ME)).collateral).toBe(0n);
+  });
+
+  it("frees the bonds when the vault answers something else, and keeps the answer when they cannot be freed", async () => {
+    vi.spyOn(client, "simulate").mockRejectedValueOnce(new PotosiError("NetworkUnavailable"));
+    await expect(askTooMuch(client, ME)).rejects.toMatchObject({ errorName: "NetworkUnavailable" });
+    expect((await client.balances(ME)).bond).toBe(TEST_WALLET_BONDS);
+
+    const submit = client.submit.bind(client);
+    vi.spyOn(client, "submit").mockImplementation(async (operation) => {
+      if (operation.kind === "withdraw") throw new PotosiError("NetworkUnavailable");
+      return submit(operation);
+    });
+    expect((await askTooMuch(client, ME)).code).toBe(ErrorCode.AboveLimit);
+    expect((await client.position(ME)).collateral).toBe(TEST_WALLET_BONDS);
+  });
+
   it("asks for about a tenth more, in whole dollars", () => {
     expect(tooMuch(900n * SCALE)).toBe(990n * SCALE);
     expect(tooMuch(976_500_0000n)).toBe(1_074n * SCALE);
     expect(tooMuch(SCALE)).toBe(2n * SCALE);
+  });
+});
+
+describe("the operations of the path", () => {
+  const kinds = async () => pathOperations((await client.activityOf(ME)).items).map(({ kind }) => kind);
+
+  it("lists what happened since the bonds went in for the last dollars, oldest first", async () => {
+    expect(await kinds()).toEqual([]);
+    await getDollars(client, ME, 300n * SCALE);
+    expect(await kinds()).toEqual(["deposit", "mint"]);
+    await giveBack(client, ME, 300n * SCALE);
+    await freeBonds(client, ME);
+    expect(await kinds()).toEqual(["deposit", "mint", "repay", "withdraw"]);
+    await askTooMuch(client, ME);
+    expect(await kinds()).toEqual(["deposit", "mint", "repay", "withdraw", "deposit", "withdraw"]);
+    await getDollars(client, ME, 100n * SCALE);
+    expect(await kinds()).toEqual(["deposit", "mint"]);
   });
 });
 
