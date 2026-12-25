@@ -1,7 +1,7 @@
 /** The eight-reales coin with the mark in the middle. Drawn once, on the first screen. */
 export function Coin({ legend }: { legend: string }) {
   return (
-    <svg viewBox="0 0 120 120" className="mt-2 size-[104px] self-start" fill="none" aria-hidden="true" data-testid="coin">
+    <svg viewBox="0 0 120 120" className="mt-2 size-[104px] self-start lg:mt-0" fill="none" aria-hidden="true" data-testid="coin">
       <defs>
         <path id="coin-rim" d="M16 60a44 44 0 1 1 88 0a44 44 0 1 1 -88 0" />
       </defs>

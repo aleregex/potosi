@@ -24,6 +24,7 @@ export function AccountScreen() {
 
   return (
     <Screen
+      intro={<Title>{t.title}</Title>}
       actions={
         <>
           {statement.available >= CENT || statement.owed === 0n ? (
@@ -45,8 +46,6 @@ export function AccountScreen() {
         </>
       }
     >
-      <Title>{t.title}</Title>
-
       <section className="rounded-form border border-ink bg-surface p-[3px]" data-testid="certificate">
         <div className="flex flex-col gap-1.5 border border-ink px-4 py-3">
           <div className="flex justify-between gap-3">

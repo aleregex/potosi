@@ -11,7 +11,7 @@ Mainnet cannot be selected: any other value means mock, and `mainnet` also print
 
 ## The seven screens
 
-A visitor meets seven screens in a row, each with one main button and an address of its own. They are made for a phone: on a wide window the same column, 440px at most, sits in the middle.
+A visitor meets seven screens in a row, each with one main button and an address of its own. They are made for a phone, and a tablet shows the same column, 440px at most, in the middle. From 1024px on they are a desk of two columns, 1000px at most, under a header as wide as both: the words and the buttons at the left, which stay in view, and the documents at the right. The order of the page does not change with the width, so the keyboard goes headline, documents, buttons in both. `Screen` in `app/first/parts.tsx` holds the grid.
 
 | Address | What it shows | Where the figures come from |
 |---|---|---|

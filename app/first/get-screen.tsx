@@ -51,6 +51,7 @@ function GetForm({ visit }: { visit: Visit }) {
   return (
     <Screen
       back="/account"
+      intro={<Title>{t.title}</Title>}
       actions={
         <>
           <ActionButton testId="get-submit" disabled={amount === 0n} action={submit}>
@@ -60,7 +61,6 @@ function GetForm({ visit }: { visit: Visit }) {
         </>
       }
     >
-      <Title>{t.title}</Title>
       <Document gap="gap-2.5">
         <AmountField id="get-amount" label={t.amount} text={text} onType={type} describedBy="get-up-to" />
         <div role="group" aria-label={t.choices} className="grid grid-cols-4 gap-2">

@@ -8,15 +8,48 @@ import { Footer, Header } from "@/app/ui/frame";
 import { BUTTON, BUTTON_SHAPE } from "./action-button";
 
 /**
- * One of the seven screens: a column as wide as a phone. `children` start at
- * the top and `actions` stay at the bottom of the first screenful.
+ * Tells the grid how tall the headline is. With that the headline and the
+ * buttons under it stay in view together while longer documents scroll by.
+ * Until it is known, or without it, they are only one above the other.
  */
-export function Screen({ children, actions, back, gap = "gap-4" }: { children: ReactNode; actions?: ReactNode; back?: string; gap?: string }) {
+function measured(intro: HTMLElement | null) {
+  const desk = intro?.parentElement;
+  if (!intro || !desk || typeof ResizeObserver === "undefined") return;
+  const observer = new ResizeObserver(() => {
+    desk.style.setProperty("--intro-height", `${intro.getBoundingClientRect().height}px`);
+    desk.style.setProperty("--intro-end", "3");
+  });
+  observer.observe(intro);
+  return () => observer.disconnect();
+}
+
+/**
+ * One of the seven screens. On a phone and on a tablet it is one column:
+ * `intro`, `children`, `outro` and, at the bottom of the first screenful,
+ * `actions`. From `lg` on it is a desk: the words and the buttons at the left,
+ * the documents (`children`) at the right. The order of the page is the same
+ * in both, so the keyboard goes headline, documents, buttons.
+ */
+export function Screen({
+  intro,
+  children,
+  outro,
+  actions,
+  back,
+  gap = "gap-4",
+}: {
+  intro: ReactNode;
+  children?: ReactNode;
+  outro?: ReactNode;
+  actions?: ReactNode;
+  back?: string;
+  gap?: string;
+}) {
   const { copy } = useCopy();
   const { readProblem } = usePotosi();
   return (
-    <div className="mx-auto w-full max-w-[440px] leading-[1.3]">
-      <div className={`flex min-h-svh flex-col p-5 ${gap}`}>
+    <div className="mx-auto w-full max-w-[440px] leading-[1.3] lg:flex lg:min-h-svh lg:max-w-[1080px] lg:flex-col">
+      <div className={`flex min-h-svh flex-col p-5 lg:min-h-0 lg:flex-1 lg:gap-4 lg:px-10 lg:pb-16 ${gap}`}>
         <Header>
           {back === undefined ? (
             <span>{copy.header.note}</span>
@@ -31,12 +64,28 @@ export function Screen({ children, actions, back, gap = "gap-4" }: { children: R
             {copy.common.readFailed}
           </p>
         )}
-        <main className={`flex flex-1 flex-col ${gap}`}>
-          {children}
-          {actions === undefined ? null : <div className="mt-auto flex flex-col gap-2.5">{actions}</div>}
+        <main
+          className={`flex flex-1 flex-col lg:grid lg:flex-none lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[var(--intro-height,auto)_1fr] lg:gap-x-16 lg:gap-y-0 lg:pt-6 ${gap}`}
+        >
+          <div ref={measured} className="contents lg:col-start-1 lg:row-start-1 lg:row-end-[var(--intro-end,2)] lg:flex lg:flex-col lg:gap-5 lg:self-start desk:sticky desk:top-10">
+            {intro}
+          </div>
+          {children === undefined ? null : (
+            <div data-testid="documents" className="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-5">
+              {children}
+            </div>
+          )}
+          {outro === undefined && actions === undefined ? null : (
+            <div
+              className={`contents lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col lg:gap-7 lg:self-start desk:sticky desk:top-[calc(2.5rem+var(--intro-height,0px))] ${outro ? "lg:pt-5" : "lg:pt-7"}`}
+            >
+              {outro}
+              {actions === undefined ? null : <div className="mt-auto flex flex-col gap-2.5 lg:mt-0">{actions}</div>}
+            </div>
+          )}
         </main>
       </div>
-      <div className="px-5 pb-5">
+      <div className="px-5 pb-5 lg:px-10">
         <Footer />
       </div>
     </div>
@@ -44,7 +93,7 @@ export function Screen({ children, actions, back, gap = "gap-4" }: { children: R
 }
 
 export function Title({ children, large = false }: { children: ReactNode; large?: boolean }) {
-  return <h1 className={`text-wrap font-serif font-semibold leading-[1.15] ${large ? "text-[30px]" : "text-[28px]"}`}>{children}</h1>;
+  return <h1 className={`text-wrap font-serif font-semibold leading-[1.15] lg:text-balance ${large ? "text-[30px] lg:text-[36px]" : "text-[28px] lg:text-[34px]"}`}>{children}</h1>;
 }
 
 /** A sheet of paper. */
@@ -113,7 +162,7 @@ export function ButtonLink({ href, look, children, testId }: { href: string; loo
 }
 
 export function Note({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <p className={`text-center text-[13px] leading-[1.4] text-muted ${className}`}>{children}</p>;
+  return <p className={`text-center text-[13px] leading-[1.4] text-muted lg:text-pretty lg:text-left ${className}`}>{children}</p>;
 }
 
 /** A link inside a document. */
@@ -124,15 +173,19 @@ export function Waiting() {
   const { copy } = useCopy();
   const { readProblem, refresh } = usePotosi();
   return (
-    <Screen>
-      <p role="status" className="text-[15px] text-muted">
-        {readProblem === null ? copy.common.loading : copy.errors.NetworkUnavailable}
-      </p>
-      {readProblem === null ? null : (
-        <button type="button" onClick={refresh} className={`${BUTTON_SHAPE} ${BUTTON.outlined}`}>
-          {copy.common.retry}
-        </button>
-      )}
-    </Screen>
+    <Screen
+      intro={
+        <>
+          <p role="status" className="text-[15px] text-muted">
+            {readProblem === null ? copy.common.loading : copy.errors.NetworkUnavailable}
+          </p>
+          {readProblem === null ? null : (
+            <button type="button" onClick={refresh} className={`${BUTTON_SHAPE} ${BUTTON.outlined}`}>
+              {copy.common.retry}
+            </button>
+          )}
+        </>
+      }
+    />
   );
 }

@@ -8,13 +8,12 @@ export default function ErrorPage({ retry }: { error: Error & { digest?: string 
   const { copy } = useCopy();
   return (
     <Screen
+      intro={<Title>{copy.common.broken}</Title>}
       actions={
         <button type="button" onClick={retry} className={`${BUTTON_SHAPE} ${BUTTON.primary}`}>
           {copy.common.retry}
         </button>
       }
-    >
-      <Title>{copy.common.broken}</Title>
-    </Screen>
+    />
   );
 }
