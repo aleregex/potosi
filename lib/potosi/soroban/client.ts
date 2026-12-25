@@ -1,5 +1,5 @@
 import { CCTP_USDC, RECORDED_TRANSFER, type Bridge } from "../bridge";
-import { summarize, type Activity, type ActivityFeed, type Usage } from "../activity";
+import { activityOfReceipt, summarize, type Activity, type ActivityFeed, type Usage } from "../activity";
 import {
   BaseClient,
   type Address,
@@ -14,6 +14,7 @@ import {
   type PotosiClient,
   type PriceInfo,
   type Receipt,
+  type ValueHistory,
 } from "../client";
 import { PotosiError, isPotosiError, type ErrorName } from "../errors";
 import type { Lending, LendingAction, LendingChange, LendingReceipt } from "../lending";
@@ -46,6 +47,7 @@ import {
 } from "./codec";
 import { transactionUrl } from "./deployment";
 import { decodeEvent, ledgerChunks } from "./events";
+import { EventHistory } from "./event-history";
 import { balanceOrNull, prepareLending, readLending, sendLending } from "./lending";
 import type { SorobanNetwork } from "./network";
 import { sessionKeySigners, type Signers } from "./signer";
@@ -129,12 +131,14 @@ export class SorobanClient extends BaseClient {
     private readonly setup: PriceSetupReader = new PriceSetupReader(network),
     /** Who can sign for an address. By default only the key kept in this tab. */
     private readonly signers: Signers = sessionKeySigners(network, session),
+    /** What was already read of the contracts' past. Shared, like the setup. */
+    private readonly past: EventHistory = new EventHistory(network),
   ) {
     super();
   }
 
   as(signer: Address): PotosiClient {
-    return new SorobanClient(this.network, this.session, signer, this.setup, this.signers);
+    return new SorobanClient(this.network, this.session, signer, this.setup, this.signers, this.past);
   }
 
   // -------------------------------------------------------------- reads
@@ -198,6 +202,7 @@ export class SorobanClient extends BaseClient {
       mintPriceError: mint.error === null || mint.error === "PriceDeviation" ? mint.error : "NotEnoughOracles",
       stalenessSecs,
       maxLtvBps: ltvBps,
+      accrual: { ratePerDay: params.accrualRatePerDay, capSecs: params.accrualCapSecs },
     };
   }
 
@@ -271,6 +276,30 @@ export class SorobanClient extends BaseClient {
   async recentActivity(limit: number): Promise<ActivityFeed> {
     const feed = await this.activity(limit);
     return { ...feed, items: feed.items.slice(0, limit) };
+  }
+
+  /** The vault's events for one account, and this tab's receipts that the RPC does not hand out yet. */
+  async activityOf(user: Address): Promise<ActivityFeed> {
+    const { items, now, windowStart } = await this.past.vault(user);
+    const known = new Set(items.map(({ hash }) => hash));
+    const recent = this.session
+      .history()
+      .flatMap((receipt, index) => activityOfReceipt(receipt, index) ?? [])
+      .filter(({ account, hash }) => account === user && !known.has(hash));
+    const all = [...items, ...recent].reverse().sort((a, b) => b.time - a.time);
+    return { items: all, now: Math.max(now, all[0]?.time ?? 0), windowStart, simulated: false };
+  }
+
+  /** The reports the RPC remembers. The one in force is always known, even when its event is gone. */
+  async officialValues(): Promise<ValueHistory> {
+    const { price } = this.network.deployment;
+    const [{ items }, report, age] = await Promise.all([
+      this.past.reports(),
+      this.network.view(price, "last_report").then(readReport),
+      this.network.view(price, "staleness_secs").then(readInteger),
+    ]);
+    const missing = items.at(-1)?.timestamp === report.timestamp ? [] : [{ ...report, since: report.timestamp }];
+    return { values: [...items, ...missing], now: report.timestamp + age };
   }
 
   async usage(): Promise<Usage> {

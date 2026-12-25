@@ -53,6 +53,9 @@ export const ErrorCode = {
   PasskeyAccountMissing: 0,
   SponsorUnavailable: 0,
   SponsorRefused: 0,
+  WalletMissing: 0,
+  WalletDeclined: 0,
+  WalletWrongNetwork: 0,
 } as const;
 
 export type ErrorName = keyof typeof ErrorCode;
@@ -104,6 +107,9 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   PasskeyAccountMissing: "No Potosí account was found for that passkey, or it could not be checked.",
   SponsorUnavailable: "The service that pays the network fee is not answering. Nothing was sent.",
   SponsorRefused: "The service that pays the network fee refused this. Nothing was sent.",
+  WalletMissing: "No Stellar wallet was found in this browser.",
+  WalletDeclined: "The wallet did not approve this. Nothing was sent.",
+  WalletWrongNetwork: "The wallet is on another network. Switch it to Testnet.",
 };
 
 export class PotosiError extends Error {

@@ -5,6 +5,7 @@
  */
 import { scValToNative, type rpc } from "@stellar/stellar-sdk";
 import type { Activity, ActivityKind } from "../activity";
+import type { OfficialValue } from "../client";
 import { transactionUrl } from "./deployment";
 
 /** How many ledgers one request is asked to cover. The public RPC looks through no more than this. */
@@ -13,8 +14,8 @@ export const LEDGERS_PER_REQUEST = 10_000;
 export const OLDEST_MARGIN = 120;
 
 /** The history from `oldest` to `latest` cut into `[start, end)` pieces, the newest first. */
-export function ledgerChunks(oldest: number, latest: number): Array<[number, number]> {
-  const first = Math.min(oldest + OLDEST_MARGIN, latest);
+export function ledgerChunks(oldest: number, latest: number, margin = OLDEST_MARGIN): Array<[number, number]> {
+  const first = Math.min(oldest + margin, latest);
   const chunks: Array<[number, number]> = [];
   for (let end = latest + 1; end > first; end -= LEDGERS_PER_REQUEST) {
     chunks.push([Math.max(first, end - LEDGERS_PER_REQUEST), end]);
@@ -85,4 +86,12 @@ export function decodeEvent({ id, topic, value, ledgerClosedAt, txHash }: EventR
     hash: txHash,
     explorerUrl: transactionUrl(txHash),
   };
+}
+
+/** A report of the price contract, or null for its other events. */
+export function decodeReport({ topic, value, ledgerClosedAt }: EventReply): OfficialValue | null {
+  if (scValToNative(topic[0]) !== "nav_reported") return null;
+  const { nav, timestamp } = (scValToNative(value) ?? {}) as Record<string, unknown>;
+  if (typeof nav !== "bigint" || typeof timestamp !== "bigint") return null;
+  return { nav, timestamp: Number(timestamp), since: Math.floor(Date.parse(ledgerClosedAt) / 1000) };
 }

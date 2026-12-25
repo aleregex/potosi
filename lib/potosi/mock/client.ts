@@ -13,6 +13,7 @@ import {
   type PotosiClient,
   type PriceInfo,
   type Receipt,
+  type ValueHistory,
 } from "../client";
 import type { Bridge } from "../bridge";
 import type { Lending, LendingAction, LendingChange, LendingReceipt } from "../lending";
@@ -112,6 +113,14 @@ export class MockClient extends BaseClient {
 
   async recentActivity(limit: number): Promise<ActivityFeed> {
     return this.feed(this.activity().slice(0, limit));
+  }
+
+  async activityOf(user: Address): Promise<ActivityFeed> {
+    return this.feed(this.activity().filter(({ account }) => account === user));
+  }
+
+  async officialValues(): Promise<ValueHistory> {
+    return this.world.officialValues();
   }
 
   async usage(): Promise<Usage> {

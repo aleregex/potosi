@@ -1,0 +1,78 @@
+/**
+ * The visitor's own wallet extension, through the Stellar Development
+ * Foundation's SDK (Varial, called Freighter before). The key never leaves the
+ * wallet: it is handed a transaction and returns it signed. The SDK is loaded
+ * only when the visitor asks for their wallet.
+ */
+import { Networks, TransactionBuilder, type Transaction } from "@stellar/stellar-sdk";
+import type { WalletAccess } from "../backend";
+import type { Address } from "../client";
+import { PotosiError } from "../errors";
+import type { SorobanNetwork, TransactionSigner } from "./network";
+import type { Signers } from "./signer";
+import type { SessionStore } from "./store";
+
+/** The part of the SDK that is used here. */
+export type WalletSdk = Pick<typeof import("@stellar/varial-sdk"), "isConnected" | "requestAccess" | "getNetwork" | "signTransaction">;
+
+export const loadWalletSdk = async (): Promise<WalletSdk> => {
+  const loaded = await import("@stellar/varial-sdk");
+  // The package is one CommonJS bundle: some loaders put everything under `default`.
+  return "requestAccess" in loaded ? loaded : (loaded as unknown as { default: WalletSdk }).default;
+};
+
+export interface WalletOptions {
+  network: SorobanNetwork;
+  session: SessionStore;
+  load?: () => Promise<WalletSdk>;
+  /** Makes sure the account exists on testnet and holds test bonds. */
+  prepare(signer: TransactionSigner): Promise<void>;
+}
+
+export function walletAccount({ network, session, load = loadWalletSdk, prepare }: WalletOptions): WalletAccess & { signers: Signers } {
+  const signerOf = (address: Address): TransactionSigner => ({
+    address,
+    // A person reads the request before approving it.
+    validSecs: 300,
+    async sign(transaction: Transaction) {
+      const sdk = await load();
+      const { signedTxXdr, error } = await sdk.signTransaction(transaction.toXdr(), { address, networkPassphrase: Networks.TESTNET });
+      if (error || !signedTxXdr) throw new PotosiError("WalletDeclined");
+      const signed = TransactionBuilder.fromXdr(signedTxXdr, Networks.TESTNET);
+      // Only signatures are taken from the wallet, and only over what was asked.
+      if (hex(transaction.hash()) !== hex(signed.hash())) throw new PotosiError("WalletDeclined");
+      signed.signatures.forEach((signature) => transaction.addDecoratedSignature(signature));
+    },
+  });
+
+  return {
+    async connect() {
+      const sdk = await load();
+      if (!(await sdk.isConnected()).isConnected) throw new PotosiError("WalletMissing");
+      const { address, error } = await sdk.requestAccess();
+      if (error || !address) throw new PotosiError("WalletDeclined");
+      const chosen = await sdk.getNetwork();
+      if (chosen.networkPassphrase !== Networks.TESTNET) throw new PotosiError("WalletWrongNetwork");
+      await prepare(signerOf(address));
+      session.saveWallet(address);
+      return address;
+    },
+    disconnect() {
+      session.saveWallet(null);
+      session.clearHistory();
+    },
+    current: () => session.wallet(),
+    signers: (address) => {
+      if (session.wallet() !== address) return null;
+      const signer = signerOf(address);
+      return {
+        address,
+        dryRun: (invocation) => network.dryRun(address, invocation),
+        send: (invocation, beforeSending) => network.invoke(signer, invocation, beforeSending),
+        trust: (asset) => network.trust(signer, asset),
+      };
+    },
+  };
+}
+
+const hex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");

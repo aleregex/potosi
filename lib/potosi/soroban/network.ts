@@ -49,6 +49,20 @@ export interface Creation {
   args: xdr.ScVal[];
 }
 
+/** Signs for an account whose key this app does not hold. */
+export interface TransactionSigner {
+  address: string;
+  /** How long a transaction stays valid while its owner looks at it. */
+  validSecs: number;
+  /** Adds its signature to the transaction, or throws. */
+  sign(transaction: Transaction): Promise<void>;
+}
+
+const signerOf = (signer: Keypair | TransactionSigner): TransactionSigner =>
+  "sign" in signer && "address" in signer
+    ? signer
+    : { address: signer.publicKey(), validSecs: VALID_SECS, sign: async (transaction) => transaction.sign(signer) };
+
 export interface Confirmed {
   hash: string;
   /** Close time of the ledger that applied it. */
@@ -369,10 +383,13 @@ export class SorobanNetwork {
   /**
    * The events one contract emitted from ledger `start` up to, not including,
    * `end`, oldest first. The RPC looks through a limited number of ledgers per
-   * request, so this follows its cursor until it has reached `end`.
+   * request, so this follows its cursor until it has reached `end`. `account`
+   * keeps only the events whose first topic after the name is that address.
    */
-  async contractEvents(contractId: string, start: number, end: number): Promise<ContractEvents> {
-    const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [contractId] }];
+  async contractEvents(contractId: string, start: number, end: number, account?: string): Promise<ContractEvents> {
+    // "**" stands for any further topics.
+    const topics = account === undefined ? {} : { topics: [["*", new Address(account).toScVal().toXdr("base64"), "**"]] };
+    const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [contractId], ...topics }];
     const page = async (request: rpc.Api.GetEventsRequest) => {
       const [reply] = await this.fresh(async () => [await this.retry(() => this.server.getEvents(request))]);
       return reply;
@@ -399,32 +416,34 @@ export class SorobanNetwork {
    * only once it is applied. `beforeSending` sees the dry run's events and can
    * still stop everything by throwing.
    */
-  async invoke(signer: Keypair, what: Invocation | Creation, beforeSending?: (events: SorobanEvent[]) => void): Promise<Confirmed> {
-    const address = signer.publicKey();
+  async invoke(key: Keypair | TransactionSigner, what: Invocation | Creation, beforeSending?: (events: SorobanEvent[]) => void): Promise<Confirmed> {
+    const signer = signerOf(key);
+    const { address } = signer;
     const [source, now] = await Promise.all([this.sourceAccount(address), this.ledgerTime()]);
-    const maxTime = now + VALID_SECS;
+    const maxTime = now + signer.validSecs;
     const draft = this.build(source, what, maxTime);
     const simulation = await this.simulate(draft);
     beforeSending?.(humanizeEvents(simulation.events));
 
     const transaction = rpc.assembleTransaction(draft, simulation).build();
-    transaction.sign(signer);
+    await signer.sign(transaction);
     const hash = await this.send(transaction);
     // A transaction that was applied used its sequence number, even if it failed.
     return this.confirm(hash, maxTime, () => this.sequences.set(address, BigInt(transaction.sequence)));
   }
 
   /** Lets an account hold a classic asset written as `CODE:ISSUER`: a change_trust operation. */
-  async trust(signer: Keypair, asset: string): Promise<Confirmed> {
+  async trust(key: Keypair | TransactionSigner, asset: string): Promise<Confirmed> {
     const [code, issuer] = asset.split(":");
-    const address = signer.publicKey();
+    const signer = signerOf(key);
+    const { address } = signer;
     const [source, now] = await Promise.all([this.sourceAccount(address), this.ledgerTime()]);
-    const maxTime = now + VALID_SECS;
+    const maxTime = now + signer.validSecs;
     const transaction = new TransactionBuilder(source, { fee: INCLUSION_FEE, networkPassphrase: Networks.TESTNET })
       .addOperation(Operation.changeTrust({ asset: new Asset(code, issuer) }))
       .setTimebounds(0, maxTime)
       .build();
-    transaction.sign(signer);
+    await signer.sign(transaction);
     const hash = await this.send(transaction);
     return this.confirm(hash, maxTime, () => this.sequences.set(address, BigInt(transaction.sequence)));
   }

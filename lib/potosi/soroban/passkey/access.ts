@@ -168,6 +168,7 @@ export function passkeyAccounts(options: PasskeyOptions): PasskeyAccess & { sign
       const record = store.read();
       return record?.signedIn && record.ready ? record.contractId : null;
     },
+    known: () => store.read()?.ready === true,
     async signOut() {
       store.signOut();
       onSignOut();
