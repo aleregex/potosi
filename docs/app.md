@@ -4,10 +4,54 @@ The web app never talks to a contract directly. Every screen goes through one in
 
 | Mode | `NEXT_PUBLIC_POTOSI_MODE` | Implementation | Status |
 |---|---|---|---|
-| Simulated | `mock` (default) | `MockClient` over `MockWorld`, in memory | Working |
+| Simulated | `mock` (default) | `MockClient` over `MockWorld`, in memory and kept for the tab | Working |
 | Testnet | `testnet` | `SorobanClient` over the deployed contracts, with real transactions | Working |
 
 Mainnet cannot be selected: any other value means mock, and `mainnet` also prints a warning.
+
+## The seven screens
+
+A visitor meets seven screens in a row, each with one main button and an address of its own. They are made for a phone: on a wide window the same column, 440px at most, sits in the middle.
+
+| Address | What it shows | Where the figures come from |
+|---|---|---|
+| `/` | What Potosí does, in three steps, and three ways in | Yearly rate: `price().accrual`. Share that can be taken: `price().maxLtvBps`. Cost: `COST_OF_DOLLARS` |
+| `/account` | The certificate, what is available, the account's operations | `balances`, `position` and `price()` through `statementOf`; `officialValues()` for the chart; `activityOf(account)` |
+| `/get` | An amount, never above the limit, and what it means before confirming | `statementOf`, `quickChoices` |
+| `/receipt/[hash]` | Proof of one operation, found again by its transaction | `activityOf(account)`, `statementOf` |
+| `/give-back` | What is owed, what the bonds earned while they were kept, all or a part to give back | `statementOf`, `earnedWhileKept` |
+| `/free` | Nothing is owed, and an invitation to ask for too much | `statementOf`, `tooMuch` |
+| `/refused` | What was asked, the limit, what arrived, and links to go further | `askTooMuch`, kept for the tab; `activityOf(account)` |
+
+The screens are in `app/first/`. None of them works out money: `lib/potosi/statement.ts` holds those rules, all pure, `counter.ts` the steps on the client, and `present.ts` how figures and dates are written in each language.
+
+- **Getting dollars is two operations**: `deposit` of every bond in the wallet, if there is any, then `mint`. If the first went through and the second did not, trying again only does the second.
+- **Giving back is `repay` and nothing else.** With nothing owed the bonds are free to leave, but they stay in the vault until somebody takes them out on `/vault`. That is also why the refused request can be made right after.
+- **The refused request is real.** `askTooMuch` runs `mint` for a tenth more than the limit through `simulate`, as the first attack of Break It does. In testnet mode the deployed contract answers `AboveLimit` (4) and nothing is sent. "You got" is the wallet's balance after the request less the one before. Any other answer is shown as a failure, never as a refusal. **Skip to the end** opens the last screen without a request, and then it shows none.
+- **An answer that never came.** After `Unconfirmed`, trying again first looks at what is owed: if it already changed by the amount, nothing is sent twice.
+- **A reload loses nothing.** Each screen is built from the client. Without an account every address leads to `/`; `/free` with a debt leads to `/account`.
+- **The chart** draws the official values the client can tell, joined with the accrual rule. The public testnet RPC keeps seven days of events, and the price contract may be newer than that, so the caption says the time that is really covered ("last 2 hours"). No point is made up. Its height stands for at least a month's growth, so a few hours do not look like a climb.
+- **"Earned today"** counts from 00:00 UTC at the rule in force. Under a cent it says so in words.
+
+`ActionButton` (`app/first/action-button.tsx`) is the only button that does something: it answers at once, says **Working**, after 15 seconds **Still working**, takes one press at a time, and turns a failure into one sentence and **Try again**. The error itself is never shown.
+
+### The three ways in
+
+| Button | Simulated | Testnet |
+|---|---|---|
+| Test wallet | A label in memory with 1,000 test bonds | A new account of this tab with 1,000 test bonds |
+| Fingerprint or face | Off, and the screen says why | A [passkey account](entry.md) when the fee sponsor is configured. Off otherwise |
+| My wallet | Off, and the screen says why | The visitor's own account in [Varial](https://docs.varialwallet.com/), called Freighter before |
+
+`lib/potosi/soroban/wallet.ts` connects a wallet with the Stellar Development Foundation's `@stellar/varial-sdk`, loaded only when the button is pressed. It asks for access, checks that the wallet is on Testnet, creates the account with Friendbot if it is new and asks the bond's faucet for 1,000 test bonds if it has none here. Every transaction goes to the wallet to be signed, and only signatures over exactly that transaction are accepted. The key never leaves the wallet; the tab remembers the address.
+
+### Two languages
+
+All the text of the seven screens, their frame, the Advanced index, `/about` and `/builders` is in `lib/i18n/es.ts` and `lib/i18n/en.ts`. Every page exists once per language, under `app/[lang]/`. `proxy.ts` chooses for each request, from the switch in the header (the cookie `potosi.lang`) or else the browser's languages, and addresses stay the same. A link such as `/es/about` sets the language. `tests/unit/first-screens-copy.test.ts` fails if a screen writes text of its own, if a text holds a figure typed by hand, or if it uses a word of the machinery such as "vault" or "oracle".
+
+### Advanced
+
+Everything else is linked from `/advanced`, one link at the foot of every page: the overview (`/vault`), price, helper, pay, sell, swap, lending, the bridge, Break It, evidence, usage, how it works (`/how-it-works`) and the guided tour (`/demo`). Those pages are in English only, and the index says so. They use the same account.
 
 ## Conventions
 
@@ -49,6 +93,8 @@ interface PotosiClient {
   history(): Promise<Receipt[]>        // operations applied, oldest first
   recentActivity(limit): Promise<ActivityFeed>  // the vault's last events, for everybody
   usage(): Promise<Usage>              // current totals and what was counted from events
+  activityOf(user): Promise<ActivityFeed>       // one account's operations, newest first
+  officialValues(): Promise<ValueHistory>       // the bond's official values the network remembers
 
   // The lending pool and the other test USDCs:
   lending(user): Promise<Lending>      // the pool's totals and what the user has in it
@@ -60,7 +106,7 @@ interface PotosiClient {
 
 `Operation` is a tagged union, one variant per contract call a user or an agent can make (`{ kind: "mint", user, amount }` and so on). `Effects` lists the signed changes for the account the operation is about: wallet bonds, wallet PTSI, collateral, debt, fee and its asset, the price used and, for `pay`, the recipient and amount. `Receipt` adds the hash, the ledger time, `simulated` and an explorer link.
 
-Extend `BaseClient` and implement `simulate`, `submit`, the twelve reads, `simulateLending`, `lend`, `mode`, `signer` and `as`. The named wrappers come for free.
+Extend `BaseClient` and implement `simulate`, `submit`, the fourteen reads, `simulateLending`, `lend`, `mode`, `signer` and `as`. The named wrappers come for free.
 
 ## What each call must do
 
@@ -104,7 +150,7 @@ Defined in `lib/potosi/errors.ts`. The contracts use the same numbers.
 
 From the bond's token library: 100 `VaultShort` (the vault checks wallets itself, so from a vault call it means the vault is short of bonds) and 101 `InsufficientAllowance`. From the bond only: 200 `AccountFrozen`, 201 `FaucetDisabled`. From the vault only: 300 `Paused`, 301 `AccountCapExceeded`, 302 `TotalCapExceeded`, 303 `InvalidConfig`, 304 `MathOverflow`, 305 `TargetNotEligible`, 306 `NotClosable`, 307 `ReserveSufficient`, 308 `ExitOnly`, 309 `UnbookedLoss`, 310 `PtsiExists`. The contracts on testnet do not have 19 and 310 yet.
 
-Five names belong to the client and carry code 0, because no contract returns them:
+These names belong to the client and carry code 0, because no contract returns them:
 
 | Name | Meaning |
 |---|---|
@@ -118,26 +164,27 @@ Five names belong to the client and carry code 0, because no contract returns th
 | `PasskeyAccountMissing` | No account was found for that passkey |
 | `SponsorUnavailable` | The fee sponsor did not answer before anything was sent |
 | `SponsorRefused` | The fee sponsor refused; the message carries its reason |
+| `WalletMissing` | No wallet extension answered |
+| `WalletDeclined` | The wallet did not give access or a signature. Nothing was sent |
+| `WalletWrongNetwork` | The wallet is not on Testnet |
 
 ## How screens use it
 
-`app/potosi-provider.tsx` works on a `Backend` (`lib/potosi/backend.ts`): how to get a client, a test account and news of changes in one mode. It keeps a `Snapshot` (price, health, history and the account's balances, position and limit) that it re-reads after every change, and every 15 seconds on testnet. Screens read the snapshot with `usePotosi()` and send operations through `ActionPanel` (`app/ui/action-panel.tsx`), which always runs `simulate` to show what is about to happen, then `submit`, then the result with its hash.
+`app/potosi-provider.tsx` works on a `Backend` (`lib/potosi/backend.ts`): how to get a client, a test account and news of changes in one mode. It keeps a `Snapshot` (price, health, history and the account's balances, position and limit) that it re-reads after every change, and every 15 seconds on testnet. Neither mode starts on the server, because both remember the visit in the tab. In mock mode that is the whole simulated world, saved after every change (`MockWorld.save`). The Advanced pages read the snapshot with `usePotosi()` and send operations through `ActionPanel` (`app/ui/action-panel.tsx`), which always runs `simulate` to show what is about to happen, then `submit`, then the result with its hash.
 
 `enterDemo()` returns a promise in both modes. On testnet it takes several seconds and can fail, so whoever calls it shows both states. `readProblem` says why the last reading failed; `app/ui/read-problem.tsx` shows it above every screen.
 
-## The frame around the screens
+## The frame around the pages
 
-`app/ui/app-shell.tsx` wraps every screen. From 1024px wide it is a fixed sidebar with three groups (My money, Tools, Proof); below that it is a top bar and a tab bar with Overview, Tour, Break It and More. The sidebar and the top bar are the deep green of the vault; the pages are light. The landing page keeps a plain header. A screen added to `NAV_GROUPS` shows up in both.
-
-Two chips are always on screen. The network chip (`data-testid="mode-strip"`) says Testnet or Simulated, and the footer holds the sentence that explains it. The account chip (`app/ui/passkey-bar.tsx`) shows the short address with a copy button, a menu with Sign out for a passkey account, or a Start button when there is no account. Both are rendered once and moved with CSS, so each test id exists once.
+`app/ui/frame.tsx` holds the header (brand and language switch) and the footer (Advanced, Break It, About the name, and leaving the account) of every page. `app/ui/advanced-frame.tsx` adds a Back link and, on the pages in English, a line with two chips: the network chip (`data-testid="mode-strip"`), which says Testnet or Simulated, and the account chip (`app/ui/passkey-bar.tsx`), with the short address and a copy button, a menu with Sign out for a passkey account, or a Start button when there is no account. A page added to `ADVANCED` in `app/reading/advanced-index.tsx` shows up in the index.
 
 ## Showing where the money is
 
-`app/ui/money-map.tsx` draws one picture with three zones: the bonds in the wallet, the vault, and the dollars in the wallet with, once something was paid, what was paid out. The zones sit side by side from 768px wide and one under another below that. The dashboard, the guided story and the landing page use it. It only formats what it is given.
+`app/ui/money-map.tsx` draws one picture with three zones: the bonds in the wallet, the vault, and the dollars in the wallet with, once something was paid, what was paid out. The zones sit side by side from 768px wide and one under another below that. The overview, the guided story and How it works use it. It only formats what it is given.
 
-The width of the vessel in the vault is what the locked bonds are worth. The green fill is the dollars owed, the dark mark is today's limit and the red mark is the close line. What is owed above today's limit is amber, or red once it is over the close line. `moneyMap` (`lib/potosi/money-map.ts`) works out those shares, and how many bars and coins stand for an amount, from the pricing helpers and `closeLine`.
+The width of the vessel in the vault is what the locked bonds are worth. The grey fill is the dollars owed, the dark mark is today's limit and the red mark is the close line. What is owed above today's limit is black, or red once it is over the close line. `moneyMap` (`lib/potosi/money-map.ts`) works out those shares, and how many bars and coins stand for an amount, from the pricing helpers and `closeLine`.
 
-A number that changes counts to its new value in 400ms and a bar or a coin crosses once. For a visitor who asks for less motion the picture just changes. The landing page plays the five steps over and over with the fixed numbers of `sampleStory` (`lib/potosi/sample-story.ts`), without a client, and can be paused.
+A number that changes counts to its new value in 400ms and a bar or a coin crosses once. For a visitor who asks for less motion the picture just changes. How it works plays the five steps over and over with the fixed numbers of `sampleStory` (`lib/potosi/sample-story.ts`), without a client, and can be paused.
 
 On My vault the four actions sit under the map and open one form at a time. In the guided story the steps are a list under the map, next to the one being taken; on a phone the list is a row of numbers above it.
 
@@ -147,11 +194,11 @@ Things that only exist in the mock (the demo clock, the simulated issuer and ora
 
 ## Colors and type
 
-The tokens are in `app/globals.css`. Silver stands for bonds, mint green for dollars and `greenback` for the vault. `signal` is for danger and the close line, `amber` for warnings. The one typeface is Archivo: `display` is its semi-expanded cut for titles and figures, `display-wide` the expanded one for the landing headline. Digits have one width (`numeric`). Only addresses, calls and hashes are monospaced (`code`). A box is for a form, a notice or a table; everything else is set apart by space or a hairline.
+The tokens are in `app/globals.css`: white paper on a grey `desk`, `ink` for text, borders and the one solid button of a screen, `muted` for quiet text and `silver` for bonds. `positive`, a dark green, is only for what the visitor earns and for what was delivered; `danger`, red, only for what was refused or went wrong. Titles are IBM Plex Serif, text IBM Plex Sans, and every figure IBM Plex Mono (`numeric`). A document is a white sheet with a one pixel ink border and nearly square corners. There are no shadows, gradients or dark theme. The mark is `app/ui/logo.tsx`; `app/icon.svg`, `favicon.ico` and `apple-icon.png` are made from it.
 
 ## Latest activity and usage
 
-The landing page lists the last eight events of the vault and `/usage` shows figures for everybody. Both read once when they are shown, after the page is up, and again only on Refresh. In simulated mode they show the simulated world's own history, labelled as such.
+How it works lists the last eight events of the vault and `/usage` shows figures for everybody. Both read once when they are shown, after the page is up, and again only on Refresh. In simulated mode they show the simulated world's own history, labelled as such.
 
 | Figure | Where it comes from |
 |---|---|
@@ -159,7 +206,7 @@ The landing page lists the last eight events of the vault and `/usage` shows fig
 | Dollars in circulation | PTSI's `total_supply()` view |
 | Accounts that locked bonds, dollars issued and paid back, sales, swaps, closes | The vault's events |
 
-Events come from the RPC's [`getEvents`](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getEvents), filtered by the vault's address. The public testnet RPC keeps 120,960 ledgers, seven days, so every counted figure covers that window and no more, and the page says so. One request looked through 10,000 ledgers when measured, so the history is asked for in pieces of that size (`lib/potosi/soroban/events.ts`): the landing page goes back from the newest until it has eight entries, the usage page asks for all of them.
+Events come from the RPC's [`getEvents`](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getEvents), filtered by the vault's address. The public testnet RPC keeps 120,960 ledgers, seven days, so every counted figure covers that window and no more, and the page says so. One request looked through 10,000 ledgers when measured, so the history is asked for in pieces of that size (`lib/potosi/soroban/events.ts`): How it works goes back from the newest until it has eight entries, the usage page asks for all of them.
 
 Refused attempts are not counted. A failed transaction emits no event, `getEvents` cannot list it, and Horizon lists transactions by account, not by contract.
 
@@ -175,6 +222,8 @@ Break It does not go through `PotosiClient`, which stands for the shared vault. 
 | `codec.ts` | Pure translation: arguments, structs, error codes, effects |
 | `network.ts` | Requests: batched reads, dry runs, sign, send and wait |
 | `client.ts` | `SorobanClient` |
+| `event-history.ts` | The past of one account and of the official value, from events: read once, then only what is new |
+| `wallet.ts` | The visitor's own wallet extension as a signer |
 | `store.ts` | Test account and receipts, in the tab's `sessionStorage` |
 | `backend.ts` | Creates the test account: Friendbot, then the bond's faucet |
 | `signer.ts` | How an account signs a call and gets it applied; the tab's test key |
@@ -188,7 +237,7 @@ Break It does not go through `PotosiClient`, which stands for the shared vault. 
 - **A receipt exists only for a confirmed transaction.** A transaction is valid for 60 seconds. If it is not in a ledger by then it can never be applied, and the client says that nothing changed.
 - **Timeouts:** 15 seconds per request, with one retry for reads.
 - **Several nodes answer the public RPC.** After a transaction, a reply from a node that has not seen it yet is discarded and asked for again.
-- **Who signs.** The client signs with the tab's test account, or with the signed-in [passkey account](entry.md). `sync_freeze` can be sent by any account. `agent_topup` and `agent_repay` need the tab's account to be the agent; the Helper screen can make a second key in the tab, name it and run it, and also takes the address of another program.
+- **Who signs.** The client signs with the tab's test account, with the signed-in [passkey account](entry.md), or with the connected wallet, whose owner has five minutes to approve. `sync_freeze` can be sent by any account. `agent_topup` and `agent_repay` need the tab's account to be the agent; the Helper screen can make a second key in the tab, name it and run it, and also takes the address of another program.
 - **The allowance** (`approveTopups`) is the one call that goes to the bond. The bond counts its expiry in ledgers, so the client turns the time into a last ledger at about 5 seconds each. The network refuses an expiry beyond the longest lifetime it allows. The agent's own `expiresAt` is exact.
 - **`health().unbooked`** is worked out from the three numbers the vault returns.
 - **Admin functions** (`write_off_loss`, `release_position`, `set_exit_only`) are not in the client. They are run from the command line.

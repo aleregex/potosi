@@ -4,7 +4,7 @@ Everything that is a stand-in or a simulation is listed here, no exceptions.
 
 ## Mock mode (`NEXT_PUBLIC_POTOSI_MODE=mock`, the default)
 
-The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory model of the bond, price and vault contracts. Nothing is on a network.
+The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory model of the bond, price and vault contracts. Nothing is on a network. The tab keeps it in `sessionStorage`: a reload does not lose it, closing the tab does.
 
 | Thing | What it really is |
 |---|---|
@@ -12,9 +12,9 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | PTSI | A balance in memory. |
 | Accounts (`demo-XXXX`) | Random labels, not Stellar addresses. No keys exist. |
 | Transaction hashes (`sim-…`) | Generated locally. They are not on any ledger. |
-| Official price | Starts at 1.0850000 and grows 0.0001150 per day; "published" on business days at 21:00 UTC. |
+| Official price | Starts at 1.0850000 and grows 0.0001150 per day; "published" on business days at 21:00 UTC. The 45 days before the demo opens, which the chart on the account screen draws, are **invented**: the same rate and calendar worked backwards from the first value. |
 | Oracles (Reflector, RedStone, Chainlink) | Three simulated feeds that repeat the official price with spreads of -0.02%, 0 and +0.03%. No real oracle is read. |
-| Time | The demo clock. It starts on Friday 18 December 2026, 22:00 UTC and only moves when the visitor moves it. |
+| Time | The demo clock. It starts on Friday 18 December 2026, 22:00 UTC and only moves when the visitor moves it. The dates on receipts are of that clock. |
 | The swap pool on the dashboard | **Simulated.** Two numbers in memory, 500 PTSI and 500 USDC, so it reads 1.0000. It is not on Soroswap or any network, nothing can be swapped in it and no action in the demo moves it. |
 | The lending pool on the Lending screen | **Simulated.** Numbers in memory: the testnet pool's factors, prices of 1, 200 PTSI and 500 USDC supplied at the start, and no interest. It is not on Blend or any network. Its USDC exists only there. |
 | The balances on Dollars from Ethereum | Simulated: zero, apart from what was borrowed from the simulated pool. The recorded transfer shown beside them is the real testnet one. |
@@ -22,7 +22,9 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Bond issuer actions (freeze, clawback, returning bonds) | Function calls on the mock. |
 | Vault admin actions (writing off a loss, releasing a position, exit-only mode) | Function calls on the mock, with no signature. |
 | The agent ("helper") and its bond allowance | A label (`helper-XXXX`) and a number in memory, with no key behind them. The rule runs in the page, only when the visitor presses **Check now**. Nothing watches the position in the background, and the list of checks lives only in the open page. |
-| Home page figures | Typed in from DefiLlama, not fetched live. Our own reading of the chain gives other numbers: [market.md](market.md). |
+| The refused request at the end of the first screens | The mock's own copy of the vault's rule answers. No contract is asked. |
+| The fingerprint and wallet buttons | Off in this mode, and the screen says so. |
+| Figure in the headline of How it works | Typed in from DefiLlama, not fetched live. Our own reading of the chain gives other numbers: [market.md](market.md). |
 
 ## Testnet
 
@@ -42,6 +44,9 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | The lending pool's prices | **Assumed, not measured:** our own stand-in oracle says PTSI and USDC are each worth 1. It goes stale for the pool after a day unless `pnpm markets:setup` renews it. |
 | USDC, BLND and the backstop's tokens in the lending pool | Blend's test tokens, free from their faucet, claimed from 54 accounts in all with the project owner's authorization. No value. |
 | The visitor's test accounts | One, or two after setting up Break It. A real testnet account, created in the browser and funded by Friendbot with test XLM. Its secret key lives only in that tab's `sessionStorage`: it is not logged or sent anywhere, only signatures leave the browser. Closing the tab forgets it. It is not a wallet and must never hold anything of value. |
+| The seven screens | Real: `deposit`, `mint` and `repay` are transactions of the visitor's own account, over test bonds. The refused request is run by the deployed contract as a simulation; a refused call is never sent. |
+| The chart on the account screen | The official values the price contract reported, as far back as the public RPC remembers (seven days) or the contract exists, joined with the contract's own accrual rule. The caption says how long that is. |
+| A connected wallet | The visitor's own testnet account in the Varial (formerly Freighter) extension. The automated test answers in the extension's place with the same messages and a throwaway key; its transactions are real. **No run with the extension itself is recorded.** |
 | A passkey account | A real smart account contract (OpenZeppelin's, deployed by Smart Account Kit), signed for by a passkey on the visitor's device. It holds test tokens only, has one signer and no recovery: losing the passkey loses it. The kit and our sponsor are unaudited. |
 | Who pays a passkey account's fees | Our sponsor service (`services/sponsor`), with a test key and daily limits. It runs only when somebody starts it. See [entry.md](entry.md). |
 | The passkey tests | Chromium's virtual authenticator stands in for a fingerprint reader. No physical authenticator was tested. |

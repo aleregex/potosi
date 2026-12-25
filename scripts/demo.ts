@@ -327,7 +327,7 @@ async function demo(options: DemoOptions): Promise<number> {
   const code = testnet.state === "failed" ? 1 : 0;
   if (options.check) return code;
 
-  console.log(`\nOpen ${url} and press "Enter the demo". Ctrl+C stops the server.`);
+  console.log(`\nOpen ${url} and press "Enter with a test wallet". Ctrl+C stops the server.`);
   let asked = false;
   await new Promise<void>((resolve) => {
     onStop = () => {

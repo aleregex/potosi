@@ -38,8 +38,10 @@ On testnet the account gate offers **Create an account with a passkey**, **Sign 
 |---|---|
 | `lib/potosi/soroban/signer.ts` | The signing interface the client uses; the tab's test key is one implementation. |
 | `lib/potosi/soroban/passkey/` | The other one: create, sign in, sign out, sign, and the non-secret record. |
+| `lib/potosi/soroban/wallet.ts` | The visitor's own wallet extension ([app.md](app.md#the-three-ways-in)). |
 | `services/sponsor/` | The fee sponsor. |
-| `app/ui/account-gate.tsx`, `app/ui/passkey-bar.tsx` | The choices, and the signed-in account with **Sign out**. |
+| `app/first/enter-screen.tsx` | The three ways in on the first screen. |
+| `app/ui/account-gate.tsx`, `app/ui/passkey-bar.tsx` | The choices on an Advanced page, and the signed-in account with **Sign out**. |
 | `deployments/passkey-testnet.json` | The account WASM hash, the verifier and the kit's deployer. |
 
 The browser keeps the credential id and account address in `localStorage`, and the kit keeps those and the public key in IndexedDB. None of it is secret. The kit also asks its default indexer (Mercury) which account a passkey belongs to, so the indexer sees credential ids and addresses.
