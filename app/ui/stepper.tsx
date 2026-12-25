@@ -11,7 +11,7 @@ export function Stepper({ names, current, done }: { names: readonly string[]; cu
         const circle = active
           ? "border-accent bg-accent text-white"
           : finished
-            ? "border-mint text-positive"
+            ? "border-muted text-positive"
             : "border-silver text-muted";
         return (
           <li

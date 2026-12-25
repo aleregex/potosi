@@ -186,7 +186,7 @@ function Steps({ id, role, steps }: { id: Attack["id"]; role: StepRole; steps: L
 function Result({ attack }: { attack: LiveAttack }) {
   const { id, status, steps } = attack;
   const rejection = mainRejection(attack);
-  const border = { running: "border-silver", rejected: "border-mint", failed: "border-signal", stopped: "border-amber" }[status];
+  const border = { running: "border-silver", rejected: "border-muted", failed: "border-danger", stopped: "border-ink" }[status];
   return (
     <div className={`mt-4 max-w-3xl space-y-4 border-l-[5px] pl-4 text-sm ${border}`} data-testid={`attack-${id}-result`}>
       <div role="status">

@@ -1,6 +1,8 @@
 import { render, type RenderResult } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { CopyProvider } from "@/app/copy";
 import { PotosiProvider } from "@/app/potosi-provider";
+import { COPY } from "@/lib/i18n/load";
 import {
   MockClient,
   MockWorld,
@@ -9,6 +11,7 @@ import {
   mockBackend,
   type Address,
   type Backend,
+  type Locale,
   type Operation,
   type PotosiClient,
   type Receipt,
@@ -40,14 +43,16 @@ export function worldFor(scenario: Scenario): MockWorld {
 /** Renders a screen inside the provider, signed in as the test account unless `account` is null. */
 export function renderScreen(
   ui: ReactElement,
-  options: { world?: MockWorld; backend?: Backend; scenario?: Scenario; account?: Address | null } = {},
+  options: { world?: MockWorld; backend?: Backend; scenario?: Scenario; account?: Address | null; locale?: Locale } = {},
 ): RenderResult & { world: MockWorld } {
   const world = options.world ?? worldFor(options.scenario ?? "normal");
   const account = options.account === null ? undefined : (options.account ?? TEST_ACCOUNT);
   const result = render(
-    <PotosiProvider world={world} backend={options.backend} account={account}>
-      {ui}
-    </PotosiProvider>,
+    <CopyProvider locale={options.locale ?? "en"} copy={COPY[options.locale ?? "en"]}>
+      <PotosiProvider world={world} backend={options.backend} account={account}>
+        {ui}
+      </PotosiProvider>
+    </CopyProvider>,
   );
   return Object.assign(result, { world });
 }

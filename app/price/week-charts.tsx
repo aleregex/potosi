@@ -89,7 +89,7 @@ function Frame({ points, scales, ticks, now, label, axisTitle, testId, markerTes
         const width = x(day.to) - from;
         return (
           <g key={day.from}>
-            {day.weekend ? <rect x={from} y={TOP} width={width} height={PLOT_HEIGHT} className="fill-silver-light" /> : null}
+            {day.weekend ? <rect x={from} y={TOP} width={width} height={PLOT_HEIGHT} className="fill-desk" /> : null}
             {width > 20 ? (
               <text x={from + width / 2} y={bottom + 13} textAnchor="middle" fontSize={10} className={day.weekend ? "fill-ink font-semibold" : "fill-muted"}>
                 {day.name}
@@ -125,7 +125,7 @@ function Frame({ points, scales, ticks, now, label, axisTitle, testId, markerTes
 
 const SERIES = [
   { name: "Official price, without interest", className: "stroke-silver", width: 6, dash: undefined, value: (point: WeekPoint) => point.nav },
-  { name: "Official price, with interest added", className: "stroke-mint", width: 2.5, dash: undefined, value: (point: WeekPoint) => point.navAccrued },
+  { name: "Official price, with interest added", className: "stroke-muted", width: 2.5, dash: undefined, value: (point: WeekPoint) => point.navAccrued },
   { name: "Market price (middle of 3 sources)", className: "stroke-ink", width: 1.5, dash: "5 3", value: (point: WeekPoint) => point.oracleMedian },
 ];
 
@@ -194,7 +194,7 @@ export function LimitChart({ points, now }: { points: WeekPoint[]; now: number |
       testId="limit-chart"
       markerTestId="limit-now-marker"
     >
-      <path d={stepPath(points, (point) => point.maxLtvBps, scales)} fill="none" className="stroke-mint" strokeWidth={2.5} />
+      <path d={stepPath(points, (point) => point.maxLtvBps, scales)} fill="none" className="stroke-muted" strokeWidth={2.5} />
     </Frame>
   );
 }

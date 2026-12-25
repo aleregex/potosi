@@ -266,7 +266,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
               data-testid={`tab-${name}`}
               onClick={() => setAction(name)}
               className={`min-h-12 rounded-control border border-accent px-2 text-[15px] font-semibold ${ACTION_PLACE[name]} ${
-                action === name ? "bg-accent text-white" : "text-accent hover:bg-mint-light"
+                action === name ? "bg-accent text-white" : "text-accent hover:bg-desk"
               }`}
             >
               {ACTION_LABELS[name]}
@@ -284,7 +284,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
                 tabs.current[action]?.focus();
                 setAction(null);
               }}
-              className="absolute right-2 top-2 flex size-11 items-center justify-center rounded-control text-muted hover:bg-silver-light hover:text-ink lg:size-9"
+              className="absolute right-2 top-2 flex size-11 items-center justify-center rounded-control text-muted hover:bg-desk hover:text-ink lg:size-9"
             >
               <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                 <path d="m3.5 3.5 9 9m0-9-9 9" />

@@ -44,6 +44,30 @@ export interface PriceInfo {
   stalenessSecs: number;
   /** 0 means new minting is paused. */
   maxLtvBps: number;
+  /** The rule the official value grows by between two reports, as the price contract has it. */
+  accrual: Accrual;
+}
+
+export interface Accrual {
+  /** Growth per day, per unit of official value, with 7 decimals. */
+  ratePerDay: bigint;
+  /** Growth stops after this long without a report. */
+  capSecs: number;
+}
+
+/** One official value of the bond. */
+export interface OfficialValue {
+  nav: bigint;
+  /** The report's own time, which accrual is counted from. */
+  timestamp: number;
+  /** When it came into force. */
+  since: number;
+}
+
+/** The official values the network can still tell, oldest first and never empty. */
+export interface ValueHistory {
+  values: OfficialValue[];
+  now: number;
 }
 
 export interface Limit {
@@ -213,6 +237,10 @@ export interface PotosiClient {
   recentActivity(limit: number): Promise<ActivityFeed>;
   /** What the vault holds now, and what was counted in the history the network still has. */
   usage(): Promise<Usage>;
+  /** What the vault did for one account, newest first, as far back as the network remembers. */
+  activityOf(user: Address): Promise<ActivityFeed>;
+  /** The official values of the bond, as far back as the network remembers. */
+  officialValues(): Promise<ValueHistory>;
 
   /** The lending pool, and what `user` has in it. */
   lending(user: Address | null): Promise<Lending>;
@@ -241,6 +269,8 @@ export abstract class BaseClient implements PotosiClient {
   abstract history(): Promise<Receipt[]>;
   abstract recentActivity(limit: number): Promise<ActivityFeed>;
   abstract usage(): Promise<Usage>;
+  abstract activityOf(user: Address): Promise<ActivityFeed>;
+  abstract officialValues(): Promise<ValueHistory>;
   abstract lending(user: Address | null): Promise<Lending>;
   abstract simulateLending(action: LendingAction): Promise<LendingChange[]>;
   abstract lend(action: LendingAction): Promise<LendingReceipt>;

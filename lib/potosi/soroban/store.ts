@@ -1,28 +1,10 @@
 /** What this tab remembers: the test account and the receipts of the visit. */
 import { Keypair } from "@stellar/stellar-sdk";
-import type { Receipt } from "../client";
+import type { Address, Receipt } from "../client";
+import type { KeyValueStore } from "../storage";
 import { fromJson, toJson } from "./codec";
 
-export type KeyValueStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-
-/** Used where the browser refuses sessionStorage: the visit then ends with a reload. */
-export function memoryStore(): KeyValueStore {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => void values.set(key, value),
-    removeItem: (key) => void values.delete(key),
-  };
-}
-
-export function tabStore(): KeyValueStore {
-  try {
-    window.sessionStorage.getItem("potosi");
-    return window.sessionStorage;
-  } catch {
-    return memoryStore();
-  }
-}
+export { memoryStore, tabStore, type KeyValueStore } from "../storage";
 
 /**
  * The visitor's testnet account. The secret key is generated in the browser
@@ -33,6 +15,7 @@ export class SessionStore {
   private readonly accountKey: string;
   private readonly historyKey: string;
   private readonly helperKey: string;
+  private readonly walletKey: string;
   private receipts: Receipt[] | null = null;
 
   /** Another deployment is another world: nothing is carried over from it. */
@@ -43,6 +26,7 @@ export class SessionStore {
     this.accountKey = `potosi.testnet.account.${vault}`;
     this.historyKey = `potosi.testnet.history.${vault}`;
     this.helperKey = `potosi.testnet.helper.${vault}`;
+    this.walletKey = `potosi.testnet.wallet.${vault}`;
   }
 
   /** `ready` is false while the account is still being funded. */
@@ -94,7 +78,18 @@ export class SessionStore {
     this.storage.setItem(this.historyKey, toJson(this.receipts));
   }
 
+  /** The address of the wallet the visitor connected. Its key stays in the wallet. */
+  wallet(): Address | null {
+    return this.storage.getItem(this.walletKey);
+  }
+
+  saveWallet(address: Address | null): void {
+    if (address === null) this.storage.removeItem(this.walletKey);
+    else this.storage.setItem(this.walletKey, address);
+  }
+
   clear(): void {
+    this.saveWallet(null);
     this.storage.removeItem(this.accountKey);
     this.storage.removeItem(this.helperKey);
     this.clearHistory();

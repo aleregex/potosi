@@ -1,0 +1,80 @@
+/**
+ * What the contracts' events say about the past, read once and then only from
+ * where the last reading ended. The public RPC keeps about a week.
+ */
+import type { Activity } from "../activity";
+import type { OfficialValue } from "../client";
+import { decodeEvent, decodeReport, ledgerChunks } from "./events";
+import type { ContractEvents, SorobanNetwork } from "./network";
+
+/** Ledgers read again, because the nodes of the public RPC are not all at the same one. */
+const OVERLAP = 10;
+
+export interface PastEvents<T> {
+  /** Oldest first. */
+  items: T[];
+  now: number;
+  /** Time of the oldest ledger that was looked through. */
+  windowStart: number;
+}
+
+class EventLog<T> {
+  private readonly items = new Map<string, T>();
+  private next: number | null = null;
+  private windowStart = 0;
+  private reading: Promise<PastEvents<T>> | null = null;
+
+  constructor(
+    private readonly network: SorobanNetwork,
+    private readonly fetch: (start: number, end: number) => Promise<ContractEvents>,
+    private readonly decode: (event: ContractEvents["events"][number]) => T | null,
+  ) {}
+
+  read(): Promise<PastEvents<T>> {
+    this.reading ??= this.load().finally(() => {
+      this.reading = null;
+    });
+    return this.reading;
+  }
+
+  private async load(): Promise<PastEvents<T>> {
+    const { oldest, latest } = await this.network.eventRange();
+    const again = this.next !== null && this.next - OVERLAP > oldest;
+    const chunks = again ? ledgerChunks(this.next! - OVERLAP, latest, 0) : ledgerChunks(oldest, latest);
+    const replies = await Promise.all(chunks.map(([start, end]) => this.fetch(start, end)));
+    for (const { events } of replies.reverse()) {
+      for (const event of events) {
+        const item = this.decode(event);
+        if (item !== null) this.items.set(event.id, item);
+      }
+    }
+    if (!again) this.windowStart = Math.max(0, ...replies.map(({ oldestTime }) => oldestTime));
+    this.next = latest;
+    return { items: [...this.items.values()], now: Math.max(0, ...replies.map(({ latestTime }) => latestTime)), windowStart: this.windowStart };
+  }
+}
+
+export class EventHistory {
+  private readonly accounts = new Map<string, EventLog<Activity>>();
+  private values: EventLog<OfficialValue> | null = null;
+
+  constructor(private readonly network: SorobanNetwork) {}
+
+  /** What the vault did for one account. */
+  vault(account: string): Promise<PastEvents<Activity>> {
+    const { network } = this;
+    let log = this.accounts.get(account);
+    if (log === undefined) {
+      log = new EventLog(network, (start, end) => network.contractEvents(network.deployment.vault, start, end, account), decodeEvent);
+      this.accounts.set(account, log);
+    }
+    return log.read();
+  }
+
+  /** The official values the price contract was given. */
+  reports(): Promise<PastEvents<OfficialValue>> {
+    const { network } = this;
+    this.values ??= new EventLog(network, (start, end) => network.contractEvents(network.deployment.price, start, end), decodeReport);
+    return this.values.read();
+  }
+}

@@ -7,6 +7,7 @@ import type { BreakItScenario } from "./break-it-live";
 import type { Address, Mode, PotosiClient } from "./client";
 import { MockClient } from "./mock/client";
 import { MockWorld } from "./mock/world";
+import type { KeyValueStore } from "./storage";
 
 /** An account signed for by a passkey on the visitor's device, with no key kept by the app. */
 export interface PasskeyAccess {
@@ -16,6 +17,17 @@ export interface PasskeyAccess {
   signIn(): Promise<Address>;
   signOut(): Promise<void>;
   /** The signed-in passkey account, if there is one. */
+  current(): Address | null;
+  /** Whether this browser already made a passkey account here, signed in or not. */
+  known(): boolean;
+}
+
+/** A wallet extension that belongs to the visitor and signs for its own account. */
+export interface WalletAccess {
+  /** Asks the wallet for its address, and gives that account test bonds if it has none. */
+  connect(): Promise<Address>;
+  disconnect(): void;
+  /** The connected account, if there is one. */
   current(): Address | null;
 }
 
@@ -35,6 +47,8 @@ export interface Backend {
   enter(bonds?: bigint): Promise<Address>;
   /** null where passkey accounts cannot be used. */
   readonly passkey: PasskeyAccess | null;
+  /** null in the simulation, where there is nothing for a wallet to sign. */
+  readonly wallet: WalletAccess | null;
   /** null in the simulation, where a helper is only a label and the page runs it. */
   readonly helperKey: HelperKey | null;
   /** The visitor's own contracts for Break It. null where they cannot exist. */
@@ -59,20 +73,46 @@ function randomSuffix(): string {
   return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
 }
 
-export function mockBackend(world: MockWorld = new MockWorld()): Backend {
+const WORLD_KEY = "potosi.mock.world";
+const ACCOUNT_KEY = "potosi.mock.account";
+
+/** The simulated world. With a `storage` it is still there after a reload. */
+export function mockBackend(given?: MockWorld, storage?: KeyValueStore): Backend {
+  const saved = given === undefined ? storage?.getItem(WORLD_KEY) : null;
+  const restored = saved ? MockWorld.restore(saved) : null;
+  const world = given ?? restored ?? new MockWorld();
+  let account = restored === null ? null : (storage?.getItem(ACCOUNT_KEY) ?? null);
+  const keep = (key: string, value: string) => {
+    try {
+      storage?.setItem(key, value);
+    } catch {
+      // A full or refused storage costs the reload, not the visit.
+    }
+  };
+  if (storage) world.subscribe(() => keep(WORLD_KEY, world.save()));
   return {
     mode: "mock",
-    client: (account) => new MockClient(world, account ?? "visitor"),
+    client: (address) => new MockClient(world, address ?? "visitor"),
     enter: async (bonds) => {
+      if (account !== null) return account;
       const address = `demo-${randomSuffix()}`;
       world.faucet(address, bonds);
+      if (storage) {
+        account = address;
+        keep(ACCOUNT_KEY, address);
+      }
       return address;
     },
     passkey: null,
+    wallet: null,
     helperKey: null,
     breakIt: null,
-    restore: () => null,
-    reset: () => mockBackend(),
+    restore: () => account,
+    reset: () => {
+      storage?.removeItem(WORLD_KEY);
+      storage?.removeItem(ACCOUNT_KEY);
+      return mockBackend(undefined, storage);
+    },
     subscribe: (listener) => world.subscribe(listener),
     refreshSecs: null,
     demo: world,

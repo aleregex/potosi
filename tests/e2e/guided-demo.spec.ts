@@ -105,7 +105,7 @@ async function expectStep(page: Page, index: number) {
   await expect(tid(page, "story-action")).toHaveText(STEPS[index].button);
   await expect(tid(page, "story-change")).toHaveCount(0);
   await expect(page.locator("main").locator("a, button").filter({ visible: true })).toHaveCount(2);
-  // The app's navigation frames the story; the story itself has none, and no day selector.
+  // The page's frame has links of its own; the story itself has none, and no day selector.
   await expect(page.locator("main").getByRole("navigation")).toHaveCount(0);
   await expect(tid(page, "demo-clock")).toHaveCount(0);
   await expect(tid(page, "mode-strip")).toContainText(STRIP);
@@ -138,7 +138,7 @@ test("the guided demo: five steps, each with its before and after", async ({ pag
   });
   page.on("pageerror", (error) => errors.push(error.message));
 
-  await page.goto("/");
+  await page.goto("/how-it-works");
   await tid(page, "start-story").click();
   await expect(page).toHaveURL(/\/demo$/);
 

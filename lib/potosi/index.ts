@@ -11,6 +11,11 @@ export * from "./params";
 export * from "./pricing";
 export * from "./pool";
 export * from "./units";
+export * from "./present";
+export * from "./statement";
+export * from "./counter";
+export * from "./refusal-store";
+export { tabStore, type KeyValueStore } from "./storage";
 export { MockClient } from "./mock/client";
 export {
   MockWorld,

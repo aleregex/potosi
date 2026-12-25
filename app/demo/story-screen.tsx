@@ -45,7 +45,7 @@ const NO_MONEY: StepMoney[] = [];
 const PRIMARY = buttonClass();
 const SECONDARY = buttonClass("secondary");
 const BACK_LINK =
-  "inline-flex min-h-11 items-center rounded-control text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline disabled:opacity-55";
+  "inline-flex min-h-11 items-center rounded-control text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline disabled:opacity-60";
 
 /** What the arrows alone do not say. */
 function explain(moves: readonly Move[]): string | undefined {
@@ -57,7 +57,7 @@ function explain(moves: readonly Move[]): string | undefined {
 
 /** The round mark in front of a step: its number, or a check once it is done. */
 function Mark({ number, done, current }: { number: number; done: boolean; current: boolean }) {
-  const tone = current ? "border-accent bg-accent text-white" : done ? "border-mint text-positive" : "border-silver text-muted";
+  const tone = current ? "border-accent bg-accent text-white" : done ? "border-muted text-positive" : "border-silver text-muted";
   return (
     <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${tone}`}>
       {done ? (
@@ -328,7 +328,7 @@ export function StoryScreen() {
           </p>
 
           {shown.length > 0 ? (
-            <ul className="mt-4 space-y-1 border-l-[5px] border-mint pl-3.5" aria-live="polite">
+            <ul className="mt-4 space-y-1 border-l-[5px] border-muted pl-3.5" aria-live="polite">
               {shown.map((change) => (
                 <li key={change.label} className="numeric text-[15px] font-semibold" data-testid="story-change">
                   {formatChange(change)}

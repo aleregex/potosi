@@ -19,6 +19,7 @@ function withPasskeys(overrides: Partial<PasskeyAccess> = {}) {
       signedIn = null;
     }),
     current: () => signedIn,
+    known: () => false,
     ...overrides,
   };
   const backend: Backend = { ...mockBackend(world), mode: "testnet", demo: null, passkey: access };

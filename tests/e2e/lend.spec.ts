@@ -1,16 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { HASH, LIVE, succeededOnTestnet } from "./mode";
+import { goTo } from "./nav";
 
 /** Screens already visited stay mounted but hidden: only the visible one counts. */
 function tid(page: Page, id: string) {
   return page.getByTestId(id).filter({ visible: true });
-}
-
-async function goTo(page: Page, name: string) {
-  const nav = page.getByRole("navigation", { name: "Screens" }).filter({ visible: true });
-  const link = nav.getByRole("link", { name, exact: true });
-  if (!(await link.isVisible())) await nav.getByRole("button", { name: "More" }).click();
-  await link.click();
 }
 
 const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);

@@ -90,6 +90,6 @@ pnpm dev                 # the simulated app at http://localhost:3000, no keys
 pnpm test                # the app's tests; pnpm test:contracts runs the contracts'
 ```
 
-At the last count <!-- figure:tests-app -->1,070<!-- /figure --> app tests and <!-- figure:tests-contracts -->483<!-- /figure --> contract tests passed. Every command, setting and fix: [docs/running.md](docs/running.md).
+At the last count <!-- figure:tests-app -->1,170<!-- /figure --> app tests and <!-- figure:tests-contracts -->483<!-- /figure --> contract tests passed. Every command, setting and fix: [docs/running.md](docs/running.md).
 
 Built during the hackathon: the first commit is from <!-- figure:first-commit -->23 December 2026<!-- /figure -->.

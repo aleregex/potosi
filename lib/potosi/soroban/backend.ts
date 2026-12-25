@@ -2,11 +2,13 @@ import { Keypair } from "@stellar/stellar-sdk";
 import type { Backend } from "../backend";
 import type { Address } from "../client";
 import { PotosiError } from "../errors";
+import { TEST_WALLET_BONDS } from "../statement";
 import { SCALE } from "../units";
 import { PriceSetupReader, SorobanClient } from "./client";
 import { encodeAddress, encodeAmount, readAmount } from "./codec";
 import { TESTNET_URLS } from "./deployment";
-import { SorobanNetwork, type NetworkOptions } from "./network";
+import { EventHistory } from "./event-history";
+import { SorobanNetwork, type NetworkOptions, type TransactionSigner } from "./network";
 import { passkeyAccounts } from "./passkey/access";
 import { sponsorUrl } from "./passkey/config";
 import { loadPasskeyKit } from "./passkey/kit";
@@ -14,6 +16,7 @@ import { SponsorClient } from "./passkey/sponsor";
 import { PasskeyStore, browserStore } from "./passkey/store";
 import { TestnetScenario } from "./scenario/scenario";
 import { sessionKeySigners, type Signers } from "./signer";
+import { walletAccount } from "./wallet";
 import { SessionStore, memoryStore, tabStore, type KeyValueStore } from "./store";
 
 /** The bond's faucet gives at most this much to one account. */
@@ -38,6 +41,7 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
   const storage = options.storage ?? tabStore();
   const session = new SessionStore(storage, vault);
   const setup = new PriceSetupReader(network);
+  const past = new EventHistory(network);
   const listeners = new Set<() => void>();
   const changed = () => listeners.forEach((listener) => listener());
   let entering: Promise<Address> | null = null;
@@ -108,13 +112,29 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
           onSignOut: () => session.clearHistory(),
         });
   const breakIt = new TestnetScenario({ network, session, storage, exists, fund });
+
+  /** The visitor's own account: created if it is new, and given test bonds if it has none here. */
+  async function prepareWallet(signer: TransactionSigner): Promise<void> {
+    const { address } = signer;
+    if (!(await exists(address))) await fund(address);
+    const [held, position] = await Promise.all([
+      network.view(bond, "balance", [encodeAddress(address)]).then(readAmount),
+      new SorobanClient(network, session, address, setup).position(address),
+    ]);
+    if (held + position.collateral > 0n) return;
+    await network.exclusively(address, () =>
+      network.invoke(signer, { contractId: bond, method: "faucet", args: [encodeAddress(address), encodeAmount(TEST_WALLET_BONDS)] }),
+    );
+  }
+
+  const wallet = walletAccount({ network, session, prepare: prepareWallet });
   const sessionSigners = sessionKeySigners(network, session);
-  const signers: Signers = (address) => sessionSigners(address) ?? passkeys?.signers(address) ?? null;
+  const signers: Signers = (address) => sessionSigners(address) ?? passkeys?.signers(address) ?? wallet.signers(address);
 
   /** Tells the app about every change this tab makes. */
   class NotifyingClient extends SorobanClient {
     override as(signer: Address) {
-      return new NotifyingClient(network, session, signer, setup, signers);
+      return new NotifyingClient(network, session, signer, setup, signers, past);
     }
     override async submit(...args: Parameters<SorobanClient["submit"]>) {
       try {
@@ -135,7 +155,7 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
 
   return {
     mode: "testnet",
-    client: (account) => new NotifyingClient(network, session, account ?? "", setup, signers),
+    client: (account) => new NotifyingClient(network, session, account ?? "", setup, signers, past),
     enter: (bonds = FAUCET_BONDS) => {
       entering ??= enter(bonds).finally(() => {
         entering = null;
@@ -143,6 +163,7 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
       return entering;
     },
     passkey: passkeys,
+    wallet,
     helperKey: {
       current: () => {
         const helper = session.helper();
@@ -159,6 +180,8 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
     restore: () => {
       const passkey = passkeys?.current();
       if (passkey) return passkey;
+      const connected = wallet.current();
+      if (connected) return connected;
       const account = session.account();
       return account?.ready ? account.keypair.publicKey() : null;
     },

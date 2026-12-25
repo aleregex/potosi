@@ -11,18 +11,11 @@ import {
   type Decision,
 } from "../../lib/potosi";
 import { LIVE, sourceOf, succeededOnTestnet } from "./mode";
+import { goTo } from "./nav";
 
 /** Screens already visited stay mounted but hidden: only the visible test id counts. */
 function tid(page: Page, id: string) {
   return page.getByTestId(id).filter({ visible: true });
-}
-
-async function goTo(page: Page, name: string) {
-  const nav = page.getByRole("navigation", { name: "Screens" });
-  const link = nav.getByRole("link", { name, exact: true });
-  // On a phone most screens sit under "More".
-  if (!(await link.isVisible())) await nav.getByRole("button", { name: "More" }).click();
-  await link.click();
 }
 
 async function act(page: Page, id: string, amount: string | "max") {

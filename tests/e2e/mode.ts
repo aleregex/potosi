@@ -5,9 +5,9 @@
  * here directly with the Stellar SDK and not through the app's own client.
  */
 import { Account, Address, Contract, Keypair, Networks, StrKey, TransactionBuilder, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import deployment from "../../deployments/testnet.json";
-import { SCALE, maxDebt, redeemQuote, DEFAULT_PARAMS } from "../../lib/potosi";
+import { SCALE, maxDebt, mockBackend, redeemQuote, DEFAULT_PARAMS, type KeyValueStore } from "../../lib/potosi";
 import { testnetBackend } from "../../lib/potosi/soroban";
 
 export const LIVE = process.env.E2E_MODE === "testnet";
@@ -51,6 +51,30 @@ export const chainPosition = (user: string) => view<{ collateral: bigint; debt: 
 export const chainTotals = () => view<{ collateral: bigint }>(deployment.vault.contractId, "totals");
 export const chainPtsi = (user: string) => view<bigint>(deployment.ptsi.contractId, "balance", user);
 
+/** A storage of its own, with `values` in it to begin with. */
+function storageWith(values: Map<string, string>): KeyValueStore {
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => void values.set(key, value),
+    removeItem: (key) => void values.delete(key),
+  };
+}
+
+/**
+ * Where the visitor's bonds are, read through the app's own client: on testnet
+ * a second one that asks the contracts, in mock mode one over the world that
+ * the page keeps in its tab.
+ */
+export async function bondsOf(page: Page, account: string | null): Promise<{ wallet: bigint; kept: bigint; owed: bigint }> {
+  const backend = LIVE
+    ? testnetBackend({ storage: storageWith(new Map()), sponsorUrl: null })
+    : mockBackend(undefined, storageWith(new Map(await page.evaluate(() => Object.entries({ ...window.sessionStorage }) as Array<[string, string]>))));
+  const address = LIVE ? account! : backend.restore()!;
+  const client = backend.client(address);
+  const [{ bond }, { collateral, debt }] = await Promise.all([client.balances(address), client.position(address)]);
+  return { wallet: bond, kept: collateral, owed: debt };
+}
+
 /** Waits until the page shows the limit the chain gives for this much collateral. */
 export async function expectChainLimit(limit: Locator, collateral: bigint, format: (value: bigint) => string): Promise<void> {
   await expect(async () => {
@@ -73,14 +97,7 @@ export async function ensureReserve(ptsi: bigint): Promise<void> {
     view<bigint>(deployment.price.contractId, "nav_accrued"),
   ]);
   if (reserve >= 2n * redeemQuote(ptsi, accrued, DEFAULT_PARAMS).gross) return;
-  const values = new Map<string, string>();
-  const other = testnetBackend({
-    storage: {
-      getItem: (key) => values.get(key) ?? null,
-      setItem: (key, value) => void values.set(key, value),
-      removeItem: (key) => void values.delete(key),
-    },
-  });
+  const other = testnetBackend({ storage: storageWith(new Map()) });
   const seller = await other.enter(1_000n * SCALE);
   await other.client(seller).sell(seller, 1_000n * SCALE);
 }

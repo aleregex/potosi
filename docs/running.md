@@ -34,7 +34,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:3000 and press **Enter the demo**. This is the simulated mode: an in-memory model of the contracts that follows the real rules. A test account with test bonds is created for you.
+Open http://localhost:3000 and press **Enter with a test wallet** (**Entrar con una billetera de prueba** if your browser is in Spanish). This is the simulated mode: an in-memory model of the contracts that follows the real rules. A test account with test bonds is created for you.
 
 To check that a fresh clone works from start to finish, `pnpm rehearse` runs these commands in a temporary clone; the last recorded run is in [docs/evidence/clean-clone.md](evidence/clean-clone.md).
 

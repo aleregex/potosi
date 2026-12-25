@@ -43,7 +43,7 @@ export function ActivityTable({ items, now }: { items: Activity[]; now: number }
                     <span className="text-muted">Simulated</span>
                   ) : (
                     <a
-                      className="code font-semibold text-accent underline decoration-mint decoration-2 underline-offset-4"
+                      className="code font-semibold text-accent underline decoration-muted decoration-2 underline-offset-4"
                       href={item.explorerUrl}
                       target="_blank"
                       rel="noreferrer"

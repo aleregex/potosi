@@ -16,11 +16,13 @@ import type {
   Health,
   Limit,
   MarketPrice,
+  OfficialValue,
   Operation,
   Position,
   PositionState,
   PriceInfo,
   Receipt,
+  ValueHistory,
 } from "../client";
 import { PotosiError, isPotosiError } from "../errors";
 import {
@@ -55,6 +57,7 @@ import {
   type ValueInForce,
 } from "../pricing";
 import { BPS, SCALE, mulDivFloor } from "../units";
+import { pack, unpack } from "./persist";
 
 export const VAULT_ADDRESS: Address = "potosi-vault";
 
@@ -129,6 +132,8 @@ interface State {
   navTimestamp: number;
   /** Every official value in force during the 24 hours before the last report. */
   recentNavs: ValueInForce[];
+  /** Every official value since the simulated past began. Only charts read it. */
+  reports: OfficialValue[];
   reporterHalted: boolean;
   oracles: OracleState[];
   bond: Map<Address, bigint>;
@@ -222,6 +227,28 @@ function applyReport(state: State, nav: bigint, timestamp: number, now: number):
   state.recentNavs = [...recentValues(state.recentNavs, now), { nav, since: now }];
   state.nav = nav;
   state.navTimestamp = timestamp;
+  state.reports = [...state.reports, { nav, timestamp, since: now }];
+}
+
+/** How far back the simulated issuer's reports go when the demo opens. */
+const PAST_DAYS = 45;
+
+/**
+ * The reports of the weeks before the demo opens, worked back from its first
+ * value with the simulated issuer's own calendar and rate.
+ */
+function pastReports(nav: bigint, timestamp: number): OfficialValue[] {
+  const reports: OfficialValue[] = [{ nav, timestamp, since: timestamp }];
+  const midnight = Math.floor(timestamp / DAY) * DAY;
+  for (let day = 1; day <= PAST_DAYS; day += 1) {
+    const time = midnight - day * DAY + REPORT_HOUR_UTC * HOUR;
+    const weekday = new Date(time * 1000).getUTCDay();
+    if (weekday === 0 || weekday === 6) continue;
+    const later = reports[0];
+    const growth = RATE_SCALE * BigInt(DAY) + REAL_RATE_PER_DAY * BigInt(later.timestamp - time);
+    reports.unshift({ nav: mulDivFloor(later.nav, RATE_SCALE * BigInt(DAY), growth), timestamp: time, since: time });
+  }
+  return reports;
 }
 
 function simulatedHash(sequence: number, operation: Operation | LendingAction, signer: Address): string {
@@ -250,6 +277,7 @@ export class MockWorld {
       nav: INITIAL_NAV,
       navTimestamp: now - HOUR,
       recentNavs: [{ nav: INITIAL_NAV, since: now - HOUR }],
+      reports: pastReports(INITIAL_NAV, now - HOUR),
       reporterHalted: false,
       oracles: [
         { name: ORACLE_NAMES[0], offsetBps: -2, overridePrice: null, stalledAt: null, failing: false },
@@ -301,6 +329,25 @@ export class MockWorld {
       this.state.bond.set(address, bonds);
       for (const operation of operations) applyOperation(this.state, address, operation, this.params);
     }
+  }
+
+  // ------------------------------------------------------------ after a reload
+
+  /** The whole world as text. */
+  save(): string {
+    return pack({ state: this.state, receipts: this.receipts });
+  }
+
+  /** A world saved by `save`, or null when the text is not one. */
+  static restore(text: string): MockWorld | null {
+    const saved = unpack(text) as { state?: State; receipts?: Receipt[] } | null;
+    // A world of an older version of the app lacks something this one needs.
+    const fresh = new MockWorld();
+    if (!saved?.state || !Array.isArray(saved.receipts)) return null;
+    if (Object.keys(fresh.state).some((key) => !Object.hasOwn(saved.state!, key))) return null;
+    fresh.state = saved.state;
+    fresh.receipts = saved.receipts;
+    return fresh;
   }
 
   // ---------------------------------------------------------------- changes
@@ -392,6 +439,10 @@ export class MockWorld {
       unbooked: unbookedLoss(this.state),
       frozen: this.state.bondFrozen.has(VAULT_ADDRESS),
     };
+  }
+
+  officialValues(): ValueHistory {
+    return { values: [...this.state.reports], now: this.state.now };
   }
 
   marketPrice(): MarketPrice {
@@ -768,6 +819,7 @@ function readPrice(state: State, params: Params): PriceInfo {
     mintPriceError: null,
     stalenessSecs,
     maxLtvBps: maxLtvBps(stalenessSecs, params),
+    accrual: { ratePerDay: params.accrualRatePerDay, capSecs: params.accrualCapSecs },
   };
   try {
     info.oracleMedian = oracleMedian(oracles, params);
