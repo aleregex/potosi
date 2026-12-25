@@ -4,7 +4,7 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { chartPoints, formatMoney, spanOf, valueSeries } from "@/lib/potosi";
+import { chartPoints, formatMoney, growthOver, spanOf, valueSeries } from "@/lib/potosi";
 
 const WIDTH = 320;
 const HEIGHT = 36;
@@ -31,7 +31,8 @@ export function ValueChart({ bonds }: { bonds: bigint }) {
   const text = span.unit === "days" ? (span.count === 1 ? t.chartDay : t.chartDays) : span.count === 1 ? t.chartHour : t.chartHours;
   const caption = fill(text, { count: span.count });
   const ends = fill(t.chartEnds, { from: formatMoney(series[0].value, locale), to: formatMoney(series[series.length - 1].value, locale) });
-  const line = chartPoints(series, WIDTH, HEIGHT, 6).map((point) => point.join(" "));
+  const month = growthOver(series[0].value, snapshot.price.accrual, DAYS);
+  const line = chartPoints(series, WIDTH, HEIGHT, 6, month).map((point) => point.join(" "));
   return (
     <figure className="mt-1">
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="block h-9 w-full text-positive" role="img" aria-label={`${caption}. ${ends}`} data-testid="value-chart">

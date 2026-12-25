@@ -112,16 +112,24 @@ export function spanOf(series: SeriesPoint[]): Span {
   return null;
 }
 
-/** The series as points of a drawing `width` by `height`, with `margin` left above and below. */
-export function chartPoints(series: SeriesPoint[], width: number, height: number, margin: number): Array<[number, number]> {
+/** What the value grows in `days` at the rule's rate. */
+export const growthOver = (value: bigint, { ratePerDay }: Accrual, days: number): bigint => mulDivFloor(value, ratePerDay * BigInt(days), SCALE);
+
+/**
+ * The series as points of a drawing `width` by `height`, with `margin` left
+ * above and below. The height stands for `least` or more, so that a small
+ * change is not drawn as a large one.
+ */
+export function chartPoints(series: SeriesPoint[], width: number, height: number, margin: number, least = 1n): Array<[number, number]> {
   if (series.length === 0) return [];
   const values = series.map(({ value }) => value);
   const low = values.reduce((a, b) => (a < b ? a : b));
   const high = values.reduce((a, b) => (a > b ? a : b));
+  const range = high - low > least ? high - low : least;
   const first = series[0].time;
   const secs = Math.max(1, series[series.length - 1].time - first);
   return series.map(({ time, value }) => {
-    const share = high === low ? 0.5 : Number(((value - low) * 10_000n) / (high - low)) / 10_000;
+    const share = Number(((value - low) * 10_000n) / range) / 10_000;
     const x = series.length === 1 ? width : ((time - first) / secs) * width;
     return [Math.round(x * 100) / 100, Math.round((height - margin - share * (height - 2 * margin)) * 100) / 100];
   });

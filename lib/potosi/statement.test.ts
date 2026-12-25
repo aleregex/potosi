@@ -92,6 +92,9 @@ describe("the value over time", () => {
     const series = valueSeries(history, { ratePerDay: 800n, capSecs: 7 * DAY }, SCALE, 30);
     expect(spanOf(series)).toEqual({ unit: "hours", count: 5 });
     expect(chartPoints(series, 320, 36, 6)).toEqual([[0, 30], [320, 6]]);
+    // Against a month's growth, five hours are almost flat.
+    const [, [, end]] = chartPoints(series, 320, 36, 6, 30n * 800n);
+    expect(end).toBeGreaterThan(29);
   });
 
   it("knows what the bonds earned while they were kept", async () => {
