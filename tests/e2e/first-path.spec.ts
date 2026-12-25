@@ -146,6 +146,61 @@ for (const locale of ["es", "en"] as const) {
   });
 }
 
+/** Where the headline, the documents and the main button of a screen are. */
+async function placed(page: Page, button: string) {
+  await expect(tid(page, button)).toBeVisible();
+  const heading = page.getByRole("heading", { level: 1 }).filter({ visible: true });
+  // The wrapper has no box of its own on a phone, so the first document in it is measured.
+  const document = page.getByTestId("documents").locator("> *").filter({ visible: true }).first();
+  const [title, sheet, action] = await Promise.all([heading, document, tid(page, button)].map(async (part) => (await part.boundingBox())!));
+  return { title, sheet, action };
+}
+
+test("a wide window has the words at the left and the documents at the right, a phone one column", async ({ page, isMobile }) => {
+  test.skip(LIVE, "says nothing about the network");
+  if (isMobile) await page.setViewportSize({ width: 380, height: 844 });
+  await page.goto("/");
+
+  const lefts = new Set<number>();
+  const check = async (button: string) => {
+    const { title, sheet, action } = await placed(page, button);
+    if (isMobile) {
+      expect(sheet.y).toBeGreaterThanOrEqual(title.y + title.height);
+      expect(action.y).toBeGreaterThanOrEqual(sheet.y + sheet.height);
+      expect(Math.abs(action.x - sheet.x)).toBeLessThan(1);
+    } else {
+      expect(sheet.x).toBeGreaterThan(title.x + title.width);
+      expect(sheet.x).toBeGreaterThan(action.x + action.width);
+      expect(sheet.y).toBeLessThan(action.y);
+      expect(action.y).toBeGreaterThanOrEqual(title.y + title.height);
+      // The same grid on every screen: nothing jumps on the way.
+      lefts.add(Math.round(sheet.x));
+      expect(lefts.size).toBe(1);
+    }
+  };
+
+  for (const button of ["enter-test", "go-get", "get-submit", "back-to-account"]) {
+    await check(button);
+    await tid(page, button).click();
+  }
+  await tid(page, "go-give-back").click();
+  for (const button of ["give-back-submit", "ask-too-much"]) {
+    await check(button);
+    await tid(page, button).click();
+  }
+  await check("more-attacks");
+  if (isMobile) return;
+
+  // With documents longer than the window, the headline and the button stay in view together.
+  await page.setViewportSize({ width: 1280, height: 660 });
+  await tid(page, "path-operations").locator("summary").click();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeInViewport({ ratio: 1 });
+  await expect(tid(page, "more-attacks")).toBeInViewport({ ratio: 1 });
+  const { title, action } = await placed(page, "more-attacks");
+  expect(action.y).toBeGreaterThanOrEqual(title.y + title.height);
+});
+
 test("the language switch is remembered, and a link can name the language", async ({ page }) => {
   test.skip(LIVE, "says nothing about the network");
   await page.goto("/");
