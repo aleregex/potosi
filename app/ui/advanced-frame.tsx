@@ -22,9 +22,11 @@ export function AdvancedFrame({ children }: { children: ReactNode }) {
   // Not the pathname: on the server that one carries the language.
   const page = useSelectedLayoutSegment() ?? "";
   const translated = TRANSLATED.includes(page);
+  // The translated pages stand on the same grid as the seven screens.
+  const width = translated ? "max-w-[1168px] lg:max-w-[1080px] lg:px-10" : "max-w-[1168px] lg:px-6";
   return (
     <div className="flex min-h-svh flex-col">
-      <div className="mx-auto w-full max-w-[1168px] px-5 pt-5 lg:px-6">
+      <div className={`mx-auto w-full px-5 pt-5 ${width}`}>
         <Header>
           <Link
             href={FROM_THE_PATH.includes(page) ? "/" : "/advanced"}
@@ -45,9 +47,9 @@ export function AdvancedFrame({ children }: { children: ReactNode }) {
         {/* The tour, and the page that opens it, move through the days themselves. */}
         {translated || page === "demo" || page === "how-it-works" ? null : <DemoClock />}
         {translated ? null : <ReadProblem />}
-        <main className={`mx-auto w-full flex-1 px-5 py-5 lg:px-6 lg:py-7 ${translated ? "max-w-[688px]" : "max-w-[1168px]"}`}>{children}</main>
+        <main className={`mx-auto w-full flex-1 px-5 py-5 ${translated ? "max-w-[688px] lg:max-w-[1080px] lg:px-10 lg:pb-16 lg:pt-10 lg:*:max-w-[648px]" : "max-w-[1168px] lg:px-6 lg:py-7"}`}>{children}</main>
       </div>
-      <div className="mx-auto w-full max-w-[1168px] px-5 pb-5 lg:px-6">
+      <div className={`mx-auto w-full px-5 pb-5 ${width}`}>
         <Footer>
           {translated ? null : (
             <p lang="en" id={NETWORK_NOTE_ID} className="pb-1">
