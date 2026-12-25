@@ -21,7 +21,7 @@ export function GiveBackScreen() {
 
 function GiveBackForm({ visit, onSending }: { visit: Visit; onSending: (sending: boolean) => void }) {
   const { copy, locale } = useCopy();
-  const { refresh } = usePotosi();
+  const { settle } = usePotosi();
   const { client, account, statement, price } = visit;
   const t = copy.giveBack;
   const [part, setPart] = useState(false);
@@ -40,11 +40,11 @@ function GiveBackForm({ visit, onSending }: { visit: Visit; onSending: (sending:
       const before = unknown.current;
       unknown.current = null;
       if (before !== null && (await wentThrough(client, account.address, before.owed, -before.amount))) {
-        refresh();
+        await settle();
         return before.amount === before.owed ? "/free" : "/account";
       }
       const receipt = await giveBack(client, account.address, amount);
-      refresh();
+      await settle();
       return amount === statement.owed ? "/free" : `/receipt/${receipt.hash}`;
     } catch (error) {
       if (isPotosiError(error) && error.errorName === "Unconfirmed") unknown.current = { owed: statement.owed, amount };

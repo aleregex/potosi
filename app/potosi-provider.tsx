@@ -48,6 +48,8 @@ export interface PotosiContextValue {
   readProblem: string | null;
   /** Reads everything again. */
   refresh: () => void;
+  /** Reads everything again and waits for it, so that the next screen starts with the new numbers. */
+  settle: () => Promise<void>;
   /**
    * Creates a test account and gives it test bonds. No wallet needed. On
    * testnet it takes several seconds and can fail.
@@ -99,6 +101,9 @@ export interface PotosiProviderProps {
 
 /** Longest wait for fresh balances after a confirmed transaction. */
 const SETTLE_MS = 3_000;
+
+/** The seven screens wait longer: the next one is chosen by what is owed now. */
+const NEXT_SCREEN_MS = 20_000;
 
 const NO_ANSWER = "Could not read the current numbers. Trying again shortly.";
 
@@ -189,6 +194,11 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     };
   }, [backend, refresh]);
 
+  const settle = useCallback(async () => {
+    refresh();
+    await Promise.race([lastRead.current, new Promise<void>((resolve) => setTimeout(resolve, NEXT_SCREEN_MS))]);
+  }, [refresh]);
+
   const enterDemo = useCallback(
     async (bonds?: bigint) => {
       if (backend === null) return notReady();
@@ -255,6 +265,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       snapshot,
       readProblem,
       refresh,
+      settle,
       enterDemo,
       passkey,
       wallet,
@@ -273,7 +284,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       payee: backend?.payee ?? null,
       demo: backend?.demo ?? null,
     }),
-    [mode, client, account, snapshot, readProblem, refresh, enterDemo, passkey, wallet, leave, resetDemo, backend],
+    [mode, client, account, snapshot, readProblem, refresh, settle, enterDemo, passkey, wallet, leave, resetDemo, backend],
   );
 
   return <PotosiContext.Provider value={value}>{children}</PotosiContext.Provider>;

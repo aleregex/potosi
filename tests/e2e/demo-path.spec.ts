@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { DEFAULT_PARAMS, SCALE, formatAmount, formatBps, parseAmount, sellQuote, weekdayName } from "../../lib/potosi";
 import { HASH, LIVE, STRIP, chainPosition, chainPtsi, chainTerms, ensureReserve, expectChainLimit, newAddress, succeededOnTestnet } from "./mode";
+import { fits, goTo } from "./nav";
 
 /**
  * Next.js keeps the screens already visited mounted but hidden, so a test id
@@ -18,14 +19,6 @@ async function act(page: Page, id: string, amount: string | "max") {
   await expect(tid(page, `${id}-preview`)).toBeVisible();
   await tid(page, `${id}-confirm`).click();
   await expect(tid(page, `${id}-result`)).toContainText(HASH);
-}
-
-/** Opens a screen from the navigation. On a phone most of them sit under "More". */
-async function goTo(page: Page, name: string) {
-  const nav = page.getByRole("navigation", { name: "Screens" });
-  const link = nav.getByRole("link", { name, exact: true });
-  if (!(await link.isVisible())) await nav.getByRole("button", { name: "More" }).click();
-  await link.click();
 }
 
 test("the full demo path: enter, deposit, mint, Sunday, pay, redeem, repay, withdraw", async ({ page }) => {
@@ -121,27 +114,32 @@ test("the full demo path: enter, deposit, mint, Sunday, pay, redeem, repay, with
 test("every screen is reachable and keeps the mode strip", async ({ page }) => {
   await page.goto("/vault");
   await tid(page, "enter-demo").click();
-  // A wide window lists every screen in the sidebar; a phone has three tabs and the rest under "More".
-  const phone = page.viewportSize()!.width < 1024;
-  const nav = page.getByRole("navigation", { name: "Screens" });
-  await expect(nav.getByRole("link")).toHaveText(
-    phone
-      ? ["Overview", "Tour", "Break It"]
-      : ["Overview", "Guided tour", "Price", "Helper", "Pay", "Sell", "Swap for bonds", "Lending", "From Ethereum", "Break It", "Evidence", "Usage"],
-  );
-  for (const name of ["Overview", "Pay", "Sell", "Swap for bonds", "Price", "Lending", "From Ethereum", "Break It", "Evidence", "Usage"]) {
+  await tid(page, "footer-advanced").click();
+  await expect(tid(page, "advanced-index").getByRole("link")).toHaveText([
+    "Overview",
+    "Price",
+    "Helper",
+    "Pay",
+    "Sell",
+    "Swap for bonds",
+    "Lending",
+    "From Ethereum",
+    "Break It",
+    "Evidence",
+    "Usage",
+    "How it works",
+    "Guided tour",
+  ]);
+  for (const name of ["Overview", "Pay", "Sell", "Swap for bonds", "Price", "Helper", "Lending", "From Ethereum", "Break It", "Evidence", "Usage", "How it works", "Guided tour"]) {
     await goTo(page, name);
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
     await expect(tid(page, "mode-strip")).toContainText(STRIP);
     await expect(tid(page, "coming-soon")).toHaveCount(0);
-    // Nothing is wider than the screen, with the menu closed or open.
-    const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
-    expect(await fits()).toBe(true);
-    if (phone) {
-      await nav.getByRole("button", { name: "More" }).click();
-      expect(await fits()).toBe(true);
-      await page.keyboard.press("Escape");
-    }
+    // Nothing is wider than the screen, there and on the index.
+    expect(await fits(page)).toBe(true);
+    await tid(page, "footer-advanced").click();
+    await expect(tid(page, "advanced-index")).toBeVisible();
+    expect(await fits(page)).toBe(true);
   }
 });
 

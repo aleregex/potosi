@@ -18,7 +18,7 @@ export function GetScreen() {
 
 function GetForm({ visit }: { visit: Visit }) {
   const { copy, locale } = useCopy();
-  const { refresh } = usePotosi();
+  const { settle } = usePotosi();
   const { client, account, statement } = visit;
   const t = copy.get;
   const cent = SCALE / 100n;
@@ -33,14 +33,14 @@ function GetForm({ visit }: { visit: Visit }) {
     const before = unknown.current;
     if (before !== null && (await wentThrough(client, account.address, before.owed, before.amount))) {
       unknown.current = null;
-      refresh();
+      await settle();
       const newest = (await client.activityOf(account.address)).items.find(({ kind }) => kind === "mint");
       return newest === undefined ? "/account" : `/receipt/${newest.hash}`;
     }
     unknown.current = null;
     try {
       const receipt = await getDollars(client, account.address, amount);
-      refresh();
+      await settle();
       return `/receipt/${receipt.hash}`;
     } catch (error) {
       if (isPotosiError(error) && error.errorName === "Unconfirmed") unknown.current = { owed: statement.owed, amount };

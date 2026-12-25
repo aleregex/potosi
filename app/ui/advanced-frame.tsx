@@ -42,8 +42,8 @@ export function AdvancedFrame({ children }: { children: ReactNode }) {
         )}
       </div>
       <div lang={translated ? undefined : "en"} className="flex flex-1 flex-col">
-        {/* The guided tour moves through the days itself. */}
-        {translated || page === "demo" ? null : <DemoClock />}
+        {/* The tour, and the page that opens it, move through the days themselves. */}
+        {translated || page === "demo" || page === "how-it-works" ? null : <DemoClock />}
         {translated ? null : <ReadProblem />}
         <main className={`mx-auto w-full flex-1 px-5 py-5 lg:px-6 lg:py-7 ${translated ? "max-w-[688px]" : "max-w-[1168px]"}`}>{children}</main>
       </div>
