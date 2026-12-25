@@ -22,7 +22,7 @@ export function DemoClock() {
 
   return (
     <div className="border-b border-line bg-desk" data-testid="demo-clock">
-      <div className="mx-auto flex w-full max-w-[1168px] flex-col gap-1 px-4 py-1.5 text-[13px] lg:px-6 xl:flex-row xl:items-center xl:justify-between">
+      <div className="mx-auto flex w-full max-w-[1168px] flex-col gap-1 px-5 py-1.5 text-[13px] lg:px-6 xl:flex-row xl:items-center xl:justify-between">
         <p>
           <span className="font-semibold" data-testid="clock-now">
             {formatClock(price.now)}

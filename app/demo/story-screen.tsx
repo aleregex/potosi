@@ -45,7 +45,7 @@ const NO_MONEY: StepMoney[] = [];
 const PRIMARY = buttonClass();
 const SECONDARY = buttonClass("secondary");
 const BACK_LINK =
-  "inline-flex min-h-11 items-center rounded-control text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline disabled:opacity-55";
+  "inline-flex min-h-11 items-center rounded-control text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline disabled:opacity-60";
 
 /** What the arrows alone do not say. */
 function explain(moves: readonly Move[]): string | undefined {

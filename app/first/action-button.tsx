@@ -85,7 +85,7 @@ export function ActionButton({
         aria-busy={working || undefined}
         aria-describedby={problem === null ? undefined : `${testId}-problem`}
         onClick={() => void press()}
-        className={`${BUTTON_SHAPE} ${BUTTON[look]} aria-disabled:cursor-default ${disabled ? "opacity-55" : ""}`}
+        className={`${BUTTON_SHAPE} ${BUTTON[look]} aria-disabled:cursor-default ${disabled ? "opacity-60" : ""}`}
       >
         {working ? (
           <>
