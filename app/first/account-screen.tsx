@@ -1,0 +1,106 @@
+"use client";
+
+import { useCopy } from "@/app/copy";
+import { useFollowing } from "@/app/ui/use-reading";
+import { fill } from "@/lib/i18n";
+import { SCALE, certificateNumber, formatMoney, formatShare, formatYearlyRate } from "@/lib/potosi";
+import { Operations } from "./operations";
+import { ButtonLink, Caps, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
+import { useVisit } from "./use-statement";
+import { ValueChart } from "./value-chart";
+
+const CENT = SCALE / 100n;
+
+/** Screen 1: what the visitor has, what it earns and what can be taken. */
+export function AccountScreen() {
+  const { copy, locale } = useCopy();
+  const visit = useVisit();
+  const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
+  if (visit === null) return <Waiting />;
+  const t = copy.account;
+  const { statement, price } = visit;
+  const money = (value: bigint) => formatMoney(value, locale);
+  const paused = statement.limit === 0n && statement.bonds > 0n;
+
+  return (
+    <Screen
+      actions={
+        <>
+          {statement.available >= CENT || statement.owed === 0n ? (
+            <ButtonLink href="/get" look="primary" testId="go-get">
+              {t.get}
+            </ButtonLink>
+          ) : null}
+          {statement.owed > 0n ? (
+            <ButtonLink href="/give-back" look={statement.available >= CENT ? "outlined" : "primary"} testId="go-give-back">
+              {t.giveBack}
+            </ButtonLink>
+          ) : null}
+          <Note>{t.note}</Note>
+        </>
+      }
+    >
+      <Title>{t.title}</Title>
+
+      <section className="rounded-form border border-ink bg-surface p-[3px]" data-testid="certificate">
+        <div className="flex flex-col gap-1.5 border border-ink px-4 py-3">
+          <div className="flex justify-between gap-3">
+            <Caps as="h2">{t.certificate}</Caps>
+            <span className="caps whitespace-nowrap !normal-case !text-ink" data-testid="certificate-number">
+              {fill(t.number, { number: certificateNumber(visit.account.address) })}
+            </span>
+          </div>
+          <p className="numeric text-[34px] font-medium leading-[1.15]" data-testid="value">
+            {money(statement.value)}
+          </p>
+          <p className="text-[14px] text-muted">{t.bonds}</p>
+          <Hairline className="my-1" />
+          <Line label={t.yield} size="text-[14px]" figure="font-medium text-positive" testId="yearly">
+            {fill(t.yearly, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}
+          </Line>
+          <div className="flex items-baseline justify-between gap-3 text-[14px]">
+            <span className="text-muted">{t.today}</span>
+            <span className="font-medium text-positive" data-testid="earned-today">
+              {statement.earnedToday >= CENT ? <span className="numeric">+{money(statement.earnedToday)}</span> : t.todayTiny}
+            </span>
+          </div>
+          <ValueChart bonds={statement.bonds} />
+        </div>
+      </section>
+
+      <Document testId="available-document">
+        <Caps as="h2">{t.available}</Caps>
+        <p className="numeric text-[30px] font-medium leading-[1.15]" data-testid="available">
+          {money(statement.available)}
+        </p>
+        <div aria-hidden="true" className="mt-0.5 h-2 border border-ink bg-desk">
+          <div className="h-full bg-ink" style={{ width: `${statement.usedShare * 100}%` }} data-testid="used-bar" />
+        </div>
+        <div className="flex justify-between gap-3 text-[12px] text-muted">
+          <span data-testid="used">{fill(t.used, { amount: money(statement.owed) })}</span>
+          <span data-testid="limit-share">{fill(t.limit, { share: formatShare(price.maxLtvBps, locale) })}</span>
+        </div>
+        {paused ? (
+          <p className="text-[13px]" data-testid="paused">
+            {t.paused}
+          </p>
+        ) : null}
+        <Hairline />
+        <Line label={t.owed} testId="owed">
+          <span className="text-[16px]">{money(statement.owed)}</span>
+        </Line>
+      </Document>
+
+      <section className="flex flex-col gap-1.5" data-testid="operations">
+        <Caps as="h2">{t.operations}</Caps>
+        {operations.data === null ? (
+          <p className="text-[14px] text-muted">{operations.failed ? t.noOperations : copy.common.loading}</p>
+        ) : operations.data.items.length === 0 ? (
+          <p className="text-[14px] text-muted">{t.none}</p>
+        ) : (
+          <Operations items={operations.data.items} now={operations.data.now} />
+        )}
+      </section>
+    </Screen>
+  );
+}

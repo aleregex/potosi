@@ -5,6 +5,7 @@ import {
   isPotosiError,
   mockBackend,
   resolveMode,
+  tabStore,
   type Address,
   type Backend,
   type Balances,
@@ -57,7 +58,18 @@ export interface PotosiContextValue {
    * Passkey accounts, on testnet with a fee sponsor. null everywhere else.
    * `active` says the account on screen is one.
    */
-  passkey: { active: boolean; create: () => Promise<void>; signIn: () => Promise<void>; signOut: () => Promise<void> } | null;
+  passkey: {
+    active: boolean;
+    /** Whether this browser already made one here. */
+    known: () => boolean;
+    create: () => Promise<void>;
+    signIn: () => Promise<void>;
+    signOut: () => Promise<void>;
+  } | null;
+  /** The visitor's own wallet extension, on testnet. null in mock mode and while the mode is starting. */
+  wallet: { connect: () => Promise<void> } | null;
+  /** Ends the visit of whichever account is on screen. */
+  leave: () => Promise<void>;
   /** The key this tab can name as a helper and sign with, on testnet. null in mock mode. */
   helperKey: Backend["helperKey"];
   /** The visitor's own contracts for Break It, on testnet. null in mock mode and while the mode is starting. */
@@ -111,7 +123,7 @@ async function readSnapshot(client: PotosiClient, account: Address | null): Prom
 export function PotosiProvider({ children, world, account: injectedAccount, backend: injectedBackend }: PotosiProviderProps) {
   const mode = injectedBackend?.mode ?? (world ? "mock" : resolveMode());
   const [backend, setBackend] = useState<Backend | null>(
-    () => injectedBackend ?? (mode === "mock" ? mockBackend(world) : null),
+    () => injectedBackend ?? (world ? mockBackend(world) : null),
   );
   const [account, setAccount] = useState<Address | null>(injectedAccount ?? null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -120,15 +132,20 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
   const readSequence = useRef(0);
   const lastRead = useRef<Promise<void>>(Promise.resolve());
 
-  // Testnet mode brings the Stellar SDK with it, so it is loaded only when
-  // used. It also remembers its account across a reload.
+  // Both modes remember the visit in the tab, which only the browser can read,
+  // so neither starts on the server. Testnet mode brings the Stellar SDK with
+  // it, which is loaded only when used.
   useEffect(() => {
     if (backend !== null) return;
     let cancelled = false;
-    import("@/lib/potosi/soroban").then(
-      ({ testnetBackend }) => {
+    const start =
+      mode === "mock"
+        ? Promise.resolve(() => mockBackend(undefined, tabStore()))
+        : import("@/lib/potosi/soroban").then(({ testnetBackend }) => () => testnetBackend());
+    start.then(
+      (create) => {
         if (cancelled) return;
-        const loaded = testnetBackend();
+        const loaded = create();
         setAccount(loaded.restore());
         setBackend(loaded);
       },
@@ -139,7 +156,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     return () => {
       cancelled = true;
     };
-  }, [backend]);
+  }, [backend, mode]);
 
   const refresh = useCallback(() => {
     if (client === null) return;
@@ -192,6 +209,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     };
     return {
       active: account !== null && access.current() === account,
+      known: access.known,
       create: () => open(access.create),
       signIn: () => open(access.signIn),
       signOut: async () => {
@@ -208,6 +226,27 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     setBackend((current) => current?.reset() ?? null);
   }, []);
 
+  const wallet = useMemo<PotosiContextValue["wallet"]>(() => {
+    const access = backend?.wallet;
+    if (!access) return null;
+    return {
+      connect: async () => {
+        const address = await access.connect();
+        setSnapshot(null);
+        setAccount(address);
+      },
+    };
+  }, [backend]);
+
+  const leave = useCallback(async () => {
+    if (passkey?.active) return passkey.signOut();
+    const access = backend?.wallet;
+    if (!access || access.current() !== account) return resetDemo();
+    access.disconnect();
+    setSnapshot(null);
+    setAccount(backend?.restore() ?? null);
+  }, [backend, account, passkey, resetDemo]);
+
   const value = useMemo<PotosiContextValue>(
     () => ({
       mode,
@@ -218,6 +257,8 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       refresh,
       enterDemo,
       passkey,
+      wallet,
+      leave,
       helperKey: backend?.helperKey ?? null,
       breakIt: backend?.breakIt ?? null,
       resetDemo,
@@ -232,7 +273,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       payee: backend?.payee ?? null,
       demo: backend?.demo ?? null,
     }),
-    [mode, client, account, snapshot, readProblem, refresh, enterDemo, passkey, resetDemo, backend],
+    [mode, client, account, snapshot, readProblem, refresh, enterDemo, passkey, wallet, leave, resetDemo, backend],
   );
 
   return <PotosiContext.Provider value={value}>{children}</PotosiContext.Provider>;

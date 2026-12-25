@@ -23,7 +23,7 @@ export const LABEL = "text-[13px] text-muted";
 /** Text inputs. 16px on a phone, so that focusing one does not zoom the page. */
 export const INPUT = "block h-11 w-full rounded-control border border-muted/70 bg-field px-3 text-base lg:h-10 lg:text-[15px]";
 /** Links inside the pages. */
-export const TEXT_LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-accent underline decoration-mint decoration-2 underline-offset-4 hover:decoration-accent";
+export const TEXT_LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-accent underline decoration-muted decoration-2 underline-offset-4 hover:decoration-accent";
 
 /** A number with its name. No box: a group of them shares a grid and a hairline. */
 export function Stat({ label, value, unit, hint, testId }: { label: string; value: string; unit?: string; hint?: string; testId?: string }) {
@@ -53,16 +53,16 @@ export function Spinner() {
 
 /** A grey block where something is about to appear. */
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`animate-pulse rounded-control bg-silver-light ${className}`} />;
+  return <div aria-hidden="true" className={`animate-pulse rounded-control bg-desk ${className}`} />;
 }
 
 type Tone = "neutral" | "positive" | "warning" | "danger";
 
 const BADGE_TONES: Record<Tone, string> = {
   neutral: "border-silver text-ink",
-  positive: "border-mint text-positive",
-  warning: "border-amber text-warning",
-  danger: "border-signal text-danger",
+  positive: "border-muted text-positive",
+  warning: "border-ink text-ink",
+  danger: "border-danger text-danger",
 };
 
 export function Badge({ children, tone = "neutral", testId }: { children: ReactNode; tone?: Tone; testId?: string }) {
@@ -75,9 +75,9 @@ export function Badge({ children, tone = "neutral", testId }: { children: ReactN
 
 const NOTICE_TONES: Record<Tone, string> = {
   neutral: "border-silver",
-  positive: "border-mint",
-  warning: "border-amber",
-  danger: "border-signal",
+  positive: "border-muted",
+  warning: "border-ink",
+  danger: "border-danger",
 };
 
 export function Notice({ children, tone = "neutral", title, testId }: { children: ReactNode; tone?: Tone; title?: string; testId?: string }) {
@@ -96,9 +96,9 @@ export function Notice({ children, tone = "neutral", title, testId }: { children
 type ButtonVariant = "primary" | "secondary" | "ghost";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-white hover:bg-accent-strong active:bg-accent-strong disabled:opacity-55 disabled:hover:bg-accent",
-  secondary: "border border-accent bg-transparent text-accent hover:bg-mint-light disabled:border-silver disabled:text-muted",
-  ghost: "text-ink underline-offset-4 hover:bg-silver-light disabled:text-muted",
+  primary: "bg-accent text-white hover:bg-ink-soft active:bg-ink-soft disabled:opacity-55 disabled:hover:bg-accent",
+  secondary: "border border-accent bg-transparent text-accent hover:bg-desk disabled:border-silver disabled:text-muted",
+  ghost: "text-ink underline-offset-4 hover:bg-desk disabled:text-muted",
 };
 
 /** The look of a button, for links that act as one. */

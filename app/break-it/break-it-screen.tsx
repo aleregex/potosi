@@ -58,7 +58,7 @@ function OracleTable({ id, evidence }: { id: AttackId; evidence: OracleEvidence 
 
 function Result({ outcome }: { outcome: AttackOutcome }) {
   return (
-    <div className="mt-4 space-y-2.5 border-l-[5px] border-mint pl-4 text-sm" role="status">
+    <div className="mt-4 space-y-2.5 border-l-[5px] border-muted pl-4 text-sm" role="status">
       <p className="text-[13px] text-muted">Simulated run, no network</p>
       {outcome.oracles === null ? null : <OracleTable id={outcome.id} evidence={outcome.oracles} />}
       {outcome.oracles === null ? null : (

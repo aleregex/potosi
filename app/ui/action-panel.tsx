@@ -192,7 +192,7 @@ export function ActionForm({ prepare, ...props }: FormProps & { prepare: (amount
               <button
                 type="button"
                 data-testid={`${id}-max`}
-                className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-accent underline decoration-mint decoration-2 underline-offset-4 hover:decoration-accent lg:min-h-8"
+                className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-accent underline decoration-muted decoration-2 underline-offset-4 hover:decoration-accent lg:min-h-8"
                 onClick={() => setText(toInputValue(max))}
               >
                 {maxLabel ?? "Max"}:&nbsp;<span className="numeric">{formatAmount(max)}</span>

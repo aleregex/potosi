@@ -1,51 +1,36 @@
 @import "tailwindcss";
 
 /*
- * Potosí palette: the green of a banknote and the silver of the coin the
- * mountain was mined for. Silver stands for bonds, mint green for dollars and
- * the deep green for the vault between them.
+ * Paper, ink and two exceptions: green for what the visitor's bonds earn and
+ * red for a refused request. Documents are white on a grey desk.
  */
 @theme {
-  --color-greenback: #0e3b2e;
-  --color-greenback-light: #17503f;
-  --color-mint: #2fa36b;
-  --color-mint-light: #dcefe4;
-  --color-silver: #c5cbd0;
-  --color-silver-light: #e9ecee;
-  --color-paper: #f6f7f5;
+  --color-desk: #edeeec;
   --color-surface: #ffffff;
-  --color-ink: #10201a;
-  --color-muted: #5b6963;
-  /* Quiet text on the deep green. */
-  --color-on-greenback: #a9c4b8;
-  --color-line: #d3d9d9;
-  --color-signal: #b42318;
-  --color-amber: #9a6700;
+  --color-ink: #121212;
+  --color-ink-soft: #2e2e2e;
+  --color-muted: #555b57;
+  /* Quiet text on ink. */
+  --color-on-ink: #c9ccc8;
+  --color-line: #c9ccc8;
+  --color-silver: #c5cad1;
+  --color-positive: #0b5d3b;
+  --color-danger: #b3261e;
 
   /* Names by role. */
-  --color-accent: var(--color-greenback);
-  --color-accent-strong: #092a20;
-  /* Mint green dark enough for text on a light ground. */
-  --color-positive: #1a7449;
-  --color-warning: var(--color-amber);
-  --color-danger: var(--color-signal);
-  --color-sidebar: var(--color-greenback);
+  --color-accent: var(--color-ink);
   --color-field: #ffffff;
 
-  --radius-control: 8px;
-  --radius-form: 14px;
+  --radius-control: 6px;
+  --radius-form: 2px;
 
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-}
-
-/* Room for the phone's top bar and tab bar when something is scrolled into view. */
-html {
-  scroll-padding: 4rem 0 5rem;
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-plex-serif), ui-serif, Georgia, serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, Consolas, monospace;
 }
 
 body {
-  background: var(--color-paper);
+  background: var(--color-desk);
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 0.9375rem;
@@ -66,7 +51,7 @@ body {
     transition-duration: 150ms;
   }
 
-  button:not(:disabled),
+  button:not(:disabled):not([aria-disabled="true"]),
   summary {
     cursor: pointer;
   }
@@ -77,32 +62,45 @@ body {
 }
 
 @layer components {
-  /* Page titles and the big figures: one step wider and heavy. */
+  /* Titles. Figures inside one are in the figures' own typeface. */
   .display {
-    font-stretch: 112.5%;
-    font-weight: 700;
-    letter-spacing: -0.012em;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.005em;
     line-height: 1.15;
-    font-variant-numeric: tabular-nums lining-nums;
   }
 
-  /* The headline of the landing page: the full width of the typeface. */
   .display-wide {
-    font-stretch: 125%;
-    font-weight: 800;
-    letter-spacing: -0.022em;
-    line-height: 1.06;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.12;
   }
 
   /* Money, prices and counts: digits of one width that stand on the line. */
   .numeric {
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .display .numeric,
+  .display.numeric {
+    font-weight: 500;
   }
 
   /* Addresses, calls and transaction hashes only. */
   .code {
     font-family: var(--font-mono);
     font-size: 0.92em;
+  }
+
+  /* The small capitals that name a document or a part of one. */
+  .caps {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
   }
 }
 
@@ -116,12 +114,8 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-greenback);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
-}
-
-.on-dark :focus-visible {
-  outline-color: #ffffff;
 }
 
 /* A bar or a coin crossing the money map once. It is out of sight before and after. */

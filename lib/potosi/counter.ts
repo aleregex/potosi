@@ -48,3 +48,11 @@ export async function askTooMuch(client: Pick<PotosiClient, "balances" | "limit"
   const after = await client.balances(account);
   return { asked, limit: maxDebt, received: after.ptsi - before.ptsi, code: ErrorCode.AboveLimit };
 }
+
+/**
+ * After an operation whose end is not known: whether it did go through. What is
+ * owed tells, because both operations change it by exactly their amount.
+ */
+export async function wentThrough(client: Pick<PotosiClient, "position">, account: Address, owedBefore: bigint, change: bigint): Promise<boolean> {
+  return (await client.position(account)).debt === owedBefore + change;
+}

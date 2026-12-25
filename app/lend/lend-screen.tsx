@@ -210,7 +210,7 @@ function Actions({ user, account }: { user: string; account: LendingAccount }) {
             data-testid={`lend-tab-${name}`}
             onClick={() => setAction(name)}
             className={`min-h-12 rounded-control border border-accent px-2 text-[15px] font-semibold ${
-              action === name ? "bg-accent text-white" : "text-accent hover:bg-mint-light"
+              action === name ? "bg-accent text-white" : "text-accent hover:bg-desk"
             }`}
           >
             {LABELS[name]}

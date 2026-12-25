@@ -72,11 +72,11 @@ function Amount({
   unit?: string;
   hint?: string;
   /** On the vault's green, with the color that stands for it in the vessel. */
-  dark?: "bg-silver" | "bg-mint";
+  dark?: "bg-silver" | "bg-muted";
   small?: boolean;
 } & Pick<MoneyMapProps, "money" | "before" | "testIds">) {
   const old = previous(money, before, field);
-  const quiet = dark ? "text-on-greenback" : "text-muted";
+  const quiet = dark ? "text-on-ink" : "text-muted";
   return (
     <div className="min-w-0">
       <p className={`flex flex-wrap items-center gap-x-1.5 text-[13px] ${quiet}`}>
@@ -126,7 +126,7 @@ export function Bars({ here, total }: { here: Pieces; total: number }) {
         <g key={index} transform={`translate(${x + 1} ${y})`}>
           <path d="M4 0.5H27L31 13.5H0.5Z" className="fill-none stroke-silver" strokeDasharray="2 2" />
           <g className={PIECE_SHIFT} style={cut(filled(here, index))}>
-            <path d="M4 0H27.5L32 14H0Z" className="fill-[#8b969d]" />
+            <path d="M4 0H27.5L32 14H0Z" className="fill-[#8a9198]" />
             <path d="M4 0H27.5L29 4.5H2.7Z" className="fill-[#dfe4e7]" />
             <path d="M2.7 4.5H29L31 11H0.9Z" className="fill-[#aab4ba]" />
           </g>
@@ -148,14 +148,14 @@ function Coins({ here }: { here: Pieces }) {
         return (
           <g key={index} transform={`translate(${(index % 10) * step} ${row === 0 ? 43 : 6})`}>
             {index >= here.count ? (
-              <circle cx="17" cy="17" r="16" className="fill-none stroke-mint" strokeDasharray="2 2" />
+              <circle cx="17" cy="17" r="16" className="fill-none stroke-muted" strokeDasharray="2 2" />
             ) : (
               // The two pillars of the Spanish dollar that Potosí's mint struck.
               <g className={PIECE_SHIFT} style={cut(filled(here, index))}>
-                <circle cx="17" cy="17" r="16.5" className="fill-greenback" />
-                <circle cx="17" cy="17" r="15" className="fill-mint" />
-                <circle cx="17" cy="17" r="12" className="fill-none stroke-mint-light" strokeWidth="1.2" strokeDasharray="1.2 1.7" />
-                <path d="M11.5 11h4M11.5 23h4M13.5 11v12M18.5 11h4M18.5 23h4M20.5 11v12" className="fill-none stroke-mint-light" strokeWidth="1.6" />
+                <circle cx="17" cy="17" r="16.5" className="fill-ink" />
+                <circle cx="17" cy="17" r="15" className="fill-muted" />
+                <circle cx="17" cy="17" r="12" className="fill-none stroke-desk" strokeWidth="1.2" strokeDasharray="1.2 1.7" />
+                <path d="M11.5 11h4M11.5 23h4M13.5 11v12M18.5 11h4M18.5 23h4M20.5 11v12" className="fill-none stroke-desk" strokeWidth="1.6" />
               </g>
             )}
           </g>
@@ -171,7 +171,7 @@ const SLIDE = "transition-[left,width,right] duration-[400ms] ease-out";
 /** The name of a mark on the vessel, written so that it ends at the mark. */
 function MarkLabel({ at, children }: { at: number; children: ReactNode }) {
   return (
-    <p className={`w-max max-w-full text-[13px] text-on-greenback ${SLIDE}`} style={at > 0.4 ? { marginLeft: "auto", marginRight: percent(1 - at) } : undefined}>
+    <p className={`w-max max-w-full text-[13px] text-on-ink ${SLIDE}`} style={at > 0.4 ? { marginLeft: "auto", marginRight: percent(1 - at) } : undefined}>
       {children}
     </p>
   );
@@ -179,7 +179,7 @@ function MarkLabel({ at, children }: { at: number; children: ReactNode }) {
 
 /**
  * The vessel: its whole width is what the locked bonds are worth, filled with
- * the dollars owed. What passes today's limit turns amber, or red once it is
+ * the dollars owed. What passes today's limit turns black, or red once it is
  * over the close line.
  */
 function Vessel({ map, price }: { map: Proportions; price: MoneyMapProps["price"] }) {
@@ -199,7 +199,7 @@ function Vessel({ map, price }: { map: Proportions; price: MoneyMapProps["price"
     return (
       <div className="flex flex-1 flex-col justify-center">
         <MarkLabel at={1}>{limitLabel}</MarkLabel>
-        <div className="mt-1.5 flex max-h-36 min-h-12 flex-1 items-center justify-center rounded border border-dashed border-on-greenback">
+        <div className="mt-1.5 flex max-h-36 min-h-12 flex-1 items-center justify-center rounded border border-dashed border-on-ink">
           <p className="text-[15px] font-semibold" data-testid="empty-notice">
             Nothing locked yet
           </p>
@@ -228,10 +228,10 @@ function Vessel({ map, price }: { map: Proportions; price: MoneyMapProps["price"
           {seams.map((at) => (
             <span key={at} className="absolute inset-y-0 w-px bg-muted/50" style={{ left: percent(at) }} />
           ))}
-          <div className={`absolute inset-y-0 left-0 bg-mint ${SLIDE}`} style={{ width: percent(inside) }} />
+          <div className={`absolute inset-y-0 left-0 bg-muted ${SLIDE}`} style={{ width: percent(inside) }} />
           {state === "fine" ? null : (
             <div
-              className={`absolute inset-y-0 ${SLIDE} ${state === "above-close" ? "bg-signal" : "bg-amber"}`}
+              className={`absolute inset-y-0 ${SLIDE} ${state === "above-close" ? "bg-danger" : "bg-ink"}`}
               style={{ left: percent(inside), width: percent(owed - inside) }}
             />
           )}
@@ -246,7 +246,7 @@ function Vessel({ map, price }: { map: Proportions; price: MoneyMapProps["price"
         )}
         {close === null ? null : (
           <span className={`absolute -bottom-1.5 top-0 flex w-[3px] flex-col ${SLIDE}`} style={{ left: percent(close) }}>
-            <span className="flex-1 bg-signal" />
+            <span className="flex-1 bg-danger" />
             <span className="h-1.5 bg-white" />
           </span>
         )}
@@ -321,7 +321,7 @@ function Lane({ ways, stacked, quiet, turn }: { ways: [Way, Way]; stacked?: bool
 
 /** One bar or coin that goes along the way once. */
 function Crossing({ unit, onward, level }: { unit: Move["unit"]; onward: boolean; level: boolean }) {
-  const look = unit === "bonds" ? "h-2.5 w-5 rounded-[2px] bg-[#8b969d] outline outline-1 outline-white" : "size-3.5 rounded-full border-2 border-greenback bg-mint";
+  const look = unit === "bonds" ? "h-2.5 w-5 rounded-[2px] bg-[#8a9198] outline outline-1 outline-white" : "size-3.5 rounded-full border-2 border-ink bg-muted";
   const way = level ? "top-1/2 motion-safe:animate-cross-x" : "left-1/2 motion-safe:animate-cross-y";
   return (
     <span
@@ -390,7 +390,7 @@ export function MoneyMap({ money, price = null, before, moves = [], quiet, turn,
   return (
     <figure data-testid="money-picture" aria-busy={money === null}>
       <div className={`flex flex-col ${stacked ? "" : "md:flex-row md:items-stretch"}`}>
-        <div className={`flex min-w-0 flex-col rounded-t-form bg-silver-light ${stacked ? "mx-3" : "mx-3 md:mx-0 md:my-4 md:flex-[1_0_0] md:flex-row md:rounded-l-form md:rounded-tr-none"}`}>
+        <div className={`flex min-w-0 flex-col rounded-t-form bg-desk ${stacked ? "mx-3" : "mx-3 md:mx-0 md:my-4 md:flex-[1_0_0] md:flex-row md:rounded-l-form md:rounded-tr-none"}`}>
           <Wallet stacked={stacked} art={<Bars here={map.walletBars} total={total} />} scale={`One bar is ${whole(map.walletBars.each)} ${map.walletBars.each === SCALE ? "bond" : "bonds"}`}>
             <Amount label="Your bonds" field="bond" {...shared} />
           </Wallet>
@@ -405,7 +405,7 @@ export function MoneyMap({ money, price = null, before, moves = [], quiet, turn,
           />
         </div>
 
-        <div className={`flex min-w-0 flex-col gap-2 rounded-form bg-greenback p-4 text-white sm:p-5 ${stacked ? "" : "md:flex-[1.5_0_0]"}`} data-testid="limit-card">
+        <div className={`flex min-w-0 flex-col gap-2 rounded-form bg-ink p-4 text-white sm:p-5 ${stacked ? "" : "md:flex-[1.5_0_0]"}`} data-testid="limit-card">
           <p className="text-[15px] font-semibold">The vault</p>
           <div className={`grid grid-cols-2 gap-x-3 ${worth === undefined ? "items-end" : ""}`}>
             <Amount
@@ -415,11 +415,11 @@ export function MoneyMap({ money, price = null, before, moves = [], quiet, turn,
               hint={worth !== undefined && worth > 0n ? `Worth $${formatAmount(worth)} and still earning` : undefined}
               {...shared}
             />
-            <Amount label="Dollars you owe" field="debt" unit={PTSI_SYMBOL} dark="bg-mint" {...shared} />
+            <Amount label="Dollars you owe" field="debt" unit={PTSI_SYMBOL} dark="bg-muted" {...shared} />
           </div>
           <Vessel map={map} price={price} />
           {room ? (
-            <dl className="numeric grid grid-cols-2 gap-x-3 border-t border-white/20 pt-3 text-[13px] text-on-greenback">
+            <dl className="numeric grid grid-cols-2 gap-x-3 border-t border-white/20 pt-3 text-[13px] text-on-ink">
               <div>
                 <dt>Limit</dt>
                 <dd className="text-[15px] font-semibold text-white" data-testid="limit-max">
@@ -436,7 +436,7 @@ export function MoneyMap({ money, price = null, before, moves = [], quiet, turn,
           ) : null}
         </div>
 
-        <div className={`flex min-w-0 flex-col rounded-b-form bg-mint-light ${stacked ? "mx-3" : "mx-3 md:mx-0 md:my-4 md:flex-[1_0_0] md:flex-row md:rounded-r-form md:rounded-bl-none"}`}>
+        <div className={`flex min-w-0 flex-col rounded-b-form bg-desk ${stacked ? "mx-3" : "mx-3 md:mx-0 md:my-4 md:flex-[1_0_0] md:flex-row md:rounded-r-form md:rounded-bl-none"}`}>
           <Lane
             stacked={stacked}
             quiet={quiet}
@@ -452,7 +452,7 @@ export function MoneyMap({ money, price = null, before, moves = [], quiet, turn,
             scale={map.coins.count > 0 ? `One coin is ${whole(map.coins.each)} ${PTSI_SYMBOL}` : "\u00a0"}
             beside={
               money !== null && money.paidOut > 0n ? (
-                <div className={`w-32 shrink-0 space-y-2 ${stacked ? "" : "md:w-auto md:space-y-0 md:border-t md:border-greenback/25 md:pt-2"}`} data-testid="money-paid-box">
+                <div className={`w-32 shrink-0 space-y-2 ${stacked ? "" : "md:w-auto md:space-y-0 md:border-t md:border-ink/25 md:pt-2"}`} data-testid="money-paid-box">
                   <p className="text-[15px] font-semibold">Paid out</p>
                   <Amount label="To a supplier" field="paidOut" unit={PTSI_SYMBOL} small {...shared} />
                 </div>

@@ -24,6 +24,9 @@ export interface Statement {
   bonds: bigint;
   /** What they are worth in dollars. */
   value: bigint;
+  /** The bonds that are kept in Potosí, and their worth. */
+  kept: bigint;
+  keptValue: bigint;
   /** What they earned since 00:00 UTC. */
   earnedToday: bigint;
   /** The most that may be owed against all of them. */
@@ -43,6 +46,8 @@ export function statementOf({ balances, position }: { balances: Balances; positi
   return {
     bonds,
     value: worth(bonds, price.navAccrued),
+    kept: position.collateral,
+    keptValue: worth(position.collateral, price.navAccrued),
     earnedToday: worth(bonds, earnedPerBondToday(price)),
     limit,
     owed,

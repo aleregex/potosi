@@ -14,7 +14,7 @@ const amount = (value: bigint | null) => formatAmount(value ?? 0n);
 
 function Proof({ href, hash, testId }: { href: string; hash: string; testId: string }) {
   return (
-    <a className="code break-all font-semibold text-accent underline decoration-mint decoration-2 underline-offset-4" href={href} target="_blank" rel="noreferrer" data-testid={testId}>
+    <a className="code break-all font-semibold text-accent underline decoration-muted decoration-2 underline-offset-4" href={href} target="_blank" rel="noreferrer" data-testid={testId}>
       {hash.slice(0, 10)}…
     </a>
   );

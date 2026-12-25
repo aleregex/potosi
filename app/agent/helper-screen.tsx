@@ -497,7 +497,7 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
               </Button>
               <div role="status">
                 {latest !== null ? (
-                  <div className="mt-4 border-l-[5px] border-mint pl-4 text-sm" data-testid="helper-decision">
+                  <div className="mt-4 border-l-[5px] border-muted pl-4 text-sm" data-testid="helper-decision">
                     <p className="font-semibold" data-testid="helper-what">
                       {latest.what}
                     </p>
