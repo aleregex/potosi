@@ -40,6 +40,7 @@ On testnet the account gate offers **Create an account with a passkey**, **Sign 
 | `lib/potosi/soroban/passkey/` | The other one: create, sign in, sign out, sign, and the non-secret record. |
 | `lib/potosi/soroban/wallet.ts` | The visitor's own wallet extension ([app.md](app.md#the-three-ways-in)). |
 | `services/sponsor/` | The fee sponsor. |
+| `app/api/sponsor/` | The same sponsor as routes of the web app ([On the hosted site](#on-the-hosted-site)). |
 | `app/first/enter-screen.tsx` | The three ways in on the first screen. |
 | `app/ui/account-gate.tsx`, `app/ui/passkey-bar.tsx` | The choices on an Advanced page, and the signed-in account with **Sign out**. |
 | `deployments/passkey-testnet.json` | The account WASM hash, the verifier and the kit's deployer. |
@@ -63,6 +64,27 @@ NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev
 
 An app on `localhost` looks for the sponsor at `http://localhost:8787`. Anywhere else, set `NEXT_PUBLIC_POTOSI_SPONSOR_URL` when building (without it the passkey choices are not shown) and list the app's origin in `POTOSI_SPONSOR_ORIGINS`. Passkeys need HTTPS or `localhost`, and a passkey belongs to the domain it was made on. All variables are in [`.env.example`](../.env.example). A deployed sponsor belongs behind HTTPS.
 
+## On the hosted site
+
+The web app can be the sponsor itself, so a hosted site needs no second host. Set three variables at the host and build again:
+
+| Variable | Value | What it is |
+|---|---|---|
+| `NEXT_PUBLIC_POTOSI_MODE` | `testnet` | The sponsor is off in any other mode |
+| `NEXT_PUBLIC_POTOSI_SPONSOR_URL` | `/api/sponsor` | Tells the browser to ask the site it is on. Fixed at build time |
+| `POTOSI_SPONSOR_SECRET` | the secret key of a funded testnet account | Pays the fees. Server only: no `NEXT_PUBLIC_` prefix, and marked as a secret at the host. Use a key made for this and nothing else |
+
+`GET /api/sponsor/health` answers 200 when the sponsor is on. Without the secret, or in another mode, it answers 503, a `POST` is refused and the passkey choices are not offered.
+
+The site's own pages are let in without being listed: the `Origin` of a request has to name the host the request was sent to. `POTOSI_SPONSOR_ORIGINS` is needed only for pages served from somewhere else (or behind a proxy that changes the `Host` header). The limit variables of [`.env.example`](../.env.example) work as in the service.
+
+What differs from the service on serverless hosting such as Vercel:
+
+- **The daily caps and the per-minute limit hold per instance, not for the site.** They are counted in memory, each instance has its own count, and a count is lost when its instance is recycled. So the real ceiling of a day is higher than the table below says, by an amount the app does not control. To bound the loss, keep little in the sponsor's account.
+- The fee cap of each transaction, the rule that only accounts running the passkey account code are sponsored, and the list of calls do not depend on memory: they always hold.
+- Instances share the sponsor's one sequence number. Two that send at the same moment can collide: one call is refused with "Try again in a moment", and nothing is paid for it.
+- The caller's address is read from `X-Forwarded-For`, which Vercel sets. On a host that passes on what the client sent, the per-address limit can be dodged.
+
 ## What the sponsor pays for, and its limits
 
 Only two things:
@@ -79,7 +101,7 @@ It never accepts an authorization in its own name, and it refuses to start with 
 | Requests per minute, per origin and per address | 20 |
 | Fee per transaction | 2 XLM |
 
-The counts live in memory: a restart clears them. Behind a reverse proxy the per-address limit sees the proxy's address. The `Origin` check stops other websites, not scripts, which can send any origin; what bounds the loss is the daily total and the fee cap. Calls that would have to be restored from archive are refused. It sends one transaction at a time, so visitors wait in line.
+The counts live in memory: a restart clears them, and [on the hosted site](#on-the-hosted-site) each instance counts for itself. Behind a reverse proxy the per-address limit sees the proxy's address. The `Origin` check stops other websites, not scripts, which can send any origin; what bounds the loss is the daily total and the fee cap. Calls that would have to be restored from archive are refused. It sends one transaction at a time, so visitors wait in line.
 
 On 24 December 2026 the sponsor paid 0.011 XLM for an account, 0.029 XLM for its faucet call, 0.016 XLM for a deposit and 0.003 XLM for a mint.
 
@@ -89,6 +111,8 @@ Proven by `tests/e2e/passkey.spec.ts` on testnet, at both widths, with Chromium'
 
 ```bash
 E2E_MODE=testnet pnpm test:e2e passkey.spec.ts
+# The same against the app's own route instead of the service
+E2E_MODE=testnet E2E_SPONSOR=in-app pnpm test:e2e passkey.spec.ts
 ```
 
 One run, 24 December 2026, account `CDJYSZ4EEGNA2EL25QL6ZYKRMD7UCPITTU3MH2DSPBNDAMCZFQ5HLNBZ`:
