@@ -83,7 +83,8 @@
         "ptsi-bondFaucet": "363719a3edd1474836b9b36a91d3d18dba293a5cb904bba356fbdd9ff0031e03",
         "ptsi-deposit": "0b2ff5b5392bc7af6b195f6f49ff4cada0f1ae9e4811c82524e86f2053d19551",
         "ptsi-mint": "affb43764a32ea2a3e6586eb4ba73f291fe69893849222486cb51fdd0457d2bf",
-        "supplyPTSI": "b617f02285a56b06cc7b840e400756a3b735c3a1bfd769a5c3726f3e6346ac3e"
+        "supplyPTSI": "b617f02285a56b06cc7b840e400756a3b735c3a1bfd769a5c3726f3e6346ac3e",
+        "price": "3fbbdc1541fc3409e5e6c2aefb08f65d1701502a2a0d4d640fc01394b12c071f"
       },
       "oracle": "CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ",
       "oracleWasmHash": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
