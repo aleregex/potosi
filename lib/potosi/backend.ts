@@ -20,6 +20,8 @@ export interface PasskeyAccess {
   current(): Address | null;
   /** Whether this browser already made a passkey account here, signed in or not. */
   known(): boolean;
+  /** false when the site says it has no sponsor: then no way in is offered. */
+  offered?(): Promise<boolean>;
 }
 
 /** A wallet extension that belongs to the visitor and signs for its own account. */

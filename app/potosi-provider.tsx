@@ -209,9 +209,23 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     [backend],
   );
 
+  /** The backend whose site said it has no sponsor. */
+  const [unsponsored, setUnsponsored] = useState<Backend | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void backend?.passkey?.offered?.().then((offered) => {
+      if (!cancelled && !offered) setUnsponsored(backend);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [backend]);
+
   const passkey = useMemo<PotosiContextValue["passkey"]>(() => {
     const access = backend?.passkey;
     if (!backend || !access) return null;
+    // An account already signed in keeps its way out.
+    if (unsponsored === backend && access.current() === null) return null;
     const open = async (enter: () => Promise<Address>) => {
       const address = await enter();
       setSnapshot(null);
@@ -228,7 +242,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
         setAccount(backend.restore());
       },
     };
-  }, [backend, account]);
+  }, [backend, account, unsponsored]);
 
   const resetDemo = useCallback(() => {
     setSnapshot(null);

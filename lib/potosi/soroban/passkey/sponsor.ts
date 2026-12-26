@@ -20,6 +20,15 @@ export class SponsorClient {
     private readonly timeoutMs = SUBMIT_TIMEOUT_MS,
   ) {}
 
+  /**
+   * false when the address answers that this site has no sponsor (503). No
+   * answer at all says nothing, and is left for `check` to report.
+   */
+  async offered(): Promise<boolean> {
+    const response = await fetch(`${this.url}/health`, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
+    return response?.status !== 503;
+  }
+
   /** Asked before a passkey is created, so that none is left behind without an account. */
   async check(): Promise<void> {
     const response = await fetch(`${this.url}/health`, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
