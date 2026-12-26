@@ -24,7 +24,7 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 | **Vault admin** | Bonds or PTSI | No function gives it either. It can pause issuance, allow exits only, write off a loss and release a position | It can choose a bad moment: a write-off before the frozen holder is synced charges everybody else. It cannot be replaced |
 | **Bond issuer** | Any bond, the vault's included | Nothing: that is what a regulated issuer can do. The vault stops exits until the loss is booked, so nobody runs ahead of it | The loss itself |
 | **Oracle providers** | A wrong mint price | A reading more than 5% away or over 2 hours old is dropped, the median is used, and it can only lower the price | They can stop minting. With one feed down, a single one can: [S-4](#s-4) |
-| **Fee sponsor** | A user's funds | It signs as the payer of the fee. It cannot make the user's passkey signature | It can refuse to send. Others can use up its daily quota. The limits are in memory, so a restart clears them |
+| **Fee sponsor** | A user's funds | It signs as the payer of the fee. It cannot make the user's passkey signature | It can refuse to send. Others can use up its daily quota. The limits are in memory, so a restart clears them, and inside the app each server instance counts for itself |
 | **Front end** | A signature for something else | The wallet or passkey signs one exact call | A changed front end can ask for a different call. Only what the wallet shows warns the user |
 
 The tests behind the signatures:
@@ -80,7 +80,7 @@ The tests behind the signatures:
 **Accounts**
 
 - A passkey account has one signer and no recovery. Whoever loses the passkey loses the account.
-- The sponsor has not been audited. Any script can use up its 500 calls a day, at up to 2 XLM each.
+- The sponsor has not been audited. Any script can use up its 500 calls a day, at up to 2 XLM each. Run inside the web app on serverless hosting, that cap is per instance, so the total can be higher ([entry.md](entry.md#on-the-hosted-site)).
 
 ## Open findings
 

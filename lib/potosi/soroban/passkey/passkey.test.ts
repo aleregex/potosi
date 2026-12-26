@@ -62,6 +62,11 @@ describe("sponsor address", () => {
     expect(sponsorUrl(undefined, "potosi.example")).toBeNull();
     expect(sponsorUrl(undefined, undefined)).toBeNull();
   });
+
+  it("can be a path of the site itself", () => {
+    expect(sponsorUrl("/api/sponsor/", "potosi.example", "https://potosi.example")).toBe("https://potosi.example/api/sponsor");
+    expect(sponsorUrl("/api/sponsor", undefined, undefined)).toBeNull();
+  });
 });
 
 describe("what is remembered", () => {

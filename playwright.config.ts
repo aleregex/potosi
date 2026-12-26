@@ -1,3 +1,4 @@
+import { Keypair } from "@stellar/stellar-sdk";
 import { defineConfig, devices } from "@playwright/test";
 
 /** `pnpm test:e2e:testnet` runs the same files against the contracts on Stellar testnet. */
@@ -5,6 +6,10 @@ const LIVE = process.env.E2E_MODE === "testnet";
 const PORT = Number(process.env.E2E_PORT ?? (LIVE ? 3200 : 3100));
 /** The passkey tests start their own fee sponsor here, and the app is built to call it. */
 const SPONSOR_PORT = Number(process.env.E2E_SPONSOR_PORT ?? 3187);
+/** `E2E_SPONSOR=in-app`: the app is built to call its own route instead. */
+const IN_APP = LIVE && process.env.E2E_SPONSOR === "in-app";
+// A new key for the run. Kept in the environment, which the test processes inherit.
+if (IN_APP) process.env.E2E_SPONSOR_SECRET ??= Keypair.random().secret();
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -28,11 +33,13 @@ export default defineConfig({
   webServer: {
     command: `pnpm build && pnpm start -p ${PORT}`,
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
+    // A server left over would hold another run's sponsor key.
+    reuseExistingServer: !process.env.CI && !IN_APP,
     timeout: 180_000,
     env: {
       NEXT_PUBLIC_POTOSI_MODE: LIVE ? "testnet" : "mock",
-      ...(LIVE ? { NEXT_PUBLIC_POTOSI_SPONSOR_URL: `http://localhost:${SPONSOR_PORT}` } : {}),
+      ...(LIVE ? { NEXT_PUBLIC_POTOSI_SPONSOR_URL: IN_APP ? "/api/sponsor" : `http://localhost:${SPONSOR_PORT}` } : {}),
+      ...(IN_APP ? { POTOSI_SPONSOR_SECRET: process.env.E2E_SPONSOR_SECRET! } : {}),
     },
   },
 });

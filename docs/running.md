@@ -194,9 +194,10 @@ The app is a standard Next.js build and deploys to Vercel as is.
 | Setting on the host | Value |
 |---|---|
 | `NEXT_PUBLIC_POTOSI_MODE` | `mock` (default) or `testnet`. Changing it needs a new build |
-| `NEXT_PUBLIC_POTOSI_SPONSOR_URL` | Only for passkey accounts: the public address of the sponsor service. Unset, the passkey choices are not shown and the test account in the browser still works |
+| `NEXT_PUBLIC_POTOSI_SPONSOR_URL` | Only for passkey accounts: `/api/sponsor` for the sponsor inside the app, or the public address of a sponsor service. Unset, the passkey choices are not shown and the test account in the browser still works |
+| `POTOSI_SPONSOR_SECRET` | Only with `/api/sponsor`: the secret key of a funded testnet account that pays the fees. Server only, never `NEXT_PUBLIC_` |
 
-The sponsor (`pnpm sponsor`) is a long-running Node service and needs a host that stays up, with `POTOSI_SPONSOR_SECRET` and the app's address in `POTOSI_SPONSOR_ORIGINS`. Details: [`docs/entry.md`](entry.md).
+The sponsor runs inside the app ([`docs/entry.md`](entry.md#on-the-hosted-site)); its daily caps then hold per server instance. It can also run apart, as the long-running service `pnpm sponsor` on a host that stays up, with `POTOSI_SPONSOR_SECRET` and the app's address in `POTOSI_SPONSOR_ORIGINS`.
 
 No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `pnpm build` fails if the output holds a secret key.
 
@@ -224,7 +225,7 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 | `Module not found: Can't resolve 'smart-account-kit'` (or any module) | Dependencies changed since your last install. Run `pnpm install` |
 | On testnet, getting dollars is refused or a script says the price is stale | The oracle readings are older than 2 hours. Check the last run of the Price reporter workflow, or run `node scripts/report-nav.ts --once` with the two admin identities |
 | The app shows the wrong mode | The mode is read at build or start. Change `.env` (or the host's variable), then restart `pnpm dev` or rebuild |
-| No passkey choices on the start screen | Not on testnet mode, or no sponsor: on `localhost` start `pnpm sponsor`; elsewhere set `NEXT_PUBLIC_POTOSI_SPONSOR_URL` |
+| No passkey choices on the start screen | Not on testnet mode, or no sponsor: on `localhost` start `pnpm sponsor`; elsewhere set `NEXT_PUBLIC_POTOSI_SPONSOR_URL`, and with `/api/sponsor` also `POTOSI_SPONSOR_SECRET` (`/api/sponsor/health` should answer 200) |
 | `pnpm blend:demo` fails on a stale price | Run `pnpm markets:setup` first |
 | `pnpm test:e2e` cannot find a browser | `pnpm exec playwright install chromium` |
 | A testnet command says `stellar` is missing | Install the `stellar` CLI |

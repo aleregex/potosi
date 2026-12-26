@@ -1,7 +1,8 @@
 /**
  * A passkey account on testnet, with Chromium's virtual authenticator standing
  * in for the fingerprint reader. Everything else is real: the account contract,
- * the signatures the contract checks, and the sponsor that pays.
+ * the signatures the contract checks, and the sponsor that pays. The sponsor is
+ * the standalone service, or with `E2E_SPONSOR=in-app` the app's own route.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -10,6 +11,8 @@ import { SCALE, formatAmount } from "../../lib/potosi";
 import { LIVE, bondsOf, chainPosition, chainPtsi, expectChainLimit, succeededOnTestnet } from "./mode";
 
 const SPONSOR_PORT = Number(process.env.E2E_SPONSOR_PORT ?? 3187);
+/** The key of the app's own sponsor, set by playwright.config.ts. */
+const IN_APP_SECRET = process.env.E2E_SPONSOR_SECRET;
 
 test.skip(!LIVE, "Passkey accounts exist on testnet only.");
 
@@ -20,9 +23,15 @@ const log: string[] = [];
 test.beforeAll(async ({ baseURL }) => {
   if (!LIVE) return;
   // A new key for this run, funded by Friendbot and forgotten with it.
-  const keypair = Keypair.random();
+  const keypair = IN_APP_SECRET ? Keypair.fromSecret(IN_APP_SECRET) : Keypair.random();
   sponsorAddress = keypair.publicKey();
-  expect((await fetch(`https://friendbot.stellar.org/?addr=${sponsorAddress}`)).ok).toBe(true);
+  const funded = await fetch(`https://friendbot.stellar.org/?addr=${sponsorAddress}`);
+  // The app's key outlives this file, so a second worker finds it funded already.
+  if (!IN_APP_SECRET) expect(funded.ok).toBe(true);
+  if (IN_APP_SECRET) {
+    expect((await fetch(`${baseURL}/api/sponsor/health`)).ok).toBe(true);
+    return;
+  }
   sponsor = spawn(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "services/sponsor/main.ts"], {
     env: {
       ...process.env,

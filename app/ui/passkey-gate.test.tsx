@@ -1,4 +1,4 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MockWorld, PotosiError, mockBackend, type Backend, type PasskeyAccess } from "@/lib/potosi";
@@ -63,6 +63,12 @@ describe("the account gate with passkeys", () => {
     await userEvent.click(screen.getByTestId("passkey-create"));
     expect(await screen.findByTestId("inside")).toBeTruthy();
     expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes the choice away where the site says it has no sponsor", async () => {
+    show(withPasskeys({ offered: async () => false }));
+    await waitFor(() => expect(screen.queryByTestId("passkey-create")).toBeNull());
+    expect(screen.getByTestId("enter-demo").textContent).toBe("Enter the demo");
   });
 
   it("is today's gate where there are no passkeys", () => {
