@@ -21,6 +21,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything but Next's own files and files with an extension.
-  matcher: ["/((?!_next/|.*\\.[^/]*$).*)"],
+  // Everything but Next's own files, the route handlers and files with an extension.
+  matcher: ["/((?!_next/|api/|.*\\.[^/]*$).*)"],
 };
