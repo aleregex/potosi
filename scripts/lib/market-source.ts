@@ -2,6 +2,7 @@
 import { Address } from "@stellar/stellar-sdk";
 import { call, latestValue, SOURCE } from "./accrual-source.ts";
 import { marketFigures, units, VENUES, type AssetRecord, type MarketFigures, type Venue } from "./market.ts";
+import { SIZES, type SellingRecord } from "./market-selling.ts";
 import { reasonOf } from "./reason.ts";
 
 export const HORIZON = "https://horizon.stellar.org";
@@ -31,6 +32,22 @@ export async function retry<T>(what: string, read: () => Promise<T>): Promise<T>
       await new Promise((resolve) => setTimeout(resolve, 3_000 * attempt));
     }
   }
+}
+
+const USDC = "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
+
+/** What Stellar's own exchange would pay in USDC for each of `SIZES` bonds sold at once. Horizon only quotes: nothing is sent. */
+export async function quoteSales(): Promise<SellingRecord> {
+  const official = await retry("the official value", latestValue);
+  const sales = [];
+  for (const bonds of SIZES) {
+    const from = `source_asset_type=credit_alphanum12&source_asset_code=${CODE}&source_asset_issuer=${ISSUER}&source_amount=${bonds}`;
+    const paths = await horizon<{ destination_amount: string }>(`${HORIZON}/paths/strict-send?${from}&destination_assets=${USDC}`);
+    if (paths.length === 0) throw new Error(`Horizon has no quote for ${bonds} bonds`);
+    const best = paths.map((path) => units(path.destination_amount)).reduce((a, b) => (a > b ? a : b));
+    sales.push({ bonds, usdc: Number(best / 10n ** 5n) / 100 });
+  }
+  return { readAt: new Date().toISOString(), official: (Number(official.value) / 1e8).toFixed(8), sales };
 }
 
 /** The balance of every account that can hold the bond. */

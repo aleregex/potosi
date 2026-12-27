@@ -40,6 +40,87 @@
       "dated": "Data as of October 16, 2026",
       "figuresOf": "2026-10-16",
       "readOn": "2026-12-27"
+    },
+    {
+      "id": "controls",
+      "text": "But a lending market only works if anyone can seize and sell collateral, and those controls prevent exactly that.",
+      "publisher": "RedStone Research",
+      "title": "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work",
+      "url": "https://redstone.finance/research/next-phase-rwa-stellar-2026/",
+      "dated": "Data as of October 16, 2026",
+      "figuresOf": "2026-10-16",
+      "readOn": "2026-12-27"
+    },
+    {
+      "id": "few-exits",
+      "text": "83% of RWA value has no onchain market at all.",
+      "publisher": "RedStone Research",
+      "title": "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work",
+      "url": "https://redstone.finance/research/next-phase-rwa-stellar-2026/",
+      "dated": "Data as of October 16, 2026",
+      "figuresOf": "2026-10-16",
+      "readOn": "2026-12-27"
+    },
+    {
+      "id": "all-defi",
+      "text": "Counting every DeFi contract that holds an RWA gives about $14M, or 0.4%: $4.2M as lending collateral, about $8.7M as DEX liquidity (mostly Aquarius pools) and $1.5M of deJTRSY in a Spectra yield-tokenization contract.",
+      "publisher": "RedStone Research",
+      "title": "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work",
+      "url": "https://redstone.finance/research/next-phase-rwa-stellar-2026/",
+      "dated": "Data as of October 16, 2026",
+      "figuresOf": "2026-10-16",
+      "readOn": "2026-12-27"
+    },
+    {
+      "id": "never-more",
+      "text": "Templar opened its USTRY and CETES markets on March 27 and seeded each with $100K of USDC, but neither has ever held more than about $1K of collateral.",
+      "publisher": "RedStone Research",
+      "title": "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work",
+      "url": "https://redstone.finance/research/next-phase-rwa-stellar-2026/",
+      "dated": "Data as of October 16, 2026",
+      "figuresOf": "2026-10-16",
+      "readOn": "2026-12-27"
+    },
+    {
+      "id": "other-borrowers",
+      "text": "Both deJAAA markets are close to fully borrowed, which suggests a looped carry trade on the AAA CLO fund (CLOs, or collateralized loan obligations, are pools of corporate loans cut into rated tranches) rather than broad borrowing demand.",
+      "publisher": "RedStone Research",
+      "title": "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work",
+      "url": "https://redstone.finance/research/next-phase-rwa-stellar-2026/",
+      "dated": "Data as of October 16, 2026",
+      "figuresOf": "2026-10-16",
+      "readOn": "2026-12-27"
+    },
+    {
+      "id": "good-exit",
+      "text": "Etherfuse is the only issuer here whose tokens a liquidator can turn into USDC in seconds at close to par, onchain or through instant redemption.",
+      "publisher": "RedStone Research",
+      "title": "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work",
+      "url": "https://redstone.finance/research/next-phase-rwa-stellar-2026/",
+      "dated": "Data as of October 16, 2026",
+      "figuresOf": "2026-10-16",
+      "readOn": "2026-12-27"
+    },
+    {
+      "id": "infrastructure",
+      "text": "Again, when considering these figures, one has to account for the fact that they likely include infrastructure wallets.",
+      "publisher": "RedStone Research",
+      "title": "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work",
+      "url": "https://redstone.finance/research/next-phase-rwa-stellar-2026/",
+      "dated": "Data as of October 16, 2026",
+      "figuresOf": "2026-10-16",
+      "readOn": "2026-12-27"
     }
-  ]
+  ],
+  "terms": {
+    "about": "The USTRY row of the report's tables of lending markets, as written there.",
+    "lender": "Templar",
+    "supplied": "$100K",
+    "borrowed": "$223",
+    "liquidatesAt": "111%",
+    "maxLtv": "~90%",
+    "url": "https://redstone.finance/research/next-phase-rwa-stellar-2026/",
+    "dated": "Data as of October 16, 2026",
+    "readOn": "2026-12-27"
+  }
 }
