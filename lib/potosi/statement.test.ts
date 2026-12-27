@@ -4,9 +4,10 @@ import { askTooMuch, freeBonds, getDollars, giveBack } from "./counter";
 import { mockBackend } from "./backend";
 import { ErrorCode, PotosiError } from "./errors";
 import { MockClient } from "./mock/client";
-import { MockWorld } from "./mock/world";
+import { FAUCET_AMOUNT, MockWorld } from "./mock/world";
 import { DAY, HOUR } from "./params";
-import { TEST_WALLET_BONDS, chartPoints, earnedWhileKept, pathOperations, quickChoices, situationOf, spanOf, statementOf, tooMuch, valueSeries } from "./statement";
+import { TEST_BONDS_CAP, TEST_WALLET_BONDS, chartPoints, earnedWhileKept, pathOperations, quickChoices, situationOf, spanOf, statementOf, testBondsLeft, tooMuch, valueSeries } from "./statement";
+import { FAUCET_CAP } from "./soroban/scenario/plan";
 import { memoryStore } from "./storage";
 import { SCALE } from "./units";
 
@@ -228,5 +229,32 @@ describe("the simulation after a reload", () => {
     storage.setItem("potosi.mock.world", '{"state":{}}');
     storage.setItem("potosi.mock.account", "demo-old");
     expect(mockBackend(undefined, storage).restore()).toBeNull();
+  });
+});
+
+describe("the four actions' figures", () => {
+  it("knows how many bonds are where, and what the deposited ones allow alone", async () => {
+    const world = new MockWorld();
+    world.faucet("me", TEST_WALLET_BONDS);
+    const client = new MockClient(world, "me");
+    await client.deposit("me", 400n * SCALE);
+    await client.mint("me", 100n * SCALE);
+    const read = async () => statementOf({ balances: await client.balances("me"), position: await client.position("me") }, await client.price());
+    const statement = await read();
+    expect(statement).toMatchObject({ wallet: 600n * SCALE, kept: 400n * SCALE });
+    expect(statement.ready).toBe((await client.limit("me")).available);
+    expect(statement.available).toBeGreaterThan(statement.ready);
+  });
+
+  it("counts the faucet's cap as both networks do", async () => {
+    expect(TEST_BONDS_CAP).toBe(FAUCET_AMOUNT);
+    expect(TEST_BONDS_CAP).toBe(FAUCET_CAP);
+    const world = new MockWorld();
+    const client = new MockClient(world, "me");
+    const left = async () => testBondsLeft((await client.activityOf("me")).items, TEST_WALLET_BONDS);
+    world.faucet("me", TEST_BONDS_CAP - TEST_WALLET_BONDS);
+    expect(await left()).toBe(true);
+    world.faucet("me", TEST_WALLET_BONDS);
+    expect(await left()).toBe(false);
   });
 });

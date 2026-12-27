@@ -11,9 +11,10 @@ type Counter = Pick<PotosiClient, "balances" | "submit">;
 /**
  * Keeps every bond of the wallet in Potosí and takes `amount` dollars. Two
  * operations: after a failure between them, a second call only does what is left.
+ * With `depositing` false the wallet's bonds stay there: the kept ones are enough.
  */
-export async function getDollars(client: Counter, account: Address, amount: bigint): Promise<Receipt> {
-  const { bond } = await client.balances(account);
+export async function getDollars(client: Counter, account: Address, amount: bigint, depositing = true): Promise<Receipt> {
+  const bond = depositing ? (await client.balances(account)).bond : 0n;
   if (bond > 0n) await client.submit({ kind: "deposit", user: account, amount: bond });
   return client.submit({ kind: "mint", user: account, amount });
 }
@@ -28,6 +29,15 @@ export const giveBack = (client: Pick<Counter, "submit">, account: Address, amou
 export async function freeBonds(client: Pick<PotosiClient, "position" | "submit">, account: Address): Promise<void> {
   const { collateral } = await client.position(account);
   if (collateral > 0n) await client.submit({ kind: "withdraw", user: account, amount: collateral });
+}
+
+/** Moves bonds into Potosí, or back to the wallet. */
+export const moveBonds = (client: Pick<Counter, "submit">, account: Address, kind: "deposit" | "withdraw", amount: bigint): Promise<Receipt> =>
+  client.submit({ kind, user: account, amount });
+
+/** After a move whose end is not known: whether the kept bonds did change by `change`. */
+export async function bondsMoved(client: Pick<PotosiClient, "position">, account: Address, keptBefore: bigint, change: bigint): Promise<boolean> {
+  return (await client.position(account)).collateral === keptBefore + change;
 }
 
 /** A request over the limit, as the contract answered it. */

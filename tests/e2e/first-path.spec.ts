@@ -54,23 +54,29 @@ const TEST_WALLET: Start = { bonds: TEST_WALLET_BONDS, worth: 1_085n * SCALE, mo
 const FULL: Start = { bonds: FAUCET_AMOUNT, worth: 108_500_300_000n, most: 97_650_000_000n };
 
 /**
- * The account of somebody who has just come in: no bonds, and one button that
- * gets test ones. Returns the transaction that brought them.
+ * The account of somebody who has just come in: no bonds, the four actions with
+ * what each one needs, and apart from them a button that gets test bonds. Returns the transaction that brought them.
  */
 async function getTestBonds(page: Page, locale: Locale, account: () => Promise<string>): Promise<string> {
   const copy = COPY[locale];
   await expect(tid(page, "get-bonds")).toBeVisible({ timeout: LIVE ? 180_000 : undefined });
   await expectScreen(page, /\/account$/, "get-bonds");
-  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(copy.account.empty.title);
-  await expect(tid(page, "where-bonds-come-from")).toHaveText(copy.account.empty.test);
-  await expect(tid(page, "get-bonds")).toHaveText(fill(copy.account.empty.submit, { bonds: formatWhole(TEST_WALLET_BONDS, locale) }));
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(copy.account.title);
+  await expect(tid(page, "where-bonds-come-from")).toHaveText(copy.account.trial.test);
+  await expect(tid(page, "account-actions").getByRole("listitem")).toHaveCount(4);
+  await expect(tid(page, "account-actions").getByRole("link")).toHaveCount(0);
+  await expect(tid(page, "needs-deposit")).toHaveText(copy.account.missing.bonds);
+  for (const figure of ["wallet-bonds", "kept-bonds"]) await expect(tid(page, figure)).toHaveText("0");
+  await expect(tid(page, "get-bonds")).toHaveText(fill(copy.account.trial.submit, { bonds: formatWhole(TEST_WALLET_BONDS, locale) }));
   await expect(tid(page, "value")).toHaveText(formatMoney(0n, locale));
   await expect(tid(page, "go-get")).toHaveCount(0);
   await reload(page, "get-bonds");
   expect(await bondsOf(page, LIVE ? await account() : null)).toEqual({ wallet: 0n, kept: 0n, owed: 0n });
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-get")).toBeVisible({ timeout: LIVE ? 120_000 : undefined });
-  await expect(tid(page, "get-bonds")).toHaveCount(0);
+  // The main button is an action now, and the faucet still has bonds for this account.
+  await expect(tid(page, "go-deposit")).toHaveClass(/bg-ink/);
+  await expect(tid(page, "get-bonds")).toBeVisible();
   const received = tid(page, "operation");
   await expect(received).toHaveCount(1);
   const hash = (await received.getAttribute("data-hash"))!;
@@ -221,6 +227,79 @@ for (const locale of ["es", "en"] as const) {
       });
 
       console.log(`${locale}: ${Math.round((Date.now() - started) / 1000)} s from the first page to the last, with seven reloads`);
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+for (const locale of ["es", "en"] as const) {
+  test.describe(`one action at a time in ${locale}`, () => {
+    test.use({ locale: BROWSER[locale] });
+
+    test(`deposit, withdraw a part, and take dollars against the rest in ${locale}`, async ({ page, isMobile }) => {
+      if (isMobile) await page.setViewportSize({ width: 380, height: 800 });
+      const errors = errorsOf(page);
+      const copy = COPY[locale];
+      const LONG = { timeout: LIVE ? 120_000 : undefined };
+      const bonds = (count: number) => fill(copy.operations.bonds, { count });
+      let account: string | null = null;
+      /** Where the four actions are, which has to be the same place on every visit of a desk. */
+      const places: string[] = [];
+      const look = async (wallet: string, kept: string, owed: bigint, main: string) => {
+        await expect(tid(page, "wallet-bonds")).toHaveText(wallet, LONG);
+        await expect(tid(page, "kept-bonds")).toHaveText(kept);
+        await expect(tid(page, "owed")).toHaveText(formatMoney(owed, locale));
+        await expectScreen(page, /\/account$/, main);
+        await expect(tid(page, main)).toHaveClass(/bg-ink/);
+        const rows = tid(page, "account-actions").getByRole("listitem");
+        expect(await rows.evaluateAll((all) => all.map((row) => (row as HTMLElement).dataset.testid))).toEqual(["deposit", "get", "giveBack", "withdraw"].map((action) => `action-${action}`));
+        places.push(JSON.stringify((await rows.first().boundingBox())!.x));
+        expect(new Set(places).size).toBe(1);
+      };
+
+      await page.goto("/");
+      await tid(page, "enter-test").click();
+      await expect(tid(page, "get-bonds")).toBeVisible(LONG);
+      // The whole of it is in the first screenful, before anything is done.
+      await expect(tid(page, "account-actions")).toBeInViewport({ ratio: 1 });
+      await expect(tid(page, "get-bonds")).toBeInViewport({ ratio: 1 });
+      await tid(page, "get-bonds").click();
+      await look(locale === "es" ? "1.000" : "1,000", "0", 0n, "go-deposit");
+
+      await tid(page, "go-deposit").click();
+      await expectScreen(page, /\/deposit$/, "deposit-submit");
+      await reload(page, "deposit-submit");
+      await tid(page, "deposit-amount").fill("400");
+      await tid(page, "deposit-submit").click();
+      await expect(tid(page, "receipt-amount")).toHaveText(bonds(400), LONG);
+      if (LIVE) {
+        const hash = page.url().split("/").pop()!;
+        expect(await succeededOnTestnet(hash)).toBe(true);
+        account = await sourceOf(hash);
+      }
+      expect(await bondsOf(page, account)).toEqual({ wallet: 600n * SCALE, kept: 400n * SCALE, owed: 0n });
+      await tid(page, "back-to-account").click();
+      await look("600", "400", 0n, "go-get");
+
+      await tid(page, "go-withdraw").click();
+      await expectScreen(page, /\/withdraw$/, "withdraw-submit");
+      await tid(page, "withdraw-amount").fill("150");
+      await tid(page, "withdraw-submit").click();
+      await expect(tid(page, "receipt-amount")).toHaveText(bonds(150), LONG);
+      if (LIVE) expect(await succeededOnTestnet(page.url().split("/").pop()!)).toBe(true);
+      await tid(page, "back-to-account").click();
+      await look("750", "250", 0n, "go-get");
+
+      // The deposited bonds are enough for this, so the others stay in the wallet.
+      await tid(page, "go-get").click();
+      await tid(page, "get-amount").fill("100");
+      await expect(tid(page, "get-one-step")).toHaveText(copy.get.already);
+      await tid(page, "get-submit").click();
+      await expect(tid(page, "receipt-amount")).toHaveText(formatMoney(100n * SCALE, locale), LONG);
+      expect(await bondsOf(page, account)).toEqual({ wallet: 750n * SCALE, kept: 250n * SCALE, owed: 100n * SCALE });
+      await tid(page, "back-to-account").click();
+      await look("750", "250", 100n * SCALE, "go-give-back");
+      await expect(tid(page, "needs-withdraw")).toHaveText(fill(copy.account.missing.giveBack, { owed: formatMoney(100n * SCALE, locale) }));
       expect(errors).toEqual([]);
     });
   });
