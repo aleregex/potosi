@@ -16,13 +16,13 @@ const TRANSLATED = ["advanced", "about", "builders"];
 /** Pages linked from the main path, so Back leads there and not to the index. */
 const FROM_THE_PATH = [...TRANSLATED, "break-it", "how-it-works"];
 
-/** The plain frame of every page outside the seven screens. */
+/** The plain frame of every page outside the first screens. */
 export function AdvancedFrame({ children }: { children: ReactNode }) {
   const { copy } = useCopy();
   // Not the pathname: on the server that one carries the language.
   const page = useSelectedLayoutSegment() ?? "";
   const translated = TRANSLATED.includes(page);
-  // The translated pages stand on the same grid as the seven screens.
+  // The translated pages stand on the same grid as the first screens.
   const width = translated ? "max-w-[1168px] lg:max-w-[1200px] lg:px-10" : "max-w-[1168px] lg:px-6";
   return (
     <div className="flex min-h-svh flex-col">
