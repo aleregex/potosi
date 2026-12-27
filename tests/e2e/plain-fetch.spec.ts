@@ -3,6 +3,7 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 import deployment from "../../deployments/testnet.json";
 import breakIt from "../../docs/evidence/break-it.json";
 import lastLoan from "../../docs/evidence/last-loan.json";
+import accounts from "../../docs/evidence/accounts.json";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE, failedOnTestnet, succeededOnTestnet } from "./mode";
 
@@ -58,6 +59,22 @@ for (const locale of ["es", "en"] as const) {
     } else {
       expect(text).toContain(t.recorded.simulated.split("{when}")[0]);
       expect(steps).toEqual(lastLoan.steps.map(({ hash }) => hash));
+    }
+  });
+
+  test(`the accounts page has its numbers and no tester in ${locale}`, async ({ request, isMobile }) => {
+    test.skip(isMobile, "there is no window to be narrow");
+    const { text, links } = await fetched(request, "/accounts", locale);
+    const t = COPY[locale].accounts;
+    for (const said of [t.title, t.lead, t.total, t.ours, t.cannotTell, t.notOurs, ...Object.values(t.how), ...Object.values(t.metrics), t.noTesters, ...t.limitsText]) expect(text).toContain(said);
+    expect(links).toEqual(["our-accounts.json", "accounts.json"].map((name) => `https://github.com/aleregex/potosi/blob/main/docs/evidence/${name}`));
+
+    if (LIVE) {
+      expect(text).toContain(t.live.split("{when}")[0]);
+    } else {
+      expect(text).toContain(t.recorded.simulated.split("{when}")[0]);
+      const { accounts: total, ours, cannotTell, notOurs } = accounts.totals;
+      for (const [label, value] of [[t.total, total], [t.ours, ours], [t.cannotTell, cannotTell], [t.notOurs, notOurs]]) expect(text).toContain(`${label} ${value}`);
     }
   });
 }

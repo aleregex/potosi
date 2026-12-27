@@ -127,6 +127,7 @@ test("every screen is reachable and keeps the mode strip", async ({ page }) => {
     "Break It",
     "Evidence",
     "Usage",
+    "Accounts",
     "How it works",
     "Guided tour",
   ]);
@@ -141,6 +142,16 @@ test("every screen is reachable and keeps the mode strip", async ({ page }) => {
     await expect(tid(page, "advanced-index")).toBeVisible();
     expect(await fits(page)).toBe(true);
   }
+});
+
+test("the accounts page is reached from the index and from the last loan, and fits", async ({ page }) => {
+  await page.goto("/advanced");
+  await tid(page, "advanced-index").getByRole("link", { name: "Accounts", exact: true }).click();
+  await expect(tid(page, "accounts-no-tester")).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await page.goto("/proof");
+  await tid(page, "proof-accounts").click();
+  await expect(tid(page, "accounts-total")).toBeVisible();
 });
 
 test("selling to the vault shows the fee and pays instantly", async ({ page }) => {
