@@ -30,4 +30,4 @@ Values the mock (`lib/potosi/params.ts`) and the contracts share. Amounts and pr
 - **A frozen position** cannot deposit, mint, pay, sell or withdraw. It can repay.
 - **Agent permission**: the agent key can move the owner's wallet bonds into the owner's vault and burn the owner's wallet PTSI against the owner's debt, each up to a signed total and until an expiry. It can never move value out.
 
-The simulated values used only by the mock (starting official price 1.0850000, simulated real yield 0.0001150 per day, issuer publishing on business days at 21:00 UTC) are listed in `docs/simulated.md`.
+Some values are invented and are listed in [simulated.md](simulated.md): the starting official price, 1.0850000; the bond's yield, 0.0001150 per day; and the issuer's calendar, business days at 21:00 UTC. The mock uses all three. The yield is also used by contract tests, by the week in [price-week.md](price-week.md) and by `report-nav.ts --simulated`. It is faster than the accrual rate and than what USTRY did, so a test that uses it says nothing about a real bond: that is measured in [accrual.md](accrual.md).

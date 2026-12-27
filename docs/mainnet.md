@@ -155,7 +155,7 @@ From [security.md](security.md), said for real money. S-1 and S-3 are fixed in t
 | No audit | A bug can lose all the bonds in the vault: about 19.50 USDC |
 | [S-15](security.md#s-15) the price admin's key | It can take nearly every bond, with no delay and no way to stop the redemptions. Here it needs 2 of 3 signatures |
 | [S-2](security.md#s-2) old close clock | Cannot matter if the user keeps the debt well under 92%. Here it is about 58% |
-| [S-4](security.md#s-4) one feed stops minting | Permanent here, since there are only two. Leaving still works |
+| [S-4](security.md#s-4) one feed stops minting and closing | Permanent here, since there are only two. Leaving still works |
 | [S-5](security.md#s-5) silent reporter | Only after 7 days without a report. The run lasts hours |
 | [S-6](security.md#s-6) cheap bonds sold to the vault | At most about 0.3% of the total cap: 5 cents |
 | [S-7](security.md#s-7), [S-8](security.md#s-8) exit-only and freezes against closing | Only with a position over 92% |

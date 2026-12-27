@@ -84,7 +84,7 @@ A report is accepted only if all of this holds:
 
 ## Why this is conservative
 
-- While the bond's real yield stays above the accrual rate, about 2.92% a year, and its official value does not fall, the price stays at or below the real value, give or take one unit of rounding. **A real bond does not always meet those conditions:** USTRY grew faster than the rate on average over its on-chain history, but its official value sometimes fell. Replayed over that history, the accrual price was above the next official value in 82 of 643 updates, by at most 1.816 basis points. The measurement is in [accrual.md](accrual.md).
+- While the bond's real yield stays above the accrual rate, about 2.92% a year, and its official value does not fall, the price stays at or below the real value, give or take one unit of rounding. **A real bond does not always meet those conditions:** USTRY grew faster than the rate on average over its on-chain history, but its official value sometimes fell. Replayed over that history, the accrual price was above the next official value in 82 of 643 updates, by at most 1.816 basis points. The measurement is in [accrual.md](accrual.md), and `price/src/test/accrual.rs::accrual_against_the_real_history` repeats it with the contract's own code. The comments in the contract's source that say the accrual stays below the real yield mean these conditions; the source is left as it was deployed.
 - Accrual rounds down and stops after 7 days without a report.
 - Oracles can lower the mint price or block minting. They can never raise it above the accrual price.
 - Every rounding and tie goes to the lower value.

@@ -25,13 +25,39 @@ accrues! {
     accrual_at_240_h_is_capped: 240 * HOUR => 10_005_600;
 }
 
+/// This holds because the assumed yield is above the contract's rate. What a
+/// real bond did is the next test.
 #[test]
-fn accrual_never_exceeds_the_real_yield() {
+fn accrual_stays_under_an_assumed_yield() {
     let s = Setup::new();
     for hours in [0, 1, 12, 24, 72, 96, 240] {
         s.at(hours * HOUR);
-        assert!(s.client.nav_accrued() <= real_value(ONE, hours * HOUR));
+        assert!(s.client.nav_accrued() <= assumed_value(ONE, hours * HOUR));
     }
+}
+
+/// The accrual price just before each of the `cases` updates of USTRY that the
+/// history holds, against the value that arrived: how many times it was above it,
+/// and by how much at most, in thousandths of a basis point rounded up.
+fn replay(cases: u32) -> (usize, i128) {
+    let history = report_limits::real_history();
+    assert_eq!(history.len(), cases as usize + 1);
+    let params = default_params();
+    let above = history.windows(2).filter_map(|pair| {
+        let [from, to] = [&pair[0], &pair[1]];
+        let accrued = pricing::nav_accrued(from.nav, to.written_at - from.time, &params);
+        let gap = accrued - to.nav;
+        (gap > 0).then(|| (gap * 10_000_000 + to.nav - 1) / to.nav)
+    });
+    let above: std::vec::Vec<i128> = above.collect();
+    (above.len(), above.into_iter().max().unwrap_or(0))
+}
+
+/// Over the recorded history of USTRY, a real bond, the accrual price was above
+/// the next official value in 82 of 643 updates, by at most 1.816 basis points.
+#[test]
+fn accrual_against_the_real_history() {
+    assert_eq!(replay(643), (82, 1_816));
 }
 
 #[test]
