@@ -7,6 +7,8 @@ import {
   mintPrice,
   navAccrued,
   oracleMedian,
+  oracleMiddle,
+  redeemPrice,
   redeemQuote,
   sellQuote,
   type OracleInput,
@@ -188,6 +190,28 @@ describe("rule 3: mint price is the lower of accrual and median", () => {
         expect((error as Error).name).toBe("PotosiError");
       }
     }
+  });
+});
+
+describe("what a bond costs in PTSI is the higher of accrual and the upper middle reading", () => {
+  it("takes whichever is higher", () => {
+    expect(redeemPrice(10_000_000n, 10_020_000n, P)).toBe(10_020_000n);
+    expect(redeemPrice(10_000_000n, 9_980_000n, P)).toBe(10_000_000n);
+  });
+
+  it("allows a gap of exactly 0.50% on either side, and fails one unit past it", () => {
+    expect(redeemPrice(10_000_000n, 10_050_000n, P)).toBe(10_050_000n);
+    expect(redeemPrice(10_000_000n, 9_950_000n, P)).toBe(10_000_000n);
+    expectReject(() => redeemPrice(10_000_000n, 10_050_001n, P), "PriceDeviation");
+    expectReject(() => redeemPrice(10_000_000n, 9_949_999n, P), "PriceDeviation");
+  });
+
+  it("uses both middle readings when their number is even, and the same one when it is odd", () => {
+    const ok = (price: bigint) => ({ name: "o", price, timestamp: 0, status: "ok" as const });
+    const prices = [10_020_000n, 9_980_000n, 10_010_000n, 9_990_000n];
+    expect(oracleMiddle(prices.map(ok), P)).toEqual({ lower: 9_990_000n, upper: 10_010_000n });
+    expect(oracleMiddle(prices.slice(0, 3).map(ok), P)).toEqual({ lower: 10_010_000n, upper: 10_010_000n });
+    expectReject(() => oracleMiddle([ok(ONE)], P), "NotEnoughOracles");
   });
 });
 

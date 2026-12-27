@@ -18,7 +18,7 @@ import {
 
 const EXAMPLE_PTSI = 100n * SCALE;
 
-const LEAD = "Swap PTSI for bonds at the official price.";
+const LEAD = "Swap PTSI for the vault's own bonds.";
 
 function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
   const { address, balances, position } = account;
