@@ -101,7 +101,7 @@ The route itself takes no input. Somebody who calls it all day makes it refresh 
 
 ## Open findings
 
-From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Reproduced" means that a throwaway test, not in the repository, showed it.
+From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`, and one on 2026-12-27 that added S-12. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Reproduced" means that a throwaway test, not in the repository, showed it.
 
 The review found no error in the arithmetic, the direction of rounding or the order of external calls, and no function without the signature it should ask for.
 
@@ -118,6 +118,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-9](#s-9) | Low | One party can fill the total cap | open |
 | [S-10](#s-10) | Informational | Configuration that is accepted and should not be | open |
 | [S-11](#s-11) | Medium; only with a Stellar asset as the bond | A frozen account can lift its own freeze | open, tested and documented |
+| [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | open, reproduced |
 
 ### S-1
 
@@ -212,6 +213,16 @@ What it costs: `settle` has no oracle check, like redemptions. If the bond is wo
 - The issuer can still freeze the vault itself, or take the bonds back from it.
 
 The vault could keep a stored freeze until the admin lifts it, but then every mistaken or short freeze would need the admin. That is a decision to take before anybody but the owner uses a vault on mainnet.
+
+### S-12
+
+**A dust redemption just before a full repayment makes it fail.** `repay(user, amount)` refuses more than the debt (`RepayExceedsDebt`). `redeem_from` lowers the debt of the position it names. So a redemption of a few millionths of a cent against that position, applied between the signature of a repayment of the whole debt and the repayment itself, makes the signed amount too large. `agent_repay` has the same check.
+
+- **Who:** anybody who holds a little PTSI, while the position is above 80% and the reserve holds less than the redemption takes. No pause stops `redeem_from`.
+- **Cost:** the network fee and the 0.1% redemption fee on an amount near zero; the PTSI comes back as bonds. It has to be done again for every attempt, and land ahead of it each time.
+- **Way out:** repay a part, enough to bring the position to 80% or below. `redeem_from` then refuses it, and the rest can be repaid. Repaying a little less than the whole debt also goes through.
+- **Proposed fix, for a next release:** cap the repayment at the debt, so that only what is owed is burned. The agent's limit would count what was burned.
+- The vault screen says "More than what you owe." although the amount was the whole debt when it was signed.
 
 ## Whose freeze counts
 
