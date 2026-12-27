@@ -61,6 +61,7 @@ pnpm peg:check        # price of PTSI in that pool; exit 1 above 100 bps from 1 
 pnpm markets:demo     # testnet: a price drop and the arbitrage that undoes it (docs/markets.md)
 pnpm blend:demo       # testnet: supply, borrow, a refused over-borrow, repay, withdraw on Blend
 pnpm break-it         # the five Break It attacks as real testnet transactions (--no-admin without potosi-issuer)
+pnpm record:loan      # save the last complete testnet loan, which /proof shows when testnet does not answer; read only
 pnpm keeper --demo    # the helper's rule on testnet (--user, --helper for a real grant)
 ```
 
