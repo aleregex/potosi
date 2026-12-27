@@ -16,7 +16,7 @@ import type { MarketAssets } from "./market-assets.ts";
 import { marketFiguresText, type Quote } from "./market-page.ts";
 import type { MarketFigures } from "./market.ts";
 import { COVERAGE_FILE, type CoverageRecord } from "./coverage.ts";
-import { firstScreenFigures, type JudgeRun, type Loan, type ThirdParty } from "./first-screen.ts";
+import { firstScreenFigures, type ContractsTime, type JudgeRun, type Loan, type ThirdParty } from "./first-screen.ts";
 import { MUTATION_FILE, type MutationRecord } from "./mutation.ts";
 import { propertyTable, rustProperties, typescriptProperties, type PropertyTest } from "./property-tests.ts";
 import { qualityFigures } from "./quality-page.ts";
@@ -28,6 +28,7 @@ const LINKED = [...PAGES, "docs/running.md", "docs/several-bonds.md", "JUDGE.md"
 const SNIPPET = "examples/spend-without-selling.tsx";
 export const COUNTS = "docs/evidence/test-counts.json";
 export const JUDGE_RUN = "docs/evidence/judge-run.json";
+export const CONTRACTS_TIME = "docs/evidence/contract-tests-time.json";
 const EXPLORER = "https://stellar.expert/explorer/testnet/contract";
 
 export const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -144,6 +145,7 @@ export function collect(): Record<string, string> {
       params: DEFAULT_PARAMS,
       thirdParty: JSON.parse(read("docs/evidence/third-party.json")) as ThirdParty,
       judge: JSON.parse(read(JUDGE_RUN)) as JudgeRun,
+      contractsTime: JSON.parse(read(CONTRACTS_TIME)) as ContractsTime,
       oneTapTest: read("tests/e2e/one-tap.spec.ts"),
     }),
     snippet: `\n\n\`\`\`tsx\n${read(SNIPPET)}\`\`\`\n\n`,

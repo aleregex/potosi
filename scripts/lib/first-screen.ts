@@ -22,12 +22,20 @@ export interface JudgeRun {
   seconds: number;
 }
 
+/** How long `pnpm test:contracts` took with nothing compiled, written by `pnpm readme:figures --time-contracts`. */
+export interface ContractsTime {
+  ranAt: string;
+  seconds: number;
+  machine: string;
+}
+
 export interface FirstScreen {
   loan: Loan;
   accounts: Pick<AccountsRecord, "recordedAt" | "totals">;
   params: Params;
   thirdParty: ThirdParty;
   judge: JudgeRun;
+  contractsTime: ContractsTime;
   /** The source of the browser test that times the path from the one tap. */
   oneTapTest: string;
 }
@@ -65,7 +73,7 @@ function packages(all: ThirdParty["packages"]): string {
   return [...versions].map(([key, found]) => `\`${key.split("|")[0]}\` ${found.join(" and ")} (${key.split("|")[1]})`).join(", ");
 }
 
-export function firstScreenFigures({ loan, accounts, params, thirdParty, judge, oneTapTest }: FirstScreen): Record<string, string> {
+export function firstScreenFigures({ loan, accounts, params, thirdParty, judge, contractsTime, oneTapTest }: FirstScreen): Record<string, string> {
   const { totals } = accounts;
   const percent = (bps: number) => `${bps / 100}%`;
   return {
@@ -77,6 +85,8 @@ export function firstScreenFigures({ loan, accounts, params, thirdParty, judge, 
     "one-tap-limit": `${oneTapSeconds(oneTapTest)} seconds`,
     "judge-time": `${judge.seconds.toFixed(1)} seconds`,
     "judge-date": longDate(judge.ranAt),
+    "contracts-time": `${Math.ceil(contractsTime.seconds / 60)} minutes`,
+    "contracts-machine": contractsTime.machine,
     "accounts-date": longDate(new Date(accounts.recordedAt * 1000).toISOString()),
     "accounts-total": grouped(totals.accounts),
     "accounts-ours": grouped(totals.ours),

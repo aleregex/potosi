@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { COVERAGE_FILE, COVERED_CRATES, crateSources, percent, sum, type CoverageRecord, type FileCoverage, type PartCoverage, type Share } from "./lib/coverage.ts";
+import { COVERAGE_FILE, COVERED_CRATES, crateSources, crateTests, percent, sum, type CoverageRecord, type FileCoverage, type PartCoverage, type Share } from "./lib/coverage.ts";
 
 const ROOT = realpathSync(fileURLToPath(new URL("..", import.meta.url)));
 
@@ -38,10 +38,10 @@ function measured(work: (dir: string) => Omit<PartCoverage, "date" | "seconds" |
   const dir = mkdtempSync(join(tmpdir(), "potosi-coverage-"));
   const started = Date.now();
   try {
-    const { files, sources, ...how } = work(dir);
+    const { files, sources, tests, ...how } = work(dir);
     const ordered = Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)));
     const seconds = Math.round((Date.now() - started) / 1000);
-    return { ...how, date: new Date(started).toISOString(), seconds, totals: sum(Object.values(ordered).map(({ totals }) => totals)), files: ordered, ...(sources ? { sources } : {}) };
+    return { ...how, date: new Date(started).toISOString(), seconds, totals: sum(Object.values(ordered).map(({ totals }) => totals)), files: ordered, ...(sources ? { sources, tests } : {}) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -70,6 +70,7 @@ function contract(crate: string): PartCoverage {
     run("cargo", ["llvm-cov", "--json", "--summary-only", "--output-path", summary], cwd);
     run("cargo", ["llvm-cov", "report", "--lcov", "--output-path", lcov], cwd);
     const sources = crateSources(ROOT, crate);
+    const tests = crateTests(ROOT, crate);
     const lines = readLcov(readFileSync(lcov, "utf8"));
     const files: Record<string, FileCoverage> = {};
     for (const { filename, summary: found } of (JSON.parse(readFileSync(summary, "utf8")) as LlvmSummary).data[0].files) {
@@ -85,7 +86,7 @@ function contract(crate: string): PartCoverage {
     // Over a gigabyte per crate, and of no use to other builds.
     rmSync(join(cwd, "target", "llvm-cov-target"), { recursive: true, force: true });
     const version = run("cargo", ["llvm-cov", "--version"], cwd, true).trim().split(" ").at(-1)!;
-    return { tool: "cargo-llvm-cov", version, command: "pnpm coverage --only contracts", files, sources };
+    return { tool: "cargo-llvm-cov", version, command: "pnpm coverage --only contracts", files, sources, tests };
   });
 }
 

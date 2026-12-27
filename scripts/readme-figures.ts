@@ -3,7 +3,7 @@
  * their sources, so that no number there is typed by hand. A figure stands between
  * `<!-- figure:name -->` and `<!-- /figure -->`.
  *
- * Usage: pnpm readme:figures [--check | --update]
+ * Usage: pnpm readme:figures [--check | --update | --time-contracts]
  *
  *   (nothing)  fill the figures in
  *   --check    change nothing; fail if a figure is out of date, a relative link
@@ -11,21 +11,24 @@
  *   --update   first run the app's and the contracts' tests and record how many
  *              passed in docs/evidence/test-counts.json; needs cargo. Then time
  *              pnpm judge, for docs/evidence/judge-run.json
+ *   --time-contracts
+ *              time pnpm test:contracts in a copy where nothing is compiled yet,
+ *              for docs/evidence/contract-tests-time.json; many minutes
  *
  * Exit status: 0 when the pages are right, 1 when they are not, 2 on an error.
  */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpus, tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import "./lib/keeper-resolve.ts";
 import { contractTests } from "./lib/readme.ts";
-import type { JudgeRun } from "./lib/first-screen.ts";
+import type { ContractsTime, JudgeRun } from "./lib/first-screen.ts";
 import type { Counts } from "./lib/readme-pages.ts";
 
 // After the hook above, which lets lib/potosi load.
-const { allBrokenLinks, collect, COUNTS, declared, filled, JUDGE_RUN, miscounted, PAGES, read, ROOT } = await import("./lib/readme-pages.ts");
+const { allBrokenLinks, collect, CONTRACTS_TIME, COUNTS, declared, filled, JUDGE_RUN, miscounted, PAGES, read, ROOT } = await import("./lib/readme-pages.ts");
 
 function run(program: string, args: string[], show: boolean): string {
   const result = spawnSync(program, args, {
@@ -67,9 +70,26 @@ function timeJudge(): JudgeRun {
   }
 }
 
+/** Times the contracts' tests with nothing compiled. The crates they download may be on the machine already. */
+function timeContracts(): ContractsTime {
+  const copy = mkdtempSync(join(tmpdir(), "potosi-cold-"));
+  try {
+    for (const part of ["contracts", "docs", "deployments", "scripts"]) {
+      cpSync(join(ROOT, part), join(copy, part), { recursive: true, filter: (from) => basename(from) !== "target" });
+    }
+    const started = Date.now();
+    run("bash", [join(copy, "scripts/check-contracts.sh"), "--tests-only"], true);
+    const [{ model }] = cpus();
+    return { ranAt: new Date(started).toISOString(), seconds: Math.round((Date.now() - started) / 1000), machine: `${model}, ${cpus().length} cores` };
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
+}
+
 function main(): number {
-  const { values } = parseArgs({ options: { check: { type: "boolean" }, update: { type: "boolean" } } });
-  if (values.check && values.update) throw new Error("use --check or --update, not both");
+  const { values } = parseArgs({ options: { check: { type: "boolean" }, update: { type: "boolean" }, "time-contracts": { type: "boolean" } } });
+  if (Object.values(values).filter(Boolean).length > 1) throw new Error("use only one of --check, --update and --time-contracts");
+  if (values["time-contracts"]) writeFileSync(join(ROOT, CONTRACTS_TIME), `${JSON.stringify(timeContracts(), null, 2)}\n`);
   if (values.update) {
     writeFileSync(join(ROOT, COUNTS), `${JSON.stringify(countTests(), null, 2)}\n`);
     writeFileSync(join(ROOT, JUDGE_RUN), `${JSON.stringify(timeJudge(), null, 2)}\n`);
