@@ -1,5 +1,8 @@
-//! What the holder of a stolen reporter key can take from the vault: finding
-//! S-1 of docs/security.md, against the compiled price contract.
+//! What the holder of a stolen reporter key, or of the price admin's, can take
+//! from the vault: findings S-1 and S-14 of docs/security.md and its table of
+//! who can do what, against the compiled price contract.
+
+use soroban_sdk::Address;
 
 use super::*;
 
@@ -100,4 +103,69 @@ fn the_value_rises_by_at_most_one_percent_in_24_hours() {
     s.at(25 * HOUR);
     s.price
         .report_nav(&(higher + higher / 100), &(START + 25 * HOUR));
+}
+
+// ---------- Down and back up, inside the limit ----------
+
+/// The lowest value from which one report can go back to `NAV`.
+const DIP: i128 = NAV * 100 / 101 + 1;
+
+/// Starts `hour` hours after the deployment, with the official value at `NAV`,
+/// and takes two hours. The oracles tell the truth all the time.
+#[track_caller]
+fn sell_high_and_redeem_low(s: &Setup, thief: &Address, hour: u64) {
+    s.accept(Op::Sell, thief, s.bond.balance(thief));
+    s.at((hour + 1) * HOUR);
+    s.price.report_nav(&DIP, &(START + (hour + 1) * HOUR));
+    s.accept(Op::Redeem, thief, s.ptsi.balance(thief));
+    s.at((hour + 2) * HOUR);
+    s.price.report_nav(&NAV, &(START + (hour + 2) * HOUR));
+}
+
+/// Known limit (docs/security.md#s-14): the 1% says how far the value may be
+/// from the others of the day, not how often it may turn around.
+#[test]
+fn a_stolen_reporter_key_drains_the_reserve_by_going_down_and_up() {
+    let s = Setup::new();
+    s.fund_reserve(500 * UNIT);
+    let capital = 10_000 * UNIT;
+    let thief = s.user(capital);
+    let mut gains = std::vec![];
+    for cycle in 0..6 {
+        sell_high_and_redeem_low(&s, &thief, 2 * cycle);
+        gains.push(s.bond.balance(&thief) - capital);
+        assert_eq!(s.ptsi.balance(&thief), 0);
+        // All of it comes out of what others sold to the vault.
+        let left = 500 * UNIT - gains.last().unwrap();
+        assert_eq!(s.vault.totals().reserve, left);
+    }
+    let expected = [
+        697_195_038,
+        1_399_250_885,
+        2_106_201_431,
+        2_818_080_801,
+        3_534_923_359,
+        4_256_763_707,
+    ];
+    assert_eq!(gains, expected);
+}
+
+/// The vault admin can stop the next cycle, not the end of this one.
+#[test]
+fn a_pause_stops_the_sale_of_the_cycle_and_not_its_redemption() {
+    let s = Setup::new();
+    s.fund_reserve(500 * UNIT);
+    let thief = s.user(1_000 * UNIT);
+    s.accept(Op::Sell, &thief, 1_000 * UNIT);
+    s.at(HOUR);
+    s.price.report_nav(&DIP, &(START + HOUR));
+    s.vault.pause();
+    s.vault.set_exit_only(&true);
+    s.accept(Op::Redeem, &thief, s.ptsi.balance(&thief));
+    assert!(s.bond.balance(&thief) > 1_000 * UNIT);
+    s.at(2 * HOUR);
+    s.price.report_nav(&NAV, &(START + 2 * HOUR));
+    s.reject(Op::Sell, &thief, UNIT, Error::ExitOnly);
+    s.vault.set_exit_only(&false);
+    s.reject(Op::Sell, &thief, UNIT, Error::Paused);
 }

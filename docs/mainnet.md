@@ -13,6 +13,7 @@ Figures were read on 2026-12-27. They move: run `pnpm mainnet:plan` again before
 1. **There are two price feeds, and only one is independent.** [Details](#prices). A run needs both to answer, and a wrong official value has only one feed to contradict it.
 2. **Who may hold the bond.** The issuer's terms exclude US persons, and its services exclude residents of more countries. [Details](#the-bond). Whoever signs has to be allowed, and whether a contract may hold the bond for others is a question for the issuer and a lawyer.
 3. **The contracts are unaudited.**
+4. **A stolen reporter key can drain the reserve** ([S-14](security.md#s-14)). The caps of this run keep that small. It has to be fixed in the contracts before the vault holds anybody else's bonds.
 
 The vault that can hold the real bond, which asks it `authorized` ([security.md](security.md#whose-freeze-counts)), is deployed on testnet and was rehearsed with a classic asset as the bond on 2026-12-27. Nothing is on mainnet.
 
@@ -127,7 +128,7 @@ The exact values are in [`scripts/mainnet/steps.ts`](../scripts/mainnet/steps.ts
 | `pause`, `unpause`, `set_exit_only`, `write_off_loss`, `release_position` | vault admin | 2 of 3 |
 | `set_reporter`, `set_oracles`, `set_params` | price admin | 2 of 3 |
 | `set_vault` in PTSI, once | PTSI admin | 1, before the 2-of-3 is set |
-| `report_nav` | reporter | 1. It moves the value by at most 1% in 24 hours |
+| `report_nav` | reporter | 1. No value is more than 1% away from another of the last 24 hours, but it can go down and up inside that: [S-14](security.md#s-14) |
 | Its own position, `set_agent` | each user | that user's |
 
 The reporter has its own account on purpose. The contracts also accept one address as admin and reporter (tried on testnet on 2026-12-27, `pnpm mainnet:rehearse --one-key`), but then that account's 2 of 3 applies to `report_nav` as well: every new official value would need two signatures.
@@ -138,7 +139,7 @@ One account is the admin of the three contracts, to save fees. **It can never be
 
 1. **Stop new money: `set_exit_only --on true`**, 2 of 3. It refuses `deposit`, `mint`, `pay` and `sell`. `pause` is the lighter one: it stops only `mint`, `pay` and `sell`. Both were rehearsed.
 2. **Leave**, in this order: take the liquidity out of the pool, gather the PTSI, `repay`, `withdraw`, `redeem` what is left, sell the bonds. None of it needs the admin, and neither brake stops it. If debt remains that no PTSI can repay, `settle` pays it with locked bonds.
-3. **Reporter's key stolen**: `set_reporter` in the price contract, the same day. A false value moves at most 1% in 24 hours, and redemptions follow it.
+3. **Reporter's key stolen**: `set_reporter` in the price contract, 2 of 3, at once: every two hours count ([S-14](security.md#s-14)). Until it is signed, `set_exit_only --on true` stops the sales that attack needs, not its redemptions.
 4. **A feed lies or dies**: minting stops by itself. `set_oracles` replaces it, if there is something to replace it with.
 5. **The issuer freezes the user**: only `repay` works. **Freezes the vault**: bonds cannot leave until it is unfrozen. **Takes bonds**: withdrawals stop until the loss is booked; `sync_freeze` on the frozen holder first, then `write_off_loss` ([freeze.md](freeze.md#what-the-operator-should-do-after-a-clawback)).
 6. **A bug in the vault**: exit-only and leave. The contracts cannot be upgraded.
@@ -160,6 +161,7 @@ From [security.md](security.md), said for real money. S-1 and S-3 are fixed in t
 | [S-9](security.md#s-9) one party fills the cap | Likely if somebody finds the contract: 15 PTSI is little. It would only block the run |
 | [S-10](security.md#s-10) bad settings accepted | Read every setting back after deploying |
 | [S-11](security.md#s-11) a frozen account can unfreeze itself | Nothing: the owner is the only user |
+| [S-14](security.md#s-14) a stolen reporter key drains the reserve | About 0.7% of what the thief can sell under the total cap of 15 PTSI: some 10 cents every two hours, until the reserve is empty or `set_reporter` |
 | Reproducible build | The vault gives another hash on Linux. Upload from the machine that was tested |
 | Storage expires | An entry nobody touches for about 120 days is archived. Bringing it back costs a fee, not the money. Do not leave funds in |
 
