@@ -55,7 +55,7 @@ export const en: Copy = {
     title: "Get dollars without selling your bonds.",
     steps: [
       "You set aside your Treasury bonds.",
-      "You get dollars in your wallet, any day.",
+      "You get dollars in your wallet.",
       "You give them back and your bonds are free. Meanwhile they keep earning.",
     ],
     yearly: "your bonds earn a year",

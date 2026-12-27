@@ -58,7 +58,7 @@ export const es = {
     title: "Saca dólares sin vender tus bonos.",
     steps: [
       "Guardas tus bonos del Tesoro.",
-      "Recibes dólares en tu billetera, cualquier día.",
+      "Recibes dólares en tu billetera.",
       "Los devuelves y tus bonos quedan libres. Mientras tanto siguen rindiendo.",
     ],
     yearly: "rinden tus bonos al año",
