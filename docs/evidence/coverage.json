@@ -461,8 +461,8 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2026-12-27T19:41:59.284Z",
-    "seconds": 68,
+    "date": "2026-12-27T19:51:28.155Z",
+    "seconds": 42,
     "totals": {
       "lines": {
         "total": 2862,
