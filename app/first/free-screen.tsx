@@ -6,8 +6,10 @@ import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import { askTooMuch, formatMoney, formatWhole, freeBonds, saveRefusal, tabStore, tooMuch } from "@/lib/potosi";
+import { NETWORK_ACCOUNT } from "@/lib/potosi/accounts";
 import { ActionButton } from "./action-button";
 import { ButtonLink, Caps, Document, Line, Note, Screen, Title, Waiting } from "./parts";
+import { TellAuthor } from "./tell-author";
 import { useVisit } from "./use-statement";
 
 /**
@@ -17,7 +19,7 @@ import { useVisit } from "./use-statement";
  */
 export function FreeScreen() {
   const { copy, locale } = useCopy();
-  const { settle } = usePotosi();
+  const { mode, settle } = usePotosi();
   const operations = useFollowing(async (reader, address) => (address === null ? null : reader.activityOf(address))).data;
   // The request puts the bonds in for a moment. The screen does not change under it.
   const [asking, setAsking] = useState(false);
@@ -41,6 +43,8 @@ export function FreeScreen() {
   const { client, account, statement } = visit;
   const asked = formatWhole(tooMuch(statement.available), locale);
   const open = statement.available > 0n;
+  // Only an account the test network knows: a simulated one is a label that nobody can check.
+  const real = mode === "testnet" && NETWORK_ACCOUNT.test(account.address);
 
   async function ask(): Promise<string> {
     setAsking(true);
@@ -119,6 +123,7 @@ export function FreeScreen() {
           </ButtonLink>
         </>
       }
+      more={real ? <TellAuthor account={account.address} /> : undefined}
     >
       {sheet}
     </Screen>

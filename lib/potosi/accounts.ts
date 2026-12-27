@@ -111,6 +111,9 @@ export interface Tester {
   agreedToBeNamed: true;
 }
 
+/** A classic account or a contract account, as the network writes them. */
+export const NETWORK_ACCOUNT = /^[GC][A-Z2-7]{55}$/;
+
 const DAY = 86_400;
 
 export function whose(account: string, ours: ReadonlySet<string>, named: ReadonlySet<string>): "ours" | "cannotTell" | "notOurs" {
@@ -155,7 +158,7 @@ export function parseTesters(data: unknown): Tester[] {
     const { name, said, date, account } = entry;
     if (![name, said].every((text) => typeof text === "string" && text.trim() !== "")) throw new Error(`${at} lacks a name or their words.`);
     if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`${at} lacks a date as YYYY-MM-DD.`);
-    if (typeof account !== "string" || !/^[GC][A-Z2-7]{55}$/.test(account)) throw new Error(`${at} lacks the account they used.`);
+    if (typeof account !== "string" || !NETWORK_ACCOUNT.test(account)) throw new Error(`${at} lacks the account they used.`);
     return { name: name!, said: said!, date, account, agreedToBeNamed: true };
   });
 }

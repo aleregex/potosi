@@ -364,6 +364,14 @@ export const es = {
     keptTitle: "Ya no debes nada. Tus bonos siguen guardados.",
     release: "Liberar mis bonos",
     skip: "Saltar al final",
+    tell: {
+      ask: "¿Lo probaste y no eres el autor? Avísale.",
+      sentence: "Probé Potosí en la red de prueba y no soy su autor. Mi cuenta: {account}",
+      copy: "Copiar",
+      copied: "Copiado",
+      byHand: "No se pudo copiar. Selecciona la frase y cópiala.",
+      note: "Si se la envías y estás de acuerdo, tu nombre, tu frase y tu cuenta se anotan en el archivo de probadores del repositorio; sin tu permiso no se anota nada.",
+    },
   },
   refused: {
     title: "No salió ni un dólar.",
