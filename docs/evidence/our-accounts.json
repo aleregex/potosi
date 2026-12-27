@@ -1,0 +1,586 @@
+[
+  {
+    "address": "GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA",
+    "what": "project account: admin (deployments/testnet.json)"
+  },
+  {
+    "address": "GA6ZN5UFMQZLETN7DF5PUBMVGGRYC2CQ5LITP4RQCCOXU7DE4CZ6UBTK",
+    "what": "project account: reporter (deployments/testnet.json)"
+  },
+  {
+    "address": "GCIZPJR63O2WD3CJC5QQTHDFD4ZQY4KVBV3DK5MOBXTCOJN6ILJQUKYU",
+    "what": "market maker and pool admin account of the market scripts (deployments/testnet.json)"
+  },
+  {
+    "address": "GA3EC5ZVAZ7IJC3XD6HFYAHARHAXBO76LNDBWS7DBZRRUI5G2ESFHNE4",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCD3W3XF7CSHM4ANZRFPBGD4J67ZPQQLR7A3SBBCOB4XBDRQQF6WJIX4",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBINQDY5PRIGFHNLADM5NDBGV7UWHHIQQT3F52EBBV6AKNTNSDUBS3AK",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GB4ERXGYPJ5PUPCQQAVUDQEDX4B4CENVH2GK2CYGGLE6K5COUZ4DPOOK",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GD6JWWJQHVD5U3KDWMTDBN2YAQ6LLDYDYNJXFBR664DFGVUY75QFQZKB",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBQIOY2WMZOC5KB3NQV3D5TLMD6HJZX3IHMJXBDEHPGZLQEY2JVW3TVB",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCCNZVGCGXOGB4EY3ZBOWDOIZZOSOCTERJ7HE4YECRDTJROVH6I4BCWF",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GC6BM6DDFSTO5KLUBHICYPEIJJFF3PHY6ZSC5USDKHLKPXHKBPWIIW3J",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAEXSAUMELEK75HKKSB65IXTMRY5HH3UD4WIJDPQRFKGHEDLIPHTTA2E",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBC6LESTOMA4UHERGQJKM2UNCTBQ7JDHWV6UXH4MM7LUYYRNEG2BM5CN",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GANB3GO5KYMAJMF2M3AWDP3F4OLHSH44UYQ73IMWHQPQXB7DTTTGHY7A",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAUD7ZFPJBVXE3ZTWK2C6BQOGD473KDR2HTQWV6VZ42XU4EC2PE6NQZH",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCCODLXQYS3OPOIF3FOLTP2PD6W6VEYM2OYD4NMPELQJFAYP2GL3UCAT",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GC6ZOWIABE5NCWXYVKOI4AXHH4NMU6WUCFIDS6MSGNVA76WKPTW3JKVK",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAAL4RAI7WE5R2G5Q7K4IRMXYM4UK2KTMKSQ5DFN2H2WDEOWXKDALXTV",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAYHPMP5NZMFMV7CTZ3H27ECD24T44B4IWXCZ3WB26KMAWCNYRRQYC5F",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCB2A7VYLY7GOFB3G5GR5BZFVB5SUV6EFC3FI7HRHM4VLW4M7LZYN7ZB",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAMY555LUZ7Y7PFOTGA2J3H4K24UC2TZL2W3NJTI4NNWRKUG3S2EL4IS",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDFXMT6OYULATQARIPQCCSNFDPLD377YJ36CLUSV3AZ6QPM4H7QWG4I2",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBZHZSYRF7AM7LSFRI3OJNYBX5RF5YG6BPTO4JV6625UTJEPZWOV6HB4",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDSVEYIQZ4I7SAR4MDL3UYUXJ43CPCDTK2PEV4SBWVOALUSJNFXA3LW6",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCUF3ZIPOFEFAGBSLTNHFV6V3VUUGZNQX744IKS6NYU5FKT7CT54VQMA",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCQFFMXA6U4ASG3KOVJZJD4SH6USWMKJI4TOLEJIJ3KDLPHFB5FPZK66",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDAOBXV7CGDGRYZAQVWRQ73XD2EXISOIR2ZH635UGG7LSD3HFT27XRTM",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDULYTVE4VHAU7X4BXXIOINRRRUHYFQVSKXROU566SFSKZVI6S666TOT",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDLXQTTWY2RJE2GUDX42H2W3S5SWCA2X4C55YVPQTQOFOIH2F34ZYEBW",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBG3UL2AXQVUSFLNSKFFIVHX5C5AOMR3PB6VUSMTP2UBLJIWFO3IB2WZ",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAVPCIE5HQUHGS52AG2LZQORM6JKHFH27PERTQPSIFFTY5XZMXVFTYB3",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAZKKFZGELYEA4PJEHSEMOQ422U3G3OZTTGIDWX4B7YYAK3KBRGVJJLU",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCFEZLGBGWRPZOOY3ZVVIMHEHY4XFZKCI67OT2JU563PXEGTWHHVCYBY",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBSB226JO5UVZASTGLJD44YGJ7WR4DSHAKU2FG2ZYXYIR5NI4BI5XJFY",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GA34LROOBB7NRALVC6G3MVFTK37IAU4M6HHI2UHPEC4RZXMQB2FN3J76",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBCCGP3QZ44OYW4WTEQWWZ2TBWQZYGHYDPA6ZE2C4SEPJR4WJRWHYEN5",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCVJ664FLFCQL4JM2PJKF773XNHDMYTQ4BHQOMM5PYCMYWAX4OGFBOH4",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBO5EDGJ34AXKD2AZU4BBJBC3C6Z25RX222CRP7RJXV75KGXY25VMHN4",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBC53HV5TGWZB5NA2VOQBW7HJRPW25A2VYGKFXN5APFVWKW4SEGRODIZ",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAQYJWAYDSJGA27L72JVBRVDBWEAV47LCMVMBSFEI6ZPT5IAS6ZXV4PX",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAMLZE6KVUPQYSWZZ4NYLJKR6Z3PKO6TRJFA36JNTETGW35WSSB5BDIQ",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBBERZYKF5BTLR4MLUXYAI3FYO346OBRGGSFJA346OQMKT7IIQRGDRLV",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCUFFE6VHA6GCVFRZZ3BENZO6P25S2NKYXA7AWVPSYPLYGNFT3MREZPY",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GABAP7FSIEHI4VUVAMN4L2IMHRDEAV2QV46E452RJN3QD5WCMBMRLQ23",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAFIXUKJKHBNUTPW5TEQ4TP7L2KIQ3AUMYFA6MK2SHDNNWED3LKOOXEM",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDYVB4FZR5OEDREGQ4JXKNXIXTOCKT63L5V6FZ5LBA2FJBDO7AWYLNVR",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBLHB5RGW3MLU4GIPEZELW3HULH3MQDCDGFVVMH5PGUWCPAOXKHTYEIU",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDH7CHBQ3HVIC2423WFYHHNYPZ3NDAWSBR3DQC67BLYH62JCHRGFLBXD",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDQADUCAST2MXXJ755DFWFLXIYRBZK7JNJZTIB6TR6VLAJRNMBQ4HZM2",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GABXV4LYZEOB5P3QCIVJUZZACJ6DQLSDSAZF6PPSCYZXNBGDRVFGOPBV",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GD7ES32W4M5Z4DRL6AK63KHQUUF3HFTH3J3E4KH6KKIAMVSU7ZVG37H4",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAP7HCZUE4SAUNX7B2PSKSWQICD7VOJM5ZSG3SCWFEBQKYCW3AMYYRGL",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBHCMSXSBFY5O553RELRV77HCLTPSDKMX3L7DGCSWIIINN6N7YWELWKC",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBJ2TJ3HXBCKR54LZHYIKNRXKLKRWCCEHM24DQ2IKY6L757JXJMPKYFF",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GD3J5AMGQEMGMRCNPH47OGUXMDN7XIR5SNK4QCZX4I7Q2UA74PI423L7",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAULQSZVWGKNI457BMARF5LKEUD3T3Z4HF5T4CQ22JVGJLSNHP2V7TUP",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCPEBXLCLKUIL2BZFUWNY3GD7A6GLII4MBJJVGL5765SBZBS24I3RGRP",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GABW6ZH4OR36BO5H2M5NOLWAJ7ETFE7CNUJD6HDZM5ZFXWQCTQJODEKI",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GC62PE3LP6USB3LWKJQ5JOTO5YD2HFHMHVJ6A7HONKQQTEFAR5FCTWSI",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCLWUTBYJRAK5Z66LGM3LZFC7E5NRGNBW3VMFFH5BI2ZG6MWA64QBPTE",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDY4PS2MWDH3O5WY2PZMNDDFJBZGA7HR4M2D7SYP6UBMRJV2RSNGKXLZ",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAXQHWRLH6YKKZ66OL2C7GIESRFJKASFL2JFVTUU77Z5RODIWZ7MPQ5F",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDVMEVKI557VFIIPV7DRG6FWP5ERWMSAQHW6XPEJKBGPEUV7TTLW2IGV",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCOKLZHML2GUPYF5WMIQGDHVM7Q7MTMPG53PWN56JC3XPHRZ5QSY5EG7",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCPXYPIPYIQZZ4EM6HO2UKRQDWJEDKBKIPHLV6HR533NCJCS53UPFMA7",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDJJ6HSKI3FCU7KEVNKLIBQE4O2ID5IM62GCVCZZUPWKTS647NZ3HKDF",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCOND5E2HUTUHXVUYAI7X5XBE6LTDITPWLW75LD4BEWYQZMM2ABG4WD3",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDG7BHLHDNXEH5XAHTWCIJ27LGCIETGLUMGIVOIFDQ2WRHLONA7ZSYLV",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDQJDJQD2EHRJWRZ7Q6EVUHMYWKM22JM5HBHFW56ANBYFP3ZUQBV5NZH",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GARNQF4UQPUF4RBJWD24GAUWZERLAJGQHQR2RXLD74MVFIJKDK37SIYA",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDPZ47ZVPTBYWRSAMB2NUMKIAOCHHHEGPXNDED7MX72WX6PIOIBZTX2Z",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCGBYZVBLTCC7C2BVFMIM5CWEOK7SEFWKSQA5YJUUVLMBDP3Y3TMMY4R",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCZ5MWM4PZLTZHM2AKOCLVEUVMRCH77URLBMRGHFZSJ2USX5VHAH22HQ",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GCRWAN2Q5AE3EP767WKK7FGRDIFNQUGF6V5GZK7LTR4GKCF2DVLMYQTD",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBJYZXTOUZ6ZEDKKSR4ZLJDO3OWANK54ADODGACAMROXANKMJT7VJPGP",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDVULSO6WNG2ATVPHNHBF4K7KFHSUKRFWJRAMDA2XECJOVFO35QWWDNR",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GBYG5X5EHEXCIFHUPUPLQD4T6JNNH33JUZVCTBGGLFRGXUBJIDL7XZ2K",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GD5F2CDFSNZJT63YCQ24QP2HKMEPZ5AZPRTPZR4ZMY2RQ6AEPYDS62UB",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GDXYPKAWPMYRO6AFSYQKCDF3XFDXV5Q6S3Z5N2EYT5AJN6LFR6GK27YW",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAFWLBQDENC7PO3BXP3SXE6TGOX2JGWEDHML6K6MKNG6OHGW7IAFJ77X",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GALH3MJS4C5IAA7A4ORRHPIPVDH5RA2RA5BDYTZX3V26Q7SA3PYYCXYQ",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GC2DYCCFKUYCSYKYJYVOD5TJEO5YJFIV3CGCYI4CB24PUYAVQ76YRPZP",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GAMVFKR7RHRBRFKXTIEC2CT2233DYWYPDVKKGDIDLKPMDDF4WQOUHNV5",
+    "what": "throwaway account that claimed test tokens for the lending pool (deployments/testnet.json)"
+  },
+  {
+    "address": "GB6QGZ3NWV73WGQ4LQNZGFBWCJA4QPXUWPQE64MC3IV6R7HJPF2JBOFT",
+    "what": "key \"potosi-agent-1517d3\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GBUZZZO6RSBUADBI75FJRSRSSU3LJ2G4LSEMFPLOUY5PEWJONE5FEKON",
+    "what": "key \"potosi-agent-2a954c\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCIBJLTGKZDZG5HBONTKR6FOGXUP2ATF7KI2ZLNQ7AGCFWO7QETPMYJP",
+    "what": "key \"potosi-agent-2b5f9c\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GBMHVUWN5C6C42IWE5DRICDKFVRXIOU3TGZ34OVPD6X7WVZY3MYOCXTQ",
+    "what": "key \"potosi-agent-4707c0\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GD2HYZR5IYIJFPXUUBFF2LRDCCBHCFCB3ZKG5WYMGUVQNJBOWT3UJXC7",
+    "what": "key \"potosi-agent-a19e08\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCXDYU6S275QQXF67UTN4HBQSQKEANFXXOWZ7S6EEWWU3VFRCDYHIQRP",
+    "what": "key \"potosi-agent-bbcb71\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GARBBQGHMB53XPTM3MTDTHK4HNLRVTEESOQSFDXNNEJ3UAPIK64VFAZ6",
+    "what": "key \"potosi-agent-c4d55f\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GDRYDB4FLZIX47Z63ML7TX2UWEWR7NO4O2URAXIKOXBV7HDSGUX2VRF7",
+    "what": "key \"potosi-agent-user-195995\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCQ5MHKXVT5BQEIL3EEZSLPHWRNPYVC25XLHJQWEG6SZ5DUNUSSZMZMQ",
+    "what": "key \"potosi-agent-user-281af8\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCJ3LUTMYZI2VOZEG5ZPNURMHTS54OZTH7IHBMVQYK5VBVP3JLPGEASP",
+    "what": "key \"potosi-agent-user-48e09d\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GARB4OWNTTDISQPH7754IS3G7VNOQWENRRAJFOGS2LALW7XPQUCCOCL5",
+    "what": "key \"potosi-agent-user-aca459\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GAKHAFRRF7MIKW4HGN43IVER7RIVQGU6QFWX6ZBH7GXGHR5PY6MSD655",
+    "what": "key \"potosi-agent-user-b48899\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GD6QZN5DHSQUS26VD4YWWHWCLCEGH4254S5M5ZHDTXUTENARRA6MYO4A",
+    "what": "key \"potosi-agent-user-d3e40f\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCY5FEAVNSXD3JDL5PIUYR5DPWBW462OCAFVWDZ655FHV3AW3DHRFASF",
+    "what": "key \"potosi-agent-user-e58826\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GC6FJ2F6WKP3E4AWU5EEJYIJ5VOSMAEDBOUJFKXPQCLJVQA2NW4VAZOG",
+    "what": "key \"potosi-alice\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GC2FTB7PUW3LSFGEBTVBDEFTCQ3D55M33HA7L53Z5FUJLRFQHW6I7Q6O",
+    "what": "key \"potosi-bob\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GBDMAZUGRCVTEC7JJ5BSFJISJIA5CSWY6HWHZMXMC6WZUY2P7TEFCEZH",
+    "what": "key \"potosi-close-user-1c1f9e\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCJGWW3GPBEUUFWVREYQKFBDXFPRH4LOQJZJU5AB4YKCDD3SMIWQ4ZTI",
+    "what": "key \"potosi-close-user-282db0\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GBHPUS3CORGXMZBMWX4LOHIXRDTWQJ3CPJSOCTOHWT4VJUYTYS76CIBJ",
+    "what": "key \"potosi-close-user-4e757b\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GDNTIXC5YWVDH6CJ425TXAYJCZ5MX3PQQOCMNZ6HNN7UVY46STUG45BP",
+    "what": "key \"potosi-close-user-bc1061\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCWTGVW2EEIAPIR3HBUYGZNRPZ6QGRJUMK4TD7QPUHE56SCQHYHR4PHA",
+    "what": "key \"potosi-close-user-ee6cb4\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GDL4BKOEQADJZZKYYXWBFMQPUN6DMIGGIGKKJDBUJWWPUMD5LKFIB3QC",
+    "what": "key \"potosi-e2e-sponsor\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GDOPXHSM5VE2GLLGXG72LNMTGRDXUQGKGM5LVVAMTM53NYRC2SNZYIIM",
+    "what": "key \"potosi-frozen-31f810\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GBXYTRYJX22NDCZBCP2WQ6N5WVVEU3C6ORYA46PU3E2WXAJQZGDU3RW3",
+    "what": "key \"potosi-frozen-34b1f6\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCIIXK6P7OMTBBP5SCFNYKEAV5HFLTOFB6BURQIOOXR4GTIPMNYEXKJ4",
+    "what": "key \"potosi-frozen-54d1ac\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GAOSA64A2YHIREBJIVTA7K7VQAUVQKTXUBL3QV2IYDFQ2DRQ2TTVJOQK",
+    "what": "key \"potosi-frozen-a18ff4\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GAHICYPCCJBGLHIYYEQFQCQMWD3KFXSMPHBBF433PEIPFBPGDYOZ6TQR",
+    "what": "key \"potosi-frozen-b8b3b5\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GAEOH5MDVJZ3Q63SDEYL2R6OH77KKVOEKP2SIZ7GFYMAZVUWLH2643A2",
+    "what": "key \"potosi-frozen-e6ca46\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GB2JNXOURPXQ4OZP42O6IHGTUJSVMSNE5ZYOEM6VLM4QJXXSB2AETCJI",
+    "what": "key \"potosi-frozen-ee4dc2\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GBTGCTAVAEBWNCX4LTQYD4GIZGDDMXJJOFYIFU4T76OSDZU3LPTTTUZ7",
+    "what": "key \"potosi-healthy-1d7930\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GAY4WZIF3747Q7GJGTPNQESTWNQR44EAMLA5V6JWG4W3KQOWEYP7GTMT",
+    "what": "key \"potosi-healthy-5b277f\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GBYXV6V5AFIFFYKRGVSN3P25EA5YSWSG5ZWRBHDEUJIDRUELJORGJLGE",
+    "what": "key \"potosi-healthy-7de799\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GBUMOZX5QVPLYMBENQVLSJETOC6SY2A7AGD6KFMXAJ2NENCNGIBY2VF3",
+    "what": "key \"potosi-healthy-8c401b\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GBWYZOA5HF6VK53IYHBIC2SWJIC7LQXT77OVVELNGUNYFVQJBSWLKRTR",
+    "what": "key \"potosi-healthy-916c9c\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GALHYSOK3CRIBHKRLJIEUQIFEYITX5ACACT4PGXQTCWWVCKZWVXMOAFA",
+    "what": "key \"potosi-healthy-ace8d9\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCWESJI6KRFV6W5VHPKRYRJ3JHILLZ5EZ66V6G7PKHEA46AZERT43KO4",
+    "what": "key \"potosi-healthy-c139c9\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GAVS6YSAOXHQINIVWACYU2NBXMOEL236XV4GGJTQ625VT7PT7MR2ZP54",
+    "what": "key \"potosi-path-1e3f81\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCDSELL2PI4RB43JZQ4MQYMCKP2PL7IN5CBISZFHAUIZFCQN4TY2AEMV",
+    "what": "key \"potosi-path-20b0a9\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GDZ2FHHXXHCPURANCYOWOTVJY6HDVM4ZMC6K2MDJDBHQVNWL5JPDSMQ4",
+    "what": "key \"potosi-path-4c4ac2\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GAFVUPKYQTZ5N4LARKI7KLEYP6242EVTQXT42RVB5BPCGQ64BZHP3IYE",
+    "what": "key \"potosi-path-678fe4\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GATJRUMHNY5LWOZI2LIW7GMJD5RPV3VRLUWNBWVWIGH6CKHL4QPNK7KC",
+    "what": "key \"potosi-path-727821\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GBYNAFXHPKLTI7GROR643GT36E26ARYDG3PY2POHVJSN5O32OXN5E6VT",
+    "what": "key \"potosi-path-778268\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GBSVKSGI5XUQYGSWSFHLWBSEGBHS7FQTROKSC4U2VLVRIOII6AN6D2XS",
+    "what": "key \"potosi-path-7aaff0\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GBSNCRFUQAXLKTZJATSYISUTERZLNHR77IFOJFT4Q6EK6LZD4FQGTGHO",
+    "what": "key \"potosi-path-80b5fe\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCUHUTLYSODD42DSHCZLD2UYIIC3MW6XDEN7VNX6JL4KLTK2YPM5BWGR",
+    "what": "key \"potosi-path-821243\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCHYNFL2KCWVMGD5MGRKID3O2QK6FVJXDHNQW3I3K6MI7MSYULN2JQPY",
+    "what": "key \"potosi-path-960954\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GA3NV5EKQ5CYDMPCJRAKXU5LVX6LDSAK522XQOLOCHR2OHXY3SQPP4VI",
+    "what": "key \"potosi-path-a1090d\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GAB55D4GIJN4SSPGO6A5VQ3FDPC5O6WCMAXTOL7XII562YA23A44QTZH",
+    "what": "key \"potosi-path-a3d385\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GDWRRNRCDMJN3QSHSGFVDKT76BX5Y2EREGAW4ELMXXBNBPJFWWW5L7CD",
+    "what": "key \"potosi-stranger-548454\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GB3PMGTCQB5XRLOHB5IWNHR7Y3FI6PS6YJMB4QRO54B4BEZWOHYECAKF",
+    "what": "key \"potosi-stranger-61274c\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GARKT6HLVHMGLNLLMKYS2OYSZ5IHJXAVDAOXI4ZB7SWFHZFHASICQBMN",
+    "what": "key \"potosi-stranger-97aff0\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCHENZR37TUIBOP2SNLMGP2RP5PI2EHWCX2K3CPOXXGDTIL4VADH66TM",
+    "what": "key \"potosi-stranger-c859c9\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GABIOYUXPGNERACL4I4FEUJGO7M7SLO6CTB2ZZ36OGGMBFOMMXKCIQMK",
+    "what": "key \"potosi-stranger-ca9f3c\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GA5BCGTARSB3CC6CV25IU537ZOJ7TT2ZNA7VS23FMQ3TPGLGOL5FQARJ",
+    "what": "key \"potosi-stranger-e2a039\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GDALIUY7WH57FVLLDPP33KMK4F62ZSQVUIQXST4QW27FHG333UICXPQK",
+    "what": "key \"potosi-stranger-e2a325\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GCZIBLLZP2CP7KZ7XVNWFSLFPTXM3DGOXES2WBRVE5U4FFVK4MQC7VWJ",
+    "what": "key \"sponsor\" of the project's scripts and deployments"
+  },
+  {
+    "address": "GDP4D4SV6SAENE45NDMOUZAWPVHVQ4ILID2QHY447XDPID2OHSVML46U",
+    "what": "used by a run of ours recorded in docs/evidence.md"
+  },
+  {
+    "address": "GBAAPTNP3Z4Q26EXL37ISGA55WMGF73CU3OOOF5XXB6KR5RLS5XJ6ICB",
+    "what": "used by a run of ours recorded in docs/evidence/keeper-demo.txt"
+  },
+  {
+    "address": "GD3FYOBYTSG6RJTGU2BDPEAJO362YGUGXCKKSSVVUO4NB5MWVFPT22FW",
+    "what": "used by a run of ours recorded in docs/evidence/x402-demo.txt"
+  },
+  {
+    "address": "GAO63STTY6HYO2FA23ESJQTJAYXOIYUUFTLXN2AA7RYIE55DKMH64QDX",
+    "what": "used by a run of ours recorded in docs/evidence/markets-demo.txt"
+  },
+  {
+    "address": "GADCUKSPZVP3JD65LLPL7Q2RLUKWOYBI26SIOQ7U7UTKIUH55NRCVXC2",
+    "what": "used by a run of ours recorded in docs/evidence/markets-demo.txt"
+  },
+  {
+    "address": "GBJCOG32N3U52MCDXZJEZQ7F4O7TQWL4VUS6EDPD53H7EJYTHBYEQXUJ",
+    "what": "used by a run of ours recorded in docs/evidence/markets-demo.txt"
+  },
+  {
+    "address": "GA375KQF2W5HSM6AEPI4BZKACQ5Z76DITJ6ISN2T74UTDDTD2UHWCYSY",
+    "what": "used by a run of ours recorded in docs/evidence/blend-demo.txt"
+  }
+]
