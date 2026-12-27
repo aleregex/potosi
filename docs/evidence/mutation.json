@@ -155,8 +155,8 @@
       "vitest run lib/potosi/"
     ],
     "command": "pnpm mutants --only pricing",
-    "date": "2026-12-27T16:45:26.116Z",
-    "seconds": 95,
+    "date": "2026-12-27T16:58:58.704Z",
+    "seconds": 98,
     "jobs": 4,
     "mutants": 174,
     "caught": 163,
@@ -198,7 +198,7 @@
       "lib/potosi/soroban/scenario/plan.test.ts": "0dcdc582acf6fc79184fde06f0f9ab33ea2a742f3a4d7d0b8c559ecc22bb7909",
       "lib/potosi/soroban/scenario/scenario.test.ts": "7fc0854816323e7cebb86865281ca56ef5a936bab98089a56c8e0e7a9b2b4ac5",
       "lib/potosi/soroban/wallet.test.ts": "55464a39f17bfe403ec80d039a668bbbe6c8b521953c39de5d54bfb251c6ee22",
-      "lib/potosi/statement.test.ts": "3977199e5acaee082cc3cd63b761e2e2134c3ce03e9cc6bd695e4b330e67cd01",
+      "lib/potosi/statement.test.ts": "9b04c66e8d944495874688a965553e90f118e87c51c62270ed20c8fd0e4a3b91",
       "lib/potosi/story.test.ts": "bea3741afdd421a2a280bd6df61e6b8e3cc45b57c748c549749063a4eccc3dcd"
     },
     "survivors": [
