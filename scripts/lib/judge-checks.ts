@@ -99,7 +99,7 @@ function fingerprints(): string {
 const isMarket = (name: string) => /^(market|assets|networks|earn|fee|quote)-/.test(name);
 
 /** The figures of the pages that pass `wanted`, compared with their sources. */
-function compareFigures(wanted: (name: string) => boolean): number {
+function compareFigures(wanted: (name: string) => boolean): { count: number; problems: string[] } {
   const figures = collect();
   let count = 0;
   const problems: string[] = [];
@@ -112,12 +112,12 @@ function compareFigures(wanted: (name: string) => boolean): number {
       if (shown(page, name) !== shown(right, name)) problems.push(`${path}: ${name} is ${shown(page, name).trim()}, and its source gives ${shown(right, name).trim()}`);
     }
   }
-  demand(problems);
-  return count;
+  return { count, problems };
 }
 
 function marketFigures(): string {
-  const count = compareFigures(isMarket);
+  const { count, problems } = compareFigures(isMarket);
+  demand(problems);
   const f = collect();
   return (
     `${count} figures equal their recorded sources; on ${f["assets-date"]} the ${f["assets-count"]} tokenized Treasuries whose address we confirmed held ${f["assets-total"]} on Stellar, ` +
@@ -125,11 +125,17 @@ function marketFigures(): string {
   );
 }
 
+/** Also that the counts of tests are those of the tests that are here, which did not change after they last passed. It runs none. */
 function readmeFigures(): string {
-  const count = compareFigures((name) => !isMarket(name));
-  demand(miscounted());
+  const { count, problems } = compareFigures((name) => !isMarket(name));
+  const { app } = json<CoverageRecord>(COVERAGE_FILE);
+  const { passed } = json<Counts>(COUNTS);
+  demand([...problems, ...miscounted(), ...appRunProblems(app, ROOT), ...countProblems(app, passed, ROOT)]);
   const undated = collect()["first-commit"] === undefined ? ", except the first commit's date: no git history here" : "";
-  return `${count} generated figures equal their source files${undated}`;
+  return (
+    `${count} generated figures equal their source files${undated}. Tests were not run here (pnpm judge --tests runs the app's): no test of the app nor file of lib/potosi changed since ` +
+    `${app.date.slice(0, 10)}, when ${grouped(passed.app)} passed; ${grouped(passed.contracts)} contract tests are written`
+  );
 }
 
 function readmeLinks(): string {
@@ -170,19 +176,8 @@ function mutantsAndCoverage(): string {
   demand([...mutationProblems(mutation, ROOT), ...coverageProblems(coverage, ROOT)]);
   const caught = SUITES.map((suite) => `${suite} ${mutation[suite].caught} of ${viable(mutation[suite])}`);
   const left = SUITES.reduce((sum, suite) => sum + mutation[suite].survivors.length, 0);
-  const { price, vault } = coverage.contracts;
-  return `recorded: mutants caught, ${caught.join(", ")}; each of the ${left} others has a written reason; lines run by tests, price ${percent(price.totals.lines!)}, vault ${percent(vault.totals.lines!)}`;
-}
-
-/** That the tests were not changed after they last passed, and that the counts are of those tests. It runs none. */
-function appTests(): string {
-  const { app } = json<CoverageRecord>(COVERAGE_FILE);
-  const counts = json<Counts>(COUNTS);
-  demand([...appRunProblems(app, ROOT), ...countProblems(app, counts.passed, ROOT)]);
-  return (
-    `not run here (pnpm judge --tests runs them): no test file of the app nor file of lib/potosi changed since ${app.date.slice(0, 10)}, when all ${grouped(counts.passed.app)} tests passed; ` +
-    `${grouped(counts.passed.contracts)} contract tests are written; lines of lib/potosi run by tests, ${percent(app.totals.lines!)}`
-  );
+  const { contracts: { price, vault }, app } = coverage;
+  return `recorded: mutants caught, ${caught.join(", ")}; each of the ${left} others has a written reason; lines run by tests, price ${percent(price.totals.lines!)}, vault ${percent(vault.totals.lines!)}, lib/potosi ${percent(app.totals.lines!)}`;
 }
 
 /** What `--tests` adds: the tests themselves. */
@@ -215,7 +210,6 @@ const OFFLINE: Check[] = [
   { id: "claims", title: "claims have a supporting answer", criteria: ["working product", "code quality"], run: claimsFile },
   { id: "accounts", title: "recorded accounts add up", criteria: ["working product"], run: recordedAccounts },
   { id: "mutants", title: "mutant and coverage records are current", criteria: ["code quality"], run: mutantsAndCoverage },
-  { id: "app-tests", title: "test counts and app coverage are current", criteria: ["code quality"], run: appTests },
 ];
 
 const TESTS: Check = { id: "tests-now", title: "the app's tests pass now", criteria: ["code quality"], run: testsNow };

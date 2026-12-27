@@ -184,7 +184,7 @@ describe("rule 3: mint price is the lower of accrual and median", () => {
     expectReject(() => mintPrice(10_000_000n, 9_949_999n, P), "PriceDeviation");
   });
 
-  /** Or the call fails with a known error. The value it is held against grows at the yield that the simulation assumes. */
+  /** The mint price stays under a value that grows at the yield the simulation assumes, or the call fails with a known error. How it compares with real values is the test on real history. */
   it("is never above a value that grows at the simulated yield, whatever the sources say", () => {
     const random = prng(7);
     for (let i = 0; i < 2_000; i += 1) {

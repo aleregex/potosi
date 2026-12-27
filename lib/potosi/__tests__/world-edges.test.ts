@@ -321,7 +321,7 @@ describe("the simulated lending pool at its edges", () => {
   });
 
   it("takes a part of a repayment as a part, and no more than is owed", () => {
-    const { world, act, account } = lender(1_000);
+    const { act, account } = lender(1_000);
     act("borrow", units(300));
     act("repay", units(100));
     expect(account()).toMatchObject({ owed: units(200), supplied: units(1_000) });

@@ -107,10 +107,9 @@ describe("without a network", () => {
     for (const id of ["loan", "price-rule", "february", "fingerprints", "market", "readme-links", "accounts", "mutants"]) {
       expect(resultOf(whole, id)).toMatchObject({ result: "PASS" });
     }
-    // Three checks also say when something has to be refreshed: tests to count or to run again, a claim to look at again.
+    // Two checks also say when something has to be refreshed: tests to count or to run again, a claim to look at again.
     for (const [id, stale] of [
-      ["readme-figures", /when they were counted/],
-      ["app-tests", /changed after they last ran|changed after the tests last ran|Run pnpm (coverage --only app|readme:figures --update)/],
+      ["readme-figures", /when they were counted|changed after (they|the tests) last ran|Run pnpm (coverage --only app|readme:figures --update)/],
       ["claims", /did not hold when it was last checked|no recorded answer|changed after it was recorded/],
     ] as const) {
       const { result, detail } = resultOf(whole, id);
@@ -156,9 +155,9 @@ describe.concurrent("one byte changed in a recorded file", () => {
     ["docs/evidence/coverage.json", after('"covered": '), "mutants", /do not add up to the total|the count of/],
     ["contracts/vault/src/math.rs", after("Checked arithmeti"), "mutants", /vault: the source changed after the run/],
     ["lib/potosi/mock/world.ts", after("MockWorld is an in-memory stand-i"), "mutants", /world: the source changed after the run/],
-    ["docs/evidence/coverage.json", after('"app/break-it/break-it-screen.test.tsx": "'), "app-tests", /break-it-screen\.test\.tsx/],
-    ["app/break-it/break-it-screen.test.tsx", after("works with no accoun"), "app-tests", /app tests: .*break-it-screen\.test\.tsx.* changed after they last ran/],
-    ["lib/potosi/mock/persist.ts", after("JSON for values that JSON does not hav"), "app-tests", /lib\/potosi: .*mock\/persist\.ts.* changed after the tests last ran/],
+    ["docs/evidence/coverage.json", after('"app/break-it/break-it-screen.test.tsx": "'), "readme-figures", /break-it-screen\.test\.tsx/],
+    ["app/break-it/break-it-screen.test.tsx", after("works with no accoun"), "readme-figures", /app tests: .*break-it-screen\.test\.tsx.* changed after they last ran/],
+    ["lib/potosi/mock/persist.ts", after("JSON for values that JSON does not hav"), "readme-figures", /lib\/potosi: .*mock\/persist\.ts.* changed after the tests last ran/],
     ["docs/claims.json", after('"kind": "'), "claims", /"kind" must be/],
   ];
 
@@ -203,7 +202,7 @@ describe("a count of tests that is not the count written", () => {
     writeFileSync(readme, readFileSync(readme, "utf8").replaceAll(`-->${shown}<`, "-->9,999<"));
     const run = await judge(root, ["--json"]);
     expect(run.code).toBe(1);
-    expect(resultOf(run, "app-tests")).toMatchObject({ result: "FAIL", detail: expect.stringContaining("docs/evidence/test-counts.json says 9999") });
+    expect(resultOf(run, "readme-figures")).toMatchObject({ result: "FAIL", detail: expect.stringContaining("docs/evidence/test-counts.json says 9999") });
   }, SLOW);
 
   it("reads how many tests a file of Vitest has, and whether each runs once", () => {
