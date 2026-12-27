@@ -10,11 +10,13 @@ mod delay;
 mod deviation;
 mod hostile;
 mod median;
+mod memory;
 mod mint_limit;
 mod oracles;
 mod property;
 mod report;
 mod report_limits;
+mod suspend;
 mod ttl;
 mod week;
 
@@ -116,23 +118,21 @@ impl Setup {
         while addresses.len() < default_params().min_oracles {
             addresses.push_back(silent_oracle(&env));
         }
-        let args = (
-            &admin,
-            &reporter,
-            default_params(),
-            addresses,
-            asset(),
-            nav,
-            START,
-        );
+        // The contract wants most of the list to answer. The tests of longer
+        // lists are about the readings, so they go back to two below.
+        let mut params = default_params();
+        params.min_oracles = params.min_oracles.max(addresses.len() / 2 + 1);
+        let args = (&admin, &reporter, params, addresses, asset(), nav, START);
         let client = PriceContractClient::new(&env, &env.register(PriceContract, args));
-        Self {
+        let setup = Self {
             env,
             client,
             admin,
             reporter,
             oracles,
-        }
+        };
+        setup.tune(|p| p.min_oracles = default_params().min_oracles);
+        setup
     }
 
     /// Moves the ledger to `elapsed` seconds after the first data point.

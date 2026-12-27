@@ -24,10 +24,13 @@ pub enum Error {
     NothingPending = 20,
     /// The delay of this change has not passed yet.
     TooEarly = 21,
+    /// The admin suspended the reporter, and no new rules have come into force.
+    ReporterSuspended = 22,
     /// The parameter set is inconsistent or outside its bounds.
     InvalidParams = 100,
-    /// The oracle list is too long, shorter than `min_oracles`, has a
-    /// duplicate, or names a non-contract.
+    /// The oracle list is too long, shorter than `min_oracles`, so long that
+    /// `min_oracles` is not more than half of it, has a duplicate, or names a
+    /// non-contract.
     InvalidOracles = 101,
 }
 
@@ -81,6 +84,16 @@ pub struct ValueInForce {
     pub since: u64,
 }
 
+/// The lowest and the highest official value, accrual included, noted by the
+/// reports of one day. `day` counts days of 24 hours since 1970.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DayRange {
+    pub day: u64,
+    pub low: i128,
+    pub high: i128,
+}
+
 /// Asset identifier defined by SEP-40.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -132,6 +145,10 @@ pub enum DataKey {
     Nav,
     /// Every value in force during the 24 hours before the last report.
     Recent,
+    /// The range of the official value on each of the last days with a report.
+    Days,
+    /// When the admin suspended the reporter. Absent when that is over.
+    Suspended,
 }
 
 #[contractevent]
@@ -140,6 +157,11 @@ pub struct NavReported {
     pub nav: i128,
     pub timestamp: u64,
 }
+
+/// No report is taken until new rules come into force.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReporterSuspended {}
 
 /// `rules` come into force at `effective_at` unless they are cancelled before.
 /// There is no other event when they do.

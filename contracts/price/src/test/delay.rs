@@ -241,7 +241,8 @@ fn the_new_admin_can_cancel_what_the_old_one_proposed() {
 #[test]
 fn a_proposal_outlives_its_delay_in_storage() {
     use soroban_sdk::testutils::storage::Instance as _;
-    let calls: [fn(&PriceContractClient, &Rules, &Address); 5] = [
+    let calls: [fn(&PriceContractClient, &Rules, &Address); 6] = [
+        |c, _, _| c.suspend_reporter(),
         |c, rules, _| c.propose_rules(rules),
         |c, _, _| c.cancel_rules(),
         |c, _, next| c.propose_admin(next),
@@ -256,7 +257,7 @@ fn a_proposal_outlives_its_delay_in_storage() {
             .as_contract(&client.address, || s.env.storage().instance().get_ttl())
     };
     for (i, call) in calls.iter().enumerate() {
-        if i == 4 {
+        if i == 5 {
             client.propose_admin(&next);
             s.at(DELAY);
         }
@@ -279,6 +280,7 @@ enum Step {
     CancelAdmin,
     AcceptAdmin,
     Report,
+    Suspend,
 }
 
 proptest! {
@@ -290,7 +292,8 @@ proptest! {
     /// Whatever the admin and the reporter sign, in any order and at any time,
     /// the rules in force are the first ones or a set that was proposed at
     /// least five days before and neither cancelled nor replaced while it
-    /// waited. The same for the admin, who also has to accept.
+    /// waited. The same for the admin, who also has to accept. A suspension of
+    /// the reporter works at once, and lasts until rules come into force.
     #[test]
     fn no_sequence_of_calls_changes_a_rule_before_the_delay(
         steps in proptest::collection::vec(
@@ -299,6 +302,7 @@ proptest! {
                     3 => Just(Step::ProposeRules), 1 => Just(Step::CancelRules),
                     2 => Just(Step::ProposeAdmin), 1 => Just(Step::CancelAdmin),
                     3 => Just(Step::AcceptAdmin), 1 => Just(Step::Report),
+                    1 => Just(Step::Suspend),
                 ],
                 prop_oneof![3 => 0..2 * DAY, 1 => Just(DELAY - 1), 1 => Just(DELAY), 1 => 0..2 * DELAY],
             ),
@@ -312,6 +316,7 @@ proptest! {
         let (mut rules, mut admin) = (s.rules(), s.admin.clone());
         let mut waiting: Option<(Rules, u64)> = None;
         let mut heir: Option<(Address, u64)> = None;
+        let mut suspended = false;
         for (step, wait) in steps {
             now += wait;
             s.env.ledger().set_timestamp(now);
@@ -319,6 +324,7 @@ proptest! {
                 if now - since >= DELAY {
                     rules = next;
                     waiting = None;
+                    suspended = false;
                 }
             }
             match step {
@@ -349,11 +355,18 @@ proptest! {
                     }
                 }
                 Step::Report => {
-                    let _ = client.try_report_nav(&ONE, &now);
+                    let outcome = client.try_report_nav(&ONE, &now);
+                    prop_assert!(!suspended || outcome == Err(Ok(Error::ReporterSuspended.into())));
+                    prop_assert!(suspended || outcome != Err(Ok(Error::ReporterSuspended.into())));
+                }
+                Step::Suspend => {
+                    client.suspend_reporter();
+                    suspended = true;
                 }
             }
             prop_assert_eq!(s.rules(), rules.clone());
             prop_assert_eq!(client.admin(), admin.clone());
+            prop_assert_eq!(client.reporter_suspended(), suspended);
             let shown = client.pending_rules().map(|p| (p.rules, p.effective_at - DELAY));
             prop_assert_eq!(shown, waiting.clone());
             let shown = client.pending_admin().map(|p| (p.admin, p.effective_at - DELAY));

@@ -166,21 +166,25 @@ fn wasm_build_ignores_malformed_replies_and_panics() {
             let reply = malformed_replies(env)[i];
             env.register(MalformedOracle, (reply,))
         });
-        let mut oracles = s.client.oracles();
+        let malformed = s.client.oracles();
+        let mut panics = malformed.clone();
         let panicking = TestOracleClient::new(&s.env, &s.env.register(TestOracle, ()));
         panicking.set_mode(&Mode::PanicOnPrice);
-        oracles.push_back(panicking.address);
-        let args = (
-            &s.admin,
-            &s.reporter,
-            default_params(),
-            oracles,
-            asset(),
-            ONE,
-            START,
-        );
-        let address = s.env.register(potosi_test_wasm::price::WASM, args);
-        let client = PriceContractClient::new(&s.env, &address);
-        assert_eq!(client.mint_price(), LOW, "reply {i}");
+        panics.pop_back();
+        panics.push_back(panicking.address);
+        for oracles in [malformed, panics] {
+            let args = (
+                &s.admin,
+                &s.reporter,
+                default_params(),
+                oracles,
+                asset(),
+                ONE,
+                START,
+            );
+            let address = s.env.register(potosi_test_wasm::price::WASM, args);
+            let client = PriceContractClient::new(&s.env, &address);
+            assert_eq!(client.mint_price(), LOW, "reply {i}");
+        }
     }
 }

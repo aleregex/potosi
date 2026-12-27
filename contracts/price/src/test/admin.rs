@@ -173,6 +173,24 @@ fn a_proposal_needs_as_many_oracles_as_a_price() {
     s.client.mock_all_auths().propose_rules(&rules);
 }
 
+/// Two answers out of four could be the two that lie.
+#[test]
+fn a_price_needs_more_than_half_of_the_oracles() {
+    let s = Setup::with_prices(&[ONE; 6]);
+    for (listed, needed) in [(2, 2), (3, 2), (4, 3), (5, 3), (6, 4)] {
+        let mut rules = s.rules();
+        rules.oracles = rules.oracles.slice(..listed);
+        rules.params.min_oracles = needed;
+        s.client.mock_all_auths().propose_rules(&rules);
+        s.client.mock_all_auths().cancel_rules();
+        if listed > 3 {
+            rules.params.min_oracles = needed - 1;
+            let outcome = s.client.mock_all_auths().try_propose_rules(&rules);
+            assert_rejected(outcome, Error::InvalidOracles);
+        }
+    }
+}
+
 /// Signs `fn_name(args)` as `signer` and as nobody else.
 fn signed_by<T>(
     s: &Setup,
@@ -204,7 +222,7 @@ fn only_the_admin_proposes_and_cancels() {
     let none = Vec::<Val>::new(&s.env);
     type Call = std::boxed::Box<dyn Fn(&PriceContractClient) -> Outcome<()>>;
     let (r, n) = (rules.clone(), next.clone());
-    let calls: [(&str, Vec<Val>, Call); 4] = [
+    let calls: [(&str, Vec<Val>, Call); 5] = [
         (
             "propose_rules",
             (rules,).into_val(&s.env),
@@ -219,6 +237,11 @@ fn only_the_admin_proposes_and_cancels() {
             "propose_admin",
             (next,).into_val(&s.env),
             std::boxed::Box::new(move |c| c.try_propose_admin(&n)),
+        ),
+        (
+            "suspend_reporter",
+            none.clone(),
+            std::boxed::Box::new(|c| c.try_suspend_reporter()),
         ),
         (
             "cancel_admin",
@@ -245,6 +268,7 @@ fn error_codes_match_the_shared_list() {
         (Error::ReportTooSoon, 19),
         (Error::NothingPending, 20),
         (Error::TooEarly, 21),
+        (Error::ReporterSuspended, 22),
         (Error::InvalidParams, 100),
         (Error::InvalidOracles, 101),
     ];

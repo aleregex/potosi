@@ -5,7 +5,7 @@
 
 use soroban_sdk::Vec;
 
-use crate::types::{NavPoint, Params, ValueInForce};
+use crate::types::{DayRange, NavPoint, Params, ValueInForce};
 
 pub const BPS: i128 = 10_000;
 pub const DAY: u64 = 86_400;
@@ -22,6 +22,11 @@ pub const JUMP_WINDOW_SECS: u64 = DAY;
 /// Time between proposing a change and its effect: 4 days to leave, a long
 /// weekend included, after 1 day to notice. A constant, so no key shortens it.
 pub const CHANGE_DELAY_SECS: u64 = 5 * DAY;
+
+/// For how many days a value that was in force still counts against whoever
+/// takes bonds out. Twice `CHANGE_DELAY_SECS`: a stolen reporter key is
+/// replaced before the values from before the theft are forgotten.
+pub const MEMORY_DAYS: u64 = 10;
 
 // Bounds no set of parameters can leave, whoever proposes it and however long
 // it waits. Each one is explained in `docs/parameters.md`.
@@ -84,6 +89,37 @@ pub fn prune(recent: &mut Vec<ValueInForce>, now: u64) {
     {
         recent.pop_front();
     }
+}
+
+/// Notes that the official value was between `low` and `high` until `now`, and
+/// forgets the days that no longer count.
+pub fn remember(days: &mut Vec<DayRange>, now: u64, low: i128, high: i128) {
+    let day = now / DAY;
+    while days.first().is_some_and(|oldest| !counts(&oldest, day)) {
+        days.pop_front();
+    }
+    let mut today = DayRange { day, low, high };
+    if let Some(last) = days.last().filter(|last| last.day == day) {
+        today.low = low.min(last.low);
+        today.high = high.max(last.high);
+        days.pop_back();
+    }
+    days.push_back(today);
+}
+
+/// The lowest and the highest official value of the last `MEMORY_DAYS`, from
+/// the days noted and the range the value in force has had until `now`.
+pub fn remembered(days: &Vec<DayRange>, now: u64, low: i128, high: i128) -> (i128, i128) {
+    let day = now / DAY;
+    days.iter()
+        .filter(|noted| counts(noted, day))
+        .fold((low, high), |(low, high), noted| {
+            (low.min(noted.low), high.max(noted.high))
+        })
+}
+
+fn counts(noted: &DayRange, today: u64) -> bool {
+    today - noted.day <= MEMORY_DAYS
 }
 
 /// Whether `nav` is within the limit of every value in force during the last 24
@@ -152,8 +188,17 @@ pub fn mint_price(accrued: i128, median: i128, max_deviation_bps: u32) -> Option
     within_bps(median, accrued, max_deviation_bps).then_some(accrued.min(median))
 }
 
-/// What the vault charges when it gives bonds for PTSI: the higher of the two,
-/// or None when they are too far apart.
-pub fn redeem_price(accrued: i128, upper: i128, max_deviation_bps: u32) -> Option<i128> {
-    within_bps(upper, accrued, max_deviation_bps).then_some(accrued.max(upper))
+/// What the vault charges when it gives bonds for PTSI: the higher of the
+/// market and the highest official value remembered, or None when the market is
+/// too far from the official value.
+pub fn redeem_price(accrued: i128, highest: i128, upper: i128, deviation_bps: u32) -> Option<i128> {
+    within_bps(upper, accrued, deviation_bps).then_some(highest.max(upper))
+}
+
+/// What it charges when nobody asks the market: the highest official value
+/// remembered plus the largest gap the market may have, rounded up. So it is
+/// never below `redeem_price`.
+pub fn exit_price(highest: i128, max_deviation_bps: u32) -> i128 {
+    let scaled = highest * (BPS + i128::from(max_deviation_bps));
+    (scaled + BPS - 1) / BPS
 }

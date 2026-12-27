@@ -4,9 +4,13 @@
 use super::*;
 use proptest::prelude::*;
 
+/// `params` with as many of the sources of `s` as they allow.
 #[track_caller]
 fn propose(s: &Setup, params: Params) -> Outcome<()> {
     let mut rules = s.rules();
+    // The longest list that this many answers are most of.
+    let most = (2 * params.min_oracles.min(10)).saturating_sub(1);
+    rules.oracles = rules.oracles.slice(..most.clamp(1, rules.oracles.len()));
     rules.params = params;
     s.client.mock_all_auths().try_propose_rules(&rules)
 }
@@ -174,7 +178,9 @@ proptest! {
     #[test]
     fn no_value_outside_a_bound_is_ever_in_force(sets in proptest::collection::vec(any_params(), 1..6)) {
         let s = Setup::with_prices(&[ONE; 10]);
+        let all = s.client.oracles();
         for params in sets {
+            s.force_rules(|rules| rules.oracles = all.clone());
             let before = s.client.params();
             let outcome = propose(&s, params.clone());
             prop_assert_eq!(outcome.is_ok(), inside(&params), "{:?}", params);
