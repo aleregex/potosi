@@ -166,17 +166,17 @@ The source of truth is [`deployments/testnet.json`](../deployments/testnet.json)
 
 | Contract | ID |
 |---|---|
-| Bond (test Treasury bond, TBOND) | `CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY` |
+| Bond (test Treasury bond, TBOND) | `CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI` |
 | Price | `CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX` |
-| PTSI | `CD2OXLLM3S7WL6Y65XDIVFRNW4TNKYFCQIQFV7AEIRQUSGCV4JPVZEKX` |
-| Vault | `CDNL7T5L3H7SNPK4GFJ2RWDURP3UH3LKNMPL3R2P6BELQ52EHMJG655S` |
+| PTSI | `CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN` |
+| Vault | `CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT` |
 | Stand-in oracle for Reflector | `CBBLZT76BDNJBG5F5VUFQGRD5TZFNA6UJOEIQ425Q73AORLCWSHW5DE3` |
 | Stand-in oracle for RedStone | `CBFG5FNLJKIR5ZTWHNJW72JH2TUCWT3Z274AM3WM74WE44NTNFQJFJYP` |
 | Stand-in oracle for Chainlink | `CDN3QL2A5FZC7NDYBCIG5Q7C7G2VYOXNON7TMEDW54CTR6WUG6SQQRJJ` |
-| PTSI/USDC pair on Soroswap | `CDD2U4PIWARPKOQYDDI3HK2IR22LSSMYHPY22YNBBBT77WHDWB34VPWL` |
-| Lending pool on Blend v2 | `CCOBT2BEENVBSXJVOW6KS3R4XLTICQ77QE4HQF4PRYH64ZHGBXZI6LCG` |
+| PTSI/USDC pair on Soroswap | `CA4N5VGZIKYUHTKQNWIQ53QMPKKMONKX4NINDHGDE2YCAFNX2ZJSKIOO` |
+| Lending pool on Blend v2 | `CA7BH4WW6SLWOBQIONR5BL2NZCCAPBYECM3MDFKMRXSOPLLFZUSK73DM` |
 
-Each runs the Wasm that the current source builds, except the bond and the vault, which are from commit `e9af681` (`pnpm wasm:hashes`; [why](security.md#whose-freeze-counts)). The earlier ones are listed under `superseded` in `deployments/testnet.json`.
+Each runs the Wasm that the current source builds (`pnpm wasm:hashes`). The earlier ones are listed under `superseded` in `deployments/testnet.json`.
 
 The rules in short: borrow up to 90% of the bonds' value while the official price is under 12 hours old, falling to 80% at 72 hours and to nothing after 96; an account can be closed by anyone only if its debt stays above 92% of its bonds' value for more than 24 hours after being reported. All parameters and why: [`docs/parameters.md`](parameters.md), [`docs/vault.md`](vault.md).
 

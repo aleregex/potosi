@@ -52,7 +52,7 @@ deployer passes.
 | `clawback(from, amount)` | issuer | Ignores freeze and allowlist |
 | `faucet(to, amount)` | `to` | Testnet contracts only |
 | `authorized(id)` | nobody | `false` while `id` is frozen. The function of a Stellar Asset Contract, and what the vault asks |
-| `is_frozen(addr)` | nobody | The opposite of `authorized`. Only for our scripts and the app, which also read the bond already on testnet |
+| `is_frozen(addr)` | nobody | The opposite of `authorized`. Only for our scripts and the app |
 | `is_authorized(addr)`, `auth_required()` | nobody | The allowlist |
 
 ### Rules
@@ -72,8 +72,6 @@ deployer passes.
 
 - `authorized` does not look at the allowlist. In a Stellar asset too, whoever
   already holds it stays authorized when the issuer starts requiring approval.
-
-The bond deployed on testnet is older and has no `authorized` yet.
 
 ## Errors
 

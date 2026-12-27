@@ -4,37 +4,38 @@ What it would take to run Potosí once on Stellar mainnet, with about 20 dollars
 
 No script in this repository sends a transaction to mainnet or takes a mainnet key. `pnpm mainnet:plan` reads mainnet and simulates; `pnpm mainnet:rehearse` does the whole list on testnet. The commands that send are written below for the owner to run by hand.
 
-Figures were read on 2026-12-24. They move: run `pnpm mainnet:plan` again before spending anything.
+Figures were read on 2026-12-27. They move: run `pnpm mainnet:plan` again before spending anything.
 
 ## For the owner
 
 ### Do not start until these are settled
 
-1. **The vault that can hold the real bond is not deployed or rehearsed yet. Fixed in the source on 2026-12-26.** The vault asked its bond `is_frozen(address)`, which only our test bond has. USTRY is a classic Stellar asset, and the contract the network gives such assets has `authorized(address)` instead, so every deposit would have failed. The vault now asks `authorized`, and its tests run it with a real asset contract ([security.md](security.md#whose-freeze-counts)). The vault on testnet, and the one in the recorded rehearsal, are the old one. **Before uploading: `pnpm mainnet:rehearse --record`**, which now uses a classic asset as the bond from start to end, and has not been run since that change.
-2. **There are two price feeds, and only one is independent.** [Details](#prices). A run needs both to answer, and a wrong official value has only one feed to contradict it.
-3. **Who may hold the bond.** The issuer's terms exclude US persons, and its services exclude residents of more countries. [Details](#the-bond). Whoever signs has to be allowed, and whether a contract may hold the bond for others is a question for the issuer and a lawyer.
-4. **The contracts are unaudited.**
+1. **There are two price feeds, and only one is independent.** [Details](#prices). A run needs both to answer, and a wrong official value has only one feed to contradict it.
+2. **Who may hold the bond.** The issuer's terms exclude US persons, and its services exclude residents of more countries. [Details](#the-bond). Whoever signs has to be allowed, and whether a contract may hold the bond for others is a question for the issuer and a lawyer.
+3. **The contracts are unaudited.**
+
+The vault that can hold the real bond, which asks it `authorized` ([security.md](security.md#whose-freeze-counts)), is deployed on testnet and was rehearsed with a classic asset as the bond on 2026-12-27. Nothing is on mainnet.
 
 ### Money
 
-At 0.1194 USDC per XLM:
+At 0.1151 USDC per XLM:
 
 | Account | Send | Of which |
 |---|---:|---|
-| admin | 121 XLM | 94.70 fees, 23.68 margin, 2.0 reserve |
-| user | 3 XLM and 22 USDC | 0.41 fees, margin, 2.0 reserve; 20 USDC for bonds, 2 for the pool |
+| admin | 121 XLM | 94.98 fees, 23.75 margin, 2.0 reserve |
+| user | 3 XLM and 22 USDC | 0.42 fees, margin, 2.0 reserve; 20 USDC for bonds, 2 for the pool |
 | reporter | 2 XLM | 0.01 fees, margin, 1.0 reserve |
-| **Total** | **126 XLM + 22 USDC** | **about 37 USDC** |
+| **Total** | **126 XLM + 22 USDC** | **about 36.5 USDC** |
 
 | Comes back | Does not come back |
 |---|---|
-| About 21.98 of the 22 USDC, if the bond's price does not move | About 95 XLM of fees (11.4 USDC). 94.26 of them only for uploading the code |
+| About 21.98 of the 22 USDC, if the bond's price does not move | About 95 XLM of fees (11.0 USDC). 94.53 of them only for uploading the code |
 | 5 XLM of reserves, when the accounts are closed | About 0.006 bonds: the vault's redemption fees, which stay in it |
 | The XLM margin that was not used | 0.0001 PTSI, locked in the pool by the exchange |
 
 If something goes badly wrong inside the vault, the most at risk is the bonds in it: 18 of them, about 19.50 USDC.
 
-The fees are almost all for storing code. That price is at its minimum while the network holds under 2.00 GB of contract state; it held 1.73 GB. Above that it rises, up to ten times at 3 GB.
+The fees are almost all for storing code. That price is at its minimum while the network holds under 2.00 GB of contract state; it held 1.81 GB. Above that it rises, up to ten times at 3 GB.
 
 ### Accounts to create
 
@@ -85,8 +86,8 @@ What the vault does in each case is in [freeze.md](freeze.md). `pnpm mainnet:pla
 
 | Venue | Bonds | Notes |
 |---|---:|---|
-| Stellar's own exchange | 18.4341283 | One operation, base fee. Best offer 1.08494 USDC, with 5,148 bonds behind it. **The run uses this** |
-| Aquarius pool `CCX2TYR4AQTPPMTZOIMP3YIBHAYLLSTXVP47PAGTL753PCQFSKV32MIA` | 18.4073101 | 0.30% fee; 1,015,109 bonds and 1,099,612 USDC in it, so 20 USDC move its price by about 0.002% |
+| Stellar's own exchange | 18.4300503 | One operation, base fee. **The run uses this** |
+| Aquarius pool `CCX2TYR4AQTPPMTZOIMP3YIBHAYLLSTXVP47PAGTL753PCQFSKV32MIA` | 18.4038121 | 0.30% fee; 1,015,012 bonds and 1,099,717 USDC in it, so 20 USDC move its price by about 0.002% |
 
 Buying and selling back costs about 0.05% between the best offer and the best bid.
 
@@ -96,8 +97,8 @@ The price contract needs two readings that agree within 5% of the official value
 
 | Feed | Contract | Read | Notes |
 |---|---|---|---|
-| RedStone | `CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF` | 1.0846230, 11.5 h old | The issuer's official value. Written about every 12 hours; the longest silence seen was 21 hours |
-| Reflector | `CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M` | 1.0832458, 0.1 h old | Trades on Stellar's exchange, every 5 minutes. In USDC, not in dollars |
+| RedStone | `CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF` | 1.0848960, 4.6 h old | The issuer's official value. Written about every 12 hours; the longest silence seen was 21 hours |
+| Reflector | `CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M` | 1.0834515, 0.1 h old | Trades on Stellar's exchange, every 5 minutes. In USDC, not in dollars |
 
 Reflector's two other price contracts do not list USTRY. Nor does Chainlink's list of Stellar mainnet feeds. We found no third contract that does.
 
@@ -128,6 +129,8 @@ The exact values are in [`scripts/mainnet/steps.ts`](../scripts/mainnet/steps.ts
 | `set_vault` in PTSI, once | PTSI admin | 1, before the 2-of-3 is set |
 | `report_nav` | reporter | 1. It moves the value by at most 1% in 24 hours |
 | Its own position, `set_agent` | each user | that user's |
+
+The reporter has its own account on purpose. The contracts also accept one address as admin and reporter (tried on testnet on 2026-12-27, `pnpm mainnet:rehearse --one-key`), but then that account's 2 of 3 applies to `report_nav` as well: every new official value would need two signatures.
 
 One account is the admin of the three contracts, to save fees. **It can never be replaced in the contracts**, but its signers can be changed. So losing two of the three keys means nobody can pause or book a loss again. The admin cannot take bonds or create PTSI. No single device should hold two of its keys.
 
@@ -267,7 +270,7 @@ stellar tx new change-trust --source-account main-user "${NET[@]}" --line $USDC_
 # now send the 22 USDC to main-user, 1 first
 stellar tx new change-trust --source-account main-user "${NET[@]}" --line $BOND_ASSET
 stellar tx new path-payment-strict-send --source-account main-user "${NET[@]}" \
-  --send-asset $USDC_ASSET --send-amount 200000000 --destination $ME --dest-asset $BOND_ASSET --dest-min 183419576
+  --send-asset $USDC_ASSET --send-amount 200000000 --destination $ME --dest-asset $BOND_ASSET --dest-min 183379000
 stellar contract invoke --id $BOND --source-account main-user "${NET[@]}" --send=no -- balance --id $ME
 ```
 
@@ -342,13 +345,12 @@ If somebody traded in the pool, its two amounts changed: lower the minimums, and
 
 ## The rehearsal
 
-`pnpm mainnet:rehearse` does the same list on testnet with throwaway accounts, contracts of its own and the limits above. It refuses to run if the network is not testnet. The last recorded run is [mainnet-rehearsal.txt](evidence/mainnet-rehearsal.txt), of 2026-12-24, with the vault from before the fix.
+`pnpm mainnet:rehearse` does the same list on testnet with throwaway accounts, contracts of its own and the limits above. It refuses to run if the network is not testnet. The last recorded run is [mainnet-rehearsal.txt](evidence/mainnet-rehearsal.txt), of 2026-12-27.
 
-It showed: the vault refusing a bond like the real one; every step of the list; one signature refused where two are needed; both caps; minting refused while paused and deposits in exit-only; every way out working in exit-only; and 18.4280399 of 18.4341283 bonds back.
+It showed: every step of the list with a classic asset as the bond, from the first deposit to the last sale; one signature refused where two are needed; both caps; minting refused while paused and deposits in exit-only; every way out working in exit-only; and 18.4239620 of 18.4300503 bonds back.
 
 It did not show:
 
-- **The vault with a bond like USTRY.** From the first deposit on, our test bond took its place. The script no longer does that, but it has not been run since.
 - **The real feeds, exchange offers and pool.** The feeds were stand-ins with mainnet's values and times. The issuer of the test tokens made the offers.
 - **A second `report_nav`**, which has to wait an hour, a silent feed, and a freeze during the run.
 - **The extra withdrawal and deposit of 1 bond** recommended in steps 12 to 18, and closing the accounts. Those should cost under 0.1 XLM, an estimate; the margin covers it.
@@ -357,8 +359,8 @@ It did not show:
 
 | Figure | How |
 |---|---|
-| The three uploads, 94.26 XLM | Simulated on mainnet with the Wasm of the rehearsal. The vault priced is the one from before the fix. The new one simulated at 53.15 XLM on 2026-12-26, 0.27 more |
-| Every other contract call, 0.85 XLM | Estimated. They cannot be simulated where the contracts do not exist. It is testnet's real fee with the storage part recalculated: mainnet keeps new entries for 120 days, testnet for 7 |
+| The three uploads, 94.53 XLM | Simulated on mainnet with the Wasm of the rehearsal |
+| Every other contract call, 0.87 XLM | Estimated. They cannot be simulated where the contracts do not exist. It is testnet's real fee with the storage part recalculated: mainnet keeps new entries for 120 days, testnet for 7 |
 | Classic operations | The network's base fee, 100 stroops each |
 | Margin | 25% of the fees, for changes between now and then |
 | Bonds for 20 USDC, price of XLM | Quotes from Horizon at that moment |
