@@ -9,7 +9,8 @@
  *   --check    change nothing; fail if a figure is out of date, a relative link
  *              is broken or tests were added or removed since they were counted
  *   --update   first run the app's and the contracts' tests and record how many
- *              passed in docs/evidence/test-counts.json; needs cargo
+ *              passed in docs/evidence/test-counts.json; needs cargo. Then time
+ *              pnpm judge, for docs/evidence/judge-run.json
  *
  * Exit status: 0 when the pages are right, 1 when they are not, 2 on an error.
  */
@@ -20,10 +21,11 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import "./lib/keeper-resolve.ts";
 import { contractTests } from "./lib/readme.ts";
+import type { JudgeRun } from "./lib/first-screen.ts";
 import type { Counts } from "./lib/readme-pages.ts";
 
 // After the hook above, which lets lib/potosi load.
-const { allBrokenLinks, collect, COUNTS, declared, filled, miscounted, PAGES, read, ROOT } = await import("./lib/readme-pages.ts");
+const { allBrokenLinks, collect, COUNTS, declared, filled, JUDGE_RUN, miscounted, PAGES, read, ROOT } = await import("./lib/readme-pages.ts");
 
 function run(program: string, args: string[], show: boolean): string {
   const result = spawnSync(program, args, {
@@ -54,10 +56,24 @@ function countTests(): Counts {
   }
 }
 
+/** Times the offline check. It may fail here, for example because the figures are not filled in yet: only the time is kept. */
+function timeJudge(): JudgeRun {
+  console.log("timing pnpm judge");
+  const { stdout, stderr } = spawnSync("pnpm", ["--silent", "judge", "--json"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 });
+  try {
+    return { ranAt: new Date().toISOString(), seconds: (JSON.parse(stdout) as { seconds: number }).seconds };
+  } catch {
+    throw new Error(`pnpm judge gave no report: ${stderr.slice(-2000)}`);
+  }
+}
+
 function main(): number {
   const { values } = parseArgs({ options: { check: { type: "boolean" }, update: { type: "boolean" } } });
   if (values.check && values.update) throw new Error("use --check or --update, not both");
-  if (values.update) writeFileSync(join(ROOT, COUNTS), `${JSON.stringify(countTests(), null, 2)}\n`);
+  if (values.update) {
+    writeFileSync(join(ROOT, COUNTS), `${JSON.stringify(countTests(), null, 2)}\n`);
+    writeFileSync(join(ROOT, JUDGE_RUN), `${JSON.stringify(timeJudge(), null, 2)}\n`);
+  }
 
   const figures = collect();
   const problems = allBrokenLinks();

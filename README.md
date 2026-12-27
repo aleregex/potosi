@@ -4,25 +4,58 @@
 
 **Tokenized Treasury bonds earn interest, but to spend them you have to sell them. Potosí puts them to work: lock your bonds on Stellar, get dollars (PTSI) against them, and spend those dollars any day while the bonds keep earning.**
 
-On <!-- figure:market-date -->27 December 2026<!-- /figure -->, <!-- figure:market-total -->$12.1 million<!-- /figure --> of USTRY, a tokenized US Treasury bond, was on Stellar. Almost none of it was backing a loan there: the 11 lending contracts we checked held <!-- figure:market-lending -->$1,932<!-- /figure --> of it, and swap pools <!-- figure:market-swap -->$1.1 million<!-- /figure -->. Source: Stellar mainnet, read by `pnpm market:figure`. Most of the supply is in one account ([what was counted](docs/market.md)).
+- **Why it is needed.** On <!-- figure:market-date -->27 December 2026<!-- /figure --> Stellar held <!-- figure:market-total -->$12.1 million<!-- /figure --> of USTRY, a tokenized US Treasury bond, and the lending contracts we checked held <!-- figure:market-lending -->$1,932<!-- /figure --> of it (`pnpm market:figure`). In February a pool that believed a pushed price lent <!-- figure:february-lent -->$10,871,337<!-- /figure --> against <!-- figure:february-worth -->$162,034<!-- /figure --> of USTRY. Articles report <!-- figure:february-reported-high -->$10.97 million<!-- /figure --> and <!-- figure:february-reported-low -->$10.2 million<!-- /figure -->, which we could not reproduce ([the record](docs/february.md)).
+- **What a holder gains.** Dollars on any day, without selling. The bonds stay theirs and keep earning ([how the vault works](docs/vault.md)).
+- **What it costs.** No interest. The limit is <!-- figure:limit-fresh -->90%<!-- /figure --> of what the bonds are worth, and falls to <!-- figure:limit-aged -->80%<!-- /figure --> as the official price ages. The two fees are <!-- figure:fee-sell -->0.20%<!-- /figure --> when bonds are sold to the vault and <!-- figure:fee-redeem -->0.10%<!-- /figure --> when PTSI is exchanged for bonds ([the numbers and why](docs/parameters.md)).
+- **What it cannot prevent.** The issuer can freeze the bonds or take them back ([freeze.md](docs/freeze.md)). For the real bond, only [one independent source](docs/mainnet.md#prices) could contradict a wrong official value. In a market, the dollars are worth [what somebody pays for them](docs/markets.md#what-this-shows-and-what-it-does-not).
 
-- **The same network.** On <!-- figure:assets-date -->27 December 2026<!-- /figure --> the <!-- figure:assets-count -->11<!-- /figure --> tokenized Treasury funds and notes that we could confirm on Stellar added up to <!-- figure:assets-total -->$606.6 million<!-- /figure -->. The vault, as it is written, could hold <!-- figure:assets-as-is -->$556.1 million<!-- /figure --> of it; each bond would need its own vault, and most of that is USDY, which has one price feed on Stellar where our rules ask for two ([the list, asset by asset](docs/market.md#ring-2-the-same-network)).
-- **Every network.** <!-- figure:networks-total -->$15.45 billion<!-- /figure --> on <!-- figure:networks-date -->26 December 2026<!-- /figure -->, according to <!-- figure:networks-source -->[RWA.xyz](https://app.rwa.xyz/treasuries.md)<!-- /figure -->. Potosí does not bring bonds from other networks: only dollars cross.
-- **What it earns.** No interest. <!-- figure:fee-sell -->0.20%<!-- /figure --> when bonds are sold to the vault and <!-- figure:fee-redeem -->0.10%<!-- /figure --> when PTSI is exchanged for bonds: <!-- figure:earn-once -->$2,400<!-- /figure --> a year for each <!-- figure:earn-example -->$1,000,000<!-- /figure --> of bonds, [under assumptions we write out](docs/market.md#what-it-earns). The fees stay in the vault.
-- **Who adopts it.** A holder presses once. A wallet adds [one button](docs/market.md#who-adopts-it). An issuer changes nothing in its token.
-- **Why now.** In February a pool that believed a pushed price lent <!-- figure:february-lent -->$10,871,337<!-- /figure --> against <!-- figure:february-worth -->$162,034<!-- /figure --> of USTRY ([the record](docs/february.md)). <!-- figure:quote-working-share -->"About 0.1% of Stellar's $3.56B in RWAs is working as collateral."<!-- /figure --> (<!-- figure:quote-working-share-source -->[RedStone Research, "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work"](https://redstone.finance/research/next-phase-rwa-stellar-2026/), 27 October 2026, with data of 16 October 2026<!-- /figure -->.)
+**Limits today.** Testnet only, with a test bond and price sources that are [stand-ins of ours](docs/simulated.md#testnet). [No audit](docs/security.md). Findings are [open](docs/security.md#open-findings), among them [S-14](docs/security.md#s-14): whoever steals the price reporter's key can drain the vault's reserve, and the fix needs a new release of the contracts.
 
-**Who it is for.** Someone who holds a tokenized Treasury bond and needs dollars on a Saturday. The issuer of USTRY redeems for bank money [on business days](https://etherfuse.com/products/stablebonds). On Stellar the holder can also sell into a pool, [if it has enough liquidity](https://support.etherfuse.com/articles/7757063545-+how-on-chain-purchases-and-redemptions-work). Either way the bond is gone, and so is what it would have earned.
+## Try it
 
-**Try it.** Live, with real testnet transactions, no wallet and nothing to install: **https://potosi-lemon.vercel.app**. Or on your machine, in a clone, with Node 22 or 24 and pnpm:
+**https://potosi-lemon.vercel.app** runs on testnet with test money. In the version in this repository, one tap on **Try with a test account** opens a real testnet account, with no wallet and nothing to install. `pnpm test:e2e:testnet` walks from that tap to a refused request and fails if it takes more than <!-- figure:one-tap-limit -->90 seconds<!-- /figure -->.
+
+- **A loan recorded on <!-- figure:loan-date -->27 December 2026<!-- /figure -->:** <!-- figure:loan-links -->[test bonds received](https://stellar.expert/explorer/testnet/tx/a7a5414f5698a3cb0e1aacc70c693e94a666c4cd7b1e87017a63af2340aa2664), [bonds set aside](https://stellar.expert/explorer/testnet/tx/9bbfd6ea4f00f7f84dd5354e3395e30e1640e952579ddf0992dcb998bc4f9a7a), [dollars out](https://stellar.expert/explorer/testnet/tx/4fddc05a00c142b5b408bddd5b468981214f02054c26a9aaa0de3307f41c3364), [dollars given back](https://stellar.expert/explorer/testnet/tx/29bd15969f9109bf2d87cdbd4b2f220a953f34b82f473b476e487d2fc26c4aa9), [bonds free](https://stellar.expert/explorer/testnet/tx/54be251f87ef81fa2610cc31ea1d362b67f0e0048ea98eea8dd0f2b8d61ed149)<!-- /figure -->. In the same loan, <!-- figure:loan-refused -->[a request over the limit, refused](https://stellar.expert/explorer/testnet/tx/09b1d3d37b1d671a23e94470c0621f7e3ed15f5411eaf565a55d60bab80962ef)<!-- /figure -->. `pnpm judge` decodes these transactions.
+- **The last loan on testnet** is on [`/proof`](https://potosi-lemon.vercel.app/proof), a page of text that needs no scripts. The site is updated apart from this repository, and `pnpm judge --live` says whether it serves that page.
+
+## Check it
 
 ```bash
-pnpm install && pnpm demo
+pnpm install          # Node 22 or 24, and pnpm
+pnpm judge            # the recorded evidence, with no network, wallet or key
+pnpm judge --live     # the same, then against testnet
+pnpm demo             # builds the app, makes a loan on testnet, serves the app
+pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 ```
 
-It builds the app. If the `stellar` CLI is installed, it then runs a whole loan on testnet in the terminal, with a link per transaction. Last, it serves a simulated copy of the app for your browser; `pnpm demo --mode testnet` serves the real one.
+`pnpm judge` took <!-- figure:judge-time -->1.5 seconds<!-- /figure --> on <!-- figure:judge-date -->27 December 2026<!-- /figure -->. It prints PASS or FAIL per check, and the one that covers the published site fails while that site serves an earlier version. `pnpm proof` checks <!-- figure:claims -->119<!-- /figure --> claims. What each command proves and what it does not: [JUDGE.md](JUDGE.md).
 
-**Check it.** `pnpm proof` checks <!-- figure:claims -->119<!-- /figure --> claims about this project against the network, public pages and the code. After `pnpm install`, it needs a network and the [`stellar` CLI](https://developers.stellar.org/docs/tools/cli), but no key. It prints one line per claim, with PASS or FAIL and a link. [The last complete loan on testnet](https://potosi-lemon.vercel.app/proof), with a link per transaction, is one page of text that needs no scripts.
+## Where to look
+
+| | What is there | How to confirm it |
+|---|---|---|
+| Working product | The app and [its contracts on testnet](#contracts-on-testnet) | `pnpm judge --live`, `pnpm demo` |
+| Innovation | [A limit that falls as the price ages](docs/price.md), and a rule that refuses the pushed price of [February](docs/february.md) | `pnpm february --offline`, `pnpm accrual --offline` |
+| Market fit | [Three rings, measured](docs/market.md), with what it earns and hard questions | `pnpm market:assets --check` |
+| Code quality | <!-- figure:tests-app -->1,506<!-- /figure --> app tests and <!-- figure:tests-contracts -->508<!-- /figure --> contract tests passed at the last count. Of <!-- figure:mutants-viable -->508<!-- /figure --> small changes made to the price and vault contracts to break them, the tests caught <!-- figure:mutants-caught -->502<!-- /figure --> ([each of the others](docs/verification.md#mutation-testing)) | `pnpm test`, `pnpm test:contracts` |
+
+## Market
+
+- **The bond Potosí is built around:** USTRY, <!-- figure:market-total -->$12.1 million<!-- /figure -->, of which swap pools held <!-- figure:market-swap -->$1.1 million<!-- /figure --> ([what was counted](docs/market.md#ring-1-ustry)).
+- **The same network:** <!-- figure:assets-total -->$606.6 million<!-- /figure --> in <!-- figure:assets-count -->11<!-- /figure --> tokenized Treasury funds and notes on <!-- figure:assets-date -->27 December 2026<!-- /figure -->. The vault as written could hold <!-- figure:assets-as-is -->$556.1 million<!-- /figure --> of it, each bond in its own vault. Most of that is one token, <!-- figure:assets-largest -->USDY<!-- /figure -->, with one price feed on Stellar where our rules ask for two, so nobody could get dollars against it today ([asset by asset](docs/market.md#ring-2-the-same-network)).
+- **Every network:** <!-- figure:networks-total -->$15.45 billion<!-- /figure --> on <!-- figure:networks-date -->26 December 2026<!-- /figure -->, according to <!-- figure:networks-source -->[RWA.xyz](https://app.rwa.xyz/treasuries.md)<!-- /figure -->. Potosí does not bring bonds from other networks.
+- **Who adopts it, and what it earns.** A holder presses once, a wallet adds [one button](docs/market.md#who-adopts-it), and an issuer changes nothing in its token. The fees come to <!-- figure:earn-once -->$2,400<!-- /figure --> a year for each <!-- figure:earn-example -->$1,000,000<!-- /figure --> of bonds, [under assumptions we write out](docs/market.md#what-it-earns), and stay in the vault.
+- **Why now.** <!-- figure:quote-working-share -->"About 0.1% of Stellar's $3.56B in RWAs is working as collateral."<!-- /figure --> (<!-- figure:quote-working-share-source -->[RedStone Research, "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work"](https://redstone.finance/research/next-phase-rwa-stellar-2026/), 27 October 2026, with data of 16 October 2026<!-- /figure -->.) <!-- figure:quote-next-step -->"The next step is putting these assets to work: a tokenized fund share posted as collateral, financed in repo, or spent in a payment."<!-- /figure --> (<!-- figure:quote-next-step-source -->[Stellar Development Foundation, "2026 on Stellar: The year money moved and institutional adoption scaled"](https://stellar.org/blog/foundation-news/stellar-2026-year-in-review), 21 December 2026<!-- /figure -->.) Neither speaks of Potosí.
+
+**Who has used it.** On <!-- figure:accounts-date -->27 December 2026<!-- /figure -->, <!-- figure:accounts-total -->101<!-- /figure --> accounts had used the vault: <!-- figure:accounts-ours -->13<!-- /figure --> are ours, <!-- figure:accounts-cannot-tell -->88<!-- /figure --> cannot be told apart from our own test runs, and <!-- figure:accounts-not-ours -->0<!-- /figure --> are confirmed as somebody else's ([how they are counted](docs/simulated.md#testnet), `pnpm judge --live`).
+
+**Whose code it is.** The first commit is from <!-- figure:first-commit -->23 December 2026<!-- /figure --> (`git log --reverse`). Not ours, used unmodified: <!-- figure:third-party-packages -->`next` 16.5.3 (MIT), `react` 19.3.1 (MIT), `react-dom` 19.3.1 (MIT), `@stellar/stellar-sdk` 17.5.0 (Apache-2.0), `@stellar/varial-sdk` 7.0.0 (Apache-2.0), `smart-account-kit` 0.11.1 (Apache-2.0), `soroban-sdk` 28.0.0 and 29.0.1 (Apache-2.0), `stellar-tokens` 0.8.0 (MIT)<!-- /figure -->; on testnet, the contracts of <!-- figure:third-party-contracts -->Soroswap ([Apache-2.0](https://github.com/soroswap/core/blob/main/LICENSE)), Blend ([MIT](https://github.com/blend-capital/blend-contracts-v2/blob/main/LICENSE)), OpenZeppelin's smart account ([MIT](https://github.com/OpenZeppelin/stellar-contracts/blob/main/LICENSE)), Circle's CCTP ([Apache-2.0](https://github.com/circlefin/stellar-cctp))<!-- /figure -->.
+
+## Who it is for
+
+Someone who holds a tokenized Treasury bond and needs dollars on a Saturday. The issuer of USTRY redeems for bank money [on business days](https://etherfuse.com/products/stablebonds). On Stellar the holder can also sell into a pool, [if it has enough liquidity](https://support.etherfuse.com/articles/7757063545-+how-on-chain-purchases-and-redemptions-work). Either way the bond is gone, and so is what it would have earned.
+
+## Contracts on testnet
 
 <!-- figure:contracts -->
 
@@ -37,9 +70,9 @@ It builds the app. If the `stellar` CLI is installed, it then runs a whole loan 
 
 <!-- /figure -->
 
-**Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts, and you run six attacks against them, live: borrow over the limit, a lying price source, frozen bonds, a helper key that tries to steal, an aging price, and [a real attack of 22 February 2026](docs/february.md), replayed from its public record. `pnpm break-it` runs the first five from the command line against the shared contracts; without our admin key, add `--no-admin` to run three of the five.
+**Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts and attacks it, live. This version has six attacks: borrow over the limit, a lying price source, frozen bonds, a helper key that tries to steal, an aging price, and the one of February, replayed from its public record. `pnpm break-it` runs the first five from the command line against the shared contracts; without our admin key, add `--no-admin` to run three of the five.
 
-Everything runs on testnet, with test tokens that have no value: the dollars can be sent and swapped there, not spent in a shop.
+The test tokens have no value: the dollars can be sent and swapped on testnet, not spent in a shop.
 
 ## How it works
 
@@ -86,7 +119,6 @@ In the simulated app nothing leaves the browser. [Every stand-in](docs/simulated
 - **New dollars depend on our price job.** It refreshes the three sources. If it stops for 2 hours, [nobody can get dollars on testnet](docs/running.md#what-keeps-testnet-alive) until it runs again.
 - **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet only [from the command line](docs/simulated.md#the-helper-on-testnet).
 - **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](docs/entry.md#not-done): losing the passkey loses the account. They were tested [only with a simulated reader](docs/entry.md#what-is-proven-and-what-is-not).
-- **No audit**, and nothing on mainnet.
 
 ## Run it and test it
 
@@ -96,6 +128,4 @@ pnpm dev                 # the simulated app at http://localhost:3000, no keys
 pnpm test                # the app's tests; pnpm test:contracts runs the contracts'
 ```
 
-At the last count <!-- figure:tests-app -->1,481<!-- /figure --> app tests and <!-- figure:tests-contracts -->508<!-- /figure --> contract tests passed. Do they notice a mistake? We changed the price and vault contracts in <!-- figure:mutants-viable -->508<!-- /figure --> small ways, one at a time, and the tests caught <!-- figure:mutants-caught -->502<!-- /figure -->; [each of the others is listed with its reason](docs/verification.md#mutation-testing). The tests run <!-- figure:coverage-lines -->98.7%<!-- /figure --> of the lines of those two contracts. Every command, setting and fix: [docs/running.md](docs/running.md).
-
-Built during the hackathon: the first commit is from <!-- figure:first-commit -->23 December 2026<!-- /figure -->.
+The tests run <!-- figure:coverage-lines -->98.7%<!-- /figure --> of the lines of the price and vault contracts. If the `stellar` CLI is installed, `pnpm demo` prints a link per transaction of its loan; the app it serves is the simulated one, and `pnpm demo --mode testnet` serves the real one. Every command, setting and fix: [docs/running.md](docs/running.md).

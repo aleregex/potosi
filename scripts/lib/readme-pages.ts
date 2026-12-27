@@ -7,6 +7,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { AccountsRecord } from "../../lib/potosi/accounts.ts";
+import { DEFAULT_PARAMS } from "../../lib/potosi/params.ts";
 import { analyse, figures as accrualFigures } from "./accrual.ts";
 import { readHistory } from "./accrual-main.ts";
 import { parseClaims } from "./claims.ts";
@@ -14,6 +16,7 @@ import type { MarketAssets } from "./market-assets.ts";
 import { marketFiguresText, type Quote } from "./market-page.ts";
 import type { MarketFigures } from "./market.ts";
 import { COVERAGE_FILE, type CoverageRecord } from "./coverage.ts";
+import { firstScreenFigures, type JudgeRun, type Loan, type ThirdParty } from "./first-screen.ts";
 import { MUTATION_FILE, type MutationRecord } from "./mutation.ts";
 import { propertyTable, rustProperties, typescriptProperties, type PropertyTest } from "./property-tests.ts";
 import { qualityFigures } from "./quality-page.ts";
@@ -24,6 +27,7 @@ export const PAGES = ["README.md", "docs/market.md", "docs/verification.md"];
 const LINKED = [...PAGES, "docs/running.md", "docs/several-bonds.md", "JUDGE.md"];
 const SNIPPET = "examples/spend-without-selling.tsx";
 export const COUNTS = "docs/evidence/test-counts.json";
+export const JUDGE_RUN = "docs/evidence/judge-run.json";
 const EXPLORER = "https://stellar.expert/explorer/testnet/contract";
 
 export const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -134,6 +138,14 @@ export function collect(): Record<string, string> {
     "february-worth": wholeDollars(february.expected.bondsWorth),
     "february-reported-high": `$${fact("reported-loss-1")} million`,
     "february-reported-low": `$${fact("reported-loss-2")} million`,
+    ...firstScreenFigures({
+      loan: JSON.parse(read("docs/evidence/judge-loan.json")) as Loan,
+      accounts: JSON.parse(read("docs/evidence/accounts.json")) as AccountsRecord,
+      params: DEFAULT_PARAMS,
+      thirdParty: JSON.parse(read("docs/evidence/third-party.json")) as ThirdParty,
+      judge: JSON.parse(read(JUDGE_RUN)) as JudgeRun,
+      oneTapTest: read("tests/e2e/one-tap.spec.ts"),
+    }),
     snippet: `\n\n\`\`\`tsx\n${read(SNIPPET)}\`\`\`\n\n`,
     ...(first ? { "first-commit": longDate(first) } : {}),
   };

@@ -1,0 +1,88 @@
+/** The generated parts of the first lines of README.md that no other module gives. Used by `readme-pages.ts`. */
+import type { AccountsRecord } from "../../lib/potosi/accounts.ts";
+import type { Params } from "../../lib/potosi/params.ts";
+import { grouped, longDate } from "./readme.ts";
+
+const TRANSACTION = "https://stellar.expert/explorer/testnet/tx";
+
+export interface Loan {
+  recordedAt: string;
+  transactions: { name: string; hash: string; closedAt: number }[];
+}
+
+export interface ThirdParty {
+  readOn: string;
+  packages: { name: string; version: string; licence: string; from: "npm" | "crates.io" }[];
+  contracts: { name: string; licence: string; url: string }[];
+}
+
+/** How long a run of `pnpm judge` took, written by `pnpm readme:figures --update`. */
+export interface JudgeRun {
+  ranAt: string;
+  seconds: number;
+}
+
+export interface FirstScreen {
+  loan: Loan;
+  accounts: Pick<AccountsRecord, "recordedAt" | "totals">;
+  params: Params;
+  thirdParty: ThirdParty;
+  judge: JudgeRun;
+  /** The source of the browser test that times the path from the one tap. */
+  oneTapTest: string;
+}
+
+const LOAN_STEPS: [name: string, words: string][] = [
+  ["faucet", "test bonds received"],
+  ["deposit", "bonds set aside"],
+  ["mint", "dollars out"],
+  ["repay", "dollars given back"],
+  ["withdraw", "bonds free"],
+];
+
+function transaction(loan: Loan, name: string) {
+  const found = loan.transactions.find((one) => one.name === name);
+  if (!found) throw new Error(`the recorded loan has no transaction called "${name}"`);
+  return found;
+}
+
+const link = (loan: Loan, name: string, words: string) => `[${words}](${TRANSACTION}/${transaction(loan, name).hash})`;
+
+/** The limit the test sets, in seconds: `const PATH_LIMIT_MS = 90_000;` gives 90. */
+export function oneTapSeconds(source: string): number {
+  const found = /^const PATH_LIMIT_MS = ([\d_]+);$/m.exec(source)?.[1];
+  if (!found) throw new Error("the one-tap test has no PATH_LIMIT_MS");
+  return Number(found.replaceAll("_", "")) / 1000;
+}
+
+/** Consecutive versions of one package become one entry. */
+function packages(all: ThirdParty["packages"]): string {
+  const versions = new Map<string, string[]>();
+  for (const { name, version, licence } of all) {
+    const key = `${name}|${licence}`;
+    versions.set(key, [...(versions.get(key) ?? []), version]);
+  }
+  return [...versions].map(([key, found]) => `\`${key.split("|")[0]}\` ${found.join(" and ")} (${key.split("|")[1]})`).join(", ");
+}
+
+export function firstScreenFigures({ loan, accounts, params, thirdParty, judge, oneTapTest }: FirstScreen): Record<string, string> {
+  const { totals } = accounts;
+  const percent = (bps: number) => `${bps / 100}%`;
+  return {
+    "limit-fresh": percent(params.ltvFreshBps),
+    "limit-aged": percent(params.ltvAgedBps),
+    "loan-date": longDate(new Date(transaction(loan, "withdraw").closedAt * 1000).toISOString()),
+    "loan-links": LOAN_STEPS.map(([name, words]) => link(loan, name, words)).join(", "),
+    "loan-refused": link(loan, "refused", "a request over the limit, refused"),
+    "one-tap-limit": `${oneTapSeconds(oneTapTest)} seconds`,
+    "judge-time": `${judge.seconds.toFixed(1)} seconds`,
+    "judge-date": longDate(judge.ranAt),
+    "accounts-date": longDate(new Date(accounts.recordedAt * 1000).toISOString()),
+    "accounts-total": grouped(totals.accounts),
+    "accounts-ours": grouped(totals.ours),
+    "accounts-cannot-tell": grouped(totals.cannotTell),
+    "accounts-not-ours": grouped(totals.notOurs),
+    "third-party-packages": packages(thirdParty.packages),
+    "third-party-contracts": thirdParty.contracts.map(({ name, licence, url }) => `${name} ([${licence}](${url}))`).join(", "),
+  };
+}
