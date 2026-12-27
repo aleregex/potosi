@@ -227,9 +227,9 @@ pnpm mutants --jobs 2         # 4 at once if not given
 
 | Changed | With | Mutants | Do not compile | Caught | Missed | Timed out | Took | Run on |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| `price` contract | cargo-mutants 27.1.0 | 183 | 9 | 173 | 1 | 0 | 7 min | 2026-12-27 |
-| `vault` contract | cargo-mutants 27.1.0 | 352 | 18 | 329 | 5 | 0 | 32 min | 2026-12-27 |
-| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 174 | 0 | 163 | 11 | 0 | 2 min | 2026-12-27 |
+| `price` contract | cargo-mutants 27.1.0 | 303 | 23 | 279 | 1 | 0 | 65 min | 2026-12-27 |
+| `vault` contract | cargo-mutants 27.1.0 | 391 | 20 | 366 | 5 | 0 | 37 min | 2026-12-27 |
+| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 205 | 0 | 192 | 13 | 0 | 2 min | 2026-12-27 |
 
 <!-- /figure -->
 
@@ -245,23 +245,25 @@ What is left, each with its reason. The reasons are written by hand, and `pnpm j
 
 | Place | Change | Why no test can see it, or why none does |
 |---|---|---|
-| `contracts/price/src/oracle.rs:68` | `` replace < with <= in insert_sorted `` | It only changes on which side of an equal price a price goes in. The list is the same. |
+| `contracts/price/src/oracle.rs:75` | `` replace < with <= in insert_sorted `` | It only changes on which side of an equal price a price goes in. The list is the same. |
 | `contracts/vault/src/agent.rs:86` | `` replace > with >= in spend `` | An amount of zero passes this check and is refused by the next one with the same error: `add_collateral` and `burn_debt` ask for more than zero too, and the whole call is undone. |
 | `contracts/vault/src/external.rs:33` | `` delete match arm Ok(Ok(authorized)) in is_frozen `` | The last arm asks the bond the same question again and gets the same answer. It costs one more call and changes no result. |
 | `contracts/vault/src/external.rs:35` | `` delete ! in is_frozen `` | This arm runs only after the bond failed to answer. The same question fails again and ends the call, so there is no answer to turn around. |
 | `contracts/vault/src/freeze.rs:47` | `` replace > with >= in sync `` | With exactly zero bonds missing, `charge_position` takes the smaller of zero and the collateral, sees zero and returns without a change. |
-| `contracts/vault/src/lib.rs:714` | `` replace > with >= in require_eligible `` | Without debt a position is never above the lowest share that can be redeemed from: `debt_above` compares zero with a number that is zero or more. It is refused with the same error. |
+| `contracts/vault/src/lib.rs:804` | `` replace > with >= in require_eligible `` | Without debt a position is never above the lowest share that can be redeemed from: `debt_above` compares zero with a number that is zero or more. It is refused with the same error. |
 | `lib/potosi/pricing.ts:19` | `` replace <= with < in maxLtvBps `` | At exactly freshSecs the straight line has fallen by zero, so it gives the same limit. The contract refuses parameters in which the line has no length. |
 | `lib/potosi/pricing.ts:21` | `` replace >= with > in maxLtvBps `` | At exactly agedSecs the straight line has fallen by the whole range, so it gives the same limit. |
 | `lib/potosi/pricing.ts:57` | `` replace > with >= in tooFarFrom `` | When the two are equal, both ways of taking the distance give zero. |
-| `lib/potosi/pricing.ts:87` | `` replace > with >= in classifyOracles `` | When the two are equal, both ways of taking the distance give zero. |
-| `lib/potosi/pricing.ts:103` | `` replace < with <= in oracleMedian `` | It only changes the order of two equal prices. |
-| `lib/potosi/pricing.ts:103` | `` replace condition a > b with false in oracleMedian `` | Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same. |
-| `lib/potosi/pricing.ts:103` | `` replace condition a > b with true in oracleMedian `` | Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same. |
-| `lib/potosi/pricing.ts:103` | `` replace > with < in oracleMedian `` | Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same. |
-| `lib/potosi/pricing.ts:103` | `` replace > with >= in oracleMedian `` | Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same. |
-| `lib/potosi/pricing.ts:110` | `` replace > with >= in mintPrice `` | When the two are equal, both ways of taking the distance give zero. |
-| `lib/potosi/pricing.ts:112` | `` replace < with <= in mintPrice `` | When the two are equal, either one is the same price. |
+| `lib/potosi/pricing.ts:75` | `` replace > with >= in highestOfficial `` | When the two are equal, either one is the same price. |
+| `lib/potosi/pricing.ts:104` | `` replace > with >= in classifyOracles `` | When the two are equal, both ways of taking the distance give zero. |
+| `lib/potosi/pricing.ts:120` | `` replace < with <= in oracleMiddle `` | The engine's sort only asks whether the answer is below zero, and that does not change. Two equal prices can trade places without any effect. |
+| `lib/potosi/pricing.ts:120` | `` replace condition a > b with false in oracleMiddle `` | The engine's sort only asks whether the answer is below zero, and that does not change. Two equal prices can trade places without any effect. |
+| `lib/potosi/pricing.ts:120` | `` replace condition a > b with true in oracleMiddle `` | The engine's sort only asks whether the answer is below zero, and that does not change. Two equal prices can trade places without any effect. |
+| `lib/potosi/pricing.ts:120` | `` replace > with < in oracleMiddle `` | The engine's sort only asks whether the answer is below zero, and that does not change. Two equal prices can trade places without any effect. |
+| `lib/potosi/pricing.ts:120` | `` replace > with >= in oracleMiddle `` | The engine's sort only asks whether the answer is below zero, and that does not change. Two equal prices can trade places without any effect. |
+| `lib/potosi/pricing.ts:129` | `` replace > with >= in requireNear `` | When the two are equal, both ways of taking the distance give zero. |
+| `lib/potosi/pricing.ts:136` | `` replace < with <= in mintPrice `` | When the two are equal, either one is the same price. |
+| `lib/potosi/pricing.ts:145` | `` replace > with >= in redeemPrice `` | When the two are equal, either one is the same price. |
 
 <!-- /figure -->
 
@@ -287,12 +289,12 @@ pnpm coverage --only app         # lib/potosi, with Vitest's V8 provider
 
 | Measured | Lines | Functions | Regions | Branches | Run on |
 |---|---:|---:|---:|---:|---|
-| `price` contract | 97.9% (243 of 248) | 88.6% (39 of 44) | 98.7% (557 of 564) | not measured | 2026-12-27 |
-| `vault` contract | 98.8% (977 of 988) | 91.6% (110 of 120) | 95.5% (2,104 of 2,202) | not measured | 2026-12-27 |
+| `price` contract | 97.8% (403 of 412) | 88.3% (68 of 77) | 98.5% (885 of 898) | not measured | 2026-12-27 |
+| `vault` contract | 98.9% (1,089 of 1,101) | 92.0% (127 of 138) | 95.8% (2,269 of 2,368) | not measured | 2026-12-27 |
 | `bond` contract | 99.3% (150 of 151) | 95.6% (22 of 23) | 99.6% (290 of 291) | not measured | 2026-12-27 |
 | `ptsi` contract | 97.8% (45 of 46) | 87.5% (7 of 8) | 99.0% (104 of 105) | not measured | 2026-12-27 |
 | `test-oracle` contract | 86.9% (20 of 23) | 57.1% (4 of 7) | 94.1% (48 of 51) | not measured | 2026-12-27 |
-| `lib/potosi` | 83.8% (2,379 of 2,838) | 82.6% (711 of 860) | not measured | 81.7% (1,712 of 2,094) | 2026-12-27 |
+| `lib/potosi` | 84.0% (2,419 of 2,878) | 83.0% (730 of 879) | not measured | 82.0% (1,774 of 2,161) | 2026-12-27 |
 
 <!-- /figure -->
 
