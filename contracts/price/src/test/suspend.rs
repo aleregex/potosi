@@ -56,3 +56,40 @@ fn it_ends_with_the_first_rules_that_come_into_force_after_it() {
     assert!(!client.reporter_suspended());
     client.report_nav(&ONE, &(START + 4 * DELAY));
 }
+
+/// Rules that were already waiting, maybe proposed by whoever stole the key,
+/// do not bring the same reporter back. Naming another one does.
+#[test]
+fn an_older_proposal_does_not_bring_the_same_reporter_back() {
+    for another in [false, true] {
+        let s = Setup::new();
+        let client = s.client.mock_all_auths();
+        let mut rules = s.rules();
+        if another {
+            rules.reporter = Address::generate(&s.env);
+        }
+        client.propose_rules(&rules);
+        s.at(DELAY - 1);
+        client.suspend_reporter();
+        s.at(DELAY);
+        assert_eq!(client.reporter_suspended(), !another);
+        // Nor when a later proposal takes their place, until that is in force.
+        client.propose_rules(&rules);
+        assert_eq!(client.reporter_suspended(), !another);
+        s.at(2 * DELAY);
+        assert!(!client.reporter_suspended());
+    }
+}
+
+/// A proposal in the same second as the suspension counts as made after it.
+#[test]
+fn a_proposal_in_the_same_second_ends_it() {
+    let s = Setup::new();
+    let client = s.client.mock_all_auths();
+    client.suspend_reporter();
+    client.propose_rules(&s.rules());
+    s.at(DELAY - 1);
+    assert!(client.reporter_suspended());
+    s.at(DELAY);
+    assert!(!client.reporter_suspended());
+}

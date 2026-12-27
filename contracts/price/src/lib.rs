@@ -128,7 +128,7 @@ impl PriceContract {
     }
 
     /// What a bond costs when it is paid with PTSI: the higher of the highest
-    /// official value of the last ten days and the oracles' median, the upper
+    /// official value of the last thirty days and the oracles' median, the upper
     /// middle one when their count is even. Never below what `mint_price` was
     /// at any moment of those days, so nobody gains by going in and out,
     /// whatever the reporter and the oracles say. It fails when the oracles
@@ -142,15 +142,18 @@ impl PriceContract {
     }
 
     /// What a bond costs without asking the oracles: the highest official value
-    /// of the last ten days, plus `max_deviation_bps`. It always answers, and
-    /// never less than `redeem_price`.
+    /// of the last thirty days, plus `max_deviation_bps`. It always answers, and
+    /// never less than `redeem_price`. Here the value in force grows for as
+    /// long as nobody reports, or a long silence would make bonds cheap.
     pub fn exit_price(env: Env) -> i128 {
         let rules = rules(&env);
-        let (_, highest) = remembered(&env, accrued(&env, &rules));
+        let nav = Self::last_report(env.clone()).nav;
+        let grown = pricing::nav_grown(nav, Self::staleness_secs(env.clone()), &rules.params);
+        let (_, highest) = remembered(&env, grown);
         pricing::exit_price(highest, rules.params.max_deviation_bps)
     }
 
-    /// The lowest official value of the last ten days: what a bond is worth
+    /// The lowest official value of the last thirty days: what a bond is worth
     /// when it pays a debt without asking the oracles. It always answers.
     pub fn floor_price(env: Env) -> i128 {
         remembered(&env, Self::last_report(env.clone()).nav).0
@@ -209,8 +212,8 @@ impl PriceContract {
 
     /// Stops the reports at once, for a reporter key that may be stolen. It can
     /// only take a power away, so it does not wait. The reporter comes back, or
-    /// another one takes over, with the next rules that come into force. Doing
-    /// it again starts over: rules already in force do not end it.
+    /// another one takes over, with rules proposed from now on. Rules that were
+    /// already waiting only end it if they name another reporter.
     pub fn suspend_reporter(env: Env) {
         Self::admin(env.clone()).require_auth();
         let now = env.ledger().timestamp();
@@ -288,15 +291,19 @@ impl PriceContract {
         rules(&env).reporter
     }
 
-    /// Whether the admin stopped the reports and no rules have come into force
-    /// since.
+    /// Whether the admin stopped the reports and no rules that end that have come
+    /// into force since (`suspend_reporter`).
     pub fn reporter_suspended(env: Env) -> bool {
         let Some(suspended) = env.storage().instance().get::<_, u64>(&DataKey::Suspended) else {
             return false;
         };
         let now = env.ledger().timestamp();
-        !stored_pending(&env)
-            .is_some_and(|pending| now >= pending.effective_at && pending.effective_at > suspended)
+        !stored_pending(&env).is_some_and(|pending| {
+            // Then `Rules` still holds those of the reporter who was stopped.
+            let later = now >= pending.effective_at && pending.effective_at > suspended;
+            let proposed_after = pending.effective_at - pricing::CHANGE_DELAY_SECS >= suspended;
+            later && (proposed_after || pending.rules.reporter != stored_rules(&env).reporter)
+        })
     }
 
     pub fn params(env: Env) -> Params {
@@ -322,7 +329,7 @@ impl PriceContract {
     }
 
     /// The range of the official value on each day with a report, oldest
-    /// first, as of the last one. Those of over ten days ago no longer count.
+    /// first, as of the last one. Those of over thirty days ago no longer count.
     pub fn daily_values(env: Env) -> Vec<DayRange> {
         env.storage().instance().get(&DataKey::Days).unwrap()
     }
@@ -348,8 +355,13 @@ fn rules(env: &Env) -> Rules {
     let now = env.ledger().timestamp();
     match stored_pending(env) {
         Some(pending) if now >= pending.effective_at => pending.rules,
-        _ => env.storage().instance().get(&DataKey::Rules).unwrap(),
+        _ => stored_rules(env),
     }
+}
+
+/// The rules in force before those of `stored_pending`.
+fn stored_rules(env: &Env) -> Rules {
+    env.storage().instance().get(&DataKey::Rules).unwrap()
 }
 
 /// The last proposal that was not cancelled, in force or not.
@@ -363,7 +375,7 @@ fn accrued(env: &Env, rules: &Rules) -> i128 {
     pricing::nav_accrued(nav, elapsed, &rules.params)
 }
 
-/// The lowest and the highest official value of the last ten days. `accrued` is
+/// The lowest and the highest official value of the last thirty days. `accrued` is
 /// the one now. A new accrual rate applies back to the last report, so the value
 /// can have been higher under the old one: by 0.28% at most, less than going in
 /// and out of the vault costs.

@@ -24,9 +24,11 @@ pub const JUMP_WINDOW_SECS: u64 = DAY;
 pub const CHANGE_DELAY_SECS: u64 = 5 * DAY;
 
 /// For how many days a value that was in force still counts against whoever
-/// takes bonds out. Twice `CHANGE_DELAY_SECS`: a stolen reporter key is
-/// replaced before the values from before the theft are forgotten.
-pub const MEMORY_DAYS: u64 = 10;
+/// takes bonds out. A stolen reporter key takes nothing with values that are
+/// put right before the ones from before the theft are forgotten: that leaves
+/// some 12 days to notice it, `CHANGE_DELAY_SECS` to replace it, and as long
+/// again as the theft lasted to walk the value back.
+pub const MEMORY_DAYS: u64 = 30;
 
 // Bounds no set of parameters can leave, whoever proposes it and however long
 // it waits. Each one is explained in `docs/parameters.md`.
@@ -161,8 +163,13 @@ pub fn max_ltv_bps(staleness: u64, p: &Params) -> u32 {
 
 /// Official value plus conservative accrual, rounded down and capped in time.
 pub fn nav_accrued(nav: i128, elapsed: u64, p: &Params) -> i128 {
-    let counted = i128::from(elapsed.min(p.accrual_cap_secs));
-    nav + nav * p.accrual_rate_per_day * counted / (SCALE * i128::from(DAY))
+    nav_grown(nav, elapsed.min(p.accrual_cap_secs), p)
+}
+
+/// The same without the cap in time. Only for `exit_price`, where a higher
+/// value favors the vault: the bond goes on growing when nobody reports.
+pub fn nav_grown(nav: i128, elapsed: u64, p: &Params) -> i128 {
+    nav + nav * p.accrual_rate_per_day * i128::from(elapsed) / (SCALE * i128::from(DAY))
 }
 
 /// Rescales an oracle price to 7 decimals, rounding down. None on overflow.
