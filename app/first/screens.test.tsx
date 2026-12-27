@@ -896,3 +896,39 @@ describe("screens 5 and 6, free and refused", () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/account"));
   });
 });
+
+describe("the line for whoever is not the author", () => {
+  const REAL = "GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA";
+  /** A loan from beginning to end, or all of it but the bonds still kept. */
+  const loan = (account: string, withdraw = true) => {
+    if (account !== ME) world.faucet(account, TEST_WALLET_BONDS);
+    const steps = [["deposit", 1_000], ["mint", 300], ["repay", 300], ["withdraw", 1_000]] as const;
+    for (const [kind, amount] of steps.slice(0, withdraw ? 4 : 3)) world.execute(account, { kind, user: account, amount: BigInt(amount) * SCALE });
+  };
+  const on = (mode: "testnet" | "mainnet" | "mock", account: string) =>
+    renderScreen(<FreeScreen />, { backend: { ...mockBackend(world), mode, demo: null }, account, locale: "en" });
+
+  it("shows the visitor's account under a finished loan on testnet", async () => {
+    loan(REAL);
+    on("testnet", REAL);
+    expect((await screen.findByTestId("tell-sentence")).textContent).toContain(REAL);
+  });
+
+  it.each<[string, "testnet" | "mainnet" | "mock", string]>([
+    ["in the simulation", "mock", REAL],
+    ["on a network that is not the test one", "mainnet", REAL],
+    ["for an account the network does not know", "testnet", ME],
+  ])("is not there %s", async (_, mode, account) => {
+    loan(account);
+    on(mode, account);
+    await screen.findByTestId("ask-too-much");
+    expect(screen.queryByTestId("tell-author")).toBeNull();
+  });
+
+  it("is not there while the bonds are still kept", async () => {
+    loan(REAL, false);
+    on("testnet", REAL);
+    await screen.findByTestId("release");
+    expect(screen.queryByTestId("tell-author")).toBeNull();
+  });
+});
