@@ -410,27 +410,48 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2026-12-27T10:47:09.429Z",
-    "seconds": 22,
+    "date": "2026-12-27T10:58:42.009Z",
+    "seconds": 25,
     "totals": {
       "lines": {
-        "total": 2800,
-        "covered": 2348
+        "total": 2838,
+        "covered": 2379
       },
       "functions": {
-        "total": 834,
-        "covered": 691
+        "total": 860,
+        "covered": 711
       },
       "branches": {
-        "total": 2053,
-        "covered": 1677
+        "total": 2094,
+        "covered": 1712
       },
       "statements": {
-        "total": 3372,
-        "covered": 2778
+        "total": 3432,
+        "covered": 2828
       }
     },
     "files": {
+      "lib/potosi/accounts.ts": {
+        "totals": {
+          "lines": {
+            "total": 25,
+            "covered": 25
+          },
+          "functions": {
+            "total": 18,
+            "covered": 18
+          },
+          "branches": {
+            "total": 25,
+            "covered": 23
+          },
+          "statements": {
+            "total": 43,
+            "covered": 42
+          }
+        },
+        "missedLines": []
+      },
       "lib/potosi/activity.ts": {
         "totals": {
           "lines": {
@@ -1112,6 +1133,35 @@
           }
         },
         "missedLines": []
+      },
+      "lib/potosi/soroban/account-events.ts": {
+        "totals": {
+          "lines": {
+            "total": 13,
+            "covered": 6
+          },
+          "functions": {
+            "total": 8,
+            "covered": 2
+          },
+          "branches": {
+            "total": 16,
+            "covered": 12
+          },
+          "statements": {
+            "total": 17,
+            "covered": 8
+          }
+        },
+        "missedLines": [
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44
+        ]
       },
       "lib/potosi/soroban/backend.ts": {
         "totals": {
