@@ -243,10 +243,10 @@ fn error_codes_match_the_shared_list() {
         (Error::NotEnoughOracles, 7),
         (Error::InvalidReport, 18),
         (Error::ReportTooSoon, 19),
+        (Error::NothingPending, 20),
+        (Error::TooEarly, 21),
         (Error::InvalidParams, 100),
         (Error::InvalidOracles, 101),
-        (Error::NothingPending, 102),
-        (Error::TooEarly, 103),
     ];
     for (error, code) in codes {
         assert_eq!(error as u32, code);

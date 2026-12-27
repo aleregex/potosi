@@ -24,7 +24,7 @@ import type {
   Receipt,
   ValueHistory,
 } from "../client";
-import { PotosiError, isPotosiError } from "../errors";
+import { PotosiError, isPotosiError, type ErrorName } from "../errors";
 import {
   INTEREST_XLM,
   borrowLimit,
@@ -48,8 +48,9 @@ import {
   maxLtvBps,
   mintPrice,
   navAccrued,
-  oracleMedian,
+  oracleMiddle,
   recentValues,
+  redeemPrice,
   redeemQuote,
   sellQuote,
   tooFarFrom,
@@ -840,18 +841,34 @@ function readPrice(state: State, params: Params): PriceInfo {
     oracleMedian: null,
     mintPrice: null,
     mintPriceError: null,
+    sellPrice: null,
+    redeemPrice: null,
+    redeemPriceError: null,
     stalenessSecs,
     maxLtvBps: maxLtvBps(stalenessSecs, params),
     accrual: { ratePerDay: params.accrualRatePerDay, capSecs: params.accrualCapSecs },
   };
   try {
-    info.oracleMedian = oracleMedian(oracles, params);
-    info.mintPrice = mintPrice(accrued, info.oracleMedian, params);
+    const middle = oracleMiddle(oracles, params);
+    info.oracleMedian = middle.lower;
+    [info.mintPrice, info.mintPriceError] = priceOrError(() => mintPrice(accrued, middle.lower, params));
+    [info.redeemPrice, info.redeemPriceError] = priceOrError(() => redeemPrice(accrued, middle.upper, params));
   } catch (error) {
     if (!isPotosiError(error)) throw error;
     info.mintPriceError = error.errorName;
+    info.redeemPriceError = error.errorName;
   }
+  if (info.maxLtvBps > 0) info.sellPrice = info.mintPrice;
   return info;
+}
+
+function priceOrError(price: () => bigint): [bigint, null] | [null, ErrorName] {
+  try {
+    return [price(), null];
+  } catch (error) {
+    if (!isPotosiError(error)) throw error;
+    return [null, error.errorName];
+  }
 }
 
 /** Price and limit for anything that issues PTSI. Throws when issuance is not allowed. */
@@ -935,7 +952,8 @@ function doWithdraw(state: State, params: Params, user: Address, amount: bigint)
 }
 
 /**
- * Redemption at the accrual price, which never depends on the oracles.
+ * Redemption at the higher of the official value and the market. It needs price
+ * sources that agree with that value, and nothing else about its age.
  * Without a `target` it is paid from the reserve alone. With one, the part
  * the reserve cannot cover comes out of that position, lowering its debt by
  * the same value.
@@ -952,7 +970,8 @@ function doRedeem(
   requireVaultOpen(state);
   if (state.bondFrozen.has(caller)) throw new PotosiError("PositionFrozen");
   requireNoUnbookedLoss(state);
-  const price = navAccrued(state.nav, state.now - state.navTimestamp, params);
+  const { redeemPrice: price, redeemPriceError } = readPrice(state, params);
+  if (price === null) throw new PotosiError(redeemPriceError ?? "NotEnoughOracles");
   const { gross, out, fee } = redeemQuote(ptsiAmount, price, params);
   if (out <= 0n) throw new PotosiError("AmountTooSmall");
   if ((state.ptsi.get(caller) ?? 0n) < ptsiAmount) throw new PotosiError("InsufficientBalance");
@@ -1095,10 +1114,9 @@ function applyOperation(state: State, signer: Address, operation: Operation, par
       requireVaultOpen(state);
       requireNotHalted(state, operation.user);
       requireNoUnbookedLoss(state);
-      // A sale needs the same healthy data as a mint, but it is priced at the
-      // accrual price, the one redemption uses, so the two always agree.
-      issuanceTerms(state, params);
-      const price = navAccrued(state.nav, state.now - state.navTimestamp, params);
+      // The same healthy data and the same price as a mint: never above what a
+      // redemption charges, so going in and out always loses.
+      const { price } = issuanceTerms(state, params);
       const { out, fee } = sellQuote(operation.bondAmount, price, params);
       if (out <= 0n) throw new PotosiError("AmountTooSmall");
       debit(state.bond, operation.user, operation.bondAmount);

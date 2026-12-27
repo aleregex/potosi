@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { Keypair, scValToNative } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import deployment from "../../../../deployments/testnet.json";
-import { DEFAULT_PARAMS } from "../../params";
+import { DEFAULT_PARAMS, LIVE_PARAMS } from "../../params";
 import { TESTNET_DEPLOYMENT } from "../deployment";
 import { FAUCET_CAP, FIRST_NAV, FIRST_PRICE_WASM, ORACLES, constructorArgs, encodePriceParams, encodeVaultConfig, oraclePrice, wasmOf } from "./plan";
 
@@ -34,6 +34,8 @@ describe("the visitor's contracts are created like the shared ones", () => {
     const text = script("deploy-price.sh");
     const { min_report_gap_secs: gap, ...older } = passed(text, "PARAMS");
     expect(native(encodePriceParams(DEFAULT_PARAMS, "a later build"))).toEqual({ ...older, min_report_gap_secs: gap });
+    // The recorded contracts run with the parameters they were created with.
+    expect(native(encodePriceParams(LIVE_PARAMS, "a later build"))).toEqual({ ...older, min_report_gap_secs: gap, oracle_max_age_secs: "7200" });
     // The first contract refuses the field it does not know.
     expect(native(encodePriceParams(DEFAULT_PARAMS, FIRST_PRICE_WASM))).toEqual(older);
     expect(`${FIRST_NAV}`).toBe(text.match(/^NAV=(\d+)$/m)![1]);

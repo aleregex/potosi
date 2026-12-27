@@ -23,6 +23,9 @@
  * Signed by name by two identities of the `stellar` CLI: `potosi-issuer`, the
  * admin of the price contract, and `potosi-sources`, the new admin. No secret
  * passes through this script. Testnet only.
+ *
+ * Only for the contracts deployed before docs/release.md. Later ones take new
+ * sources through `propose_rules`, five days after they are announced.
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -50,10 +53,14 @@ const config = folder === null ? [] : ["--config-dir", join(folder, "stellar")];
 
 const deployment = JSON.parse(readFileSync(record, "utf8")) as {
   network: string;
+  release?: string;
   accounts: { admin: string };
   testOracles: Source[];
 } & Record<"price" | "vault", { contractId: string }>;
 if (deployment.network !== "testnet") throw new Error("the deployment file is not for testnet");
+if (deployment.release !== undefined) {
+  throw new Error("these contracts have no set_oracles: new sources are proposed with propose_rules and take effect five days later (docs/price.md)");
+}
 
 function cli(args: string[]) {
   const env = { ...process.env };

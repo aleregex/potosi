@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Operation } from "../client";
 import { DEMO_EPOCH, INITIAL_NAV, MockWorld, VAULT_ADDRESS } from "../mock/world";
-import { DAY, HOUR } from "../params";
+import { DAY, DEFAULT_PARAMS, HOUR } from "../params";
 import { SCALE } from "../units";
 import { expectReject, prng, units, worldWithAlice } from "./helpers";
 
@@ -179,7 +179,7 @@ describe("oracles", () => {
     const world = aliceIndebted();
     world.tamperOracle("Reflector", { failing: true });
     world.tamperOracle("Chainlink", { stalled: true });
-    world.advance(3 * HOUR);
+    world.advance(DEFAULT_PARAMS.oracleMaxAgeSecs + HOUR);
     expect(world.price()).toMatchObject({ mintPrice: null, mintPriceError: "NotEnoughOracles" });
     expectReject(() => world.execute("alice", { kind: "mint", user: "alice", amount: 1n }), "NotEnoughOracles");
     world.execute("alice", { kind: "repay", user: "alice", amount: units(100) });

@@ -4,7 +4,7 @@ import { firstScreenFigures, oneTapSeconds, type Loan, type ThirdParty } from ".
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { ANIMATION, IMAGES, MAX_ANIMATION_BYTES, MAX_PICTURE_BYTES, PICTURES } from "../../scripts/lib/readme-images";
 import { read } from "../../scripts/lib/readme-pages";
-import { DEFAULT_PARAMS } from "../../lib/potosi/params";
+import { LIVE_PARAMS } from "../../lib/potosi/params";
 
 const readme = read("README.md");
 /** Everything before this heading is prose for somebody who is deciding whether to go on. After it come reference tables and rules. */
@@ -178,7 +178,7 @@ describe("the figures", () => {
     ],
     contracts: [{ name: "C", licence: "MIT", url: "https://example.org" }],
   };
-  const input = { loan, accounts: { recordedAt: 1_798_360_830, totals }, params: DEFAULT_PARAMS, thirdParty, judge: { ranAt: "2026-12-27T10:00:00Z", seconds: 2, checks: 10 }, contractsTime: { ranAt: "2026-12-27T10:00:00Z", seconds: 181, machine: "M, 8 cores" }, oneTapTest: "const PATH_LIMIT_MS = 90_000;" };
+  const input = { loan, accounts: { recordedAt: 1_798_360_830, totals }, params: LIVE_PARAMS, thirdParty, judge: { ranAt: "2026-12-27T10:00:00Z", seconds: 2, checks: 10 }, contractsTime: { ranAt: "2026-12-27T10:00:00Z", seconds: 181, machine: "M, 8 cores" }, oneTapTest: "const PATH_LIMIT_MS = 90_000;" };
 
   it("come from the records", () => {
     const figures = firstScreenFigures(input);

@@ -22,7 +22,7 @@ describe("Sell screen", () => {
     renderScreen(<SellScreen />, { scenario: "empty" });
     const fee = await screen.findByTestId("sell-fee");
     expect(fee.textContent).toContain("Fee 0.2%");
-    expect(fee.textContent).toContain("$1.0850036");
+    expect(fee.textContent).toContain("$1.0850000");
     expect(screen.getByTestId("sell-example").textContent).toContain("1,082.83 PTSI");
     expect(screen.getByTestId("stat-bond-balance").textContent).toBe("10,000.00");
     expect(screen.getByTestId("stat-ptsi-balance").textContent).toBe("0.00");
@@ -54,7 +54,7 @@ describe("Sell screen", () => {
     expect(world.balances(TEST_ACCOUNT).ptsi).toBe(0n);
     await user.click(screen.getByTestId("sell-confirm"));
     expect((await screen.findByTestId("sell-result")).textContent).toContain("sim-");
-    expect(world.balances(TEST_ACCOUNT)).toEqual({ bond: units(9_000), ptsi: 10_828_335_928n });
+    expect(world.balances(TEST_ACCOUNT)).toEqual({ bond: units(9_000), ptsi: 10_828_300_000n });
     await waitFor(() => expect(screen.getByTestId("stat-ptsi-balance").textContent).toBe("1,082.83"));
   });
 

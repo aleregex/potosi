@@ -87,7 +87,7 @@ proptest! {
             }
             (Ok(Ok(charged)), _) => prop_assert!(charged >= s.client.nav_accrued()),
             (Err(Ok(error)), minted) => {
-                prop_assert!(minted == Err(Ok(error.clone())) || error == Error::PriceDeviation.into());
+                prop_assert!(minted == Err(Ok(error)) || error == Error::PriceDeviation.into());
             }
             other => prop_assert!(false, "unexpected {other:?}"),
         }

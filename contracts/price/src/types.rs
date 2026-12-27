@@ -19,16 +19,16 @@ pub enum Error {
     InvalidReport = 18,
     /// The report is dated, or arrived, too soon after the last one.
     ReportTooSoon = 19,
+    /// There is no change waiting: it was never proposed, was cancelled, or is
+    /// already in force.
+    NothingPending = 20,
+    /// The delay of this change has not passed yet.
+    TooEarly = 21,
     /// The parameter set is inconsistent or outside its bounds.
     InvalidParams = 100,
     /// The oracle list is too long, shorter than `min_oracles`, has a
     /// duplicate, or names a non-contract.
     InvalidOracles = 101,
-    /// There is no change waiting: it was never proposed, was cancelled, or is
-    /// already in force.
-    NothingPending = 102,
-    /// The delay of this change has not passed yet.
-    TooEarly = 103,
 }
 
 /// Pricing parameters. Default values live in `lib/potosi/params.ts`, and the

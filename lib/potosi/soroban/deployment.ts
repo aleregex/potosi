@@ -12,6 +12,11 @@ export interface Deployment {
   price: string;
   ptsi: string;
   vault: string;
+  /**
+   * True when these contracts sell and redeem at the prices of docs/release.md.
+   * The ones before used the official value for both, whatever the market said.
+   */
+  marketPrices: boolean;
   oracles: OracleInfo[];
   /** Receives the invoices of the demo. */
   payee: string;
@@ -45,6 +50,8 @@ export const TESTNET_DEPLOYMENT: Deployment = {
   price: deployment.price.contractId,
   ptsi: deployment.ptsi.contractId,
   vault: deployment.vault.contractId,
+  // The deploy script of that release records it. Older records do not have it.
+  marketPrices: (deployment as { release?: string }).release === "delays-and-bounds",
   oracles: deployment.testOracles.map(({ contractId, standsFor }) => ({ contractId, name: standsFor })),
   payee: deployment.accounts.admin,
   market: recordedMarket(),

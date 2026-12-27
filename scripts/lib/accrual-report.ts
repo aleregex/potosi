@@ -1,5 +1,5 @@
 /** Writes docs/accrual.md. Every number in it is computed here. */
-import { DAY, DEFAULT_PARAMS, HOUR } from "../../lib/potosi/params.ts";
+import { DAY, LIVE_PARAMS, HOUR } from "../../lib/potosi/params.ts";
 import { MILLI, skipUpdates, type Analysis, type Comparison, type Point } from "./accrual.ts";
 import { SOURCE } from "./accrual-source.ts";
 
@@ -17,7 +17,7 @@ const highest = (list: Comparison[]) => Math.max(0, ...list.map((c) => c.error))
 export function renderReport(a: Analysis, capturedAt: string, ledgers: number): string {
   const { points, single, weekend, every } = a;
   const [first, last] = [points[0], points[points.length - 1]];
-  const contractRate = Number(DEFAULT_PARAMS.accrualRatePerDay);
+  const contractRate = Number(LIVE_PARAMS.accrualRatePerDay);
   const worst = single.worst;
   const perMillion = ((every.worst?.error ?? 0) / MILLI / 10_000) * 1_000_000;
   const lastFall = a.falls[a.falls.length - 1];
@@ -56,7 +56,7 @@ The contract adds ${perDay(contractRate)} a day (${perYear(contractRate)} a year
 | Last | ${value(last)} on ${when(last.timestamp)} |
 | Captured | ${capturedAt.slice(0, 10)} |
 | Longest time between two values | ${hours(a.longestGapSecs)} h |
-| Largest step up, step down | ${bps(a.largestRise)}, ${bps(a.largestFall)} basis points (the contract accepts up to ${DEFAULT_PARAMS.maxNavJumpBps}) |
+| Largest step up, step down | ${bps(a.largestRise)}, ${bps(a.largestFall)} basis points (the contract accepts up to ${LIVE_PARAMS.maxNavJumpBps}) |
 
 For each official value, the replay computes the accrual price at the moment a later value was stored and compares the two. It runs \`navAccrued\` from \`lib/potosi/pricing.ts\`, the same integers as the contract: 7 decimals, rounded down. The feed has 8 decimals; the eighth is cut, as the contract does with oracle prices.
 
@@ -81,14 +81,14 @@ ${
 
 ## How far the borrowing limit would have fallen
 
-The limit for new dollars starts to fall when the official value is ${DEFAULT_PARAMS.freshSecs / HOUR} hours old, reaches ${DEFAULT_PARAMS.ltvAgedBps / 100}% at ${DEFAULT_PARAMS.agedSecs / HOUR} hours and stops new dollars after ${DEFAULT_PARAMS.pauseSecs / HOUR}. **This bond's feed has hardly used that rule.** Had each value been reported the moment it was stored:
+The limit for new dollars starts to fall when the official value is ${LIVE_PARAMS.freshSecs / HOUR} hours old, reaches ${LIVE_PARAMS.ltvAgedBps / 100}% at ${LIVE_PARAMS.agedSecs / HOUR} hours and stops new dollars after ${LIVE_PARAMS.pauseSecs / HOUR}. **This bond's feed has hardly used that rule.** Had each value been reported the moment it was stored:
 
 | | |
 |---|---|
 | Oldest the newest value ever was | ${hours(a.limit.oldestSecs)} h |
 | Lowest limit reached | ${(a.limit.lowestBps / 100).toFixed(2)}% |
-| Time with the limit under ${DEFAULT_PARAMS.ltvFreshBps / 100}% | ${(a.limit.belowTopShare * 100).toFixed(2)}% |
-| Stages at ${DEFAULT_PARAMS.agedSecs / HOUR} and ${DEFAULT_PARAMS.pauseSecs / HOUR} hours | ${a.limit.oldestSecs >= DEFAULT_PARAMS.agedSecs ? "reached" : "never reached"} |
+| Time with the limit under ${LIVE_PARAMS.ltvFreshBps / 100}% | ${(a.limit.belowTopShare * 100).toFixed(2)}% |
+| Stages at ${LIVE_PARAMS.agedSecs / HOUR} and ${LIVE_PARAMS.pauseSecs / HOUR} hours | ${a.limit.oldestSecs >= LIVE_PARAMS.agedSecs ? "reached" : "never reached"} |
 
 So the rule is a protection for a silence that has not happened yet, or for a bond whose value is published on business days only. This history does not show it at work.
 
@@ -115,8 +115,8 @@ ${a.whatIf
 
 ## What it means
 
-- After 72 hours of silence the accrual price was at most ${bps(weekend.worst?.error ?? 0)} basis points too high. The vault lends at most ${DEFAULT_PARAMS.ltvFreshBps / 100}% of the bonds' value, a margin of ${10_000 - DEFAULT_PARAMS.ltvFreshBps} basis points, so an error this size does not leave a loan uncovered.
-- Selling bonds to the vault has no such margin, only its fee of ${DEFAULT_PARAMS.sellFeeBps} basis points, which is also far larger than the error.
+- After 72 hours of silence the accrual price was at most ${bps(weekend.worst?.error ?? 0)} basis points too high. The vault lends at most ${LIVE_PARAMS.ltvFreshBps / 100}% of the bonds' value, a margin of ${10_000 - LIVE_PARAMS.ltvFreshBps} basis points, so an error this size does not leave a loan uncovered.
+- Selling bonds to the vault has no such margin, only its fee of ${LIVE_PARAMS.sellFeeBps} basis points, which is also far larger than the error.
 - Redeeming uses the accrual price too. When it is too high, the redeemer gets slightly fewer bonds.
 - The accrual price should be described as close to the official value, not as never above it.
 
@@ -124,7 +124,7 @@ ${a.whatIf
 
 - **The issuer's closed hours.** This feed keeps updating on nights and weekends, about every 12 hours. The silences above are simulated from its values.
 - **A crisis.** The history covers ${((last.timestamp - first.timestamp) / DAY).toFixed(0)} days without a sharp fall in the bond. A sharp fall during a silence would not be seen by any accrual rule.
-- **The oracle check.** Minting uses the lower of the accrual price and the oracles' median. One real feed is not enough to replay that. This feed's newest value was under ${DEFAULT_PARAMS.oracleMaxAgeSecs / HOUR} hours old, the contract's limit for a reading, only ${percent(a.readableShare)} of the time.
+- **The oracle check.** Minting uses the lower of the accrual price and the oracles' median. One real feed is not enough to replay that. This feed's newest value was under ${LIVE_PARAMS.oracleMaxAgeSecs / HOUR} hours old, the contract's limit for a reading, only ${percent(a.readableShare)} of the time.
 - **Whether the feed is right.** The values are what the oracle provider published on chain.
 
 ## Sources

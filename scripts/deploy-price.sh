@@ -31,7 +31,7 @@ REPORTER=potosi-reporter
 NAV=10850000
 ASSET='{"Other":"TBOND"}'
 # Default parameters, the same values as lib/potosi/params.ts.
-PARAMS='{"ltv_fresh_bps":9000,"ltv_aged_bps":8000,"fresh_secs":43200,"aged_secs":259200,"pause_secs":345600,"max_deviation_bps":50,"accrual_rate_per_day":"800","accrual_cap_secs":604800,"oracle_max_age_secs":7200,"oracle_range_bps":500,"min_oracles":2,"max_nav_jump_bps":100,"min_report_gap_secs":3600}'
+PARAMS='{"ltv_fresh_bps":9000,"ltv_aged_bps":8000,"fresh_secs":43200,"aged_secs":259200,"pause_secs":345600,"max_deviation_bps":50,"accrual_rate_per_day":"800","accrual_cap_secs":604800,"oracle_max_age_secs":43200,"oracle_range_bps":500,"min_oracles":2,"max_nav_jump_bps":100,"min_report_gap_secs":3600}'
 
 # The three test oracles: stands for, decimals, spread in basis points.
 ORACLE_NAMES=(Reflector RedStone Chainlink)

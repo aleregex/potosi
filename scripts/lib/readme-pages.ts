@@ -8,7 +8,7 @@ import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AccountsRecord } from "../../lib/potosi/accounts.ts";
-import { DEFAULT_PARAMS } from "../../lib/potosi/params.ts";
+import { LIVE_PARAMS } from "../../lib/potosi/params.ts";
 import { analyse, figures as accrualFigures } from "./accrual.ts";
 import { readHistory } from "./accrual-main.ts";
 import { builtFigures } from "./built.ts";
@@ -184,7 +184,7 @@ export function collect(): Record<string, string> {
     ...firstScreenFigures({
       loan: JSON.parse(read("docs/evidence/judge-loan.json")) as Loan,
       accounts: JSON.parse(read("docs/evidence/accounts.json")) as AccountsRecord,
-      params: DEFAULT_PARAMS,
+      params: LIVE_PARAMS,
       thirdParty: JSON.parse(read("docs/evidence/third-party.json")) as ThirdParty,
       judge,
       contractsTime: JSON.parse(read(CONTRACTS_TIME)) as ContractsTime,

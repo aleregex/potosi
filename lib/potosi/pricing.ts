@@ -93,23 +93,36 @@ export function classifyOracles(
 }
 
 /**
- * Median of the usable readings. With an even count it takes the lower of the
- * two middle values, which is the conservative side for minting.
+ * The middle of the usable readings. With an odd count `lower` and `upper` are
+ * the same one, the median. With an even count they are the two in the middle.
  */
-export function oracleMedian(readings: OracleReading[], params: Params): bigint {
+export function oracleMiddle(readings: OracleReading[], params: Params): { lower: bigint; upper: bigint } {
   const valid = readings
     .filter((reading) => reading.status === "ok")
     .map((reading) => reading.price as bigint)
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   if (valid.length < params.minOracles) throw new PotosiError("NotEnoughOracles");
-  return valid[Math.floor((valid.length - 1) / 2)];
+  return { lower: valid[Math.floor((valid.length - 1) / 2)], upper: valid[Math.floor(valid.length / 2)] };
 }
 
-/** The lower of accrual and median. Fails when the two are too far apart. */
-export function mintPrice(accrued: bigint, median: bigint, params: Params): bigint {
-  const gap = accrued > median ? accrued - median : median - accrued;
+/** The lower middle reading, which is the conservative side for minting. */
+export const oracleMedian = (readings: OracleReading[], params: Params): bigint => oracleMiddle(readings, params).lower;
+
+function requireNear(accrued: bigint, reading: bigint, params: Params): void {
+  const gap = accrued > reading ? accrued - reading : reading - accrued;
   if (gap * BPS > accrued * BigInt(params.maxDeviationBps)) throw new PotosiError("PriceDeviation");
+}
+
+/** What a bond counts for when dollars are issued: the lower of accrual and median. Fails when they are too far apart. */
+export function mintPrice(accrued: bigint, median: bigint, params: Params): bigint {
+  requireNear(accrued, median, params);
   return accrued < median ? accrued : median;
+}
+
+/** What a bond costs in PTSI: the higher of accrual and the upper middle reading. Fails when they are too far apart. */
+export function redeemPrice(accrued: bigint, upper: bigint, params: Params): bigint {
+  requireNear(accrued, upper, params);
+  return accrued > upper ? accrued : upper;
 }
 
 /** Largest debt a position may hold: collateral x price x limit, rounded down. */

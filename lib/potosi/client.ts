@@ -41,6 +41,11 @@ export interface PriceInfo {
   /** null when minting cannot be priced; `mintPriceError` says why. */
   mintPrice: bigint | null;
   mintPriceError: ErrorName | null;
+  /** Dollars the vault pays for one bond, before its fee. null when it does not buy: `mintPriceError`, or `maxLtvBps` 0. */
+  sellPrice: bigint | null;
+  /** Dollars one bond costs in PTSI, before the fee. null when nothing can be swapped; `redeemPriceError` says why. */
+  redeemPrice: bigint | null;
+  redeemPriceError: ErrorName | null;
   stalenessSecs: number;
   /** 0 means new minting is paused. */
   maxLtvBps: number;
