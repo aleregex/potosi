@@ -1,0 +1,154 @@
+Rehearsal of the release of docs/release.md on Stellar testnet, 2026-12-27T21:16:27.082Z
+Contracts and accounts of this run only.
+
+account admin of the price contract and the vault, bond issuer: GBALMM34LRZWJWQGGFHPIPOJPZSSOD2Z6JGCURRWH5FNDAXNQ3C2TCCM
+account reporter: GDJHKQCOUD3ITC7HRVJD4Y7K5CGMZU4FKNN2F635GMQJGF4F4JMYFIQ4
+account borrower: GCIYEUQGKKVNIFI3IWN7H32H2G4PG5F45KSVJ3DCZNWA3YLZYFKNK65U
+account holder who sold bonds: GBZD7M23DMHWZSZ6YWEC4GTJZVM23OATTJR2GVQVNLY6SUP5S6PKMOEI
+account thief: GBARI6F7J2RW7AB76GBHPCHRCWFEUBUTBHUYR4I5D5MPHZ3MYJ7HTNRL
+
+## Contracts
+code of price: 848c20b53fc0ba1b34b7ebac09c5409934eb565892ebd60d8e85c9c1ce2a37cc
+  tx 3db5f9af24ee4972cbf45df826cf93d5c9df36d8d37afb7b76fb53c5d8f5e6a3
+code of vault: 0d391a007c34ce609dd546b1cbc1727abde4317b15e7b011172cec766d5a6005
+  tx 3e204eb50f00849413cad548a168a2e969b0c6ec95213ff2cfb2b5b8b193902e
+Reflector stand-in: CAYBJHFLG4KMQ6YXPW5RUZ7QDFEXZLQABZGPPQFTRY7RZCYXX3LCMHKP
+  tx ee69a9fcf8a01b49e4e5997b7b7167b2a79cdfedb72da23201187a41a40284e0
+RedStone stand-in: CBMHD2MKI2URBVGEPFD742V3XQE4ODASHH5W6QGGX7P7334WOGWTKUAD
+  tx aa0bacbb7cd68b3cb9f34cec8e7b7c4c30d90732d3f89d851c8ebeb14e66c803
+Chainlink stand-in: CANU77PXW5PNNVYVBZFD7P6GMQQZYRLS5WIEBMEBP5ZQKLSMC5FAVVEL
+  tx 509821fe8f7f19d481a6c2e372a1612ee57f0111fa5403ed7bf21fd6dc8ca488
+Reflector stand-in says 1.085
+  tx 933f255fa06fbad455c62ce3331973374d7d2fb9133c67a1a33a7c9d8c47fc39
+  https://stellar.expert/explorer/testnet/tx/933f255fa06fbad455c62ce3331973374d7d2fb9133c67a1a33a7c9d8c47fc39
+RedStone stand-in says 1.085
+  tx 5a7abc083507b9a702142f587271bc5bda3e56b385682f5873b9bab11b1a8451
+  https://stellar.expert/explorer/testnet/tx/5a7abc083507b9a702142f587271bc5bda3e56b385682f5873b9bab11b1a8451
+Chainlink stand-in says 1.085
+  tx 9c8c1f463828d86783aa4ad9d818eefd4d3900d00504d6afadac6f85914735ba
+  https://stellar.expert/explorer/testnet/tx/9c8c1f463828d86783aa4ad9d818eefd4d3900d00504d6afadac6f85914735ba
+price contract: CAT6LBINMIPSPPISVONWVWACEYNKAJRURCXAPWX3TBQO5EOSEMSEMJHS
+  tx d855a586e63f5f58fa2e073fe8ed98fba94208fc26adf5a760517b1c9bf46a2b
+bond: CAT7UFYNHDX3UWIO5INI4M7B7GLRZD6XJPXELWDUZ5TOUWPIXJLAZCYD
+  tx 0d5908e107115936e7c3e8facd366a12b6c56e3b63ef2fe7ce3e8a995b6250a2
+PTSI: CBD5N5FAAMXHLFZKGOT3IWWQ64YMMKEERQBZOGJ4VWT7X3F5KDO3FBR3
+  tx 2a7e1107486117310ae304f02601f3785fd0c34bb0d897c21482004c35891497
+vault: CDEBSHAX5DPVBFDQEHTD5YZVM5BS7K63TXIOUHVHUMQGJZWBUJ5XW7WW
+  tx d937bde4e95dc4d78944161e9d2f82f64bca3cfd1abcd208802f1fc2fd9da412
+PTSI names its vault
+  tx 85711c3418d558778d868735ff1ca8159d8a9d5e599bc23f339b8dd65001ca58
+  https://stellar.expert/explorer/testnet/tx/85711c3418d558778d868735ff1ca8159d8a9d5e599bc23f339b8dd65001ca58
+a reading counts for 12 hours; mint_price 10850000, redeem_price 10850000
+
+## A complete loan
+borrower takes 1000 test bonds
+  tx c402024504bd2de771bd42ee9e91f636c5aed96921870496d37453a25481b36d
+  https://stellar.expert/explorer/testnet/tx/c402024504bd2de771bd42ee9e91f636c5aed96921870496d37453a25481b36d
+borrower locks them
+  tx 32f280dfd205c935edb2a0411c9dff29a075527c08a5a4faf6a60d07e4e93261
+  https://stellar.expert/explorer/testnet/tx/32f280dfd205c935edb2a0411c9dff29a075527c08a5a4faf6a60d07e4e93261
+borrower gets 500 PTSI
+  tx b678b28d654e669eaaa9dbded4710ac627d6f5a785fc63c843b33838f256c360
+  https://stellar.expert/explorer/testnet/tx/b678b28d654e669eaaa9dbded4710ac627d6f5a785fc63c843b33838f256c360
+borrower asks for 500 more
+  refused: Error(Contract, #4) AboveLimit, in simulation, not sent
+borrower pays the 500 back
+  tx c9a738cb7b6a50e410a6bb2071862bb0e12012d723857f380d4558eaae2a758d
+  https://stellar.expert/explorer/testnet/tx/c9a738cb7b6a50e410a6bb2071862bb0e12012d723857f380d4558eaae2a758d
+borrower takes the 1000 bonds out
+  tx 9315e8dce0443dea5fa8d3135cdaa52d02b0de8ab554e751d0d74aaa416b6634
+  https://stellar.expert/explorer/testnet/tx/9315e8dce0443dea5fa8d3135cdaa52d02b0de8ab554e751d0d74aaa416b6634
+borrower locks them again
+  tx a68a9d015e8a447e6193b7cb9496c8e93c125e0cdd861c73b941317fb1a496f9
+  https://stellar.expert/explorer/testnet/tx/a68a9d015e8a447e6193b7cb9496c8e93c125e0cdd861c73b941317fb1a496f9
+borrower gets 900 PTSI, 82.9% of their value
+  tx 88a5aa6f2c6fd5726ee62f9b396ffd26bd12a57bf171b6d1d0aa5d49b6e54245
+  https://stellar.expert/explorer/testnet/tx/88a5aa6f2c6fd5726ee62f9b396ffd26bd12a57bf171b6d1d0aa5d49b6e54245
+holder takes 500 test bonds
+  tx 6f413e93441e26bb9f0c52795500526947eb8eef4347899c180c7dbb8f6aa7b6
+  https://stellar.expert/explorer/testnet/tx/6f413e93441e26bb9f0c52795500526947eb8eef4347899c180c7dbb8f6aa7b6
+holder sells them to the vault, which leaves a reserve
+  tx 2f7498993fa4dc9fb2602a34822dfaa703d7eb4e11c368c4dcdc324c93ae5cb9
+  https://stellar.expert/explorer/testnet/tx/2f7498993fa4dc9fb2602a34822dfaa703d7eb4e11c368c4dcdc324c93ae5cb9
+
+## S-15: the thief has the price admin's key
+source of the thief: CCHLWF4BKA7CU2S5V47VFFSXH7QZORGPKJWHVP52EF477VXQSMTEVN3V
+  tx 8557dc20539ab4df115d3b57622d15709dc436f41857469d28960c5f4293612f
+second source of the thief: CDUI2SCAODDFIFJHDBFTSNQZ4FGXGQHQ5KWYFV3YVCW553IL7ZHTJPIF
+  tx 1fb8926c87e514d845d2891f273c9b8256d090ce9eb80e6bcfb920cc138e260e
+rules that let the official value move by 100%
+  refused: Error(Contract, #100), in simulation, not sent
+rules with a price from one source
+  refused: Error(Contract, #100), in simulation, not sent
+the worst the bounds allow: the thief as reporter, their own sources, 2% a day
+  tx 33e559f07eb0441238983a0be0b1c032295fe8cfd32a024e100c35cdb6ea12ac
+  https://stellar.expert/explorer/testnet/tx/33e559f07eb0441238983a0be0b1c032295fe8cfd32a024e100c35cdb6ea12ac
+pending_rules: reporter GBARI6F7J2RW7AB76GBHPCHRCWFEUBUTBHUYR4I5D5MPHZ3MYJ7HTNRL, in force at 2027-01-01T21:18:55.000Z, 5.00 days from now
+the thief proposes themself as admin
+  tx 4277c4e2953586fec0a132aadf88805ff8ddf20ff4c32fcd2fba32207f6aff1a
+  https://stellar.expert/explorer/testnet/tx/4277c4e2953586fec0a132aadf88805ff8ddf20ff4c32fcd2fba32207f6aff1a
+the thief accepts at once
+  refused: Error(Contract, #21) TooEarly, in simulation, not sent
+the borrower, who saw it, gathers PTSI from the holder
+  tx d7baff41584c380afc28680a5c7b347ed6a154dafa38f57c2cbc4324e2612adf
+  https://stellar.expert/explorer/testnet/tx/d7baff41584c380afc28680a5c7b347ed6a154dafa38f57c2cbc4324e2612adf
+the borrower pays back the 900
+  tx 4888fc311dbf857d739b4efd3292c0cb330b0e744011119fb26533aae7658d8c
+  https://stellar.expert/explorer/testnet/tx/4888fc311dbf857d739b4efd3292c0cb330b0e744011119fb26533aae7658d8c
+the borrower takes every bond out, days before the change
+  tx 394f8eb87835a21ec7fad8ec5c1cc6862c725452656ac72269eecbcc79c63996
+  https://stellar.expert/explorer/testnet/tx/394f8eb87835a21ec7fad8ec5c1cc6862c725452656ac72269eecbcc79c63996
+
+## S-14: the thief has the reporter's key
+thief takes 1,000.00 test bonds
+  tx b9780dc093625fc868a0d8e293a5fc009c70407b5657b591d8331af9d8280e71
+  https://stellar.expert/explorer/testnet/tx/b9780dc093625fc868a0d8e293a5fc009c70407b5657b591d8331af9d8280e71
+thief sells them all at the true value
+  tx 121c99a15e5d01f16fe7131fa597afe90c8f32701d33ec0cb994bc7cbf51d430
+  https://stellar.expert/explorer/testnet/tx/121c99a15e5d01f16fe7131fa597afe90c8f32701d33ec0cb994bc7cbf51d430
+the thief of S-15, reporter in the rules that wait, reports a value: failed with Error(Auth, InvalidAction)
+  tx a7c22414ddc715822dfd334db845a4fe3d509f3f4d683adc99c51bc8cb6f983c
+the owner cancels the rules
+  tx 87ab3f43e0e77152ccbf92d00423862638d801a703fa7441e3e5de04f9d42614
+  https://stellar.expert/explorer/testnet/tx/87ab3f43e0e77152ccbf92d00423862638d801a703fa7441e3e5de04f9d42614
+the owner cancels the new admin
+  tx ee70d539ff4c0ee7bf6504e985a2a6e451acf6e08a37c72de591d3d23df1bbff
+  https://stellar.expert/explorer/testnet/tx/ee70d539ff4c0ee7bf6504e985a2a6e451acf6e08a37c72de591d3d23df1bbff
+an hour after the last report: the value divided by 1.01
+  tx 5ff68cacbcd4b587cb7dfc7521be03d1c80c27e73c87f602feec1d5135ae706a
+  https://stellar.expert/explorer/testnet/tx/5ff68cacbcd4b587cb7dfc7521be03d1c80c27e73c87f602feec1d5135ae706a
+thief redeems the 1,082.83 PTSI at the low value
+  refused: Error(Contract, #6) PriceDeviation, in simulation, not sent
+thief sells more
+  refused: Error(Contract, #6) PriceDeviation, in simulation, not sent
+
+## Leaving while redeem is refused
+holder leaves with 100.00 PTSI, which asks no source
+  tx cacf632c988cd76125a87605203ccde1381ad360bea5d7a90cec84f9e4ab64b7
+  https://stellar.expert/explorer/testnet/tx/cacf632c988cd76125a87605203ccde1381ad360bea5d7a90cec84f9e4ab64b7
+at 1.0904287 per bond, 0.50% over the highest value of thirty days: 91.6153435 bonds
+
+## S-14 with sources that repeat the false value
+Reflector stand-in says 1.0742574
+  tx f7a758ea40fced4fdf520a1796e64a15e0108f5f137289f42c1e5d44aafc6cec
+  https://stellar.expert/explorer/testnet/tx/f7a758ea40fced4fdf520a1796e64a15e0108f5f137289f42c1e5d44aafc6cec
+RedStone stand-in says 1.0742574
+  tx 1902a0c556b7d0d189e6bfa67744037bdde22bc7aa5e56296875ce09c1e57616
+  https://stellar.expert/explorer/testnet/tx/1902a0c556b7d0d189e6bfa67744037bdde22bc7aa5e56296875ce09c1e57616
+Chainlink stand-in says 1.0742574
+  tx 820372976143f06d2c7a1f88973cca979248472f0f49c32a89d03053a3bb99bf
+  https://stellar.expert/explorer/testnet/tx/820372976143f06d2c7a1f88973cca979248472f0f49c32a89d03053a3bb99bf
+mint_price 10742574, redeem_price 10850036: the highest of thirty days, not the low one
+thief redeems all the PTSI
+  tx ada27189b3dad404c4ce4db04ab7551244b1b5589a97499ff2d34328fe82ec18
+  https://stellar.expert/explorer/testnet/tx/ada27189b3dad404c4ce4db04ab7551244b1b5589a97499ff2d34328fe82ec18
+the thief put in 1,000.00 bonds and has 996.9986919: 3.0013081 lost, and the reserve has them (3.0013081)
+
+## Stopping the stolen key
+the owner suspends the reporter
+  tx d38ac65a156fb6443e038fbc5d207527a461473d413baa6e2b54afdc4bf7cd34
+  https://stellar.expert/explorer/testnet/tx/d38ac65a156fb6443e038fbc5d207527a461473d413baa6e2b54afdc4bf7cd34
+the reporter reports again
+  refused: Error(Contract, #22) ReporterSuspended, in simulation, not sent
+
+Every step gave the expected result.
