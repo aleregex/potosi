@@ -101,3 +101,14 @@ fn accrual_and_limit_do_not_depend_on_the_oracles() {
     assert_eq!(s.client.nav_accrued(), 10_000_400);
     assert_eq!(s.client.max_ltv_bps(), 9_000);
 }
+
+/// With the widest range the parameters allow, zero is close enough to every
+/// value. It still is not a price.
+#[test]
+fn a_price_of_zero_never_counts_however_wide_the_range() {
+    let s = Setup::with_prices(&[ONE, 0]);
+    s.tune(|p| p.oracle_range_bps = 10_000);
+    assert_rejected(s.client.try_oracle_median(), Error::NotEnoughOracles);
+    s.tune(|p| p.min_oracles = 1);
+    assert_eq!(s.client.oracle_median(), ONE);
+}

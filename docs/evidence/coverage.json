@@ -1,0 +1,2180 @@
+{
+  "contracts": {
+    "price": {
+      "tool": "cargo-llvm-cov",
+      "version": "0.9.4",
+      "command": "pnpm coverage --only contracts",
+      "date": "2026-12-27T10:43:45.968Z",
+      "seconds": 30,
+      "totals": {
+        "lines": {
+          "total": 248,
+          "covered": 243
+        },
+        "functions": {
+          "total": 44,
+          "covered": 39
+        },
+        "regions": {
+          "total": 564,
+          "covered": 557
+        }
+      },
+      "files": {
+        "contracts/price/src/lib.rs": {
+          "totals": {
+            "lines": {
+              "total": 130,
+              "covered": 130
+            },
+            "functions": {
+              "total": 20,
+              "covered": 20
+            },
+            "regions": {
+              "total": 330,
+              "covered": 330
+            }
+          },
+          "missedLines": []
+        },
+        "contracts/price/src/oracle.rs": {
+          "totals": {
+            "lines": {
+              "total": 40,
+              "covered": 40
+            },
+            "functions": {
+              "total": 6,
+              "covered": 6
+            },
+            "regions": {
+              "total": 110,
+              "covered": 108
+            }
+          },
+          "missedLines": []
+        },
+        "contracts/price/src/pricing.rs": {
+          "totals": {
+            "lines": {
+              "total": 73,
+              "covered": 73
+            },
+            "functions": {
+              "total": 13,
+              "covered": 13
+            },
+            "regions": {
+              "total": 119,
+              "covered": 119
+            }
+          },
+          "missedLines": []
+        },
+        "contracts/price/src/types.rs": {
+          "totals": {
+            "lines": {
+              "total": 5,
+              "covered": 0
+            },
+            "functions": {
+              "total": 5,
+              "covered": 0
+            },
+            "regions": {
+              "total": 5,
+              "covered": 0
+            }
+          },
+          "missedLines": [
+            29,
+            61,
+            70,
+            78,
+            86
+          ]
+        }
+      },
+      "sources": {
+        "contracts/price/src/lib.rs": "4c794a685c2f4b067328d63b160cc4afff3a29897c0c8bc6086c5bf298187583",
+        "contracts/price/src/oracle.rs": "01138a701ef37311446b2e9f75f0e45065be52ed944bd6e5de2297f197b459f1",
+        "contracts/price/src/pricing.rs": "512078fdd9896f61e73b89d71a2a5413e47b1a69a83d80679ede4eeea74f39ac",
+        "contracts/price/src/types.rs": "9b07fc2d076f580ce3d9a7c68c4102ae121475b831f89eb57c25735b882178ff"
+      }
+    },
+    "vault": {
+      "tool": "cargo-llvm-cov",
+      "version": "0.9.4",
+      "command": "pnpm coverage --only contracts",
+      "date": "2026-12-27T10:44:16.213Z",
+      "seconds": 92,
+      "totals": {
+        "lines": {
+          "total": 988,
+          "covered": 977
+        },
+        "functions": {
+          "total": 120,
+          "covered": 110
+        },
+        "regions": {
+          "total": 2202,
+          "covered": 2104
+        }
+      },
+      "files": {
+        "contracts/vault/src/agent.rs": {
+          "totals": {
+            "lines": {
+              "total": 75,
+              "covered": 75
+            },
+            "functions": {
+              "total": 7,
+              "covered": 7
+            },
+            "regions": {
+              "total": 143,
+              "covered": 141
+            }
+          },
+          "missedLines": []
+        },
+        "contracts/vault/src/external.rs": {
+          "totals": {
+            "lines": {
+              "total": 24,
+              "covered": 24
+            },
+            "functions": {
+              "total": 4,
+              "covered": 4
+            },
+            "regions": {
+              "total": 51,
+              "covered": 51
+            }
+          },
+          "missedLines": []
+        },
+        "contracts/vault/src/freeze.rs": {
+          "totals": {
+            "lines": {
+              "total": 145,
+              "covered": 145
+            },
+            "functions": {
+              "total": 10,
+              "covered": 10
+            },
+            "regions": {
+              "total": 292,
+              "covered": 271
+            }
+          },
+          "missedLines": []
+        },
+        "contracts/vault/src/lib.rs": {
+          "totals": {
+            "lines": {
+              "total": 550,
+              "covered": 549
+            },
+            "functions": {
+              "total": 48,
+              "covered": 48
+            },
+            "regions": {
+              "total": 1283,
+              "covered": 1231
+            }
+          },
+          "missedLines": [
+            518
+          ]
+        },
+        "contracts/vault/src/math.rs": {
+          "totals": {
+            "lines": {
+              "total": 48,
+              "covered": 48
+            },
+            "functions": {
+              "total": 14,
+              "covered": 14
+            },
+            "regions": {
+              "total": 136,
+              "covered": 123
+            }
+          },
+          "missedLines": []
+        },
+        "contracts/vault/src/storage.rs": {
+          "totals": {
+            "lines": {
+              "total": 137,
+              "covered": 136
+            },
+            "functions": {
+              "total": 28,
+              "covered": 27
+            },
+            "regions": {
+              "total": 288,
+              "covered": 287
+            }
+          },
+          "missedLines": [
+            18
+          ]
+        },
+        "contracts/vault/src/types.rs": {
+          "totals": {
+            "lines": {
+              "total": 9,
+              "covered": 0
+            },
+            "functions": {
+              "total": 9,
+              "covered": 0
+            },
+            "regions": {
+              "total": 9,
+              "covered": 0
+            }
+          },
+          "missedLines": [
+            68,
+            80,
+            89,
+            112,
+            121,
+            137,
+            148,
+            157,
+            168
+          ]
+        }
+      },
+      "sources": {
+        "contracts/vault/src/agent.rs": "59602a4c80eb51cfbbe1ae7fea494039950a31a0ff442e63d9f955b6bee78710",
+        "contracts/vault/src/external.rs": "2aaccb3b2a1132605f08547245d740187777c716f1f2427794197e5ce9503c5a",
+        "contracts/vault/src/freeze.rs": "1188882016b484af35c8e479dfec2cf5a60c74392973705f4415ec8b40b33189",
+        "contracts/vault/src/lib.rs": "8ed84c797bce19a947adc98b33c8af2f50ab9e3a4df5a34106d8a2c5bd5eb997",
+        "contracts/vault/src/math.rs": "3d3b0bd663873046b00801d2db15fff1c5fbf91dcdc9c10a0e57eaf4b84d16f0",
+        "contracts/vault/src/storage.rs": "34d75417e54bf6ccf6e8d87855287d7137263e65ae0257c3dbd543aabb319ed8",
+        "contracts/vault/src/types.rs": "9135048fb8b240eb89105ebf2a45386ed289638d696e75149dd18f8e75d94f26"
+      }
+    },
+    "bond": {
+      "tool": "cargo-llvm-cov",
+      "version": "0.9.4",
+      "command": "pnpm coverage --only contracts",
+      "date": "2026-12-27T10:45:48.054Z",
+      "seconds": 31,
+      "totals": {
+        "lines": {
+          "total": 151,
+          "covered": 150
+        },
+        "functions": {
+          "total": 23,
+          "covered": 22
+        },
+        "regions": {
+          "total": 291,
+          "covered": 290
+        }
+      },
+      "files": {
+        "contracts/bond/src/lib.rs": {
+          "totals": {
+            "lines": {
+              "total": 151,
+              "covered": 150
+            },
+            "functions": {
+              "total": 23,
+              "covered": 22
+            },
+            "regions": {
+              "total": 291,
+              "covered": 290
+            }
+          },
+          "missedLines": [
+            40
+          ]
+        }
+      },
+      "sources": {
+        "contracts/bond/src/lib.rs": "8a7bb6ff28b979ec1c36ab465010729ea848f1e63b1ee3e8dbf58bcab3a32387"
+      }
+    },
+    "ptsi": {
+      "tool": "cargo-llvm-cov",
+      "version": "0.9.4",
+      "command": "pnpm coverage --only contracts",
+      "date": "2026-12-27T10:46:18.890Z",
+      "seconds": 27,
+      "totals": {
+        "lines": {
+          "total": 46,
+          "covered": 45
+        },
+        "functions": {
+          "total": 8,
+          "covered": 7
+        },
+        "regions": {
+          "total": 105,
+          "covered": 104
+        }
+      },
+      "files": {
+        "contracts/ptsi/src/lib.rs": {
+          "totals": {
+            "lines": {
+              "total": 46,
+              "covered": 45
+            },
+            "functions": {
+              "total": 8,
+              "covered": 7
+            },
+            "regions": {
+              "total": 105,
+              "covered": 104
+            }
+          },
+          "missedLines": [
+            42
+          ]
+        }
+      },
+      "sources": {
+        "contracts/ptsi/src/lib.rs": "9c605b461245305dfd44c42d790008b58287c8968d43a5f5d802b7b8a9e0f2a2"
+      }
+    },
+    "test-oracle": {
+      "tool": "cargo-llvm-cov",
+      "version": "0.9.4",
+      "command": "pnpm coverage --only contracts",
+      "date": "2026-12-27T10:46:45.447Z",
+      "seconds": 24,
+      "totals": {
+        "lines": {
+          "total": 23,
+          "covered": 20
+        },
+        "functions": {
+          "total": 7,
+          "covered": 4
+        },
+        "regions": {
+          "total": 51,
+          "covered": 48
+        }
+      },
+      "files": {
+        "contracts/test-oracle/src/lib.rs": {
+          "totals": {
+            "lines": {
+              "total": 23,
+              "covered": 20
+            },
+            "functions": {
+              "total": 7,
+              "covered": 4
+            },
+            "regions": {
+              "total": 51,
+              "covered": 48
+            }
+          },
+          "missedLines": [
+            14,
+            22,
+            29
+          ]
+        }
+      },
+      "sources": {
+        "contracts/test-oracle/src/lib.rs": "8b9088a12fe87a17830afea82ef591e4f18d30e6049dd7395a22f99d63b788fb"
+      }
+    }
+  },
+  "app": {
+    "tool": "@vitest/coverage-v8",
+    "version": "5.1.2",
+    "command": "pnpm coverage --only app",
+    "date": "2026-12-27T10:47:09.429Z",
+    "seconds": 22,
+    "totals": {
+      "lines": {
+        "total": 2800,
+        "covered": 2348
+      },
+      "functions": {
+        "total": 834,
+        "covered": 691
+      },
+      "branches": {
+        "total": 2053,
+        "covered": 1677
+      },
+      "statements": {
+        "total": 3372,
+        "covered": 2778
+      }
+    },
+    "files": {
+      "lib/potosi/activity.ts": {
+        "totals": {
+          "lines": {
+            "total": 66,
+            "covered": 41
+          },
+          "functions": {
+            "total": 7,
+            "covered": 7
+          },
+          "branches": {
+            "total": 91,
+            "covered": 56
+          },
+          "statements": {
+            "total": 75,
+            "covered": 50
+          }
+        },
+        "missedLines": [
+          141,
+          143,
+          149,
+          153,
+          155,
+          159,
+          161,
+          163,
+          165,
+          167,
+          169,
+          171,
+          173,
+          175,
+          177,
+          179,
+          183,
+          185,
+          187,
+          233,
+          236,
+          238,
+          240,
+          242,
+          245
+        ]
+      },
+      "lib/potosi/backend.ts": {
+        "totals": {
+          "lines": {
+            "total": 30,
+            "covered": 30
+          },
+          "functions": {
+            "total": 11,
+            "covered": 11
+          },
+          "branches": {
+            "total": 23,
+            "covered": 21
+          },
+          "statements": {
+            "total": 36,
+            "covered": 35
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/break-it-live.ts": {
+        "totals": {
+          "lines": {
+            "total": 24,
+            "covered": 24
+          },
+          "functions": {
+            "total": 12,
+            "covered": 12
+          },
+          "branches": {
+            "total": 37,
+            "covered": 34
+          },
+          "statements": {
+            "total": 36,
+            "covered": 35
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/break-it-record.ts": {
+        "totals": {
+          "lines": {
+            "total": 37,
+            "covered": 37
+          },
+          "functions": {
+            "total": 13,
+            "covered": 13
+          },
+          "branches": {
+            "total": 74,
+            "covered": 70
+          },
+          "statements": {
+            "total": 55,
+            "covered": 51
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/break-it-rules.ts": {
+        "totals": {
+          "lines": {
+            "total": 39,
+            "covered": 36
+          },
+          "functions": {
+            "total": 15,
+            "covered": 11
+          },
+          "branches": {
+            "total": 22,
+            "covered": 20
+          },
+          "statements": {
+            "total": 46,
+            "covered": 42
+          }
+        },
+        "missedLines": [
+          142,
+          143,
+          164
+        ]
+      },
+      "lib/potosi/break-it.ts": {
+        "totals": {
+          "lines": {
+            "total": 56,
+            "covered": 55
+          },
+          "functions": {
+            "total": 15,
+            "covered": 15
+          },
+          "branches": {
+            "total": 24,
+            "covered": 16
+          },
+          "statements": {
+            "total": 60,
+            "covered": 58
+          }
+        },
+        "missedLines": [
+          260
+        ]
+      },
+      "lib/potosi/bridge.ts": {
+        "totals": {
+          "lines": {
+            "total": 2,
+            "covered": 2
+          },
+          "functions": {
+            "total": 0,
+            "covered": 0
+          },
+          "branches": {
+            "total": 0,
+            "covered": 0
+          },
+          "statements": {
+            "total": 2,
+            "covered": 2
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/client.ts": {
+        "totals": {
+          "lines": {
+            "total": 14,
+            "covered": 13
+          },
+          "functions": {
+            "total": 14,
+            "covered": 13
+          },
+          "branches": {
+            "total": 0,
+            "covered": 0
+          },
+          "statements": {
+            "total": 14,
+            "covered": 13
+          }
+        },
+        "missedLines": [
+          301
+        ]
+      },
+      "lib/potosi/close-line.ts": {
+        "totals": {
+          "lines": {
+            "total": 3,
+            "covered": 3
+          },
+          "functions": {
+            "total": 1,
+            "covered": 1
+          },
+          "branches": {
+            "total": 3,
+            "covered": 3
+          },
+          "statements": {
+            "total": 4,
+            "covered": 4
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/config.ts": {
+        "totals": {
+          "lines": {
+            "total": 11,
+            "covered": 11
+          },
+          "functions": {
+            "total": 2,
+            "covered": 2
+          },
+          "branches": {
+            "total": 9,
+            "covered": 9
+          },
+          "statements": {
+            "total": 13,
+            "covered": 13
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/counter.ts": {
+        "totals": {
+          "lines": {
+            "total": 24,
+            "covered": 24
+          },
+          "functions": {
+            "total": 9,
+            "covered": 9
+          },
+          "branches": {
+            "total": 20,
+            "covered": 14
+          },
+          "statements": {
+            "total": 30,
+            "covered": 28
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/describe.ts": {
+        "totals": {
+          "lines": {
+            "total": 35,
+            "covered": 31
+          },
+          "functions": {
+            "total": 9,
+            "covered": 9
+          },
+          "branches": {
+            "total": 40,
+            "covered": 35
+          },
+          "statements": {
+            "total": 45,
+            "covered": 40
+          }
+        },
+        "missedLines": [
+          75,
+          79,
+          81,
+          83
+        ]
+      },
+      "lib/potosi/entry.ts": {
+        "totals": {
+          "lines": {
+            "total": 8,
+            "covered": 8
+          },
+          "functions": {
+            "total": 3,
+            "covered": 3
+          },
+          "branches": {
+            "total": 3,
+            "covered": 2
+          },
+          "statements": {
+            "total": 10,
+            "covered": 9
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/errors.ts": {
+        "totals": {
+          "lines": {
+            "total": 7,
+            "covered": 7
+          },
+          "functions": {
+            "total": 2,
+            "covered": 2
+          },
+          "branches": {
+            "total": 2,
+            "covered": 2
+          },
+          "statements": {
+            "total": 7,
+            "covered": 7
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/february.ts": {
+        "totals": {
+          "lines": {
+            "total": 65,
+            "covered": 63
+          },
+          "functions": {
+            "total": 24,
+            "covered": 23
+          },
+          "branches": {
+            "total": 26,
+            "covered": 14
+          },
+          "statements": {
+            "total": 76,
+            "covered": 70
+          }
+        },
+        "missedLines": [
+          114,
+          196
+        ]
+      },
+      "lib/potosi/index.ts": {
+        "totals": {
+          "lines": {
+            "total": 0,
+            "covered": 0
+          },
+          "functions": {
+            "total": 0,
+            "covered": 0
+          },
+          "branches": {
+            "total": 0,
+            "covered": 0
+          },
+          "statements": {
+            "total": 0,
+            "covered": 0
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/keeper.ts": {
+        "totals": {
+          "lines": {
+            "total": 50,
+            "covered": 47
+          },
+          "functions": {
+            "total": 8,
+            "covered": 8
+          },
+          "branches": {
+            "total": 62,
+            "covered": 55
+          },
+          "statements": {
+            "total": 67,
+            "covered": 61
+          }
+        },
+        "missedLines": [
+          147,
+          170,
+          171
+        ]
+      },
+      "lib/potosi/lending.ts": {
+        "totals": {
+          "lines": {
+            "total": 57,
+            "covered": 56
+          },
+          "functions": {
+            "total": 17,
+            "covered": 17
+          },
+          "branches": {
+            "total": 45,
+            "covered": 41
+          },
+          "statements": {
+            "total": 75,
+            "covered": 73
+          }
+        },
+        "missedLines": [
+          202
+        ]
+      },
+      "lib/potosi/loan.ts": {
+        "totals": {
+          "lines": {
+            "total": 25,
+            "covered": 25
+          },
+          "functions": {
+            "total": 9,
+            "covered": 9
+          },
+          "branches": {
+            "total": 31,
+            "covered": 29
+          },
+          "statements": {
+            "total": 36,
+            "covered": 35
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/mock/client.ts": {
+        "totals": {
+          "lines": {
+            "total": 34,
+            "covered": 34
+          },
+          "functions": {
+            "total": 28,
+            "covered": 28
+          },
+          "branches": {
+            "total": 12,
+            "covered": 9
+          },
+          "statements": {
+            "total": 37,
+            "covered": 37
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/mock/persist.ts": {
+        "totals": {
+          "lines": {
+            "total": 18,
+            "covered": 17
+          },
+          "functions": {
+            "total": 6,
+            "covered": 6
+          },
+          "branches": {
+            "total": 24,
+            "covered": 24
+          },
+          "statements": {
+            "total": 30,
+            "covered": 29
+          }
+        },
+        "missedLines": [
+          32
+        ]
+      },
+      "lib/potosi/mock/world.ts": {
+        "totals": {
+          "lines": {
+            "total": 469,
+            "covered": 468
+          },
+          "functions": {
+            "total": 87,
+            "covered": 86
+          },
+          "branches": {
+            "total": 325,
+            "covered": 307
+          },
+          "statements": {
+            "total": 535,
+            "covered": 528
+          }
+        },
+        "missedLines": [
+          582
+        ]
+      },
+      "lib/potosi/money-map.ts": {
+        "totals": {
+          "lines": {
+            "total": 23,
+            "covered": 23
+          },
+          "functions": {
+            "total": 5,
+            "covered": 5
+          },
+          "branches": {
+            "total": 29,
+            "covered": 28
+          },
+          "statements": {
+            "total": 28,
+            "covered": 28
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/params.ts": {
+        "totals": {
+          "lines": {
+            "total": 4,
+            "covered": 4
+          },
+          "functions": {
+            "total": 0,
+            "covered": 0
+          },
+          "branches": {
+            "total": 0,
+            "covered": 0
+          },
+          "statements": {
+            "total": 4,
+            "covered": 4
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/pool.ts": {
+        "totals": {
+          "lines": {
+            "total": 37,
+            "covered": 37
+          },
+          "functions": {
+            "total": 11,
+            "covered": 11
+          },
+          "branches": {
+            "total": 31,
+            "covered": 30
+          },
+          "statements": {
+            "total": 42,
+            "covered": 41
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/present.ts": {
+        "totals": {
+          "lines": {
+            "total": 26,
+            "covered": 26
+          },
+          "functions": {
+            "total": 12,
+            "covered": 12
+          },
+          "branches": {
+            "total": 23,
+            "covered": 22
+          },
+          "statements": {
+            "total": 32,
+            "covered": 32
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/price-refresh.ts": {
+        "totals": {
+          "lines": {
+            "total": 5,
+            "covered": 5
+          },
+          "functions": {
+            "total": 3,
+            "covered": 3
+          },
+          "branches": {
+            "total": 0,
+            "covered": 0
+          },
+          "statements": {
+            "total": 8,
+            "covered": 8
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/pricing.ts": {
+        "totals": {
+          "lines": {
+            "total": 39,
+            "covered": 39
+          },
+          "functions": {
+            "total": 17,
+            "covered": 17
+          },
+          "branches": {
+            "total": 38,
+            "covered": 38
+          },
+          "statements": {
+            "total": 48,
+            "covered": 48
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/refusal-store.ts": {
+        "totals": {
+          "lines": {
+            "total": 5,
+            "covered": 5
+          },
+          "functions": {
+            "total": 2,
+            "covered": 2
+          },
+          "branches": {
+            "total": 6,
+            "covered": 6
+          },
+          "statements": {
+            "total": 5,
+            "covered": 5
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/sample-story.ts": {
+        "totals": {
+          "lines": {
+            "total": 9,
+            "covered": 9
+          },
+          "functions": {
+            "total": 1,
+            "covered": 1
+          },
+          "branches": {
+            "total": 0,
+            "covered": 0
+          },
+          "statements": {
+            "total": 9,
+            "covered": 9
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/soroban/backend.ts": {
+        "totals": {
+          "lines": {
+            "total": 91,
+            "covered": 69
+          },
+          "functions": {
+            "total": 31,
+            "covered": 21
+          },
+          "branches": {
+            "total": 63,
+            "covered": 41
+          },
+          "statements": {
+            "total": 108,
+            "covered": 80
+          }
+        },
+        "missedLines": [
+          54,
+          55,
+          63,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          112,
+          113,
+          119,
+          153,
+          154,
+          156,
+          175,
+          176,
+          179,
+          180,
+          182
+        ]
+      },
+      "lib/potosi/soroban/client.ts": {
+        "totals": {
+          "lines": {
+            "total": 142,
+            "covered": 109
+          },
+          "functions": {
+            "total": 48,
+            "covered": 31
+          },
+          "branches": {
+            "total": 100,
+            "covered": 65
+          },
+          "statements": {
+            "total": 161,
+            "covered": 122
+          }
+        },
+        "missedLines": [
+          74,
+          91,
+          141,
+          222,
+          223,
+          224,
+          225,
+          230,
+          231,
+          232,
+          283,
+          284,
+          285,
+          287,
+          288,
+          289,
+          290,
+          295,
+          296,
+          301,
+          302,
+          306,
+          307,
+          312,
+          322,
+          326,
+          330,
+          334,
+          335,
+          336,
+          337,
+          341,
+          345
+        ]
+      },
+      "lib/potosi/soroban/codec.ts": {
+        "totals": {
+          "lines": {
+            "total": 169,
+            "covered": 168
+          },
+          "functions": {
+            "total": 51,
+            "covered": 51
+          },
+          "branches": {
+            "total": 175,
+            "covered": 166
+          },
+          "statements": {
+            "total": 206,
+            "covered": 200
+          }
+        },
+        "missedLines": [
+          108
+        ]
+      },
+      "lib/potosi/soroban/deployment.ts": {
+        "totals": {
+          "lines": {
+            "total": 14,
+            "covered": 14
+          },
+          "functions": {
+            "total": 6,
+            "covered": 6
+          },
+          "branches": {
+            "total": 14,
+            "covered": 12
+          },
+          "statements": {
+            "total": 19,
+            "covered": 17
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/soroban/event-history.ts": {
+        "totals": {
+          "lines": {
+            "total": 34,
+            "covered": 4
+          },
+          "functions": {
+            "total": 12,
+            "covered": 1
+          },
+          "branches": {
+            "total": 10,
+            "covered": 0
+          },
+          "statements": {
+            "total": 41,
+            "covered": 4
+          }
+        },
+        "missedLines": [
+          22,
+          23,
+          24,
+          25,
+          28,
+          29,
+          30,
+          34,
+          35,
+          37,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          51,
+          52,
+          53,
+          65,
+          66,
+          67,
+          68,
+          69,
+          71,
+          76,
+          77,
+          78
+        ]
+      },
+      "lib/potosi/soroban/events.ts": {
+        "totals": {
+          "lines": {
+            "total": 22,
+            "covered": 18
+          },
+          "functions": {
+            "total": 5,
+            "covered": 4
+          },
+          "branches": {
+            "total": 31,
+            "covered": 22
+          },
+          "statements": {
+            "total": 30,
+            "covered": 24
+          }
+        },
+        "missedLines": [
+          95,
+          96,
+          97,
+          98
+        ]
+      },
+      "lib/potosi/soroban/index.ts": {
+        "totals": {
+          "lines": {
+            "total": 0,
+            "covered": 0
+          },
+          "functions": {
+            "total": 0,
+            "covered": 0
+          },
+          "branches": {
+            "total": 0,
+            "covered": 0
+          },
+          "statements": {
+            "total": 0,
+            "covered": 0
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/soroban/last-loan.ts": {
+        "totals": {
+          "lines": {
+            "total": 4,
+            "covered": 0
+          },
+          "functions": {
+            "total": 1,
+            "covered": 0
+          },
+          "branches": {
+            "total": 1,
+            "covered": 0
+          },
+          "statements": {
+            "total": 4,
+            "covered": 0
+          }
+        },
+        "missedLines": [
+          9,
+          11,
+          12,
+          13
+        ]
+      },
+      "lib/potosi/soroban/lending.ts": {
+        "totals": {
+          "lines": {
+            "total": 70,
+            "covered": 51
+          },
+          "functions": {
+            "total": 8,
+            "covered": 5
+          },
+          "branches": {
+            "total": 65,
+            "covered": 38
+          },
+          "statements": {
+            "total": 81,
+            "covered": 56
+          }
+        },
+        "missedLines": [
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          180,
+          181,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          193,
+          194,
+          195,
+          197
+        ]
+      },
+      "lib/potosi/soroban/network.ts": {
+        "totals": {
+          "lines": {
+            "total": 182,
+            "covered": 154
+          },
+          "functions": {
+            "total": 71,
+            "covered": 56
+          },
+          "branches": {
+            "total": 86,
+            "covered": 67
+          },
+          "statements": {
+            "total": 234,
+            "covered": 193
+          }
+        },
+        "missedLines": [
+          300,
+          301,
+          324,
+          325,
+          327,
+          328,
+          330,
+          331,
+          333,
+          360,
+          363,
+          365,
+          379,
+          380,
+          437,
+          438,
+          439,
+          440,
+          441,
+          442,
+          446,
+          447,
+          448,
+          453,
+          454,
+          455,
+          492,
+          494
+        ]
+      },
+      "lib/potosi/soroban/passkey/access.ts": {
+        "totals": {
+          "lines": {
+            "total": 76,
+            "covered": 67
+          },
+          "functions": {
+            "total": 27,
+            "covered": 21
+          },
+          "branches": {
+            "total": 36,
+            "covered": 30
+          },
+          "statements": {
+            "total": 90,
+            "covered": 76
+          }
+        },
+        "missedLines": [
+          58,
+          59,
+          110,
+          111,
+          114,
+          115,
+          116,
+          173,
+          174
+        ]
+      },
+      "lib/potosi/soroban/passkey/config.ts": {
+        "totals": {
+          "lines": {
+            "total": 5,
+            "covered": 5
+          },
+          "functions": {
+            "total": 1,
+            "covered": 1
+          },
+          "branches": {
+            "total": 10,
+            "covered": 9
+          },
+          "statements": {
+            "total": 6,
+            "covered": 6
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/soroban/passkey/errors.ts": {
+        "totals": {
+          "lines": {
+            "total": 11,
+            "covered": 11
+          },
+          "functions": {
+            "total": 2,
+            "covered": 2
+          },
+          "branches": {
+            "total": 23,
+            "covered": 20
+          },
+          "statements": {
+            "total": 17,
+            "covered": 16
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/soroban/passkey/kit.ts": {
+        "totals": {
+          "lines": {
+            "total": 2,
+            "covered": 0
+          },
+          "functions": {
+            "total": 1,
+            "covered": 0
+          },
+          "branches": {
+            "total": 0,
+            "covered": 0
+          },
+          "statements": {
+            "total": 2,
+            "covered": 0
+          }
+        },
+        "missedLines": [
+          10,
+          11
+        ]
+      },
+      "lib/potosi/soroban/passkey/signer.ts": {
+        "totals": {
+          "lines": {
+            "total": 26,
+            "covered": 20
+          },
+          "functions": {
+            "total": 9,
+            "covered": 7
+          },
+          "branches": {
+            "total": 8,
+            "covered": 4
+          },
+          "statements": {
+            "total": 32,
+            "covered": 24
+          }
+        },
+        "missedLines": [
+          27,
+          28,
+          37,
+          65,
+          81,
+          82
+        ]
+      },
+      "lib/potosi/soroban/passkey/sponsor.ts": {
+        "totals": {
+          "lines": {
+            "total": 16,
+            "covered": 3
+          },
+          "functions": {
+            "total": 8,
+            "covered": 1
+          },
+          "branches": {
+            "total": 14,
+            "covered": 1
+          },
+          "statements": {
+            "total": 23,
+            "covered": 3
+          }
+        },
+        "missedLines": [
+          28,
+          29,
+          34,
+          35,
+          39,
+          44,
+          46,
+          47,
+          54,
+          55,
+          58,
+          59,
+          60
+        ]
+      },
+      "lib/potosi/soroban/passkey/store.ts": {
+        "totals": {
+          "lines": {
+            "total": 17,
+            "covered": 13
+          },
+          "functions": {
+            "total": 6,
+            "covered": 5
+          },
+          "branches": {
+            "total": 8,
+            "covered": 6
+          },
+          "statements": {
+            "total": 20,
+            "covered": 15
+          }
+        },
+        "missedLines": [
+          58,
+          59,
+          60,
+          62
+        ]
+      },
+      "lib/potosi/soroban/scenario/attacks.ts": {
+        "totals": {
+          "lines": {
+            "total": 217,
+            "covered": 25
+          },
+          "functions": {
+            "total": 47,
+            "covered": 7
+          },
+          "branches": {
+            "total": 50,
+            "covered": 8
+          },
+          "statements": {
+            "total": 240,
+            "covered": 25
+          }
+        },
+        "missedLines": [
+          73,
+          74,
+          78,
+          79,
+          93,
+          94,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          136,
+          137,
+          138,
+          139,
+          141,
+          146,
+          147,
+          148,
+          157,
+          158,
+          159,
+          160,
+          161,
+          162,
+          163,
+          164,
+          165,
+          166,
+          167,
+          168,
+          169,
+          171,
+          176,
+          177,
+          178,
+          179,
+          180,
+          184,
+          185,
+          189,
+          190,
+          191,
+          192,
+          194,
+          195,
+          203,
+          204,
+          210,
+          213,
+          214,
+          218,
+          219,
+          220,
+          221,
+          222,
+          224,
+          225,
+          226,
+          228,
+          229,
+          234,
+          235,
+          241,
+          242,
+          243,
+          244,
+          257,
+          264,
+          269,
+          277,
+          278,
+          279,
+          280,
+          286,
+          287,
+          289,
+          290,
+          291,
+          292,
+          293,
+          294,
+          295,
+          296,
+          297,
+          298,
+          308,
+          309,
+          310,
+          311,
+          314,
+          315,
+          316,
+          317,
+          318,
+          319,
+          322,
+          327,
+          328,
+          329,
+          330,
+          331,
+          332,
+          333,
+          335,
+          336,
+          337,
+          338,
+          339,
+          340,
+          341,
+          342,
+          343,
+          345,
+          347,
+          352,
+          354,
+          362,
+          363,
+          364,
+          365,
+          366,
+          368,
+          369,
+          370,
+          371,
+          372,
+          375,
+          376,
+          377,
+          378,
+          385,
+          386,
+          387,
+          388,
+          390,
+          391,
+          392,
+          393,
+          394,
+          395,
+          396,
+          397,
+          399,
+          400,
+          401,
+          402,
+          411,
+          412,
+          413,
+          414,
+          416,
+          417,
+          418,
+          419,
+          420,
+          421,
+          422,
+          423,
+          424,
+          429,
+          430,
+          431,
+          432,
+          433,
+          434,
+          436,
+          437,
+          438,
+          439,
+          440,
+          441,
+          442,
+          443,
+          444,
+          446,
+          447,
+          448,
+          449,
+          450,
+          451,
+          453,
+          456,
+          457,
+          458,
+          461,
+          462,
+          463,
+          476,
+          477
+        ]
+      },
+      "lib/potosi/soroban/scenario/context.ts": {
+        "totals": {
+          "lines": {
+            "total": 18,
+            "covered": 9
+          },
+          "functions": {
+            "total": 14,
+            "covered": 5
+          },
+          "branches": {
+            "total": 0,
+            "covered": 0
+          },
+          "statements": {
+            "total": 25,
+            "covered": 9
+          }
+        },
+        "missedLines": [
+          39,
+          41,
+          43,
+          45,
+          49,
+          50,
+          59,
+          63,
+          66
+        ]
+      },
+      "lib/potosi/soroban/scenario/plan.ts": {
+        "totals": {
+          "lines": {
+            "total": 28,
+            "covered": 27
+          },
+          "functions": {
+            "total": 14,
+            "covered": 14
+          },
+          "branches": {
+            "total": 17,
+            "covered": 16
+          },
+          "statements": {
+            "total": 35,
+            "covered": 34
+          }
+        },
+        "missedLines": [
+          159
+        ]
+      },
+      "lib/potosi/soroban/scenario/scenario.ts": {
+        "totals": {
+          "lines": {
+            "total": 87,
+            "covered": 65
+          },
+          "functions": {
+            "total": 20,
+            "covered": 14
+          },
+          "branches": {
+            "total": 57,
+            "covered": 37
+          },
+          "statements": {
+            "total": 101,
+            "covered": 70
+          }
+        },
+        "missedLines": [
+          61,
+          72,
+          73,
+          74,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          153,
+          154,
+          155,
+          156,
+          157,
+          158,
+          164,
+          166,
+          167,
+          168,
+          171
+        ]
+      },
+      "lib/potosi/soroban/scenario/setup.ts": {
+        "totals": {
+          "lines": {
+            "total": 26,
+            "covered": 26
+          },
+          "functions": {
+            "total": 8,
+            "covered": 8
+          },
+          "branches": {
+            "total": 22,
+            "covered": 20
+          },
+          "statements": {
+            "total": 35,
+            "covered": 33
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/soroban/signer.ts": {
+        "totals": {
+          "lines": {
+            "total": 7,
+            "covered": 6
+          },
+          "functions": {
+            "total": 6,
+            "covered": 5
+          },
+          "branches": {
+            "total": 2,
+            "covered": 2
+          },
+          "statements": {
+            "total": 9,
+            "covered": 8
+          }
+        },
+        "missedLines": [
+          35
+        ]
+      },
+      "lib/potosi/soroban/store.ts": {
+        "totals": {
+          "lines": {
+            "total": 33,
+            "covered": 30
+          },
+          "functions": {
+            "total": 13,
+            "covered": 12
+          },
+          "branches": {
+            "total": 10,
+            "covered": 9
+          },
+          "statements": {
+            "total": 35,
+            "covered": 32
+          }
+        },
+        "missedLines": [
+          47,
+          57,
+          70
+        ]
+      },
+      "lib/potosi/soroban/wallet.ts": {
+        "totals": {
+          "lines": {
+            "total": 30,
+            "covered": 25
+          },
+          "functions": {
+            "total": 14,
+            "covered": 10
+          },
+          "branches": {
+            "total": 19,
+            "covered": 16
+          },
+          "statements": {
+            "total": 40,
+            "covered": 34
+          }
+        },
+        "missedLines": [
+          20,
+          22,
+          72,
+          73,
+          74
+        ]
+      },
+      "lib/potosi/statement.ts": {
+        "totals": {
+          "lines": {
+            "total": 77,
+            "covered": 76
+          },
+          "functions": {
+            "total": 31,
+            "covered": 31
+          },
+          "branches": {
+            "total": 82,
+            "covered": 66
+          },
+          "statements": {
+            "total": 103,
+            "covered": 99
+          }
+        },
+        "missedLines": [
+          134
+        ]
+      },
+      "lib/potosi/storage.ts": {
+        "totals": {
+          "lines": {
+            "total": 9,
+            "covered": 8
+          },
+          "functions": {
+            "total": 5,
+            "covered": 5
+          },
+          "branches": {
+            "total": 2,
+            "covered": 2
+          },
+          "statements": {
+            "total": 9,
+            "covered": 8
+          }
+        },
+        "missedLines": [
+          19
+        ]
+      },
+      "lib/potosi/story.ts": {
+        "totals": {
+          "lines": {
+            "total": 131,
+            "covered": 131
+          },
+          "functions": {
+            "total": 25,
+            "covered": 25
+          },
+          "branches": {
+            "total": 116,
+            "covered": 105
+          },
+          "statements": {
+            "total": 159,
+            "covered": 155
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/units.ts": {
+        "totals": {
+          "lines": {
+            "total": 27,
+            "covered": 27
+          },
+          "functions": {
+            "total": 6,
+            "covered": 6
+          },
+          "branches": {
+            "total": 30,
+            "covered": 28
+          },
+          "statements": {
+            "total": 33,
+            "covered": 31
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/week.ts": {
+        "totals": {
+          "lines": {
+            "total": 7,
+            "covered": 7
+          },
+          "functions": {
+            "total": 1,
+            "covered": 1
+          },
+          "branches": {
+            "total": 2,
+            "covered": 2
+          },
+          "statements": {
+            "total": 9,
+            "covered": 9
+          }
+        },
+        "missedLines": []
+      }
+    }
+  }
+}

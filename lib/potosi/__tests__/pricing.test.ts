@@ -73,7 +73,7 @@ describe("rule 3: accrual pricing", () => {
   });
 
   it("rejects negative elapsed time", () => {
-    expect(() => navAccrued(ONE, -1, P)).toThrow(RangeError);
+    expect(() => navAccrued(ONE, -1, P)).toThrow(/^elapsed time/);
   });
 });
 
@@ -128,6 +128,21 @@ describe("rule 3: oracle median", () => {
     expect(oracleMedian(readings, P)).toBe(9_999_000n);
   });
 
+  it.each([0n, -1n, -5n])("takes a price of %s for a failed call, not for one far from the value", (price) => {
+    expect(classifyOracles([reading("a", price)], now, ONE, P)[0].status).toBe("failed");
+  });
+
+  it("keeps a source exactly 5% away, and drops it one unit further", () => {
+    const status = (price: bigint) => classifyOracles([reading("a", price)], now, ONE, P)[0].status;
+    expect([status(9_500_000n), status(10_500_000n)]).toEqual(["ok", "ok"]);
+    expect([status(9_499_999n), status(10_500_001n)]).toEqual(["out_of_range", "out_of_range"]);
+  });
+
+  it("does not depend on the order of the sources", () => {
+    const [a, b, c] = [reading("a", 9_990_000n), reading("b", ONE), reading("c", 10_020_000n)];
+    for (const inputs of [[a, b, c], [a, c, b], [b, a, c], [b, c, a], [c, a, b], [c, b, a]]) expect(median(inputs)).toBe(ONE);
+  });
+
   it("treats a failed call and a timestamp from the future as unusable", () => {
     const readings = classifyOracles([reading("a", null), reading("b", ONE, -60)], now, ONE, P);
     expect(readings.map((r) => r.status)).toEqual(["failed", "stale"]);
@@ -153,6 +168,7 @@ describe("rule 3: mint price is the lower of accrual and median", () => {
     expectReject(() => mintPrice(10_000_000n, 9_949_999n, P), "PriceDeviation");
   });
 
+  /** The mint price is never above the real value, or the call fails with a known error. */
   it("is never above the real official value, whatever the sources say", () => {
     const random = prng(7);
     for (let i = 0; i < 2_000; i += 1) {
@@ -201,6 +217,7 @@ describe("limits and fees, rounded in the vault's favor", () => {
     expect(redeemQuote(3n, 10_850_000n, P)).toEqual({ gross: 2n, out: 1n, fee: 1n });
   });
 
+  /** Selling and redeeming never pay out more value than they take, and no fee is negative. */
   it("never pays out more value than came in, for any amount", () => {
     const random = prng(11);
     for (let i = 0; i < 2_000; i += 1) {

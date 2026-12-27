@@ -1,0 +1,229 @@
+{
+  "price": {
+    "tool": "cargo-mutants",
+    "version": "27.1.0",
+    "passes": [
+      "cargo test"
+    ],
+    "command": "pnpm mutants --only price",
+    "date": "2026-12-27T09:34:28.257Z",
+    "seconds": 380,
+    "jobs": 4,
+    "mutants": 183,
+    "caught": 173,
+    "missed": 1,
+    "timeout": 0,
+    "unviable": 9,
+    "sources": {
+      "contracts/price/src/lib.rs": "4c794a685c2f4b067328d63b160cc4afff3a29897c0c8bc6086c5bf298187583",
+      "contracts/price/src/oracle.rs": "01138a701ef37311446b2e9f75f0e45065be52ed944bd6e5de2297f197b459f1",
+      "contracts/price/src/pricing.rs": "512078fdd9896f61e73b89d71a2a5413e47b1a69a83d80679ede4eeea74f39ac",
+      "contracts/price/src/types.rs": "9b07fc2d076f580ce3d9a7c68c4102ae121475b831f89eb57c25735b882178ff"
+    },
+    "survivors": [
+      {
+        "file": "contracts/price/src/oracle.rs",
+        "line": 68,
+        "column": 60,
+        "mutation": "replace < with <= in insert_sorted",
+        "outcome": "missed",
+        "source": "let position = sorted.iter().take_while(|other| *other < value).count();",
+        "reason": "It only changes on which side of an equal price a price goes in. The list is the same."
+      }
+    ]
+  },
+  "vault": {
+    "tool": "cargo-mutants",
+    "version": "27.1.0",
+    "passes": [
+      "cargo test -- --skip property",
+      "cargo test"
+    ],
+    "command": "pnpm mutants --only vault",
+    "date": "2026-12-27T09:40:48.112Z",
+    "seconds": 1189,
+    "jobs": 4,
+    "mutants": 352,
+    "caught": 329,
+    "missed": 5,
+    "timeout": 0,
+    "unviable": 18,
+    "sources": {
+      "contracts/vault/src/agent.rs": "59602a4c80eb51cfbbe1ae7fea494039950a31a0ff442e63d9f955b6bee78710",
+      "contracts/vault/src/external.rs": "2aaccb3b2a1132605f08547245d740187777c716f1f2427794197e5ce9503c5a",
+      "contracts/vault/src/freeze.rs": "1188882016b484af35c8e479dfec2cf5a60c74392973705f4415ec8b40b33189",
+      "contracts/vault/src/lib.rs": "8ed84c797bce19a947adc98b33c8af2f50ab9e3a4df5a34106d8a2c5bd5eb997",
+      "contracts/vault/src/math.rs": "3d3b0bd663873046b00801d2db15fff1c5fbf91dcdc9c10a0e57eaf4b84d16f0",
+      "contracts/vault/src/storage.rs": "34d75417e54bf6ccf6e8d87855287d7137263e65ae0257c3dbd543aabb319ed8",
+      "contracts/vault/src/types.rs": "9135048fb8b240eb89105ebf2a45386ed289638d696e75149dd18f8e75d94f26"
+    },
+    "survivors": [
+      {
+        "file": "contracts/vault/src/agent.rs",
+        "line": 86,
+        "column": 20,
+        "mutation": "replace > with >= in spend",
+        "outcome": "missed",
+        "source": "require(amount > 0, Error::InvalidAmount)?;",
+        "reason": "An amount of zero passes this check and is refused by the next one with the same error: `add_collateral` and `burn_debt` ask for more than zero too, and the whole call is undone."
+      },
+      {
+        "file": "contracts/vault/src/external.rs",
+        "line": 33,
+        "column": 9,
+        "mutation": "delete match arm Ok(Ok(authorized)) in is_frozen",
+        "outcome": "missed",
+        "source": "Ok(Ok(authorized)) => !authorized,",
+        "reason": "The last arm asks the bond the same question again and gets the same answer. It costs one more call and changes no result."
+      },
+      {
+        "file": "contracts/vault/src/external.rs",
+        "line": 35,
+        "column": 14,
+        "mutation": "delete ! in is_frozen",
+        "outcome": "missed",
+        "source": "_ => !bond.authorized(holder),",
+        "reason": "This arm runs only after the bond failed to answer. The same question fails again and ends the call, so there is no answer to turn around."
+      },
+      {
+        "file": "contracts/vault/src/freeze.rs",
+        "line": 47,
+        "column": 16,
+        "mutation": "replace > with >= in sync",
+        "outcome": "missed",
+        "source": "if missing > 0 && user_frozen {",
+        "reason": "With exactly zero bonds missing, `charge_position` takes the smaller of zero and the collateral, sees zero and returns without a change."
+      },
+      {
+        "file": "contracts/vault/src/lib.rs",
+        "line": 714,
+        "column": 34,
+        "mutation": "replace > with >= in require_eligible",
+        "outcome": "missed",
+        "source": "let has_both = position.debt > 0 && position.collateral > 0;",
+        "reason": "Without debt a position is never above the lowest share that can be redeemed from: `debt_above` compares zero with a number that is zero or more. It is refused with the same error."
+      }
+    ]
+  },
+  "pricing": {
+    "tool": "scripts/lib/mutation-ts.ts",
+    "version": "v24.23.0",
+    "passes": [
+      "vitest run lib/potosi/__tests__/pricing.test.ts",
+      "vitest run lib/potosi/"
+    ],
+    "command": "pnpm mutants --only pricing",
+    "date": "2026-12-27T10:00:37.023Z",
+    "seconds": 72,
+    "jobs": 4,
+    "mutants": 174,
+    "caught": 163,
+    "missed": 11,
+    "timeout": 0,
+    "unviable": 0,
+    "sources": {
+      "lib/potosi/pricing.ts": "86683a0ce533a8b0d36925fb28721579cb550dbb33b13946867278115b7bb866"
+    },
+    "survivors": [
+      {
+        "file": "lib/potosi/pricing.ts",
+        "line": 19,
+        "column": 21,
+        "mutation": "replace <= with < in maxLtvBps",
+        "outcome": "missed",
+        "source": "if (stalenessSecs <= params.freshSecs) return params.ltvFreshBps;",
+        "reason": "At exactly freshSecs the straight line has fallen by zero, so it gives the same limit. The contract refuses parameters in which the line has no length."
+      },
+      {
+        "file": "lib/potosi/pricing.ts",
+        "line": 21,
+        "column": 21,
+        "mutation": "replace >= with > in maxLtvBps",
+        "outcome": "missed",
+        "source": "if (stalenessSecs >= params.agedSecs) return params.ltvAgedBps;",
+        "reason": "At exactly agedSecs the straight line has fallen by the whole range, so it gives the same limit."
+      },
+      {
+        "file": "lib/potosi/pricing.ts",
+        "line": 57,
+        "column": 21,
+        "mutation": "replace > with >= in tooFarFrom",
+        "outcome": "missed",
+        "source": "const gap = nav > value.nav ? nav - value.nav : value.nav - nav;",
+        "reason": "When the two are equal, both ways of taking the distance give zero."
+      },
+      {
+        "file": "lib/potosi/pricing.ts",
+        "line": 87,
+        "column": 29,
+        "mutation": "replace > with >= in classifyOracles",
+        "outcome": "missed",
+        "source": "const gap = input.price > anchor ? input.price - anchor : anchor - input.price;",
+        "reason": "When the two are equal, both ways of taking the distance give zero."
+      },
+      {
+        "file": "lib/potosi/pricing.ts",
+        "line": 103,
+        "column": 24,
+        "mutation": "replace < with <= in oracleMedian",
+        "outcome": "missed",
+        "source": ".sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));",
+        "reason": "It only changes the order of two equal prices."
+      },
+      {
+        "file": "lib/potosi/pricing.ts",
+        "line": 103,
+        "column": 35,
+        "mutation": "replace condition a > b with false in oracleMedian",
+        "outcome": "missed",
+        "source": ".sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));",
+        "reason": "Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same."
+      },
+      {
+        "file": "lib/potosi/pricing.ts",
+        "line": 103,
+        "column": 35,
+        "mutation": "replace condition a > b with true in oracleMedian",
+        "outcome": "missed",
+        "source": ".sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));",
+        "reason": "Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same."
+      },
+      {
+        "file": "lib/potosi/pricing.ts",
+        "line": 103,
+        "column": 37,
+        "mutation": "replace > with < in oracleMedian",
+        "outcome": "missed",
+        "source": ".sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));",
+        "reason": "Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same."
+      },
+      {
+        "file": "lib/potosi/pricing.ts",
+        "line": 103,
+        "column": 37,
+        "mutation": "replace > with >= in oracleMedian",
+        "outcome": "missed",
+        "source": ".sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));",
+        "reason": "Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same."
+      },
+      {
+        "file": "lib/potosi/pricing.ts",
+        "line": 110,
+        "column": 23,
+        "mutation": "replace > with >= in mintPrice",
+        "outcome": "missed",
+        "source": "const gap = accrued > median ? accrued - median : median - accrued;",
+        "reason": "When the two are equal, both ways of taking the distance give zero."
+      },
+      {
+        "file": "lib/potosi/pricing.ts",
+        "line": 112,
+        "column": 18,
+        "mutation": "replace < with <= in mintPrice",
+        "outcome": "missed",
+        "source": "return accrued < median ? accrued : median;",
+        "reason": "When the two are equal, either one is the same price."
+      }
+    ]
+  }
+}

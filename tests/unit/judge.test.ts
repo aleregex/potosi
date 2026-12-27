@@ -103,7 +103,7 @@ describe("without a network", () => {
   it("makes no request, and every check that rests on fixed evidence passes", () => {
     expect(whole.stderr).not.toContain("NETWORK USED");
     expect([0, 1]).toContain(whole.code);
-    for (const id of ["loan", "price-rule", "february", "fingerprints", "market", "readme-links", "accounts"]) {
+    for (const id of ["loan", "price-rule", "february", "fingerprints", "market", "readme-links", "accounts", "mutants"]) {
       expect(resultOf(whole, id)).toMatchObject({ result: "PASS" });
     }
     // Two checks also say when something has to be refreshed: tests to count again, a claim to look at again.
@@ -148,6 +148,9 @@ describe.concurrent("one byte changed in a recorded file", () => {
     ["docs/evidence/test-counts.json", after('"app": '), "readme-figures", /tests-app is/],
     ["README.md", after("](docs/market"), "readme-links", /does not exist/],
     ["docs/evidence/claims-observed.json", after('"hash": "'), "claims", /bond-upload: the claim changed/],
+    ["docs/evidence/mutation.json", after('"caught": '), "mutants", /price: the outcomes do not add up/],
+    ["docs/evidence/coverage.json", after('"covered": '), "mutants", /do not add up to the total|the count of/],
+    ["contracts/vault/src/math.rs", after("Checked arithmeti"), "mutants", /vault: the source changed after the run/],
     ["docs/claims.json", after('"kind": "'), "claims", /"kind" must be/],
   ];
 

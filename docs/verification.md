@@ -86,7 +86,7 @@ Each network call has 10 seconds and one retry. If testnet does not answer, the 
 
 **The copied official value.** `node scripts/report-nav.ts --check` exits 0 when testnet's official value and its time are ones USTRY's feed stored, in the committed history or on mainnet now. The first copy landed on 2026-12-24 at 23:44 UTC: 1.0846780, the value the feed stored at that time (transaction `0e1f274aa341fea31aad03f7208e6bb23b5ed41ea2eb2a2d8080de11e9794eed`). It is not a `pnpm proof` claim, because it would fail now and then for a reason that is not a fault: when the feed stores two values less than an hour apart the price contract refuses the second, and until the next copy testnet holds a value that is neither the feed's current one nor in the committed history.
 
-**The front page.** `readme-figures` runs `pnpm readme:figures --check`: it fails when a number between markers in `README.md` or `docs/market.md` is not what its source says, when a relative link there or in `docs/running.md` is broken, or when tests were added or removed since they were last counted. `pnpm readme:figures` fills the numbers in; `pnpm readme:figures --update` runs the app's and the contracts' tests first and records how many passed. `market-figure` measures the USTRY figure again ([market.md](market.md)). The `live-*` and `issuer-*` claims open a public web page and look for the words quoted from it, with `scripts/check-page.ts`.
+**The front page.** `readme-figures` runs `pnpm readme:figures --check`: it fails when a number or table between markers in `README.md`, `docs/market.md` or this page is not what its source says, when a relative link there or in `docs/running.md` is broken, or when tests were added or removed since they were last counted. `pnpm readme:figures` fills the numbers in; `pnpm readme:figures --update` runs the app's and the contracts' tests first and records how many passed. `market-figure` measures the USTRY figure again ([market.md](market.md)). The `live-*` and `issuer-*` claims open a public web page and look for the words quoted from it, with `scripts/check-page.ts`.
 
 Claims are added only after they have been seen to pass. A testnet reset removes the transactions and contracts, so after one `pnpm proof` fails until the contracts are redeployed and the file is updated. The same applies after a new run of a deploy script if the claims are moved to the new instances.
 
@@ -106,8 +106,9 @@ pnpm judge --json   # results as JSON; works with --live too
 | Price rule on real history | `docs/evidence/accrual-history.json` | The rule, run again over every value, gives the gaps of `README.md`, `docs/accrual.md` and its chart |
 | February replay | `docs/evidence/february-2026.json` | `replayFebruary()`, the code the app runs, gives the recorded figures |
 | Contract fingerprints | `deployments/wasm/*.wasm` | Each file has the SHA-256 of `deployments/testnet.json` (for the stand-in oracles, of `docs/claims.json`) |
-| Market figures, README figures | The files each figure comes from | Every figure between markers in `README.md` and `docs/market.md` is what its source gives. For the README's, also: no test was added since the last count |
+| Market figures, README figures | The files each figure comes from | Every figure between markers in `README.md`, `docs/market.md` and this page is what its source gives. For the README's, also: no test was added since the last count |
 | README local links | The files linked | Each file and heading exists. Also in `JUDGE.md`, `docs/market.md`, `docs/running.md` and `docs/several-bonds.md` |
+| Mutants and coverage | `docs/evidence/mutation.json`, `docs/evidence/coverage.json` | The counts add up, the contracts and `lib/potosi/pricing.ts` are byte for byte the ones measured, and every mutant that was not caught has a written reason. It does not run the tools |
 | Claims and their answers | `docs/claims.json`, `docs/evidence/claims-observed.json` | Every claim has a kind `pnpm proof` knows and a recorded answer to that same claim, and the answer supports it |
 
 With `--live`, over HTTPS and still without the `stellar` CLI:
@@ -192,6 +193,8 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 | `pnpm test:contracts` | `cargo test` in `bond`, `price`, `ptsi`, `test-oracle` and `vault`, with cargo alone (`scripts/check-contracts.sh --tests-only`) |
 | `scripts/check-contracts.sh` | For the same five crates: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. For `test-wasm`: format and clippy |
 | `scripts/check-contracts.sh --long` | The same, plus `cargo test -- --ignored` where there are ignored tests, including two long runs of the vault: the invariants in 10,000 random sequences, and 3,000 without a price move in which nobody may become closable |
+| `pnpm mutants` | That the tests of `price`, `vault` and `lib/potosi/pricing.ts` fail when the code is changed. Run by hand; [what it does not show](#mutation-testing) |
+| `pnpm coverage` | Which code of the contracts and of `lib/potosi` the tests run. Run by hand ([below](#coverage)) |
 | `pnpm wasm:hashes` | That fresh builds of the contracts have the hashes recorded for testnet. Run by hand |
 | `scripts/secret-scan.sh` | Tracked files: Stellar secret keys, private key blocks, and common token formats |
 | `scripts/secret-scan.sh --self-test` | That each secret pattern matches a fabricated example |
@@ -201,10 +204,128 @@ The contract script stops at the first failure and names the crate and the step.
 | Crate | Tests | Ignored, run by `--long` |
 |---|---:|---:|
 | `bond` | 28 | |
-| `price` | 116 | |
+| `price` | 117 | |
 | `ptsi` | 12 | |
 | `test-oracle` | 3 | |
-| `vault` | 339 | 2 |
+| `vault` | 340 | 2 |
+
+## Mutation testing
+
+A test that passes shows that the code does what the test asks. It does not show that the test would notice a mistake. Mutation testing asks that: a program makes one small change in the code, like `<` into `<=` or a function that does nothing, and runs the tests. If one fails, the change (the mutant) is caught. If all pass, either a test is missing or the change makes no difference.
+
+```bash
+pnpm mutants                  # all three, one after the other
+pnpm mutants --only price     # or vault, or pricing
+pnpm mutants --jobs 2         # 4 at once if not given
+```
+
+<!-- figure:mutants-table -->
+
+| Changed | With | Mutants | Do not compile | Caught | Missed | Timed out | Took | Run on |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| `price` contract | cargo-mutants 27.1.0 | 183 | 9 | 173 | 1 | 0 | 6 min | 2026-12-27 |
+| `vault` contract | cargo-mutants 27.1.0 | 352 | 18 | 329 | 5 | 0 | 20 min | 2026-12-27 |
+| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 174 | 0 | 163 | 11 | 0 | 72 s | 2026-12-27 |
+
+<!-- /figure -->
+
+The times are from an Apple silicon laptop, 4 mutants at a time. It needs several GB of disk for as long as it runs, and keeps none. Nothing in the working tree is changed except the record, [evidence/mutation.json](evidence/mutation.json): the contracts are changed in a temporary copy, and TypeScript in the memory of the test runner.
+
+- **Contracts.** [cargo-mutants](https://mutants.rs) (`cargo install --locked cargo-mutants`), with its default changes, on every source file of `price` and `vault`. Their tests run the changed crate natively; the tests that load the compiled contract load the unchanged one, so those catch nothing here.
+- **`lib/potosi/pricing.ts`.** Our own [`scripts/lib/mutation-ts.ts`](../scripts/lib/mutation-ts.ts), about 100 lines on the TypeScript compiler that is already installed, with the same kinds of change plus rounding turned around. StrykerJS, the usual tool, would have added 27 packages, and what those need, for one file.
+- **Two passes for the vault.** The first leaves out the two slowest property tests. The second runs every test on what the first did not catch. What some of the tests catch, all of them catch.
+
+What is left, each with its reason. The reasons are written by hand, and `pnpm judge` fails if one is missing or if a changed file is no longer the one that ran:
+
+<!-- figure:mutants-survivors -->
+
+| Place | Change | Why no test can see it, or why none does |
+|---|---|---|
+| `contracts/price/src/oracle.rs:68` | `` replace < with <= in insert_sorted `` | It only changes on which side of an equal price a price goes in. The list is the same. |
+| `contracts/vault/src/agent.rs:86` | `` replace > with >= in spend `` | An amount of zero passes this check and is refused by the next one with the same error: `add_collateral` and `burn_debt` ask for more than zero too, and the whole call is undone. |
+| `contracts/vault/src/external.rs:33` | `` delete match arm Ok(Ok(authorized)) in is_frozen `` | The last arm asks the bond the same question again and gets the same answer. It costs one more call and changes no result. |
+| `contracts/vault/src/external.rs:35` | `` delete ! in is_frozen `` | This arm runs only after the bond failed to answer. The same question fails again and ends the call, so there is no answer to turn around. |
+| `contracts/vault/src/freeze.rs:47` | `` replace > with >= in sync `` | With exactly zero bonds missing, `charge_position` takes the smaller of zero and the collateral, sees zero and returns without a change. |
+| `contracts/vault/src/lib.rs:714` | `` replace > with >= in require_eligible `` | Without debt a position is never above the lowest share that can be redeemed from: `debt_above` compares zero with a number that is zero or more. It is refused with the same error. |
+| `lib/potosi/pricing.ts:19` | `` replace <= with < in maxLtvBps `` | At exactly freshSecs the straight line has fallen by zero, so it gives the same limit. The contract refuses parameters in which the line has no length. |
+| `lib/potosi/pricing.ts:21` | `` replace >= with > in maxLtvBps `` | At exactly agedSecs the straight line has fallen by the whole range, so it gives the same limit. |
+| `lib/potosi/pricing.ts:57` | `` replace > with >= in tooFarFrom `` | When the two are equal, both ways of taking the distance give zero. |
+| `lib/potosi/pricing.ts:87` | `` replace > with >= in classifyOracles `` | When the two are equal, both ways of taking the distance give zero. |
+| `lib/potosi/pricing.ts:103` | `` replace < with <= in oracleMedian `` | It only changes the order of two equal prices. |
+| `lib/potosi/pricing.ts:103` | `` replace condition a > b with false in oracleMedian `` | Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same. |
+| `lib/potosi/pricing.ts:103` | `` replace condition a > b with true in oracleMedian `` | Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same. |
+| `lib/potosi/pricing.ts:103` | `` replace > with < in oracleMedian `` | Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same. |
+| `lib/potosi/pricing.ts:103` | `` replace > with >= in oracleMedian `` | Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same. |
+| `lib/potosi/pricing.ts:110` | `` replace > with >= in mintPrice `` | When the two are equal, both ways of taking the distance give zero. |
+| `lib/potosi/pricing.ts:112` | `` replace < with <= in mintPrice `` | When the two are equal, either one is the same price. |
+
+<!-- /figure -->
+
+What it does not show:
+
+- **That the rules are right.** Tests and code can agree on a wrong rule.
+- **Mistakes of other kinds.** Only small changes in one place are tried: not a check that was never written, two mistakes at once, or the wrong order of two calls.
+- **`bond`, `ptsi`, `test-oracle` and the rest of `lib/potosi`**, which were not mutated.
+- **The compiled contract.** The changes are tried natively, not in the Wasm that is deployed.
+- **The same result every time, to the last mutant.** The property tests draw new random cases on each run, so one that only they catch could be missed in another run. A mutant that makes a loop endless counts as timed out, not as caught.
+
+## Coverage
+
+Which code the tests run at least once. Lower than 100% says that something is never tried; 100% says nothing about whether the result was checked, which is what the section above is for.
+
+```bash
+pnpm coverage                    # everything
+pnpm coverage --only contracts   # needs cargo-llvm-cov and the component llvm-tools
+pnpm coverage --only app         # lib/potosi, with Vitest's V8 provider
+```
+
+<!-- figure:coverage-table -->
+
+| Measured | Lines | Functions | Regions | Branches | Run on |
+|---|---:|---:|---:|---:|---|
+| `price` contract | 97.9% (243 of 248) | 88.6% (39 of 44) | 98.7% (557 of 564) | not measured | 2026-12-27 |
+| `vault` contract | 98.8% (977 of 988) | 91.6% (110 of 120) | 95.5% (2,104 of 2,202) | not measured | 2026-12-27 |
+| `bond` contract | 99.3% (150 of 151) | 95.6% (22 of 23) | 99.6% (290 of 291) | not measured | 2026-12-27 |
+| `ptsi` contract | 97.8% (45 of 46) | 87.5% (7 of 8) | 99.0% (104 of 105) | not measured | 2026-12-27 |
+| `test-oracle` contract | 86.9% (20 of 23) | 57.1% (4 of 7) | 94.1% (48 of 51) | not measured | 2026-12-27 |
+| `lib/potosi` | 83.8% (2,348 of 2,800) | 82.8% (691 of 834) | not measured | 81.6% (1,677 of 2,053) | 2026-12-27 |
+
+<!-- /figure -->
+
+- The contracts are measured with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov): `cargo install --locked cargo-llvm-cov`, then `rustup component add llvm-tools` in `contracts/`. A region is a piece of code without a jump inside. Branches of Rust need a nightly compiler, so they are not measured.
+- In `price` and `vault` the lines that no test runs are the `#[contracttype]` marks above data types, which stand for code the SDK writes, and one line of the vault: `health()` when the sum of the books does not fit in 128 bits.
+- `lib/potosi` is measured while the whole suite of `pnpm test` runs, screens included. What it leaves out is mostly code that talks to a network: `pnpm test:e2e:testnet`, `pnpm break-it` and `pnpm path:testnet` run parts of it, and are not counted.
+- Test code is never counted. [evidence/coverage.json](evidence/coverage.json) has the counts of each file and the lines that no test runs.
+- It takes about 4 minutes on the same laptop. The figures are of the date shown. `pnpm judge` checks that the contracts have not changed since; it does not check that for `lib/potosi`.
+
+## Property tests
+
+Tests that check a statement on many random cases, instead of on examples. The table is made from the sources by `pnpm readme:figures`, and a test fails when it is out of date (`tests/unit/property-tests.test.ts`). A case of the sequence tests is a whole sequence of calls.
+
+<!-- figure:property-tests -->
+
+| File | Test | What it states | Cases |
+|---|---|---|---:|
+| `contracts/bond/src/test.rs` | `balances_match_supply` | Balances always add up to minted - burned - clawed back, and every operation succeeds exactly when a simple model says it should. | 64 |
+| `contracts/price/src/test/property.rs` | `mint_price_fails_cleanly_or_is_at_most_the_real_value` | Whatever the oracles answer, the mint price is above zero and at most the real value and the accrual price, or the call fails with a known error. | 512 |
+| `contracts/price/src/test/property.rs` | `accrual_grows_with_time_and_stays_under_the_real_value` | The accrual price never falls as time passes and never passes the real value. | 512 |
+| `contracts/price/src/test/property.rs` | `limit_stays_in_bounds_and_never_rises` | The mint limit never rises as the official value ages, and is either zero or between 80% and 90%. | 512 |
+| `contracts/price/src/test/property.rs` | `normalizing_never_panics` | No price and no number of decimals an oracle reports can stop the contract. | 512 |
+| `contracts/price/src/test/report_limits.rs` | `no_sequence_of_reports_moves_more_than_the_limit_in_24_hours` | Whatever a reporter tries, at any two moments up to 24 hours apart the values in force are within 1% of the earlier one. | 256 |
+| `contracts/vault/src/test/agent.rs` | `no_sequence_of_agent_calls_harms_the_user` | Whatever the agent calls, the user's bonds only move into the user's own position, their PTSI only cancels their own debt, and no limit is passed. | 200 |
+| `contracts/vault/src/test/february.rs` | `a_market_price_too_far_above_the_official_value_issues_nothing` | For any market price above the official value by more than the allowed distance, no new dollars are issued, whatever the amount and the way. | 128 |
+| `contracts/vault/src/test/property.rs` | `nobody_becomes_closable_while_the_price_does_not_change` | While the price stays the same, no sequence of calls and no passing of time puts a position over the close line. | 200 |
+| `contracts/vault/src/test/property.rs` | `nobody_becomes_closable_in_three_thousand_sequences_without_a_price_change` | The same as `nobody_becomes_closable_while_the_price_does_not_change`, for longer. | 3,000 (`--long`) |
+| `contracts/vault/src/test/property.rs` | `invariants_hold_in_random_sequences` | After every call by users, issuer, admin and oracles, the six invariants of the vault hold and each result is the one an independent model predicts. | 500 |
+| `contracts/vault/src/test/property.rs` | `invariants_hold_in_ten_thousand_random_sequences` | The same as `invariants_hold_in_random_sequences`, for longer. | 10,000 (`--long`) |
+| `lib/potosi/__tests__/pricing.test.ts` | is never above the real official value, whatever the sources say | The mint price is never above the real value, or the call fails with a known error. | 2,000 |
+| `lib/potosi/__tests__/pricing.test.ts` | never pays out more value than came in, for any amount | Selling and redeeming never pay out more value than they take, and no fee is negative. | 2,000 |
+| `lib/potosi/__tests__/world.test.ts` | holds after every step of 150 sequences of 60 random operations | After every operation the bonds held match the books, no bond or PTSI appears or is lost, and no loan passes its limit. | 150 |
+| `lib/potosi/__tests__/world.test.ts` | keeps collateral + reserve == bonds held + shortfall + unbooked in 100 sequences | Whatever the issuer freezes, takes or returns, the books explain every bond that is held or missing. | 100 |
+
+<!-- /figure -->
+
+The app's cases come from fixed seeds and are the same on each run. The contracts' are new each time.
 
 ## What CI runs
 

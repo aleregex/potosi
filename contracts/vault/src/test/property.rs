@@ -1147,22 +1147,28 @@ fn run_without_price_moves(cases: u32) {
     }
 }
 
+/// While the price stays the same, no sequence of calls and no passing of time
+/// puts a position over the close line.
 #[test]
 fn nobody_becomes_closable_while_the_price_does_not_change() {
     run_without_price_moves(200);
 }
 
+/// The same as `nobody_becomes_closable_while_the_price_does_not_change`, for longer.
 #[test]
 #[ignore = "long run"]
 fn nobody_becomes_closable_in_three_thousand_sequences_without_a_price_change() {
     run_without_price_moves(3_000);
 }
 
+/// After every call by users, issuer, admin and oracles, the six invariants of the
+/// vault hold and each result is the one an independent model predicts.
 #[test]
 fn invariants_hold_in_random_sequences() {
     run(500);
 }
 
+/// The same as `invariants_hold_in_random_sequences`, for longer.
 #[test]
 #[ignore = "long run"]
 fn invariants_hold_in_ten_thousand_random_sequences() {

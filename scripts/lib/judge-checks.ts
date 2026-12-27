@@ -13,6 +13,8 @@ import { answerProblems, checkClaims, NoAnswer, parseClaims, type Answers, type 
 import { checkLoan, comparableMeta, LOAN_FILE, type LoanFile } from "./judge-loan.ts";
 import { addressExists, asPrinted, contractCode, contractCodeHash, horizonTransaction, horizonUrl, request, rpcCall, rpcTransaction, twice } from "./judge-net.ts";
 import { line, type CheckResult, type Criterion, type Report } from "./judge-report.ts";
+import { COVERAGE_FILE, coverageProblems, percent, type CoverageRecord } from "./coverage.ts";
+import { MUTATION_FILE, mutationProblems, SUITES, viable, type MutationRecord } from "./mutation.ts";
 import { allBrokenLinks, collect, filled, linkCount, miscounted, PAGES, read, ROOT, shown } from "./readme-pages.ts";
 import { CRATES, recordedHashes, wasmFile } from "./wasm-hashes.ts";
 
@@ -149,6 +151,17 @@ function recordedAccounts(): string {
   return `on ${day}, ${accounts} accounts had used the vault: ${mine} ours, ${cannotTell} cannot tell, ${notOurs} confirmed not ours; ${testers.length} named testers`;
 }
 
+/** The records of the runs, not the runs: those need Rust and take an hour. */
+function mutantsAndCoverage(): string {
+  const mutation = json<MutationRecord>(MUTATION_FILE);
+  const coverage = json<CoverageRecord>(COVERAGE_FILE);
+  demand([...mutationProblems(mutation, ROOT), ...coverageProblems(coverage, ROOT)]);
+  const caught = SUITES.map((suite) => `${suite} ${mutation[suite].caught} of ${viable(mutation[suite])}`);
+  const left = SUITES.reduce((sum, suite) => sum + mutation[suite].survivors.length, 0);
+  const { price, vault } = coverage.contracts;
+  return `recorded: mutants caught, ${caught.join(", ")}; each of the ${left} others has a written reason; lines run by tests, price ${percent(price.totals.lines!)}, vault ${percent(vault.totals.lines!)}`;
+}
+
 const OFFLINE: Check[] = [
   { id: "loan", title: "recorded loan", criteria: ["working product"], run: recordedLoan },
   { id: "price-rule", title: "price rule on real history", criteria: ["innovation"], run: priceRule },
@@ -159,6 +172,7 @@ const OFFLINE: Check[] = [
   { id: "readme-links", title: "README local links", criteria: ["code quality"], run: readmeLinks },
   { id: "claims", title: "claims and their answers", criteria: ["working product", "code quality"], run: claimsFile },
   { id: "accounts", title: "recorded accounts", criteria: ["working product"], run: recordedAccounts },
+  { id: "mutants", title: "mutants and coverage", criteria: ["code quality"], run: mutantsAndCoverage },
 ];
 
 // ---- Against the network ----

@@ -82,6 +82,8 @@ pnpm check:contracts                  # build, fmt, clippy and tests for every c
 scripts/check-contracts.sh --long     # also the ignored long tests (10,000 sequences)
 pnpm wasm:hashes                      # build every contract and compare it with the hashes recorded for testnet
 pnpm check:secrets                    # secret scan of tracked files
+pnpm mutants                          # do the tests notice changes in price, vault and pricing.ts? slow; needs cargo-mutants (docs/verification.md)
+pnpm coverage                         # which code the tests run; needs cargo-llvm-cov and llvm-tools (--only app does not)
 ```
 
 `contracts/rust-toolchain.toml` makes rustup install the Rust version, the `wasm32v1-none` target, `rustfmt` and `clippy` on first use. `pnpm check:contracts` also needs the `stellar` CLI. Compiled contracts used in tests come from `contracts/test-wasm`, which builds them by itself. What each check covers is in [docs/verification.md](docs/verification.md).

@@ -692,6 +692,8 @@ fn run_sequence(steps: &[Step]) -> (u32, u32) {
     done
 }
 
+/// Whatever the agent calls, the user's bonds only move into the user's own
+/// position, their PTSI only cancels their own debt, and no limit is passed.
 #[test]
 fn no_sequence_of_agent_calls_harms_the_user() {
     let config = ProptestConfig {
