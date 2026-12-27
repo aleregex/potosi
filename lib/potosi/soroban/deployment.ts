@@ -24,6 +24,9 @@ export interface Deployment {
   swapUsdc: string;
 }
 
+/** The network of these contracts, as wallets write it: "Testnet". */
+export const NETWORK_NAME = deployment.network.charAt(0).toUpperCase() + deployment.network.slice(1);
+
 /** An entry left by an older deployment names another PTSI, and is not this one's market. */
 function recordedMarket(): Deployment["market"] {
   const found: { ptsi: string; usdc: string; pair?: string } | undefined = deployment.markets?.soroswap;

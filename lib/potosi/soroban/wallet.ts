@@ -8,6 +8,7 @@ import { Networks, TransactionBuilder, type Transaction } from "@stellar/stellar
 import type { WalletAccess } from "../backend";
 import type { Address } from "../client";
 import { PotosiError } from "../errors";
+import { NETWORK_NAME } from "./deployment";
 import type { SorobanNetwork, TransactionSigner } from "./network";
 import type { Signers } from "./signer";
 import type { SessionStore } from "./store";
@@ -46,6 +47,7 @@ export function walletAccount({ network, session, load = loadWalletSdk, prepare 
   });
 
   return {
+    networkName: NETWORK_NAME,
     async connect() {
       const sdk = await load();
       if (!(await sdk.isConnected()).isConnected) throw new PotosiError("WalletMissing");
