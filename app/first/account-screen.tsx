@@ -3,13 +3,28 @@
 import { useCopy } from "@/app/copy";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { SCALE, certificateNumber, formatMoney, formatShare, formatYearlyRate } from "@/lib/potosi";
+import { SCALE, certificateNumber, formatMoney, formatShare, formatYearlyRate, situationOf, type Statement } from "@/lib/potosi";
 import { Operations } from "./operations";
 import { ButtonLink, Caps, Certificate, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
 import { useVisit } from "./use-statement";
 import { ValueChart } from "./value-chart";
 
 const CENT = SCALE / 100n;
+
+/** What the visitor has and what comes next, in a sentence or two. */
+export function Situation({ statement }: { statement: Statement }) {
+  const { copy, locale } = useCopy();
+  const money = (value: bigint) => formatMoney(value, locale);
+  return (
+    <p data-testid="situation" className="text-[16px] leading-[1.45] lg:text-pretty lg:text-[18px]">
+      {fill(copy.account.situation[situationOf(statement)], {
+        value: money(statement.value),
+        available: money(statement.available),
+        owed: money(statement.owed),
+      })}
+    </p>
+  );
+}
 
 /** Screen 1: what the visitor has, what it earns and what can be taken. */
 export function AccountScreen() {
@@ -25,7 +40,12 @@ export function AccountScreen() {
   return (
     <Screen
       step={0}
-      intro={<Title>{t.title}</Title>}
+      intro={
+        <>
+          <Title>{t.title}</Title>
+          <Situation statement={statement} />
+        </>
+      }
       actions={
         <>
           {statement.available >= CENT || statement.owed === 0n ? (
