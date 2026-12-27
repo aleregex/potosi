@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ATTACKS, runAttack } from "@/lib/potosi";
@@ -79,6 +79,21 @@ describe("Break It screen on testnet", () => {
     expect(screen.getByTestId("break-it-simulated")).toBeTruthy();
     expect(screen.queryByTestId("recorded-run")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("sums up the recorded run above what can be run, in every mode, with the sources of the February attack", () => {
+    const { unmount } = renderScreen(<BreakItScreen summary={record} />, { account: null });
+    const summary = screen.getByTestId("recorded-summary");
+    expect(summary.compareDocumentPosition(screen.getByTestId("attacks-tried")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(summary.textContent).toContain(`Recorded on ${record.recordedAt.slice(0, 10)}`);
+    for (const id of ATTACK_IDS) expect(screen.getByTestId(`summary-${id}`).textContent).toContain("rejected, as expected");
+    const sent = record.attacks.flatMap(({ steps }) => steps.filter(({ kind }) => kind !== "simulation"));
+    const links = within(summary).getAllByRole("link", { hidden: true }).map((link) => link.getAttribute("href"));
+    expect(links.filter((href) => href?.includes("/explorer/testnet/tx/"))).toHaveLength(sent.length);
+    expect(links.slice(-2).map((href) => href?.split("/blob/main/")[1])).toEqual(["docs/february.md", "docs/evidence/february-2026.json"]);
+    unmount();
+    onTestnet(<BreakItScreen recorded={recorded} summary={record} />);
+    expect(screen.getByTestId("recorded-summary")).toBeTruthy();
   });
 
   it("shows nothing of the record in mock mode", () => {

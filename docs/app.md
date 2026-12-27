@@ -52,18 +52,18 @@ The test account comes first because it is the only one that works for everybody
 
 ### The page that needs no browser
 
-`/proof` is one page of text, made on the server, so a plain request without scripts gets all of it: what Potosí is, the last complete loan on testnet with a link per transaction, a refused attempt, the contracts and the repository (`repository` in `package.json`). The first screen links to it.
+`/proof` is one page of text, made on the server, so a plain request without scripts gets all of it. So are `/accounts`, `/about` and `/builders`, and `/llms.txt` lists what each page has without scripts. `/proof` tells: what Potosí is, the last complete loan on testnet with a link per transaction, two refused attempts, the contracts and the repository (`repository` in `package.json`). The first screen links to it.
 
 - **The last complete loan** is four operations of one account in a row: bonds in, dollars out, the same dollars back, the same bonds out (`lastLoan` in `lib/potosi/loan.ts`), looked for in the vault's events through `recentActivity`. It can be a visitor's or one of our tests, and the page says so.
 - **Caching.** `cachedLoan` (`app/first/proof.ts`) reads the network at most every two minutes, with `use cache`, and nobody is shown a reading older than ten; the page says when it was read. It is also read once when the app is built.
 - **Without an answer** in 20 seconds, without a loan in the days the network remembers, or in the simulated app, it shows the loan in `docs/evidence/last-loan.json`, marked **Recorded**, with its date and the reason. `pnpm record:loan` renews that file.
-- **The refused attempt** is from the recorded `pnpm break-it` run (`docs/evidence/break-it.json`): the helper's key tries to withdraw a bond of its owner, and testnet kept the transaction as failed. A request over the limit is refused before it is sent, so there is nothing to link to, and the page says that.
+- **The refused attempt** is from the recorded `pnpm break-it` run (`docs/evidence/break-it.json`): the helper's key tries to withdraw a bond of its owner, and testnet kept the transaction as failed. For a request over the limit the site asks the contract by simulation and sends nothing when it refuses, so a visitor's attempt leaves no transaction. `pnpm record:judge-loan` sent one all the same, and testnet kept it as failed: the page links that one (`docs/evidence/judge-loan.json`). Each transaction has a second link, to the same as JSON on Horizon.
 
-`tests/e2e/plain-fetch.spec.ts` requests both pages without a browser and checks the text and every link.
+`tests/e2e/plain-fetch.spec.ts` requests the pages without a browser and checks their text and links.
 
 ### Two languages
 
-All the text of the nine screens, `/proof`, their frame, the Advanced index, `/about` and `/builders` is in `lib/i18n/es.ts` and `lib/i18n/en.ts`. Every page exists once per language, under `app/[lang]/`. `proxy.ts` chooses for each request, from the switch in the header (the cookie `potosi.lang`) or else the browser's languages, and addresses stay the same. A link such as `/es/about` sets the language. `tests/unit/first-screens-copy.test.ts` fails if a screen writes text of its own, if a text holds a figure typed by hand, or if it uses a word of the machinery such as "vault" or "oracle".
+All the text of the nine screens, `/proof`, their frame, the Advanced index, `/about` and `/builders` is in `lib/i18n/es.ts` and `lib/i18n/en.ts`. Every page exists once per language, under `app/[lang]/`. `proxy.ts` chooses for each request, from the switch in the header (the cookie `potosi.lang`) or else the browser's languages, and addresses stay the same. A link such as `/es/about` sets the language, and a request without that cookie gets the page there at once, without a redirect: the switch is a plain link to such an address, so a program that keeps no cookies can follow it. The pages in English only say so when the visitor's language is Spanish. `tests/unit/first-screens-copy.test.ts` fails if a screen writes text of its own, if a text holds a figure typed by hand, or if it uses a word of the machinery such as "vault" or "oracle".
 
 ### Advanced
 

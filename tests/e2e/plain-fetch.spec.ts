@@ -3,11 +3,15 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 import deployment from "../../deployments/testnet.json";
 import breakIt from "../../docs/evidence/break-it.json";
 import lastLoan from "../../docs/evidence/last-loan.json";
+import judgeLoan from "../../docs/evidence/judge-loan.json";
+import market from "../../docs/evidence/market-figure.json";
 import accounts from "../../docs/evidence/accounts.json";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE, failedOnTestnet, succeededOnTestnet } from "./mode";
 
 const EXPLORER = "https://stellar.expert/explorer/testnet";
+const HORIZON = "https://horizon-testnet.stellar.org/transactions/";
+const REPOSITORY = "https://github.com/aleregex/potosi";
 
 /** The page's own text and its links to elsewhere. What is in a script is not text. */
 async function fetched(request: APIRequestContext, path: string, language: string) {
@@ -21,7 +25,8 @@ async function fetched(request: APIRequestContext, path: string, language: strin
     .replace(/<[^>]+>/g, " ")
     .replace(/&#x27;/g, "'")
     .replace(/\s+/g, " ");
-  return { text, links: [...body.matchAll(/<a [^>]*href="(https:[^"]+)"/g)].map(([, href]) => href) };
+  const hrefs = [...body.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href);
+  return { body, text, links: hrefs.filter((href) => href.startsWith("https:")), inside: hrefs.filter((href) => href.startsWith("/")) };
 }
 
 for (const locale of ["es", "en"] as const) {
@@ -30,32 +35,38 @@ for (const locale of ["es", "en"] as const) {
     const { text } = await fetched(request, "/", locale);
     const t = COPY[locale].enter;
     for (const said of [t.title, ...t.steps, t.test, t.wallet, t.passkey, t.proof]) expect(text).toContain(said);
+    // The example's two amounts: what 1,000 bonds are worth and what can be taken against them.
+    expect(text).toMatch(locale === "es" ? /\$1\.\d{3},\d{2}/ : /\$1,\d{3}\.\d{2}/);
+    expect(text).toMatch(locale === "es" ? /\$\d{3},\d{2}/ : /\$\d{3}\.\d{2}/);
   });
 
   test(`the proof page has the loan, the refusal, the contracts and the code in ${locale}`, async ({ request, isMobile }) => {
     test.skip(isMobile, "there is no window to be narrow");
     const { text, links } = await fetched(request, "/proof", locale);
     const t = COPY[locale].proof;
-    for (const said of [t.title, t.lead, ...Object.values(t.steps), t.refusedText, ...Object.values(t.contract)]) expect(text).toContain(said);
+    for (const said of [t.title, t.lead, ...Object.values(t.steps), t.refusedText, t.overLimitText, ...Object.values(t.contract)]) expect(text).toContain(said);
 
     const transactions = links.filter((href) => href.startsWith(`${EXPLORER}/tx/`)).map((href) => href.slice(`${EXPLORER}/tx/`.length));
-    expect(transactions).toHaveLength(5);
+    expect(transactions).toHaveLength(6);
     for (const hash of transactions) {
       expect(hash).toMatch(/^[0-9a-f]{64}$/);
       expect(text).toContain(hash);
     }
-    const [steps, refused] = [transactions.slice(0, 4), transactions[4]];
+    // Each of them once more, as data.
+    expect(links.filter((href) => href.startsWith(HORIZON))).toEqual(transactions.map((hash) => `${HORIZON}${hash}`));
+    const [steps, refused, overLimit] = [transactions.slice(0, 4), transactions[4], transactions[5]];
     expect(JSON.stringify(breakIt)).toContain(refused);
+    expect(overLimit).toBe(judgeLoan.transactions.find(({ name }) => name === "refused")!.hash);
     const { vault, ptsi, price, bond } = deployment;
     for (const { contractId } of [vault, ptsi, price, bond]) expect(links).toContain(`${EXPLORER}/contract/${contractId}`);
     expect(links).toContain("https://github.com/aleregex/potosi");
-    // Five transactions, the account of the loan, four contracts and the code: nothing else leads away.
-    expect(links).toHaveLength(11);
+    // Six transactions, each twice, the account of the loan, four contracts and the code: nothing else leads away.
+    expect(links).toHaveLength(18);
 
     if (LIVE) {
       expect(text).toContain(t.live.split("{when}")[0]);
       for (const hash of steps) expect(await succeededOnTestnet(hash)).toBe(true);
-      expect(await failedOnTestnet(refused)).toBe(true);
+      for (const hash of [refused, overLimit]) expect(await failedOnTestnet(hash)).toBe(true);
     } else {
       expect(text).toContain(t.recorded.simulated.split("{when}")[0]);
       expect(steps).toEqual(lastLoan.steps.map(({ hash }) => hash));
@@ -78,3 +89,100 @@ for (const locale of ["es", "en"] as const) {
     }
   });
 }
+
+const PAGES = ["/", "/proof", "/accounts", "/account", "/about", "/builders", "/break-it", "/how-it-works", "/price", "/evidence", "/usage", "/demo"];
+
+test("every page has a link to itself in the other language, which needs no cookie", async ({ playwright, baseURL, isMobile }) => {
+  test.skip(isMobile, "there is no window to be narrow");
+  for (const path of PAGES) {
+    for (const [locale, other] of [["en", "es"], ["es", "en"]] as const) {
+      // A new context each time: nothing kept from an earlier answer.
+      const request = await playwright.request.newContext({ baseURL });
+      const { body, inside } = await fetched(request, path, locale);
+      expect(body).toContain(`<html lang="${locale}"`);
+      const link = path === "/" ? `/${other}` : `/${other}${path}`;
+      expect(inside, path).toContain(link);
+      await request.dispose();
+
+      const without = await playwright.request.newContext({ baseURL });
+      const answer = await without.get(link, { headers: { "accept-language": locale }, maxRedirects: 0 });
+      expect(answer.status(), link).toBe(200);
+      expect(await answer.text()).toContain(`<html lang="${other}"`);
+      await without.dispose();
+    }
+  }
+});
+
+test("the pages in English only say so in Spanish", async ({ request, isMobile }) => {
+  test.skip(isMobile, "there is no window to be narrow");
+  for (const path of ["/break-it", "/how-it-works", "/price", "/evidence", "/usage", "/demo"]) {
+    const { body, text } = await fetched(request, path, "es");
+    expect(text).toContain(COPY.es.advanced.languageHere);
+    expect(body).toMatch(/<div lang="en"[^>]*>(?=[\s\S]*<main)/);
+    expect((await fetched(request, path, "en")).text).not.toContain(COPY.en.advanced.languageHere);
+  }
+});
+
+test("Break It has the last recorded run, with its date and a link to each transaction", async ({ request, isMobile }) => {
+  test.skip(isMobile, "there is no window to be narrow");
+  const { text, links } = await fetched(request, "/break-it", "en");
+  expect(text).toContain(`Recorded on ${breakIt.recordedAt.slice(0, 10)}`);
+  expect(text).toContain("It is not live.");
+  expect(text.indexOf("Recorded on")).toBeLessThan(text.indexOf("Attacks tried"));
+  const sent = breakIt.attacks.flatMap(({ steps }) => steps).filter((step) => step.kind !== "simulation") as Array<{ hash: string }>;
+  expect(sent.length).toBeGreaterThan(0);
+  for (const { hash } of sent) {
+    expect(links).toContain(`${EXPLORER}/tx/${hash}`);
+    expect(links).toContain(`${HORIZON}${hash}`);
+  }
+  for (const file of ["docs/february.md", "docs/evidence/february-2026.json"]) expect(links).toContain(`${REPOSITORY}/blob/main/${file}`);
+});
+
+test("How it works says where the size of the market comes from", async ({ request, isMobile }) => {
+  test.skip(isMobile, "there is no window to be narrow");
+  const { text, links } = await fetched(request, "/how-it-works", "en");
+  for (const amount of [market.dollars.total, market.dollars.lending]) expect(text).toContain(`$${amount.toLocaleString("en-US")}`);
+  expect(text).toContain(new Date(market.readAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }));
+  expect(links).toContain(`${REPOSITORY}/blob/main/docs/market.md`);
+});
+
+test("the pages that need a browser say what they are and where the facts are", async ({ request, isMobile }) => {
+  test.skip(isMobile, "there is no window to be narrow");
+  const price = await fetched(request, "/price", "en");
+  expect(price.text).toMatch(/Official value: \$1\.\d{7}, reported at .* UTC/);
+  expect(price.inside).toContain("/proof");
+  const demo = await fetched(request, "/demo", "en");
+  expect(demo.text).toContain("guided tour that runs in your browser");
+  expect(demo.inside).toContain("/proof");
+  const usage = await fetched(request, "/usage", "en");
+  expect(usage.text).toContain("The figures are read by your browser.");
+  expect(usage.inside).toContain("/accounts");
+  const evidence = await fetched(request, "/evidence", "en");
+  expect(evidence.text).toContain("it is empty until you do something");
+  expect(evidence.text).not.toContain("Every line below");
+  for (const path of ["/proof", "/accounts"]) expect(evidence.inside).toContain(path);
+  const account = await fetched(request, "/account", "en");
+  expect(account.text).toContain(COPY.en.account.about);
+  for (const path of ["/proof", "/accounts"]) expect(account.inside).toContain(path);
+});
+
+test("the Advanced pages say that their account is not the first screen's", async ({ request, isMobile }) => {
+  test.skip(isMobile, "there is no window to be narrow");
+  for (const path of ["/vault", "/pay", "/sell", "/redeem", "/lend", "/agent"]) {
+    const { text } = await fetched(request, path, "en");
+    expect(text, path).toContain("10,000 TBOND test bonds");
+    expect(text, path).toContain("It is not the account that the first screen makes: that one starts with no bonds.");
+  }
+});
+
+test("robots.txt and llms.txt answer, and what the index lists answers too", async ({ request, isMobile }) => {
+  test.skip(isMobile, "there is no window to be narrow");
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  expect(await robots.text()).toContain("Allow: /");
+  const index = await request.get("/llms.txt");
+  expect(index.headers()["content-type"]).toContain("text/plain");
+  const paths = [...(await index.text()).matchAll(/\]\((\/[^)]*)\)/g)].map(([, path]) => path);
+  expect(paths).toEqual(expect.arrayContaining(["/", "/proof", "/accounts", "/break-it", "/how-it-works", "/price"]));
+  for (const path of paths) expect((await request.get(path)).status(), path).toBe(200);
+});

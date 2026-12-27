@@ -98,7 +98,7 @@ export const en: Copy = {
       withdraw: "Bonds free",
     },
     bonds: "{count} bonds",
-    live: "Read from the network on {when}. It may be a visitor's or one of our tests: the network cannot tell them apart.",
+    live: "Read from the network on {when}. It may be a visitor's or one of our tests: the network does not say who holds an account.",
     recorded: {
       simulated: "This copy of the site is a simulation and does not read the network. This is a real loan on the test network that we recorded on {when}.",
       unread: "We could not read the network right now. This is the last loan we recorded, on {when}.",
@@ -108,7 +108,9 @@ export const en: Copy = {
     refusedText: "A key that may only help look after an account tried to take one of its owner's bonds without the owner's signature. The network recorded the transaction as failed and the bond did not move.",
     refusedWhen: "From our test of attacks, recorded on {when}.",
     refusedLink: "Failed transaction",
-    refusedLimit: "Asking for more dollars than the limit is refused too, but before it is sent, so it leaves no transaction to link to. You can try it at the end of the path.",
+    overLimitText: "Asking for more dollars than the limit is refused too. The site asks the network first and sends nothing when the answer is no, so your own attempt at the end of the path leaves no transaction. To leave one that can be checked, a program of ours sent such a request all the same, and the network stored it as failed.",
+    overLimitWhen: "Sent on {when}.",
+    json: "as data (JSON)",
     contracts: "The contracts",
     contract: {
       vault: "Keeps the bonds and hands out the dollars",
@@ -135,11 +137,11 @@ export const en: Copy = {
     cannotTell: "Cannot tell",
     notOurs: "Confirmed not ours",
     how: {
-      ours: "On the list we keep of addresses that the project and its scripts used.",
-      cannotTell: "Not on that list and not a named tester's. A visitor, or a test run of ours that did not write its address down.",
+      ours: "On the list we keep of addresses that the project and its scripts used, or tied to us by a transaction.",
+      cannotTell: "Nothing we found ties them to us, and nobody has said they are theirs. A visitor, or a test run of ours that did not write its address down.",
       notOurs: "The account of a person who is named below and agreed to it.",
     },
-    without: "Without the accounts on our list",
+    without: "Without our accounts",
     withoutNote: "Ours are taken out. What is left can still include test runs of ours.",
     day: "Last 24 hours",
     all: "In total",
@@ -154,15 +156,18 @@ export const en: Copy = {
     noTesters: "No tester has been named yet.",
     limits: "What the network cannot tell",
     limitsText: [
-      "The network shows an account, never who holds it. The button for a test account on the public site and a test run of ours make accounts the same way and call the same contract.",
-      "So an account that is not on our list is not counted as a visitor. It is confirmed not ours only when its owner says it is theirs.",
+      "The network shows an account, never who holds it. With the button for a test account on the public site and with a test run of ours, accounts are made the same way and call the same contract.",
+      "Some transactions say more. We count an account as ours when an address on our list created it or sent something only that account can allow, or when its fingerprint signed on a copy of the site on our own computer. Who paid the network is not enough for a fingerprint account: this site pays for its visitors too.",
+      "An account that nothing ties to us is not counted as a visitor. It is confirmed not ours only when its owner says it is theirs.",
     ],
+    decided: "Ours by a transaction, not by the list: {count}. The record names the transaction of each.",
     list: "Our list: {count} addresses",
     record: "The recorded events",
     link: "See how many accounts have used Potosí",
   },
   account: {
     title: "Your account",
+    about: "This page shows the bonds, the dollars and the operations of the account you use in this browser, so without one there is nothing to show. What anybody can look at:",
     situation: {
       noBonds: "Take out dollars without selling your bonds. Give the dollars back, withdraw the bonds.",
       canTake: "You have {value} in bonds and owe nothing. If you want dollars, you can take up to {available} without selling your bonds.",
@@ -379,6 +384,7 @@ export const en: Copy = {
     title: "Advanced",
     lead: "Potosí's other tools, with every detail. They use the account you already have.",
     language: "These pages are in English only.",
+    languageHere: "This page is in English only.",
     groups: { tools: "Tools", proof: "Proof", reading: "To read" },
     items: {
       vault: "Every figure of your account on one page.",

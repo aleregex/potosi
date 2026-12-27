@@ -53,6 +53,10 @@ export function EnterDemoButton({ label = "Enter the demo", onEntered }: { label
 /** The test bonds an account starts with, as the money map draws them. */
 const GIFT = moneyMap({ bond: FAUCET_AMOUNT, ptsi: 0n, collateral: 0n, debt: 0n }, null).walletBars;
 
+/** The first screen's accounts start empty, and these do not. */
+const APART =
+  "It is not the account that the first screen makes: that one starts with no bonds. If you already have one in this tab, these pages use it as it is.";
+
 /** The two passkey buttons: make an account, or come back to one. */
 function PasskeyButtons() {
   const { passkey } = usePotosi();
@@ -149,7 +153,7 @@ export function AccountGate({
           <Bars here={GIFT} total={GIFT.count} />
           <h2 className="display mt-4 text-xl">Start with an account</h2>
           <p className="mt-1 text-[15px] text-muted">
-            Both are on Stellar testnet and get {bonds}. No wallet and nothing to install.
+            Both are on Stellar testnet and get {bonds}. No wallet and nothing to install. {APART}
           </p>
           <h3 className={`mt-6 ${SECTION} ${SECTION_TITLE}`}>With a passkey</h3>
           <p className="mb-3 mt-0.5 text-sm text-muted">
@@ -173,7 +177,7 @@ export function AccountGate({
           <h2 className="display mt-4 text-xl">Start with a test account</h2>
           <p className="mt-1 text-[15px] text-muted">
             One click creates an account and gives it {formatAmount(FAUCET_AMOUNT, { maxDecimals: 0, minDecimals: 0 })}{" "}
-            {BOND_SYMBOL} test bonds. No wallet and nothing to install.
+            {BOND_SYMBOL} test bonds. No wallet and nothing to install. {APART}
           </p>
           <div className="mt-4">
             <EnterDemoButton />

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MockWorld } from "@/lib/potosi";
 import { renderScreen, type Scenario } from "@/tests/render";
@@ -23,7 +23,14 @@ describe("Evidence screen", () => {
     expect(rows[0].textContent).toContain(mint.hash);
     expect(rows[1].textContent).toContain(deposit.hash);
     expect(mint.hash.startsWith("sim-")).toBe(true);
-    expect(screen.queryByRole("link")).toBeNull();
+    for (const row of rows) expect(within(row).queryByRole("link")).toBeNull();
+    // The only links are to the pages that show real transactions, and none is to an explorer.
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/proof", "/accounts"]);
+  });
+
+  it("says that the list is the visitor's own before anything is read", () => {
+    renderScreen(<EvidenceScreen />, { world: new MockWorld(), account: null });
+    expect(screen.getByTestId("evidence-elsewhere").textContent).toContain("it is empty until you do something");
   });
 
   it("shows an empty state with no account and no operations", async () => {

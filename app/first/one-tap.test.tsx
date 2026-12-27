@@ -10,7 +10,7 @@ import { renderScreen } from "@/tests/render";
 import { EnterScreen } from "./enter-screen";
 
 const router = { push: vi.fn(), replace: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
 beforeEach(() => router.push.mockClear());
 
 const LOCALES = ["es", "en"] as const;

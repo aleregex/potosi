@@ -92,7 +92,9 @@ it: it moves all three price sources, and those of the shared contracts serve ev
 five attacks were rejected; any other run leaves the file as it was. Record again and rebuild the app after the contracts
 are redeployed.
 
-The screen reads the file when the app is built, and shows it only when the live setup or a live attack did not finish.
+The page reads the file when the app is built. A summary of it stands above the attacks, in the HTML itself, so it can be
+read without scripts: the date, that it is a recording, each verdict and a link per transaction. Each attack's recorded
+steps are also shown in its place when the live setup or a live attack did not finish.
 If it is missing, cannot be read or names another vault than `deployments/testnet.json`, the screen says so. When the
 setup fails, the simulation is offered under it.
 

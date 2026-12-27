@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { Fragment, Suspense, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { LANG_COOKIE } from "@/lib/i18n";
+import { LANG_COOKIE, isLocale } from "@/lib/i18n";
 import { Logo } from "./logo";
 
 export function Brand() {
@@ -17,24 +18,43 @@ export function Brand() {
   );
 }
 
-/** Shows every page in the other language. The page is loaded again: its texts come from the server. */
-export function LanguageSwitch() {
+/** The address without its language. On the server it always has one, in the browser only when a link named it. */
+function plainPath(pathname: string | null): string {
+  const [, first, ...rest] = (pathname ?? "/").split("/");
+  return isLocale(first) ? `/${rest.join("/")}` : (pathname ?? "/");
+}
+
+function LanguageLink({ path }: { path: string }) {
   const { copy, locale } = useCopy();
   const other = locale === "es" ? "en" : "es";
   return (
-    <button
-      type="button"
+    <a
+      href={path === "/" ? `/${other}` : `/${other}${path}`}
       lang={other}
+      hrefLang={other}
       aria-label={`${copy.header.language}: ${copy.header.languageLabel}`}
       data-testid="language"
       className="-my-[9px] inline-flex min-h-11 items-center text-[13px] underline underline-offset-2 hover:text-positive"
-      onClick={() => {
+      // With the choice already kept, the link comes back to this same address, without the language in it (proxy.ts).
+      onClick={(event) => {
+        event.currentTarget.search = window.location.search;
         document.cookie = `${LANG_COOKIE}=${other}; path=/; max-age=31536000; samesite=lax`;
-        window.location.reload();
       }}
     >
       {copy.header.language}
-    </button>
+    </a>
+  );
+}
+
+const LanguageHere = () => <LanguageLink path={plainPath(usePathname())} />;
+
+/** Loads the page in the other language: its texts come from the server. It is a link, which works without scripts and without cookies. */
+export function LanguageSwitch() {
+  return (
+    // A page whose address is not known when the app is built has it only when it is asked for.
+    <Suspense fallback={<LanguageLink path="/" />}>
+      <LanguageHere />
+    </Suspense>
   );
 }
 

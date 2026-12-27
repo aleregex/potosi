@@ -56,6 +56,8 @@ export const TESTNET_DEPLOYMENT: Deployment = {
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 
 export const transactionUrl = (hash: string) => `${EXPLORER}/tx/${hash}`;
+/** The same transaction as data: the explorer's page is empty until its scripts run. */
+export const transactionJsonUrl = (hash: string) => `${TESTNET_URLS.horizon}/transactions/${hash}`;
 export const contractUrl = (contractId: string) => `${EXPLORER}/contract/${contractId}`;
 export const accountUrl = (address: string) => `${EXPLORER}/account/${address}`;
 
