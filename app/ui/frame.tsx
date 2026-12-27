@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { LANG_COOKIE } from "@/lib/i18n";
+import type { AccountAction } from "@/lib/potosi";
 import { Logo } from "./logo";
 
 export function Brand() {
@@ -41,30 +42,50 @@ export function LanguageSwitch() {
 /** The two columns of the desk. The header stands on the same ones. */
 export const DESK_COLUMNS = "lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-[72px]";
 
-/** Where a visitor is among the four things an account can do, in words. Only where there is room for it. */
-function PathLine({ step }: { step: number }) {
+/** Which of the four actions a screen belongs to, or the account itself, which is none of them. */
+export type Place = AccountAction | "account";
+
+/** The address of each action. */
+export const ACTION_PATH: Record<AccountAction, string> = { deposit: "/deposit", withdraw: "/withdraw", get: "/get", giveBack: "/give-back" };
+
+/** The four actions two by two, as the account shows them: the bonds kept here, and the dollars against them. */
+export const ACTION_GROUPS = [
+  { group: "bonds", actions: ["deposit", "withdraw"] },
+  { group: "dollars", actions: ["get", "giveBack"] },
+] as const satisfies ReadonlyArray<{ group: string; actions: readonly AccountAction[] }>;
+
+/** The four actions in words, with the one the visitor is in marked. Whoever has an account goes from one to another here. Only where there is room for it. */
+function PathLine({ place }: { place: Place }) {
   const { copy } = useCopy();
+  const { account } = usePotosi();
   return (
-    <ol aria-label={copy.header.path} data-testid="path-line" className="mr-auto hidden items-center gap-2 whitespace-nowrap text-[13px] lg:flex xl:gap-2.5">
-      {copy.header.steps.map((name, index) => (
-        <Fragment key={name}>
-          {index === 0 ? null : <li aria-hidden="true" className="h-px w-2 bg-muted xl:w-3" />}
-          <li aria-current={index === step ? "step" : undefined} className="aria-[current=step]:font-medium aria-[current=step]:text-ink">
-            {name}
-          </li>
-        </Fragment>
+    <nav aria-label={copy.header.path} data-testid="path-line" className="mr-auto hidden items-center gap-3 whitespace-nowrap text-[13px] lg:flex xl:gap-4">
+      {ACTION_GROUPS.map(({ group, actions }) => (
+        <ul key={group} className="flex items-center gap-3 border-line not-first:border-l not-first:pl-3 xl:gap-4 xl:not-first:pl-4">
+          {actions.map((action) => (
+            <li key={action} aria-current={action === place ? "page" : undefined} className="aria-[current=page]:font-medium aria-[current=page]:text-ink">
+              {account === null || action === place ? (
+                copy.header.steps[action]
+              ) : (
+                <Link href={ACTION_PATH[action]} className="-my-3 inline-flex min-h-11 items-center underline-offset-2 hover:text-ink hover:underline">
+                  {copy.header.steps[action]}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
       ))}
-    </ol>
+    </nav>
   );
 }
 
 /** The one line at the top of every page: the brand, the language and what the page says at the right. */
-export function Header({ children, step }: { children?: ReactNode; step?: number }) {
+export function Header({ children, place }: { children?: ReactNode; place?: Place }) {
   return (
-    <header className={`flex items-center justify-between gap-3 border-b border-ink pb-3.5 ${step === undefined ? "" : DESK_COLUMNS}`}>
+    <header className={`flex items-center justify-between gap-3 border-b border-ink pb-3.5 ${place === undefined ? "" : DESK_COLUMNS}`}>
       <Brand />
       <div className="flex items-center gap-3.5 text-right text-[12px] text-muted">
-        {step === undefined ? null : <PathLine step={step} />}
+        {place === undefined ? null : <PathLine place={place} />}
         {children}
         <LanguageSwitch />
       </div>

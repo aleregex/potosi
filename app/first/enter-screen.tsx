@@ -22,7 +22,7 @@ export function EnterScreen() {
 
   return (
     <Screen
-      step={0}
+      place="account"
       gap="gap-[18px]"
       intro={
         <>
