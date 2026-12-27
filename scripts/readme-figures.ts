@@ -1,6 +1,6 @@
 /**
- * Writes the figures of README.md and docs/market.md from their sources, so
- * that no number there is typed by hand. A figure stands between
+ * Writes the figures of README.md, docs/market.md and docs/verification.md from
+ * their sources, so that no number there is typed by hand. A figure stands between
  * `<!-- figure:name -->` and `<!-- /figure -->`.
  *
  * Usage: pnpm readme:figures [--check | --update]
@@ -69,7 +69,7 @@ function main(): number {
   }
   problems.push(...miscounted());
   for (const problem of problems) console.error(`MISMATCH ${problem}`);
-  if (problems.length === 0) console.log(`OK: ${PAGES.join(" and ")} match their sources, and every relative link resolves`);
+  if (problems.length === 0) console.log(`OK: ${PAGES.join(", ")} match their sources, and every relative link resolves`);
   return problems.length === 0 ? 0 : 1;
 }
 

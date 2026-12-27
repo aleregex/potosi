@@ -13,10 +13,14 @@ import { parseClaims } from "./claims.ts";
 import type { MarketAssets } from "./market-assets.ts";
 import { marketFiguresText, type Quote } from "./market-page.ts";
 import type { MarketFigures } from "./market.ts";
+import { COVERAGE_FILE, type CoverageRecord } from "./coverage.ts";
+import { MUTATION_FILE, type MutationRecord } from "./mutation.ts";
+import { propertyTable, rustProperties, typescriptProperties, type PropertyTest } from "./property-tests.ts";
+import { qualityFigures } from "./quality-page.ts";
 import { anchors, declaredTests, fill, grouped, longDate, millions, relativeLinks } from "./readme.ts";
 
 export const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-export const PAGES = ["README.md", "docs/market.md"];
+export const PAGES = ["README.md", "docs/market.md", "docs/verification.md"];
 const LINKED = [...PAGES, "docs/running.md", "docs/several-bonds.md", "JUDGE.md"];
 const SNIPPET = "examples/spend-without-selling.tsx";
 export const COUNTS = "docs/evidence/test-counts.json";
@@ -41,6 +45,15 @@ export function declared(): Counts["declared"] {
     app: count(["{lib,services}/**/*.test.ts", "app/**/*.test.tsx", "tests/unit/**/*.test.{ts,tsx}"], "ts"),
     contracts: count(["contracts/{bond,price,ptsi,test-oracle,vault}/{src,tests}/**/*.rs"], "rust"),
   };
+}
+
+/** Every property test in the sources. `prng` is the generator of the app's tests. */
+export function propertyTests(): PropertyTest[] {
+  const files = (pattern: string) => globSync(pattern, { cwd: ROOT, exclude: (name) => /(^|\/)(target|node_modules)$/.test(String(name)) }).sort();
+  return [
+    ...files("contracts/*/src/**/*.rs").flatMap((file) => rustProperties(file, read(file))),
+    ...files("{lib,services,app,tests/unit}/**/*.test.{ts,tsx}").flatMap((file) => (/^import .*\bprng\b.* from /m.test(read(file)) ? typescriptProperties(file, read(file)) : [])),
+  ];
 }
 
 /** The contracts of deployments/testnet.json as a table. */
@@ -115,6 +128,8 @@ export function collect(): Record<string, string> {
     "accrual-last": longDate(accrual.last),
     contracts: contractTable(),
     ...marketFiguresText(assets, quotes),
+    ...qualityFigures(JSON.parse(read(MUTATION_FILE)) as MutationRecord, JSON.parse(read(COVERAGE_FILE)) as CoverageRecord),
+    "property-tests": propertyTable(propertyTests()),
     "february-lent": wholeDollars(february.expected.naiveLent),
     "february-worth": wholeDollars(february.expected.bondsWorth),
     "february-reported-high": `$${fact("reported-loss-1")} million`,

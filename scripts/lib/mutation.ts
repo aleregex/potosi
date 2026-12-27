@@ -1,0 +1,138 @@
+/**
+ * The record of the mutation runs, `docs/evidence/mutation.json`: its shape, how
+ * it is put together and when it is right. No process and no network, so
+ * `pnpm judge` can use it. `pnpm mutants` writes it.
+ */
+import { createHash } from "node:crypto";
+import { globSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+export const MUTATION_FILE = "docs/evidence/mutation.json";
+export const SUITES = ["price", "vault", "pricing"] as const;
+export type Suite = (typeof SUITES)[number];
+
+export const OUTCOMES = ["caught", "missed", "timeout", "unviable"] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+
+/** One changed place of the source. */
+export interface Mutant {
+  file: string;
+  line: number;
+  column: number;
+  mutation: string;
+}
+
+/** A mutant that no test noticed, or that ran out of time, and why that is not a hole. */
+export interface Survivor extends Mutant {
+  outcome: "missed" | "timeout";
+  /** The line as it is in the source. */
+  source: string;
+  reason: string;
+}
+
+export interface SuiteRecord {
+  tool: string;
+  version: string;
+  command: string;
+  date: string;
+  seconds: number;
+  jobs: number;
+  /** What each pass ran. The second one runs only on what the first did not catch. */
+  passes: string[];
+  mutants: number;
+  caught: number;
+  missed: number;
+  timeout: number;
+  unviable: number;
+  /** SHA-256 of every file that was mutated. */
+  sources: Record<string, string>;
+  survivors: Survivor[];
+}
+
+export type MutationRecord = Record<Suite, SuiteRecord>;
+
+const inside = (suite: Suite) => (suite === "pricing" ? ["lib/potosi/pricing.ts"] : [`contracts/${suite}/src/**/*.rs`]);
+
+/** The mutated files of a suite, without its tests. */
+export function sourcesOf(root: string, suite: Suite): Record<string, string> {
+  const files = globSync(inside(suite), { cwd: root }).filter((file) => !/\/test(\/|\.rs$)/.test(file));
+  return Object.fromEntries(files.sort().map((file) => [file, createHash("sha256").update(readFileSync(join(root, file))).digest("hex")]));
+}
+
+export const nameOf = ({ file, line, column, mutation }: Mutant) => `${file}:${line}:${column}: ${mutation}`;
+
+/** Mutants that compile. The others test nothing. */
+export const viable = ({ mutants, unviable }: Pick<SuiteRecord, "mutants" | "unviable">) => mutants - unviable;
+
+/** Everything wrong with the record, given the sources as they are now. */
+export function mutationProblems(record: MutationRecord, root: string): string[] {
+  const problems: string[] = [];
+  for (const suite of SUITES) {
+    const run = record[suite];
+    const say = (problem: string) => problems.push(`${suite}: ${problem}`);
+    if (!run) {
+      say("no recorded run");
+      continue;
+    }
+    if (!run.tool || !run.version || !run.command || Number.isNaN(Date.parse(run.date))) say("the tool, its version, the command or the date is missing");
+    const counts = [run.mutants, ...OUTCOMES.map((outcome) => run[outcome])];
+    if (!counts.every((count) => Number.isInteger(count) && count >= 0) || run.mutants === 0) say("a count is not a number");
+    else if (OUTCOMES.reduce((sum, outcome) => sum + run[outcome], 0) !== run.mutants) say("the outcomes do not add up to the number of mutants");
+    for (const outcome of ["missed", "timeout"] as const) {
+      const listed = run.survivors.filter((survivor) => survivor.outcome === outcome).length;
+      if (listed !== run[outcome]) say(`${run[outcome]} mutants with outcome "${outcome}", and ${listed} are listed`);
+    }
+    if (new Set(run.survivors.map(nameOf)).size !== run.survivors.length) say("a mutant is listed twice");
+    const now = sourcesOf(root, suite);
+    if (JSON.stringify(now) !== JSON.stringify(run.sources)) {
+      say(`the source changed after the run. Run pnpm mutants --only ${suite}`);
+      continue;
+    }
+    for (const survivor of run.survivors) {
+      if (!survivor.reason?.trim()) say(`${nameOf(survivor)} has no written reason`);
+      if (!(survivor.file in now)) say(`${survivor.file} is not a mutated file`);
+      else if (lineOf(root, survivor) !== survivor.source) say(`${nameOf(survivor)} does not quote its line`);
+    }
+  }
+  return problems;
+}
+
+export const lineOf = (root: string, { file, line }: Pick<Mutant, "file" | "line">) => (readFileSync(join(root, file), "utf8").split("\n")[line - 1] ?? "").trim();
+
+/** Reasons written for an earlier run stay with the same change on the same text. */
+export function withReasons(survivors: Survivor[], earlier: Survivor[]): Survivor[] {
+  const unused = [...earlier];
+  return survivors.map((survivor) => {
+    const same = (other: Survivor) => other.file === survivor.file && other.mutation === survivor.mutation && other.source === survivor.source;
+    // The exact place first: a line can hold the same change twice.
+    let at = unused.findIndex((other) => same(other) && other.line === survivor.line && other.column === survivor.column);
+    if (at < 0) at = unused.findIndex(same);
+    const reason = at < 0 ? "" : unused.splice(at, 1)[0].reason;
+    return { ...survivor, reason };
+  });
+}
+
+// ---- cargo-mutants ----
+
+interface CargoOutcome {
+  scenario: "Baseline" | { Mutant: { file: string; name: string; span: { start: { line: number; column: number } } } };
+  summary: string;
+}
+
+const SUMMARIES: Record<string, Outcome> = { CaughtMutant: "caught", MissedMutant: "missed", Timeout: "timeout", Unviable: "unviable" };
+
+/** The mutants of an `outcomes.json` and what became of each. `crate` is where its paths start. */
+export function readOutcomes(text: string, crate: string): Map<string, Mutant & { outcome: Outcome }> {
+  const { outcomes } = JSON.parse(text) as { outcomes: CargoOutcome[] };
+  const found = new Map<string, Mutant & { outcome: Outcome }>();
+  for (const { scenario, summary } of outcomes) {
+    if (scenario === "Baseline") continue;
+    const outcome = SUMMARIES[summary];
+    if (!outcome) throw new Error(`cargo-mutants reported an unknown outcome: ${summary}`);
+    const { file, name, span } = scenario.Mutant;
+    const { line, column } = span.start;
+    const mutant = { file: `${crate}/${file}`, line, column, mutation: name.replace(/^[^ ]+:\d+:\d+: /, "") };
+    found.set(nameOf(mutant), { ...mutant, outcome });
+  }
+  return found;
+}

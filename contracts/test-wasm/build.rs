@@ -89,10 +89,11 @@ fn build(here: &Path, name: &str) -> Vec<u8> {
         // Tells soroban-sdk that whoever builds removes the unused interface
         // entries afterwards, as `remove_unused_spec` does.
         .env("SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2", "1")
-        // Settings of the outer build (clippy's wrapper, its flags) are not
-        // meant for the contract.
+        // Settings of the outer build (clippy's wrapper, the one that measures
+        // coverage, their flags) are not meant for the contract.
         .env_remove("CARGO_ENCODED_RUSTFLAGS")
         .env_remove("RUSTFLAGS")
+        .env_remove("RUSTC_WRAPPER")
         .env_remove("RUSTC_WORKSPACE_WRAPPER")
         .status()
         .expect("cargo did not start");

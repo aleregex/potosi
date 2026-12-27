@@ -10,7 +10,7 @@ Five commands, in order, in a clone. The times are from an Apple silicon laptop 
 | `pnpm demo` | a network; the `stellar` CLI for the testnet part | 2 min 10 s until the app is up |
 | `pnpm proof` | a network and the `stellar` CLI | 18 s |
 
-**`pnpm judge`** decodes a loan recorded from testnet, runs the price rule over the bond's real history, replays the attack of 22 February 2026, and compares the compiled contracts, the README's figures and links, and the claims with their sources. It prints a line per check. It does not show what the network holds today, or that the source gives those compiled contracts (`pnpm wasm:hashes` does that, with Rust).
+**`pnpm judge`** decodes a loan recorded from testnet, runs the price rule over the bond's real history, replays the attack of 22 February 2026, and compares the compiled contracts, the README's figures and links, the records of mutation testing and coverage, and the claims with their sources. It prints a line per check. It does not show what the network holds today, or that the source gives those compiled contracts (`pnpm wasm:hashes` does that, with Rust).
 
 **`pnpm judge --live`** then compares the recorded loan and the contracts' code with testnet, byte for byte, asks the network again for every claim that HTTPS alone can answer, and looks up the addresses and transactions linked from the README and from the live site's `/proof` page. It does not make a new loan. Its last lines on that day:
 
