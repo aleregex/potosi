@@ -27,6 +27,7 @@
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { untilTaken } from "./lib/busy.ts";
 
 const NETWORK = "testnet";
 const HORIZON = "https://horizon-testnet.stellar.org";
@@ -87,14 +88,16 @@ function cli(args: string[]) {
   for (const name of Object.keys(env)) {
     if (name.startsWith("STELLAR_")) delete env[name];
   }
-  const result = spawnSync("stellar", args, { env, encoding: "utf8", timeout: CALL_TIMEOUT_MS });
-  if (result.error) {
-    throw new Error(
-      `stellar ${args.slice(0, 2).join(" ")} did not finish (is testnet answering?): ` +
-        result.error.message,
-    );
-  }
-  return { ok: result.status === 0, stdout: result.stdout.trim(), stderr: result.stderr.trim() };
+  return untilTaken(() => {
+    const result = spawnSync("stellar", args, { env, encoding: "utf8", timeout: CALL_TIMEOUT_MS });
+    if (result.error) {
+      throw new Error(
+        `stellar ${args.slice(0, 2).join(" ")} did not finish (is testnet answering?): ` +
+          result.error.message,
+      );
+    }
+    return { ok: result.status === 0, stdout: result.stdout.trim(), stderr: result.stderr.trim() };
+  });
 }
 
 function must(args: string[]) {

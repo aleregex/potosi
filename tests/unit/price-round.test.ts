@@ -1,7 +1,10 @@
 // @vitest-environment node
 /** The round that scripts/report-nav.ts and the web app share. */
 import { describe, expect, it } from "vitest";
-import { mirrorRound, sourcePrice, type NavPoint, type Reading, type RoundPorts, type Source } from "../../scripts/lib/report-nav";
+import deployment from "../../deployments/testnet.json";
+import { classifyOracles, mintPrice, navAccrued, oracleMedian } from "../../lib/potosi/pricing";
+import { LIVE_PARAMS } from "../../lib/potosi/params";
+import { followOf, mirrorRound, sourcePrice, type Follow, type NavPoint, type Reading, type RoundPorts, type Source } from "../../scripts/lib/report-nav";
 
 const NOW = 1_798_200_000n;
 const SOURCES: Source[] = [
@@ -9,27 +12,30 @@ const SOURCES: Source[] = [
   { standsFor: "Chainlink", contractId: "C", decimals: 14, spreadBps: 3 },
 ];
 
-async function round(real: Reading, age = 46_800n) {
+async function round(real: Reading, age = 46_800n, follow: Follow = "real") {
+  let held: NavPoint;
   const done: string[] = [];
   const last: NavPoint = { nav: 10_000_000n, timestamp: NOW - age };
+  held = last;
   const ports: RoundPorts = {
-    lastReport: async () => last,
+    lastReport: async () => held,
     reportRules: async () => ({ maxJumpBps: 100, minGapSecs: 3_600, recent: [{ nav: last.nav, since: Number(last.timestamp) }] }),
     readMainnet: async () => real,
     ledgerTime: async () => NOW,
     report: async ({ nav, timestamp }) => {
       done.push(`report ${nav} at ${timestamp}`);
+      held = { nav, timestamp };
       return "ab";
     },
     publish: async ({ contractId }, price, timestamp) => void done.push(`${contractId} ${price} at ${timestamp}`),
     log: () => {},
   };
-  return { problem: await mirrorRound(ports, SOURCES), done };
+  return { problem: await mirrorRound(ports, SOURCES, follow), done, held };
 }
 
 describe("one price round", () => {
   it("reports first, with the feed's time, then sets the sources in order with testnet's", async () => {
-    expect(await round({ value: 100_050_000n, timestamp: Number(NOW) - 60 })).toEqual({
+    expect(await round({ value: 100_050_000n, timestamp: Number(NOW) - 60 })).toMatchObject({
       problem: null,
       done: [`report 10005000 at ${NOW - 60n}`, `A 10002999 at ${NOW}`, `C 100080015000000 at ${NOW}`],
     });
@@ -52,5 +58,30 @@ describe("one price round", () => {
 
   it("rounds a source's price down", () => {
     expect(sourcePrice(10_848_410n, SOURCES[0])).toBe(10_846_240n);
+  });
+
+  /**
+   * The contracts on testnet are the ones before docs/release.md: they stop
+   * lending when the sources are 0.50% away or 2 hours old. Whatever mainnet
+   * says, a round has to leave them with a price.
+   */
+  it.each<[string, Reading, bigint]>([
+    ["a new real value", { value: 100_050_000n, timestamp: Number(NOW) - 60 }, 46_800n],
+    ["no answer from mainnet", { error: "timeout" }, 46_800n],
+    ["a real value that may not be reported yet", { value: 100_900_000n, timestamp: Number(NOW) - 60 }, 600n],
+    ["a real value too far to report", { value: 102_000_000n, timestamp: Number(NOW) - 60 }, 46_800n],
+    ["a real value under an invented one", { value: 99_000_000n, timestamp: Number(NOW) - 90_000 }, 46_800n],
+  ])("leaves the contracts before the release able to lend, with %s", async (_, real, age) => {
+    const { done, held } = await round(real, age, "testnet");
+    const accrued = navAccrued(held.nav, Number(NOW - held.timestamp), LIVE_PARAMS);
+    const published = done.filter((line) => !line.startsWith("report")).map((line, at) => ({ name: line[0], price: BigInt(line.split(" ")[1]) / 10n ** BigInt(SOURCES[at].decimals - 7), timestamp: Number(NOW) }));
+    expect(published).toHaveLength(SOURCES.length);
+    expect(() => mintPrice(accrued, oracleMedian(classifyOracles(published, Number(NOW), accrued, LIVE_PARAMS), LIVE_PARAMS), LIVE_PARAMS)).not.toThrow();
+  });
+
+  it("chooses by the mark in the deployment record, which today's has not", () => {
+    expect(followOf(deployment)).toBe("release" in deployment ? "real" : "testnet");
+    expect(followOf({})).toBe("testnet");
+    expect(followOf({ release: "delays-and-bounds" })).toBe("real");
   });
 });

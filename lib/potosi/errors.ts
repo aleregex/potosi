@@ -70,7 +70,7 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   InvalidAmount: "The amount must be greater than zero.",
   InsufficientBalance: "Not enough balance for this amount.",
   AboveLimit: "Above the current limit.",
-  StalePrice: "The official price is more than 96 hours old, so getting new dollars is paused. Repaying still works, and so does swapping PTSI for bonds while the price sources agree.",
+  StalePrice: "The official price is more than 96 hours old, so getting new dollars is paused. Repaying still works.",
   PriceDeviation: "The official price, with interest added, and the price sources disagree by more than 0.50%, so getting dollars is paused. Repaying still works.",
   NotEnoughOracles: "Too few price sources are reporting a valid price.",
   PositionFrozen: "This account in the vault is frozen because the bond issuer froze or took back its locked bonds. It can still pay back.",

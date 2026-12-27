@@ -5,18 +5,22 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { SCALE, earnedWhileKept, formatCount, formatMoney, freeBonds, giveBack, isPotosiError, wentThrough } from "@/lib/potosi";
+import { SCALE, earnedWhileKept, formatCount, formatMoney, freeBonds, giveBack, isPotosiError, missingFor, wentThrough } from "@/lib/potosi";
 import { ActionButton, BUTTON, BUTTON_SHAPE } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
+import { Instead, useHandOver } from "./instead";
 import { Caps, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
 import { useVisit, type Visit } from "./use-statement";
 
-/** Screen 4: the dollars go back and, once nothing is owed, the bonds too. */
+/** Screen 4: the dollars go back and, once nothing is owed, the bonds too. With nothing to give back, what to do instead. */
 export function GiveBackScreen() {
   // Giving everything back ends on the next screen by itself.
   const [sending, setSending] = useState(false);
-  const visit = useVisit(({ statement }) => (statement.owed > 0n || sending ? null : statement.kept > 0n ? "/free" : "/account"));
-  return visit === null ? <Waiting step={2} /> : <GiveBackForm visit={visit} sending={sending} onSending={setSending} />;
+  const visit = useVisit();
+  const lacks = visit === null || sending ? null : missingFor(visit.statement, visit.account.position.state).giveBack;
+  useHandOver(lacks !== null, "give-back-submit");
+  if (visit === null) return <Waiting place="giveBack" />;
+  return lacks === null ? <GiveBackForm visit={visit} sending={sending} onSending={setSending} /> : <Instead action="giveBack" lacks={lacks} visit={visit} />;
 }
 
 function GiveBackForm({ visit, sending, onSending }: { visit: Visit; sending: boolean; onSending: (sending: boolean) => void }) {
@@ -60,11 +64,9 @@ function GiveBackForm({ visit, sending, onSending }: { visit: Visit; sending: bo
     }
   }
 
-  // While it works the debt is already gone from the account, and the form stays as it was.
-  const nothing = statement.returnable === 0n && !sending;
   return (
     <Screen
-      step={2}
+      place="giveBack"
       intro={
         <>
           <Title>{t.title}</Title>
@@ -76,7 +78,7 @@ function GiveBackForm({ visit, sending, onSending }: { visit: Visit; sending: bo
           <ActionButton testId="give-back-submit" disabled={amount === 0n && !sending} action={submit}>
             {fill(t.submit, { amount: formatCount(amount, locale) })}
           </ActionButton>
-          <Note>{nothing ? t.empty : t.note}</Note>
+          <Note>{t.note}</Note>
         </>
       }
     >
@@ -94,7 +96,7 @@ function GiveBackForm({ visit, sending, onSending }: { visit: Visit; sending: bo
           {earned !== null && earned >= SCALE / 100n ? fill(t.earned, { amount: formatMoney(earned, locale) }) : t.earning}
         </p>
       </Document>
-      {nothing ? null : part ? (
+      {part ? (
         <Document gap="gap-2.5">
           <AmountField id="give-back-amount" label={t.partLabel} text={field.text} onType={field.type} describedBy="give-back-up-to" />
           <p id="give-back-up-to" className="text-[13px] text-muted">

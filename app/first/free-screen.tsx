@@ -6,8 +6,10 @@ import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import { askTooMuch, formatMoney, formatWhole, freeBonds, saveRefusal, tabStore, tooMuch } from "@/lib/potosi";
+import { NETWORK_ACCOUNT } from "@/lib/potosi/accounts";
 import { ActionButton } from "./action-button";
 import { ButtonLink, Caps, Document, Line, Note, Screen, Title, Waiting } from "./parts";
+import { TellAuthor } from "./tell-author";
 import { useVisit } from "./use-statement";
 
 /**
@@ -17,7 +19,7 @@ import { useVisit } from "./use-statement";
  */
 export function FreeScreen() {
   const { copy, locale } = useCopy();
-  const { settle } = usePotosi();
+  const { mode, settle } = usePotosi();
   const operations = useFollowing(async (reader, address) => (address === null ? null : reader.activityOf(address))).data;
   // The request puts the bonds in for a moment. The screen does not change under it.
   const [asking, setAsking] = useState(false);
@@ -36,11 +38,13 @@ export function FreeScreen() {
     if (document.activeElement === document.body) document.querySelector<HTMLElement>("[data-testid=ask-too-much]")?.focus({ preventScroll: true });
   }, [kept]);
 
-  if (visit === null) return <Waiting step={3} />;
+  if (visit === null) return <Waiting place="withdraw" />;
   const t = copy.free;
   const { client, account, statement } = visit;
   const asked = formatWhole(tooMuch(statement.available), locale);
   const open = statement.available > 0n;
+  // Only an account the test network knows: a simulated one is a label that nobody can check.
+  const real = mode === "testnet" && NETWORK_ACCOUNT.test(account.address);
 
   async function ask(): Promise<string> {
     setAsking(true);
@@ -81,7 +85,7 @@ export function FreeScreen() {
   if (kept) {
     return (
       <Screen
-        step={3}
+        place="withdraw"
         intro={<Title>{t.keptTitle}</Title>}
         actions={
           <ActionButton key="release" testId="release" action={release}>
@@ -96,7 +100,7 @@ export function FreeScreen() {
 
   return (
     <Screen
-      step={3}
+      place="withdraw"
       intro={<Title>{t.title}</Title>}
       outro={
         <section className="mt-2 flex flex-col gap-2.5 border-t border-ink pt-4 lg:mt-0">
@@ -104,7 +108,7 @@ export function FreeScreen() {
           <p className="text-[16px] leading-[1.45] text-muted lg:text-[clamp(16px,0.9vw,18px)]" data-testid="trap">
             {open
               ? fill(t.trap, { bonds: formatWhole(statement.value, locale), limit: formatWhole(statement.limit, locale), asked })
-              : copy.account.missing.price}
+              : copy.account.notNow.price}
           </p>
         </section>
       }
@@ -119,6 +123,7 @@ export function FreeScreen() {
           </ButtonLink>
         </>
       }
+      more={real ? <TellAuthor account={account.address} /> : undefined}
     >
       {sheet}
     </Screen>

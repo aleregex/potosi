@@ -9,7 +9,10 @@ import { basename, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { answerProblems, answerTo, parseClaims, type Answers, type Claim, type Result } from "../../scripts/lib/claims";
 import { checkLoan, comparableMeta, digestOf, type LoanFile } from "../../scripts/lib/judge-loan";
-import { render, type Report } from "../../scripts/lib/judge-report";
+import { appTestFiles, appTests, measuredFiles, writtenRustTests, writtenTests } from "../../scripts/lib/app-tests";
+import { NOT_RUN, ONLY_APP_TESTS, render, type Report } from "../../scripts/lib/judge-report";
+import { COVERAGE_FILE, type CoverageRecord } from "../../scripts/lib/coverage";
+import { hashesOf } from "../../scripts/lib/mutation";
 import { recordedHashes, wasmFile } from "../../scripts/lib/wasm-hashes";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -31,7 +34,7 @@ const contracts = {
 const copies = mkdtempSync(join(tmpdir(), "potosi-judge-"));
 afterAll(() => rmSync(copies, { recursive: true, force: true }));
 /** What the checks read, and what the pages link to. */
-const PARTS = ["README.md", "JUDGE.md", "AGENTS.md", "package.json", ".env.example", ".github", "app", "contracts", "deployments", "docs", "examples", "lib", "scripts", "services", "tests"];
+const PARTS = ["README.md", "JUDGE.md", "AGENTS.md", "package.json", ".env.example", ".github", "app", "contracts", "deployments", "docs", "examples", "lib", "scripts", "services", "tests", "vitest.config.mts"];
 const BUILT = new Set(["node_modules", "target"]);
 
 function copy(): string {
@@ -106,9 +109,9 @@ describe("without a network", () => {
     for (const id of ["loan", "price-rule", "freshness", "february", "fingerprints", "market", "readme-links", "accounts", "mutants"]) {
       expect(resultOf(whole, id)).toMatchObject({ result: "PASS" });
     }
-    // Two checks also say when something has to be refreshed: tests to count again, a claim to look at again.
+    // Two checks also say when something has to be refreshed: tests to count or to run again, a claim to look at again.
     for (const [id, stale] of [
-      ["readme-figures", /when they were counted/],
+      ["readme-figures", /when they were counted|changed after (they|the tests) last ran|Run pnpm (coverage --only app|readme:figures --update)/],
       ["claims", /did not hold when it was last checked|no recorded answer|changed after it was recorded/],
     ] as const) {
       const { result, detail } = resultOf(whole, id);
@@ -139,6 +142,8 @@ describe.concurrent("one byte changed in a recorded file", () => {
     ["docs/evidence/judge-loan.json", after('"envelopeXdr": "', 200), "loan", /changed after it was recorded/],
     ["docs/evidence/accrual-history.json", after('"value":"', 5), "price-rule", /does not match the history/],
     ["docs/evidence/february-2026.json", after('"naiveLent": "', 3), "february", /naiveLent is/],
+    // A number that no other file repeats: only the comparison with its source can tell.
+    ["docs/evidence/february-2026.json", after('"value": "'), "february", /changed after \d{4}-\d\d-\d\d, when it was compared with its sources/],
     ["deployments/wasm/bond.wasm", () => 5_000, "fingerprints", /bond\.wasm has SHA-256/],
     ["deployments/wasm/price.wasm", () => 5_000, "fingerprints", /price\.wasm has SHA-256/],
     ["deployments/wasm/ptsi.wasm", () => 5_000, "fingerprints", /ptsi\.wasm has SHA-256/],
@@ -151,6 +156,7 @@ describe.concurrent("one byte changed in a recorded file", () => {
     ["docs/evidence/mutation.json", after('"caught": '), "mutants", /price: the outcomes do not add up/],
     ["docs/evidence/coverage.json", after('"covered": '), "mutants", /do not add up to the total|the count of/],
     ["contracts/vault/src/math.rs", after("Checked arithmeti"), "mutants", /vault: the source changed after the run/],
+    ["lib/potosi/mock/world.ts", after("MockWorld is an in-memory stand-i"), "mutants", /world: the source changed after the run/],
     ["docs/claims.json", after('"kind": "'), "claims", /"kind" must be/],
   ];
 
@@ -181,6 +187,75 @@ describe.concurrent("a test whose body was emptied", () => {
     expect(detail).toContain(`${suite}: tests changed after the run`);
     expect(detail).toContain(`pnpm mutants --only ${suite}`);
   }, SLOW);
+});
+
+describe.concurrent("a test or a source that changed after the app's tests last passed", () => {
+  /** A copy whose record is of the files in it, so that what is damaged after is the only difference. */
+  function current(): string {
+    const root = copy();
+    const file = join(root, COVERAGE_FILE);
+    const record = JSON.parse(readFileSync(file, "utf8")) as CoverageRecord;
+    const app = { ...record.app, sources: hashesOf(root, measuredFiles(root)), tests: appTests(root), passed: record.app.passed ?? {} };
+    writeFileSync(file, JSON.stringify({ ...record, app }, null, 2));
+    return root;
+  }
+
+  it.each<[file: string, at: (bytes: Buffer) => number, says: RegExp]>([
+    ["docs/evidence/coverage.json", after('"app/break-it/break-it-screen.test.tsx": "'), /app tests: .*break-it-screen\.test\.tsx.* changed after they last ran/],
+    ["app/break-it/break-it-screen.test.tsx", after("works with no accoun"), /app tests: .*break-it-screen\.test\.tsx.* changed after they last ran/],
+    ["lib/potosi/mock/persist.ts", after("JSON for values that JSON does not hav"), /lib\/potosi: .*mock\/persist\.ts.* changed after the tests last ran/],
+  ])("%s", async (file, at, says) => {
+    const root = current();
+    expect(resultOf(await judge(root, ["--json"]), "readme-figures").detail).not.toMatch(says);
+    flip(root, file, at);
+    expect(resultOf(await judge(root, ["--json"]), "readme-figures")).toMatchObject({ result: "FAIL", detail: expect.stringMatching(says) });
+  }, SLOW);
+});
+
+describe("a count of tests that is not the count written", () => {
+  /** The count of the app's tests in the record and in the page that shows it, as somebody who edits both would leave them. */
+  it("fails although the record and the README agree", async () => {
+    const root = copy();
+    const file = join(root, "docs/evidence/test-counts.json");
+    const counts = JSON.parse(readFileSync(file, "utf8")) as { passed: { app: number; contracts: number } };
+    const shown = counts.passed.app.toLocaleString("en-US");
+    writeFileSync(file, JSON.stringify({ ...counts, passed: { ...counts.passed, app: 9_999 } }));
+    const readme = join(root, "README.md");
+    writeFileSync(readme, readFileSync(readme, "utf8").replaceAll(`-->${shown}<`, "-->9,999<"));
+    const run = await judge(root, ["--json"]);
+    expect(run.code).toBe(1);
+    expect(resultOf(run, "readme-figures")).toMatchObject({ result: "FAIL", detail: expect.stringContaining("docs/evidence/test-counts.json says 9999") });
+  }, SLOW);
+
+  it("reads how many tests a file of Vitest has, and whether each runs once", () => {
+    const once = `describe("a", () => { it("b", () => {}); test("c", async () => { [1].map((x) => x); }); it.skip("d", () => {}); });`;
+    expect(writtenTests("a.test.ts", once)).toEqual({ tests: 3, once: true });
+    expect(writtenTests("a.test.ts", `it.each([1, 2])("%s", () => {}); it("b", () => {});`)).toEqual({ tests: 2, once: false });
+    expect(writtenTests("a.test.ts", `describe.each([1, 2])("%s", () => { it("b", () => {}); });`)).toEqual({ tests: 1, once: false });
+    expect(writtenTests("a.test.ts", `for (const x of [1, 2]) test("b", () => {});`)).toEqual({ tests: 1, once: false });
+    expect(writtenTests("a.test.ts", `// it("not one", () => {});`)).toEqual({ tests: 0, once: true });
+    expect(appTestFiles(ROOT)).toContain("tests/unit/judge.test.ts");
+  });
+
+  it("reads how many tests a file of a contract has, with those its macros write", () => {
+    const source = `
+macro_rules! each { ($($name:ident: $case:expr => $want:expr;)*) => { $(
+    #[test]
+    fn $name() {}
+)* }; }
+#[test]
+fn a() {}
+#[test]
+#[ignore = "long"]
+fn b() {}
+// #[test]
+each! {
+    c: 1 => 2;
+    d: 3 => 4;
+}
+`;
+    expect(writtenRustTests(source)).toBe(3);
+  });
 });
 
 describe("the recorded loan", () => {
@@ -343,12 +418,21 @@ it("ends with the four criteria, what was checked for each, and that this is no 
   const check = { id: "a", title: "first", detail: "", ms: 1, criteria: ["innovation"] } as const;
   const text = render({ passed: false, live: false, seconds: 1, checks: [{ ...check, result: "PASS" }, { ...check, title: "second", result: "FAIL" }] });
   expect(text).toContain("1 of 2 checks passed in 1.0 s. Failed: second");
-  expect(text.split("\n").slice(-6)).toEqual([
+  expect(text.split("\n").slice(-7)).toEqual([
     "working product  none",
     "innovation       first",
     "market fit       none",
     "code quality     none",
     "",
+    NOT_RUN,
     "These are checks of recorded evidence. None of them is a verdict on a criterion.",
   ]);
+});
+
+it("says which tests it did not run, whether or not it ran the app's", () => {
+  const report = { passed: true, live: false, seconds: 1, checks: [] };
+  expect(NOT_RUN).toContain("Not run: any test");
+  expect(render({ ...report, tests: true })).toContain(ONLY_APP_TESTS);
+  expect(render({ ...report, tests: true })).not.toContain(NOT_RUN);
+  expect(ONLY_APP_TESTS).toContain("the contracts' tests");
 });

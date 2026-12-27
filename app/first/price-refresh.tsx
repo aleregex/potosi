@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
+import type { Place } from "@/app/ui/frame";
 import { PRICE_REFRESH_PATH, RECORDED_LOAN_PATH, needsRefresh, oldestReading } from "@/lib/potosi/price-refresh";
 import { INLINE_LINK, Screen } from "./parts";
 
@@ -94,7 +95,7 @@ export function PriceNotice() {
 }
 
 /** Holds back a screen that needs a price until there is one. */
-export function PriceGate({ step, children }: { step: number; children: ReactNode }) {
+export function PriceGate({ place, children }: { place: Place; children: ReactNode }) {
   const refresh = usePriceRefresh();
-  return refresh.missing ? <Screen step={step} back="/account" intro={<Message {...refresh} />} /> : children;
+  return refresh.missing ? <Screen place={place} back="/account" intro={<Message {...refresh} />} /> : children;
 }

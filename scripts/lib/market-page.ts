@@ -91,6 +91,9 @@ export function marketFiguresText(market: MarketAssets, quotes: Quote[], terms: 
   const { total, assets, notConfirmed } = ringTwo;
   const { example, borrowedPercent, turns, adoptedPercent } = ASSUMPTIONS;
   const once = earned(example, 1, fees);
+  const asIs = total.byVerdict["as-is"];
+  // The smallest part of a market that the table of earnings shows.
+  const adopted = Math.min(...adoptedPercent);
   // What is in neither the largest account, nor a pool, nor another contract.
   const reachable = ringOne.secondAccount + ringOne.otherAccounts;
   const bases: [string, number][] = [
@@ -151,6 +154,9 @@ export function marketFiguresText(market: MarketAssets, quotes: Quote[], terms: 
     "earn-percent": `${borrowedPercent}%`,
     "earn-borrowed": `$${grouped(once.borrowed)}`,
     "earn-once": `$${grouped(once.total)}`,
+    "earn-as-is": `$${grouped(earned(asIs, 1, fees).total)}`,
+    "earn-adopted": `${adopted}%`,
+    "earn-as-is-adopted": `$${grouped(earned((asIs * adopted) / 100, 1, fees).total)}`,
     "earn-turns": table(
       ["Turns a year", "Sale fees", "Redemption fees", "Together"],
       "rrrr",

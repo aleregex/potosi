@@ -18,7 +18,7 @@ const FROM_THE_PATH = [...TRANSLATED, "break-it", "how-it-works"];
 
 /** The plain frame of every page outside the first screens. */
 export function AdvancedFrame({ children }: { children: ReactNode }) {
-  const { copy } = useCopy();
+  const { copy, locale } = useCopy();
   // Not the pathname: on the server that one carries the language.
   const page = useSelectedLayoutSegment() ?? "";
   const translated = TRANSLATED.includes(page);
@@ -41,6 +41,11 @@ export function AdvancedFrame({ children }: { children: ReactNode }) {
             <NetworkChip />
             <PasskeyBar />
           </div>
+        )}
+        {translated || locale === "en" ? null : (
+          <p className="pt-2 text-[13px] text-muted" data-testid="english-only">
+            {copy.advanced.languageHere}
+          </p>
         )}
       </div>
       <div lang={translated ? undefined : "en"} className="flex flex-1 flex-col">

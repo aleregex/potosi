@@ -1,7 +1,8 @@
 /**
  * Mutants of a TypeScript file, made with the installed compiler's parser. The
  * changes are of the kinds cargo-mutants makes in Rust, plus the ones that turn
- * a rounding around: this is used on `lib/potosi/pricing.ts`.
+ * a rounding around: this is used on `lib/potosi/pricing.ts` and
+ * `lib/potosi/mock/world.ts`.
  *
  * Every change keeps the type of the expression, so none is caught just because
  * a number met a bigint.
@@ -33,22 +34,24 @@ const OPERATORS = new Map<ts.SyntaxKind, string[]>([
 ]);
 const OPPOSITES: Record<string, string> = { mulDivFloor: "mulDivCeil", mulDivCeil: "mulDivFloor", min: "max", floor: "ceil" };
 
-/** What a function returns when its body is gone, by its declared type. */
+/** Bodies for a function whose own is gone, by its declared type. None when no value of that type can be written without knowing it. */
+function emptyBodies(type: ts.TypeNode | undefined, file: ts.SourceFile): { body: string; name: string }[] {
+  if (type?.kind === K.VoidKeyword) return [{ body: "{}", name: "nothing" }];
+  return emptyValues(type, file).map((value) => ({ body: `{ return ${value}; }`, name: value }));
+}
+
 function emptyValues(type: ts.TypeNode | undefined, file: ts.SourceFile): string[] {
   const written = type?.getText(file) ?? "";
-  if (written === "void") return [""];
   if (written === "number") return ["0", "1"];
   if (written === "bigint") return ["0n", "1n"];
+  if (written === "boolean") return ["true", "false"];
+  if (written === "string") return ['""'];
   if (written.endsWith("[]")) return ["[]"];
   if (written.endsWith("| undefined")) return ["undefined"];
-  if (type && ts.isTypeLiteralNode(type)) {
-    const fields = type.members.map((member) => {
-      if (!ts.isPropertySignature(member) || member.type?.getText(file) !== "bigint") throw new Error(`cannot empty ${written}`);
-      return `${member.name.getText(file)}: 0n`;
-    });
-    return [`{ ${fields.join(", ")} }`];
+  if (type && ts.isTypeLiteralNode(type) && type.members.every((member) => ts.isPropertySignature(member) && member.type?.getText(file) === "bigint")) {
+    return [`{ ${type.members.map((member) => `${member.name!.getText(file)}: 0n`).join(", ")} }`];
   }
-  throw new Error(`no empty value for the type "${written}"`);
+  return [];
 }
 
 export function mutantsOf(name: string, source: string): TextMutant[] {
@@ -65,10 +68,12 @@ export function mutantsOf(name: string, source: string): TextMutant[] {
 
   function visit(node: ts.Node): void {
     const outer = inside;
+    // Methods too, but only to say where a change is.
+    if (ts.isMethodDeclaration(node)) inside = node.name.getText(file);
     if (ts.isFunctionDeclaration(node) && node.name && node.body) {
       inside = "";
       const own = node.name.text;
-      for (const value of emptyValues(node.type, file)) change(node.body, `{ return ${value}; }`, `replace ${own} with ${value || "nothing"}`);
+      for (const { body, name } of emptyBodies(node.type, file)) change(node.body, body, `replace ${own} with ${name}`);
       inside = own;
     }
     if (ts.isBinaryExpression(node)) {

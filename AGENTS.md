@@ -46,7 +46,7 @@ pnpm test:e2e:testnet # the same suite with real transactions on Stellar testnet
 pnpm sponsor          # pays the fees of passkey accounts on testnet; needs POTOSI_SPONSOR_SECRET (docs/entry.md)
 pnpm verify           # all of the above, in order
 pnpm rehearse         # clone into a temporary directory and run the commands of docs/running.md there (docs/verification.md)
-pnpm judge            # recheck the recorded evidence with Node and pnpm alone, no network (--live, --json; JUDGE.md)
+pnpm judge            # recheck the recorded evidence with Node and pnpm alone, no network and no test run (--tests runs the app's, --live, --json; JUDGE.md)
 pnpm record:judge-loan # make the loan pnpm judge decodes, on testnet with a throwaway account
 pnpm record:wasm      # save the code testnet runs in deployments/wasm; after a redeploy
 pnpm release:rehearse # testnet: the next release on contracts of its own, a loan and both attacks (--record; docs/release.md)
@@ -85,7 +85,7 @@ pnpm check:contracts                  # build, fmt, clippy and tests for every c
 scripts/check-contracts.sh --long     # also the ignored long tests (10,000 sequences)
 pnpm wasm:hashes                      # build every contract and compare it with the hashes recorded for testnet and for the next release
 pnpm check:secrets                    # secret scan of tracked files
-pnpm mutants                          # do the tests notice changes in price, vault and pricing.ts? slow; needs cargo-mutants (docs/verification.md)
+pnpm mutants                          # do the tests notice changes in price, vault, pricing.ts and mock/world.ts? slow; needs cargo-mutants (docs/verification.md)
 pnpm coverage                         # which code the tests run; needs cargo-llvm-cov and llvm-tools (--only app does not)
 ```
 
@@ -101,8 +101,8 @@ The last lines on success, copied from runs on 2026-12-24 (macOS arm64, Node 24.
 | `pnpm dev` | | `✓ Ready in 299ms`, after `- Local: http://localhost:3000`. More lines may follow. It runs until Ctrl+C |
 | `pnpm test` | | `Test Files  N passed (N)` and `Tests  N passed (N)`, then the duration and a tip about the test environment. No `failed` |
 | `pnpm test:contracts` | rustup | `All contract tests passed.`, then one line per crate, like `bond: ok, 28 tests passed, 0 ignored` |
-| `pnpm test:e2e` | Chromium, see above | `N skipped` and `N passed`, with no `failed`. The skipped ones need testnet: `pnpm test:e2e:testnet` |
-| `pnpm judge` | | A table with four rows, `working product` to `code quality`, after `N of N checks passed`, and a line saying that these are checks and not a verdict. If tests or claims changed since they were recorded it exits 1 and says which command to run |
+| `pnpm test:e2e` | Chromium, see above | `N skipped` and `N passed`, with no `failed`. The skipped ones need testnet (`pnpm test:e2e:testnet`), or ask for a page without a browser and run once, not at both widths |
+| `pnpm judge` | | A table with four rows, `working product` to `code quality`, after `N of N checks passed`, a line saying what was not run and one saying that these are checks and not a verdict. If tests or claims changed since they were recorded it exits 1 and says which command to run |
 | `pnpm judge --live` | network | The same table, after more checks |
 | `pnpm proof` | `stellar` CLI, network | `N of N claims passed`, with both numbers equal. The claims are in `docs/claims.json` |
 | `pnpm demo --check --no-testnet` | | The summary below |

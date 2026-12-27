@@ -1,7 +1,7 @@
 /** The commands behind scripts/freshness.ts. */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { DEFAULT_PARAMS, HOUR } from "../../lib/potosi/params.ts";
+import { DEFAULT_PARAMS, HOUR, LIVE_PARAMS } from "../../lib/potosi/params.ts";
 import { readHistory } from "./accrual-main.ts";
 import { analyseFreshness, packDay, percent, unpackDay, type Freshness, type ReadingsDay } from "./freshness.ts";
 import { renderFreshness } from "./freshness-report.ts";
@@ -57,9 +57,21 @@ export function recheckFreshness(): { freshness: Freshness; problems: string[] }
 }
 
 /** What the default limit gives, for a line of text. */
-export function chosenShare(f: Freshness): string {
-  const result = f.results.find(({ limitSecs }) => limitSecs === DEFAULT_PARAMS.oracleMaxAgeSecs)!;
+export const chosenShare = (f: Freshness): string => shareAt(f, DEFAULT_PARAMS.oracleMaxAgeSecs);
+
+function shareAt(f: Freshness, limitSecs: number): string {
+  const result = f.results.find((one) => one.limitSecs === limitSecs)!;
   return percent(result.works.secs, f.to - f.from);
+}
+
+/** For the front page: the limit on testnet and the one of the next release. */
+export function freshnessFigures(): Record<string, string> {
+  const freshness = analyse(parseReadings(readFileSync(READINGS, "utf8")));
+  return {
+    "freshness-now": shareAt(freshness, LIVE_PARAMS.oracleMaxAgeSecs),
+    "freshness-next": shareAt(freshness, DEFAULT_PARAMS.oracleMaxAgeSecs),
+    "freshness-next-age": `${DEFAULT_PARAMS.oracleMaxAgeSecs / HOUR} hours`,
+  };
 }
 
 function printSummary(f: Freshness): void {

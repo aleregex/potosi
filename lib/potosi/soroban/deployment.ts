@@ -1,5 +1,6 @@
 /** The deployed contracts, read from `deployments/testnet.json` at build time. */
 import deployment from "../../../deployments/testnet.json";
+import { isNextRelease } from "../release.ts";
 
 export interface OracleInfo {
   contractId: string;
@@ -50,8 +51,7 @@ export const TESTNET_DEPLOYMENT: Deployment = {
   price: deployment.price.contractId,
   ptsi: deployment.ptsi.contractId,
   vault: deployment.vault.contractId,
-  // The deploy script of that release records it. Older records do not have it.
-  marketPrices: (deployment as { release?: string }).release === "delays-and-bounds",
+  marketPrices: isNextRelease(deployment),
   oracles: deployment.testOracles.map(({ contractId, standsFor }) => ({ contractId, name: standsFor })),
   payee: deployment.accounts.admin,
   market: recordedMarket(),
@@ -63,6 +63,8 @@ export const TESTNET_DEPLOYMENT: Deployment = {
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 
 export const transactionUrl = (hash: string) => `${EXPLORER}/tx/${hash}`;
+/** The same transaction as data: the explorer's page is empty until its scripts run. */
+export const transactionJsonUrl = (hash: string) => `${TESTNET_URLS.horizon}/transactions/${hash}`;
 export const contractUrl = (contractId: string) => `${EXPLORER}/contract/${contractId}`;
 export const accountUrl = (address: string) => `${EXPLORER}/account/${address}`;
 

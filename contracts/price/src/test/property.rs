@@ -54,9 +54,11 @@ proptest! {
     })]
 
     /// Whatever the oracles answer, the mint price is above zero and at most the
-    /// real value and the accrual price, or the call fails with a known error.
+    /// accrual price, or the call fails with a known error. So it is also at most
+    /// a value that grows at the assumed yield, which says nothing about a real
+    /// bond.
     #[test]
-    fn mint_price_fails_cleanly_or_is_at_most_the_real_value(
+    fn mint_price_fails_cleanly_or_is_at_most_the_accrual_price(
         (nav, elapsed, sources) in scenario()
     ) {
         let s = Setup::with(nav, &std::vec![nav; sources.len()]);
@@ -70,7 +72,7 @@ proptest! {
         match s.client.try_mint_price() {
             Ok(Ok(price)) => {
                 prop_assert!(price > 0);
-                prop_assert!(price <= real_value(nav, elapsed));
+                prop_assert!(price <= assumed_value(nav, elapsed));
                 prop_assert!(price <= s.client.nav_accrued());
             }
             Err(Ok(error)) => prop_assert!(
@@ -138,17 +140,18 @@ proptest! {
         }
     }
 
-    /// The accrual price never falls as time passes and never passes the real
-    /// value.
+    /// The accrual price never falls as time passes, and stays under a value that
+    /// grows at an assumed 0.0001150 a day, faster than the contract's 0.0000800.
+    /// A real bond can grow slower: `accrual::accrual_against_the_real_history`.
     #[test]
-    fn accrual_grows_with_time_and_stays_under_the_real_value(
+    fn accrual_grows_with_time_and_stays_under_an_assumed_yield(
         nav in 1i128..=MAX_NAV, earlier in 0..30 * DAY, more in 0..30 * DAY
     ) {
         let params = default_params();
         let first = pricing::nav_accrued(nav, earlier, &params);
         let second = pricing::nav_accrued(nav, earlier + more, &params);
         prop_assert!(nav <= first && first <= second);
-        prop_assert!(second <= real_value(nav, earlier + more));
+        prop_assert!(second <= assumed_value(nav, earlier + more));
     }
 
     /// The mint limit never rises as the official value ages, and is either zero

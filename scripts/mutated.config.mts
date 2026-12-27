@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const TARGET = fileURLToPath(new URL("../lib/potosi/pricing.ts", import.meta.url));
+const TARGET = join(ROOT, process.env.POTOSI_MUTATED!);
 
-/** For `pnpm mutants` only: the tests of lib/potosi see the file named by POTOSI_MUTANT in the place of pricing.ts. */
+/** For `pnpm mutants` only: the tests of lib/potosi see the file named by POTOSI_MUTANT in the place of POTOSI_MUTATED. */
 export default defineConfig({
   root: ROOT,
   plugins: [

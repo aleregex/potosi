@@ -1,6 +1,6 @@
 # What is simulated
 
-Everything that is a stand-in or a simulation is listed here, no exceptions.
+Everything that is a stand-in or a simulation is listed here. If you find one that is not, this page is wrong.
 
 ## Mock mode (`NEXT_PUBLIC_POTOSI_MODE=mock`, the default)
 
@@ -33,7 +33,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 |---|---|
 | The bond (`TBOND`, `contracts/bond`) | A test token that stands in for a real tokenized bond. It is not USTRY or any security, nothing backs it, and it has no value. Its issuer is a single test key that can mint, freeze and claw back, and its faucet hands out bonds for free. |
 | The three oracles (`contracts/test-oracle`) | Stand-ins written by us, labelled Reflector, RedStone and Chainlink. They are not those services and have no link to them. One test key writes their price, which is returned for any asset. |
-| Oracle prices | Set by our script, or by the app itself when a visitor finds them over an hour old ([running.md](running.md#prices-that-refresh-themselves)), to the real official value, read from mainnet, with spreads of -0.02%, 0 and +0.03%. The contract never reads a real oracle. With the bond's two real sources and the 2 hours the contracts on testnet accept, dollars would have been available about 18% of the time; with the 12 hours of the [next release](release.md), 99.791% ([freshness.md](freshness.md)). |
+| Oracle prices | Set by our script, or by the app itself when a visitor finds them over an hour old ([running.md](running.md#prices-that-refresh-themselves)), to the official value testnet holds (from the [next release](release.md) on, straight to the real one), with spreads of -0.02%, 0 and +0.03%. The contract never reads a real oracle. With the bond's two real sources and the 2 hours the contracts on testnet accept, dollars would have been available about 18% of the time; with the 12 hours of the [next release](release.md), 99.791% ([freshness.md](freshness.md)). |
 | Official values | **Copied from a real bond.** Our script (`scripts/report-nav.ts`), or the app with the same code, reads the newest official value of USTRY from RedStone's feed on Stellar mainnet, read-only, and reports it on testnet with the feed's own time ([price.md](price.md#the-reporter)). The copying is ours: one test key signs it, and neither Etherfuse nor RedStone takes part. TBOND is not USTRY; it only borrows its value. The values before the first copy were invented: 1.0850000 at deployment, then 0.0001150 more per day. `node scripts/report-nav.ts --check` tells which kind testnet holds now. `--simulated` still does that, for demos without mainnet. |
 | PTSI and the vault (`contracts/ptsi`, `contracts/vault`) | Our contracts, running for real on testnet, over test money: the bond and oracles above. One test key is the admin of both. |
 | USDC brought with CCTP | Circle's test USDC, moved by Circle's testnet contracts and sandbox attestations ([cctp.md](cctp.md)). Nothing of it is simulated. One transfer of ours has run; the app shows it on `/bridge` and does not use it. It is not the USDC of either pool. |
@@ -50,8 +50,9 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | The loan `pnpm judge` decodes | **Recorded** (`docs/evidence/judge-loan.json`, 2026-12-27): six real testnet transactions of a throwaway account, one of them a request over the limit that testnet kept as failed. To have it sent, our script skipped the refusal of the dry run ([how](verification.md#the-recorded-loan)). `pnpm judge --live` compares them with the network. |
 | The answers `pnpm judge` reads for the claims | **Recorded** by `pnpm proof --record` (`docs/evidence/claims-observed.json`), each with its date. Without a network they say what was seen then, not what holds now. |
 | The compiled contracts in `deployments/wasm` | **Copies** of the code testnet runs, downloaded from it. `pnpm wasm:hashes` checks that our source gives the same files. |
-| The figures on `/accounts` | Read from the vault's events on testnet, joined with the **recorded** ones (`docs/evidence/accounts.json`, `pnpm record:accounts`): the public RPC forgets an event after about a week. When testnet cannot be read, and always in the simulated app, they are the recorded ones alone, marked as recorded with their date. The list of our own addresses (`docs/evidence/our-accounts.json`) is kept by hand and is not complete: our test runs that did not write their address down are counted as "cannot tell". |
-| The refused attempt on `/proof` | **Recorded**, from our own `pnpm break-it` run, with its date: a real transaction that testnet kept as failed. |
+| The figures on `/accounts` | Read from the vault's events on testnet, joined with the **recorded** ones (`docs/evidence/accounts.json`, `pnpm record:accounts`): the public RPC forgets an event after about a week. When testnet cannot be read, and always in the simulated app, they are the recorded ones alone, marked as recorded with their date. The list of our own addresses (`docs/evidence/our-accounts.json`) is kept by hand and is not complete. Accounts that a transaction ties to us are added to it ([how](evidence.md#accounts-that-used-the-vault)); our other test runs that did not write their address down are counted as "cannot tell". |
+| The two refused attempts on `/proof` | **Recorded**, with their dates: real transactions that testnet kept as failed. One is from our own `pnpm break-it` run. The other is the request over the limit of the loan `pnpm judge` decodes, sent by our script although the dry run had already refused it. |
+| The recorded run on Break It | **Recorded** (`docs/evidence/break-it.json`), from our own `pnpm break-it` run, with its date. It is in the page before any script runs; the attacks under it are live. |
 | The chart on the account screen | The official values the price contract reported, as far back as the public RPC remembers (seven days) or the contract exists, joined with the contract's own accrual rule. The caption says how long that is. |
 | A connected wallet | The visitor's own testnet account in the Varial (formerly Freighter) extension. The automated test answers in the extension's place with the same messages and a throwaway key; its transactions are real. **No run with the extension itself is recorded.** |
 | A passkey account | A real smart account contract (OpenZeppelin's, deployed by Smart Account Kit), signed for by a passkey on the visitor's device. It holds test tokens only, has one signer and no recovery: losing the passkey loses it. The kit and our sponsor are unaudited. |
@@ -83,6 +84,24 @@ The permission, the allowance and what the helper sends are real transactions. T
 - **Quoted:** the sentences in `docs/evidence/market-sources.json`.
 - **Assumed:** how much is borrowed, how often the dollars turn over and how many holders take part, in the example of what the vault earns. The fees in it are read from the vault on testnet.
 - **Designed and not built:** [several bonds behind one dollar](several-bonds.md).
+
+## The mainnet rehearsal
+
+`pnpm mainnet:rehearse` sends real transactions, on testnet only, with throwaway accounts and contracts of its own ([mainnet.md](mainnet.md)). Three things in it are ours that on mainnet would be somebody else's:
+
+- **The price feeds** are our stand-in contracts, set to the values and times that mainnet's feeds had.
+- **The bond and the USDC** are test tokens that the rehearsal issues itself.
+- **The offers** that the bonds are bought from and sold to are made by the issuer of those tokens. No market takes part.
+
+`pnpm mainnet:plan` only reads and simulates on mainnet. Its costs are the network's own estimates, not fees anybody paid.
+
+## The paid price API
+
+`pnpm x402:demo` pays for a call with real PTSI transactions on testnet ([x402.md](x402.md)). The three parties are ours: the client, the API and **the facilitator**, which in x402 is usually a third party that checks and sends the payment. No hosted facilitator and no official client was tried against it. The payer and the PTSI it spends are a throwaway account and test money.
+
+## Invented numbers in tests
+
+A yield of 0.0001150 a day appears in the tests of `price` and `vault`, in [price-week.md](price-week.md) and in the tests of `lib/potosi`. It is **assumed**, and it is faster than both the accrual rate and the real bond. A test that finds the accrual price under a value growing at that yield finds it because of the assumption. What a real bond did, 82 of 643 official values below the accrual price, is in [accrual.md](accrual.md), and `accrual_against_the_real_history` in `contracts/price` checks it with the recorded values.
 
 ## The security demo
 

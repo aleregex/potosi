@@ -12,6 +12,7 @@ import { LIVE_PARAMS } from "../../lib/potosi/params.ts";
 import { analyse, figures as accrualFigures } from "./accrual.ts";
 import { readHistory } from "./accrual-main.ts";
 import { builtFigures } from "./built.ts";
+import { freshnessFigures } from "./freshness-main.ts";
 import { parseClaims } from "./claims.ts";
 import type { MarketAssets } from "./market-assets.ts";
 import { marketFiguresText, type LendingTerms, type Quote } from "./market-page.ts";
@@ -20,6 +21,7 @@ import type { MarketFigures } from "./market.ts";
 import { COVERAGE_FILE, type CoverageRecord } from "./coverage.ts";
 import { firstScreenFigures, type ContractsTime, type JudgeRun, type Loan, type ThirdParty } from "./first-screen.ts";
 import { attacksInSource, siteFigures, type SiteRecord } from "./live-site.ts";
+import { findingFigures } from "./findings.ts";
 import { MUTATION_FILE, type MutationRecord } from "./mutation.ts";
 import { propertyTable, rustProperties, typescriptProperties, type PropertyTest } from "./property-tests.ts";
 import { qualityFigures } from "./quality-page.ts";
@@ -153,12 +155,13 @@ export function collect(): Record<string, string> {
     "accrual-oldest": `${accrual.oldestHours} hours`,
     "accrual-lowest-limit": `${Number(accrual.lowestLimitBps) / 100}%`,
     "accrual-below-top": `${accrual.belowTopPercent}%`,
-    "accrual-readable": `${accrual.readablePercent}%`,
     "accrual-first": longDate(accrual.first),
     "accrual-last": longDate(accrual.last),
     contracts: contractTable(),
     ...marketFiguresText(assets, quotes, terms),
     ...sellingFigures(JSON.parse(read("docs/evidence/market-selling.json")) as SellingRecord),
+    ...findingFigures(read("docs/security.md")),
+    ...freshnessFigures(),
     ...qualityFigures(mutation, coverage),
     ...builtFigures({
       deployed: JSON.parse(read("deployments/testnet.json")),

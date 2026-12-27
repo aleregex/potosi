@@ -172,3 +172,31 @@ fn the_first_failing_check_decides_the_error() {
     s.reject(Op::Redeem, &nobody, 1, Error::VaultFrozen);
     s.reject(Op::Redeem, &nobody, 0, Error::InvalidAmount);
 }
+
+/// Finding S-5 (docs/security.md#s-5): accrual stops after 7 days without a
+/// report. With the same steps, 100 PTSI bought bonds worth 100.59 after 90
+/// days. Now the market has a say, and leaving without it costs more. The bond
+/// is taken to grow at the average that USTRY had, 0.0000827 a day
+/// (docs/accrual.md).
+#[test]
+fn after_a_long_silence_a_redemption_does_not_pay_too_many_bonds() {
+    let s = Setup::new();
+    s.fund_reserve(1_000 * UNIT);
+    let holder = s.holder(200 * UNIT);
+    let value = |days: i128| NAV + NAV * 827 * days / UNIT;
+    let received =
+        |before: i128, days: i128| (s.bond.balance(&holder) - before) * value(days) / UNIT;
+    // A week: the fee still covers the difference.
+    s.at(7 * DAY);
+    let before = s.bond.balance(&holder);
+    s.accept(Op::Redeem, &holder, 100 * UNIT);
+    assert_eq!(received(before, 7), 999_018_863);
+    // The market follows the bond, further from the official value than allowed.
+    s.at(90 * DAY);
+    s.set_oracles(value(90));
+    s.reject(Op::Redeem, &holder, 100 * UNIT, Error::PriceDeviation);
+    let before = s.bond.balance(&holder);
+    assert_eq!(s.exit(&holder, 100 * UNIT, None), Ok(()));
+    let worth = received(before, 90);
+    assert!(worth < 100 * UNIT && worth > 99 * UNIT, "{worth}");
+}

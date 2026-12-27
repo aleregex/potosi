@@ -209,6 +209,40 @@ impl EndlessOracle {
     }
 }
 
+/// Known limit (docs/security.md#s-4): with one source silent, the lower of the
+/// two left is the median, so one that reports 4% low stops all of this. With the
+/// third one back it is outvoted.
+#[test]
+fn with_one_source_silent_a_low_one_stops_what_needs_a_price() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, 100 * UNIT);
+    let caller = s.user(0);
+    s.fund_reserve(100 * UNIT);
+    s.oracles[0].stall();
+    // A second past the oldest reading that counts.
+    s.at(12 * HOUR + 1);
+    s.oracles[1].set_price(&(NAV * 96 / 100));
+    for op in [Op::Mint, Op::Pay, Op::Sell, Op::Withdraw] {
+        s.reject(op, &user, UNIT, Error::PriceDeviation);
+    }
+    s.reject_close(&caller, &user, Error::PriceDeviation);
+    // A redemption takes the higher of the two, so only a high one stops it.
+    s.accept(Op::Redeem, &user, UNIT);
+    s.oracles[1].set_price(&(NAV * 104 / 100));
+    s.reject(Op::Redeem, &user, UNIT, Error::PriceDeviation);
+    s.accept(Op::Mint, &user, UNIT);
+    s.oracles[1].set_price(&(NAV * 96 / 100));
+    s.oracles[0].set_price(&NAV);
+    s.accept(Op::Mint, &user, UNIT);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+}
+
+fn add_endless_source(s: &Setup) {
+    let mut sources = s.price.oracles();
+    sources.set(2, s.env.register(EndlessOracle, ()));
+    s.force_rules(|rules| rules.oracles = sources);
+}
+
 /// Known limit (docs/security.md#s-4): no `try_` call survives running out of
 /// budget, so a source like that ends every call that needs a price, with two
 /// honest ones beside it.
@@ -218,9 +252,7 @@ fn one_source_that_uses_up_the_budget_stops_what_needs_a_price() {
     let user = s.position(1_000 * UNIT, 100 * UNIT);
     s.fund_reserve(100 * UNIT);
     let holder = s.holder(UNIT);
-    let mut sources = s.price.oracles();
-    sources.set(2, s.env.register(EndlessOracle, ()));
-    s.force_rules(|rules| rules.oracles = sources);
+    add_endless_source(&s);
     // None when the host ended the call. Any limit will do: the source uses all
     // there is.
     let limited = |op: Op, amount: i128| {
@@ -239,4 +271,18 @@ fn one_source_that_uses_up_the_budget_stops_what_needs_a_price() {
     assert_eq!(s.exit(&holder, UNIT, None), Ok(()));
     assert_eq!(limited(Op::Repay, 100 * UNIT), Some(Ok(())));
     assert_eq!(limited(Op::Withdraw, 1_000 * UNIT), Some(Ok(())));
+}
+
+/// The same source stops `close` too: the line is measured with the same price.
+#[test]
+fn one_source_that_uses_up_the_budget_stops_closing() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, 100 * UNIT);
+    let caller = s.user(0);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    add_endless_source(&s);
+    let mut budget = s.env.cost_estimate().budget();
+    budget.reset_limits(100_000_000, 40_000_000);
+    let closed = catch_unwind(AssertUnwindSafe(|| s.close(&caller, &user)));
+    assert!(closed.is_err(), "{closed:?}");
 }

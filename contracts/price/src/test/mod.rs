@@ -38,8 +38,10 @@ pub const ONE: i128 = 10_000_000;
 pub const MAX_AGE: u64 = 12 * HOUR;
 /// Between a proposal and its effect. Written out so that a change is noticed.
 pub const DELAY: u64 = 5 * DAY;
-/// Simulated real yield per day, same as `REAL_RATE_PER_DAY` in the mock.
-pub const REAL_RATE_PER_DAY: i128 = 1_150;
+/// An assumed yield per day, not a measured one: the same invented number as
+/// `REAL_RATE_PER_DAY` in the mock. It is above the accrual rate on purpose. The
+/// real bond grew 0.0000827 a day (docs/accrual.md).
+pub const ASSUMED_RATE_PER_DAY: i128 = 1_150;
 /// Ledger time when the contract is deployed, and time of its first data point.
 pub const START: u64 = 1_800_000_000;
 
@@ -65,9 +67,9 @@ pub fn default_params() -> Params {
     }
 }
 
-/// The simulated official value `elapsed` seconds after it was `nav`.
-pub fn real_value(nav: i128, elapsed: u64) -> i128 {
-    nav + nav * REAL_RATE_PER_DAY * i128::from(elapsed) / (ONE * i128::from(DAY))
+/// A value that grows at the assumed yield, `elapsed` seconds after it was `nav`.
+pub fn assumed_value(nav: i128, elapsed: u64) -> i128 {
+    nav + nav * ASSUMED_RATE_PER_DAY * i128::from(elapsed) / (ONE * i128::from(DAY))
 }
 
 pub fn new_env() -> Env {

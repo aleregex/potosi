@@ -326,5 +326,369 @@
         "reason": "When the two are equal, either one is the same price."
       }
     ]
+  },
+  "world": {
+    "tool": "scripts/lib/mutation-ts.ts",
+    "version": "v24.23.0",
+    "passes": [
+      "vitest run lib/potosi/__tests__/vault.test.ts lib/potosi/__tests__/world.test.ts lib/potosi/__tests__/world-edges.test.ts",
+      "vitest run lib/potosi/"
+    ],
+    "command": "pnpm mutants --only world",
+    "date": "2026-12-27T19:04:09.052Z",
+    "seconds": 805,
+    "jobs": 4,
+    "mutants": 620,
+    "caught": 586,
+    "missed": 27,
+    "timeout": 7,
+    "unviable": 0,
+    "sources": {
+      "lib/potosi/mock/world.ts": "fccba3aaa8bc5c2c58613eaa9292cb27d4717ffcb003399a09327379aa07757e"
+    },
+    "tests": {
+      "lib/potosi/__tests__/activity.test.ts": "9ff7e21f652ab5e9267df28a9204fd3a68ab0697e5d9c4d50317219560feaa7f",
+      "lib/potosi/__tests__/agent-of.test.ts": "61f09daaa4913cf4926bfc78252e4c96d9be858f744c18526de82fe9880fa087",
+      "lib/potosi/__tests__/break-it-live.test.ts": "88fd38ca30ca4e0db5336abbf7b08a808fceac8b861101b012bbb33c874ad3bc",
+      "lib/potosi/__tests__/break-it-record.sample.ts": "96db601318ca8eb556e1ea94c3107e99023f457847422911b6557d5cffeed36b",
+      "lib/potosi/__tests__/break-it-record.test.ts": "8afb64b7424609991698c17e915aa42b9f214373184ac6b023aab87d3dc46121",
+      "lib/potosi/__tests__/break-it.test.ts": "28a201173e83a200e546966a79bb405c6cbc42fdf30ac4738d5ee56e2365f461",
+      "lib/potosi/__tests__/close-line.test.ts": "6bd7311c742cf9a93096f23ed91ad10498f1b2ca07653451773abd61874ffda4",
+      "lib/potosi/__tests__/config.test.ts": "e7b97624f6dc882d103092aafb1b064fec8e996957b2784ce8a8982a65d56968",
+      "lib/potosi/__tests__/february.test.ts": "d91daa2e45571064ef5a78854721f189d63b074d58c7b7e1d177b3f424e5a81f",
+      "lib/potosi/__tests__/helpers.ts": "cffe439c8b4ee0e59c39d750c9dd4a932c180cf86b3bc3c7fdf001b8a5b14ad7",
+      "lib/potosi/__tests__/keeper.test.ts": "19e5a10dc12020a9a6f1ed0d4ae80128ea28764504d52c1d863dc9446971aaa0",
+      "lib/potosi/__tests__/lending.test.ts": "b1f2cace113f45f157de44de4c25a77adefc57f267acea8d73c61ddc9efa595e",
+      "lib/potosi/__tests__/money-map.test.ts": "dd12d1b4f07cfbc1afa18650d1d4a40c607912eaa2d100d89b4b6238495ad41d",
+      "lib/potosi/__tests__/pool.test.ts": "a94022c97a1fd3bfb76c53a748bf9033c8c7a4a92bbdb90eb0d99485143b8149",
+      "lib/potosi/__tests__/pricing.test.ts": "85976cc940d50a199907c57aa12406161ad6443e33f7d7394d3eb82e536d33d4",
+      "lib/potosi/__tests__/units.test.ts": "62e9f6da3acce434b6a848d0fe5e99e7bb70d8f6f19d60fe90d7540998b3adbe",
+      "lib/potosi/__tests__/vault.test.ts": "443d0e9a7a0c647aba36522311f7711bddd426ac7b203c4fa6ed463a9ec62de2",
+      "lib/potosi/__tests__/week.test.ts": "ebb6d802b6de07f5f6e4a7e73753418236f11592fa9d8b07680958085fc5f04a",
+      "lib/potosi/__tests__/world-edges.test.ts": "546bfc17b58be8ce9e8c5047d7940fabaf8422d44b246a2cda692d08aa7fa465",
+      "lib/potosi/__tests__/world.test.ts": "1ec4e81877e9b9680cd6c969e32c9fbc0053202311a918e478ecfa2326ed9d92",
+      "lib/potosi/accounts.test.ts": "f38144350f6a3e54ed9f0a1317377080c23906bcaad6fc6dfa5f65aa2afd723f",
+      "lib/potosi/loan.test.ts": "a18a3717684a887096c1b1308bae92b3e01c518aed0537c3eb5f1dd27e5d9023",
+      "lib/potosi/present.test.ts": "3a70710587acfcec20901833474af84b0f628c5221e55e93b9e4f2cfc499011c",
+      "lib/potosi/soroban/client.agent.test.ts": "7e7cbf52ecf785dd0ac0cc8fff1ad27cbbfe1827c0f4d448eb63b2ac533693c8",
+      "lib/potosi/soroban/client.test.ts": "a97d6460dfabcd7ddbc39ff3a6545a76f620a9f3216abb12bdcbda4bf8b56e62",
+      "lib/potosi/soroban/codec.test.ts": "a9031975d303938db32e6608d04df678683673fc788283ad55f878fccff27269",
+      "lib/potosi/soroban/events.test.ts": "18f7e80c450df7535fab81b8a65157bb7bf1077d483397b0e69e5cc3acc9b594",
+      "lib/potosi/soroban/network.test.ts": "aa489486057209e4077a26482a4fdab59af5f97862891ab38d6a9b6ac6d16d28",
+      "lib/potosi/soroban/passkey/passkey.test.ts": "69fc34f72b163f75b83d2e193d037f9ce21ef6ad9b0042e4260eee4bf3f39f74",
+      "lib/potosi/soroban/scenario/plan.test.ts": "0dcdc582acf6fc79184fde06f0f9ab33ea2a742f3a4d7d0b8c559ecc22bb7909",
+      "lib/potosi/soroban/scenario/scenario.test.ts": "7fc0854816323e7cebb86865281ca56ef5a936bab98089a56c8e0e7a9b2b4ac5",
+      "lib/potosi/soroban/wallet.test.ts": "55464a39f17bfe403ec80d039a668bbbe6c8b521953c39de5d54bfb251c6ee22",
+      "lib/potosi/statement.test.ts": "9b04c66e8d944495874688a965553e90f118e87c51c62270ed20c8fd0e4a3b91",
+      "lib/potosi/story.test.ts": "bea3741afdd421a2a280bd6df61e6b8e3cc45b57c748c549749063a4eccc3dcd"
+    },
+    "survivors": [
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 65,
+        "column": 60,
+        "mutation": "replace / with *",
+        "outcome": "timeout",
+        "source": "export const DEMO_EPOCH = Date.UTC(2026, 11, 18, 22, 0, 0) / 1000;",
+        "reason": "The moment is past the last one a Date can hold, so it has no weekday and the loop that looks for one does not end."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 437,
+        "column": 62,
+        "mutation": "replace > with >= in limit",
+        "outcome": "missed",
+        "source": "const priced = info.mintPrice !== null && info.maxLtvBps > 0;",
+        "reason": "The limit is 0 there, so what can still be taken is 0 either way."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 444,
+        "column": 30,
+        "mutation": "replace > with >= in limit",
+        "outcome": "missed",
+        "source": "available: open && cap > position.debt ? cap - position.debt : 0n,",
+        "reason": "When both are equal the difference is 0, which is also the other answer."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 499,
+        "column": 50,
+        "mutation": "replace condition kind === \"interest\" with true in lentState",
+        "outcome": "missed",
+        "source": "const changes = lendingChanges(action, held, kind === \"interest\" ? amount / INTEREST_XLM : 0n);",
+        "reason": "The third argument is what a swap of XLM received, and only the swap reads it."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 512,
+        "column": 20,
+        "mutation": "replace condition amount < held.owed with true in lentState",
+        "outcome": "missed",
+        "source": "const paid = amount < held.owed ? amount : held.owed;",
+        "reason": "An account's pool USDC is what it borrowed and has not given back, so it never has more to repay than it owes. Taking the amount as it is gives the same."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 512,
+        "column": 27,
+        "mutation": "replace < with <= in lentState",
+        "outcome": "missed",
+        "source": "const paid = amount < held.owed ? amount : held.owed;",
+        "reason": "When both are equal either one is the same amount."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 517,
+        "column": 28,
+        "mutation": "replace < with <= in lentState",
+        "outcome": "missed",
+        "source": "const taken = amount < held.supplied ? amount : held.supplied;",
+        "reason": "When both are equal either one is the same amount."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 619,
+        "column": 30,
+        "mutation": "replace + with * in advance",
+        "outcome": "timeout",
+        "source": "const target = draft.now + seconds;",
+        "reason": "The clock is asked to go to now times the seconds, and the loop over the days until then does not end in time."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 622,
+        "column": 19,
+        "mutation": "replace <= with > in advance",
+        "outcome": "timeout",
+        "source": "for (; report <= target; report += DAY) {",
+        "reason": "The loop does not end."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 628,
+        "column": 39,
+        "mutation": "replace < with <= in advance",
+        "outcome": "missed",
+        "source": "const nav = draft.nav + (growth < cap ? growth : cap);",
+        "reason": "When both are equal either one is the same growth."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 639,
+        "column": 44,
+        "mutation": "replace / with * in advanceToWeekday",
+        "outcome": "timeout",
+        "source": "let target = Math.floor(this.state.now / DAY) * DAY + hourUtc * HOUR;",
+        "reason": "The moment is past the last one a Date can hold, so it has no weekday and the loop that looks for one does not end."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 639,
+        "column": 57,
+        "mutation": "replace + with * in advanceToWeekday",
+        "outcome": "timeout",
+        "source": "let target = Math.floor(this.state.now / DAY) * DAY + hourUtc * HOUR;",
+        "reason": "The moment is past the last one a Date can hold, so it has no weekday and the loop that looks for one does not end."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 640,
+        "column": 19,
+        "mutation": "replace <= with > in advanceToWeekday",
+        "outcome": "timeout",
+        "source": "while (target <= this.state.now || new Date(target * 1000).getUTCDay() !== weekday) target += DAY;",
+        "reason": "The loop does not end."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 640,
+        "column": 56,
+        "mutation": "replace * with / in advanceToWeekday",
+        "outcome": "timeout",
+        "source": "while (target <= this.state.now || new Date(target * 1000).getUTCDay() !== weekday) target += DAY;",
+        "reason": "The date moves a million times slower than the loop's days, so the loop needs millions of steps to reach the weekday and does not end in time."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 731,
+        "column": 25,
+        "mutation": "replace condition missing < draft.reserve with false in adminWriteOffLoss",
+        "outcome": "missed",
+        "source": "const fromReserve = missing < draft.reserve ? missing : draft.reserve;",
+        "reason": "coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 731,
+        "column": 25,
+        "mutation": "replace condition missing < draft.reserve with true in adminWriteOffLoss",
+        "outcome": "missed",
+        "source": "const fromReserve = missing < draft.reserve ? missing : draft.reserve;",
+        "reason": "coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 731,
+        "column": 33,
+        "mutation": "replace < with <= in adminWriteOffLoss",
+        "outcome": "missed",
+        "source": "const fromReserve = missing < draft.reserve ? missing : draft.reserve;",
+        "reason": "coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 731,
+        "column": 33,
+        "mutation": "replace < with > in adminWriteOffLoss",
+        "outcome": "missed",
+        "source": "const fromReserve = missing < draft.reserve ? missing : draft.reserve;",
+        "reason": "coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 797,
+        "column": 18,
+        "mutation": "replace > with >= in unbookedLoss",
+        "outcome": "missed",
+        "source": "return missing > 0n ? missing : 0n;",
+        "reason": "With nothing missing both sides give 0."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 818,
+        "column": 32,
+        "mutation": "replace < with <= in coverShortfall",
+        "outcome": "missed",
+        "source": "const amount = state.reserve < state.shortfall ? state.reserve : state.shortfall;",
+        "reason": "When both are equal either one is the same amount."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 851,
+        "column": 9,
+        "mutation": "replace condition !isPotosiError(error) with false in readPrice",
+        "outcome": "missed",
+        "source": "if (!isPotosiError(error)) throw error;",
+        "reason": "A guard for errors that are not the protocol's own. Nothing that this reads throws one."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 960,
+        "column": 29,
+        "mutation": "replace < with <= in doRedeem",
+        "outcome": "missed",
+        "source": "const fromReserve = gross < state.reserve ? gross : state.reserve;",
+        "reason": "When both are equal either one is the same amount."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 969,
+        "column": 21,
+        "mutation": "replace > with >= in doRedeem",
+        "outcome": "missed",
+        "source": "position.debt > 0n &&",
+        "reason": "A position without debt fails the comparisons after this one, so it is left out all the same."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1002,
+        "column": 15,
+        "mutation": "replace > with >= in doSyncFreeze",
+        "outcome": "missed",
+        "source": "if (missing > 0n && userFrozen) {",
+        "reason": "With nothing missing the loss is 0, and a loss of 0 changes nothing."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1003,
+        "column": 26,
+        "mutation": "replace < with <= in doSyncFreeze",
+        "outcome": "missed",
+        "source": "const loss = missing < position.collateral ? missing : position.collateral;",
+        "reason": "When both are equal either one is the same loss."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1008,
+        "column": 22,
+        "mutation": "replace < with <= in doSyncFreeze",
+        "outcome": "missed",
+        "source": "} else if (missing < 0n) {",
+        "reason": "With nothing in excess the amounts moved are 0."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1011,
+        "column": 25,
+        "mutation": "replace condition excess < state.shortfall with false in doSyncFreeze",
+        "outcome": "missed",
+        "source": "const toShortfall = excess < state.shortfall ? excess : state.shortfall;",
+        "reason": "coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1011,
+        "column": 25,
+        "mutation": "replace condition excess < state.shortfall with true in doSyncFreeze",
+        "outcome": "missed",
+        "source": "const toShortfall = excess < state.shortfall ? excess : state.shortfall;",
+        "reason": "coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1011,
+        "column": 32,
+        "mutation": "replace < with <= in doSyncFreeze",
+        "outcome": "missed",
+        "source": "const toShortfall = excess < state.shortfall ? excess : state.shortfall;",
+        "reason": "coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1011,
+        "column": 32,
+        "mutation": "replace < with > in doSyncFreeze",
+        "outcome": "missed",
+        "source": "const toShortfall = excess < state.shortfall ? excess : state.shortfall;",
+        "reason": "coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1018,
+        "column": 12,
+        "mutation": "replace condition position.state === \"frozen\" with true in doSyncFreeze",
+        "outcome": "missed",
+        "source": "else if (position.state === \"frozen\") position.state = \"active\";",
+        "reason": "A position is either active or frozen, and making an active one active changes nothing."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1138,
+        "column": 34,
+        "mutation": "replace floor with ceil in applyOperation",
+        "outcome": "missed",
+        "source": "const unused = { day: Math.floor(state.now / DAY), used: 0n };",
+        "reason": "The counter starts at 0, and a counter of 0 reads the same whatever day it is dated."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1138,
+        "column": 50,
+        "mutation": "replace / with * in applyOperation",
+        "outcome": "missed",
+        "source": "const unused = { day: Math.floor(state.now / DAY), used: 0n };",
+        "reason": "The counter starts at 0, and a counter of 0 reads the same whatever day it is dated."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1138,
+        "column": 50,
+        "mutation": "replace / with % in applyOperation",
+        "outcome": "missed",
+        "source": "const unused = { day: Math.floor(state.now / DAY), used: 0n };",
+        "reason": "The counter starts at 0, and a counter of 0 reads the same whatever day it is dated."
+      }
+    ]
   }
 }

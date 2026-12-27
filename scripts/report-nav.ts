@@ -1,7 +1,8 @@
 /**
  * Copies the real bond's newest official value from Stellar mainnet to the
- * price contract on testnet, then refreshes the three test oracles around the
- * real value.
+ * price contract on testnet, then refreshes the three test oracles: around the
+ * real value once the contracts of docs/release.md are deployed, and until then
+ * around the value testnet holds (followOf in scripts/lib/report-nav.ts).
  *
  * Usage: node scripts/report-nav.ts [--once | --every <minutes>] [--weekend | --simulated | --recover]
  *        node scripts/report-nav.ts --check
@@ -34,7 +35,7 @@ import "./lib/keeper-resolve.ts";
 import type { NavPoint, Reading, ReportRules, RoundPorts, Source } from "./lib/report-nav.ts";
 
 // After the hook above, which lets lib/potosi load.
-const { dollars, highestAllowed, isReal, mirrorRound, recoveryStep, refreshSources, tooSoon } = await import("./lib/report-nav.ts");
+const { dollars, followOf, highestAllowed, isReal, mirrorRound, recoveryStep, refreshSources, tooSoon } = await import("./lib/report-nav.ts");
 const { latestValue, liveValues } = await import("./lib/accrual-source.ts");
 const { toNav } = await import("./lib/accrual.ts");
 const { readHistory } = await import("./lib/accrual-main.ts");
@@ -50,7 +51,7 @@ const REPORTER = "potosi-reporter";
 const SIMULATED_RATE_PER_DAY = 1_150n;
 const RATE_SCALE = 10_000_000n;
 const DAY = 86_400n;
-/** The price contract drops an oracle reading older than this. */
+/** The price contract on testnet drops an oracle reading older than this. */
 const ORACLE_MAX_AGE_MINUTES = 120;
 const CALL_TIMEOUT_MS = 180_000;
 
@@ -180,7 +181,7 @@ async function round(mode: Mode): Promise<void> {
   const deployment = readDeployment();
   const ports = portsOf(deployment);
   if (mode === "mirror") {
-    const failure = await mirrorRound(ports, deployment.testOracles);
+    const failure = await mirrorRound(ports, deployment.testOracles, followOf(deployment));
     if (failure) throw new Error(failure);
     return;
   }

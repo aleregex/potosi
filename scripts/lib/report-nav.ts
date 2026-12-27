@@ -5,6 +5,7 @@
  * network or sends anything: whoever runs a round brings the ways to do it.
  */
 import { HOUR } from "../../lib/potosi/params.ts";
+import { isNextRelease } from "../../lib/potosi/release.ts";
 import { recentValues, tooFarFrom, type ValueInForce } from "../../lib/potosi/pricing.ts";
 import { toNav } from "./accrual.ts";
 
@@ -142,13 +143,27 @@ export async function refreshSources(ports: Pick<RoundPorts, "publish">, sources
   for (const source of sources) await ports.publish(source, sourcePrice(nav, source), timestamp);
 }
 
+/** What the stand-in sources are set around. */
+export type Follow = "real" | "testnet";
+
 /**
- * Copies the real value if it is newer, then refreshes the sources around the
- * real value, whatever testnet holds. The sources are there to contradict a
- * false official value, so they never repeat it: without a mainnet reading they
- * are left to get old. Returns why somebody has to look at it, or null.
+ * The contracts of docs/release.md get sources that can contradict them. The
+ * ones before it keep the round they were deployed with: they need a reading
+ * under 2 hours old, so a mainnet that does not answer, or a real value that
+ * they may not take yet, would stop every loan on the site.
  */
-export async function mirrorRound(ports: RoundPorts, sources: Source[]): Promise<string | null> {
+export const followOf = (record: object): Follow => (isNextRelease(record) ? "real" : "testnet");
+
+/**
+ * Copies the real value if it is newer, then refreshes the sources. Returns why
+ * somebody has to look at it, or null.
+ *
+ * With "real" the sources are set around the real value, whatever testnet holds:
+ * they are there to contradict a false official value, so they never repeat it,
+ * and without a mainnet reading they are left to get old. With "testnet" they
+ * are set around the value testnet holds after the round (docs/security.md#s-16).
+ */
+export async function mirrorRound(ports: RoundPorts, sources: Source[], follow: Follow): Promise<string | null> {
   const last = await ports.lastReport();
   const real = await ports.readMainnet();
   const now = await ports.ledgerTime();
@@ -159,7 +174,9 @@ export async function mirrorRound(ports: RoundPorts, sources: Source[]): Promise
   } else {
     ports.log(describe(real, decision, last, now));
   }
-  if ("error" in real || decision.kind === "unreadable") {
+  if (follow === "testnet") {
+    await refreshSources(ports, sources, (await ports.lastReport()).nav, now);
+  } else if ("error" in real || decision.kind === "unreadable") {
     ports.log("the sources were not refreshed: there is no real value to set them around");
   } else {
     await refreshSources(ports, sources, toNav(real.value), now);

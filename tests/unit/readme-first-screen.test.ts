@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { firstScreenFigures, oneTapSeconds, type Loan, type ThirdParty } from "../../scripts/lib/first-screen";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { findings } from "../../scripts/lib/findings";
 import { ANIMATION, IMAGES, MAX_ANIMATION_BYTES, MAX_PICTURE_BYTES, PICTURES } from "../../scripts/lib/readme-images";
 import { read } from "../../scripts/lib/readme-pages";
 import { LIVE_PARAMS } from "../../lib/potosi/params";
@@ -55,12 +56,12 @@ describe("the page before its reference part", () => {
   it.each([
     ["How it works", [], ["#the-rules"]],
     ["What is here", ["built-screens", "one-tap-limit", "built-contracts", "attacks-recorded", "judge-checks", "claims", "tests-app", "tests-contracts", "property-tests-count", "mutants-price", "mutants-vault", "mutants-pricing", "coverage-lines", "coverage-app", "built-compiled", "mainnet-steps"], ["docs/verification.md#mutation-testing", "#contracts-on-testnet"]],
-    ["Why it matters", ["february-lent", "february-worth", "february-price-pushed", "quote-working-share", "quote-working-share-source", "market-lending", "selling-cost", "selling-usdc"], ["docs/february.md", "docs/february.md#what-it-does-not-show", "docs/market.md#selling-instead", "docs/market.md#the-lending-market-that-exists"]],
-    ["Limits today", ["fee-redeem", "ptsi-floor", "reading-age", "accrual-readable", "accounts-date", "accounts-total", "accounts-ours", "accounts-cannot-tell", "accounts-not-ours"], ["docs/freeze.md", "docs/mainnet.md#prices", "docs/simulated.md#testnet", "docs/security.md", "docs/security.md#open-findings", "docs/security.md#s-14", "docs/security.md#s-15"]],
+    ["Why it matters", ["february-lent", "february-worth", "february-price-pushed", "quote-working-share", "quote-working-share-source", "market-lending"], ["docs/february.md", "docs/february.md#what-it-does-not-show"]],
+    ["Limits today", ["findings-open", "findings-levels", "fee-redeem", "findings-next", "reading-age", "freshness-now", "freshness-next", "freshness-next-age", "accounts-date", "accounts-total", "accounts-ours", "accounts-cannot-tell", "accounts-not-ours"], ["docs/freeze.md", "docs/mainnet.md#prices", "docs/simulated.md#testnet", "docs/mainnet.md#keys", "docs/release.md", "docs/freshness.md", "docs/evidence/release-rehearsal.txt", "#open-findings", "docs/security.md#open-findings", "docs/security.md#s-14", "docs/security.md#s-15"]],
     ["Try it", ["site-state", "loan-date", "loan-links", "loan-refused"], ["https://potosi-lemon.vercel.app/proof"]],
     ["Check it", ["judge-time", "contracts-time"], ["JUDGE.md"]],
     ["Where to look", ["mutants-caught", "mutants-viable", "mutants-pricing-caught", "mutants-pricing-viable"], ["docs/verification.md#mutation-testing", "docs/market.md#the-evidence-against-us"]],
-    ["Market", ["market-total", "market-largest-share", "market-reachable", "assets-total", "assets-left-out", "networks-stellar", "assets-as-is", "networks-total", "networks-source", "fee-sell", "earn-once", "first-commit", "third-party-packages", "third-party-contracts"], ["docs/market.md#ring-1-ustry", "docs/market.md#ring-2-the-same-network", "docs/market.md#who-adopts-it", "docs/market.md#what-it-earns"]],
+    ["Market", ["selling-sizes", "selling-usdc", "selling-most-usdc", "terms-max", "terms-liquidates", "terms-supplied", "terms-borrowed", "ptsi-floor", "earn-example", "earn-as-is", "earn-as-is-adopted", "earn-percent", "market-total", "market-largest-share", "market-reachable", "assets-total", "assets-left-out", "networks-stellar", "assets-as-is", "networks-total", "networks-source", "fee-sell", "earn-once", "first-commit", "third-party-packages", "third-party-contracts"], ["docs/market.md#selling-instead", "docs/market.md#the-lending-market-that-exists", "docs/market.md#the-evidence-against-us", "docs/market.md#ring-1-ustry", "docs/market.md#ring-2-the-same-network", "docs/market.md#who-adopts-it", "docs/market.md#what-it-earns"]],
   ])("holds its figures and links under %s", (name, figures, links) => {
     const text = section(name);
     expect(first).toContain(`\n## ${name}\n`);
@@ -68,30 +69,50 @@ describe("the page before its reference part", () => {
     for (const link of links) expect(text).toContain(`](${link})`);
   });
 
-  it("goes from the description to the pictures, what is built, why, the limits, the trial, the check, the table and the market", () => {
-    const marks = ["# Potosí", "https://potosi-lemon.vercel.app**", `](${IMAGES}/${ANIMATION})`, `](${IMAGES}/phone-enter.png)`, "```mermaid", "\n## What is here\n", "\n## Why it matters\n", "\n## Limits today\n", "\n## Try it\n", "```bash", "| Working product |", "| Innovation |", "| Market fit |", "| Code quality |", "figure:assets-total", "figure:earn-once", "figure:first-commit"];
+  it("goes from the description to the pictures, the trial, the check, the table, why, how it works, what is built, the market and only then the limits", () => {
+    const marks = ["# Potosí", "https://potosi-lemon.vercel.app**", `](${IMAGES}/${ANIMATION})`, `](${IMAGES}/phone-enter.png)`, "\n## Try it\n", "figure:loan-links", "\n## Check it\n", "```bash", "\n## Where to look\n", "| Working product |", "| Innovation |", "| Market fit |", "| Code quality |", "\n## Why it matters\n", "\n## How it works\n", "```mermaid", "\n## What is here\n", "\n## Market\n", "figure:assets-as-is", "figure:selling-sizes", "| Sell it on", "**The evidence against:**", "figure:earn-once", "figure:first-commit", "\n## Limits today\n"];
     const places = marks.map((mark) => first.indexOf(mark));
     expect(places.every((place) => place >= 0)).toBe(true);
     expect(places).toEqual([...places].sort((a, b) => a - b));
   });
 
-  it("says before any picture that it is testnet, test money and not audited, with a link to the limits", () => {
-    const opening = readme.slice(0, readme.indexOf(`](${IMAGES}/`));
-    for (const word of ["testnet", "Test money only", "no audit", "](#limits-today)"]) expect(opening).toContain(word);
+  it("has the description, the live link, the trial, the check and the table in its first 60 lines", () => {
+    const lines = readme.split("\n").slice(0, 60);
+    const opening = lines.join("\n");
+    for (const mark of ["**Potosí puts tokenized Treasury bonds to work", "**https://potosi-lemon.vercel.app**", section("Try it"), section("Check it"), section("Where to look")]) {
+      expect(mark).not.toBe("");
+      expect(opening).toContain(mark.trimEnd());
+    }
   });
 
-  it("keeps the whole list of limits together, and early", () => {
-    const at = readme.split("\n").indexOf("## Limits today");
-    expect(at).toBeGreaterThan(0);
-    expect(at).toBeLessThan(105);
-    expect(section("Limits today").match(/^- \*\*/gm)).toHaveLength(6);
+  it("states no limit in its first 60 lines, only that the link is testnet and test money, with the way to the limits", () => {
+    const opening = readme.split("\n").slice(0, 60).join("\n");
+    for (const word of ["testnet", "test money", "](#limits-today)"]) expect(opening).toContain(word);
+    expect(opening).not.toMatch(/\]\(docs\/security\.md|\bno audit|not audited|\bstolen\b|not finished|does not show|could not|cannot\b|\bnobody\b/i);
+  });
+
+  it("keeps the limits together, in five lines at most, each with its detail in docs/", () => {
+    const lines = section("Limits today").split("\n").slice(1).filter((line) => line.trim());
+    expect(lines.length).toBeLessThanOrEqual(5);
+    for (const line of lines) expect(line).toMatch(/^- \*\*.*\]\(docs\/[a-z-]+\.md/);
+  });
+
+  it("states every open finding of docs/security.md, and none that is fixed", () => {
+    const all = findings(read("docs/security.md"));
+    expect(all.length).toBeGreaterThan(0);
+    const listed = readme.slice(readme.indexOf("\n### Open findings\n"));
+    for (const { id, finding, state } of all) expect(listed.includes(`| [${id}](docs/security.md#${id.toLowerCase()}) |`) && listed.includes(`| ${finding} |`), id).toBe(state !== "fixed");
+  });
+
+  it("gives figures and not a verdict on the product", () => {
+    expect(readme).not.toMatch(/often that is better|demand is not proven|demand may|almost nobody|is narrow\b/i);
   });
 
   it("keeps beside each figure what qualifies it", () => {
     const line = (figure: string) => first.split("\n").filter((one) => one.includes(`<!-- figure:${figure} -->`));
-    for (const one of line("earn-once")) expect(one).toMatch(/Nothing on a loan that is opened and paid back.*once a year through both/);
+    for (const one of line("earn-once")) expect(one).toMatch(/Nothing on a loan that is opened and paid back.*once a year through both.*Assumed, not measured:.*figure:earn-percent/);
     for (const one of line("february-lent")) expect(one).toContain("docs/february.md");
-    expect(section("Limits today")).toMatch(/No interest does not mean.*figure:ptsi-floor/);
+    expect(section("Market")).toMatch(/with no interest and no lender.*figure:fee-redeem.*figure:ptsi-floor/);
   });
 
   it("shows the install and the check in that order, and names only commands that exist", () => {
@@ -110,7 +131,7 @@ describe("the page before its reference part", () => {
     const lines = first.replace(/^```[\s\S]*?^```/gm, "").split("\n").filter((line) => line.trim());
     // The heads of tables confirm nothing: their rows do. A line that ends in a colon only opens the list under it.
     const heads = new Set(lines.filter((_, at) => /^\|---/.test(lines[at + 1] ?? "")));
-    const [, ...blocks] = lines.filter((line) => !heads.has(line) && !/^(#|\[!\[|\|---)/.test(line) && !line.endsWith(":**"));
+    const [, ...blocks] = lines.filter((line) => !heads.has(line) && !/^(#|\[!\[|\|---|<!-- \/figure -->$)/.test(line) && !line.endsWith(":**"));
     expect(blocks.length).toBeGreaterThan(45);
     // The first one left out is the description, which the rest confirms.
     expect(blocks.filter((line) => !/\]\([^)]+\)|`(pnpm|git) /.test(line))).toEqual([]);

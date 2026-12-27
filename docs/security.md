@@ -27,7 +27,7 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 | **Price admin** | Bonds, by naming its own reporter and sources | Every change waits five days in sight of everybody, and stays inside [bounds](parameters.md#bounds-no-key-can-pass) | Nothing in five days. [What it can do after them](#the-price-admins-key), if nobody cancels |
 | **Vault admin** | Bonds or PTSI | No function gives it either. It can pause issuance, allow exits only, write off a loss and release a position | It can choose a bad moment: a write-off before the frozen holder is synced charges everybody else |
 | **Bond issuer** | Any bond, the vault's included | Nothing: that is what a regulated issuer can do. The vault stops exits until the loss is booked, so nobody runs ahead of it | The loss itself |
-| **Oracle providers** | A wrong mint price | A reading more than 5% away or over 12 hours old is dropped, the median is used, and it can only move a price against the user | They can stop minting and `redeem`. With one feed down, a single one can: [S-4](#s-4) |
+| **Oracle providers** | A wrong mint price | A reading more than 5% away or over 12 hours old is dropped, the median is used, and it can only move a price against the user | One source is enough to stop minting, closing and `redeem`: always, if it uses up the CPU budget when it is asked, and with another source silent, if it reports a low price: [S-4](#s-4) |
 | **Fee sponsor** | A user's funds | It signs as the payer of the fee. It cannot make the user's passkey signature | It can refuse to send. Others can use up its daily quota, and requests in the site's name its minute. The limits are in memory, so a restart clears them, and inside the app each server instance counts for itself |
 | **Front end** | A signature for something else | The wallet or passkey signs one exact call | A changed front end can ask for a different call. Only what the wallet shows warns the user |
 
@@ -118,7 +118,7 @@ The route itself takes no input. Somebody who calls it all day makes it refresh 
 
 ## Open findings
 
-From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`, and more on 2026-12-27 that added S-12 to S-15. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Reproduced" means that a throwaway test, not in the repository, showed it.
+From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`, and more on 2026-12-27 that added S-12 to S-15. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Tested" means that a test in this repository shows it, named under the finding.
 
 The review found no error in the arithmetic, the direction of rounding or the order of external calls, and no function without the signature it should ask for.
 
@@ -127,23 +127,23 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-1](#s-1) | High; needs the reporter's or price admin's key | Quick reports lower the value without limit, and redemptions follow it | fixed and deployed |
 | [S-2](#s-2) | Medium | An old clock closes a position without a new 24 hours | open, tested and documented |
 | [S-3](#s-3) | Medium | With issuance stopped, the last borrower cannot get the PTSI to repay | fixed and deployed |
-| [S-4](#s-4) | Low | One bad oracle can stop minting and closing | open, tested. `exit` works meanwhile |
-| [S-5](#s-5) | Low | If the reporter goes silent, redemptions pay too many bonds | closed in the source |
-| [S-6](#s-6) | Low | Bonds bought below the accrual price can be sold to the vault | closed in the source |
-| [S-7](#s-7) | Low | Exit-only refuses a top-up while the close clock runs | open, reproduced |
+| [S-4](#s-4) | Medium; needs control of one source | One bad oracle can stop minting and closing | open, tested. In the source `exit` works meanwhile |
+| [S-5](#s-5) | Low | If the reporter goes silent, redemptions pay too many bonds | open on testnet, closed in the source |
+| [S-6](#s-6) | Low | Bonds bought below the accrual price can be sold to the vault | open on testnet, closed in the source |
+| [S-7](#s-7) | Low | Exit-only refuses a top-up while the close clock runs | open, tested |
 | [S-8](#s-8) | Low | A frozen position cannot be closed | open, documented |
 | [S-9](#s-9) | Low | One party can fill the total cap | open |
-| [S-10](#s-10) | Informational | Configuration that is accepted and should not be | closed in the source, but for one point |
+| [S-10](#s-10) | Informational | Configuration that is accepted and should not be | open in one point; the rest closed in the source |
 | [S-11](#s-11) | Medium; only with a Stellar asset as the bond | A frozen account can lift its own freeze | open, tested and documented |
 | [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | open, tested |
 | [S-13](#s-13) | Low | A dust sale keeps the last unit of debt from being settled | open, tested |
 | [S-14](#s-14) | Medium to high; needs the reporter's key | Moving the value down and back up, inside the limit, drains the reserve | **closed in the source**, `0254e87`, `ce93ffd` and `26ab150` |
 | [S-15](#s-15) | High; needs the price admin's key | Changing the price rules takes nearly every bond, a safe loan's collateral included, with no delay | **closed in the source**, `6cf2fcf` and `d9418cd` |
 | [S-16](#s-16) | High; needs the reporter's key | The app's own refresh makes the sources repeat a false official value | closed in the source, `d2c9c48` |
-| [S-17](#s-17) | High; never deployed | The first version of this release left holders of PTSI no way out during the delay | closed, `ce93ffd` and `5d6ac67` |
+| [S-17](#s-17) | High; never deployed | The first version of this release left holders of PTSI no way out during the delay | closed before it was deployed, `ce93ffd` and `5d6ac67` |
 | [S-18](#s-18) | Medium; needs an admin's key | Whoever copied an admin's key can undo its replacement | open |
 | [S-19](#s-19) | Low; needs the reporter's key | `settle` follows a value that nothing checks | closed in the source, `ce93ffd` |
-| [S-20](#s-20) | Medium; not with three sources | A minority of the sources can become the market | closed, `0254e87` |
+| [S-20](#s-20) | Medium; not with three sources | A minority of the sources can become the market | closed in the source, `0254e87` |
 | [S-21](#s-21) | Low; needs the reporter's key | Two short dips close a loan near the line | open |
 | [S-22](#s-22) | Medium; needs the reporter's key and most of the sources | Selling at a value raised for a moment gains, slowly | open |
 
@@ -199,21 +199,24 @@ What it costs: `settle` has no oracle check. Since this release it uses the lowe
 
 ### S-4
 
-**With one feed down, one dishonest oracle stops minting and closing.** With three readings, one that lies is not the median. With two, the lower one is used. If one feed is silent and another reports 4% low, inside the 5% range, `mint_price()` fails with `PriceDeviation`: no `mint`, `pay`, `sell`, `withdraw` with debt or `close`. By reporting up to 0.5% low it lowers the price by as much instead. It cannot raise it.
+**One bad oracle can stop minting and closing.** There are two ways, and only the second needs another source to be down.
 
-**A source that uses up the CPU budget does it with both others honest.** Running out of budget cannot be caught, so a call that reads such a source fails as a whole ([price.md](price.md#what-is-not-covered)): no `mint`, `pay`, `sell`, `withdraw` with debt or `close`.
+**A source that uses up the CPU budget does it with both others honest.** Running out of budget cannot be caught, so a call that reads such a source fails as a whole ([price.md](price.md#what-is-not-covered)): no `mint`, `pay`, `sell`, `withdraw` with debt or `close`. Whoever does it needs to change the code or the answers of one of the three sources.
 
-- **Test:** `vault/src/test/price.rs::one_source_that_uses_up_the_budget_stops_what_needs_a_price`. `repay` works, and so does withdrawing afterwards.
-- **Who:** whoever can change the code or the answers of one of the three sources.
-- **Cost:** nothing beyond changing the source.
-- **Way out:** `repay` needs no price, and neither does withdrawing once nothing is owed. `redeem` now reads the sources too, so it stops with the rest, and `exit` takes its place. The price admin replaces the source with `propose_rules`, in force after five days.
+**With one feed down, a low price is enough.** With three readings, one that lies is not the median. With two, the lower one is used. If one feed is silent and another reports 4% low, inside the 5% range, `mint_price()` fails with `PriceDeviation`: no `mint`, `pay`, `sell`, `withdraw` with debt or `close`. By reporting up to 0.5% low it lowers the price by as much instead. It cannot raise it. A redemption takes the higher reading, so one that reports 4% high stops `redeem` in the same way, and not on testnet's contracts, where `redeem` asks no source.
+
+- **Why medium.** It takes no bonds and gives nobody a profit, and paying back and leaving stay possible. But one source is enough, it costs nothing to keep up, and it stops closing too: while it lasts, a loan that a falling bond leaves short cannot be closed, and that loss can fall on the holders of PTSI. It ends only when the price admin acts.
+- **Tests:** `vault/src/test/price.rs::one_source_that_uses_up_the_budget_stops_what_needs_a_price`, in which `repay` and `exit` work and so does withdrawing afterwards; `vault/src/test/price.rs::one_source_that_uses_up_the_budget_stops_closing`; and `vault/src/test/price.rs::with_one_source_silent_a_low_one_stops_what_needs_a_price`, for the low price.
+- **Way out:** `repay` needs no price, and neither does withdrawing once nothing is owed. `redeem` now reads the sources too, so it stops with the rest, and `exit` takes its place. The price admin replaces the source with `propose_rules`, in force after five days. On testnet, with `set_oracles`, at once.
 - **Proposed fix, for a next release:** the price contract cannot limit what a call it makes may use. Have each source's reading recorded by a transaction of its own, and compute the price from the stored readings, so that a source that fails only loses its own.
 
 ### S-5
 
 **Closed in the source.** `redeem` now charges the market when that is higher, up to 0.50%. Past that, about 65 days of silence at the bond's average growth, it is refused, and `exit` asks for 0.50% over the last official value. There the accrual has no cap in time, so it stays above a bond that grows at the 2.99% a year of USTRY for years.
 
-**If the reporter goes silent, redemptions pay too many bonds.** Accrual stops after 7 days, and redemptions go on at that price. After 90 days, with a bond that kept growing at its average of 0.0000827 a day, 100 PTSI bought bonds worth 100.59. The difference comes out of the reserve, or of the position named in `redeem_from`.
+**If the reporter goes silent, redemptions pay too many bonds.** Accrual stops after 7 days, and redemptions go on at that price. After 90 days, with a bond that kept growing at its average of 0.0000827 a day, 100 PTSI bought bonds worth 100.59. The difference comes out of the reserve, or of the position named in `redeem_from`. After the first 7 days there is none yet: they were worth 99.90, with the fee.
+
+- **Test:** `vault/src/test/redeem.rs::after_a_long_silence_a_redemption_does_not_pay_too_many_bonds`.
 
 ### S-6
 
@@ -224,6 +227,8 @@ What it costs: `settle` has no oracle check. Since this release it uses the lowe
 ### S-7
 
 **Exit-only refuses a top-up while the close clock runs.** A position is over the line and reported. The admin turns on exit-only. `deposit` answers `ExitOnly`, `close` works, and after 24 hours the position is closed. An owner who has bonds but no PTSI can do nothing about it. A freeze of the user stops `deposit` too, and the clock goes on, although nobody can close until it ends.
+
+- **Test:** `vault/src/test/close.rs::exit_only_refuses_the_top_up_and_not_the_close`: the owner has as many bonds in their wallet as in the vault, and cannot add them.
 
 ### S-8
 
@@ -321,9 +326,10 @@ The same six rounds, now:
 
 ### S-16
 
-**The app's own refresh made the sources repeat a false official value. Closed in `d2c9c48`; it needs no new contract.** The stand-in sources are refreshed by a visit to the site or by a job. Both set them around the value the price contract held. So a thief with only the reporter's key reported a false value, waited for a visitor, and the "independent" sources agreed with it. With a redemption that only compares with the sources, S-14 took the same 425.7 bonds.
+**The app's own refresh made the sources repeat a false official value. Closed in the source, `d2c9c48`, from the next release on.** The stand-in sources are refreshed by a visit to the site or by a job. Both set them around the value the price contract held. So a thief with only the reporter's key reported a false value, waited for a visitor, and the "independent" sources agreed with it. With a redemption that only compares with the sources, S-14 took the same 425.7 bonds.
 
-- The sources now follow the real feed on mainnet. When it cannot be read they are left to get old, which stops new dollars instead of confirming a value nobody checked (`tests/unit/price-round.test.ts`).
+- With the contracts of the release, the sources follow the real feed on mainnet. When it cannot be read they are left to get old, which stops new dollars instead of confirming a value nobody checked (`tests/unit/price-round.test.ts`).
+- **On testnet the refresh still works as before**, on purpose. The contracts there need a reading under 2 hours old, so a mainnet that does not answer, or a real value that may not be reported yet, would stop every loan on the site. The mark in the deployment record decides (`followOf` in `scripts/lib/report-nav.ts`), and the deploy script of the release writes it.
 - The memory of thirty days holds even when the sources lie ([S-14](#s-14)).
 - The options `--weekend` and `--simulated` of `scripts/report-nav.ts`, for demos by hand, still use the value testnet holds.
 
@@ -485,7 +491,7 @@ The last full run, `scripts/check-contracts.sh --long`:
 | Failures | 0 |
 | Duration | Not timed on its own |
 
-GitHub is set to run the same every night. By 2026-12-24 it had not yet done so ([verification.md](verification.md#what-ci-runs)).
+GitHub is set to run the same every night, and does not: no job of the workflow starts at the moment ([verification.md](verification.md#what-ci-runs)). The run above was made on a developer's computer.
 
 What the random vault sequences do not reach:
 

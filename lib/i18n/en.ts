@@ -24,8 +24,8 @@ export const en: Copy = {
     home: "Potosí home",
     language: "Español",
     languageLabel: "Read in Spanish",
-    path: "Where you are",
-    steps: ["Deposit", "Take out dollars", "Give back", "Withdraw"],
+    path: "What you can do",
+    steps: { deposit: "Deposit", withdraw: "Withdraw", get: "Take out dollars", giveBack: "Give back" },
   },
   footer: {
     label: "More of Potosí",
@@ -98,7 +98,7 @@ export const en: Copy = {
       withdraw: "Bonds free",
     },
     bonds: "{count} bonds",
-    live: "Read from the network on {when}. It may be a visitor's or one of our tests: the network cannot tell them apart.",
+    live: "Read from the network on {when}. It may be a visitor's or one of our tests: the network does not say who holds an account.",
     recorded: {
       simulated: "This copy of the site is a simulation and does not read the network. This is a real loan on the test network that we recorded on {when}.",
       unread: "We could not read the network right now. This is the last loan we recorded, on {when}.",
@@ -108,7 +108,9 @@ export const en: Copy = {
     refusedText: "A key that may only help look after an account tried to take one of its owner's bonds without the owner's signature. The network recorded the transaction as failed and the bond did not move.",
     refusedWhen: "From our test of attacks, recorded on {when}.",
     refusedLink: "Failed transaction",
-    refusedLimit: "Asking for more dollars than the limit is refused too, but before it is sent, so it leaves no transaction to link to. You can try it at the end of the path.",
+    overLimitText: "Asking for more dollars than the limit is refused too. The site asks the network first and sends nothing when the answer is no, so your own attempt at the end of the path leaves no transaction. To leave one that can be checked, a program of ours sent such a request all the same, and the network stored it as failed.",
+    overLimitWhen: "Sent on {when}.",
+    json: "as data (JSON)",
     contracts: "The contracts",
     contract: {
       vault: "Keeps the bonds and hands out the dollars",
@@ -135,11 +137,11 @@ export const en: Copy = {
     cannotTell: "Cannot tell",
     notOurs: "Confirmed not ours",
     how: {
-      ours: "On the list we keep of addresses that the project and its scripts used.",
-      cannotTell: "Not on that list and not a named tester's. A visitor, or a test run of ours that did not write its address down.",
+      ours: "On the list we keep of addresses that the project and its scripts used, or tied to us by a transaction.",
+      cannotTell: "Nothing we found ties them to us, and nobody has said they are theirs. A visitor, or a test run of ours that did not write its address down.",
       notOurs: "The account of a person who is named below and agreed to it.",
     },
-    without: "Without the accounts on our list",
+    without: "Without our accounts",
     withoutNote: "Ours are taken out. What is left can still include test runs of ours.",
     day: "Last 24 hours",
     all: "In total",
@@ -154,17 +156,21 @@ export const en: Copy = {
     noTesters: "No tester has been named yet.",
     limits: "What the network cannot tell",
     limitsText: [
-      "The network shows an account, never who holds it. The button for a test account on the public site and a test run of ours make accounts the same way and call the same contract.",
-      "So an account that is not on our list is not counted as a visitor. It is confirmed not ours only when its owner says it is theirs.",
+      "The network shows an account, never who holds it. With the button for a test account on the public site and with a test run of ours, accounts are made the same way and call the same contract.",
+      "Some transactions say more. We count an account as ours when an address on our list created it or sent something only that account can allow, or when its fingerprint signed on a copy of the site on our own computer. Who paid the network is not enough for a fingerprint account: this site pays for its visitors too.",
+      "An account that nothing ties to us is not counted as a visitor. It is confirmed not ours only when its owner says it is theirs.",
     ],
+    decided: "Ours by a transaction, not by the list: {count}. The record names the transaction of each.",
     list: "Our list: {count} addresses",
     record: "The recorded events",
     link: "See how many accounts have used Potosí",
   },
   account: {
     title: "Your account",
+    about: "This page shows the bonds, the dollars and the operations of the account you use in this browser, so without one there is nothing to show. What anybody can look at:",
+    emptyTitle: "Keep your bonds here.",
     situation: {
-      noBonds: "Take out dollars without selling your bonds. Give the dollars back, withdraw the bonds.",
+      noBonds: "They stay yours and keep earning. While the price is fresh, take out dollars without selling.",
       canTake: "You have {value} in bonds and owe nothing. If you want dollars, you can take up to {available} without selling your bonds.",
       blocked: "You have {value} in bonds and you owe nothing. You cannot take dollars right now.",
       owing: "You have {value} in bonds and you owe {owed} of the dollars you took. You can still take {available}. When you give the {owed} back, your bonds are free.",
@@ -172,22 +178,19 @@ export const en: Copy = {
       owingPaused: "You have {value} in bonds and you owe {owed} of the dollars you took. You cannot take more right now.",
     },
     actions: {
-      label: "What you can do",
-      deposit: { name: "Deposit bonds", does: "They are still yours and keep earning." },
-      get: { name: "Take out dollars", does: "Up to {available}, without selling your bonds." },
-      giveBack: { name: "Give dollars back", does: "You owe {owed}. No interest, no fees." },
-      withdraw: { name: "Withdraw bonds", does: "They go back to your wallet." },
+      deposit: "Deposit bonds",
+      withdraw: "Withdraw bonds",
+      get: "Take out dollars",
+      giveBack: "Give dollars back",
     },
-    missing: {
-      stopped: "Whoever issues the bonds has stopped this account.",
-      bonds: "You need bonds in your wallet first.",
-      allDeposited: "You have deposited all your bonds.",
-      deposit: "Deposit bonds first.",
-      allTaken: "There is nothing left to take out.",
+    groups: {
+      bonds: { title: "What you keep here", help: "Bonds go back to your wallet when you owe no dollars." },
+      dollars: { title: "Dollars without selling your bonds", help: "No interest, no fees." },
+    },
+    notNow: {
       price: "Dollars cannot be taken out right now: the official price is too old or does not match the other sources.",
-      dollars: "Take out dollars first.",
-      dollarsInWallet: "You have no dollars in this wallet.",
-      giveBack: "Give the {owed} back first.",
+      stopped: "Whoever issues the bonds has stopped this account.",
+      onlyBack: "For now you can only give back.",
     },
     figures: {
       wallet: "Bonds in your wallet",
@@ -233,6 +236,32 @@ export const en: Copy = {
     redeem: "You swapped dollars for bonds",
     other: "Another operation",
     bonds: "{count} bonds",
+  },
+  instead: {
+    again: "Check again",
+    address: "The address of this wallet",
+    stopped: {
+      title: "Whoever issues the bonds has stopped this account.",
+      text: "Meanwhile you cannot move your bonds or take out dollars. You can still give dollars back.",
+    },
+    deposit: {
+      bonds: { title: "You have no bonds in your wallet yet.", text: "When you do, you deposit them here. They are still yours and keep earning." },
+      allDeposited: { title: "You have deposited all your bonds.", text: "They are still yours and keep earning." },
+    },
+    withdraw: {
+      deposit: { title: "You have no bonds deposited.", text: "The ones you deposit you withdraw here when you owe no dollars." },
+      giveBack: { title: "Your bonds are free once you owe nothing.", text: "You owe {owed}. When you give them back, your bonds return to your wallet." },
+    },
+    get: {
+      deposit: { title: "Taking out dollars needs bonds.", text: "You have none yet. With bonds in your wallet, you deposit them and get the dollars right here." },
+      allTaken: { title: "There is nothing left to take out.", text: "You owe {owed}. You can give back all or part of it." },
+      tooFew: { title: "There is nothing left to take out.", text: "Your bonds are not enough for a single cent." },
+      price: { title: "Dollars cannot be taken out right now.", text: "The official price is too old or does not match the other sources. Once it is up to date, you take them out here." },
+    },
+    giveBack: {
+      dollars: { title: "You owe nothing.", text: "If you take out dollars, you give them back here, all or part, with no interest and no fees." },
+      dollarsInWallet: { title: "You have no dollars in this wallet.", text: "You owe {owed}. To give them back, send the dollars to this wallet and come back here." },
+    },
   },
   get: {
     title: "How much do you want?",
@@ -314,7 +343,6 @@ export const en: Copy = {
     partLabel: "Amount to give back",
     upTo: "You can give back up to {amount}.",
     note: "The dollars leave your wallet.",
-    empty: "You have no dollars in this wallet to give back.",
   },
   free: {
     title: "Your bonds are free.",
@@ -329,6 +357,14 @@ export const en: Copy = {
     keptTitle: "You owe nothing now. Your bonds are still set aside.",
     release: "Free my bonds",
     skip: "Skip to the end",
+    tell: {
+      ask: "Tried it and are not the author? Tell him.",
+      sentence: "I tried Potosí on testnet and I am not its author. My account: {account}",
+      copy: "Copy",
+      copied: "Copied",
+      byHand: "Could not copy. Select the sentence and copy it.",
+      note: "If you send it and agree, your name, your sentence and your account are listed in the repository's testers file; nothing is listed without your agreement.",
+    },
   },
   refused: {
     title: "Not a single dollar came out.",
@@ -379,6 +415,7 @@ export const en: Copy = {
     title: "Advanced",
     lead: "Potosí's other tools, with every detail. They use the account you already have.",
     language: "These pages are in English only.",
+    languageHere: "This page is in English only.",
     groups: { tools: "Tools", proof: "Proof", reading: "To read" },
     items: {
       vault: "Every figure of your account on one page.",

@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { usePotosi } from "@/app/potosi-provider";
-import { Notice, PageHeader, Row, SECTION, SECTION_TITLE } from "@/app/ui/primitives";
+import { Notice, PageHeader, Row, SECTION, SECTION_TITLE, TEXT_LINK } from "@/app/ui/primitives";
 import { Loading } from "@/app/ui/read-problem";
 import { describeCall, formatClock, operationTitle, type Receipt } from "@/lib/potosi";
 import { TESTNET_DEPLOYMENT, contractUrl } from "@/lib/potosi/soroban/deployment";
@@ -51,11 +52,24 @@ export function EvidenceScreen() {
           </p>
         ) : (
           <p className="mt-1">
-            Every line below is a real transaction on Stellar {mode}, with test tokens that have no value. Each link opens
-            a public explorer.
+            What you do here is sent to Stellar {mode}, with test tokens that have no value. Each operation is listed
+            below with a link to its transaction in a public explorer.
           </p>
         )}
       </Notice>
+
+      <p className="max-w-2xl text-[15px]" data-testid="evidence-elsewhere">
+        The list of operations is only yours: it is empty until you do something. Transactions on testnet that anybody can
+        check without doing anything here:{" "}
+        <Link className={TEXT_LINK} href="/proof">
+          a complete loan and two refused attempts
+        </Link>{" "}
+        and{" "}
+        <Link className={TEXT_LINK} href="/accounts">
+          the accounts that used the vault
+        </Link>
+        .
+      </p>
 
       <section className={SECTION}>
         <h2 className={`mb-2 ${SECTION_TITLE}`}>The programs on Stellar that hold the rules</h2>
@@ -86,7 +100,7 @@ export function EvidenceScreen() {
         <h2 className={SECTION_TITLE}>Operations in this session</h2>
         {snapshot === null ? (
           <div className="mt-2">
-            <Loading>Loading…</Loading>
+            <Loading>Reading what you did in this session…</Loading>
           </div>
         ) : history.length === 0 ? (
           <p className="mt-2 text-sm text-muted" data-testid="evidence-empty">

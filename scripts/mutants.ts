@@ -2,14 +2,14 @@
  * Mutation testing: makes one small change at a time in the money rules and
  * checks that a test fails. Writes docs/evidence/mutation.json.
  *
- * Usage: pnpm mutants [--only price|vault|pricing] [--jobs <n>]
+ * Usage: pnpm mutants [--only price|vault|pricing|world] [--jobs <n>]
  *
  *   --only   run one suite and keep the record of the others
  *   --jobs   how many mutants to test at once; 4 if not given
  *
  * `price` and `vault` are the contracts and need cargo-mutants
- * (`cargo install --locked cargo-mutants`); `pricing` is lib/potosi/pricing.ts
- * and needs nothing. The sources are not touched: contracts are changed in a
+ * (`cargo install --locked cargo-mutants`); `pricing` is lib/potosi/pricing.ts,
+ * `world` is lib/potosi/mock/world.ts, and those need nothing. The sources are not touched: contracts are changed in a
  * temporary copy, which is deleted, and TypeScript in the memory of the test
  * runner. How long it takes: docs/verification.md.
  *
@@ -35,18 +35,19 @@ import {
   sourcesOf,
   SUITES,
   testsOf,
+  TYPESCRIPT_FILES,
   withReasons,
   type Mutant,
   type MutationRecord,
   type Outcome,
   type Suite,
   type SuiteRecord,
+  type TypescriptSuite,
 } from "./lib/mutation.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** A property test that fails looks for a smaller case before it says so, which can take minutes. */
 const TEST_TIMEOUT_SECS = 240;
-const PRICING = "lib/potosi/pricing.ts";
 
 type Found = Map<string, Mutant & { outcome: Outcome }>;
 type Ran = Pick<SuiteRecord, "tool" | "version" | "passes"> & { found: Found };
@@ -98,15 +99,22 @@ function contract(crate: "price" | "vault", jobs: number): Ran {
   }
 }
 
-async function typescript(jobs: number): Promise<Ran> {
+/** The tests that catch most of a file's mutants, run first. */
+const QUICK_TESTS: Record<TypescriptSuite, string[]> = {
+  pricing: ["lib/potosi/__tests__/pricing.test.ts"],
+  world: ["lib/potosi/__tests__/vault.test.ts", "lib/potosi/__tests__/world.test.ts", "lib/potosi/__tests__/world-edges.test.ts"],
+};
+
+async function typescript(suite: TypescriptSuite, jobs: number): Promise<Ran> {
+  const target = TYPESCRIPT_FILES[suite];
   const dir = mkdtempSync(join(tmpdir(), "potosi-mutants-"));
   try {
-    const source = readFileSync(join(ROOT, PRICING), "utf8");
+    const source = readFileSync(join(ROOT, target), "utf8");
     /** Whether the tests notice, or run out of time. */
     const test = (file: string, tests: string[]): Promise<Outcome> =>
       new Promise((done, fail) => {
-        const args = ["exec", "vitest", "run", "--config", "scripts/mutated-pricing.config.mts", "--bail=1", ...tests];
-        const child = spawn("pnpm", args, { cwd: ROOT, stdio: "ignore", env: { ...process.env, POTOSI_MUTANT: file }, detached: true });
+        const args = ["exec", "vitest", "run", "--config", "scripts/mutated.config.mts", "--bail=1", ...tests];
+        const child = spawn("pnpm", args, { cwd: ROOT, stdio: "ignore", env: { ...process.env, POTOSI_MUTATED: target, POTOSI_MUTANT: file }, detached: true });
         let late = false;
         const timer = setTimeout(() => {
           late = true;
@@ -121,7 +129,7 @@ async function typescript(jobs: number): Promise<Ran> {
 
     const same = join(dir, "same.ts");
     writeFileSync(same, source);
-    const passes = [["lib/potosi/__tests__/pricing.test.ts"], ["lib/potosi/"]];
+    const passes = [QUICK_TESTS[suite], ["lib/potosi/"]];
     for (const tests of passes) if ((await test(same, tests)) !== "missed") throw new Error(`${tests.join(" ")} fails without any change`);
     // If the tests did not see the changed file, every mutant would look missed.
     const broken = join(dir, "broken.ts");
@@ -129,11 +137,11 @@ async function typescript(jobs: number): Promise<Ran> {
     for (const tests of passes) if ((await test(broken, tests)) !== "caught") throw new Error("the tests do not see the changed file");
 
     const found: Found = new Map();
-    const waiting = mutantsOf(PRICING, source);
+    const waiting = mutantsOf(target, source);
     const work = async () => {
       for (let next = waiting.shift(); next; next = waiting.shift()) {
         const { text, ...place } = next;
-        const mutant = { file: PRICING, ...place };
+        const mutant = { file: target, ...place };
         const changed = join(dir, `${found.size}-${place.line}-${place.column}-${waiting.length}.ts`);
         writeFileSync(changed, text);
         let outcome = await test(changed, passes[0]);
@@ -154,7 +162,7 @@ async function run(suite: Suite, jobs: number): Promise<SuiteRecord> {
   const started = Date.now();
   const files = () => ({ sources: sourcesOf(ROOT, suite), tests: testsOf(ROOT, suite) });
   const before = files();
-  const { found, ...how } = suite === "pricing" ? await typescript(jobs) : contract(suite, jobs);
+  const { found, ...how } = suite === "price" || suite === "vault" ? contract(suite, jobs) : await typescript(suite, jobs);
   if (JSON.stringify(before) !== JSON.stringify(files())) throw new Error("the source or a test changed during the run");
   const all = [...found.values()].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column || a.mutation.localeCompare(b.mutation));
   const count = (outcome: Outcome) => all.filter((mutant) => mutant.outcome === outcome).length;

@@ -1,29 +1,31 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
-import { COST_OF_DOLLARS, SCALE, formatCount, formatMoney, formatWhole, getDollars, isPotosiError, quickChoices, wentThrough } from "@/lib/potosi";
+import { COST_OF_DOLLARS, SCALE, formatCount, formatMoney, formatWhole, getDollars, isPotosiError, missingFor, quickChoices, wentThrough } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
+import { Instead, useHandOver } from "./instead";
 import { Caps, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
 import { PriceGate, PriceNotice } from "./price-refresh";
 import { useVisit, type Visit } from "./use-statement";
 
-/** Screen 2: how much, and what that means, before anything is sent. */
+/** Screen 2: how much, and what that means, before anything is sent. With nothing to take, what to do instead. */
 export function GetScreen() {
+  // While it works the room may already be used up, and the form stays as it was.
+  const [sending, setSending] = useState(false);
   const visit = useVisit();
-  return visit === null ? (
-    <Waiting step={1} />
-  ) : (
-    <PriceGate step={1}>
-      <GetForm visit={visit} />
-    </PriceGate>
-  );
+  const lacks = visit === null || sending ? null : missingFor(visit.statement, visit.account.position.state).get;
+  useHandOver(lacks !== null, "get-submit");
+  if (visit === null) return <Waiting place="get" />;
+  // New prices do not bring bonds: only what waits for a price waits here.
+  if (lacks !== null && lacks !== "price") return <Instead action="get" lacks={lacks} visit={visit} />;
+  return <PriceGate place="get">{lacks === null ? <GetForm visit={visit} onSending={setSending} /> : <Instead action="get" lacks={lacks} visit={visit} />}</PriceGate>;
 }
 
-function GetForm({ visit }: { visit: Visit }) {
+function GetForm({ visit, onSending }: { visit: Visit; onSending: (sending: boolean) => void }) {
   const { copy, locale } = useCopy();
   const { settle } = usePotosi();
   const { client, account, statement } = visit;
@@ -37,7 +39,20 @@ function GetForm({ visit }: { visit: Visit }) {
   // The bonds in the wallet stay there when the deposited ones are enough.
   const depositing = statement.wallet > 0n && amount > statement.ready;
 
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+
   async function submit(): Promise<string> {
+    clearTimeout(leaving.current);
+    onSending(true);
+    try {
+      return await take();
+    } finally {
+      // The next screen is on its way: only a visit that stays here looks again.
+      leaving.current = setTimeout(() => onSending(false), 1_000);
+    }
+  }
+
+  async function take(): Promise<string> {
     // The last try had no answer: it may have worked, and must not be done twice.
     const before = unknown.current;
     if (before !== null && (await wentThrough(client, account.address, before.owed, before.amount))) {
@@ -60,7 +75,7 @@ function GetForm({ visit }: { visit: Visit }) {
   return (
     <Screen
       back="/account"
-      step={1}
+      place="get"
       intro={<Title>{t.title}</Title>}
       actions={
         <>

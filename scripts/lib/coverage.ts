@@ -32,10 +32,12 @@ export interface PartCoverage {
   seconds: number;
   totals: Totals;
   files: Record<string, FileCoverage>;
-  /** Of contracts, SHA-256 of each file measured. */
+  /** SHA-256 of each file measured. */
   sources?: Record<string, string>;
-  /** Of contracts, SHA-256 of each file of its tests. */
+  /** SHA-256 of each file of the tests. */
   tests?: Record<string, string>;
+  /** Of the app, how many tests of each file passed. */
+  passed?: Record<string, number>;
 }
 
 export interface CoverageRecord {
@@ -83,7 +85,7 @@ function partProblems(part: PartCoverage | undefined, needed: Measure[]): string
 
 /**
  * Everything wrong with the record. The contracts and their tests have to be the ones measured.
- * The app's files change every day, so for them only the record itself is checked.
+ * Whether the app's files are still the ones that ran is a question of its own: scripts/lib/app-tests.ts.
  */
 export function coverageProblems(record: CoverageRecord, root: string): string[] {
   const contracts = COVERED_CRATES.flatMap((crate) => {

@@ -1,14 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { ACCOUNT_ACTIONS, SCALE, bondsFromFaucet, certificateNumber, formatCount, formatMoney, formatShare, formatYearlyRate, missingFor, nextAction, situationOf, type Statement } from "@/lib/potosi";
+import { SCALE, bondsFromFaucet, certificateNumber, formatCount, formatMoney, formatShare, formatYearlyRate, missingFor, nextAction, situationOf, type Statement } from "@/lib/potosi";
 import { AccountActions, BondSource } from "./account-actions";
 import { Operations } from "./operations";
-import { Caps, Certificate, Document, Hairline, Line, Screen, Title, Waiting } from "./parts";
+import { Caps, Certificate, Document, Hairline, INLINE_LINK, Line, Screen, Title, Waiting } from "./parts";
 import { PriceNotice } from "./price-refresh";
 import { useVisit } from "./use-statement";
 import { ValueChart } from "./value-chart";
@@ -53,33 +54,51 @@ function Cell({ label, testId, children }: { label: string; testId: string; chil
 
 /**
  * Screen 1, the same for every account: what there is, on the certificate, and
- * the four things that can be done with it. What cannot be done yet says why.
+ * the four things a person does with it, none of them ever locked.
  */
 export function AccountScreen() {
   const { copy, locale } = useCopy();
   const { mode } = usePotosi();
   const visit = useVisit();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
-  if (visit === null) return <Waiting step={0} />;
   const t = copy.account;
+  if (visit === null) {
+    return (
+      <Waiting place="deposit">
+        <p className="text-[14px] leading-[1.45] text-muted" data-testid="account-about">
+          {t.about}{" "}
+          <Link href="/proof" className={INLINE_LINK}>
+            {copy.enter.proof}
+          </Link>
+          {". "}
+          <Link href="/accounts" className={INLINE_LINK}>
+            {copy.accounts.link}
+          </Link>
+          .
+        </p>
+      </Waiting>
+    );
+  }
   const { statement, price, account } = visit;
   const money = (value: bigint) => formatMoney(value, locale);
   const missing = missingFor(statement, account.position.state);
-  const next = nextAction(statement, missing);
+  // With nothing to do yet, the way in; with a debt that waits, the way out of it.
+  const main = nextAction(statement, missing) ?? (statement.owed > 0n ? "giveBack" : "deposit");
 
   return (
     <Screen
-      step={next === null ? 0 : ACCOUNT_ACTIONS.indexOf(next)}
+      place="account"
+      gap="gap-3"
       intro={
         <>
-          <Title>{t.title}</Title>
+          <Title>{statement.bonds === 0n && statement.owed === 0n ? t.emptyTitle : t.title}</Title>
           <Situation statement={statement} />
         </>
       }
       actions={
         <>
           <PriceNotice />
-          <AccountActions statement={statement} missing={missing} next={next} />
+          <AccountActions missing={missing} main={main} />
           <BondSource statement={statement} operations={operations.data?.items ?? null} />
         </>
       }

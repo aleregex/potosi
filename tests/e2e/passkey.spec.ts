@@ -2,7 +2,7 @@
  * A passkey account on testnet, with Chromium's virtual authenticator standing
  * in for the fingerprint reader. Everything else is real: the account contract,
  * the signatures the contract checks, and the sponsor that pays. The sponsor is
- * the standalone service, or with `E2E_SPONSOR=in-app` the app's own route.
+ * the app's own route, or with `E2E_SPONSOR=service` the standalone service.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { SCALE, TEST_WALLET_BONDS, formatAmount } from "../../lib/potosi";
@@ -118,7 +118,7 @@ test("the first screens with a fingerprint: enter, get test bonds, get dollars, 
   await expect(tid(page, "get-bonds")).toBeVisible({ timeout: 180_000 });
   await expect(tid(page, "value")).toHaveText("$0.00");
   await tid(page, "get-bonds").click();
-  await expect(tid(page, "go-get")).toBeVisible({ timeout: 120_000 });
+  await expect(tid(page, "wallet-bonds")).toHaveText("1,000", { timeout: 120_000 });
   await expect(tid(page, "owed")).toHaveText("$0.00");
   await tid(page, "go-get").click();
   await tid(page, "get-amount").fill("300");

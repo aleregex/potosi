@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePotosi } from "@/app/potosi-provider";
 import { NoBondsNotice } from "@/app/ui/account-gate";
 import { MoneyMap } from "@/app/ui/money-map";
@@ -86,7 +86,8 @@ function TourHeader({ children }: { children?: React.ReactNode }) {
 const COLUMNS = "mt-4 lg:mt-7 lg:grid lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:items-start lg:gap-10";
 
 /** The guided story at /demo: five steps under a map of where the money is. */
-export function StoryScreen() {
+/** `note` stands under the page until the tour has loaded, which without scripts is always. */
+export function StoryScreen({ note }: { note?: ReactNode }) {
   const { mode, client, account, snapshot, enterDemo, resetDemo, demo, payee, readProblem } = usePotosi();
   // Real network, real time: steps take seconds and can fail on the way.
   const live = mode !== "mock";
@@ -181,6 +182,7 @@ export function StoryScreen() {
           {readProblem !== null && client === null ? readProblem : "Loading the demo…"}
         </p>
         <Skeleton className="h-72" />
+        {note}
       </div>
     );
   }
