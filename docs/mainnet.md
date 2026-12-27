@@ -153,6 +153,7 @@ From [security.md](security.md), said for real money. S-1 and S-3 are fixed in t
 | Risk | In this run |
 |---|---|
 | No audit | A bug can lose all the bonds in the vault: about 19.50 USDC |
+| [The price admin's key](security.md#the-price-admins-key) | It can take nearly every bond, with no delay and no way to stop the redemptions. Here it needs 2 of 3 signatures |
 | [S-2](security.md#s-2) old close clock | Cannot matter if the user keeps the debt well under 92%. Here it is about 58% |
 | [S-4](security.md#s-4) one feed stops minting | Permanent here, since there are only two. Leaving still works |
 | [S-5](security.md#s-5) silent reporter | Only after 7 days without a report. The run lasts hours |

@@ -169,3 +169,35 @@ fn a_pause_stops_the_sale_of_the_cycle_and_not_its_redemption() {
     s.vault.set_exit_only(&false);
     s.reject(Op::Sell, &thief, UNIT, Error::Paused);
 }
+
+// ---------- The price admin's key ----------
+
+/// Known limit (docs/security.md#who-can-do-what): no delay and no other
+/// signature stand between this key and the bonds, and nothing the vault admin
+/// has stops a redemption.
+#[test]
+fn a_stolen_price_admin_key_takes_the_reserve_and_a_safe_loans_collateral() {
+    let s = Setup::new();
+    // Owes 9% of what the bonds are worth.
+    let borrower = s.position(1_000 * UNIT, 100 * UNIT);
+    s.fund_reserve(500 * UNIT);
+    let thief = s.holder(UNIT);
+    s.vault.pause();
+    s.vault.set_exit_only(&true);
+
+    s.price.set_reporter(&thief);
+    lift_the_limit(&s);
+    s.at(HOUR);
+    // 0.0001 dollars per bond.
+    s.price.report_nav(&1_000, &(START + HOUR));
+    s.accept(Op::Redeem, &thief, 500_000);
+    // The fee, half a bond, is in the reserve again.
+    assert_eq!(s.redeem_from(&thief, 1_000_500, &borrower), Ok(()));
+
+    // 1,498.9995 of the 1,500 bonds, for 0.15005 PTSI.
+    assert_eq!(s.bond.balance(&thief), 14_989_995_000);
+    assert_eq!(s.ptsi.balance(&thief), UNIT - 1_500_500);
+    // The borrower has no bonds left and still owes 99.9 PTSI.
+    let position = s.vault.position(&borrower);
+    assert_eq!((position.collateral, position.debt), (0, 999_000_000));
+}

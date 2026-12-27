@@ -22,14 +22,32 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 | **Helper (agent)** | The user's bonds or PTSI | It can only call `agent_topup` and `agent_repay`, for the user who named it, within limits per operation, per day and in time. Neither pays anybody | A stolen key can lock the user's free bonds as collateral and spend their PTSI on their own debt, within the limits. A UTC day's limit can be used just before midnight and again just after |
 | **Anyone** | Bonds of a position, by `close` or `redeem_from`; a loss moved to somebody else, by `sync_freeze` | `close` needs the position over 92% now and a report at least 24 hours old. `redeem_from` needs an empty reserve and a target above 80%, and cancels debt of the same value. `sync_freeze` books a loss only on a holder the issuer has frozen | [S-2](#s-2), and any frozen holder can be made to pay for a clawback |
 | **Price reporter** | Cheap bonds, by reporting a low value | The value moves by at most 1% in 24 hours, with an hour between reports. Oracles more than 0.5% away stop minting, sales and closing | Redemptions have no oracle check: they follow the value, 1% away in a day at most: [S-1](#s-1). Going down and back up inside that limit drains the reserve: [S-14](#s-14) |
-| **Price admin** | The same, and new debt without backing | Its signature | Everything: it can replace the reporter, the oracles and every parameter |
+| **Price admin** | Nearly every bond in the vault, and new debt without backing | Its signature, and nothing else | **Whoever steals this key takes nearly everything**, the collateral of a safe loan included: [how](#the-price-admins-key) |
 | **Vault admin** | Bonds or PTSI | No function gives it either. It can pause issuance, allow exits only, write off a loss and release a position | It can choose a bad moment: a write-off before the frozen holder is synced charges everybody else. It cannot be replaced |
 | **Bond issuer** | Any bond, the vault's included | Nothing: that is what a regulated issuer can do. The vault stops exits until the loss is booked, so nobody runs ahead of it | The loss itself |
 | **Oracle providers** | A wrong mint price | A reading more than 5% away or over 2 hours old is dropped, the median is used, and it can only lower the price | They can stop minting. With one feed down, a single one can: [S-4](#s-4) |
 | **Fee sponsor** | A user's funds | It signs as the payer of the fee. It cannot make the user's passkey signature | It can refuse to send. Others can use up its daily quota, and requests in the site's name its minute. The limits are in memory, so a restart clears them, and inside the app each server instance counts for itself |
 | **Front end** | A signature for something else | The wallet or passkey signs one exact call | A changed front end can ask for a different call. Only what the wallet shows warns the user |
 
-The tests behind the signatures:
+### The price admin's key
+
+Whoever has it can empty the vault in four calls, without waiting for anybody:
+
+1. `set_reporter`, with their own address.
+2. `set_params`, with `max_nav_jump_bps` at 10000, which takes the 1% limit away.
+3. One `report_nav`, an hour or more after the last one: a bond is now worth 0.0001 dollars.
+4. `redeem` for the reserve, and `redeem_from` for each position with debt. At that value every loan is far above 80%.
+
+In the test the thief takes 1,498.9995 of 1,500 bonds for 0.15005 PTSI. 1,000 of them were the collateral of somebody who owed 9% of their value, and who is left with no bonds and 99.9 PTSI still owed. Only positions without debt are out of reach.
+
+- **There is no delay:** the changes apply at once, so nobody has time to leave.
+- **The key cannot be changed:** no contract has a function that replaces its admin.
+- **Redemptions cannot be stopped:** the vault was paused and in exit-only mode during the test.
+- On testnet it is one key, shared with the vault admin and the bond issuer.
+
+`vault/src/test/report_limits.rs::a_stolen_price_admin_key_takes_the_reserve_and_a_safe_loans_collateral`
+
+### Tests of the signatures
 
 - `vault/src/test/auth.rs::every_operation_needs_exactly_the_users_signature`
 - `vault/src/test/auth.rs::a_payment_cannot_be_redirected`
@@ -143,7 +161,7 @@ In the test the thief ended with 1,499 of the 1,500 bonds for 16.16 PTSI.
 
 **Upwards.** Many steps up gave the thief nothing directly: `mint`, `pay`, `sell`, `withdraw` with debt and `close` compare with the oracles and stop at 0.5%. But nothing protected whoever redeems. At a value twice the real one, `redeem` pays half the bonds, and the rest stays in the reserve (`vault/src/test/report_limits.rs::a_value_doubled_would_halve_what_a_redemption_pays`). So the limit applies both ways.
 
-**What is left.** The limit says how far the value may be from the others of the day, not how often it may turn around. One fall of 1% is worth at most 1% of what is redeemed, but the thief can bring the value back up an hour later, sell, and start again: about 0.7% of their capital every two hours, out of the reserve. That is a finding of its own, [S-14](#s-14), and it is open. A key that only goes down can also take the value 9.6% lower in 10 days. The price admin has to replace the reporter with `set_reporter`. The price admin's own key can still do everything: it can raise `max_nav_jump_bps`.
+**What is left.** The limit says how far the value may be from the others of the day, not how often it may turn around. One fall of 1% is worth at most 1% of what is redeemed, but the thief can bring the value back up an hour later, sell, and start again: about 0.7% of their capital every two hours, out of the reserve. That is a finding of its own, [S-14](#s-14), and it is open. A key that only goes down can also take the value 9.6% lower in 10 days. The price admin has to replace the reporter with `set_reporter`. The price admin's own key can still [take nearly everything](#the-price-admins-key).
 
 ### S-2
 
