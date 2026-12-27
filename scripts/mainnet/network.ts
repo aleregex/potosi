@@ -233,7 +233,7 @@ export async function wasmOf(crate: string, hash: string): Promise<Uint8Array> {
     const built = readFileSync(file);
     if (sha256(built) === hash) return built;
   }
-  const copy = await new rpc.Server(TESTNET_RPC, { timeout: TIMEOUT_MS }).getContractWasmByHash(hash).catch(() => null);
+  const copy = await new rpc.Server(TESTNET_RPC, { timeout: TIMEOUT_MS }).getContractWasmByHash(hash, "hex").catch(() => null);
   if (copy && sha256(copy) === hash) return copy;
   throw new Error(
     `no Wasm ${hash} for ${crate}: build it (cd contracts/${crate} && stellar contract build), or run pnpm mainnet:rehearse if the contract changed`,

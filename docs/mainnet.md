@@ -1,6 +1,6 @@
 # A small run on mainnet
 
-What it would take to run Potosí once on Stellar mainnet, with about 20 dollars and tight limits, and get the money back. **Nothing of Potosí is on mainnet, and today the run cannot work.** This page is the preparation.
+What it would take to run Potosí once on Stellar mainnet, with about 20 dollars and tight limits, and get the money back. **Nothing of Potosí is on mainnet, and the points below have to be settled first.** This page is the preparation.
 
 No script in this repository sends a transaction to mainnet or takes a mainnet key. `pnpm mainnet:plan` reads mainnet and simulates; `pnpm mainnet:rehearse` does the whole list on testnet. The commands that send are written below for the owner to run by hand.
 
@@ -10,7 +10,7 @@ Figures were read on 2026-12-24. They move: run `pnpm mainnet:plan` again before
 
 ### Do not start until these are settled
 
-1. **The vault cannot hold the real bond.** Before every operation it asks the bond contract `is_frozen(address)`. Our test bond has that function. USTRY is a classic Stellar asset, and the contract the network gives such assets has `authorized(address)` instead. A vault for USTRY would deploy without complaint and then refuse every deposit. The vault's bond can never be changed, so the money spent on it would be lost. The rehearsal shows this with a real vault on testnet. The fix is in `contracts/vault`, needs its tests and changes the Wasm: **do not upload the vault before it.**
+1. **The vault that can hold the real bond is not deployed or rehearsed yet. Fixed in the source on 2026-12-26.** The vault asked its bond `is_frozen(address)`, which only our test bond has. USTRY is a classic Stellar asset, and the contract the network gives such assets has `authorized(address)` instead, so every deposit would have failed. The vault now asks `authorized`, and its tests run it with a real asset contract ([security.md](security.md#whose-freeze-counts)). The vault on testnet, and the one in the recorded rehearsal, are the old one. **Before uploading: `pnpm mainnet:rehearse --record`**, which now uses a classic asset as the bond from start to end, and has not been run since that change.
 2. **There are two price feeds, and only one is independent.** [Details](#prices). A run needs both to answer, and a wrong official value has only one feed to contradict it.
 3. **Who may hold the bond.** The issuer's terms exclude US persons, and its services exclude residents of more countries. [Details](#the-bond). Whoever signs has to be allowed, and whether a contract may hold the bond for others is a question for the issuer and a lawyer.
 4. **The contracts are unaudited.**
@@ -156,6 +156,7 @@ From [security.md](security.md), said for real money. S-1 and S-3 are fixed in t
 | [S-7](security.md#s-7), [S-8](security.md#s-8) exit-only and freezes against closing | Only with a position over 92% |
 | [S-9](security.md#s-9) one party fills the cap | Likely if somebody finds the contract: 15 PTSI is little. It would only block the run |
 | [S-10](security.md#s-10) bad settings accepted | Read every setting back after deploying |
+| [S-11](security.md#s-11) a frozen account can unfreeze itself | Nothing: the owner is the only user |
 | Reproducible build | The vault gives another hash on Linux. Upload from the machine that was tested |
 | Storage expires | An entry nobody touches for about 120 days is archived. Bringing it back costs a fee, not the money. Do not leave funds in |
 
@@ -170,7 +171,7 @@ pnpm check:contracts        # builds and tests the Wasm
 pnpm mainnet:rehearse       # must end well
 ```
 
-The rehearsal stops with an error once a vault accepts a classic asset. That is on purpose: whoever fixes the vault then removes the stand-in bond from `scripts/mainnet/rehearse.ts` and the `BLOCKED` line from `scripts/mainnet/plan.ts`, and rehearses all of it with that asset.
+`pnpm mainnet:plan` prints a `BLOCKED` line until a rehearsal with a classic asset as the bond has been recorded.
 
 Keys, in the system's keychain. Write each phrase on paper. The two extra signers are made on their own devices, and only their public addresses come here.
 
@@ -341,13 +342,13 @@ If somebody traded in the pool, its two amounts changed: lower the minimums, and
 
 ## The rehearsal
 
-`pnpm mainnet:rehearse` does the same list on testnet with throwaway accounts, contracts of its own and the limits above. It refuses to run if the network is not testnet. The last recorded run is [mainnet-rehearsal.txt](evidence/mainnet-rehearsal.txt).
+`pnpm mainnet:rehearse` does the same list on testnet with throwaway accounts, contracts of its own and the limits above. It refuses to run if the network is not testnet. The last recorded run is [mainnet-rehearsal.txt](evidence/mainnet-rehearsal.txt), of 2026-12-24, with the vault from before the fix.
 
 It showed: the vault refusing a bond like the real one; every step of the list; one signature refused where two are needed; both caps; minting refused while paused and deposits in exit-only; every way out working in exit-only; and 18.4280399 of 18.4341283 bonds back.
 
 It did not show:
 
-- **The vault with a bond like USTRY.** From the first deposit on, our test bond took its place.
+- **The vault with a bond like USTRY.** From the first deposit on, our test bond took its place. The script no longer does that, but it has not been run since.
 - **The real feeds, exchange offers and pool.** The feeds were stand-ins with mainnet's values and times. The issuer of the test tokens made the offers.
 - **A second `report_nav`**, which has to wait an hour, a silent feed, and a freeze during the run.
 - **The extra withdrawal and deposit of 1 bond** recommended in steps 12 to 18, and closing the accounts. Those should cost under 0.1 XLM, an estimate; the margin covers it.
@@ -356,7 +357,7 @@ It did not show:
 
 | Figure | How |
 |---|---|
-| The three uploads, 94.26 XLM | Simulated on mainnet with the Wasm of the rehearsal. The fixed vault will differ a little |
+| The three uploads, 94.26 XLM | Simulated on mainnet with the Wasm of the rehearsal. The vault priced is the one from before the fix. The new one simulated at 53.15 XLM on 2026-12-26, 0.27 more |
 | Every other contract call, 0.85 XLM | Estimated. They cannot be simulated where the contracts do not exist. It is testnet's real fee with the storage part recalculated: mainnet keeps new entries for 120 days, testnet for 7 |
 | Classic operations | The network's base fee, 100 stroops each |
 | Margin | 25% of the fees, for changes between now and then |

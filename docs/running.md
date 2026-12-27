@@ -176,7 +176,7 @@ The source of truth is [`deployments/testnet.json`](../deployments/testnet.json)
 | PTSI/USDC pair on Soroswap | `CDD2U4PIWARPKOQYDDI3HK2IR22LSSMYHPY22YNBBBT77WHDWB34VPWL` |
 | Lending pool on Blend v2 | `CCOBT2BEENVBSXJVOW6KS3R4XLTICQ77QE4HQF4PRYH64ZHGBXZI6LCG` |
 
-Each runs the Wasm that the current source builds (`pnpm wasm:hashes`). The earlier ones are listed under `superseded` in `deployments/testnet.json`.
+Each runs the Wasm that the current source builds, except the bond and the vault, which are from commit `e9af681` (`pnpm wasm:hashes`; [why](security.md#whose-freeze-counts)). The earlier ones are listed under `superseded` in `deployments/testnet.json`.
 
 The rules in short: borrow up to 90% of the bonds' value while the official price is under 12 hours old, falling to 80% at 72 hours and to nothing after 96; an account can be closed by anyone only if its debt stays above 92% of its bonds' value for more than 24 hours after being reported. All parameters and why: [`docs/parameters.md`](parameters.md), [`docs/vault.md`](vault.md).
 

@@ -119,6 +119,7 @@ fn unknown_addresses_have_nothing() {
     assert_eq!(s.bond.balance(&user), 0);
     assert_eq!(s.bond.allowance(&user, &s.user()), 0);
     assert!(!s.bond.is_frozen(&user));
+    assert!(s.bond.authorized(&user));
     assert!(!s.bond.is_authorized(&user));
 }
 
@@ -362,6 +363,21 @@ fn frozen_contract_cannot_send_or_receive() {
     s.bond.freeze(&holder);
     assert_err(s.bond.try_transfer(&holder, &user, &1), FROZEN);
     assert_err(s.bond.try_transfer(&user, &holder, &1), FROZEN);
+}
+
+/// The vault asks `authorized`. Like a Stellar Asset Contract's, it follows
+/// the freeze of one holder and not the allowlist.
+#[test]
+fn authorized_is_false_exactly_while_frozen() {
+    let s = setup();
+    let (user, other) = (s.funded(10), s.funded(10));
+    s.bond.freeze(&user);
+    assert!(!s.bond.authorized(&user));
+    assert!(s.bond.authorized(&other));
+    s.bond.unfreeze(&user);
+    assert!(s.bond.authorized(&user));
+    s.bond.set_auth_required(&true);
+    assert!(s.bond.authorized(&user));
 }
 
 // ---------- Clawback ----------
@@ -619,6 +635,7 @@ proptest! {
                 let balance = s.bond.balance(user);
                 prop_assert_eq!(balance, balances[i]);
                 prop_assert_eq!(s.bond.is_frozen(user), frozen[i]);
+                prop_assert_eq!(s.bond.authorized(user), !frozen[i]);
                 sum += balance;
             }
             prop_assert_eq!(sum, minted - burned - clawed);

@@ -1,10 +1,11 @@
 //! The other contracts, reduced to the functions the vault calls.
 
-use soroban_sdk::{contractclient, Address, Env};
+use soroban_sdk::{contractclient, Address, Env, Error as HostError};
 
 use crate::types::Error;
 
-/// The tokenized bond: SEP-41 plus the issuer's freeze flag.
+/// The tokenized bond, with the names a Stellar Asset Contract uses: SEP-41
+/// plus `authorized`, which the issuer turns off to freeze a holder.
 #[contractclient(name = "BondClient")]
 #[allow(dead_code)]
 trait Bond {
@@ -12,7 +13,27 @@ trait Bond {
     fn balance(env: Env, account: Address) -> i128;
     fn transfer(env: Env, from: Address, to: Address, amount: i128);
     fn transfer_from(env: Env, spender: Address, from: Address, to: Address, amount: i128);
-    fn is_frozen(env: Env, addr: Address) -> bool;
+    fn authorized(env: Env, id: Address) -> bool;
+}
+
+/// What a Stellar Asset Contract answers about an account (`G...`) that has no
+/// trustline for the asset.
+const TRUSTLINE_MISSING: u32 = 13;
+
+/// Whether the bond issuer has stopped `holder` from using its bonds.
+///
+/// An account without a trustline is not frozen: it holds no bonds in its
+/// wallet, and the network lets it open a new trustline, authorized unless the
+/// issuer requires approval. It must not fail either, or a borrower could
+/// remove the trustline and never be closed. Any other failure of the bond
+/// ends the call, because guessing could free a frozen holder or charge one
+/// that is not.
+pub fn is_frozen(bond: &BondClient, holder: &Address) -> bool {
+    match bond.try_authorized(holder) {
+        Ok(Ok(authorized)) => !authorized,
+        Err(Ok(error)) if error == HostError::from_contract_error(TRUSTLINE_MISSING) => false,
+        _ => !bond.authorized(holder),
+    }
 }
 
 /// `contracts/ptsi`. The vault is the only one that can mint and burn it.

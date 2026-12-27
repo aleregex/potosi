@@ -5,6 +5,7 @@ What can go wrong in Potosí, what stops it, what does not, and how to check eac
 - [Who can do what](#who-can-do-what)
 - [Not defended, and accepted](#not-defended-and-accepted)
 - [Open findings](#open-findings)
+- [Whose freeze counts](#whose-freeze-counts)
 - [Invariants and the tests that check them](#invariants-and-the-tests-that-check-them)
 - [Fuzzing](#fuzzing)
 - [Found and fixed](#found-and-fixed)
@@ -84,7 +85,7 @@ The tests behind the signatures:
 
 ## Open findings
 
-From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. **The contracts on testnet have every other finding of this list.** "Reproduced" means that a throwaway test, not in the repository, showed it.
+From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Reproduced" means that a throwaway test, not in the repository, showed it.
 
 The review found no error in the arithmetic, the direction of rounding or the order of external calls, and no function without the signature it should ask for.
 
@@ -100,6 +101,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-8](#s-8) | Low | A frozen position cannot be closed | open, documented |
 | [S-9](#s-9) | Low | One party can fill the total cap | open |
 | [S-10](#s-10) | Informational | Configuration that is accepted and should not be | open |
+| [S-11](#s-11) | Medium; only with a Stellar asset as the bond | A frozen account can lift its own freeze | open, tested and documented |
 
 ### S-1
 
@@ -184,6 +186,46 @@ What it costs: `settle` has no oracle check, like redemptions. If the bond is wo
 - A new accrual rate applies to the time since the last report, not from the change on.
 - A wrong official value can only be corrected by later reports, 1% in 24 hours, unless the admin raises `max_nav_jump_bps` for a day.
 
+### S-11
+
+**A frozen account can lift its own freeze.** This concerns the real bond, not the test bond. A Stellar asset keeps the freeze of an account (`G...`) as a flag of its trustline. An account whose bonds are all in the vault has an empty trustline. The network lets it remove that trustline and open it again, and the new one is authorized, because USTRY's issuer does not require approval (`auth_required` is false). To the vault, and to anybody else, the account is then not frozen: after a `sync_freeze` it can withdraw its collateral, or avoid paying for a clawback that nobody has booked yet.
+
+- `vault/src/test/asset.rs::a_new_trustline_lifts_the_freeze_of_an_account` shows it.
+- A position that already lost collateral stays frozen until the admin releases it, whatever the trustline says.
+- Accounts that are contracts (`C...`), the vault and passkey accounts included, have no trustline and cannot do this.
+- The issuer can still freeze the vault itself, or take the bonds back from it.
+
+The vault could keep a stored freeze until the admin lifts it, but then every mistaken or short freeze would need the admin. That is a decision to take before anybody but the owner uses a vault on mainnet.
+
+## Whose freeze counts
+
+The vault asks the bond contract `authorized(address)`, the function of the [Stellar Asset Contract](https://developers.stellar.org/docs/tokens/stellar-asset-contract) that says whether an address may use its balance. `false` means frozen. It asks about up to three addresses:
+
+| Address | Asked in | If it is frozen |
+|---|---|---|
+| The vault | every function that moves bonds or issues PTSI | `VaultFrozen`. Checked first |
+| The owner of the position | the same, and `redeem_from` and `close` for the position they name | `PositionFrozen`, or `TargetNotEligible` in `redeem_from` |
+| Whoever calls | `redeem`, `redeem_from`, `close` | `PositionFrozen` |
+
+**Why the vault.** It holds the bonds. If it cannot move them, a deposit could not come back and a withdrawal would fail at the transfer. `mint` and `pay` move no bonds, but they would issue PTSI against bonds nobody can reach. So everything stops except repaying.
+
+**Why the user too.** The bonds are in the vault's name, so the asset would let a frozen user take PTSI out against them. The issuer's decision about a person has to reach that person's collateral, and a clawback is charged only to a user who is frozen.
+
+**When there is no clear answer:**
+
+- **An account without a trustline is not frozen.** The asset contract answers with an error, 13, instead of `true` or `false`. The vault reads that as "not frozen". Otherwise a borrower could remove the trustline and never be closed.
+- **Any other error ends the call.** The vault never takes "no answer" as "not frozen". A bond without `authorized` is refused at every operation.
+- **An issuer that starts requiring approval** freezes nobody who already holds the bond: each holder keeps its own flag. A new holder has none, and is `PositionFrozen` until approved. The test bond is stricter: there the requirement applies to everybody at once, and the transfer fails with `NotAuthorized`.
+
+The tests run against a real Stellar Asset Contract with the flags of USTRY's issuer:
+
+- `vault/src/test/asset.rs::an_account_deposits_and_mints_until_the_issuer_deauthorizes_it`, `vault/src/test/asset.rs::a_contract_deposits_and_mints_until_the_issuer_deauthorizes_it` and `vault/src/test/asset.rs::the_compiled_vault_does_the_same`
+- `vault/src/test/asset.rs::a_deauthorized_vault_stops_everything_but_repaying`
+- `vault/src/test/asset.rs::a_clawback_is_charged_to_the_deauthorized_user_only`
+- `vault/src/test/asset.rs::requiring_approval_does_not_freeze_present_holders`
+- `vault/src/test/asset.rs::an_account_without_a_trustline_is_not_frozen` and `vault/src/test/asset.rs::removing_the_trustline_does_not_stop_a_close`
+- `vault/src/test/asset.rs::a_bond_without_the_function_is_refused`
+
 ## Shown on testnet
 
 `pnpm security:demo` (`scripts/security-demo.ts`) deploys its own oracles, price
@@ -256,11 +298,11 @@ The last full run, `scripts/check-contracts.sh --long`:
 
 | | |
 |---|---|
-| Date and commit | 2026-12-24, `3c47e50` |
+| Date and commit | 2026-12-26, `6a031e0` |
 | Random vault sequences | 13,900: 900 of every run and 13,000 long |
 | Other random cases | 2,304 in `price`, 64 in `bond` |
 | Failures | 0 |
-| Duration | 18 min 46 s in all, with other work on the same computer; the two long tests took 14 min 59 s |
+| Duration | About 20 min in all, with other work on the same computer |
 
 GitHub is set to run the same every night. By 2026-12-24 it had not yet done so ([verification.md](verification.md#what-ci-runs)).
 
@@ -288,6 +330,7 @@ Problems found in this repository before this page, from its history.
 | The accrual rate, 0.0001000 a day, was faster than the real bond | `4e0e20d` | Fixed; set on testnet in `45e4f99` |
 | The sponsor could pay too high a fee for one transaction | `6fc3626` | Fixed: at most 2 XLM |
 | A build could have carried a secret key to the browser | `c2140c0` | Prevented: such a build fails |
+| The vault asked its bond `is_frozen`, which no Stellar asset has, so a vault for the real bond would have refused every deposit | `dfc708c` | Fixed in the source, **not deployed**: [whose freeze counts](#whose-freeze-counts) |
 | Contract tests failed in a fresh clone | `7216f70`, `e7c18bd` | Fixed |
 
 ## Reproducible builds
@@ -302,16 +345,16 @@ It needs:
 - The `stellar` CLI, version **26.1.0**. The CLI writes its version into the Wasm and optimizes it, so another version gives another hash.
 - For the vault, macOS on arm64. See below.
 
-Built with `stellar contract build` on macOS arm64 on 2026-12-24:
+Built from this tree with `stellar contract build` on macOS arm64 on 2026-12-26. The bond and the vault have changed since they were deployed ([whose freeze counts](#whose-freeze-counts)), so the command also builds those two from commit `e9af681`, and that gives the recorded hashes:
 
 | Contract | Built | Recorded for testnet | |
 |---|---|---|---|
-| `bond` | `31b965a4…7822de` | `31b965a4…7822de` | match |
+| `bond` | `d5f15168…65e038` | `31b965a4…7822de` | from `e9af681` |
 | `price` | `2be3820b…275d00` | `2be3820b…275d00` | match |
 | `ptsi` | `0233fab8…9b77c72` | `0233fab8…9b77c72` | match |
 | `test-oracle` | `67b28f01…9e5aae` | `67b28f01…9e5aae` | match |
-| `vault` | `5b220767…28cb58` | `5b220767…28cb58` | match |
+| `vault` | `cc50db74…bc47b6` | `5b220767…28cb58` | from `e9af681` |
 
-**On Linux the vault gave another hash.** With the previous vault, CI, on Ubuntu 24.04 with the same compiler and CLI versions, built `bond`, `ptsi` and `test-oracle` with the hashes above, and the vault as `e90f4cda…2c62f79c` where macOS gave `1d0abe17…`, of the same size. The folder does not matter: a clone elsewhere on the same Mac gave the macOS hash. The cause is not known, and the two files have not been compared. The vault deployed now was built on macOS too, and has not been rebuilt on Linux here. Until it has, assume a third party on Linux cannot confirm it by its hash. The fix is to deploy the file that a CI run built ([registry.md](registry.md#verified-source)).
+**On Linux the vault gave another hash.** With the previous vault, CI, on Ubuntu 24.04 with the same compiler and CLI versions, built `bond`, `ptsi` and `test-oracle` with the recorded hashes above, and the vault as `e90f4cda…2c62f79c` where macOS gave `1d0abe17…`, of the same size. The folder does not matter: a clone elsewhere on the same Mac gave the macOS hash. The cause is not known, and the two files have not been compared. The vault deployed now was built on macOS too, and has not been rebuilt on Linux here. Until it has, assume a third party on Linux cannot confirm it by its hash. The fix is to deploy the file that a CI run built ([registry.md](registry.md#verified-source)).
 
 When it differs, `pnpm wasm:hashes` exits 1 and names the vault. `pnpm proof` is the other half: its `*-wasm` claims compare the recorded hashes with what testnet runs. `tests/unit/wasm-hashes.test.ts` checks that both use the same recorded hashes.

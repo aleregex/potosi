@@ -12,7 +12,7 @@
 
 use soroban_sdk::{Address, Env};
 
-use crate::external::BondClient;
+use crate::external::{is_frozen, BondClient};
 use crate::math::{add, sub};
 use crate::storage;
 use crate::types::{
@@ -34,9 +34,9 @@ struct Books {
 /// user frozen. What they cannot pay stays unbooked.
 pub fn sync(env: &Env, user: &Address) -> Result<(), Error> {
     let bond = bond_client(env);
-    observe_vault(env, bond.is_frozen(&env.current_contract_address()));
+    observe_vault(env, is_frozen(&bond, &env.current_contract_address()));
 
-    let user_frozen = bond.is_frozen(user);
+    let user_frozen = is_frozen(&bond, user);
     let before = Books {
         position: storage::position(env, user),
         totals: storage::totals(env),
@@ -91,7 +91,7 @@ pub fn write_off(env: &Env) -> Result<(), Error> {
 /// Reopens a position that lost collateral, once the issuer has unfrozen the
 /// user. The caller has authorized the admin.
 pub fn release(env: &Env, user: Address) -> Result<(), Error> {
-    require(!bond_client(env).is_frozen(&user), Error::PositionFrozen)?;
+    require(!is_frozen(&bond_client(env), &user), Error::PositionFrozen)?;
     if !storage::clawed_back(env, &user) {
         return Ok(());
     }

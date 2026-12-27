@@ -190,7 +190,16 @@ impl TestBond {
             .extend_ttl(&key, BALANCE_TTL_THRESHOLD, BALANCE_EXTEND_AMOUNT);
     }
 
-    /// Whether `addr` is frozen.
+    /// Whether `id` may use its balance, under the name and with the meaning
+    /// of a Stellar Asset Contract: false exactly while the issuer has `id`
+    /// frozen. The allowlist is apart, because there too a new requirement
+    /// leaves whoever already holds the asset authorized.
+    pub fn authorized(e: &Env, id: Address) -> bool {
+        !get_flag(e, &DataKey::Frozen(id))
+    }
+
+    /// Whether `addr` is frozen: the opposite of `authorized`. A Stellar Asset
+    /// Contract does not have this one. Only scripts and the app read it.
     pub fn is_frozen(e: &Env, addr: Address) -> bool {
         get_flag(e, &DataKey::Frozen(addr))
     }

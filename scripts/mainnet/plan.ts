@@ -43,6 +43,8 @@ export interface Rehearsal {
   ranAt: string;
   wasm: Record<string, string>;
   steps: Record<string, Measured>;
+  /** The kind of bond its vault held. Absent in runs with a stand-in bond. */
+  bond?: "classic asset";
 }
 
 const RECORD = new URL("../../docs/evidence/mainnet-rehearsal.json", import.meta.url);
@@ -78,7 +80,7 @@ async function check(name: string): Promise<number> {
   if (name === "interface") {
     const [frozen, authorized] = [await bondAnswers("is_frozen"), await bondAnswers("authorized")];
     console.log(`is_frozen: ${frozen ?? "answers"}; authorized: ${authorized ?? "answers"}`);
-    return frozen !== null && authorized === null ? 0 : 1;
+    return authorized === null ? 0 : 1;
   }
   throw new Error(`--check takes flags, feeds or interface, not "${name}"`);
 }
@@ -105,12 +107,15 @@ async function plan(who: Record<Role, string>): Promise<number> {
   }
 
   console.log("\nWHAT STOPS THE RUN");
-  const missing = await bondAnswers("is_frozen");
+  const missing = await bondAnswers("authorized");
   console.log(
     missing
-      ? "  BLOCKED   the vault asks its bond is_frozen(); the real bond's contract has no such function, so deposits fail"
-      : "  ok        the real bond answers is_frozen()",
+      ? "  BLOCKED   the vault asks its bond authorized(), and the real bond's contract does not answer it, so deposits fail"
+      : "  ok        the real bond answers authorized(), which the vault of this source asks",
   );
+  if (rehearsal.bond !== "classic asset") {
+    console.log("  BLOCKED   the recorded rehearsal, and the vault Wasm priced below, are from before that fix: pnpm mainnet:rehearse --record");
+  }
   const readings = await feeds();
   const [official] = readings;
   console.log(`  official  --nav ${official.price} --timestamp ${official.timestamp}, for the price contract`);

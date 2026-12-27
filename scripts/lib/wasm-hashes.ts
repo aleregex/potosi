@@ -29,10 +29,10 @@ export const CRATES = ["bond", "price", "ptsi", "test-oracle", "vault"] as const
 
 /**
  * Contracts whose Wasm on testnet comes from an earlier commit, by crate
- * (docs/security.md#reproducible-builds). None since the deployment with the
- * report limits and `settle`: this tree builds all of them.
+ * (docs/security.md#reproducible-builds). The bond and the vault have changed
+ * since: they use `authorized`. Empty this when they are deployed again.
  */
-export const DEPLOYED_FROM: Record<string, string> = {};
+export const DEPLOYED_FROM: Record<string, string> = { bond: "e9af681", vault: "e9af681" };
 
 const HASH = /^[0-9a-f]{64}$/;
 

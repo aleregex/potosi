@@ -121,6 +121,23 @@ impl Setup {
         config: Config,
         register: impl FnOnce(&Env, (&Address, &Address, &Address, &Address, Config)) -> Address,
     ) -> Self {
+        Self::deploy_with(config, register, |env| {
+            let issuer = Address::generate(env);
+            let name = String::from_str(env, "Test Bond");
+            let symbol = String::from_str(env, "TBOND");
+            env.register(
+                bond_wasm::WASM,
+                (&issuer, name, symbol, false, false, 0i128),
+            )
+        })
+    }
+
+    /// `register_bond` puts another token in the place of the test bond.
+    pub fn deploy_with(
+        config: Config,
+        register: impl FnOnce(&Env, (&Address, &Address, &Address, &Address, Config)) -> Address,
+        register_bond: impl FnOnce(&Env) -> Address,
+    ) -> Self {
         let env = Env::new_with_config(EnvTestConfig {
             capture_snapshot_at_drop: false,
         });
@@ -128,13 +145,7 @@ impl Setup {
         env.mock_all_auths();
         let admin = Address::generate(&env);
 
-        let issuer = Address::generate(&env);
-        let name = String::from_str(&env, "Test Bond");
-        let symbol = String::from_str(&env, "TBOND");
-        let bond = env.register(
-            bond_wasm::WASM,
-            (&issuer, name, symbol, false, false, 0i128),
-        );
+        let bond = register_bond(&env);
         let ptsi = env.register(ptsi_wasm::WASM, (&admin,));
 
         // Same spreads as the mock: 2 bps below, exact, 3 bps above.
