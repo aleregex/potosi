@@ -258,13 +258,13 @@ async function main(): Promise<void> {
   const got = (await balance(bond, seller)) - held.bonds;
   const paidOut = held.reserve - (await reserve());
   check(got > 0n && got === paidOut && exitPrice > nav, "the holder could not leave");
-  say(`at ${show(exitPrice)} per bond, 0.50% over the highest value of ten days: ${show(got)} bonds`);
+  say(`at ${show(exitPrice)} per bond, 0.50% over the highest value of thirty days: ${show(got)} bonds`);
 
   title("S-14 with sources that repeat the false value");
   await publish(low);
   const paid = (await read(price, "redeem_price")) as bigint;
   check(paid >= nav, "a bond costs less than the true value");
-  say(`mint_price ${await read(price, "mint_price")}, redeem_price ${paid}: the highest of ten days, not the low one`);
+  say(`mint_price ${await read(price, "mint_price")}, redeem_price ${paid}: the highest of thirty days, not the low one`);
   await send("thief redeems all the PTSI", thief, vault, "redeem", amounts(thief, all));
   const left = await balance(bond, thief);
   const gained = (await reserve()) + paidOut - before;

@@ -134,7 +134,7 @@ interface State {
   navTimestamp: number;
   /** Every official value in force during the 24 hours before the last report. */
   recentNavs: ValueInForce[];
-  /** Every official value since the simulated past began. Charts read it, and the price of a redemption looks ten days back. */
+  /** Every official value since the simulated past began. Charts read it, and the price of a redemption looks thirty days back. */
   reports: OfficialValue[];
   reporterHalted: boolean;
   oracles: OracleState[];

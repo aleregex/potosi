@@ -60,10 +60,10 @@ export function tooFarFrom(nav: bigint, values: ValueInForce[], maxJumpBps: numb
 }
 
 /** For how many days a value that was in force still counts against whoever takes bonds out. */
-export const MEMORY_DAYS = 10;
+export const MEMORY_DAYS = 30;
 
 /**
- * The highest official value of the last ten days, accrual included. `reports`
+ * The highest official value of the last thirty days, accrual included. `reports`
  * is oldest first. A value counts from the day it was replaced.
  */
 export function highestOfficial(reports: (ValueInForce & { timestamp: number })[], now: number, params: Params): bigint {

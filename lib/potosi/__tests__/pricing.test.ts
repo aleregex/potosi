@@ -194,7 +194,7 @@ describe("rule 3: mint price is the lower of accrual and median", () => {
   });
 });
 
-describe("what a bond costs in PTSI is the higher of the market and the last ten days", () => {
+describe("what a bond costs in PTSI is the higher of the market and the last thirty days", () => {
   it("takes whichever is higher", () => {
     expect(redeemPrice(10_000_000n, 10_000_000n, 10_020_000n, P)).toBe(10_020_000n);
     expect(redeemPrice(10_000_000n, 10_000_000n, 9_980_000n, P)).toBe(10_000_000n);
@@ -213,15 +213,15 @@ describe("what a bond costs in PTSI is the higher of the market and the last ten
   });
 
   // As in contracts/price/src/test/memory.rs: the clock starts at eight in the morning.
-  it("remembers a value for ten whole days after the day it was replaced", () => {
+  it("remembers a value for thirty whole days after the day it was replaced", () => {
     const start = 1_800_000_000;
     const flat = { ...P, accrualRatePerDay: 0n };
     const reports = [
       { nav: ONE, timestamp: start, since: start },
       { nav: 9_900_000n, timestamp: start + HOUR, since: start + HOUR },
     ];
-    expect(highestOfficial(reports, start + 11 * DAY - 8 * HOUR - 1, flat)).toBe(ONE);
-    expect(highestOfficial(reports, start + 11 * DAY - 8 * HOUR, flat)).toBe(9_900_000n);
+    expect(highestOfficial(reports, start + 31 * DAY - 8 * HOUR - 1, flat)).toBe(ONE);
+    expect(highestOfficial(reports, start + 31 * DAY - 8 * HOUR, flat)).toBe(9_900_000n);
   });
 
   it("counts what a value had grown to when it was replaced, and what the last one has now", () => {

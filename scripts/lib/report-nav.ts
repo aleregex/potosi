@@ -72,14 +72,26 @@ export function highestAllowed(now: bigint, { maxJumpBps, recent }: ReportRules)
     .reduce((lowest, limit) => (limit < lowest ? limit : lowest));
 }
 
+/**
+ * The next step from a false value back to `nav`: `nav` itself, or as near to it
+ * as the contract accepts now. Values of a theft or a mistake have to be walked
+ * back, because no contract rule lets a report jump over the limit.
+ */
+export function recoveryStep(nav: bigint, now: bigint, rules: ReportRules): bigint {
+  const lowest = recentValues(rules.recent, Number(now))
+    .map((value) => value.nav - (value.nav * BigInt(rules.maxJumpBps)) / 10_000n)
+    .reduce((highest, limit) => (limit > highest ? limit : highest));
+  const highest = highestAllowed(now, rules);
+  return nav < lowest ? lowest : nav > highest ? highest : nav;
+}
+
 /** Why the round must end with an error, or null. `last` is what testnet held before it. */
 export function failureOf(decision: Decision, last: NavPoint, now: bigint): string | null {
   if (decision.kind === "too-large") {
     return (
       `the real value ${dollars(decision.point.nav, 7)} is more than ${decision.maxJumpBps} bps away from ` +
       `${dollars(decision.from, 7)}, a value testnet held in the last 24 hours. The contract rejects it, and steps in ` +
-      "between would be invented values, so nothing was reported. The admin has to raise max_nav_jump_bps first, and " +
-      "keep it raised for 24 hours"
+      "between would be invented values, so nothing was reported. If testnet holds a false value, --recover walks it back"
     );
   }
   if (decision.kind === "unreadable" && now - last.timestamp > ALARM_AGE_SECS) {
