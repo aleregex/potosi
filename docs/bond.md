@@ -51,7 +51,9 @@ deployer passes.
 | `freeze(addr)`, `unfreeze(addr)` | issuer | |
 | `clawback(from, amount)` | issuer | Ignores freeze and allowlist |
 | `faucet(to, amount)` | `to` | Testnet contracts only |
-| `is_frozen(addr)`, `is_authorized(addr)`, `auth_required()` | nobody | Reads |
+| `authorized(id)` | nobody | `false` while `id` is frozen. The function of a Stellar Asset Contract, and what the vault asks |
+| `is_frozen(addr)` | nobody | The opposite of `authorized`. Only for our scripts and the app, which also read the bond already on testnet |
+| `is_authorized(addr)`, `auth_required()` | nobody | The allowlist |
 
 ### Rules
 
@@ -67,6 +69,11 @@ deployer passes.
 - Zero amounts are accepted and negative amounts are rejected.
 - The faucet cap counts everything an account ever took. Spending or burning
   the bonds does not restore it.
+
+- `authorized` does not look at the allowlist. In a Stellar asset too, whoever
+  already holds it stays authorized when the issuer starts requiring approval.
+
+The bond deployed on testnet is older and has no `authorized` yet.
 
 ## Errors
 

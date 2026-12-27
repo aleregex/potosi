@@ -2,6 +2,8 @@
 
 The issuer of a regulated bond can freeze any account and take bonds back from any account ([bond.md](bond.md)). The Potosí vault is one of those accounts. This page says what the vault does in each case, and what it cannot do.
 
+The vault learns of a freeze by asking the bond `authorized(address)`, about the user and about itself ([whose freeze counts](security.md#whose-freeze-counts)).
+
 The code is `contracts/vault/src/freeze.rs`. It has three functions:
 
 | Function | Who | What |
@@ -111,7 +113,7 @@ It does not make the bond accept transfers. If the issuer already requires autho
 
 - **The vault cannot tell whose bonds were taken.** A clawback names the vault, not a user. It can only be pinned on a position that the issuer also froze.
 - **Any frozen holder can be made to pay.** If two are frozen, the one synced first pays, up to all their collateral, even if the bonds were taken because of the other. The same happens to a holder frozen for another reason when a loss that is not theirs is unbooked. Anyone can make that call. The admin cannot give the collateral back.
-- **A holder unfrozen before the sync does not pay.** The loss can then only be written off.
+- **A holder unfrozen before the sync does not pay.** The loss can then only be written off. With a Stellar asset as the bond, an account can bring that about by itself: [S-11](security.md#s-11).
 - **Exits pause until the loss is booked**, for everybody, even for one missing unit. Debt can be repaid meanwhile.
 - **Deposits do not pause.** Bonds deposited while a loss is unbooked cannot be withdrawn until it is booked.
 - **A shortfall falls on the last to leave.** After a write-off exits are open again and the shortfall is not shared out: they are paid in full while the vault has bonds, and then the bond refuses the transfer (its code 100). `health()` shows it in advance.

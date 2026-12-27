@@ -5,6 +5,7 @@ What can go wrong in Potosí, what stops it, what does not, and how to check eac
 - [Who can do what](#who-can-do-what)
 - [Not defended, and accepted](#not-defended-and-accepted)
 - [Open findings](#open-findings)
+- [Whose freeze counts](#whose-freeze-counts)
 - [Invariants and the tests that check them](#invariants-and-the-tests-that-check-them)
 - [Fuzzing](#fuzzing)
 - [Found and fixed](#found-and-fixed)
@@ -84,7 +85,7 @@ The tests behind the signatures:
 
 ## Open findings
 
-From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. **The contracts on testnet have every other finding of this list.** "Reproduced" means that a throwaway test, not in the repository, showed it.
+From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Reproduced" means that a throwaway test, not in the repository, showed it.
 
 The review found no error in the arithmetic, the direction of rounding or the order of external calls, and no function without the signature it should ask for.
 
@@ -100,6 +101,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-8](#s-8) | Low | A frozen position cannot be closed | open, documented |
 | [S-9](#s-9) | Low | One party can fill the total cap | open |
 | [S-10](#s-10) | Informational | Configuration that is accepted and should not be | open |
+| [S-11](#s-11) | Medium; only with a Stellar asset as the bond | A frozen account can lift its own freeze | open, tested and documented |
 
 ### S-1
 
@@ -183,6 +185,46 @@ What it costs: `settle` has no oracle check, like redemptions. If the bond is wo
 - `set_oracles` accepts fewer oracles than `min_oracles`, which leaves no price.
 - A new accrual rate applies to the time since the last report, not from the change on.
 - A wrong official value can only be corrected by later reports, 1% in 24 hours, unless the admin raises `max_nav_jump_bps` for a day.
+
+### S-11
+
+**A frozen account can lift its own freeze.** This concerns the real bond, not the test bond. A Stellar asset keeps the freeze of an account (`G...`) as a flag of its trustline. An account whose bonds are all in the vault has an empty trustline. The network lets it remove that trustline and open it again, and the new one is authorized, because USTRY's issuer does not require approval (`auth_required` is false). To the vault, and to anybody else, the account is then not frozen: after a `sync_freeze` it can withdraw its collateral, or avoid paying for a clawback that nobody has booked yet.
+
+- `vault/src/test/asset.rs::a_new_trustline_lifts_the_freeze_of_an_account` shows it.
+- A position that already lost collateral stays frozen until the admin releases it, whatever the trustline says.
+- Accounts that are contracts (`C...`), the vault and passkey accounts included, have no trustline and cannot do this.
+- The issuer can still freeze the vault itself, or take the bonds back from it.
+
+The vault could keep a stored freeze until the admin lifts it, but then every mistaken or short freeze would need the admin. That is a decision to take before anybody but the owner uses a vault on mainnet.
+
+## Whose freeze counts
+
+The vault asks the bond contract `authorized(address)`, the function of the [Stellar Asset Contract](https://developers.stellar.org/docs/tokens/stellar-asset-contract) that says whether an address may use its balance. `false` means frozen. It asks about up to three addresses:
+
+| Address | Asked in | If it is frozen |
+|---|---|---|
+| The vault | every function that moves bonds or issues PTSI | `VaultFrozen`. Checked first |
+| The owner of the position | the same, and `redeem_from` and `close` for the position they name | `PositionFrozen`, or `TargetNotEligible` in `redeem_from` |
+| Whoever calls | `redeem`, `redeem_from`, `close` | `PositionFrozen` |
+
+**Why the vault.** It holds the bonds. If it cannot move them, a deposit could not come back and a withdrawal would fail at the transfer. `mint` and `pay` move no bonds, but they would issue PTSI against bonds nobody can reach. So everything stops except repaying.
+
+**Why the user too.** The bonds are in the vault's name, so the asset would let a frozen user take PTSI out against them. The issuer's decision about a person has to reach that person's collateral, and a clawback is charged only to a user who is frozen.
+
+**When there is no clear answer:**
+
+- **An account without a trustline is not frozen.** The asset contract answers with an error, 13, instead of `true` or `false`. The vault reads that as "not frozen". Otherwise a borrower could remove the trustline and never be closed.
+- **Any other error ends the call.** The vault never takes "no answer" as "not frozen". A bond without `authorized` is refused at every operation.
+- **An issuer that starts requiring approval** freezes nobody who already holds the bond: each holder keeps its own flag. A new holder has none, and is `PositionFrozen` until approved. The test bond is stricter: there the requirement applies to everybody at once, and the transfer fails with `NotAuthorized`.
+
+The tests run against a real Stellar Asset Contract with the flags of USTRY's issuer:
+
+- `vault/src/test/asset.rs::an_account_deposits_and_mints_until_the_issuer_deauthorizes_it`, `vault/src/test/asset.rs::a_contract_deposits_and_mints_until_the_issuer_deauthorizes_it` and `vault/src/test/asset.rs::the_compiled_vault_does_the_same`
+- `vault/src/test/asset.rs::a_deauthorized_vault_stops_everything_but_repaying`
+- `vault/src/test/asset.rs::a_clawback_is_charged_to_the_deauthorized_user_only`
+- `vault/src/test/asset.rs::requiring_approval_does_not_freeze_present_holders`
+- `vault/src/test/asset.rs::an_account_without_a_trustline_is_not_frozen` and `vault/src/test/asset.rs::removing_the_trustline_does_not_stop_a_close`
+- `vault/src/test/asset.rs::a_bond_without_the_function_is_refused`
 
 ## Shown on testnet
 
@@ -288,6 +330,7 @@ Problems found in this repository before this page, from its history.
 | The accrual rate, 0.0001000 a day, was faster than the real bond | `4e0e20d` | Fixed; set on testnet in `45e4f99` |
 | The sponsor could pay too high a fee for one transaction | `6fc3626` | Fixed: at most 2 XLM |
 | A build could have carried a secret key to the browser | `c2140c0` | Prevented: such a build fails |
+| The vault asked its bond `is_frozen`, which no Stellar asset has, so a vault for the real bond would have refused every deposit | `dfc708c` | Fixed in the source, **not deployed**: [whose freeze counts](#whose-freeze-counts) |
 | Contract tests failed in a fresh clone | `7216f70`, `e7c18bd` | Fixed |
 
 ## Reproducible builds

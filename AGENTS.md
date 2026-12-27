@@ -87,14 +87,14 @@ The last lines on success, copied from runs on 2026-12-24 (macOS arm64, Node 24.
 | `pnpm install` | network the first time | `Done in 3s using pnpm v10.23.0` |
 | `pnpm dev` | | `✓ Ready in 299ms`, after `- Local: http://localhost:3000`. More lines may follow. It runs until Ctrl+C |
 | `pnpm test` | | `Test Files  N passed (N)` and `Tests  N passed (N)`, then the duration and a tip about the test environment. No `failed` |
-| `pnpm test:contracts` | rustup | `All contract tests passed.`, then one line per crate, like `bond: ok, 27 tests passed, 0 ignored` |
+| `pnpm test:contracts` | rustup | `All contract tests passed.`, then one line per crate, like `bond: ok, 28 tests passed, 0 ignored` |
 | `pnpm test:e2e` | Chromium, see above | `8 skipped` and `22 passed (24.5s)`. The skipped ones need testnet: `pnpm test:e2e:testnet` |
 | `pnpm proof` | `stellar` CLI, network | `N of N claims passed`, with both numbers equal. The claims are in `docs/claims.json` |
 | `pnpm demo --check --no-testnet` | | The summary below |
 | `pnpm accrual --offline` | | `any length at most 2.254 bps` and `OK` |
 | `pnpm break-it --no-admin` | `stellar` CLI, network, oracle readings under 2 hours old | The summary below |
 | `pnpm rehearse` | Node 22 and 24 under nvm; optional: rustup, `stellar` CLI, network | `rehearse: N passed, 0 failed; report in …/docs/evidence/clean-clone.md`. It rewrites that file; `--out <file>` writes elsewhere |
-| `pnpm wasm:hashes` | rustup, `stellar` CLI 26.1.0, macOS on arm64 | `All 5 recorded Wasm hashes were reproduced.` Two `DIFFER`, for `price` and `vault` built from this tree, are [expected](docs/security.md#reproducible-builds). On Linux it exits 1 and names `vault` |
+| `pnpm wasm:hashes` | rustup, `stellar` CLI 26.1.0, macOS on arm64 | `All 5 recorded Wasm hashes were reproduced.` Two `DIFFER`, for `bond` and `vault` built from this tree, are [expected](docs/security.md#reproducible-builds). On Linux it exits 1 and names `vault` |
 
 `pnpm demo --check --no-testnet`:
 

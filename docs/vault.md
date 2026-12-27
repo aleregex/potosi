@@ -378,7 +378,8 @@ The trade-off: extending to the maximum made the first operations after a deploy
 - **Fixed configuration.** The caps, the fees, the admin and the three addresses cannot be changed, and the code cannot be upgraded.
 - **Price contract.** The vault trusts its price and borrowing limit without bounds of its own. Only the close line is the vault's.
 - **Very large positions.** Above about 1.7 x 10^20 bonds the value does not fit in 128 bits, and `mint` answers `MathOverflow`. The collateral can still be withdrawn if there is no debt.
-- **Bond interface.** The bond must have `is_frozen(addr)`, as the test bond does. A bond without it needs an adapter.
+- **Bond interface.** The bond must have `authorized(id)`, as every Stellar Asset Contract and the test bond do. Without it every operation fails. [Whose freeze counts](security.md#whose-freeze-counts) says who is asked about. The vault deployed on testnet is older and asks `is_frozen(addr)`.
+- **Codes of a Stellar asset.** If the bond itself refuses something, its code reaches the caller unchanged. With the test bond those codes are 1, 100, 101 and 200. A Stellar asset uses others, and they mean something else in the table above: 9 is a missing allowance in `agent_topup`, 10 a vault short of bonds, and 13 an account without a trustline. The app would show the wrong message for them.
 - **Exact transfers.** The vault assumes the bond moves exactly the amount asked for. A bond that charges a fee on transfers would break invariant 2.
 - **PTSI sent to a wrong address** is lost, like any token. `pay` only refuses the vault. The debt stays.
 
