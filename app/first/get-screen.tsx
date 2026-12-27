@@ -13,7 +13,7 @@ import { useVisit, type Visit } from "./use-statement";
 /** Screen 2: how much, and what that means, before anything is sent. */
 export function GetScreen() {
   const visit = useVisit();
-  return visit === null ? <Waiting /> : <GetForm visit={visit} />;
+  return visit === null ? <Waiting step={1} /> : <GetForm visit={visit} />;
 }
 
 function GetForm({ visit }: { visit: Visit }) {
@@ -51,6 +51,7 @@ function GetForm({ visit }: { visit: Visit }) {
   return (
     <Screen
       back="/account"
+      step={1}
       intro={<Title>{t.title}</Title>}
       actions={
         <>

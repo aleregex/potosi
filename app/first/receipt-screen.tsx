@@ -14,7 +14,7 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
   const { copy, locale } = useCopy();
   const visit = useVisit();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
-  if (visit === null || (operations.data === null && !operations.failed)) return <Waiting />;
+  if (visit === null || (operations.data === null && !operations.failed)) return <Waiting step={1} />;
   const t = copy.receipt;
   const { statement } = visit;
   const operation = operations.data?.items.find((item) => item.hash === hash && (item.kind === "mint" || item.kind === "repay"));
@@ -41,8 +41,9 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
   const taken = operation.kind === "mint";
   return (
     <Screen
+      step={taken ? 1 : 2}
       intro={<Title>{fill(taken ? t.title : t.returnedTitle, { amount: formatCount(operation.amount, locale) })}</Title>}
-      outro={taken ? <p className="text-[15px] leading-[1.45]">{t.yours}</p> : null}
+      outro={taken ? <p className="text-[15px] leading-[1.45] lg:text-[clamp(16px,0.9vw,18px)]">{t.yours}</p> : null}
       actions={back}
     >
       <Document gap="gap-2.5" testId="receipt">

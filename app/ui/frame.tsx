@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { LANG_COOKIE } from "@/lib/i18n";
@@ -38,12 +38,33 @@ export function LanguageSwitch() {
   );
 }
 
-/** The one line at the top of every page: the brand, the language and what the page says at the right. */
-export function Header({ children }: { children?: ReactNode }) {
+/** The two columns of the desk. The header stands on the same ones. */
+export const DESK_COLUMNS = "lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-[72px]";
+
+/** Where a visitor is among the three steps, in words. Only where there is room for it. */
+function PathLine({ step }: { step: number }) {
+  const { copy } = useCopy();
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-ink pb-3.5">
+    <ol aria-label={copy.header.path} data-testid="path-line" className="mr-auto hidden items-center gap-2.5 whitespace-nowrap text-[13px] lg:flex">
+      {copy.header.steps.map((name, index) => (
+        <Fragment key={name}>
+          {index === 0 ? null : <li aria-hidden="true" className="h-px w-3 bg-muted xl:w-5" />}
+          <li aria-current={index === step ? "step" : undefined} className="aria-[current=step]:font-medium aria-[current=step]:text-ink">
+            {name}
+          </li>
+        </Fragment>
+      ))}
+    </ol>
+  );
+}
+
+/** The one line at the top of every page: the brand, the language and what the page says at the right. */
+export function Header({ children, step }: { children?: ReactNode; step?: number }) {
+  return (
+    <header className={`flex items-center justify-between gap-3 border-b border-ink pb-3.5 ${step === undefined ? "" : DESK_COLUMNS}`}>
       <Brand />
       <div className="flex items-center gap-3.5 text-right text-[12px] text-muted">
+        {step === undefined ? null : <PathLine step={step} />}
         {children}
         <LanguageSwitch />
       </div>

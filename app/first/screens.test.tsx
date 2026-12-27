@@ -61,16 +61,90 @@ describe("screen 0, enter", () => {
     expect(router.push).toHaveBeenCalledWith("/account");
   });
 
-  it("offers the fingerprint and the wallet on testnet", async () => {
-    const connect = vi.fn(async () => ME);
-    const create = vi.fn(async () => ME);
-    const passkey = { create, signIn: vi.fn(async () => ME), signOut: async () => {}, current: () => null, known: () => false };
-    const wallet = { connect, disconnect: () => {}, current: () => null };
+  it("shows the certificate as an example, with figures read through the client", async () => {
+    show(<EnterScreen />, "es", null);
+    expect(await text("example-mark")).toBe("Ejemplo");
+    await waitFor(async () => expect(await text("example-value")).toBe("$1.085,00"));
+    expect(await text("example-available")).toBe("$976,50");
+    expect(screen.queryByTestId("certificate-number")).toBeNull();
+  });
+
+  /** The first screen on testnet, with a wallet and a passkey under the test's control. */
+  function onTestnet({ connect = async () => ME, create = async () => ME, sponsored = true }: { connect?: () => Promise<string>; create?: () => Promise<string>; sponsored?: boolean } = {}) {
+    const passkey = { create: vi.fn(create), signIn: vi.fn(async () => ME), signOut: async () => {}, current: () => null, known: () => false, offered: async () => sponsored };
+    const wallet = { networkName: "Futurenet", connect: vi.fn(connect), disconnect: () => {}, current: () => null };
     renderScreen(<EnterScreen />, { backend: { ...mockBackend(world), mode: "testnet", demo: null, passkey, wallet }, account: null, locale: "es" });
-    await userEvent.click(await screen.findByTestId("enter-passkey"));
-    expect(create).toHaveBeenCalledTimes(1);
+    return { passkey, wallet };
+  }
+  const fails = (name: ErrorName) => async () => {
+    throw new PotosiError(name);
+  };
+
+  it("offers the visitor's wallet first and the fingerprint second on testnet, and no test wallet", async () => {
+    const { passkey, wallet } = onTestnet();
+    await screen.findByTestId("enter-wallet");
+    expect(screen.getAllByRole("button").map(({ dataset }) => dataset.testid).filter((id) => id?.startsWith("enter-"))).toEqual(["enter-wallet", "enter-passkey"]);
+    expect(screen.getByTestId("enter-wallet").className).toContain("bg-ink");
+    expect(screen.getByTestId("enter-passkey").className).not.toContain("bg-ink");
+    expect(document.body.textContent).not.toContain("billetera de prueba");
+    await userEvent.click(screen.getByTestId("enter-passkey"));
+    expect(passkey.create).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByTestId("enter-wallet"));
-    expect(connect).toHaveBeenCalledTimes(1);
+    expect(wallet.connect).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows one failure at a time, next to the button that failed", async () => {
+    let retried = () => {};
+    let tries = 0;
+    onTestnet({
+      create: fails("SponsorUnavailable"),
+      connect: () => {
+        tries += 1;
+        return tries === 1 ? fails("WalletDeclined")() : new Promise((resolve) => (retried = () => resolve(ME)));
+      },
+    });
+    await userEvent.click(await screen.findByTestId("enter-passkey"));
+    expect((await screen.findByRole("alert")).dataset.testid).toBe("enter-passkey-problem");
+    await userEvent.click(screen.getByTestId("enter-wallet"));
+    await screen.findByTestId("enter-wallet-problem");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByTestId("enter-passkey").textContent).toBe("Entrar con tu huella o tu rostro");
+    // A new press clears it before there is an answer.
+    await userEvent.click(screen.getByTestId("enter-wallet"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    await act(async () => retried());
+  });
+
+  it("says nothing about an older press once another way in was tried", async () => {
+    let refuse = () => {};
+    onTestnet({ create: () => new Promise((_, reject) => (refuse = () => reject(new PotosiError("PasskeyCancelled")))), connect: fails("WalletDeclined") });
+    await userEvent.click(await screen.findByTestId("enter-passkey"));
+    await userEvent.click(screen.getByTestId("enter-wallet"));
+    await screen.findByTestId("enter-wallet-problem");
+    await act(async () => refuse());
+    expect(screen.getAllByRole("alert").map(({ dataset }) => dataset.testid)).toEqual(["enter-wallet-problem"]);
+  });
+
+  it("names the network the site uses when the wallet is on another", async () => {
+    onTestnet({ connect: fails("WalletWrongNetwork") });
+    await userEvent.click(await screen.findByTestId("enter-wallet"));
+    const problem = (await screen.findByTestId("enter-wallet-problem")).textContent;
+    expect(problem).toContain("usa la red Futurenet");
+    expect(problem).toContain("en la configuración de tu billetera");
+  });
+
+  it("offers the fingerprint to whoever has no wallet, where it is switched on", async () => {
+    onTestnet({ connect: fails("WalletMissing") });
+    await userEvent.click(await screen.findByTestId("enter-wallet"));
+    expect((await screen.findByTestId("enter-wallet-problem")).textContent).toContain("entra sin billetera, con tu huella");
+  });
+
+  it("withdraws the fingerprint where the site has no sponsor, and does not offer it in a message", async () => {
+    onTestnet({ connect: fails("WalletMissing"), sponsored: false });
+    await waitFor(() => expect(screen.getByTestId("enter-passkey").getAttribute("aria-disabled")).toBe("true"));
+    expect(await text("enter-note")).toContain("no está encendido el servicio");
+    await userEvent.click(screen.getByTestId("enter-wallet"));
+    expect((await screen.findByTestId("enter-wallet-problem")).textContent).not.toContain("huella");
   });
 });
 

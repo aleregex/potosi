@@ -17,7 +17,7 @@ export function ValueChart({ bonds }: { bonds: bigint }) {
   const { data, failed } = useFollowing((client) => client.officialValues());
   const t = copy.account;
   if (failed && data === null) return <p className="text-[12px] text-muted">{t.chartNone}</p>;
-  if (data === null || snapshot === null) return <div className="h-[56px]" />;
+  if (data === null || snapshot === null) return <div className="h-[56px] lg:h-[60px]" />;
 
   const series = valueSeries(data, snapshot.price.accrual, bonds, DAYS);
   const span = spanOf(series);
@@ -35,7 +35,7 @@ export function ValueChart({ bonds }: { bonds: bigint }) {
   const line = chartPoints(series, WIDTH, HEIGHT, 6, month).map((point) => point.join(" "));
   return (
     <figure className="mt-1">
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="block h-9 w-full text-positive" role="img" aria-label={`${caption}. ${ends}`} data-testid="value-chart">
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="block h-9 w-full lg:h-10 text-positive" role="img" aria-label={`${caption}. ${ends}`} data-testid="value-chart">
         <polygon points={[`0 ${HEIGHT}`, ...line, `${WIDTH} ${HEIGHT}`].join(" ")} fill="currentColor" opacity="0.1" />
         <polyline points={line.join(" ")} fill="none" stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
         <path d={`M0 35.5H${WIDTH}`} className="stroke-line" />

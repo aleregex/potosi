@@ -16,7 +16,7 @@ export function GiveBackScreen() {
   // Giving everything back ends on the next screen by itself.
   const [sending, setSending] = useState(false);
   const visit = useVisit(({ statement }) => (statement.owed > 0n || sending ? null : statement.kept > 0n ? "/free" : "/account"));
-  return visit === null ? <Waiting /> : <GiveBackForm visit={visit} sending={sending} onSending={setSending} />;
+  return visit === null ? <Waiting step={2} /> : <GiveBackForm visit={visit} sending={sending} onSending={setSending} />;
 }
 
 function GiveBackForm({ visit, sending, onSending }: { visit: Visit; sending: boolean; onSending: (sending: boolean) => void }) {
@@ -64,10 +64,11 @@ function GiveBackForm({ visit, sending, onSending }: { visit: Visit; sending: bo
   const nothing = statement.returnable === 0n && !sending;
   return (
     <Screen
+      step={2}
       intro={
         <>
           <Title>{t.title}</Title>
-          <p className="text-[16px] leading-[1.45] text-muted lg:text-balance">{t.lead}</p>
+          <p className="text-[16px] leading-[1.45] text-muted lg:text-[clamp(17px,0.95vw,19px)] lg:text-balance">{t.lead}</p>
         </>
       }
       actions={
