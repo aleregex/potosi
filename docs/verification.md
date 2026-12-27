@@ -104,6 +104,7 @@ pnpm judge --json   # results as JSON; works with --live too
 |---|---|---|
 | Recorded loan decodes and adds up | `docs/evidence/judge-loan.json` | The six signed transactions decode to the loan the README describes, on the contracts of `deployments/testnet.json` ([below](#the-recorded-loan)) |
 | Price rule replayed on real history | `docs/evidence/accrual-history.json` | The rule, run again over every value, gives the gaps of `README.md`, `docs/accrual.md` and its chart |
+| Age limit replayed on real sources | `docs/evidence/market-readings.json`, `docs/evidence/accrual-history.json` | The table of `docs/freshness.md`, computed again from 65,121 readings, is the one shown, and the default limit of the next release is the shortest that reaches 99% |
 | February replay refuses the three loans | `docs/evidence/february-2026.json` | `replayFebruary()`, the code the app runs, gives the recorded figures |
 | Compiled files equal recorded hashes | `deployments/wasm/*.wasm` | Each file has the SHA-256 of `deployments/testnet.json` (for the stand-in oracles, of `docs/claims.json`). It says nothing about the source: `pnpm wasm:hashes` does |
 | Market figures and README figures equal their records | The files each figure comes from | Every figure between markers in `README.md`, `JUDGE.md`, `docs/market.md`, `docs/february.md` and this page is what its source gives. For the README's, also: no test was added since the last count |

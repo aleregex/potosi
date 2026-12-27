@@ -2,12 +2,17 @@
 # Deploys three test oracles and a fresh instance of the price contract
 # (contracts/price) to Stellar testnet.
 #
-# Usage: scripts/deploy-price.sh [--fresh]
+# Usage: scripts/deploy-price.sh [--fresh] [--sources]
 #
 #   --fresh  deploy new instances even if deployments/testnet.json already
 #            names a price contract or test oracles. Without it the script
 #            refuses. A vault already deployed keeps using the old price
 #            contract, so follow with scripts/deploy-vault.sh --fresh.
+#   --sources  the identity potosi-sources is the admin of the test oracles,
+#              instead of potosi-issuer. Also without asking, when the file
+#              records that they already had an admin of their own. The price
+#              contract takes other sources only five days after they are
+#              announced, so this is the moment to choose.
 #
 # The test oracles are stand-ins written by us. No real oracle is involved.
 #
@@ -26,6 +31,7 @@ NETWORK=testnet
 HORIZON=https://horizon-testnet.stellar.org
 ADMIN=potosi-issuer
 REPORTER=potosi-reporter
+SOURCES=potosi-issuer
 
 # First official value: 1.0850000 dollars per bond, 7 decimals.
 NAV=10850000
@@ -49,14 +55,19 @@ log() { printf '%s\n' "$*" >&2; }
 limit() { perl -e 'alarm shift; exec @ARGV or die "exec: $!\n"' "$@"; }
 
 FRESH=()
-case "${1-}" in
-  "") ;;
-  --fresh) FRESH=(--fresh) ;;
-  *)
-    log "deploy-price: unknown argument \"$1\" (usage: scripts/deploy-price.sh [--fresh])"
-    exit 1
-    ;;
-esac
+for argument in "$@"; do
+  case "$argument" in
+    --fresh) FRESH=(--fresh) ;;
+    --sources) SOURCES=potosi-sources ;;
+    *)
+      log "deploy-price: unknown argument \"$argument\" (usage: scripts/deploy-price.sh [--fresh] [--sources])"
+      exit 1
+      ;;
+  esac
+done
+if [[ -f $OUTPUT ]] && node -e 'process.exit(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).accounts?.sources ? 0 : 1)' "$OUTPUT"; then
+  SOURCES=potosi-sources
+fi
 # Refuse before deploying anything, not after.
 RECORD="$ROOT/scripts/lib/record-price.ts"
 node "$RECORD" check "$OUTPUT" ${FRESH[@]+"${FRESH[@]}"}
@@ -120,22 +131,27 @@ log "Price Wasm SHA-256: $PRICE_HASH"
 
 ensure_identity "$ADMIN"
 ensure_identity "$REPORTER"
+ensure_identity "$SOURCES"
 ADMIN_ADDRESS=$(stellar keys public-key "$ADMIN")
 REPORTER_ADDRESS=$(stellar keys public-key "$REPORTER")
+SOURCES_ADDRESS=$(stellar keys public-key "$SOURCES")
+# Only recorded when it is another account: report-nav.ts then signs with it.
+SOURCES_ENTRY=""
+[[ $SOURCES == "$ADMIN" ]] || SOURCES_ENTRY="\"sources\": \"$SOURCES_ADDRESS\","
 
 ORACLE_IDS=()
 for i in 0 1 2; do
   name=${ORACLE_NAMES[$i]}
   decimals=${ORACLE_DECIMALS[$i]}
   log "Deploying the test oracle that stands in for $name ($decimals decimals)"
-  id=$(deploy "$ORACLE_WASM" --admin "$ADMIN_ADDRESS" --decimals "$decimals")
+  id=$(deploy "$ORACLE_WASM" --admin "$SOURCES_ADDRESS" --decimals "$decimals")
   ORACLE_IDS+=("$id")
 
   # Rescaled from 7 decimals, then moved by the spread.
   price=$((NAV * 10 ** (decimals - 7) * (10000 + ORACLE_SPREADS[i]) / 10000))
   now=$(ledger_time)
   log "Setting $name stand-in to $price at $now"
-  limit 180 stellar contract invoke --id "$id" --source-account "$ADMIN" --network "$NETWORK" \
+  limit 180 stellar contract invoke --id "$id" --source-account "$SOURCES" --network "$NETWORK" \
     -- set_price --price "$price" --timestamp "$now" >&2
 done
 
@@ -155,6 +171,7 @@ node "$RECORD" merge "$OUTPUT" ${FRESH[@]+"${FRESH[@]}"} <<JSON
   "network": "testnet",
   "accounts": {
     "admin": "$ADMIN_ADDRESS",
+    $SOURCES_ENTRY
     "reporter": "$REPORTER_ADDRESS"
   },
   "price": {
