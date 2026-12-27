@@ -17,6 +17,8 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { appTests, measuredFiles } from "./lib/app-tests.ts";
+import { hashesOf } from "./lib/mutation.ts";
 import { COVERAGE_FILE, COVERED_CRATES, crateSources, crateTests, percent, sum, type CoverageRecord, type FileCoverage, type PartCoverage, type Share } from "./lib/coverage.ts";
 
 const ROOT = realpathSync(fileURLToPath(new URL("..", import.meta.url)));
@@ -38,10 +40,10 @@ function measured(work: (dir: string) => Omit<PartCoverage, "date" | "seconds" |
   const dir = mkdtempSync(join(tmpdir(), "potosi-coverage-"));
   const started = Date.now();
   try {
-    const { files, sources, tests, ...how } = work(dir);
+    const { files, sources, tests, passed, ...how } = work(dir);
     const ordered = Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)));
     const seconds = Math.round((Date.now() - started) / 1000);
-    return { ...how, date: new Date(started).toISOString(), seconds, totals: sum(Object.values(ordered).map(({ totals }) => totals)), files: ordered, ...(sources ? { sources, tests } : {}) };
+    return { ...how, date: new Date(started).toISOString(), seconds, totals: sum(Object.values(ordered).map(({ totals }) => totals)), files: ordered, sources, tests, ...(passed ? { passed } : {}) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -100,7 +102,15 @@ type Istanbul = Record<string, {
 function app(): PartCoverage {
   return measured((dir) => {
     const only = ["--coverage.include=lib/potosi/**/*.ts", "--coverage.exclude=**/*.test.ts", "--coverage.exclude=lib/potosi/__tests__/**", "--coverage.exclude=lib/potosi/soroban/testing.ts"];
-    run("pnpm", ["exec", "vitest", "run", "--coverage.enabled", "--coverage.provider=v8", "--coverage.reporter=json", `--coverage.reportsDirectory=${join(dir, "report")}`, ...only], ROOT);
+    const results = join(dir, "results.json");
+    const [sources, tests] = [hashesOf(ROOT, measuredFiles(ROOT)), appTests(ROOT)];
+    run("pnpm", ["exec", "vitest", "run", "--coverage.enabled", "--coverage.provider=v8", "--coverage.reporter=json", `--coverage.reportsDirectory=${join(dir, "report")}`, "--reporter=default", "--reporter=json", `--outputFile.json=${results}`, ...only], ROOT);
+    const passed = Object.fromEntries(
+      (JSON.parse(readFileSync(results, "utf8")) as { testResults: { name: string; assertionResults: { status: string }[] }[] }).testResults
+        .map(({ name, assertionResults }) => [relative(ROOT, name), assertionResults.filter(({ status }) => status === "passed").length] as const)
+        .sort(([a], [b]) => (a < b ? -1 : 1)),
+    );
+    if (JSON.stringify([sources, tests]) !== JSON.stringify([hashesOf(ROOT, measuredFiles(ROOT)), appTests(ROOT)])) throw new Error("a file changed during the run");
     const report = JSON.parse(readFileSync(join(dir, "report", "coverage-final.json"), "utf8")) as Istanbul;
     const share = (times: number[]): Share => ({ total: times.length, covered: times.filter((time) => time > 0).length });
     const files: Record<string, FileCoverage> = {};
@@ -114,7 +124,7 @@ function app(): PartCoverage {
       };
     }
     const { version } = JSON.parse(readFileSync(join(ROOT, "node_modules/@vitest/coverage-v8/package.json"), "utf8")) as { version: string };
-    return { tool: "@vitest/coverage-v8", version, command: "pnpm coverage --only app", files };
+    return { tool: "@vitest/coverage-v8", version, command: "pnpm coverage --only app", files, sources, tests, passed };
   });
 }
 

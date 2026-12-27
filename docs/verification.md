@@ -95,7 +95,8 @@ Claims are added only after they have been seen to pass. A testnet reset removes
 ```bash
 pnpm judge          # no network: one line per check, then what was checked for each criterion
 pnpm judge --live   # the same, then the evidence against testnet over HTTPS
-pnpm judge --json   # results as JSON; works with --live too
+pnpm judge --tests  # the same as the first, then the app's tests (about 20 s more)
+pnpm judge --json   # results as JSON; works with the others too
 ```
 
 [`scripts/judge.ts`](../scripts/judge.ts) needs Node and the installed packages: no Rust, no `stellar` CLI, no wallet, no key. It exits 0 only if every check passes. Without `--live` it makes no request: a test runs it with every way out of the process replaced by one that ends it.
@@ -104,13 +105,16 @@ pnpm judge --json   # results as JSON; works with --live too
 |---|---|---|
 | Recorded loan decodes and adds up | `docs/evidence/judge-loan.json` | The six signed transactions decode to the loan the README describes, on the contracts of `deployments/testnet.json` ([below](#the-recorded-loan)) |
 | Price rule replayed on real history | `docs/evidence/accrual-history.json` | The rule, run again over every value, gives the gaps of `README.md`, `docs/accrual.md` and its chart |
-| February replay refuses the three loans | `docs/evidence/february-2026.json` | `replayFebruary()`, the code the app runs, gives the recorded figures |
+| February replay refuses the three loans | `docs/evidence/february-2026.json` | `replayFebruary()`, the code the app runs, gives the recorded figures, and the file is the one whose numbers `pnpm february` last found at their sources, by its SHA-256. It does not ask the sources again: `pnpm february` does, and any edit of the file fails until then |
 | Compiled files equal recorded hashes | `deployments/wasm/*.wasm` | Each file has the SHA-256 of `deployments/testnet.json` (for the stand-in oracles, of `docs/claims.json`). It says nothing about the source: `pnpm wasm:hashes` does |
 | Market figures and README figures equal their records | The files each figure comes from | Every figure between markers in `README.md`, `JUDGE.md`, `docs/market.md`, `docs/february.md` and this page is what its source gives. For the README's, also: no test was added since the last count |
 | README local links resolve | The files linked | Each file and heading exists. Also in `JUDGE.md`, `docs/market.md`, `docs/february.md`, `docs/running.md`, `docs/several-bonds.md` and this page |
 | Recorded accounts add up | `docs/evidence/accounts.json` | Its totals are those of its own events, counted again |
-| Mutant and coverage records are current | `docs/evidence/mutation.json`, `docs/evidence/coverage.json` | The counts add up, the contracts, `lib/potosi/pricing.ts` and the tests that ran over them are byte for byte the ones measured, and every mutant that was not caught has a written reason. It does not run the tools |
+| Mutant and coverage records are current | `docs/evidence/mutation.json`, `docs/evidence/coverage.json` | The counts add up, the contracts, `lib/potosi/pricing.ts`, `lib/potosi/mock/world.ts` and the tests that ran over them are byte for byte the ones measured, and every mutant that was not caught has a written reason. It does not run the tools |
+| Test counts and app coverage are current | `docs/evidence/coverage.json`, `docs/evidence/test-counts.json`, every test file | No test file of the app and no file of `lib/potosi` changed since the tests last passed, each file has as many passed tests as it has written, and the counts the pages show are the sum of those. For the contracts, the count is that of the tests written in their sources. It runs no test |
 | Claims have a supporting answer | `docs/claims.json`, `docs/evidence/claims-observed.json` | Every claim has a kind `pnpm proof` knows and a recorded answer to that same claim, and the answer supports it |
+
+**What it does not run.** Any test, the build, the contracts or the mutants: a passing `pnpm judge` says that the records are whole and are about these files, not that the tests pass now. The output says so at the end. `--tests` runs the app's tests and compares how many pass with the record. The contracts' are `pnpm test:contracts`. After a change to a test of the app or to `lib/potosi` the check fails until `pnpm coverage --only app` has run them all again.
 
 With `--live`, over HTTPS and still without the `stellar` CLI:
 
@@ -196,7 +200,7 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 | `pnpm test:contracts` | `cargo test` in `bond`, `price`, `ptsi`, `test-oracle` and `vault`, with cargo alone (`scripts/check-contracts.sh --tests-only`) |
 | `scripts/check-contracts.sh` | For the same five crates: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. For `test-wasm`: format and clippy |
 | `scripts/check-contracts.sh --long` | The same, plus `cargo test -- --ignored` where there are ignored tests, including two long runs of the vault: the invariants in 10,000 random sequences, and 3,000 without a price move in which nobody may become closable |
-| `pnpm mutants` | That the tests of `price`, `vault` and `lib/potosi/pricing.ts` fail when the code is changed. Run by hand; [what it does not show](#mutation-testing) |
+| `pnpm mutants` | That the tests of `price`, `vault`, `lib/potosi/pricing.ts` and `lib/potosi/mock/world.ts` fail when the code is changed. Run by hand; [what it does not show](#mutation-testing) |
 | `pnpm coverage` | Which code of the contracts and of `lib/potosi` the tests run. Run by hand ([below](#coverage)) |
 | `pnpm wasm:hashes` | That fresh builds of the contracts have the hashes recorded for testnet. Run by hand |
 | `scripts/secret-scan.sh` | Tracked files: Stellar secret keys, private key blocks, and common token formats |
@@ -207,18 +211,18 @@ The contract script stops at the first failure and names the crate and the step.
 | Crate | Tests | Ignored, run by `--long` |
 |---|---:|---:|
 | `bond` | 28 | |
-| `price` | 118 | |
+| `price` | 119 | |
 | `ptsi` | 12 | |
 | `test-oracle` | 3 | |
-| `vault` | 347 | 2 |
+| `vault` | 351 | 2 |
 
 ## Mutation testing
 
 A test that passes shows that the code does what the test asks. It does not show that the test would notice a mistake. Mutation testing asks that: a program makes one small change in the code, like `<` into `<=` or a function that does nothing, and runs the tests. If one fails, the change (the mutant) is caught. If all pass, either a test is missing or the change makes no difference.
 
 ```bash
-pnpm mutants                  # all three, one after the other
-pnpm mutants --only price     # or vault, or pricing
+pnpm mutants                  # all four, one after the other
+pnpm mutants --only price     # or vault, or pricing, or world
 pnpm mutants --jobs 2         # 4 at once if not given
 ```
 
@@ -235,7 +239,7 @@ pnpm mutants --jobs 2         # 4 at once if not given
 The times are from an Apple silicon laptop, 4 mutants at a time. It needs several GB of disk for as long as it runs, and keeps none. Nothing in the working tree is changed except the record, [evidence/mutation.json](evidence/mutation.json): the contracts are changed in a temporary copy, and TypeScript in the memory of the test runner.
 
 - **Contracts.** [cargo-mutants](https://mutants.rs) (`cargo install --locked cargo-mutants`), with its default changes, on every source file of `price` and `vault`. Their tests run the changed crate natively; the tests that load the compiled contract load the unchanged one, so those catch nothing here.
-- **`lib/potosi/pricing.ts`.** Our own [`scripts/lib/mutation-ts.ts`](../scripts/lib/mutation-ts.ts), about 100 lines on the TypeScript compiler that is already installed, with the same kinds of change plus rounding turned around. StrykerJS, the usual tool, would have added 27 packages, and what those need, for one file.
+- **`lib/potosi/pricing.ts` and `lib/potosi/mock/world.ts`**, the app's copy of the money rules and the simulation. Our own [`scripts/lib/mutation-ts.ts`](../scripts/lib/mutation-ts.ts), about 100 lines on the TypeScript compiler that is already installed, with the same kinds of change plus rounding turned around. StrykerJS, the usual tool, would have added 27 packages, and what those need, for two files.
 - **Two passes for the vault.** The first leaves out the two slowest property tests. The second runs every test on what the first did not catch. What some of the tests catch, all of them catch.
 
 What is left, each with its reason. The reasons are written by hand, and `pnpm judge` fails if one is missing or if a changed file, or a test that ran over it, is no longer the one that ran:
@@ -268,7 +272,7 @@ What it does not show:
 
 - **That the rules are right.** Tests and code can agree on a wrong rule.
 - **Mistakes of other kinds.** Only small changes in one place are tried: not a check that was never written, two mistakes at once, or the wrong order of two calls.
-- **`bond`, `ptsi`, `test-oracle` and the rest of `lib/potosi`**, which were not mutated.
+- **`bond`, `ptsi`, `test-oracle` and what `lib/potosi` has besides `pricing.ts` and `mock/world.ts`**, which were not mutated.
 - **The compiled contract.** The changes are tried natively, not in the Wasm that is deployed.
 - **The same result every time, to the last mutant.** The property tests draw new random cases on each run, so one that only they catch could be missed in another run. A mutant that makes a loop endless counts as timed out, not as caught.
 
@@ -299,7 +303,7 @@ pnpm coverage --only app         # lib/potosi, with Vitest's V8 provider
 - In `price` and `vault` the lines that no test runs are the `#[contracttype]` marks above data types, which stand for code the SDK writes, and one line of the vault: `health()` when the sum of the books does not fit in 128 bits.
 - `lib/potosi` is measured while the whole suite of `pnpm test` runs, screens included. What it leaves out is mostly code that talks to a network: `pnpm test:e2e:testnet`, `pnpm break-it` and `pnpm path:testnet` run parts of it, and are not counted.
 - Test code is never counted. [evidence/coverage.json](evidence/coverage.json) has the counts of each file and the lines that no test runs.
-- It takes about 4 minutes on the same laptop. The figures are of the date shown. `pnpm judge` checks that the contracts and their tests have not changed since; it does not check that for `lib/potosi`.
+- It takes about 4 minutes on the same laptop. The figures are of the date shown. `pnpm judge` fails if a file that was measured, or a test, has changed since.
 
 ## Property tests
 
@@ -332,6 +336,8 @@ The app's cases come from fixed seeds and are the same on each run. The contract
 
 ## What CI runs
 
+**At the moment GitHub runs none of it.** The repository is private and its account has no Actions minutes left, so every job ends in seconds with "The job was not started", the nightly one included. The last run that passed was on 2026-12-24, before most of what is here. A red mark since then says nothing about the code, and no green one speaks for it. The same commands are run by hand on a developer's computer; what they gave, with its date, is in the tables of this page and in [evidence/](evidence/). This is what the workflow would run.
+
 The workflow is `.github/workflows/ci.yml`. It runs on `main` only, and a newer push replaces a run in progress: a private repository pays for each minute. Branches are checked on the author's machine before they are merged.
 
 | Job | When | Runs |
@@ -348,7 +354,7 @@ A red job does not block a merge by itself. To enforce it, the jobs have to be s
 
 ## Not covered yet
 
-- The nightly job had not run on GitHub by 2026-12-24: the workflow was first pushed after that day's 03:17 UTC.
+- No job runs on GitHub at the moment, the nightly long tests included ([above](#what-ci-runs)). The last full run of the long tests was by hand, on 2026-12-26 ([security.md](security.md#fuzzing)).
 - There is no fuzzing across the whole system. Property tests run inside single crates.
 - CI checks nothing against testnet or a deployed contract; `pnpm proof`, `pnpm break-it`, `pnpm keeper --demo`, `pnpm x402:demo`, `pnpm peg:check`, `pnpm markets:demo`, `pnpm blend:demo` and `pnpm cctp` are run by hand.
 - The secret scan reads the current tracked files, not the git history, and only knows the formats listed above.

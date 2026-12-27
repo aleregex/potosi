@@ -3,7 +3,7 @@ import { COVERED_CRATES, percent, type CoverageRecord, type Measure, type PartCo
 import { SUITES, viable, type MutationRecord, type Suite } from "./mutation.ts";
 import { grouped, longDate } from "./readme.ts";
 
-const WHAT: Record<Suite, string> = { price: "`price` contract", vault: "`vault` contract", pricing: "`lib/potosi/pricing.ts`" };
+const WHAT: Record<Suite, string> = { price: "`price` contract", vault: "`vault` contract", pricing: "`lib/potosi/pricing.ts`", world: "`lib/potosi/mock/world.ts`" };
 const minutes = (seconds: number) => (seconds < 90 ? `${seconds} s` : `${Math.round(seconds / 60)} min`);
 const table = (head: string[], align: string, rows: string[][]) =>
   `\n\n| ${head.join(" | ")} |\n|${align}|\n${rows.map((row) => `| ${row.join(" | ")} |`).join("\n")}\n\n`;
