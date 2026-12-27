@@ -24,8 +24,8 @@ export const en: Copy = {
     home: "Potosí home",
     language: "Español",
     languageLabel: "Read in Spanish",
-    path: "Where you are",
-    steps: ["Deposit", "Take out dollars", "Give back", "Withdraw"],
+    path: "What you can do",
+    steps: { deposit: "Deposit", withdraw: "Withdraw", get: "Take out dollars", giveBack: "Give back" },
   },
   footer: {
     label: "More of Potosí",
@@ -163,8 +163,9 @@ export const en: Copy = {
   },
   account: {
     title: "Your account",
+    emptyTitle: "Keep your bonds here.",
     situation: {
-      noBonds: "Take out dollars without selling your bonds. Give the dollars back, withdraw the bonds.",
+      noBonds: "They stay yours and keep earning. While the price is fresh, take out dollars without selling.",
       canTake: "You have {value} in bonds and owe nothing. If you want dollars, you can take up to {available} without selling your bonds.",
       blocked: "You have {value} in bonds and you owe nothing. You cannot take dollars right now.",
       owing: "You have {value} in bonds and you owe {owed} of the dollars you took. You can still take {available}. When you give the {owed} back, your bonds are free.",
@@ -172,22 +173,19 @@ export const en: Copy = {
       owingPaused: "You have {value} in bonds and you owe {owed} of the dollars you took. You cannot take more right now.",
     },
     actions: {
-      label: "What you can do",
-      deposit: { name: "Deposit bonds", does: "They are still yours and keep earning." },
-      get: { name: "Take out dollars", does: "Up to {available}, without selling your bonds." },
-      giveBack: { name: "Give dollars back", does: "You owe {owed}. No interest, no fees." },
-      withdraw: { name: "Withdraw bonds", does: "They go back to your wallet." },
+      deposit: "Deposit bonds",
+      withdraw: "Withdraw bonds",
+      get: "Take out dollars",
+      giveBack: "Give dollars back",
     },
-    missing: {
-      stopped: "Whoever issues the bonds has stopped this account.",
-      bonds: "You need bonds in your wallet first.",
-      allDeposited: "You have deposited all your bonds.",
-      deposit: "Deposit bonds first.",
-      allTaken: "There is nothing left to take out.",
+    groups: {
+      bonds: { title: "What you keep here", help: "Bonds go back to your wallet when you owe no dollars." },
+      dollars: { title: "Dollars without selling your bonds", help: "No interest, no fees." },
+    },
+    notNow: {
       price: "Dollars cannot be taken out right now: the official price is too old or does not match the other sources.",
-      dollars: "Take out dollars first.",
-      dollarsInWallet: "You have no dollars in this wallet.",
-      giveBack: "Give the {owed} back first.",
+      stopped: "Whoever issues the bonds has stopped this account.",
+      onlyBack: "For now you can only give back.",
     },
     figures: {
       wallet: "Bonds in your wallet",
@@ -233,6 +231,32 @@ export const en: Copy = {
     redeem: "You swapped dollars for bonds",
     other: "Another operation",
     bonds: "{count} bonds",
+  },
+  instead: {
+    again: "Check again",
+    address: "The address of this wallet",
+    stopped: {
+      title: "Whoever issues the bonds has stopped this account.",
+      text: "Meanwhile you cannot move your bonds or take out dollars. You can still give dollars back.",
+    },
+    deposit: {
+      bonds: { title: "You have no bonds in your wallet yet.", text: "When you do, you deposit them here. They are still yours and keep earning." },
+      allDeposited: { title: "You have deposited all your bonds.", text: "They are still yours and keep earning." },
+    },
+    withdraw: {
+      deposit: { title: "You have no bonds deposited.", text: "The ones you deposit you withdraw here when you owe no dollars." },
+      giveBack: { title: "Your bonds are free once you owe nothing.", text: "You owe {owed}. When you give them back, your bonds return to your wallet." },
+    },
+    get: {
+      deposit: { title: "Taking out dollars needs bonds.", text: "You have none yet. With bonds in your wallet, you deposit them and get the dollars right here." },
+      allTaken: { title: "There is nothing left to take out.", text: "You owe {owed}. You can give back all or part of it." },
+      tooFew: { title: "There is nothing left to take out.", text: "Your bonds are not enough for a single cent." },
+      price: { title: "Dollars cannot be taken out right now.", text: "The official price is too old or does not match the other sources. Once it is up to date, you take them out here." },
+    },
+    giveBack: {
+      dollars: { title: "You owe nothing.", text: "If you take out dollars, you give them back here, all or part, with no interest and no fees." },
+      dollarsInWallet: { title: "You have no dollars in this wallet.", text: "You owe {owed}. To give them back, send the dollars to this wallet and come back here." },
+    },
   },
   get: {
     title: "How much do you want?",
@@ -314,7 +338,6 @@ export const en: Copy = {
     partLabel: "Amount to give back",
     upTo: "You can give back up to {amount}.",
     note: "The dollars leave your wallet.",
-    empty: "You have no dollars in this wallet to give back.",
   },
   free: {
     title: "Your bonds are free.",

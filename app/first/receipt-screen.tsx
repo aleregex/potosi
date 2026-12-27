@@ -8,12 +8,12 @@ import { formatCount, formatMoney, formatWhen } from "@/lib/potosi";
 import { ButtonLink, Caps, Document, Entries, Figure, Hairline, INLINE_LINK, Line, Screen, Stamp, Title, Waiting } from "./parts";
 import { useVisit } from "./use-statement";
 
-/** The four things an account can do, each with its receipt: which step it is, and whether it reached the wallet or left it. */
+/** The four things an account can do, each with its receipt: where it belongs, and whether it reached the wallet or left it. */
 const SHOWN = {
-  deposit: { step: 0, inBonds: true, toWallet: false, title: "depositedTitle", did: "deposited" },
-  mint: { step: 1, inBonds: false, toWallet: true, title: "title", did: "took" },
-  repay: { step: 2, inBonds: false, toWallet: false, title: "returnedTitle", did: "returned" },
-  withdraw: { step: 3, inBonds: true, toWallet: true, title: "withdrawnTitle", did: "withdrawn" },
+  deposit: { place: "deposit", inBonds: true, toWallet: false, title: "depositedTitle", did: "deposited" },
+  mint: { place: "get", inBonds: false, toWallet: true, title: "title", did: "took" },
+  repay: { place: "giveBack", inBonds: false, toWallet: false, title: "returnedTitle", did: "returned" },
+  withdraw: { place: "withdraw", inBonds: true, toWallet: true, title: "withdrawnTitle", did: "withdrawn" },
 } as const;
 const isShown = (kind: string): kind is keyof typeof SHOWN => Object.hasOwn(SHOWN, kind);
 
@@ -23,7 +23,7 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
   const { copy, locale } = useCopy();
   const visit = useVisit();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
-  if (visit === null || (operations.data === null && !operations.failed)) return <Waiting step={1} />;
+  if (visit === null || (operations.data === null && !operations.failed)) return <Waiting place="get" />;
   const t = copy.receipt;
   const { statement } = visit;
   const operation = operations.data?.items.find((item) => item.hash === hash && isShown(item.kind));
@@ -47,11 +47,11 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
       />
     );
   }
-  const { step, inBonds, toWallet, title, did } = SHOWN[operation.kind];
+  const { place, inBonds, toWallet, title, did } = SHOWN[operation.kind];
   const count = formatCount(operation.amount, locale);
   return (
     <Screen
-      step={step}
+      place={place}
       intro={<Title>{fill(t[title], { amount: count })}</Title>}
       outro={operation.kind === "mint" ? <p className="text-[15px] leading-[1.45] lg:text-[clamp(16px,0.9vw,18px)]">{t.yours}</p> : null}
       actions={back}

@@ -1,0 +1,41 @@
+"use client";
+
+import { useRef } from "react";
+import { useCopy } from "@/app/copy";
+import { usePotosi } from "@/app/potosi-provider";
+import { fill } from "@/lib/i18n";
+import { TEST_WALLET_BONDS, bondsFromFaucet, formatWhole, testBondsLeft, type Activity, type Statement } from "@/lib/potosi";
+import { ActionButton, type BUTTON } from "./action-button";
+
+/**
+ * Where bonds come from on this network, in a sentence, and whether its faucet
+ * still has test ones for an account whose operations are these.
+ */
+export function useBondSource(operations: readonly Activity[] | null) {
+  const { copy } = useCopy();
+  const { mode } = usePotosi();
+  const t = copy.account.trial;
+  const faucet = bondsFromFaucet(mode);
+  const left = faucet && testBondsLeft(operations ?? [], TEST_WALLET_BONDS);
+  return { faucet, left, text: !faucet ? t.buy : left ? t.test : t.used };
+}
+
+/** Asks the faucet for a thousand test bonds. */
+export function TestBondsButton({ statement, look }: { statement: Statement; look: keyof typeof BUTTON }) {
+  const { copy, locale } = useCopy();
+  const { takeTestBonds } = usePotosi();
+  // The faucet brings the wallet up to an amount. Trying again asks for the same one, so a lost answer gives nothing twice.
+  const upTo = useRef<bigint | null>(null);
+
+  async function take(): Promise<void> {
+    upTo.current ??= statement.wallet + TEST_WALLET_BONDS;
+    await takeTestBonds(upTo.current);
+    upTo.current = null;
+  }
+
+  return (
+    <ActionButton testId="get-bonds" look={look} action={take}>
+      {fill(copy.account.trial.submit, { bonds: formatWhole(TEST_WALLET_BONDS, locale) })}
+    </ActionButton>
+  );
+}
