@@ -1,11 +1,14 @@
 /**
  * Verifies every claim in docs/claims.json against Stellar testnet.
  *
- * Usage: node scripts/proof.ts [--claims <file>] [--only <id>] [--json]
+ * Usage: node scripts/proof.ts [--claims <file>] [--only <id>] [--json] [--record]
  *
  *   --claims <file>  another claims file (default docs/claims.json)
  *   --only <id>      check one claim
  *   --json           print the results as JSON instead of a table
+ *   --record         also save what was seen, with the date, in
+ *                    docs/evidence/claims-observed.json, which `pnpm judge` reads;
+ *                    with --only, that claim's answer alone is replaced
  *
  * Exit status: 0 when every claim passes, 1 when any fails, 2 when the
  * arguments or the claims file are wrong.
@@ -19,26 +22,30 @@
  * claims file you trust.
  */
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
+  answerTo,
   checkClaims,
   NoAnswer,
   parseClaims,
   renderTable,
   summarize,
+  type Answers,
   type Claim,
   type ClaimsFile,
   type Observation,
+  type Result,
 } from "./lib/claims.ts";
 
 const HORIZON = "https://horizon-testnet.stellar.org";
 const PASSPHRASE = "Test SDF Network ; September 2015";
 const NETWORK_TIMEOUT_MS = 10_000;
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const RECORD = join(ROOT, "docs", "evidence", "claims-observed.json");
 /** CLI messages that mean the RPC server gave no usable answer. */
 const RPC_SILENT =
   /client error|error sending request|tcp connect|dns error|timed out|connection (refused|reset|closed)|(status code:|rejected) ?(429|5\d\d)/i;
@@ -161,9 +168,25 @@ async function observe(claim: Claim, file: ClaimsFile, configDir: string): Promi
     case "command": {
       const result = await run(claim.command, claim.timeoutSecs * 1000);
       const { exitCode, timedOut } = result;
-      return { kind: "command", exitCode, timedOut, output: result.stdout + result.stderr };
+      // The last line is the one that is shown: the error of a failure, the result of a success.
+      const output = exitCode === 0 ? result.stderr + result.stdout : result.stdout + result.stderr;
+      return { kind: "command", exitCode, timedOut, output };
     }
   }
+}
+
+/** Saves what was seen. Without `all`, the answers of the other claims stay as they were. */
+function record(file: ClaimsFile, results: Result[], seen: Map<string, Observation>, all: boolean): void {
+  const before: Answers = all ? {} : (JSON.parse(readFileSync(RECORD, "utf8")) as { answers: Answers }).answers;
+  const at = new Date().toISOString();
+  const answers: Answers = {};
+  for (const claim of file.claims) {
+    const result = results.find(({ id }) => id === claim.id);
+    if (result) answers[claim.id] = answerTo(claim, result, seen.get(claim.id), at);
+    else if (before[claim.id]) answers[claim.id] = before[claim.id];
+  }
+  const about = "What pnpm proof last saw for each claim of docs/claims.json. Written by pnpm proof --record.";
+  writeFileSync(RECORD, `${JSON.stringify({ about, answers }, null, 2)}\n`);
 }
 
 function usage(message: string): never {
@@ -178,6 +201,7 @@ function readArguments() {
         claims: { type: "string" },
         only: { type: "string" },
         json: { type: "boolean" },
+        record: { type: "boolean" },
       },
     }).values;
   } catch (error) {
@@ -199,13 +223,20 @@ async function main(): Promise<void> {
     claims = claims.filter((claim) => claim.id === values.only);
     if (claims.length === 0) usage(`no claim has the id "${values.only}"`);
   }
+  if (values.record && values.claims) usage("--record keeps answers to docs/claims.json only");
   for (const name of ["POTOSI_HORIZON_URL", "POTOSI_RPC_URL"]) {
     if (process.env[name]) console.error(`proof: using ${name}=${process.env[name]}`);
   }
 
   const configDir = mkdtempSync(join(tmpdir(), "potosi-proof-"));
   try {
-    const results = await checkClaims(claims, (claim) => observe(claim, file, configDir));
+    const seen = new Map<string, Observation>();
+    const results = await checkClaims(claims, async (claim) => {
+      const observation = await observe(claim, file, configDir);
+      seen.set(claim.id, observation);
+      return observation;
+    });
+    if (values.record) record(file, results, seen, values.only === undefined);
     console.log(
       values.json
         ? JSON.stringify(results, null, 2)

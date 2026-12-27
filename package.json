@@ -23,7 +23,7 @@
     "test:contracts": "bash scripts/check-contracts.sh --tests-only",
     "wasm:hashes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/wasm-hashes.ts",
     "check:secrets": "bash scripts/secret-scan.sh",
-    "proof": "node scripts/proof.ts",
+    "proof": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/proof.ts",
     "watch:issuer": "node scripts/watch-issuer.ts",
     "path:testnet": "node scripts/run-path.ts",
     "demo": "node scripts/demo.ts",

@@ -421,3 +421,49 @@ export function summarize(results: Result[]): string {
   const count = `${passed} of ${results.length} claims passed`;
   return failed.length === 0 ? count : `${count}. Failed: ${failed.join(", ")}`;
 }
+
+// ---- Recorded answers ----
+
+/** What `pnpm proof --record` keeps of the last look at one claim. */
+export interface Answer {
+  at: string;
+  /** The claim without its id and words, as it was when it was checked. */
+  asked: unknown;
+  result: Result["result"];
+  detail: string;
+  /** Absent when there was no answer to observe. */
+  seen?: Observation;
+}
+
+export type Answers = Record<string, Answer>;
+
+const askedOf = ({ id, statement, ...asked }: Claim): unknown => asked;
+
+export function answerTo(claim: Claim, { result, detail }: Result, seen: Observation | undefined, at: string): Answer {
+  // A program's whole output is not evidence of anything else, and may name local paths.
+  const kept = seen?.kind === "command" ? { ...seen, output: seen.output.trim().split("\n").at(-1) ?? "" } : seen;
+  return { at, asked: askedOf(claim), result, detail, ...(kept === undefined ? {} : { seen: kept }) };
+}
+
+/**
+ * What is wrong with the recorded answers: a claim without one, a claim that
+ * changed since, or an answer that does not support the claim. The verdict is
+ * worked out again from what was seen, not read from the record.
+ */
+export function answerProblems(claims: Claim[], answers: Answers): string[] {
+  const known = new Set(claims.map(({ id }) => id));
+  const left = Object.keys(answers).filter((id) => !known.has(id)).map((id) => `${id}: an answer to no claim`);
+  return claims
+    .flatMap((claim) => {
+      const answer = Object.hasOwn(answers, claim.id) ? answers[claim.id] : undefined;
+      if (answer === undefined) return [`${claim.id}: no recorded answer`];
+      if (Number.isNaN(Date.parse(answer.at))) return [`${claim.id}: its answer has no date`];
+      // Through JSON, as the record went.
+      if (!same(JSON.parse(JSON.stringify(askedOf(claim))), answer.asked)) return [`${claim.id}: the claim changed after it was recorded`];
+      if (answer.seen === undefined) return [`${claim.id}: ${answer.detail}`];
+      const { pass, detail } = judge(claim, answer.seen);
+      if (!pass) return [`${claim.id}: ${detail}`];
+      return answer.result === "PASS" ? [] : [`${claim.id}: recorded as ${answer.result}`];
+    })
+    .concat(left);
+}
