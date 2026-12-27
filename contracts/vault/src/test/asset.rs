@@ -319,6 +319,42 @@ fn a_new_trustline_lifts_the_freeze_of_an_account() {
     vault.withdraw(&user, &(1_000 * UNIT));
 }
 
+/// The same limit, after the issuer took the bonds back: the account that they
+/// were taken for pays nothing, and somebody else is left without theirs.
+#[test]
+fn a_removed_trustline_avoids_a_clawback_already_made() {
+    let t = Scene::compiled();
+    let user = t.account(1, 1_000 * UNIT);
+    let other = t.s.user(1_000 * UNIT);
+    t.s.accept(Op::Deposit, &user, 1_000 * UNIT);
+    t.s.accept(Op::Deposit, &other, 1_000 * UNIT);
+    t.freeze(&user);
+    t.issuer.clawback(&t.s.vault.address, &(1_000 * UNIT));
+
+    let after = NoTrustlines::after(&t, NAV);
+    let (user, other) = (after.same(&user), after.same(&other));
+    let vault = after.vault(&t);
+    vault.sync_freeze(&user);
+    let position = vault.position(&user);
+    assert_eq!(position.collateral, 1_000 * UNIT);
+    assert_eq!(position.state, PositionState::Active);
+    // Nobody leaves until the admin charges the loss to everybody.
+    for holder in [&user, &other] {
+        let outcome = vault.try_withdraw(holder, &UNIT);
+        assert_eq!(outcome, Err(Ok(Error::UnbookedLoss)));
+    }
+    vault.write_off_loss();
+    assert_eq!(vault.health().shortfall, 1_000 * UNIT);
+
+    after.asset(&t).trust(&user);
+    vault.withdraw(&user, &(1_000 * UNIT));
+    assert_eq!(after.asset(&t).balance(&user), 1_000 * UNIT);
+    // The vault is empty, although its books still owe these bonds.
+    assert!(vault.try_withdraw(&other, &UNIT).is_err());
+    assert_eq!(vault.position(&other).collateral, 1_000 * UNIT);
+    assert_eq!(vault.health().bonds_held, 0);
+}
+
 // ---------- Codes ----------
 
 /// The asset's own refusals reach the caller with its numbers, which mean

@@ -161,7 +161,7 @@ From [security.md](security.md), said for real money. S-1 and S-3 are fixed in t
 | [S-7](security.md#s-7), [S-8](security.md#s-8) exit-only and freezes against closing | Only with a position over 92% |
 | [S-9](security.md#s-9) one party fills the cap | Likely if somebody finds the contract: 15 PTSI is little. It would only block the run |
 | [S-10](security.md#s-10) bad settings accepted | Read every setting back after deploying |
-| [S-11](security.md#s-11) a frozen account can unfreeze itself | Nothing: the owner is the only user |
+| [S-11](security.md#s-11) a frozen account can unfreeze itself, and leave a clawback for others to pay | Nothing: the owner is the only user |
 | [S-14](security.md#s-14) a stolen reporter key drains the reserve | About 0.7% of what the thief can sell under the total cap of 15 PTSI: some 10 cents every two hours, until the reserve is empty or `set_reporter` |
 | Reproducible build | The vault gives another hash on Linux. Upload from the machine that was tested |
 | Storage expires | An entry nobody touches for about 120 days is archived. Bringing it back costs a fee, not the money. Do not leave funds in |
