@@ -1,5 +1,6 @@
 /** The sponsor's settings, all from the environment. Testnet only. */
 import { Keypair, Networks } from "@stellar/stellar-sdk";
+import { webOrigin } from "./origin.ts";
 
 export interface Limits {
   /** Sponsored calls one account may have in a day (UTC). */
@@ -44,7 +45,9 @@ export function readConfig(env: Record<string, string | undefined>): Config {
   const origins = (env.POTOSI_SPONSOR_ORIGINS || "http://localhost:3000")
     .split(",")
     .map((origin) => origin.trim().replace(/\/+$/, ""))
-    .filter(Boolean);
+    .filter(Boolean)
+    // Written as a request's origin is compared.
+    .map((origin) => webOrigin(origin) ?? origin);
   if (origins.includes("*")) throw new Error("POTOSI_SPONSOR_ORIGINS must list the origins: * is not accepted.");
   return {
     keypair,

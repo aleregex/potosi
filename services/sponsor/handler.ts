@@ -4,6 +4,7 @@
  */
 import type { Chain } from "./chain.ts";
 import type { Meter } from "./limits.ts";
+import { webOrigin } from "./origin.ts";
 import { Refusal } from "./refusal.ts";
 import { ACCOUNT_WASM, checkRequest } from "./rules.ts";
 
@@ -53,7 +54,9 @@ async function readBody(body: AsyncIterable<Uint8Array> | null): Promise<unknown
 }
 
 export function sponsorHandler({ allows, chain, meter, log = () => {} }: HandlerOptions): (incoming: Incoming) => Promise<Reply> {
-  return async ({ method, path, origin, host, address, body }) => {
+  return async ({ method, path, origin: sent, host, address, body }) => {
+    // Checked, counted and echoed in this one form.
+    const origin = sent === undefined ? undefined : webOrigin(sent);
     const allowed = origin !== undefined && allows(origin, host);
     const reply = (status: number, answer: unknown): Reply => ({
       status,

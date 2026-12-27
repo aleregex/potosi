@@ -98,6 +98,23 @@ describe("the sponsor inside the app", () => {
     expect(fake.chain.send).not.toHaveBeenCalled();
   });
 
+  it("counts every spelling of an origin as one, whatever address it comes from", async () => {
+    vi.stubEnv("POTOSI_SPONSOR_DAILY_PER_ACCOUNT", "100");
+    const spellings = [`${ORIGIN}/1`, `${ORIGIN}/2`, `${ORIGIN}:443`, `https://${HOST.toUpperCase()}`, `https://someone@${HOST}`];
+    let sent = 0;
+    for (let i = 0; i < 40; i += 1) {
+      const answer = await post(call(), { origin: spellings[i % spellings.length], "x-forwarded-for": `10.0.0.${i}` });
+      if (answer.status === 200) sent += 1;
+      else expect(answer.status).toBe(429);
+    }
+    expect(sent).toBe(20);
+  });
+
+  it("answers with the origin, not with what was sent, and takes web pages only", async () => {
+    expect((await post(call(), { origin: `${ORIGIN}/path` })).headers.get("access-control-allow-origin")).toBe(ORIGIN);
+    for (const origin of [`ftp://${HOST}`, `file://${HOST}`, HOST]) expect((await post(call(), { origin })).status).toBe(403);
+  });
+
   it("lets a listed origin in, and answers its preflight", async () => {
     vi.stubEnv("POTOSI_SPONSOR_ORIGINS", "https://other.test");
     const accepted = await post(call(), { origin: "https://other.test" });
