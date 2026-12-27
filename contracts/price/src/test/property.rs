@@ -54,6 +54,8 @@ proptest! {
         ..ProptestConfig::with_cases(512)
     })]
 
+    /// Whatever the oracles answer, the mint price is above zero and at most the
+    /// real value and the accrual price, or the call fails with a known error.
     #[test]
     fn mint_price_fails_cleanly_or_is_at_most_the_real_value(
         (nav, elapsed, sources) in scenario()
@@ -80,6 +82,8 @@ proptest! {
         }
     }
 
+    /// The accrual price never falls as time passes and never passes the real
+    /// value.
     #[test]
     fn accrual_grows_with_time_and_stays_under_the_real_value(
         nav in 1i128..=MAX_NAV, earlier in 0..30 * DAY, more in 0..30 * DAY
@@ -91,6 +95,8 @@ proptest! {
         prop_assert!(second <= real_value(nav, earlier + more));
     }
 
+    /// The mint limit never rises as the official value ages, and is either zero
+    /// or between 80% and 90%.
     #[test]
     fn limit_stays_in_bounds_and_never_rises(earlier in 0..120 * HOUR, more in 0..120 * HOUR) {
         let params = default_params();
@@ -100,6 +106,8 @@ proptest! {
         prop_assert!(first == 0 || first >= 8_000);
     }
 
+    /// No price and no number of decimals an oracle reports can stop the
+    /// contract.
     #[test]
     fn normalizing_never_panics(price in any::<i128>(), decimals in any::<u32>()) {
         let _ = pricing::normalize(price, decimals);

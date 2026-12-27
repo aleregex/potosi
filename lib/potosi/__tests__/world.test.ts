@@ -610,6 +610,7 @@ describe("invariants under random sequences", () => {
     expect(health.bondsHeld * world.price().navAccrued).toBeGreaterThanOrEqual(world.ptsiSupply() * SCALE);
   }
 
+  /** After every operation the bonds held match the books, no bond or PTSI appears or is lost, and no loan passes its limit. */
   it("holds after every step of 150 sequences of 60 random operations", () => {
     for (let sequence = 0; sequence < 150; sequence += 1) {
       const random = prng(1000 + sequence);
@@ -655,6 +656,7 @@ describe("invariants under random sequences", () => {
 describe("the books under random issuer actions", () => {
   const users = ["u0", "u1", "u2"];
 
+  /** Whatever the issuer freezes, takes or returns, the books explain every bond that is held or missing. */
   it("keeps collateral + reserve == bonds held + shortfall + unbooked in 100 sequences", () => {
     for (let sequence = 0; sequence < 100; sequence += 1) {
       const random = prng(5000 + sequence);
