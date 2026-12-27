@@ -115,6 +115,20 @@ describe("the sponsor inside the app", () => {
     for (const origin of [`ftp://${HOST}`, `file://${HOST}`, HOST]) expect((await post(call(), { origin })).status).toBe(403);
   });
 
+  it("keeps the visitors' allowance from requests it cannot read", async () => {
+    for (let i = 0; i < 40; i += 1) {
+      expect((await post("x", { origin: ORIGIN, "x-forwarded-for": `10.0.0.${i}` })).status).toBe(400);
+    }
+    expect((await post(call(), { origin: ORIGIN, "x-forwarded-for": "9.9.9.9" })).status).toBe(200);
+  });
+
+  it("stops reading from an address that keeps sending what it cannot read", async () => {
+    const from = { origin: ORIGIN, "x-forwarded-for": "10.0.0.1" };
+    for (let i = 0; i < 20; i += 1) expect((await post("x", from)).status).toBe(400);
+    expect((await post("x", from)).status).toBe(429);
+    expect((await post(call(), { origin: ORIGIN, "x-forwarded-for": "9.9.9.9" })).status).toBe(200);
+  });
+
   it("lets a listed origin in, and answers its preflight", async () => {
     vi.stubEnv("POTOSI_SPONSOR_ORIGINS", "https://other.test");
     const accepted = await post(call(), { origin: "https://other.test" });

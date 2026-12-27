@@ -111,9 +111,10 @@ It never accepts an authorization in its own name, and it refuses to start with 
 | Calls per account per day (UTC) | 40 |
 | Calls per day, everybody together | 500 |
 | Requests per minute, per origin and per address | 20 |
+| Requests per minute refused on reading (not `{ func, auth }`, or not a call it pays for), per address | 20 |
 | Fee per transaction | 2 XLM |
 
-The counts live in memory: a restart clears them, and [on the hosted site](#on-the-hosted-site) each instance counts for itself. Behind a reverse proxy the per-address limit sees the proxy's address. The `Origin` check stops other websites, not scripts, which can send any origin; what bounds the loss is the daily total and the fee cap. Calls that would have to be restored from archive are refused. It sends one transaction at a time, so visitors wait in line.
+The counts live in memory: a restart clears them, and [on the hosted site](#on-the-hosted-site) each instance counts for itself. Behind a reverse proxy the per-address limit sees the proxy's address. A request refused on reading does not count against the origin, so junk cannot use up the visitors' minute. The `Origin` check stops other websites, not scripts, which can send any origin; what bounds the loss is the daily total and the fee cap. Calls that would have to be restored from archive are refused. It sends one transaction at a time, so visitors wait in line.
 
 On 24 December 2026 the sponsor paid 0.011 XLM for an account, 0.029 XLM for its faucet call, 0.016 XLM for a deposit and 0.003 XLM for a mint.
 

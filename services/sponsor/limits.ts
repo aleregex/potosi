@@ -18,8 +18,8 @@ export class Meter {
     this.now = now;
   }
 
-  /** Counts a request against each of these callers, whatever becomes of it. */
-  request(...keys: string[]): void {
+  /** Throws if one of these callers has had its requests of the last minute. */
+  check(...keys: string[]): void {
     const now = this.now();
     for (const [key, times] of this.recent) {
       const kept = times.filter((time) => now - time < MINUTE_MS);
@@ -29,6 +29,12 @@ export class Meter {
     if (keys.some((key) => (this.recent.get(key)?.length ?? 0) >= this.limits.perMinute)) {
       throw new Refusal(429, "Too many requests in a minute. Wait a moment and try again.");
     }
+  }
+
+  /** Counts a request against each of these callers, whatever becomes of it. */
+  request(...keys: string[]): void {
+    this.check(...keys);
+    const now = this.now();
     for (const key of keys) this.recent.set(key, [...(this.recent.get(key) ?? []), now]);
   }
 
