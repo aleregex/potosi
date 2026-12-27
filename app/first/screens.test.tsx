@@ -216,8 +216,8 @@ describe("screen 1, what the account says it has", () => {
     [
       "nothing taken",
       {},
-      "Tienes $1.084,90 en bonos. Ahora no tienes dólares sacados: puedes sacar hasta $976,40 sin venderlos.",
-      "You have $1,084.90 in bonds. You have no dollars taken out right now: you can take up to $976.40 without selling them.",
+      "Tienes $1.084,90 en bonos. Todavía no tienes dólares: puedes sacar hasta $976,40 sin vender tus bonos.",
+      "You have $1,084.90 in bonds. You have no dollars yet: you can take up to $976.40 without selling your bonds.",
     ],
     [
       "something owed",

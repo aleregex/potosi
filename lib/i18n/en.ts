@@ -71,7 +71,7 @@ export const en: Copy = {
     title: "Your account",
     situation: {
       noBonds: "There are no bonds in your account right now, so there are no dollars to take.",
-      canTake: "You have {value} in bonds. You have no dollars taken out right now: you can take up to {available} without selling them.",
+      canTake: "You have {value} in bonds. You have no dollars yet: you can take up to {available} without selling your bonds.",
       blocked: "You have {value} in bonds and you owe nothing. You cannot take dollars right now.",
       owing: "You have {value} in bonds and you owe {owed} of the dollars you took. You can still take {available}. When you give the {owed} back, your bonds are free.",
       owingFull: "You have {value} in bonds and you owe {owed} of the dollars you took. There is nothing left to take. When you give the {owed} back, your bonds are free.",

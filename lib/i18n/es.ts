@@ -73,7 +73,7 @@ export const es = {
     title: "Tu cuenta",
     situation: {
       noBonds: "Ahora no tienes bonos en tu cuenta, así que no hay dólares para sacar.",
-      canTake: "Tienes {value} en bonos. Ahora no tienes dólares sacados: puedes sacar hasta {available} sin venderlos.",
+      canTake: "Tienes {value} en bonos. Todavía no tienes dólares: puedes sacar hasta {available} sin vender tus bonos.",
       blocked: "Tienes {value} en bonos y no debes nada. Ahora no puedes sacar dólares.",
       owing: "Tienes {value} en bonos y debes {owed} de los dólares que sacaste. Te quedan {available} por sacar. Cuando devuelvas los {owed}, tus bonos quedan libres.",
       owingFull: "Tienes {value} en bonos y debes {owed} de los dólares que sacaste. No te queda nada por sacar. Cuando devuelvas los {owed}, tus bonos quedan libres.",
