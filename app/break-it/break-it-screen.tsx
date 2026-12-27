@@ -5,6 +5,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { Badge, Button, Notice, PageHeader, SECTION, SECTION_TITLE, Stat } from "@/app/ui/primitives";
 import { ATTACKS, formatAmount, runAttack, type Attack, type AttackId, type AttackOutcome, type OracleEvidence } from "@/lib/potosi";
 import type { LoadedRecord } from "@/lib/potosi/break-it-record";
+import { FebruaryPanel } from "./february";
 import { LiveRun } from "./live-run";
 import { NoRecord } from "./no-record";
 import { RecordedRun } from "./recorded-run";
@@ -64,6 +65,7 @@ function Result({ outcome }: { outcome: AttackOutcome }) {
       {outcome.oracles === null ? null : (
         <p className="text-muted">Then the attacker asked for what the doubled price would have allowed:</p>
       )}
+      {outcome.id === "february" ? <FebruaryPanel /> : null}
       <p className="code break-all">{outcome.call}</p>
       <p className="flex flex-wrap items-center gap-2">
         <Badge tone={outcome.gotThrough ? "danger" : "positive"}>
@@ -167,7 +169,7 @@ export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
   const live = mode === "testnet" && (breakIt !== null || client === null);
   return (
     <div className="space-y-4">
-      <PageHeader title="Break It" lead="Try five attacks and see Potosí's rules stop each one." />
+      <PageHeader title="Break It" lead="Try six attacks and see Potosí's rules stop each one." />
       {live ? <LiveRun scenario={breakIt} recorded={recorded} fallback={fallback} /> : mode === "mock" ? <Simulation /> : fallback}
     </div>
   );

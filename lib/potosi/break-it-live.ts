@@ -1,6 +1,6 @@
 /**
  * Break It live on testnet: the visitor's own copy of the contracts and what
- * the five attacks did to it. This file is what the screen works on: types, the
+ * the six attacks did to it. This file is what the screen works on: types, the
  * list of setup steps and the verdicts, with no network and no Stellar SDK.
  * What does the work is in ./soroban/scenario.
  */
@@ -95,6 +95,7 @@ export const LIVE_EXPECTED: Record<AttackId, ErrorName> = {
   "thieving-agent": "NotAuthorized",
   // The price is hours old, not 96 h: the limit has moved, minting is not paused.
   weekend: "AboveLimit",
+  february: "NotEnoughOracles",
 };
 
 /** What the network itself answers when a signature is missing. No contract code is involved. */

@@ -1,4 +1,4 @@
-/** The five attacks for real: the visitor's own contracts on testnet, and what each attack did to them. */
+/** The six attacks for real: the visitor's own contracts on testnet, and what each attack did to them. */
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Badge, Button, Notice, SECTION, SECTION_TITLE, Spinner, Stat } from "@/app/ui/primitives";
 import { ATTACKS, shortAddress, type Attack } from "@/lib/potosi";
@@ -7,6 +7,7 @@ import {
   SETUP_STEPS,
   mainRejection,
   nextStep,
+  observed,
   setupSeconds,
   type BreakItScenario,
   type LiveAttack,
@@ -18,6 +19,7 @@ import {
 import type { LoadedRecord } from "@/lib/potosi/break-it-record";
 import { accountUrl, contractUrl } from "@/lib/potosi/soroban/deployment";
 import { Oracles, Step, TESTNET_INTENTS, TransactionLink } from "./evidence";
+import { FebruaryPanel } from "./february";
 import { NoRecord } from "./no-record";
 import { RecordedRun } from "./recorded-run";
 
@@ -130,7 +132,7 @@ function Setup({ scenario, state }: { scenario: BreakItScenario | null; state: S
     <section className={SECTION} data-testid="scenario-setup-section">
       <h2 className={SECTION_TITLE}>First, get your own copy of the contracts</h2>
       <p className="mt-1 max-w-prose text-[15px] text-muted">
-        Two of the attacks need the powers of the bond issuer and of a price source. So your browser creates its own
+        Three of the attacks need the powers of the bond issuer and of a price source. So your browser creates its own
         vault, bond, PTSI and price contracts on Stellar testnet, and your test account is their only administrator.
         There is no wallet to connect and no server holding a key. It takes about a minute.
       </p>
@@ -207,6 +209,9 @@ function Result({ attack }: { attack: LiveAttack }) {
         )}
       </div>
       {attack.oracles ? <Oracles oracles={attack.oracles} rowId={`attack-${id}-oracle`} priceId={`attack-${id}-price`} /> : null}
+      {id === "february" && status !== "running" ? (
+        <FebruaryPanel live refusals={steps.filter((step) => step.role === "attack").map(observed)} />
+      ) : null}
       <Steps id={id} role="attack" steps={steps} />
       <Steps id={id} role="control" steps={steps} />
       <Steps id={id} role="setup" steps={steps} />

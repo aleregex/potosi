@@ -107,6 +107,16 @@ pub fn default_params() -> price_wasm::Params {
     }
 }
 
+fn test_bond(env: &Env) -> Address {
+    let issuer = Address::generate(env);
+    let name = String::from_str(env, "Test Bond");
+    let symbol = String::from_str(env, "TBOND");
+    env.register(
+        bond_wasm::WASM,
+        (&issuer, name, symbol, false, false, 0i128),
+    )
+}
+
 impl Setup {
     pub fn new() -> Self {
         Self::with_caps(NO_CAPS)
@@ -121,15 +131,7 @@ impl Setup {
         config: Config,
         register: impl FnOnce(&Env, (&Address, &Address, &Address, &Address, Config)) -> Address,
     ) -> Self {
-        Self::deploy_with(config, register, |env| {
-            let issuer = Address::generate(env);
-            let name = String::from_str(env, "Test Bond");
-            let symbol = String::from_str(env, "TBOND");
-            env.register(
-                bond_wasm::WASM,
-                (&issuer, name, symbol, false, false, 0i128),
-            )
-        })
+        Self::deploy_with(config, register, test_bond)
     }
 
     /// `register_bond` puts another token in the place of the test bond.
@@ -138,10 +140,32 @@ impl Setup {
         register: impl FnOnce(&Env, (&Address, &Address, &Address, &Address, Config)) -> Address,
         register_bond: impl FnOnce(&Env) -> Address,
     ) -> Self {
+        Self::deploy_at(config, register, register_bond, NAV, START)
+    }
+
+    /// Without caps, over the first official value `nav`, dated `start`, which
+    /// is also the ledger time at deployment.
+    pub fn with_official(nav: i128, start: u64) -> Self {
+        Self::deploy_at(
+            NO_CAPS,
+            |env, args| env.register(Vault, args),
+            test_bond,
+            nav,
+            start,
+        )
+    }
+
+    fn deploy_at(
+        config: Config,
+        register: impl FnOnce(&Env, (&Address, &Address, &Address, &Address, Config)) -> Address,
+        register_bond: impl FnOnce(&Env) -> Address,
+        nav: i128,
+        start: u64,
+    ) -> Self {
         let env = Env::new_with_config(EnvTestConfig {
             capture_snapshot_at_drop: false,
         });
-        env.ledger().set_timestamp(START);
+        env.ledger().set_timestamp(start);
         env.mock_all_auths();
         let admin = Address::generate(&env);
 
@@ -149,7 +173,7 @@ impl Setup {
         let ptsi = env.register(ptsi_wasm::WASM, (&admin,));
 
         // Same spreads as the mock: 2 bps below, exact, 3 bps above.
-        let oracles: std::vec::Vec<_> = [NAV - 2_170, NAV, NAV + 3_255]
+        let oracles: std::vec::Vec<_> = [nav - nav * 2 / 10_000, nav, nav + nav * 3 / 10_000]
             .iter()
             .map(|price| TestOracleClient::new(&env, &env.register(TestOracle, (price,))))
             .collect();
@@ -166,8 +190,8 @@ impl Setup {
                 default_params(),
                 addresses,
                 asset,
-                NAV,
-                START,
+                nav,
+                start,
             ),
         );
 

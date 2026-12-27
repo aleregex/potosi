@@ -22,6 +22,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Bond issuer actions (freeze, clawback, returning bonds) | Function calls on the mock. |
 | Vault admin actions (writing off a loss, releasing a position, exit-only mode) | Function calls on the mock, with no signature. |
 | The agent ("helper") and its bond allowance | A label (`helper-XXXX`) and a number in memory, with no key behind them. The rule runs in the page, only when the visitor presses **Check now**. Nothing watches the position in the background, and the list of checks lives only in the open page. |
+| Break It's February attack | **A replay of recorded data on a copy of our rules, not the original pool.** The numbers are the public record of 22 February 2026 ([february.md](february.md)). The lender it is compared with is a model in one line, not anybody's code. |
 | The refused request at the end of the first screens | The mock's own copy of the vault's rule answers. No contract is asked. |
 | The fingerprint and wallet buttons | Off in this mode, and the screen says so. |
 | Figure in the headline of How it works | Typed in from DefiLlama, not fetched live. Our own reading of the chain gives other numbers: [market.md](market.md). |
@@ -55,6 +56,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | The supplier paid by the demo | The project's admin test account. |
 | Break It | Real: each visitor's browser creates its own copy of the contracts and attacks it ([break-it.md](break-it.md#live-on-testnet)). The visitor's account plays the bond issuer, the admin and the price sources of that copy, and one more throwaway account plays every attacker. Calls a contract refuses are simulated on testnet, not sent. |
 | Break It's weekend | **Not live.** The attack uses the age the price has at that moment. The 42 hours themselves are covered by contract tests, which the screen names. |
+| Break It's February attack | **A replay of recorded data on our contracts, not the original pool.** The price, bonds and amounts are the public record of 22 February 2026 ([february.md](february.md)); on testnet the official price and the clock are today's, and the bonds are test bonds. The three stand-in sources report the recorded price because the visitor's account writes it. The lender it is compared with is **a model in one line**, computed in the page: not anybody's code and not on any network. |
 | Break It when testnet fails | A recorded run of `pnpm break-it`, labelled "not live", and the in-memory simulation under it, labelled as one. |
 | The two charts on Price | A simulated week, not testnet history. The numbers above them are live. |
 

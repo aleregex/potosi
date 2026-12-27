@@ -94,6 +94,20 @@ describe("Break It live on testnet", () => {
     expect(screen.queryByTestId("recorded-run")).toBeNull();
   });
 
+  it("shows the February loans next to what the visitor's contracts answered", () => {
+    const refusal = { role: "attack", label: "Loan", kind: "simulation", errorCode: 7, errorName: "NotEnoughOracles", expected: "NotEnoughOracles (7)" } as const;
+    const { change } = show({ ...READY, attacks: { february: { id: "february", status: "rejected", detail: "", steps: [refusal, refusal, refusal], notes: [] } } });
+    expect(screen.getByTestId("attack-february-code").textContent).toBe("NotEnoughOracles (7)");
+    expect(screen.getByTestId("february-replay").textContent).toContain("on your own contracts. It is not the pool where it happened.");
+    expect(screen.getAllByTestId("february-loan").map((row) => row.textContent)).toEqual(["1$14,000.00Refused", "2$1,000,196.70Refused", "3$9,857,140.35Refused"]);
+    expect(screen.getByTestId("february-potosi").textContent).toBe("$0.00");
+    // A loan the contracts did not refuse is never shown as refused.
+    change({ attacks: { february: { id: "february", status: "failed", detail: "", steps: [refusal, refusal], notes: [] } } });
+    expect(screen.getAllByTestId("february-loan")[2].textContent).toContain("Not refused");
+    expect(screen.getByTestId("february-potosi").textContent).toBe("—");
+    expect(screen.queryByTestId("february-reason")).toBeNull();
+  });
+
   it("gives no verdict to an attack testnet did not let finish, and offers the record", () => {
     show({ ...READY, attacks: { weekend: { id: "weekend", status: "stopped", detail: "No answer.", steps: [], notes: [] } } });
     expect(screen.getByTestId("attack-weekend-verdict").textContent).toBe("Did not finish");

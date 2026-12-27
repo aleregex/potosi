@@ -156,7 +156,7 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   const asked = dollars(await tid(page, "refused-asked").textContent());
   const limit = dollars(await tid(page, "refused-limit").textContent());
   expect(asked).toBeGreaterThan(limit);
-  await expect(tid(page, "more-attacks")).toHaveText(fill(copy.refused.more, { count: 4 }));
+  await expect(tid(page, "more-attacks")).toHaveText(fill(copy.refused.more, { count: 5 }));
   await reload(page, "more-attacks");
   await expect(tid(page, "refused-received")).toHaveText(money(0n));
   // Bonds in, dollars out, dollars back, bonds out; and the bonds in and out once more for the attempt.

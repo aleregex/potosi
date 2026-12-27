@@ -48,6 +48,7 @@ pnpm verify           # all of the above, in order
 pnpm rehearse         # clone into a temporary directory and run the commands of docs/running.md there (docs/verification.md)
 pnpm proof            # check docs/claims.json against testnet (needs the stellar CLI and a network)
 pnpm accrual          # the accrual rule against USTRY's real history, read from mainnet (--offline, --latest; docs/accrual.md)
+pnpm february         # the attack of 22 February 2026 against its public sources, then replayed (--offline; docs/february.md)
 pnpm market:figure    # how much USTRY is on Stellar mainnet and in pools, read only (--check, --update; docs/market.md)
 pnpm mainnet:plan     # what a small mainnet run would cost, step by step; read only, cannot sign (docs/mainnet.md)
 pnpm mainnet:rehearse # the same list on testnet with throwaway accounts (--record saves it)

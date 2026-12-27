@@ -31,7 +31,7 @@ It builds the app. If the `stellar` CLI is installed, it then runs a whole loan 
 
 <!-- /figure -->
 
-**Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts, and you run five attacks against them, live: borrow over the limit, a lying price source, frozen bonds, a helper key that tries to steal, and an aging price. `pnpm break-it` runs them from the command line against the shared contracts; without our admin key, add `--no-admin` to run three of the five.
+**Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts, and you run six attacks against them, live: borrow over the limit, a lying price source, frozen bonds, a helper key that tries to steal, an aging price, and [a real attack of 22 February 2026](docs/february.md), replayed from its public record. `pnpm break-it` runs the first five from the command line against the shared contracts; without our admin key, add `--no-admin` to run three of the five.
 
 Everything runs on testnet, with test tokens that have no value: the dollars can be sent and swapped there, not spent in a shop.
 

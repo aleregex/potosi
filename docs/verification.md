@@ -150,11 +150,11 @@ The contract script stops at the first failure and names the crate and the step.
 
 | Crate | Tests | Ignored, run by `--long` |
 |---|---:|---:|
-| `bond` | 27 | |
+| `bond` | 28 | |
 | `price` | 116 | |
 | `ptsi` | 12 | |
 | `test-oracle` | 3 | |
-| `vault` | 325 | 2 |
+| `vault` | 339 | 2 |
 
 ## What CI runs
 
