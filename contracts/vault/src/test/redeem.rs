@@ -71,9 +71,10 @@ fn needs_the_ptsi_in_the_wallet() {
     s.reject(Op::Redeem, &caller, UNIT, Error::InsufficientBalance);
 }
 
-/// Stale data, no oracles and a pause at the same time.
+/// An old official value and a pause do not stop it. Oracles that are silent do,
+/// because nothing says then that the value is right.
 #[test]
-fn is_always_available() {
+fn needs_oracles_but_neither_fresh_data_nor_an_open_vault() {
     let s = Setup::new();
     s.fund_reserve(1_000 * UNIT);
     let caller = s.holder(100 * UNIT);
@@ -81,6 +82,8 @@ fn is_always_available() {
     s.set_oracles(0);
     s.vault.pause();
     s.reject(Op::Sell, &caller, 1, Error::Paused);
+    s.reject(Op::Redeem, &caller, 100 * UNIT, Error::NotEnoughOracles);
+    s.set_oracles(NAV);
     let price = s.price.nav_accrued();
     s.accept(Op::Redeem, &caller, 100 * UNIT);
     let gross = 100 * UNIT * UNIT / price;
@@ -99,6 +102,37 @@ fn stops_while_the_caller_or_the_vault_is_frozen() {
     s.bond.unfreeze(&caller);
     s.bond.unfreeze(&s.vault.address);
     s.accept(Op::Redeem, &caller, UNIT);
+}
+
+/// The vault gives bonds at the higher of the official value and the market.
+#[test]
+fn the_higher_of_the_two_prices_is_charged() {
+    for (market, charged) in [(NAV - 50_000, NAV), (NAV + 50_000, NAV + 50_000)] {
+        let s = Setup::new();
+        s.fund_reserve(1_000 * UNIT);
+        let caller = s.holder(100 * UNIT);
+        s.set_oracles(market);
+        s.accept(Op::Redeem, &caller, 100 * UNIT);
+        let gross = 100 * UNIT * UNIT / charged;
+        let fee = (gross * 10 + 9_999) / 10_000;
+        assert_eq!(s.bond.balance(&caller), gross - fee);
+    }
+}
+
+/// 0.50% apart is accepted and one unit more is not, in both directions.
+#[test]
+fn stops_while_the_market_contradicts_the_official_value() {
+    let s = Setup::new();
+    s.fund_reserve(1_000 * UNIT);
+    let caller = s.holder(100 * UNIT);
+    for market in [NAV - 54_251, NAV + 54_251] {
+        s.set_oracles(market);
+        s.reject(Op::Redeem, &caller, UNIT, Error::PriceDeviation);
+    }
+    for market in [NAV - 54_250, NAV + 54_250] {
+        s.set_oracles(market);
+        s.accept(Op::Redeem, &caller, UNIT);
+    }
 }
 
 /// The reserve is worth more than the PTSI its sales issued, so redeeming all
@@ -131,6 +165,8 @@ fn the_first_failing_check_decides_the_error() {
     s.reject(Op::Redeem, &caller, over, Error::InsufficientBalance);
     let nobody = s.user(0);
     s.reject(Op::Redeem, &nobody, 1, Error::AmountTooSmall);
+    s.set_oracles(0);
+    s.reject(Op::Redeem, &nobody, 1, Error::NotEnoughOracles);
     s.bond.freeze(&nobody);
     s.reject(Op::Redeem, &nobody, 1, Error::PositionFrozen);
     s.bond.freeze(&s.vault.address);

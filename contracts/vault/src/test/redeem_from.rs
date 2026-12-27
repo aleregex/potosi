@@ -104,7 +104,7 @@ fn a_target_at_exactly_80_percent_is_not_eligible() {
     assert_eq!(s.redeem_from(&caller, 100 * UNIT, &target), Ok(()));
 }
 
-/// Eligibility uses the accrual price, not the oracles.
+/// Eligibility uses the price of the redemption, which the oracles never lower.
 #[test]
 fn a_lower_median_does_not_make_a_target_eligible() {
     let s = Setup::new();
@@ -112,6 +112,18 @@ fn a_lower_median_does_not_make_a_target_eligible() {
     let caller = s.holder(100 * UNIT);
     s.set_oracles(NAV - 50_000);
     s.reject_from(&caller, 100 * UNIT, &target, Error::TargetNotEligible);
+}
+
+/// A higher market price makes the same debt a smaller share of the bonds.
+#[test]
+fn a_higher_median_protects_a_target_just_over_the_line() {
+    let s = Setup::new();
+    let target = s.position(1_000 * UNIT, DEBT_AT_80 + UNIT);
+    let caller = s.holder(100 * UNIT);
+    s.set_oracles(NAV + 50_000);
+    s.reject_from(&caller, 100 * UNIT, &target, Error::TargetNotEligible);
+    s.set_oracles(NAV);
+    assert_eq!(s.redeem_from(&caller, 100 * UNIT, &target), Ok(()));
 }
 
 #[test]
@@ -176,15 +188,19 @@ fn a_caller_can_name_their_own_position() {
     assert_eq!(state.user_ptsi, LIMIT_1000 - 100 * UNIT);
 }
 
-/// Stale data, no oracles and a pause at the same time.
+/// An old official value and a pause do not stop it. Silent oracles do.
 #[test]
-fn is_always_available() {
+fn needs_oracles_but_neither_fresh_data_nor_an_open_vault() {
     let s = Setup::new();
     let target = s.position(1_000 * UNIT, LIMIT_1000);
     let caller = s.holder(100 * UNIT);
     s.at(100 * HOUR);
     s.set_oracles(0);
     s.vault.pause();
+    s.reject_from(&caller, 100 * UNIT, &target, Error::NotEnoughOracles);
+    s.set_oracles(NAV * 102 / 100);
+    s.reject_from(&caller, 100 * UNIT, &target, Error::PriceDeviation);
+    s.set_oracles(NAV);
     assert_eq!(s.redeem_from(&caller, 100 * UNIT, &target), Ok(()));
 }
 

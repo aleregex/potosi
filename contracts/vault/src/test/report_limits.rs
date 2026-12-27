@@ -1,14 +1,18 @@
 //! What the holder of a stolen reporter key, or of the price admin's, can take
-//! from the vault: findings S-1 and S-14 of docs/security.md and its table of
-//! who can do what, against the compiled price contract.
+//! from the vault: findings S-1, S-14 and S-15 of docs/security.md and its table
+//! of who can do what, against the compiled price contract.
 
-use soroban_sdk::Address;
+use proptest::prelude::*;
+use soroban_sdk::{vec, Address};
 
 use super::*;
 
 /// What the price contract answers.
 const INVALID_REPORT: u32 = 18;
 const REPORT_TOO_SOON: u32 = 19;
+const INVALID_PARAMS: u32 = 100;
+/// Between a proposal of the price admin and its effect.
+const DELAY: u64 = 5 * DAY;
 
 #[track_caller]
 fn refused(s: &Setup, nav: i128, timestamp: u64, code: u32) {
@@ -16,11 +20,9 @@ fn refused(s: &Setup, nav: i128, timestamp: u64, code: u32) {
     assert_eq!(s.price.try_report_nav(&nav, &timestamp), Err(Ok(error)));
 }
 
-/// The admin takes the 1% limit away. The least time between reports stays.
+/// Takes the 1% limit away. No key can: this shows what the rest still stops.
 fn lift_the_limit(s: &Setup) {
-    let mut params = s.price.params();
-    params.max_nav_jump_bps = 10_000;
-    s.price.set_params(&params);
+    s.force_rules(|rules| rules.params.max_nav_jump_bps = 10_000);
 }
 
 /// Before the limits, 459 reports dated one second apart took the value to 1%
@@ -43,10 +45,10 @@ fn a_stolen_reporter_key_cannot_drain_the_vault() {
         s.at(hour * HOUR);
         refused(&s, second, START + hour * HOUR, INVALID_REPORT);
     }
-    // So a day after the first one, 20 PTSI buy at most 1% more bonds.
-    let honest = 20 * UNIT * UNIT / NAV;
-    s.accept(Op::Redeem, &thief, 20 * UNIT);
-    assert!(s.bond.balance(&thief) * 100 <= honest * 101);
+    // And 1% is already more than the market agrees with: not one bond leaves.
+    s.reject(Op::Redeem, &thief, 20 * UNIT, Error::PriceDeviation);
+    s.reject_from(&thief, 20 * UNIT, &victim, Error::PriceDeviation);
+    assert_eq!(s.bond.balance(&thief), 0);
     assert_eq!(s.vault.position(&victim).collateral, 1_000 * UNIT);
     assert_eq!(s.vault.position(&victim).debt, LIMIT_1000);
 }
@@ -66,11 +68,11 @@ fn the_reports_of_the_attack_are_refused() {
     refused(&s, lower, START + 2 * HOUR, REPORT_TOO_SOON);
 }
 
-/// Upwards nobody gets bonds or PTSI for nothing, but whoever redeems loses:
-/// redemptions have no oracle check. The admin lifts the limit here to show
+/// Upwards nobody gets bonds or PTSI for nothing, and whoever redeems used to
+/// get half. Now the oracles stop that too. The limit is lifted here to show
 /// what many steps up would do.
 #[test]
-fn a_value_doubled_would_halve_what_a_redemption_pays() {
+fn a_value_doubled_does_not_halve_what_a_redemption_pays() {
     let s = Setup::new();
     let user = s.position(1_000 * UNIT, 100 * UNIT);
     s.fund_reserve(500 * UNIT);
@@ -83,10 +85,8 @@ fn a_value_doubled_would_halve_what_a_redemption_pays() {
         s.reject(op, &user, UNIT, Error::NotEnoughOracles);
     }
     s.reject_close(&holder, &user, Error::NotEnoughOracles);
-    // 100 PTSI at 2.17 instead of 1.085, less the fee.
-    s.accept(Op::Redeem, &holder, 100 * UNIT);
-    let honest = 100 * UNIT * UNIT / NAV;
-    assert!(s.bond.balance(&holder) * 2 <= honest);
+    s.reject(Op::Redeem, &holder, 100 * UNIT, Error::NotEnoughOracles);
+    assert_eq!(s.ptsi.balance(&holder), 100 * UNIT);
 }
 
 /// With the limit in place, the rise stops at 1% in a day too.
@@ -111,48 +111,65 @@ fn the_value_rises_by_at_most_one_percent_in_24_hours() {
 const DIP: i128 = NAV * 100 / 101 + 1;
 
 /// Starts `hour` hours after the deployment, with the official value at `NAV`,
-/// and takes two hours. The oracles tell the truth all the time.
+/// and takes two hours. The oracles tell the truth all the time. Returns what
+/// the redemption at the bottom answered.
 #[track_caller]
-fn sell_high_and_redeem_low(s: &Setup, thief: &Address, hour: u64) {
-    s.accept(Op::Sell, thief, s.bond.balance(thief));
+fn sell_high_and_redeem_low(s: &Setup, thief: &Address, hour: u64) -> Outcome {
+    if s.bond.balance(thief) > 0 {
+        s.accept(Op::Sell, thief, s.bond.balance(thief));
+    }
     s.at((hour + 1) * HOUR);
     s.price.report_nav(&DIP, &(START + (hour + 1) * HOUR));
-    s.accept(Op::Redeem, thief, s.ptsi.balance(thief));
+    let outcome = s.run(Op::Redeem, thief, s.ptsi.balance(thief));
     s.at((hour + 2) * HOUR);
     s.price.report_nav(&NAV, &(START + (hour + 2) * HOUR));
+    outcome
 }
 
-/// Known limit (docs/security.md#s-14): the 1% says how far the value may be
-/// from the others of the day, not how often it may turn around.
+/// Finding S-14 (docs/security.md#s-14): the same six turns took 425 of the 500
+/// bonds. Now the redemption at the bottom is refused, and once the value is
+/// back it costs the two fees.
 #[test]
-fn a_stolen_reporter_key_drains_the_reserve_by_going_down_and_up() {
+fn a_stolen_reporter_key_takes_nothing_by_going_down_and_up() {
     let s = Setup::new();
     s.fund_reserve(500 * UNIT);
     let capital = 10_000 * UNIT;
     let thief = s.user(capital);
-    let mut gains = std::vec![];
     for cycle in 0..6 {
-        sell_high_and_redeem_low(&s, &thief, 2 * cycle);
-        gains.push(s.bond.balance(&thief) - capital);
-        assert_eq!(s.ptsi.balance(&thief), 0);
-        // All of it comes out of what others sold to the vault.
-        let left = 500 * UNIT - gains.last().unwrap();
-        assert_eq!(s.vault.totals().reserve, left);
+        let outcome = sell_high_and_redeem_low(&s, &thief, 2 * cycle);
+        assert_eq!(outcome, Err(Error::PriceDeviation.into()), "turn {cycle}");
+        assert_eq!(s.bond.balance(&thief), 0);
+        assert_eq!(s.vault.totals().reserve, 500 * UNIT + capital);
     }
-    let expected = [
-        697_195_038,
-        1_399_250_885,
-        2_106_201_431,
-        2_818_080_801,
-        3_534_923_359,
-        4_256_763_707,
-    ];
-    assert_eq!(gains, expected);
+    s.accept(Op::Redeem, &thief, s.ptsi.balance(&thief));
+    // 0.2% and then 0.1% of the capital.
+    assert_eq!(s.bond.balance(&thief), 99_700_200_000);
+    let kept = s.vault.totals().reserve - 500 * UNIT;
+    assert_eq!(kept, capital - 99_700_200_000);
 }
 
-/// The vault admin can stop the next cycle, not the end of this one.
+/// A dip small enough for the oracles to agree with is worth nothing either:
+/// the vault asks for the market price then.
 #[test]
-fn a_pause_stops_the_sale_of_the_cycle_and_not_its_redemption() {
+fn a_dip_inside_the_band_takes_nothing() {
+    let s = Setup::new();
+    s.fund_reserve(500 * UNIT);
+    let capital = 10_000 * UNIT;
+    let thief = s.user(capital);
+    s.accept(Op::Sell, &thief, capital);
+    s.at(HOUR);
+    // The market is 0.49% above it.
+    s.price
+        .report_nav(&(NAV - NAV * 49 / 10_000), &(START + HOUR));
+    assert_eq!(s.price.redeem_price(), NAV);
+    s.accept(Op::Redeem, &thief, s.ptsi.balance(&thief));
+    assert_eq!(s.bond.balance(&thief), 99_700_200_000);
+}
+
+/// The vault admin can stop the next sale. The redemption at the bottom is
+/// refused without anybody's help.
+#[test]
+fn a_pause_stops_the_sale_of_the_cycle_and_the_oracles_its_redemption() {
     let s = Setup::new();
     s.fund_reserve(500 * UNIT);
     let thief = s.user(1_000 * UNIT);
@@ -161,8 +178,9 @@ fn a_pause_stops_the_sale_of_the_cycle_and_not_its_redemption() {
     s.price.report_nav(&DIP, &(START + HOUR));
     s.vault.pause();
     s.vault.set_exit_only(&true);
-    s.accept(Op::Redeem, &thief, s.ptsi.balance(&thief));
-    assert!(s.bond.balance(&thief) > 1_000 * UNIT);
+    let all = s.ptsi.balance(&thief);
+    s.reject(Op::Redeem, &thief, all, Error::PriceDeviation);
+    assert_eq!(s.bond.balance(&thief), 0);
     s.at(2 * HOUR);
     s.price.report_nav(&NAV, &(START + 2 * HOUR));
     s.reject(Op::Sell, &thief, UNIT, Error::ExitOnly);
@@ -170,13 +188,68 @@ fn a_pause_stops_the_sale_of_the_cycle_and_not_its_redemption() {
     s.reject(Op::Sell, &thief, UNIT, Error::Paused);
 }
 
+proptest! {
+    #![proptest_config(ProptestConfig {
+        failure_persistence: None,
+        ..ProptestConfig::with_cases(256)
+    })]
+
+    /// The reporter's key signs any values at any times, and its holder sells
+    /// and redeems in between, also from a borrower. While the oracles tell the
+    /// truth, nothing they do is worth anything: valued at the market, what
+    /// they have never grows and what the vault owns never shrinks.
+    #[test]
+    fn no_sequence_of_reports_and_trades_takes_anything(
+        steps in proptest::collection::vec(
+            (-110i128..=110, 0u64..26, 0u8..3, 1i128..=10_000), 1..25
+        )
+    ) {
+        let s = Setup::new();
+        s.set_oracles(NAV);
+        s.fund_reserve(500 * UNIT);
+        let borrower = s.position(1_000 * UNIT, LIMIT_1000);
+        let thief = s.user(2_000 * UNIT);
+        let mut elapsed = 0;
+        // Both at the market price, times 10^7.
+        let theirs = |s: &Setup| s.bond.balance(&thief) * NAV + s.ptsi.balance(&thief) * UNIT;
+        let vaults = |s: &Setup| {
+            let totals = s.vault.totals();
+            totals.reserve * NAV - totals.sold * UNIT
+        };
+        let borrowers = |s: &Setup| {
+            let position = s.vault.position(&borrower);
+            position.collateral * NAV - position.debt * UNIT
+        };
+        for (bps, hours, trade, share) in steps {
+            elapsed += hours * HOUR;
+            s.at(elapsed);
+            let nav = s.price.last_report().nav * (10_000 + bps) / 10_000;
+            let _ = s.price.try_report_nav(&nav, &(START + elapsed));
+            let before = (theirs(&s), vaults(&s), borrowers(&s));
+            let (bonds, ptsi) = (s.bond.balance(&thief), s.ptsi.balance(&thief));
+            let _ = match trade {
+                0 => s.run(Op::Sell, &thief, bonds * share / 10_000),
+                1 => s.run(Op::Redeem, &thief, ptsi * share / 10_000),
+                _ => s.redeem_from(&thief, ptsi * share / 10_000, &borrower),
+            };
+            prop_assert!(theirs(&s) <= before.0);
+            // A redemption from a position cancels its debt instead of sales.
+            // One unit of each token is what rounding can move.
+            prop_assert!(borrowers(&s) >= before.2 - NAV - UNIT);
+            if trade < 2 {
+                prop_assert!(vaults(&s) >= before.1);
+            }
+        }
+    }
+}
+
 // ---------- The price admin's key ----------
 
-/// Known limit (docs/security.md#who-can-do-what): no delay and no other
-/// signature stand between this key and the bonds, and nothing the vault admin
-/// has stops a redemption.
+/// Finding S-15 (docs/security.md#s-15): with the same steps the key took
+/// 1,498.9995 of the 1,500 bonds for 0.15 PTSI, in an hour. Here the thief has
+/// the reporter's key as well.
 #[test]
-fn a_stolen_price_admin_key_takes_the_reserve_and_a_safe_loans_collateral() {
+fn a_stolen_price_admin_key_takes_nothing_and_everybody_can_leave() {
     let s = Setup::new();
     // Owes 9% of what the bonds are worth.
     let borrower = s.position(1_000 * UNIT, 100 * UNIT);
@@ -185,19 +258,73 @@ fn a_stolen_price_admin_key_takes_the_reserve_and_a_safe_loans_collateral() {
     s.vault.pause();
     s.vault.set_exit_only(&true);
 
-    s.price.set_reporter(&thief);
-    lift_the_limit(&s);
-    s.at(HOUR);
-    // 0.0001 dollars per bond.
-    s.price.report_nav(&1_000, &(START + HOUR));
-    s.accept(Op::Redeem, &thief, 500_000);
-    // The fee, half a bond, is in the reserve again.
-    assert_eq!(s.redeem_from(&thief, 1_000_500, &borrower), Ok(()));
+    // The limit cannot be lifted, neither now nor later.
+    let mut rules = s.rules();
+    rules.params.max_nav_jump_bps = 10_000;
+    let refusal = soroban_sdk::Error::from_contract_error(INVALID_PARAMS);
+    assert_eq!(s.price.try_propose_rules(&rules), Err(Ok(refusal)));
+    // Another reporter, other sources and the widest limits wait.
+    let before = s.rules();
+    let own = |price: i128| s.env.register(TestOracle, (price,));
+    let worst = price_wasm::Rules {
+        params: price_wasm::Params {
+            max_nav_jump_bps: 200,
+            max_deviation_bps: 100,
+            ..before.params.clone()
+        },
+        reporter: thief.clone(),
+        oracles: vec![&s.env, own(1_000), own(1_000)],
+        asset: before.asset.clone(),
+    };
+    s.price.propose_rules(&worst);
+    let pending = s.price.pending_rules().unwrap();
+    assert_eq!(pending.effective_at, START + DELAY);
 
-    // 1,498.9995 of the 1,500 bonds, for 0.15005 PTSI.
-    assert_eq!(s.bond.balance(&thief), 14_989_995_000);
-    assert_eq!(s.ptsi.balance(&thief), UNIT - 1_500_500);
-    // The borrower has no bonds left and still owes 99.9 PTSI.
-    let position = s.vault.position(&borrower);
-    assert_eq!((position.collateral, position.debt), (0, 999_000_000));
+    // 0.0001 dollars per bond, and then the most a report can do.
+    for elapsed in [HOUR, 2 * DAY, DELAY - 1] {
+        s.at(elapsed);
+        assert_eq!(s.rules(), before);
+        refused(&s, 1_000, START + elapsed, INVALID_REPORT);
+        let lowest = (s.price.last_report().nav * 99 + 99) / 100;
+        s.price.report_nav(&lowest, &(START + elapsed));
+        s.reject(Op::Redeem, &thief, 500_000, Error::PriceDeviation);
+        s.reject_from(&thief, 1_000_500, &borrower, Error::PriceDeviation);
+    }
+    assert_eq!(s.bond.balance(&thief), 0);
+    assert_eq!(s.ptsi.balance(&thief), UNIT);
+    // To the last second, whoever pays back leaves with every bond.
+    s.accept(Op::Repay, &borrower, 100 * UNIT);
+    s.accept(Op::Withdraw, &borrower, 1_000 * UNIT);
+    assert_eq!(s.vault.position(&borrower).collateral, 0);
+}
+
+/// Known limit (docs/security.md#s-15): a proposal nobody cancels does come
+/// into force. Then one key signs the value and the sources, and the turn of
+/// S-14 works again, up to the bounds. This is why the delay is long enough to
+/// leave.
+#[test]
+fn rules_nobody_stopped_give_the_thief_the_cycle_after_the_delay() {
+    let s = Setup::new();
+    s.fund_reserve(500 * UNIT);
+    let thief = s.user(10_000 * UNIT);
+    let source = || {
+        let address = s.env.register(TestOracle, (NAV,));
+        TestOracleClient::new(&s.env, &address)
+    };
+    let own = [source(), source()];
+    let mut rules = s.rules();
+    rules.params.max_nav_jump_bps = 200;
+    rules.oracles = vec![&s.env, own[0].address.clone(), own[1].address.clone()];
+    s.price.propose_rules(&rules);
+    s.at(DELAY);
+    s.price.report_nav(&NAV, &(START + DELAY));
+    s.accept(Op::Sell, &thief, 10_000 * UNIT);
+    s.at(DELAY + HOUR);
+    let dip = NAV * 98 / 100;
+    s.price.report_nav(&dip, &(START + DELAY + HOUR));
+    own.iter().for_each(|oracle| oracle.set_price(&dip));
+    s.accept(Op::Redeem, &thief, s.ptsi.balance(&thief));
+    let gain = s.bond.balance(&thief) - 10_000 * UNIT;
+    // At most 2% of what is turned over, less the fees.
+    assert!(gain > 170 * UNIT && gain < 175 * UNIT, "{gain}");
 }

@@ -5,6 +5,7 @@
 //! then the token call and the event. An error reverts the whole call.
 #![no_std]
 
+mod admin;
 mod agent;
 mod external;
 mod freeze;
@@ -18,7 +19,8 @@ mod test;
 use soroban_sdk::{contract, contractimpl, panic_with_error, Address, Env};
 
 use external::{
-    accrual_price, is_frozen, issuance_terms, mint_price, BondClient, PtsiClient, Terms,
+    accrual_price, is_frozen, issuance_terms, mint_price, redeem_price, BondClient, PtsiClient,
+    Terms,
 };
 use math::{
     add, bonds_for, bonds_to_raise, bonds_with_bonus, debt_above, less_fee, max_debt,
@@ -26,18 +28,31 @@ use math::{
 };
 
 pub use types::{
-    AgentGrant, AgentLimits, AgentRepaid, AgentRevoked, AgentSet, AgentToppedUp, Config, Contracts,
-    DailyUse, Deposited, Error, ExcessBooked, ExitOnlySet, Health, IssuancePaused, IssuanceResumed,
-    LossBooked, LossWrittenOff, Minted, OverLimitCleared, OverLimitStarted, Paid, Position,
-    PositionClosed, PositionFrozen, PositionReleased, PositionState, PositionUnfrozen, Redeemed,
-    RedeemedFrom, Repaid, Settled, ShortfallCovered, Sold, Totals, VaultFrozen, VaultUnfrozen,
-    Withdrawn,
+    AdminCancelled, AdminChanged, AdminProposed, AgentGrant, AgentLimits, AgentRepaid,
+    AgentRevoked, AgentSet, AgentToppedUp, Config, Contracts, DailyUse, Deposited, Error,
+    ExcessBooked, ExitOnlySet, Health, IssuancePaused, IssuanceResumed, LossBooked, LossWrittenOff,
+    Minted, OverLimitCleared, OverLimitStarted, Paid, PendingAdmin, Position, PositionClosed,
+    PositionFrozen, PositionReleased, PositionState, PositionUnfrozen, Redeemed, RedeemedFrom,
+    Repaid, Settled, ShortfallCovered, Sold, Totals, VaultFrozen, VaultUnfrozen, Withdrawn,
 };
 
 /// Decimals of the bond, of PTSI and of every amount here.
 const DECIMALS: u32 = 7;
 
 const SECS_PER_DAY: u64 = 86_400;
+
+// Bounds of the configuration, which nothing can change afterwards. Each one is
+// explained in `docs/parameters.md`.
+
+/// Fees of a sale and of a redemption.
+const MAX_FEE_BPS: u32 = 100;
+/// Below this share of its collateral a position is never redeemed from.
+const MIN_REDEEM_FROM_LTV_BPS: u32 = 8_000;
+/// The most the price contract ever lends, so a loan is never born over the line.
+const MIN_CLOSE_LTV_BPS: u32 = 9_000;
+const MAX_CLOSE_BONUS_BPS: u32 = 500;
+const MIN_CLOSE_DELAY_SECS: u64 = SECS_PER_DAY;
+const MAX_CLOSE_DELAY_SECS: u64 = 7 * SECS_PER_DAY;
 
 #[contract]
 pub struct Vault;
@@ -56,10 +71,10 @@ impl Vault {
     ) {
         let valid = config.account_cap >= 0
             && config.total_cap >= 0
-            && is_share(config.sell_fee_bps)
-            && is_share(config.redeem_fee_bps)
-            && is_share(config.redeem_from_min_ltv_bps)
-            && is_share(config.close_bonus_bps)
+            && config.sell_fee_bps <= MAX_FEE_BPS
+            && config.redeem_fee_bps <= MAX_FEE_BPS
+            && config.redeem_from_min_ltv_bps >= MIN_REDEEM_FROM_LTV_BPS
+            && i128::from(config.redeem_from_min_ltv_bps) <= BPS
             && close_line_valid(&config)
             && bond != ptsi
             && BondClient::new(&env, &bond).decimals() == DECIMALS
@@ -133,9 +148,9 @@ impl Vault {
 
     /// Pays debt with the user's own collateral, as if they sold those bonds
     /// to the vault and repaid with the PTSI: same price, same fee. Only for
-    /// debt that no PTSI exists to repay, so it never replaces `repay`. Like a
-    /// redemption, it does not depend on the oracles, on the age of the data
-    /// or on a pause.
+    /// debt that no PTSI exists to repay, so it never replaces `repay`. It is
+    /// the way out of such a debt, so it does not depend on the oracles, on the
+    /// age of the data or on a pause.
     pub fn settle(env: Env, user: Address, amount: i128) -> Result<(), Error> {
         user.require_auth();
         require(amount > 0, Error::InvalidAmount)?;
@@ -214,7 +229,8 @@ impl Vault {
     }
 
     /// Sells bonds from the user's wallet to the vault for new PTSI, at the
-    /// accrual price less the fee. The user's position does not change.
+    /// mint price less the fee: the lower of the official value and the market.
+    /// The user's position does not change.
     pub fn sell(env: Env, user: Address, bond_amount: i128) -> Result<(), Error> {
         user.require_auth();
         require(bond_amount > 0, Error::InvalidAmount)?;
@@ -225,10 +241,8 @@ impl Vault {
         require_bonds_can_move(&env, &bond, &user, &storage::position(&env, &user))?;
         freeze::require_no_unbooked_loss(&env, &bond)?;
 
-        // The sale needs fresh data and agreeing oracles, like any issuance,
-        // but it is priced like a redemption.
-        issuance_terms(&env, &contracts.price)?;
-        let price = accrual_price(&env, &contracts.price);
+        // Fresh data, agreeing oracles and the lower price, like any issuance.
+        let price = issuance_terms(&env, &contracts.price)?.price;
         let config = storage::config(&env);
         let paid = sale_proceeds(bond_amount, price, config.sell_fee_bps)?;
         require(paid > 0, Error::AmountTooSmall)?;
@@ -255,8 +269,10 @@ impl Vault {
         Ok(())
     }
 
-    /// Exchanges PTSI for bonds of the reserve. Never depends on the oracles,
-    /// on the age of the data or on a pause.
+    /// Exchanges PTSI for bonds of the reserve, at the higher of the official
+    /// value and the market. It needs oracles that agree with the official
+    /// value, so nobody takes bonds at a value the market contradicts. It does
+    /// not depend on the age of that value or on a pause.
     pub fn redeem(env: Env, caller: Address, ptsi_amount: i128) -> Result<(), Error> {
         caller.require_auth();
         let quote = quote_redemption(&env, &caller, ptsi_amount)?;
@@ -485,6 +501,24 @@ impl Vault {
         freeze::release(&env, user)
     }
 
+    /// Proposes another admin, in place of any other still waiting. Nothing
+    /// changes until they accept, five days from now at the soonest.
+    pub fn propose_admin(env: Env, admin: Address) {
+        storage::admin(&env).require_auth();
+        admin::propose(&env, admin);
+    }
+
+    /// The current admin takes the proposal back. Possible until it is accepted.
+    pub fn cancel_admin(env: Env) -> Result<(), Error> {
+        storage::admin(&env).require_auth();
+        admin::cancel(&env)
+    }
+
+    /// The proposed admin takes over. The signature proves the address works.
+    pub fn accept_admin(env: Env) -> Result<(), Error> {
+        admin::accept(&env)
+    }
+
     // ---- Views ----
 
     /// A user the bond issuer froze shows as `Frozen` right away.
@@ -531,6 +565,10 @@ impl Vault {
 
     pub fn admin(env: Env) -> Address {
         storage::admin(&env)
+    }
+
+    pub fn pending_admin(env: Env) -> Option<PendingAdmin> {
+        storage::pending_admin(&env)
     }
 
     pub fn contracts(env: Env) -> Contracts {
@@ -653,7 +691,7 @@ fn quote_redemption(env: &Env, caller: &Address, amount: i128) -> Result<Redempt
     require(!is_frozen(&bond, caller), Error::PositionFrozen)?;
     freeze::require_no_unbooked_loss(env, &bond)?;
 
-    let price = accrual_price(env, &contracts.price);
+    let price = redeem_price(env, &contracts.price)?;
     let gross = bonds_for(amount, price)?;
     let out = less_fee(gross, storage::config(env).redeem_fee_bps)?;
     require(out > 0, Error::AmountTooSmall)?;
@@ -678,8 +716,8 @@ fn cancel_sales(totals: &mut Totals, amount: i128) -> Result<(), Error> {
 }
 
 /// Whether a position just proved to be within the borrowing limit is also at
-/// or under the close line. It always is, unless the price contract is set to
-/// lend above the line. The lower of the two shares is used, so this cannot
+/// or under the close line. It always is with `contracts/price`, which never
+/// lends above the lowest line. The vault does not rely on it. The lower of the two shares is used, so this cannot
 /// overflow where the borrowing limit did not.
 fn within_close_line(env: &Env, position: &Position, terms: &Terms) -> Result<bool, Error> {
     let ltv_bps = storage::config(env).close_ltv_bps.min(terms.ltv_bps);
@@ -745,17 +783,13 @@ fn require_total_cap(totals: &Totals, config: &Config) -> Result<(), Error> {
     )
 }
 
-/// At most 100%.
-fn is_share(bps: u32) -> bool {
-    i128::from(bps) <= BPS
-}
-
-/// A position at the line can pay whoever closes it, bonus included, out of its
-/// own bonds.
+/// Inside its bounds, and a position at the line can pay whoever closes it,
+/// bonus included, out of its own bonds. That also keeps the line under 100%.
 fn close_line_valid(config: &Config) -> bool {
     let paid_bps = BPS + i128::from(config.close_bonus_bps);
-    config.close_ltv_bps > 0
-        && is_share(config.close_ltv_bps)
+    config.close_ltv_bps >= MIN_CLOSE_LTV_BPS
+        && config.close_bonus_bps <= MAX_CLOSE_BONUS_BPS
+        && (MIN_CLOSE_DELAY_SECS..=MAX_CLOSE_DELAY_SECS).contains(&config.close_delay_secs)
         && i128::from(config.close_ltv_bps) * paid_bps <= BPS * BPS
 }
 

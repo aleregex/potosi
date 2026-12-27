@@ -4,7 +4,7 @@ use super::*;
 use crate::Config;
 
 #[test]
-fn a_sale_pays_the_accrual_price_less_the_fee() {
+fn a_sale_pays_the_mint_price_less_the_fee() {
     let s = Setup::new();
     let user = s.position(1_000 * UNIT, 100 * UNIT);
     let before = s.state(&user);
@@ -59,15 +59,19 @@ fn takes_the_whole_balance_and_not_one_unit_more() {
     s.reject(Op::Sell, &user, 1, Error::InsufficientBalance);
 }
 
-/// The oracles decide whether a sale is possible, never its price.
+/// The vault buys at the lower of the official value and the market.
 #[test]
-fn a_lower_median_does_not_change_the_price() {
+fn a_lower_median_lowers_the_price_and_a_higher_one_does_not_raise_it() {
     let s = Setup::new();
     let user = s.position(1_000 * UNIT, 0);
     s.set_oracles(NAV - 50_000);
     assert_eq!(s.price.mint_price(), NAV - 50_000);
-    s.accept(Op::Sell, &user, 1_000 * UNIT);
-    assert_eq!(s.ptsi.balance(&user), 10_828_300_000);
+    s.accept(Op::Sell, &user, 500 * UNIT);
+    // 540.00 less 0.2%.
+    assert_eq!(s.ptsi.balance(&user), 5_389_200_000);
+    s.set_oracles(NAV + 50_000);
+    s.accept(Op::Sell, &user, 500 * UNIT);
+    assert_eq!(s.ptsi.balance(&user), 5_389_200_000 + 5_414_150_000);
 }
 
 #[test]
@@ -75,7 +79,8 @@ fn the_price_accrues_with_time() {
     let s = Setup::new();
     let user = s.user(1_000 * UNIT);
     s.at(DAY);
-    // 1.0850000 plus 0.008% in a day, while the oracles still say 1.0850000.
+    // 1.0850000 plus 0.008% in a day, while the oracles say a little more.
+    s.set_oracles(NAV + 1_000);
     assert_eq!(s.price.nav_accrued(), 10_850_868);
     s.accept(Op::Sell, &user, 1_000 * UNIT);
     let expected = 1_000 * 10_850_868 * 9_980 / 10_000;

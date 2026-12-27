@@ -5,7 +5,7 @@
 
 use soroban_sdk::{contracttype, Address, Env};
 
-use crate::types::{AgentGrant, Config, Contracts, Position, PositionState, Totals};
+use crate::types::{AgentGrant, Config, Contracts, PendingAdmin, Position, PositionState, Totals};
 
 /// Ledgers in a day, at about 5 seconds each.
 const LEDGERS_PER_DAY: u32 = 17_280;
@@ -19,6 +19,8 @@ pub const TTL_THRESHOLD_LEDGERS: u32 = 7 * LEDGERS_PER_DAY;
 #[derive(Clone)]
 pub enum DataKey {
     Admin,
+    /// Absent while no other admin is proposed.
+    PendingAdmin,
     Contracts,
     Config,
     Paused,
@@ -60,6 +62,28 @@ pub fn initialize(env: &Env, admin: &Address, contracts: &Contracts, config: &Co
 
 pub fn admin(env: &Env) -> Address {
     env.storage().instance().get(&DataKey::Admin).unwrap()
+}
+
+pub fn pending_admin(env: &Env) -> Option<PendingAdmin> {
+    env.storage().instance().get(&DataKey::PendingAdmin)
+}
+
+pub fn set_pending_admin(env: &Env, pending: &PendingAdmin) {
+    env.storage()
+        .instance()
+        .set(&DataKey::PendingAdmin, pending);
+    extend_instance(env);
+}
+
+pub fn clear_pending_admin(env: &Env) {
+    env.storage().instance().remove(&DataKey::PendingAdmin);
+    extend_instance(env);
+}
+
+/// The proposed admin takes the place of the old one.
+pub fn replace_admin(env: &Env, admin: &Address) {
+    env.storage().instance().set(&DataKey::Admin, admin);
+    clear_pending_admin(env);
 }
 
 pub fn contracts(env: &Env) -> Contracts {

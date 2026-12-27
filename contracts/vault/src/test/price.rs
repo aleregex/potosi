@@ -13,7 +13,7 @@ fn check_blocked(s: &Setup, expected: Error, break_price: impl FnOnce()) {
     let user = s.position(1_000 * UNIT, 100 * UNIT);
     let debt_free = s.position(UNIT, 0);
     break_price();
-    for op in [Op::Mint, Op::Pay, Op::Withdraw] {
+    for op in [Op::Mint, Op::Pay, Op::Withdraw, Op::Redeem] {
         s.reject(op, &user, 1, expected);
     }
     s.accept(Op::Deposit, &user, 1);
@@ -49,12 +49,12 @@ fn too_few_oracles_block_issuance_but_not_repaying() {
         s.oracles[0].set_price(&0);
         s.oracles[1].set_price(&(2 * NAV));
     });
-    // Two stopped updating more than two hours ago.
+    // Two stopped updating more than twelve hours ago.
     let s = Setup::new();
     check_blocked(&s, Error::NotEnoughOracles, || {
         s.oracles[0].stall();
         s.oracles[1].stall();
-        s.at(3 * HOUR);
+        s.at(12 * HOUR + 1);
     });
 }
 
@@ -103,6 +103,7 @@ fn an_unknown_price_failure_reads_as_not_enough_oracles() {
     });
     let user = s.position(UNIT, 0);
     s.reject(Op::Mint, &user, 1, Error::NotEnoughOracles);
+    s.reject(Op::Redeem, &user, 1, Error::NotEnoughOracles);
 }
 
 /// A price contract that calls the vault back while it is being asked.
@@ -170,9 +171,10 @@ impl EndlessOracle {
 fn one_source_that_uses_up_the_budget_stops_what_needs_a_price() {
     let s = Setup::new();
     let user = s.position(1_000 * UNIT, 100 * UNIT);
+    s.fund_reserve(100 * UNIT);
     let mut sources = s.price.oracles();
     sources.set(2, s.env.register(EndlessOracle, ()));
-    s.price.set_oracles(&sources, &s.price.asset());
+    s.force_rules(|rules| rules.oracles = sources);
     // None when the host ended the call. Any limit will do: the source uses all
     // there is.
     let limited = |op: Op, amount: i128| {
@@ -180,7 +182,7 @@ fn one_source_that_uses_up_the_budget_stops_what_needs_a_price() {
         budget.reset_limits(100_000_000, 40_000_000);
         catch_unwind(AssertUnwindSafe(|| s.run(op, &user, amount))).ok()
     };
-    for op in [Op::Mint, Op::Pay, Op::Sell, Op::Withdraw] {
+    for op in [Op::Mint, Op::Pay, Op::Sell, Op::Withdraw, Op::Redeem] {
         assert_eq!(limited(op, UNIT), None, "{op:?}");
     }
     // Whoever pays everything back can leave.
