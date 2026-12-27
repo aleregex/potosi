@@ -251,6 +251,28 @@ impl Setup {
         self.invoke("redeem_from", (caller, amount, target).into_val(&self.env))
     }
 
+    /// The redemption that asks no oracle, from the reserve or from a position.
+    pub fn exit(&self, caller: &Address, amount: i128, target: Option<&Address>) -> Outcome {
+        let args = (caller, amount, target.cloned()).into_val(&self.env);
+        self.invoke("exit", args)
+    }
+
+    /// `exit` fails with exactly `expected`, and nothing changes.
+    #[track_caller]
+    pub fn reject_exit(
+        &self,
+        caller: &Address,
+        amount: i128,
+        target: Option<&Address>,
+        expected: Error,
+    ) {
+        let state = || (self.state(caller), target.map(|target| self.state(target)));
+        let before = state();
+        let outcome = self.exit(caller, amount, target);
+        assert_eq!(outcome, Err(expected.into()), "exit {amount}");
+        assert_eq!(state(), before);
+    }
+
     pub fn settle(&self, user: &Address, amount: i128) -> Outcome {
         self.invoke("settle", (user, amount).into_val(&self.env))
     }
@@ -335,6 +357,16 @@ impl Setup {
             self.force_rules(|rules| rules.params = params);
         }
         self.set_oracles(nav);
+    }
+
+    /// `move_nav`, eleven days ago and without accrual since: the values from
+    /// before no longer count, and the whole vault works at `nav`.
+    pub fn long_after_moving_to(&self, nav: i128) {
+        self.move_nav(nav);
+        self.force_rules(|rules| rules.params.accrual_rate_per_day = 0);
+        let later = self.env.ledger().timestamp() + 11 * DAY;
+        self.env.ledger().set_timestamp(later);
+        assert_eq!(self.price.redeem_price(), nav);
     }
 
     /// The rules of the price contract in force, as one value.

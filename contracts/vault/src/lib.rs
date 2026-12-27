@@ -19,8 +19,8 @@ mod test;
 use soroban_sdk::{contract, contractimpl, panic_with_error, Address, Env};
 
 use external::{
-    accrual_price, is_frozen, issuance_terms, mint_price, redeem_price, BondClient, PtsiClient,
-    Terms,
+    answers, exit_price, floor_price, is_frozen, issuance_terms, mint_price, redeem_price,
+    BondClient, PtsiClient, Terms,
 };
 use math::{
     add, bonds_for, bonds_to_raise, bonds_with_bonus, debt_above, less_fee, max_debt,
@@ -78,7 +78,8 @@ impl Vault {
             && close_line_valid(&config)
             && bond != ptsi
             && BondClient::new(&env, &bond).decimals() == DECIMALS
-            && PtsiClient::new(&env, &ptsi).decimals() == DECIMALS;
+            && PtsiClient::new(&env, &ptsi).decimals() == DECIMALS
+            && answers(&env, &price);
         if !valid {
             panic_with_error!(&env, Error::InvalidConfig);
         }
@@ -147,7 +148,8 @@ impl Vault {
     }
 
     /// Pays debt with the user's own collateral, as if they sold those bonds
-    /// to the vault and repaid with the PTSI: same price, same fee. Only for
+    /// to the vault and repaid with the PTSI: same fee, and the lowest official
+    /// value of the last ten days as the price. Only for
     /// debt that no PTSI exists to repay, so it never replaces `repay`. It is
     /// the way out of such a debt, so it does not depend on the oracles, on the
     /// age of the data or on a pause.
@@ -165,7 +167,7 @@ impl Vault {
         // Total debt less the PTSI supply.
         let unpayable = sub(totals.surplus, totals.sold)?;
         require(amount <= unpayable, Error::PtsiExists)?;
-        let price = accrual_price(&env, &contracts.price);
+        let price = floor_price(&env, &contracts.price);
         let bonds = bonds_to_raise(amount, price, storage::config(&env).sell_fee_bps)?;
         require(bonds <= position.collateral, Error::InsufficientCollateral)?;
 
@@ -269,30 +271,14 @@ impl Vault {
         Ok(())
     }
 
-    /// Exchanges PTSI for bonds of the reserve, at the higher of the official
-    /// value and the market. It needs oracles that agree with the official
-    /// value, so nobody takes bonds at a value the market contradicts. It does
-    /// not depend on the age of that value or on a pause.
+    /// Exchanges PTSI for bonds of the reserve, at the higher of the market and
+    /// the highest official value of the last ten days. It needs oracles that
+    /// agree with the official value, and does not depend on the age of that
+    /// value or on a pause. `exit` needs no oracle.
     pub fn redeem(env: Env, caller: Address, ptsi_amount: i128) -> Result<(), Error> {
         caller.require_auth();
-        let quote = quote_redemption(&env, &caller, ptsi_amount)?;
-        let mut totals = storage::totals(&env);
-        require(totals.reserve >= quote.gross, Error::NotEnoughBacking)?;
-
-        totals.reserve = add(sub(totals.reserve, quote.gross)?, quote.fee)?;
-        cancel_sales(&mut totals, ptsi_amount)?;
-        storage::save_totals(&env, &totals);
-
-        deliver_redemption(&env, &caller, ptsi_amount, quote.out);
-        Redeemed {
-            caller,
-            amount: ptsi_amount,
-            bonds: quote.out,
-            fee: quote.fee,
-            price: quote.price,
-        }
-        .publish(&env);
-        Ok(())
+        let quote = quote_redemption(&env, &caller, ptsi_amount, redeem_price)?;
+        redeem_from_reserve(&env, &caller, ptsi_amount, quote)
     }
 
     /// `redeem` for when the reserve is not enough. It uses up the reserve and
@@ -305,44 +291,25 @@ impl Vault {
         target: Address,
     ) -> Result<(), Error> {
         caller.require_auth();
-        let quote = quote_redemption(&env, &caller, ptsi_amount)?;
-        let mut totals = storage::totals(&env);
-        require(totals.reserve < quote.gross, Error::ReserveSufficient)?;
-        let mut position = storage::position(&env, &target);
-        require_eligible(&env, &target, &position, quote.price)?;
+        let quote = quote_redemption(&env, &caller, ptsi_amount, redeem_price)?;
+        redeem_from_position(&env, &caller, ptsi_amount, &target, quote)
+    }
 
-        let taken = sub(quote.gross, totals.reserve)?;
-        require(taken <= position.collateral, Error::NotEnoughBacking)?;
-        let owed = bonds_for(position.debt, quote.price)?;
-        require(taken <= owed, Error::NotEnoughBacking)?;
-        let debt_lowered = value_of(taken, quote.price)?;
-
-        position.collateral = sub(position.collateral, taken)?;
-        position.debt = sub(position.debt, debt_lowered)?;
-        totals.collateral = sub(totals.collateral, taken)?;
-        totals.debt = sub(totals.debt, debt_lowered)?;
-        // All of it was used, and the fee comes back.
-        totals.reserve = quote.fee;
-        // What did not cancel debt cancels PTSI issued by sales.
-        cancel_sales(&mut totals, sub(ptsi_amount, debt_lowered)?)?;
-        storage::save(&env, &target, &position, &totals);
-        if position.debt == 0 {
-            clear_clock(&env, &target);
+    /// `redeem`, or `redeem_from` with a target, without asking the oracles. It
+    /// costs up to `max_deviation_bps` more, and no reporter, source or price
+    /// admin can stop it: it is the way out when they fail or lie.
+    pub fn exit(
+        env: Env,
+        caller: Address,
+        ptsi_amount: i128,
+        target: Option<Address>,
+    ) -> Result<(), Error> {
+        caller.require_auth();
+        let quote = quote_redemption(&env, &caller, ptsi_amount, exit_price)?;
+        match target {
+            None => redeem_from_reserve(&env, &caller, ptsi_amount, quote),
+            Some(target) => redeem_from_position(&env, &caller, ptsi_amount, &target, quote),
         }
-
-        deliver_redemption(&env, &caller, ptsi_amount, quote.out);
-        RedeemedFrom {
-            caller,
-            target,
-            amount: ptsi_amount,
-            bonds: quote.out,
-            fee: quote.fee,
-            price: quote.price,
-            collateral_taken: taken,
-            debt_lowered,
-        }
-        .publish(&env);
-        Ok(())
     }
 
     /// Reports a position over the close line, and closes it if it was already
@@ -682,7 +649,12 @@ struct Redemption {
 
 /// Every check of a redemption that does not depend on where the bonds come
 /// from. The caller has already authorized.
-fn quote_redemption(env: &Env, caller: &Address, amount: i128) -> Result<Redemption, Error> {
+fn quote_redemption(
+    env: &Env,
+    caller: &Address,
+    amount: i128,
+    price_of: fn(&Env, &Address) -> Result<i128, Error>,
+) -> Result<Redemption, Error> {
     require(amount > 0, Error::InvalidAmount)?;
     let contracts = storage::contracts(env);
     let bond = BondClient::new(env, &contracts.bond);
@@ -691,7 +663,7 @@ fn quote_redemption(env: &Env, caller: &Address, amount: i128) -> Result<Redempt
     require(!is_frozen(&bond, caller), Error::PositionFrozen)?;
     freeze::require_no_unbooked_loss(env, &bond)?;
 
-    let price = redeem_price(env, &contracts.price)?;
+    let price = price_of(env, &contracts.price)?;
     let gross = bonds_for(amount, price)?;
     let out = less_fee(gross, storage::config(env).redeem_fee_bps)?;
     require(out > 0, Error::AmountTooSmall)?;
@@ -704,6 +676,79 @@ fn quote_redemption(env: &Env, caller: &Address, amount: i128) -> Result<Redempt
         out,
         fee,
     })
+}
+
+/// Takes a redemption out of the reserve, which must cover it all.
+fn redeem_from_reserve(
+    env: &Env,
+    caller: &Address,
+    ptsi_amount: i128,
+    quote: Redemption,
+) -> Result<(), Error> {
+    let mut totals = storage::totals(env);
+    require(totals.reserve >= quote.gross, Error::NotEnoughBacking)?;
+
+    totals.reserve = add(sub(totals.reserve, quote.gross)?, quote.fee)?;
+    cancel_sales(&mut totals, ptsi_amount)?;
+    storage::save_totals(env, &totals);
+
+    deliver_redemption(env, caller, ptsi_amount, quote.out);
+    Redeemed {
+        caller: caller.clone(),
+        amount: ptsi_amount,
+        bonds: quote.out,
+        fee: quote.fee,
+        price: quote.price,
+    }
+    .publish(env);
+    Ok(())
+}
+
+/// Takes all of the reserve, and the rest from a position.
+fn redeem_from_position(
+    env: &Env,
+    caller: &Address,
+    ptsi_amount: i128,
+    target: &Address,
+    quote: Redemption,
+) -> Result<(), Error> {
+    let mut totals = storage::totals(env);
+    require(totals.reserve < quote.gross, Error::ReserveSufficient)?;
+    let mut position = storage::position(env, target);
+    require_eligible(env, target, &position, quote.price)?;
+
+    let taken = sub(quote.gross, totals.reserve)?;
+    require(taken <= position.collateral, Error::NotEnoughBacking)?;
+    let owed = bonds_for(position.debt, quote.price)?;
+    require(taken <= owed, Error::NotEnoughBacking)?;
+    let debt_lowered = value_of(taken, quote.price)?;
+
+    position.collateral = sub(position.collateral, taken)?;
+    position.debt = sub(position.debt, debt_lowered)?;
+    totals.collateral = sub(totals.collateral, taken)?;
+    totals.debt = sub(totals.debt, debt_lowered)?;
+    // All of it was used, and the fee comes back.
+    totals.reserve = quote.fee;
+    // What did not cancel debt cancels PTSI issued by sales.
+    cancel_sales(&mut totals, sub(ptsi_amount, debt_lowered)?)?;
+    storage::save(env, target, &position, &totals);
+    if position.debt == 0 {
+        clear_clock(env, target);
+    }
+
+    deliver_redemption(env, caller, ptsi_amount, quote.out);
+    RedeemedFrom {
+        caller: caller.clone(),
+        target: target.clone(),
+        amount: ptsi_amount,
+        bonds: quote.out,
+        fee: quote.fee,
+        price: quote.price,
+        collateral_taken: taken,
+        debt_lowered,
+    }
+    .publish(env);
+    Ok(())
 }
 
 /// Books PTSI burned without cancelling debt: first against sales, and what

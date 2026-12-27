@@ -90,6 +90,14 @@ impl BrokenPrice {
         9_000
     }
 
+    pub fn floor_price(_env: Env) -> i128 {
+        NAV
+    }
+
+    pub fn exit_price(_env: Env) -> i128 {
+        NAV
+    }
+
     pub fn mint_price(env: Env) -> i128 {
         panic_with_error!(&env, Error::AboveLimit)
     }
@@ -106,6 +114,35 @@ fn an_unknown_price_failure_reads_as_not_enough_oracles() {
     s.reject(Op::Redeem, &user, 1, Error::NotEnoughOracles);
 }
 
+/// A price contract from before `exit`, or half of one.
+#[contract]
+struct OldPrice;
+
+#[contractimpl]
+impl OldPrice {
+    pub fn floor_price(_env: Env) -> i128 {
+        NAV
+    }
+}
+
+/// The vault could never use it for a redemption, and cannot change it later.
+#[test]
+#[should_panic(expected = "Error(Contract, #303)")]
+fn a_price_contract_without_an_exit_price_is_refused() {
+    Setup::deploy(NO_CAPS, |env, (admin, bond, ptsi, _, config)| {
+        let old = env.register(OldPrice, ());
+        env.register(crate::Vault, (admin, bond, ptsi, &old, config))
+    });
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #303)")]
+fn a_contract_that_is_not_a_price_contract_is_refused() {
+    Setup::deploy(NO_CAPS, |env, (admin, bond, ptsi, _, config)| {
+        env.register(crate::Vault, (admin, bond, ptsi, bond, config))
+    });
+}
+
 /// A price contract that calls the vault back while it is being asked.
 #[contract]
 struct ReentrantPrice;
@@ -120,6 +157,14 @@ impl ReentrantPrice {
 
     pub fn max_ltv_bps(_env: Env) -> u32 {
         9_000
+    }
+
+    pub fn floor_price(_env: Env) -> i128 {
+        NAV
+    }
+
+    pub fn exit_price(_env: Env) -> i128 {
+        NAV
     }
 
     /// Would answer a normal price if the host let the call back through.
@@ -172,6 +217,7 @@ fn one_source_that_uses_up_the_budget_stops_what_needs_a_price() {
     let s = Setup::new();
     let user = s.position(1_000 * UNIT, 100 * UNIT);
     s.fund_reserve(100 * UNIT);
+    let holder = s.holder(UNIT);
     let mut sources = s.price.oracles();
     sources.set(2, s.env.register(EndlessOracle, ()));
     s.force_rules(|rules| rules.oracles = sources);
@@ -185,7 +231,12 @@ fn one_source_that_uses_up_the_budget_stops_what_needs_a_price() {
     for op in [Op::Mint, Op::Pay, Op::Sell, Op::Withdraw, Op::Redeem] {
         assert_eq!(limited(op, UNIT), None, "{op:?}");
     }
-    // Whoever pays everything back can leave.
+    // Whoever has PTSI can leave, and whoever pays everything back.
+    let mut budget = s.env.cost_estimate().budget();
+    budget.reset_limits(100_000_000, 40_000_000);
+    // The calls the host cut short left half-recorded signatures behind.
+    s.env.mock_all_auths();
+    assert_eq!(s.exit(&holder, UNIT, None), Ok(()));
     assert_eq!(limited(Op::Repay, 100 * UNIT), Some(Ok(())));
     assert_eq!(limited(Op::Withdraw, 1_000 * UNIT), Some(Ok(())));
 }

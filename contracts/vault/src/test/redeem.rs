@@ -4,8 +4,7 @@ use super::*;
 
 #[test]
 fn at_a_price_of_one_the_fee_is_a_tenth_of_a_percent() {
-    let s = Setup::new();
-    s.move_nav(10_000_000);
+    let s = Setup::with_official(10_000_000, START);
     s.fund_reserve(1_000 * UNIT);
     let caller = s.holder(150 * UNIT);
     let before = s.state(&caller);

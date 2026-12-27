@@ -166,7 +166,7 @@ fn never_takes_more_than_the_collateral() {
     let s = Setup::new();
     let target = s.position(1_000 * UNIT, LIMIT_1000);
     let caller = s.holder(2_000 * UNIT);
-    s.move_nav(9_000_000);
+    s.long_after_moving_to(9_000_000);
     s.reject_from(&caller, 900 * UNIT + 1, &target, Error::NotEnoughBacking);
     assert_eq!(s.redeem_from(&caller, 900 * UNIT, &target), Ok(()));
     let position = s.vault.position(&target);
@@ -239,7 +239,7 @@ fn what_cancels_debt_does_not_cancel_sales() {
     // reserve is worth less than the PTSI it issued.
     s.fund_reserve(50 * UNIT);
     let sold = s.vault.totals().sold;
-    s.move_nav(10_000_000);
+    s.long_after_moving_to(10_000_000);
     assert_eq!(s.redeem_from(&caller, 100 * UNIT, &target), Ok(()));
     let totals = s.vault.totals();
     assert_eq!((totals.sold, totals.surplus), (sold - 50 * UNIT, 0));
@@ -262,7 +262,7 @@ fn the_close_clock_of_the_target_stops_without_debt() {
     let s = Setup::new();
     let target = s.position(1_000 * UNIT, LIMIT_1000);
     let caller = s.holder(2_000 * UNIT);
-    s.move_nav(10_000_000);
+    s.long_after_moving_to(10_000_000);
     assert_eq!(s.close(&caller, &target), Ok(()));
     assert!(s.vault.over_limit_since(&target).is_some());
     assert_eq!(s.redeem_from(&caller, LIMIT_1000, &target), Ok(()));
