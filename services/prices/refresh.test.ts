@@ -176,26 +176,7 @@ describe("one refresh, however many ask", () => {
 });
 
 describe("the limits", () => {
-  it("starts no second refresh within 30 minutes, whatever the chain says", async () => {
-    const chain = new FakeChain(3 * HOUR);
-    const ask = chain.server();
-    await ask();
-    const old = () => SOURCES.forEach(({ contractId }) => chain.readings.set(contractId, chain.time - 3 * HOUR));
-    // Past the time its own reading said the prices would last, the chain is asked again.
-    chain.time += HOUR + 1;
-    expect(await ask()).toBe("updated");
-    const sent = chain.applied.length;
-    const other = chain.server();
-    old();
-    expect(await other()).toBe("updated");
-    chain.time += RENEW_AFTER_SECS - 1;
-    old();
-    // This server's own memory of fresh readings ends only later, so a new one is not needed to see the limit.
-    expect(["fresh", "limited"]).toContain(await other());
-    expect(chain.applied.length).toBe(sent + 3);
-  });
-
-  it("answers `limited` when the readings are old again right after a refresh", async () => {
+  it("starts no second refresh within 30 minutes, even if the chain says that the readings are old", async () => {
     const chain = new FakeChain(3 * HOUR);
     const ask = chain.server();
     // The refresh ends with readings that are about to be 60 minutes old.

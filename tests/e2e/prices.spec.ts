@@ -72,6 +72,7 @@ test.describe("prices nobody refreshed for over two hours", () => {
     const started = Date.now();
     await page.goto("/");
     await expect(tid(page, "prices-updating")).toHaveText(copy.prices.updating);
+    await page.screenshot({ path: "test-results/prices-updating.png" });
     // Nothing else waits for it.
     await expect(tid(page, "enter-passkey")).toBeVisible();
     await expect(tid(page, "prices-updating")).toHaveCount(0, { timeout: 60_000 });
@@ -108,6 +109,7 @@ test.describe("prices nobody refreshed for over two hours", () => {
     await page.goto("/");
     await expect(tid(page, "prices-late")).toContainText(COPY.es.prices.failed);
     await expect(tid(page, "prices-recorded")).toHaveAttribute("href", RECORDED_LOAN_PATH);
+    await page.screenshot({ path: "test-results/prices-late.png" });
     await tid(page, "prices-retry").click();
     await expect(async () => expect(seen).toEqual([503, 503])).toPass();
     await expect(tid(page, "prices-late")).toBeVisible();
