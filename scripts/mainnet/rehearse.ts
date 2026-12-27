@@ -17,11 +17,10 @@
  *   account. The bond has the real one's flags: revocable and clawback.
  * - The two price feeds are contracts/test-oracle, holding the values and times
  *   that RedStone and Reflector have on mainnet at that moment (read only).
- * - The vault cannot hold a classic asset yet. The rehearsal shows that first,
- *   and then goes on with contracts/bond in place of the bond it bought.
+ * The vault holds that classic asset itself, not contracts/bond.
  *
  * Needs the stellar CLI and Rust. Exit status: 0 when every step gave the
- * expected result, that refusal included; 1 otherwise.
+ * expected result; 1 otherwise.
  */
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -183,7 +182,7 @@ async function run(): Promise<Rehearsal> {
   say(`caps: ${show(BigInt(VAULT_CONFIG.account_cap))} PTSI per account, ${show(BigInt(VAULT_CONFIG.total_cap))} in total`);
 
   say("\nPREPARATION (not part of the list)");
-  const built = Object.fromEntries(["bond", "price", "ptsi", "test-oracle", "vault"].map((crate) => [crate, wasm(crate)]));
+  const built = Object.fromEntries(["price", "ptsi", "test-oracle", "vault"].map((crate) => [crate, wasm(crate)]));
   mkdirSync(CONFIG, { recursive: true });
   for (const name of ["issuer", "admin", "signer-2", "signer-3", "user", "reporter"]) {
     must(["keys", "generate", name, "--fund", ...net]);
@@ -195,7 +194,7 @@ async function run(): Promise<Rehearsal> {
   const fromIssuer = ["--source-account", "issuer", ...net];
   must(["tx", "new", "set-options", "--set-revocable", "--set-clawback-enabled", ...fromIssuer]);
   const usdcId = must(["contract", "asset", "deploy", "--asset", usdc, ...fromIssuer]).stdout;
-  const classicBond = must(["contract", "asset", "deploy", "--asset", bondAsset, ...fromIssuer]).stdout;
+  const bond = must(["contract", "asset", "deploy", "--asset", bondAsset, ...fromIssuer]).stdout;
 
   const live = await feeds();
   const now = Math.floor(Date.now() / 1000);
@@ -208,10 +207,6 @@ async function run(): Promise<Rehearsal> {
     return id;
   });
   const official = { nav: live[0].price, timestamp: now - live[0].ageSecs };
-  const bond = deploy(built.bond.file, "issuer", [
-    ...["--issuer", issuer, "--name", "Potosi Test Bond", "--symbol", "TBOND"],
-    ...["--auth_required", "false", "--testnet", "true", "--faucet_cap", `${1_000n * ONE}`],
-  ]);
 
   say("\nTHE LIST");
   await upload("upload-price", built.price.file, built.price.hash);
@@ -226,11 +221,10 @@ async function run(): Promise<Rehearsal> {
   ]);
   say(`   price ${price}: mint price ${show(BigInt(view(price, "mint_price") as string))}, limit ${String(view(price, "max_ltv_bps"))} bps`);
   const ptsi = await create("deploy-ptsi", "ptsi", ["--admin", admin]);
-  const vaultArgs = (held: string) => [
-    ...["--admin", admin, "--bond", held, "--ptsi", ptsi, "--price", price],
+  const vault = await create("deploy-vault", "vault", [
+    ...["--admin", admin, "--bond", bond, "--ptsi", ptsi, "--price", price],
     ...["--config", JSON.stringify(VAULT_CONFIG)],
-  ];
-  const vault = await create("deploy-vault", "vault", vaultArgs(bond));
+  ]);
   check(JSON.stringify(view(vault, "config")) !== "{}", "the vault has no configuration");
   const config = view(vault, "config") as Record<string, unknown>;
   for (const [name, value] of Object.entries(VAULT_CONFIG)) check(String(config[name]) === String(value), `config ${name}`);
@@ -267,26 +261,10 @@ async function run(): Promise<Rehearsal> {
     ...["--destination", me, "--dest-asset", to, "--dest-min", `${least}`, ...mine],
   ];
   await send("buy-bond", swap(usdc, bondAsset, AMOUNTS.spendUsdc, (quoted * 995n) / 1000n));
-  const bought = BigInt(view(classicBond, "balance", "--id", me) as string);
+  const bought = BigInt(view(bond, "balance", "--id", me) as string);
   say(`   bought ${show(bought)} bonds`);
 
-  say("\n   THE REAL BOND'S KIND OF TOKEN");
-  const refusing = deploy(built.vault.file, "issuer", vaultArgs(classicBond));
-  const attempt = cli(invocation(refusing, "user", ["deposit", "--user", me, "--amount", `${ONE}`], ["--send=no"]));
-  check(!attempt.ok, "a vault for a classic asset took a deposit: the blocker is gone, so rehearse with that asset");
-  // The only difference between the two bonds is that call: moving the asset itself works.
-  const moved = cli(invocation(classicBond, "user", ["transfer", "--from", me, "--to", refusing, "--amount", `${ONE}`], ["--send=no"]));
-  check(moved.ok, `the vault cannot receive the asset at all: ${moved.stderr}`);
-  const functions = must(["contract", "info", "interface", "--id", classicBond, ...net]).stdout;
-  check(/fn authorized\(/.test(functions) && !/fn is_frozen\(/.test(functions), "the asset's contract now has is_frozen");
-  say(`   BLOCKER: a vault made for it, ${refusing},`);
-  say("   refuses the first deposit: it calls is_frozen(), which a classic asset's contract does not have,");
-  say("   although the asset itself can be sent to the vault.");
-  say("   The rest of the list runs with contracts/bond in its place.");
-  must(invocation(bond, "user", ["faucet", "--to", me, "--amount", `${bought}`]));
-
   const mineAt = (name: string, amount: bigint) => [name, "--user", me, "--amount", `${amount}`];
-  const held = (token: string) => BigInt(view(token, "balance", "--account", me) as string);
   const debt = () => BigInt((view(vault, "position", "--user", me) as { debt: string }).debt);
   await invoke("deposit-first", vault, "user", mineAt("deposit", AMOUNTS.firstDeposit));
   refused("selling 14 bonds, over the total cap", 302, vault, "user", ["sell", "--user", me, "--bond_amount", `${14n * ONE}`]);
@@ -320,19 +298,19 @@ async function run(): Promise<Rehearsal> {
   await invoke("return-ptsi", ptsi, "reporter", ["transfer", "--from", reporter, "--to", me, "--amount", `${AMOUNTS.pay}`]);
   await invoke("repay", vault, "user", mineAt("repay", debt()));
   await invoke("withdraw", vault, "user", mineAt("withdraw", AMOUNTS.firstDeposit + AMOUNTS.secondDeposit));
-  const rest = held(ptsi);
+  const rest = BigInt(view(ptsi, "balance", "--account", me) as string);
   await invoke("redeem-rest", vault, "user", ["redeem", "--caller", me, "--ptsi_amount", `${rest}`]);
 
   must([
     ...["tx", "new", "manage-buy-offer", "--selling", usdc, "--buying", bondAsset, "--amount", `${1_000n * ONE}`],
     ...["--price", `${(AMOUNTS.spendUsdc * 999n) / 1000n}:${quoted}`, ...fromIssuer],
   ]);
-  await send("sell-back", swap(bondAsset, usdc, bought, (AMOUNTS.spendUsdc * 99n) / 100n));
+  const kept = BigInt(view(bond, "balance", "--id", me) as string);
+  await send("sell-back", swap(bondAsset, usdc, kept, (AMOUNTS.spendUsdc * 99n) / 100n));
   check(position === STEPS.length, "the list was not finished");
 
   const totals = view(vault, "totals") as Record<string, string>;
   const supply = BigInt(view(ptsi, "total_supply") as string);
-  const kept = held(bond);
   say("\nWHAT IS LEFT");
   say(`   bonds back ${show(kept)} of ${show(bought)}; ${show(bought - kept)} stay in the vault as fees`);
   say(`   USDC back ${show(BigInt(view(usdcId, "balance", "--id", me) as string))} of ${show(budget)}`);
@@ -341,10 +319,10 @@ async function run(): Promise<Rehearsal> {
   check(totals.debt === "0" && totals.collateral === "0", "the vault is not empty");
   check(supply + BigInt(totals.surplus) === BigInt(totals.sold), "supply + surplus == debt + sold");
   check(view(vault, "exit_only") === true, "the vault did not end in exit-only");
-  say("\nEvery step gave the expected result, the BLOCKER above included.");
-  say("The run does not work with the real bond until that is fixed: docs/mainnet.md");
+  say("\nEvery step gave the expected result, with a classic asset like USTRY as the bond.");
   return {
     ranAt,
+    bond: "classic asset",
     wasm: Object.fromEntries(["price", "ptsi", "vault"].map((crate) => [crate, built[crate].hash])),
     steps: Object.fromEntries(STEPS.filter(({ kind }) => kind === "contract").map(({ id }) => [id, steps[id]])),
   };

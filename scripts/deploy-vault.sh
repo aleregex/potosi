@@ -84,6 +84,10 @@ network_hash() {
 }
 [[ $(network_hash "$BOND_ID") == "$(recorded bond.wasmSha256)" ]] ||
   die "the bond on testnet does not run the Wasm recorded in $DEPLOYMENT"
+# A bond without it would deploy and then refuse every deposit.
+BOND_INTERFACE=$(limit 60 stellar contract info interface --contract-id "$BOND_ID" --network "$NETWORK")
+[[ $BOND_INTERFACE == *"fn authorized("* ]] ||
+  die "the recorded bond has no authorized(), which the vault asks: run scripts/deploy-bond.sh and record the new bond"
 [[ $(network_hash "$PRICE_ID") == "$(recorded price.wasmSha256)" ]] ||
   die "the price contract on testnet does not run the Wasm recorded in $DEPLOYMENT"
 
