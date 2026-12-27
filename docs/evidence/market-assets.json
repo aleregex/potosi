@@ -1,0 +1,493 @@
+{
+  "readAt": "2026-12-27T07:52:14.539Z",
+  "ringOne": {
+    "total": 12117149,
+    "lending": 1932,
+    "swap": 1149645,
+    "largestAccount": 10360609
+  },
+  "ringTwo": {
+    "total": {
+      "count": 11,
+      "dollars": 606557638,
+      "lending": 1939,
+      "byVerdict": {
+        "as-is": 556118536,
+        "approval-first": 7839286,
+        "not-possible": 42599816
+      }
+    },
+    "assets": [
+      {
+        "code": "USDY",
+        "name": "Ondo US Dollar Yield",
+        "company": "Ondo",
+        "token": {
+          "issuer": "GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6"
+        },
+        "confirmedBy": {
+          "url": "https://ondo.finance/.well-known/stellar.toml",
+          "readAt": "2026-12-27T07:52:15.057Z"
+        },
+        "amount": "469710426.8984779",
+        "price": {
+          "value": "1.15816332",
+          "at": "2026-12-26T23:45:10.000Z",
+          "source": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF"
+        },
+        "dollars": 544001387,
+        "flags": {
+          "approval": false,
+          "revocable": true,
+          "clawback": true
+        },
+        "feeds": {
+          "official": {
+            "contract": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF",
+            "value": "1.15816332",
+            "at": "2026-12-26T23:45:10.000Z"
+          },
+          "market": null
+        },
+        "lending": 7,
+        "verdict": "as-is",
+        "reason": "a Stellar asset that anybody can hold, with the functions the vault calls",
+        "wraps": null
+      },
+      {
+        "code": "USTBL",
+        "name": "Spiko T-Bills Dollar",
+        "company": "Spiko",
+        "token": {
+          "contract": "CARUUX2FZNPH6DGJOEUFSIUQWYHNL5AVDV7PMVSHWL7OBYIBFC76F4TO"
+        },
+        "confirmedBy": {
+          "url": "https://public-api.spiko.io/v0/share-classes/",
+          "readAt": "2026-12-27T07:52:20.216Z"
+        },
+        "amount": "33847955.0355",
+        "price": {
+          "value": "1.107415",
+          "at": "2026-12-23T00:00:00.000Z",
+          "source": "https://public-api.spiko.io/v0/net-asset-values/USTBL/latest"
+        },
+        "dollars": 37483733,
+        "flags": {
+          "approval": true,
+          "revocable": true,
+          "clawback": true
+        },
+        "feeds": {
+          "official": null,
+          "market": null
+        },
+        "lending": 0,
+        "verdict": "not-possible",
+        "reason": "it has 5 decimals and the vault takes 7; its contract has no `transfer_from` or `authorized`",
+        "wraps": null
+      },
+      {
+        "code": "USTRY",
+        "name": "Etherfuse USTRY",
+        "company": "Etherfuse",
+        "token": {
+          "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC"
+        },
+        "confirmedBy": {
+          "url": "https://etherfuse.com/.well-known/stellar.toml",
+          "readAt": "2026-12-27T07:52:25.618Z"
+        },
+        "amount": "11168950.7435781",
+        "price": {
+          "value": "1.084896",
+          "at": "2026-12-26T23:45:10.000Z",
+          "source": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF"
+        },
+        "dollars": 12117149,
+        "flags": {
+          "approval": false,
+          "revocable": true,
+          "clawback": true
+        },
+        "feeds": {
+          "official": {
+            "contract": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF",
+            "value": "1.084896",
+            "at": "2026-12-26T23:45:10.000Z"
+          },
+          "market": {
+            "contract": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+            "value": "1.08347723658717",
+            "at": "2026-12-27T07:50:00.000Z"
+          }
+        },
+        "lending": 1932,
+        "verdict": "as-is",
+        "reason": "a Stellar asset that anybody can hold, with the functions the vault calls",
+        "wraps": null
+      },
+      {
+        "code": "deJTRSY",
+        "name": "Wrapped JTRSY",
+        "company": "Open Market Foundation, listed by Centrifuge",
+        "token": {
+          "contract": "CBI7UCH5KGSVQRO5H4SUCZUTZABCITZLRHQQZTWL2TK4RZ72TAR6IHRV"
+        },
+        "confirmedBy": {
+          "url": "https://centrifuge.io/.well-known/stellar.toml",
+          "readAt": "2026-12-27T07:52:55.889Z"
+        },
+        "amount": "7562528.802325514898508352",
+        "price": {
+          "value": "1.04596361",
+          "at": "2026-12-26T23:45:10.000Z",
+          "source": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF"
+        },
+        "dollars": 7910129,
+        "flags": {
+          "approval": false,
+          "revocable": true,
+          "clawback": false
+        },
+        "feeds": {
+          "official": {
+            "contract": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF",
+            "value": "1.04596361",
+            "at": "2026-12-26T23:45:10.000Z"
+          },
+          "market": null
+        },
+        "lending": 23,
+        "verdict": "not-possible",
+        "reason": "it has 18 decimals and the vault takes 7; its contract has no `authorized`",
+        "wraps": "JTRSY"
+      },
+      {
+        "code": "JTRSY",
+        "name": "Janus Henderson Anemoy Treasury Fund",
+        "company": "Centrifuge",
+        "token": {
+          "contract": "CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O"
+        },
+        "confirmedBy": {
+          "url": "https://centrifuge.io/.well-known/stellar.toml",
+          "readAt": "2026-12-27T07:52:49.194Z"
+        },
+        "amount": "4547091.586899",
+        "price": {
+          "value": "1.125133062711041015",
+          "at": "2026-12-11T12:00:00.000Z",
+          "source": "https://api.centrifuge.io"
+        },
+        "dollars": 5116083,
+        "flags": {
+          "approval": true,
+          "revocable": true,
+          "clawback": true
+        },
+        "feeds": {
+          "official": null,
+          "market": null
+        },
+        "lending": 0,
+        "verdict": "not-possible",
+        "reason": "it has 18 decimals and the vault takes 7; its contract has no `authorized`",
+        "wraps": null
+      },
+      {
+        "code": "FLTT",
+        "name": "WisdomTree Floating Rate Treasury Digital Fund",
+        "company": "WisdomTree",
+        "token": {
+          "issuer": "GBTZKH3RNKW46XEZNCGZEBAGJISKDZKQXKSQ2N5G5SFX36TLWKKR6QJ6"
+        },
+        "confirmedBy": {
+          "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
+          "readAt": "2026-12-27T07:53:03.244Z"
+        },
+        "amount": "1854242.4056744",
+        "price": {
+          "value": "1.01",
+          "at": "2026-12-27T07:39:23Z",
+          "source": "https://app.rwa.xyz/assets/FLTTX.md"
+        },
+        "dollars": 1872784,
+        "flags": {
+          "approval": true,
+          "revocable": true,
+          "clawback": true
+        },
+        "feeds": {
+          "official": null,
+          "market": null
+        },
+        "lending": 0,
+        "verdict": "approval-first",
+        "reason": "the issuer approves every holder, and the vault would be one",
+        "wraps": null
+      },
+      {
+        "code": "WTGX",
+        "name": "WisdomTree Government Money Market Digital Fund",
+        "company": "WisdomTree",
+        "token": {
+          "issuer": "GDMBNMFJ3TRFLASJ6UGETFME3PJPNKPU24C7KFDBEBPQFG2CI6UC3JG6"
+        },
+        "confirmedBy": {
+          "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
+          "readAt": "2026-12-27T07:53:01.863Z"
+        },
+        "amount": "1432257.6244381",
+        "price": {
+          "value": "1.00",
+          "at": "2026-12-27T07:39:26Z",
+          "source": "https://app.rwa.xyz/assets/WTGXX.md"
+        },
+        "dollars": 1432257,
+        "flags": {
+          "approval": true,
+          "revocable": true,
+          "clawback": true
+        },
+        "feeds": {
+          "official": null,
+          "market": null
+        },
+        "lending": 0,
+        "verdict": "approval-first",
+        "reason": "the issuer approves every holder, and the vault would be one",
+        "wraps": null
+      },
+      {
+        "code": "WTSY",
+        "name": "WisdomTree Short-Term Treasury Digital Fund",
+        "company": "WisdomTree",
+        "token": {
+          "issuer": "GB3ZUC7FGDEEBXY3BDEJWMPNGBFA66YRI4QQT6PBO3ZT6F33S7RL36VF"
+        },
+        "confirmedBy": {
+          "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
+          "readAt": "2026-12-27T07:53:04.163Z"
+        },
+        "amount": "1020049.1386542",
+        "price": {
+          "value": "0.99",
+          "at": "2026-12-27T07:39:23Z",
+          "source": "https://app.rwa.xyz/assets/WTSYX.md"
+        },
+        "dollars": 1009848,
+        "flags": {
+          "approval": true,
+          "revocable": true,
+          "clawback": true
+        },
+        "feeds": {
+          "official": null,
+          "market": null
+        },
+        "lending": 0,
+        "verdict": "approval-first",
+        "reason": "the issuer approves every holder, and the vault would be one",
+        "wraps": null
+      },
+      {
+        "code": "WTTS",
+        "name": "WisdomTree 3-7 Year Treasury Digital Fund",
+        "company": "WisdomTree",
+        "token": {
+          "issuer": "GBBV5CF7UPA2PYRPA632URLB55BWML7X4H33ZRCDWMTULOXDGPHJR5VI"
+        },
+        "confirmedBy": {
+          "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
+          "readAt": "2026-12-27T07:53:05.217Z"
+        },
+        "amount": "100508.4536455",
+        "price": {
+          "value": "9.56",
+          "at": "2026-12-27T07:39:24Z",
+          "source": "https://app.rwa.xyz/assets/WTTSX.md"
+        },
+        "dollars": 960860,
+        "flags": {
+          "approval": true,
+          "revocable": true,
+          "clawback": true
+        },
+        "feeds": {
+          "official": null,
+          "market": null
+        },
+        "lending": 0,
+        "verdict": "approval-first",
+        "reason": "the issuer approves every holder, and the vault would be one",
+        "wraps": null
+      },
+      {
+        "code": "TIPS",
+        "name": "WisdomTree TIPS Digital Fund",
+        "company": "WisdomTree",
+        "token": {
+          "issuer": "GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD"
+        },
+        "confirmedBy": {
+          "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
+          "readAt": "2026-12-27T07:53:08.000Z"
+        },
+        "amount": "101339.8073093",
+        "price": {
+          "value": "9.04",
+          "at": "2026-12-27T07:39:26Z",
+          "source": "https://app.rwa.xyz/assets/TIPSX.md"
+        },
+        "dollars": 916111,
+        "flags": {
+          "approval": true,
+          "revocable": true,
+          "clawback": true
+        },
+        "feeds": {
+          "official": null,
+          "market": null
+        },
+        "lending": 0,
+        "verdict": "approval-first",
+        "reason": "the issuer approves every holder, and the vault would be one",
+        "wraps": null
+      },
+      {
+        "code": "WTST",
+        "name": "WisdomTree 7-10 Year Treasury Digital Fund",
+        "company": "WisdomTree",
+        "token": {
+          "issuer": "GDEBI5X7J4IDXCSVV3KPFZIHQRCBVF3DAZMS5H7KYOBK45T6XYGDE77P"
+        },
+        "confirmedBy": {
+          "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
+          "readAt": "2026-12-27T07:53:06.127Z"
+        },
+        "amount": "100195.5220343",
+        "price": {
+          "value": "9.05",
+          "at": "2026-12-27T07:39:24Z",
+          "source": "https://app.rwa.xyz/assets/WTSTX.md"
+        },
+        "dollars": 906769,
+        "flags": {
+          "approval": true,
+          "revocable": true,
+          "clawback": true
+        },
+        "feeds": {
+          "official": null,
+          "market": null
+        },
+        "lending": 0,
+        "verdict": "approval-first",
+        "reason": "the issuer approves every holder, and the vault would be one",
+        "wraps": null
+      },
+      {
+        "code": "WTLG",
+        "name": "WisdomTree Long Term Treasury Digital Fund",
+        "company": "WisdomTree",
+        "token": {
+          "issuer": "GAK7PE7DD4ZRJQN3VBCQFBKFV53JGUM2SQATQAKLFK6MVONPGNYK34XH"
+        },
+        "confirmedBy": {
+          "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
+          "readAt": "2026-12-27T07:53:07.022Z"
+        },
+        "amount": "100224.271996",
+        "price": {
+          "value": "7.39",
+          "at": "2026-12-27T07:39:25Z",
+          "source": "https://app.rwa.xyz/assets/WTLGX.md"
+        },
+        "dollars": 740657,
+        "flags": {
+          "approval": true,
+          "revocable": true,
+          "clawback": true
+        },
+        "feeds": {
+          "official": null,
+          "market": null
+        },
+        "lending": 0,
+        "verdict": "approval-first",
+        "reason": "the issuer approves every holder, and the vault would be one",
+        "wraps": null
+      }
+    ],
+    "notConfirmed": [
+      {
+        "code": "BENJI",
+        "company": "Franklin Templeton",
+        "token": {
+          "issuer": "GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5"
+        },
+        "amount": "1069062606.3481783",
+        "reason": "the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen",
+        "page": "https://www.franklintempleton.com/.well-known/stellar.toml",
+        "readOn": "2026-12-27"
+      },
+      {
+        "code": "gBENJI",
+        "company": "Franklin Templeton",
+        "token": {
+          "issuer": "GD5J73EKK5IYL5XS3FBTHHX7CZIYRP7QXDL57XFWGC2WVYWT326OBXRP"
+        },
+        "amount": "51595505.0900757",
+        "reason": "the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen",
+        "page": "https://www.franklintempleton.com/.well-known/stellar.toml",
+        "readOn": "2026-12-27"
+      },
+      {
+        "code": "sgBENJI",
+        "company": "Franklin Templeton",
+        "token": {
+          "issuer": "GAGICV3VBJSKKH5H5MQQIUTUP462YVHC23KUHZY6FJERRJFBDIVZBM5C"
+        },
+        "amount": "35734965.5981065",
+        "reason": "the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen",
+        "page": "https://www.franklintempleton.com/.well-known/stellar.toml",
+        "readOn": "2026-12-27"
+      },
+      {
+        "code": "grBENJI",
+        "company": "Franklin Templeton",
+        "token": {
+          "issuer": "GA3ZBL3LBRKOF7CZ6MCA7JLPHWQCGYCCGKH4GVWNEDZOXW4IPXFGN2FQ"
+        },
+        "amount": "2083937.9863594",
+        "reason": "the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen",
+        "page": "https://www.franklintempleton.com/.well-known/stellar.toml",
+        "readOn": "2026-12-27"
+      },
+      {
+        "code": "SWEEP",
+        "company": "Galaxy and State Street",
+        "token": {
+          "contract": "CB6PIAMD6VPZEI7CMS4PMN6RL5LBTRNAO2ICB7SFXATKKIETOWFZILW3"
+        },
+        "amount": "73848181.79059416",
+        "reason": "the fund's own page gives no Stellar address",
+        "page": "https://am.galaxy.com/galaxy-state-street-sweep-fund/",
+        "readOn": "2026-12-27"
+      }
+    ]
+  },
+  "ringThree": {
+    "dollars": 15450000000,
+    "on": "2026-12-26",
+    "text": "Total Value (distributed assets) was $15.45B on 2026-12-26.",
+    "source": "RWA.xyz",
+    "url": "https://app.rwa.xyz/treasuries.md",
+    "readAt": "2026-12-27T07:53:11.606Z"
+  },
+  "fees": {
+    "vault": "CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT",
+    "sellFeeBps": 20,
+    "redeemFeeBps": 10
+  }
+}
