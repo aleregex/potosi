@@ -1,6 +1,7 @@
 /** The generated parts of the first lines of README.md that no other module gives. Used by `readme-pages.ts`. */
 import type { AccountsRecord } from "../../lib/potosi/accounts.ts";
 import { HOUR, type Params } from "../../lib/potosi/params.ts";
+import { FEE_PER_THOUSAND } from "../../lib/potosi/pool.ts";
 import { grouped, longDate } from "./readme.ts";
 
 const TRANSACTION = "https://stellar.expert/explorer/testnet/tx";
@@ -20,6 +21,8 @@ export interface ThirdParty {
 export interface JudgeRun {
   ranAt: string;
   seconds: number;
+  /** How many checks it made. */
+  checks: number;
 }
 
 /** How long `pnpm test:contracts` took with nothing compiled, written by `pnpm readme:figures --time-contracts`. */
@@ -73,6 +76,9 @@ function packages(all: ThirdParty["packages"]): string {
   return [...versions].map(([key, found]) => `\`${key.split("|")[0]}\` ${found.join(" and ")} (${key.split("|")[1]})`).join(", ");
 }
 
+/** The pool price at which buying PTSI to exchange it for bonds stops paying: what is left of 1 after the redemption fee and the pool's. */
+export const floorOfPtsi = ({ redeemFeeBps }: Pick<Params, "redeemFeeBps">) => ((1 - redeemFeeBps / 10_000) * (1 - Number(FEE_PER_THOUSAND) / 1_000)).toFixed(3);
+
 export function firstScreenFigures({ loan, accounts, params, thirdParty, judge, contractsTime, oneTapTest }: FirstScreen): Record<string, string> {
   const { totals } = accounts;
   const percent = (bps: number) => `${bps / 100}%`;
@@ -85,6 +91,10 @@ export function firstScreenFigures({ loan, accounts, params, thirdParty, judge, 
     "one-tap-limit": `${oneTapSeconds(oneTapTest)} seconds`,
     "reading-age": `${params.oracleMaxAgeSecs / HOUR} hours`,
     "pause-age": `${params.pauseSecs / HOUR} hours`,
+    "aged-age": `${params.agedSecs / HOUR} hours`,
+    "close-line": percent(params.closeLtvBps),
+    "redeem-line": percent(params.redeemFromMinLtvBps),
+    "ptsi-floor": floorOfPtsi(params),
     "judge-time": `${judge.seconds.toFixed(1)} seconds`,
     "judge-date": longDate(judge.ranAt),
     "contracts-time": `${Math.ceil(contractsTime.seconds / 60)} minutes`,
