@@ -5,6 +5,8 @@ extern crate std;
 
 mod accrual;
 mod admin;
+mod bounds;
+mod delay;
 mod deviation;
 mod hostile;
 mod median;
@@ -24,12 +26,16 @@ use soroban_sdk::{
     Address, Env, InvokeError, Vec,
 };
 
-use crate::{Asset, Error, Params, PriceContract, PriceContractClient};
-use oracles::test_oracle::{TestOracle, TestOracleClient};
+use crate::{Asset, DataKey, Error, Params, PriceContract, PriceContractClient, Rules};
+use oracles::test_oracle::{Mode, TestOracle, TestOracleClient};
 
 pub const HOUR: u64 = 3_600;
 pub const DAY: u64 = 24 * HOUR;
 pub const ONE: i128 = 10_000_000;
+/// Oldest reading that counts, with the default parameters.
+pub const MAX_AGE: u64 = 12 * HOUR;
+/// Between a proposal and its effect. Written out so that a change is noticed.
+pub const DELAY: u64 = 5 * DAY;
 /// Simulated real yield per day, same as `REAL_RATE_PER_DAY` in the mock.
 pub const REAL_RATE_PER_DAY: i128 = 1_150;
 /// Ledger time when the contract is deployed, and time of its first data point.
@@ -49,7 +55,7 @@ pub fn default_params() -> Params {
         max_deviation_bps: 50,
         accrual_rate_per_day: 800,
         accrual_cap_secs: 7 * DAY,
-        oracle_max_age_secs: 2 * HOUR,
+        oracle_max_age_secs: MAX_AGE,
         oracle_range_bps: 500,
         min_oracles: 2,
         max_nav_jump_bps: 100,
@@ -87,7 +93,9 @@ impl Setup {
         Self::with_prices(&[ONE, ONE, ONE])
     }
 
-    /// One oracle with 7 decimals per price, fresh at the starting time.
+    /// One oracle with 7 decimals per price, fresh at the starting time. The
+    /// contract wants at least two sources, so sources without data fill the
+    /// list up when there are fewer prices.
     pub fn with_prices(prices: &[i128]) -> Self {
         Self::with(ONE, prices)
     }
@@ -104,6 +112,9 @@ impl Setup {
             oracle.set_price(price, &START);
             oracles.push(oracle);
             addresses.push_back(address);
+        }
+        while addresses.len() < default_params().min_oracles {
+            addresses.push_back(silent_oracle(&env));
         }
         let args = (
             &admin,
@@ -129,12 +140,39 @@ impl Setup {
         self.env.ledger().set_timestamp(START + elapsed);
     }
 
-    /// Changes parameters as the admin.
-    pub fn tune(&self, change: impl FnOnce(&mut Params)) {
-        let mut params = self.client.params();
-        change(&mut params);
-        self.client.mock_all_auths().set_params(&params);
+    /// The rules in force, as one value.
+    pub fn rules(&self) -> Rules {
+        Rules {
+            params: self.client.params(),
+            reporter: self.client.reporter(),
+            oracles: self.client.oracles(),
+            asset: self.client.asset(),
+        }
     }
+
+    /// Writes rules straight into the contract's storage: no delay, no bounds.
+    /// No key can do this. It sets the scene for tests of something else.
+    pub fn force_rules(&self, change: impl FnOnce(&mut Rules)) {
+        let mut rules = self.rules();
+        change(&mut rules);
+        self.env.as_contract(&self.client.address, || {
+            let storage = self.env.storage().instance();
+            storage.remove(&DataKey::PendingRules);
+            storage.set(&DataKey::Rules, &rules);
+        });
+    }
+
+    /// `force_rules` for the parameters alone.
+    pub fn tune(&self, change: impl FnOnce(&mut Params)) {
+        self.force_rules(|rules| change(&mut rules.params));
+    }
+}
+
+/// A deployed source that never has a price.
+pub fn silent_oracle(env: &Env) -> Address {
+    let address = env.register(TestOracle, ());
+    TestOracleClient::new(env, &address).set_mode(&Mode::NoData);
+    address
 }
 
 #[track_caller]

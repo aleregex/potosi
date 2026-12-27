@@ -1,0 +1,188 @@
+//! The bounds no set of parameters can leave, written out as numbers so that a
+//! change in `pricing.rs` is noticed.
+
+use super::*;
+use proptest::prelude::*;
+
+#[track_caller]
+fn propose(s: &Setup, params: Params) -> Outcome<()> {
+    let mut rules = s.rules();
+    rules.params = params;
+    s.client.mock_all_auths().try_propose_rules(&rules)
+}
+
+/// Both ends of every bound come into force after the delay.
+#[test]
+fn a_proposal_accepts_the_bounds() {
+    let s = Setup::with_prices(&[ONE; 10]);
+    let highest = Params {
+        ltv_fresh_bps: 9_000,
+        ltv_aged_bps: 9_000,
+        fresh_secs: 7 * DAY - 1,
+        aged_secs: 7 * DAY,
+        pause_secs: 7 * DAY,
+        max_deviation_bps: 100,
+        accrual_rate_per_day: 2_000,
+        accrual_cap_secs: 14 * DAY,
+        oracle_max_age_secs: 48 * HOUR,
+        oracle_range_bps: 500,
+        min_oracles: 10,
+        max_nav_jump_bps: 200,
+        min_report_gap_secs: DAY,
+    };
+    let lowest = Params {
+        ltv_fresh_bps: 0,
+        ltv_aged_bps: 0,
+        fresh_secs: 0,
+        aged_secs: 1,
+        pause_secs: 1,
+        max_deviation_bps: 25,
+        accrual_rate_per_day: 0,
+        accrual_cap_secs: 0,
+        oracle_max_age_secs: HOUR,
+        oracle_range_bps: 25,
+        min_oracles: 2,
+        max_nav_jump_bps: 10,
+        min_report_gap_secs: HOUR,
+    };
+    for (i, params) in [highest, lowest].into_iter().enumerate() {
+        assert_eq!(propose(&s, params.clone()), Ok(Ok(())), "set {i}");
+        s.at((i as u64 + 1) * DELAY);
+        assert_eq!(s.client.params(), params);
+    }
+}
+
+#[test]
+fn a_proposal_rejects_every_inconsistent_set() {
+    let changes: [fn(&mut Params); 23] = [
+        |p| p.fresh_secs = p.aged_secs,
+        |p| p.fresh_secs = p.aged_secs + 1,
+        |p| p.pause_secs = p.aged_secs - 1,
+        |p| p.pause_secs = 7 * DAY + 1,
+        |p| p.ltv_fresh_bps = 9_001,
+        |p| p.ltv_fresh_bps = 10_001,
+        |p| p.ltv_aged_bps = p.ltv_fresh_bps + 1,
+        |p| p.max_deviation_bps = 24,
+        |p| p.max_deviation_bps = 101,
+        |p| p.oracle_range_bps = 501,
+        |p| p.oracle_range_bps = p.max_deviation_bps - 1,
+        |p| p.oracle_max_age_secs = HOUR - 1,
+        |p| p.oracle_max_age_secs = 48 * HOUR + 1,
+        |p| p.max_nav_jump_bps = 9,
+        |p| p.max_nav_jump_bps = 201,
+        |p| p.accrual_rate_per_day = -1,
+        |p| p.accrual_rate_per_day = 2_001,
+        |p| p.accrual_cap_secs = 14 * DAY + 1,
+        |p| p.min_oracles = 0,
+        |p| p.min_oracles = 1,
+        |p| p.min_oracles = 11,
+        |p| p.min_report_gap_secs = HOUR - 1,
+        |p| p.min_report_gap_secs = DAY + 1,
+    ];
+    let s = Setup::new();
+    for (i, change) in changes.iter().enumerate() {
+        let mut params = default_params();
+        change(&mut params);
+        let outcome = propose(&s, params);
+        assert!(outcome.is_err(), "set {i} was accepted");
+        assert_rejected(outcome, Error::InvalidParams);
+    }
+    assert_eq!(s.client.pending_rules(), None);
+    s.at(2 * DELAY);
+    assert_eq!(s.client.params(), default_params());
+}
+
+/// The bounds again, on their own.
+fn inside(p: &Params) -> bool {
+    p.ltv_aged_bps <= p.ltv_fresh_bps
+        && p.ltv_fresh_bps <= 9_000
+        && p.fresh_secs < p.aged_secs
+        && p.aged_secs <= p.pause_secs
+        && p.pause_secs <= 604_800
+        && p.max_deviation_bps >= 25
+        && p.max_deviation_bps <= 100
+        && p.oracle_range_bps >= p.max_deviation_bps
+        && p.oracle_range_bps <= 500
+        && p.oracle_max_age_secs >= 3_600
+        && p.oracle_max_age_secs <= 172_800
+        && p.min_oracles >= 2
+        && p.min_oracles <= 10
+        && p.max_nav_jump_bps >= 10
+        && p.max_nav_jump_bps <= 200
+        && p.accrual_rate_per_day >= 0
+        && p.accrual_rate_per_day <= 2_000
+        && p.accrual_cap_secs <= 1_209_600
+        && p.min_report_gap_secs >= 3_600
+        && p.min_report_gap_secs <= 86_400
+}
+
+/// Usually inside the bound, sometimes just past it, sometimes anything.
+fn number(low: u64, high: u64) -> impl Strategy<Value = u64> {
+    prop_oneof![
+        60 => low..=high,
+        1 => Just(low.saturating_sub(1)),
+        1 => Just(high + 1),
+        1 => any::<u32>().prop_map(u64::from),
+    ]
+}
+
+fn any_params() -> impl Strategy<Value = Params> {
+    let limits = (number(0, 9_000), number(0, 9_000));
+    let ages = (
+        number(0, 300_000),
+        number(300_000, 500_000),
+        number(500_000, 604_800),
+    );
+    let market = (
+        number(25, 100),
+        number(100, 500),
+        number(3_600, 172_800),
+        number(2, 10),
+    );
+    let official = (
+        number(10, 200),
+        number(0, 2_000),
+        number(0, 1_209_600),
+        number(3_600, 86_400),
+        prop_oneof![30 => Just(1i128), 1 => Just(-1i128)],
+    );
+    (limits, ages, market, official).prop_map(|(ltv, ages, market, official)| Params {
+        ltv_fresh_bps: ltv.0.max(ltv.1) as u32,
+        ltv_aged_bps: ltv.0.min(ltv.1) as u32,
+        fresh_secs: ages.0,
+        aged_secs: ages.1,
+        pause_secs: ages.2,
+        max_deviation_bps: market.0 as u32,
+        oracle_range_bps: market.1 as u32,
+        oracle_max_age_secs: market.2,
+        min_oracles: market.3 as u32,
+        max_nav_jump_bps: official.0 as u32,
+        accrual_rate_per_day: i128::from(official.1) * official.4,
+        accrual_cap_secs: official.2,
+        min_report_gap_secs: official.3,
+    })
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig {
+        failure_persistence: None,
+        ..ProptestConfig::with_cases(512)
+    })]
+
+    /// A set outside any bound is refused and never comes into force. A set
+    /// inside all of them does, after the delay.
+    #[test]
+    fn no_value_outside_a_bound_is_ever_in_force(sets in proptest::collection::vec(any_params(), 1..6)) {
+        let s = Setup::with_prices(&[ONE; 10]);
+        for params in sets {
+            let before = s.client.params();
+            let outcome = propose(&s, params.clone());
+            prop_assert_eq!(outcome.is_ok(), inside(&params), "{:?}", params);
+            let now = s.env.ledger().timestamp();
+            s.env.ledger().set_timestamp(now + DELAY);
+            let expected = if inside(&params) { params } else { before };
+            prop_assert_eq!(s.client.params(), expected);
+            prop_assert!(inside(&s.client.params()));
+        }
+    }
+}

@@ -16,29 +16,50 @@ pub const SCALE: i128 = 10_000_000;
 pub const MAX_ORACLES: u32 = 10;
 /// Sanity bound on the official value: 100 billion dollars per bond.
 pub const MAX_NAV: i128 = 1_000_000_000_000_000_000;
-/// Sanity bound on accrual: 0.1% per day, 12.5 times the default of 800.
-pub const MAX_ACCRUAL_RATE_PER_DAY: i128 = 10_000;
-/// Sanity bound on `accrual_cap_secs`.
-pub const MAX_ACCRUAL_CAP_SECS: u64 = 365 * DAY;
-/// Bounds on `min_report_gap_secs`. The lower one is what bounds the storage:
-/// with an hour between reports, at most 25 values are kept.
-pub const MIN_REPORT_GAP_SECS: u64 = 3_600;
-pub const MAX_REPORT_GAP_SECS: u64 = DAY;
 /// `max_nav_jump_bps` holds over any period of this length.
 pub const JUMP_WINDOW_SECS: u64 = DAY;
 
+/// Time between proposing a change and its effect: 4 days to leave, a long
+/// weekend included, after 1 day to notice. A constant, so no key shortens it.
+pub const CHANGE_DELAY_SECS: u64 = 5 * DAY;
+
+// Bounds no set of parameters can leave, whoever proposes it and however long
+// it waits. Each one is explained in `docs/parameters.md`.
+
+/// Never above the lowest close line the vault accepts.
+pub const MAX_LTV_BPS: u32 = 9_000;
+pub const MAX_PAUSE_SECS: u64 = 7 * DAY;
+/// Below the lower one, honest sources would contradict the official value.
+pub const MIN_DEVIATION_BPS: u32 = 25;
+pub const MAX_DEVIATION_BPS: u32 = 100;
+pub const MAX_ORACLE_RANGE_BPS: u32 = 500;
+pub const MIN_ORACLE_AGE_SECS: u64 = 3_600;
+pub const MAX_ORACLE_AGE_SECS: u64 = 2 * DAY;
+/// One source alone never sets a price.
+pub const MIN_ORACLES: u32 = 2;
+pub const MIN_NAV_JUMP_BPS: u32 = 10;
+pub const MAX_NAV_JUMP_BPS: u32 = 200;
+/// 0.02% per day, 2.5 times the default of 800.
+pub const MAX_ACCRUAL_RATE_PER_DAY: i128 = 2_000;
+pub const MAX_ACCRUAL_CAP_SECS: u64 = 14 * DAY;
+/// The lower one is also what bounds the storage: with an hour between
+/// reports, at most 25 values are kept.
+pub const MIN_REPORT_GAP_SECS: u64 = 3_600;
+pub const MAX_REPORT_GAP_SECS: u64 = DAY;
+
 pub fn params_valid(p: &Params) -> bool {
-    let max_bps = BPS as u32;
     p.fresh_secs < p.aged_secs
         && p.aged_secs <= p.pause_secs
+        && p.pause_secs <= MAX_PAUSE_SECS
         && p.ltv_aged_bps <= p.ltv_fresh_bps
-        && p.ltv_fresh_bps <= max_bps
-        && p.max_deviation_bps <= max_bps
-        && p.oracle_range_bps <= max_bps
-        && p.max_nav_jump_bps <= max_bps
+        && p.ltv_fresh_bps <= MAX_LTV_BPS
+        && (MIN_DEVIATION_BPS..=MAX_DEVIATION_BPS).contains(&p.max_deviation_bps)
+        && (p.max_deviation_bps..=MAX_ORACLE_RANGE_BPS).contains(&p.oracle_range_bps)
+        && (MIN_ORACLE_AGE_SECS..=MAX_ORACLE_AGE_SECS).contains(&p.oracle_max_age_secs)
+        && (MIN_ORACLES..=MAX_ORACLES).contains(&p.min_oracles)
+        && (MIN_NAV_JUMP_BPS..=MAX_NAV_JUMP_BPS).contains(&p.max_nav_jump_bps)
         && (0..=MAX_ACCRUAL_RATE_PER_DAY).contains(&p.accrual_rate_per_day)
         && p.accrual_cap_secs <= MAX_ACCRUAL_CAP_SECS
-        && (1..=MAX_ORACLES).contains(&p.min_oracles)
         && (MIN_REPORT_GAP_SECS..=MAX_REPORT_GAP_SECS).contains(&p.min_report_gap_secs)
 }
 
@@ -125,7 +146,14 @@ pub fn reading_usable(price: i128, timestamp: u64, now: u64, anchor: i128, p: &P
         && within_bps(price, anchor, p.oracle_range_bps)
 }
 
-/// The lower of the two, or None when they are too far apart.
+/// What the vault pays with when it issues PTSI: the lower of the two, or None
+/// when they are too far apart.
 pub fn mint_price(accrued: i128, median: i128, max_deviation_bps: u32) -> Option<i128> {
     within_bps(median, accrued, max_deviation_bps).then_some(accrued.min(median))
+}
+
+/// What the vault charges when it gives bonds for PTSI: the higher of the two,
+/// or None when they are too far apart.
+pub fn redeem_price(accrued: i128, upper: i128, max_deviation_bps: u32) -> Option<i128> {
+    within_bps(upper, accrued, max_deviation_bps).then_some(accrued.max(upper))
 }

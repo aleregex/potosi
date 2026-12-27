@@ -61,7 +61,7 @@ fn accrual_does_not_overflow_at_the_largest_allowed_inputs() {
     let mut params = default_params();
     params.accrual_rate_per_day = MAX_ACCRUAL_RATE_PER_DAY;
     params.accrual_cap_secs = MAX_ACCRUAL_CAP_SECS;
-    // 0.1% a day for 365 days is 36.5%.
-    let expected = MAX_NAV + MAX_NAV * 365 / 1_000;
+    // 0.02% a day for 14 days is 0.28%.
+    let expected = MAX_NAV + MAX_NAV * 28 / 10_000;
     assert_eq!(pricing::nav_accrued(MAX_NAV, u64::MAX, &params), expected);
 }

@@ -5,7 +5,7 @@ use soroban_sdk::{
 };
 
 use crate::pricing::{normalize, reading_usable, MAX_ORACLES};
-use crate::types::{Asset, Params};
+use crate::types::{Asset, Rules};
 
 /// The two SEP-40 functions this contract calls.
 ///
@@ -19,38 +19,42 @@ trait Sep40Oracle {
     fn lastprice(env: Env, asset: Asset) -> Val;
 }
 
-/// At most `MAX_ORACLES`, no duplicates, and every one a deployed Wasm contract.
-/// Calling an address that is not a contract cannot be caught with `try_`.
-pub fn list_valid(oracles: &Vec<Address>) -> bool {
-    oracles.len() <= MAX_ORACLES
+/// From `min_oracles` to `MAX_ORACLES`, no duplicates, and every one a deployed
+/// Wasm contract. Calling an address that is not a contract cannot be caught
+/// with `try_`.
+pub fn list_valid(oracles: &Vec<Address>, min_oracles: u32) -> bool {
+    (min_oracles..=MAX_ORACLES).contains(&oracles.len())
         && oracles.iter().enumerate().all(|(i, oracle)| {
             oracles.first_index_of(&oracle) == Some(i as u32)
                 && matches!(oracle.executable(), Some(Executable::Wasm(_)))
         })
 }
 
-/// Median of the usable readings, the lower middle one when the count is even.
-/// None when fewer than `min_oracles` are usable.
-pub fn median(
-    env: &Env,
-    oracles: &Vec<Address>,
-    asset: &Asset,
-    anchor: i128,
-    params: &Params,
-) -> Option<i128> {
+/// The middle of the usable readings. With an odd count both are the same one,
+/// the median. With an even count they are the two in the middle.
+pub struct Middle {
+    pub lower: i128,
+    pub upper: i128,
+}
+
+/// None when fewer than `min_oracles` readings are usable.
+pub fn middle(env: &Env, rules: &Rules, anchor: i128) -> Option<Middle> {
     let now = env.ledger().timestamp();
     let mut sorted: Vec<i128> = Vec::new(env);
-    for oracle in oracles.iter() {
-        if let Some((price, timestamp)) = read(env, &oracle, asset) {
-            if reading_usable(price, timestamp, now, anchor, params) {
+    for oracle in rules.oracles.iter() {
+        if let Some((price, timestamp)) = read(env, &oracle, &rules.asset) {
+            if reading_usable(price, timestamp, now, anchor, &rules.params) {
                 insert_sorted(&mut sorted, price);
             }
         }
     }
-    if sorted.len() < params.min_oracles {
+    if sorted.len() < rules.params.min_oracles {
         return None;
     }
-    sorted.get((sorted.len() - 1) / 2)
+    Some(Middle {
+        lower: sorted.get((sorted.len() - 1) / 2)?,
+        upper: sorted.get(sorted.len() / 2)?,
+    })
 }
 
 /// Price with 7 decimals and its time. None if anything at all went wrong.

@@ -21,11 +21,18 @@ pub enum Error {
     ReportTooSoon = 19,
     /// The parameter set is inconsistent or outside its bounds.
     InvalidParams = 100,
-    /// The oracle list is too long, has a duplicate, or names a non-contract.
+    /// The oracle list is too long, shorter than `min_oracles`, has a
+    /// duplicate, or names a non-contract.
     InvalidOracles = 101,
+    /// There is no change waiting: it was never proposed, was cancelled, or is
+    /// already in force.
+    NothingPending = 102,
+    /// The delay of this change has not passed yet.
+    TooEarly = 103,
 }
 
-/// Pricing parameters. Default values live in `lib/potosi/params.ts`.
+/// Pricing parameters. Default values live in `lib/potosi/params.ts`, and the
+/// bounds no set can leave in `pricing.rs` (`docs/parameters.md`).
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Params {
@@ -82,16 +89,47 @@ pub enum Asset {
     Other(Symbol),
 }
 
+/// Everything the admin can change. It changes as a whole, after a delay.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Rules {
+    pub params: Params,
+    /// Signs the official values.
+    pub reporter: Address,
+    /// The SEP-40 sources, and what they are asked about.
+    pub oracles: Vec<Address>,
+    pub asset: Asset,
+}
+
+/// Rules that were proposed. They are the ones in force from `effective_at`,
+/// that second included, without any other call.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PendingRules {
+    pub rules: Rules,
+    pub effective_at: u64,
+}
+
+/// An admin that was proposed. They can accept from `effective_at`.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PendingAdmin {
+    pub admin: Address,
+    pub effective_at: u64,
+}
+
 /// Keys of the instance storage.
 #[contracttype]
 #[derive(Clone)]
 pub enum DataKey {
     Admin,
-    Reporter,
-    Params,
+    /// Absent while no other admin is proposed.
+    PendingAdmin,
+    /// In force, unless `PendingRules` has come into effect.
+    Rules,
+    /// The last rules proposed and not cancelled.
+    PendingRules,
     Nav,
-    Oracles,
-    Asset,
     /// Every value in force during the 24 hours before the last report.
     Recent,
 }
@@ -103,21 +141,38 @@ pub struct NavReported {
     pub timestamp: u64,
 }
 
+/// `rules` come into force at `effective_at` unless they are cancelled before.
+/// There is no other event when they do.
 #[contractevent]
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ParamsChanged {
-    pub params: Params,
+pub struct RulesProposed {
+    pub rules: Rules,
+    pub effective_at: u64,
 }
 
+/// The rules that were waiting will not come into force.
 #[contractevent]
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ReporterChanged {
-    pub reporter: Address,
+pub struct RulesCancelled {}
+
+/// `admin` can take over from `effective_at` unless it is cancelled before.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AdminProposed {
+    #[topic]
+    pub admin: Address,
+    pub effective_at: u64,
 }
 
+/// The admin that was waiting cannot take over any more.
 #[contractevent]
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OraclesChanged {
-    pub oracles: Vec<Address>,
-    pub asset: Asset,
+pub struct AdminCancelled {}
+
+/// `admin` accepted and is the admin now.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AdminChanged {
+    #[topic]
+    pub admin: Address,
 }

@@ -1,6 +1,5 @@
 use super::*;
-use crate::pricing::{self, MAX_NAV};
-use oracles::test_oracle::Mode;
+use crate::pricing::{self, MAX_NAV, MAX_ORACLE_AGE_SECS, MIN_ORACLE_AGE_SECS};
 use proptest::prelude::*;
 
 /// What one oracle will answer. The price is relative to the official value.
@@ -25,7 +24,7 @@ fn price(nav: i128) -> impl Strategy<Value = i128> {
 
 fn source(nav: i128) -> impl Strategy<Value = Source> {
     let decimals = prop_oneof![16 => Just(7u32), 1 => 0u32..60];
-    let age = prop_oneof![4 => 0i64..HOUR as i64, 1 => -600i64..3 * HOUR as i64];
+    let age = prop_oneof![4 => 0i64..HOUR as i64, 1 => -600i64..(MAX_AGE + HOUR) as i64];
     let mode = prop_oneof![
         20 => Just(Mode::Healthy),
         1 => Just(Mode::NoData),
@@ -79,6 +78,63 @@ proptest! {
                 "unexpected {error:?}"
             ),
             other => prop_assert!(false, "unexpected {other:?}"),
+        }
+        // The two prices fail together when sources are missing, and what a
+        // bond costs is never below what is lent on it.
+        match (s.client.try_redeem_price(), s.client.try_mint_price()) {
+            (Ok(Ok(charged)), Ok(Ok(lent))) => {
+                prop_assert!(charged >= s.client.nav_accrued() && charged >= lent);
+            }
+            (Ok(Ok(charged)), _) => prop_assert!(charged >= s.client.nav_accrued()),
+            (Err(Ok(error)), minted) => {
+                prop_assert!(minted == Err(Ok(error.clone())) || error == Error::PriceDeviation.into());
+            }
+            other => prop_assert!(false, "unexpected {other:?}"),
+        }
+    }
+
+    /// Closeness to the official value is what protects, not freshness: with
+    /// any age limit the bounds allow, and readings of any age, a price the
+    /// contract gives is within the deviation limit of the accrual price, and
+    /// so is the median behind it. Readings past the limit count for nothing.
+    #[test]
+    fn no_age_of_the_readings_lets_a_price_out_of_the_band(
+        max_age in MIN_ORACLE_AGE_SECS..=MAX_ORACLE_AGE_SECS,
+        elapsed in 0..30 * DAY,
+        readings in proptest::collection::vec(
+            (5_000i128..=2_000_000, 0..=MAX_ORACLE_AGE_SECS + HOUR), 2..6
+        ),
+        near in proptest::collection::vec(
+            (9_940i128..=10_060, 0..=MAX_ORACLE_AGE_SECS), 0..4
+        ),
+    ) {
+        let readings: std::vec::Vec<_> = readings.into_iter().chain(near).collect();
+        let s = Setup::with(ONE, &std::vec![ONE; readings.len()]);
+        s.tune(|p| p.oracle_max_age_secs = max_age);
+        s.at(elapsed);
+        let now = START + elapsed;
+        for (oracle, (bps, age)) in s.oracles.iter().zip(&readings) {
+            oracle.set_price(&(ONE * bps / 10_000), &(now - age));
+        }
+        let accrued = s.client.nav_accrued();
+        let in_band = |price: i128| (price - accrued).abs() * 10_000 <= accrued * 50;
+        // Usable readings, counted here on their own.
+        let usable = readings.iter().filter(|(bps, age)| {
+            let price = ONE * bps / 10_000;
+            *age <= max_age && (price - accrued).abs() * 10_000 <= accrued * 500
+        }).count();
+        for outcome in [s.client.try_mint_price(), s.client.try_redeem_price()] {
+            if let Ok(Ok(price)) = outcome {
+                prop_assert!(in_band(price), "{price} against {accrued}");
+                prop_assert!(usable >= 2);
+            } else if usable < 2 {
+                assert_rejected(outcome, Error::NotEnoughOracles);
+            } else {
+                assert_rejected(outcome, Error::PriceDeviation);
+            }
+        }
+        if s.client.try_mint_price().is_ok() {
+            prop_assert!(in_band(s.client.oracle_median()));
         }
     }
 

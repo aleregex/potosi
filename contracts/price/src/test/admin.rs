@@ -1,6 +1,6 @@
 use super::*;
-use crate::pricing::{MAX_ACCRUAL_CAP_SECS, MAX_ACCRUAL_RATE_PER_DAY, MAX_NAV};
-use crate::{OraclesChanged, ParamsChanged, ReporterChanged};
+use crate::pricing::MAX_NAV;
+use crate::RulesProposed;
 use soroban_sdk::{
     testutils::{Events as _, MockAuth, MockAuthInvoke},
     vec, Event as _, IntoVal, Val,
@@ -17,17 +17,21 @@ fn constructor_stores_the_configuration() {
     assert_eq!(s.client.last_report().nav, ONE);
 }
 
-fn deploy(params: Params, oracles: &[Address], nav: i128, timestamp: u64) {
+fn deploy(params: Params, oracles: usize, nav: i128, timestamp: u64) {
     let env = new_env();
     let someone = Address::generate(&env);
-    let oracles = Vec::from_slice(&env, oracles);
+    let mut list = Vec::new(&env);
+    for _ in 0..oracles {
+        list.push_back(silent_oracle(&env));
+    }
+    let oracles = list;
     let args = (&someone, &someone, params, oracles, asset(), nav, timestamp);
     env.register(PriceContract, args);
 }
 
 #[test]
 fn constructor_accepts_the_bounds() {
-    deploy(default_params(), &[], MAX_NAV, START);
+    deploy(default_params(), 2, MAX_NAV, START);
 }
 
 #[test]
@@ -35,123 +39,92 @@ fn constructor_accepts_the_bounds() {
 fn constructor_rejects_invalid_params() {
     let mut params = default_params();
     params.min_oracles = 0;
-    deploy(params, &[], ONE, START);
+    deploy(params, 2, ONE, START);
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #101)")]
+fn constructor_rejects_fewer_sources_than_a_price_needs() {
+    deploy(default_params(), 1, ONE, START);
 }
 
 #[test]
 #[should_panic(expected = "Error(Contract, #18)")]
 fn constructor_rejects_a_value_of_zero() {
-    deploy(default_params(), &[], 0, START);
+    deploy(default_params(), 2, 0, START);
 }
 
 #[test]
 #[should_panic(expected = "Error(Contract, #18)")]
 fn constructor_rejects_a_time_in_the_future() {
-    deploy(default_params(), &[], ONE, START + 1);
+    deploy(default_params(), 2, ONE, START + 1);
 }
 
-#[test]
-fn set_params_stores_and_emits() {
-    let s = Setup::new();
-    let mut params = default_params();
-    params.max_deviation_bps = 25;
-    s.client.mock_all_auths().set_params(&params);
-    let event = ParamsChanged {
-        params: params.clone(),
+/// Proposes `change` to the rules in force, waits for it, and checks both.
+#[track_caller]
+fn propose_and_wait(s: &Setup, change: impl FnOnce(&mut Rules)) -> Rules {
+    let before = s.rules();
+    let mut rules = before.clone();
+    change(&mut rules);
+    let now = s.env.ledger().timestamp();
+    s.client.mock_all_auths().propose_rules(&rules);
+    let event = RulesProposed {
+        rules: rules.clone(),
+        effective_at: now + DELAY,
     };
     let expected = [event.to_xdr(&s.env, &s.client.address)];
     assert_eq!(s.env.events().all(), expected);
-    assert_eq!(s.client.params(), params);
+    assert_eq!(s.rules(), before);
+    s.env.ledger().set_timestamp(now + DELAY);
+    assert_eq!(s.rules(), rules);
+    rules
 }
 
 #[test]
-fn set_params_accepts_the_bounds() {
+fn new_params_are_announced_and_come_into_force() {
     let s = Setup::new();
-    s.tune(|p| {
-        p.ltv_fresh_bps = 10_000;
-        p.ltv_aged_bps = 10_000;
-        p.pause_secs = p.aged_secs;
-        p.max_deviation_bps = 10_000;
-        p.oracle_range_bps = 10_000;
-        p.max_nav_jump_bps = 10_000;
-        p.accrual_rate_per_day = MAX_ACCRUAL_RATE_PER_DAY;
-        p.accrual_cap_secs = MAX_ACCRUAL_CAP_SECS;
-        p.min_oracles = 10;
-        p.min_report_gap_secs = DAY;
-    });
-    s.tune(|p| {
-        p.accrual_rate_per_day = 0;
-        p.min_oracles = 1;
-    });
+    let rules = propose_and_wait(&s, |rules| rules.params.max_deviation_bps = 25);
+    assert_eq!(s.client.params(), rules.params);
+    assert_ne!(s.client.params(), default_params());
 }
 
 #[test]
-fn set_params_rejects_every_inconsistent_set() {
-    let changes: [fn(&mut Params); 15] = [
-        |p| p.fresh_secs = p.aged_secs,
-        |p| p.fresh_secs = p.aged_secs + 1,
-        |p| p.pause_secs = p.aged_secs - 1,
-        |p| p.ltv_fresh_bps = 10_001,
-        |p| p.ltv_aged_bps = p.ltv_fresh_bps + 1,
-        |p| p.max_deviation_bps = 10_001,
-        |p| p.oracle_range_bps = 10_001,
-        |p| p.max_nav_jump_bps = 10_001,
-        |p| p.accrual_rate_per_day = -1,
-        |p| p.accrual_rate_per_day = MAX_ACCRUAL_RATE_PER_DAY + 1,
-        |p| p.accrual_cap_secs = MAX_ACCRUAL_CAP_SECS + 1,
-        |p| p.min_oracles = 0,
-        |p| p.min_oracles = 11,
-        |p| p.min_report_gap_secs = HOUR - 1,
-        |p| p.min_report_gap_secs = DAY + 1,
-    ];
+fn a_new_reporter_is_announced_and_comes_into_force() {
     let s = Setup::new();
-    for (i, change) in changes.iter().enumerate() {
-        let mut params = default_params();
-        change(&mut params);
-        let outcome = s.client.mock_all_auths().try_set_params(&params);
-        assert!(outcome.is_err(), "set {i} was accepted");
-        assert_rejected(outcome, Error::InvalidParams);
-    }
+    let reporter = Address::generate(&s.env);
+    propose_and_wait(&s, |rules| rules.reporter = reporter.clone());
+    assert_eq!(s.client.reporter(), reporter);
     assert_eq!(s.client.params(), default_params());
 }
 
 #[test]
-fn set_reporter_stores_and_emits() {
+fn new_oracles_are_announced_and_come_into_force() {
     let s = Setup::new();
-    let reporter = Address::generate(&s.env);
-    s.client.mock_all_auths().set_reporter(&reporter);
-    let event = ReporterChanged {
-        reporter: reporter.clone(),
-    };
-    let expected = [event.to_xdr(&s.env, &s.client.address)];
-    assert_eq!(s.env.events().all(), expected);
-    assert_eq!(s.client.reporter(), reporter);
-}
-
-#[test]
-fn set_oracles_stores_and_emits() {
-    let s = Setup::new();
-    let oracles = vec![&s.env, s.oracles[2].address.clone()];
+    let oracles = vec![
+        &s.env,
+        s.oracles[2].address.clone(),
+        s.oracles[0].address.clone(),
+    ];
     let asset = Asset::Stellar(Address::generate(&s.env));
-    s.client.mock_all_auths().set_oracles(&oracles, &asset);
-    let event = OraclesChanged {
-        oracles: oracles.clone(),
-        asset: asset.clone(),
-    };
-    let expected = [event.to_xdr(&s.env, &s.client.address)];
-    assert_eq!(s.env.events().all(), expected);
+    propose_and_wait(&s, |rules| {
+        rules.oracles = oracles.clone();
+        rules.asset = asset.clone();
+    });
     assert_eq!(s.client.oracles(), oracles);
     assert_eq!(s.client.asset(), asset);
 }
 
 #[track_caller]
 fn assert_oracles_rejected(s: &Setup, oracles: &Vec<Address>) {
-    let outcome = s.client.mock_all_auths().try_set_oracles(oracles, &asset());
+    let mut rules = s.rules();
+    rules.oracles = oracles.clone();
+    let outcome = s.client.mock_all_auths().try_propose_rules(&rules);
     assert_rejected(outcome, Error::InvalidOracles);
+    assert_eq!(s.client.pending_rules(), None);
 }
 
 #[test]
-fn set_oracles_rejects_duplicates() {
+fn a_proposal_rejects_duplicate_oracles() {
     let s = Setup::new();
     let mut oracles = s.client.oracles();
     oracles.push_back(oracles.get_unchecked(0));
@@ -159,7 +132,7 @@ fn set_oracles_rejects_duplicates() {
 }
 
 #[test]
-fn set_oracles_rejects_more_than_ten() {
+fn a_proposal_rejects_more_than_ten_oracles() {
     let s = Setup::with_prices(&[ONE; 10]);
     let mut oracles = s.client.oracles();
     oracles.push_back(s.env.register(TestOracle, ()));
@@ -167,20 +140,37 @@ fn set_oracles_rejects_more_than_ten() {
 }
 
 #[test]
-fn set_oracles_rejects_addresses_that_are_not_wasm_contracts() {
+fn a_proposal_rejects_oracles_that_are_not_wasm_contracts() {
     use soroban_sdk::testutils::MockAuthContract;
     let s = Setup::new();
+    let good = s.oracles[0].address.clone();
     let missing = Address::generate(&s.env);
-    assert_oracles_rejected(&s, &vec![&s.env, missing]);
+    assert_oracles_rejected(&s, &vec![&s.env, good.clone(), missing]);
     let token = s
         .env
         .register_stellar_asset_contract_v2(s.admin.clone())
         .address();
-    assert_oracles_rejected(&s, &vec![&s.env, token]);
+    assert_oracles_rejected(&s, &vec![&s.env, good.clone(), token]);
     // Control: any Wasm contract is accepted here and ignored when it fails.
     let other = s.env.register(MockAuthContract, ());
-    let client = s.client.mock_all_auths();
-    client.set_oracles(&vec![&s.env, other], &asset());
+    let mut rules = s.rules();
+    rules.oracles = vec![&s.env, good, other];
+    s.client.mock_all_auths().propose_rules(&rules);
+}
+
+/// Fewer sources than a price needs would stop everything that has a price.
+#[test]
+fn a_proposal_needs_as_many_oracles_as_a_price() {
+    let s = Setup::new();
+    let one = s.oracles[0].address.clone();
+    assert_oracles_rejected(&s, &vec![&s.env, one]);
+    assert_oracles_rejected(&s, &vec![&s.env]);
+    let mut rules = s.rules();
+    rules.params.min_oracles = 4;
+    let outcome = s.client.mock_all_auths().try_propose_rules(&rules);
+    assert_rejected(outcome, Error::InvalidOracles);
+    rules.params.min_oracles = 3;
+    s.client.mock_all_auths().propose_rules(&rules);
 }
 
 /// Signs `fn_name(args)` as `signer` and as nobody else.
@@ -204,49 +194,44 @@ fn signed_by<T>(
     call(&s.client.mock_auths(core::slice::from_ref(&auth)))
 }
 
+/// Every function of the admin, with nobody's signature, the reporter's and
+/// the admin's.
 #[test]
-fn only_the_admin_changes_params() {
+fn only_the_admin_proposes_and_cancels() {
     let s = Setup::new();
-    let params = default_params();
-    let set = |signer: &Address| {
-        let args = (params.clone(),).into_val(&s.env);
-        signed_by(&s, signer, "set_params", args, |c| {
-            c.try_set_params(&params)
-        })
-    };
-    assert_auth_failure(s.client.try_set_params(&params));
-    assert_auth_failure(set(&s.reporter));
-    assert_eq!(set(&s.admin), Ok(Ok(())));
-}
-
-#[test]
-fn only_the_admin_changes_the_reporter() {
-    let s = Setup::new();
+    let rules = s.rules();
     let next = Address::generate(&s.env);
-    let set = |signer: &Address| {
-        let args = (next.clone(),).into_val(&s.env);
-        signed_by(&s, signer, "set_reporter", args, |c| {
-            c.try_set_reporter(&next)
-        })
-    };
-    assert_auth_failure(s.client.try_set_reporter(&next));
-    assert_auth_failure(set(&s.reporter));
-    assert_eq!(set(&s.admin), Ok(Ok(())));
-}
-
-#[test]
-fn only_the_admin_changes_the_oracles() {
-    let s = Setup::new();
-    let oracles = s.client.oracles();
-    let set = |signer: &Address| {
-        let args = (oracles.clone(), asset()).into_val(&s.env);
-        signed_by(&s, signer, "set_oracles", args, |c| {
-            c.try_set_oracles(&oracles, &asset())
-        })
-    };
-    assert_auth_failure(s.client.try_set_oracles(&oracles, &asset()));
-    assert_auth_failure(set(&s.reporter));
-    assert_eq!(set(&s.admin), Ok(Ok(())));
+    let none = Vec::<Val>::new(&s.env);
+    type Call = std::boxed::Box<dyn Fn(&PriceContractClient) -> Outcome<()>>;
+    let (r, n) = (rules.clone(), next.clone());
+    let calls: [(&str, Vec<Val>, Call); 4] = [
+        (
+            "propose_rules",
+            (rules,).into_val(&s.env),
+            std::boxed::Box::new(move |c| c.try_propose_rules(&r)),
+        ),
+        (
+            "cancel_rules",
+            none.clone(),
+            std::boxed::Box::new(|c| c.try_cancel_rules()),
+        ),
+        (
+            "propose_admin",
+            (next,).into_val(&s.env),
+            std::boxed::Box::new(move |c| c.try_propose_admin(&n)),
+        ),
+        (
+            "cancel_admin",
+            none,
+            std::boxed::Box::new(|c| c.try_cancel_admin()),
+        ),
+    ];
+    for (name, args, call) in &calls {
+        assert_auth_failure(call(&s.client));
+        assert_auth_failure(signed_by(&s, &s.reporter, name, args.clone(), call));
+        let outcome = signed_by(&s, &s.admin, name, args.clone(), call);
+        assert_eq!(outcome, Ok(Ok(())), "{name}");
+    }
 }
 
 #[test]
@@ -260,6 +245,8 @@ fn error_codes_match_the_shared_list() {
         (Error::ReportTooSoon, 19),
         (Error::InvalidParams, 100),
         (Error::InvalidOracles, 101),
+        (Error::NothingPending, 102),
+        (Error::TooEarly, 103),
     ];
     for (error, code) in codes {
         assert_eq!(error as u32, code);
