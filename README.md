@@ -96,6 +96,6 @@ pnpm dev                 # the simulated app at http://localhost:3000, no keys
 pnpm test                # the app's tests; pnpm test:contracts runs the contracts'
 ```
 
-At the last count <!-- figure:tests-app -->1,472<!-- /figure --> app tests and <!-- figure:tests-contracts -->500<!-- /figure --> contract tests passed. Do they notice a mistake? We changed the price and vault contracts in <!-- figure:mutants-viable -->508<!-- /figure --> small ways, one at a time, and the tests caught <!-- figure:mutants-caught -->502<!-- /figure -->; [each of the others is listed with its reason](docs/verification.md#mutation-testing). The tests run <!-- figure:coverage-lines -->98.7%<!-- /figure --> of the lines of those two contracts. Every command, setting and fix: [docs/running.md](docs/running.md).
+At the last count <!-- figure:tests-app -->1,481<!-- /figure --> app tests and <!-- figure:tests-contracts -->508<!-- /figure --> contract tests passed. Do they notice a mistake? We changed the price and vault contracts in <!-- figure:mutants-viable -->508<!-- /figure --> small ways, one at a time, and the tests caught <!-- figure:mutants-caught -->502<!-- /figure -->; [each of the others is listed with its reason](docs/verification.md#mutation-testing). The tests run <!-- figure:coverage-lines -->98.7%<!-- /figure --> of the lines of those two contracts. Every command, setting and fix: [docs/running.md](docs/running.md).
 
 Built during the hackathon: the first commit is from <!-- figure:first-commit -->23 December 2026<!-- /figure -->.

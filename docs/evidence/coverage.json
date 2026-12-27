@@ -4,8 +4,8 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-27T10:43:45.968Z",
-      "seconds": 30,
+      "date": "2026-12-27T12:49:39.197Z",
+      "seconds": 31,
       "totals": {
         "lines": {
           "total": 248,
@@ -107,8 +107,8 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-27T10:44:16.213Z",
-      "seconds": 92,
+      "date": "2026-12-27T12:50:10.306Z",
+      "seconds": 93,
       "totals": {
         "lines": {
           "total": 988,
@@ -272,7 +272,7 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-27T10:45:48.054Z",
+      "date": "2026-12-27T12:51:43.605Z",
       "seconds": 31,
       "totals": {
         "lines": {
@@ -317,7 +317,7 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-27T10:46:18.890Z",
+      "date": "2026-12-27T12:52:14.824Z",
       "seconds": 27,
       "totals": {
         "lines": {
@@ -362,8 +362,8 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-27T10:46:45.447Z",
-      "seconds": 24,
+      "date": "2026-12-27T12:52:41.463Z",
+      "seconds": 23,
       "totals": {
         "lines": {
           "total": 23,

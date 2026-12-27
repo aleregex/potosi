@@ -131,7 +131,7 @@ The 10^18 ceiling (100 billion dollars per bond) keeps the arithmetic from overf
 ## What is not covered
 
 - **A real yield below the accrual rate.** The accrual price would then run ahead of the real value until the next report. With the rate used until 2026-12-24, 0.0001000 a day, this is what happened with USTRY for most of 2026. With 0.0000800 it still does in months when the official value falls ([accrual.md](accrual.md)). The admin must lower `accrual_rate_per_day` first; `scripts/set-price-params.sh` does it on testnet.
-- **A dishonest or compromised reporter, slowly.** It can move the value by 1% every 24 hours. Oracles more than 0.50% away then block minting, but redemptions use `nav_accrued()` alone and follow it. The admin has to notice and replace the reporter.
+- **A dishonest or compromised reporter.** It can move the value by 1% every 24 hours. Oracles more than 0.50% away then block minting, but redemptions use `nav_accrued()` alone and follow it. The limit is a distance: inside it the value can go down and back up every two hours, and whoever sells high and redeems low takes about 0.7% of their capital each time out of the vault's reserve ([S-14](security.md#s-14)). The admin has to notice and replace the reporter.
 - **A dishonest majority of oracles.** They can lower the mint price by up to 0.50% or block minting.
 - **An oracle that burns the transaction's resources.** Running out of budget cannot be caught, so such an oracle blocks `oracle_median()` and `mint_price()` until the admin removes it.
 - **A real official move above 1% in 24 hours.** It is rejected until the admin raises `max_nav_jump_bps`.

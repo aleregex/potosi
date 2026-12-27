@@ -7,6 +7,9 @@ const GROSS: i128 = 921_658_986;
 const OUT: i128 = 920_737_327;
 /// 80% of what 1,000 bonds are worth.
 const DEBT_AT_80: i128 = 8_680_000_000;
+/// The least PTSI that redeems anything at 1.0850000: two units of bond, one
+/// of them for the fee.
+const DUST: i128 = 3;
 
 #[test]
 fn an_empty_reserve_takes_everything_from_the_target() {
@@ -270,4 +273,29 @@ fn a_position_with_debt_and_no_collateral_is_no_target() {
     };
     assert_eq!(s.vault.position(&target), empty);
     s.reject_from(&caller, 100 * UNIT, &target, Error::TargetNotEligible);
+}
+
+/// Known limit (docs/security.md#s-12): a repayment of the whole debt names an
+/// amount, and any redemption from the position before it makes that too much.
+#[test]
+fn a_dust_redemption_makes_a_repayment_of_the_whole_debt_fail() {
+    let s = Setup::new();
+    let user = s.position(10 * UNIT, LIMIT_1000 / 100);
+    let agent = s.user(0);
+    assert_eq!(s.set_agent(&user, &agent, &LIMITS), Ok(()));
+    let somebody = s.holder(100);
+    let signed = s.vault.position(&user).debt;
+    assert_eq!(s.redeem_from(&somebody, DUST, &user), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, signed - 2);
+    s.reject(Op::Repay, &user, signed, Error::RepayExceedsDebt);
+    let outcome = s.agent_repay(&agent, &user, signed);
+    assert_eq!(outcome, Err(Error::RepayExceedsDebt.into()));
+    // It works again on the new debt, for as long as the target is above 80%.
+    let signed = s.vault.position(&user).debt;
+    assert_eq!(s.redeem_from(&somebody, DUST, &user), Ok(()));
+    s.reject(Op::Repay, &user, signed, Error::RepayExceedsDebt);
+    // The way out: a part first.
+    s.accept(Op::Repay, &user, 2 * UNIT);
+    s.reject_from(&somebody, DUST, &user, Error::TargetNotEligible);
+    s.accept(Op::Repay, &user, s.vault.position(&user).debt);
 }

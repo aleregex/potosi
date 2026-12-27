@@ -136,3 +136,13 @@ fn rejects_a_report_signed_by_anyone_else() {
     assert_auth_failure(report_signed_by(&s, &Address::generate(&s.env)));
     assert_auth_failure(report_signed_by(&s, &s.admin));
 }
+
+/// What the admin can do about a stolen key (docs/security.md#s-14).
+#[test]
+fn a_replaced_reporter_cannot_report_any_more() {
+    let s = Setup::new();
+    let next = Address::generate(&s.env);
+    s.client.mock_all_auths().set_reporter(&next);
+    assert_auth_failure(report_signed_by(&s, &s.reporter));
+    assert_eq!(report_signed_by(&s, &next), Ok(Ok(())));
+}

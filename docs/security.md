@@ -21,15 +21,33 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 | **Holder** | PTSI above the limit; somebody else's collateral; a profit from rounding | The borrowing limit on every `mint`, `pay` and `withdraw`; the signature of the user on each; every division rounds against whoever is paid | Selling bonds bought below the accrual price ([S-6](#s-6)) |
 | **Helper (agent)** | The user's bonds or PTSI | It can only call `agent_topup` and `agent_repay`, for the user who named it, within limits per operation, per day and in time. Neither pays anybody | A stolen key can lock the user's free bonds as collateral and spend their PTSI on their own debt, within the limits. A UTC day's limit can be used just before midnight and again just after |
 | **Anyone** | Bonds of a position, by `close` or `redeem_from`; a loss moved to somebody else, by `sync_freeze` | `close` needs the position over 92% now and a report at least 24 hours old. `redeem_from` needs an empty reserve and a target above 80%, and cancels debt of the same value. `sync_freeze` books a loss only on a holder the issuer has frozen | [S-2](#s-2), and any frozen holder can be made to pay for a clawback |
-| **Price reporter** | Cheap bonds, by reporting a low value | The value moves by at most 1% in 24 hours, with an hour between reports. Oracles more than 0.5% away stop minting, sales and closing | Redemptions have no oracle check: they follow the value, 1% a day at most: [S-1](#s-1) |
-| **Price admin** | The same, and new debt without backing | Its signature | Everything: it can replace the reporter, the oracles and every parameter |
+| **Price reporter** | Cheap bonds, by reporting a low value | The value moves by at most 1% in 24 hours, with an hour between reports. Oracles more than 0.5% away stop minting, sales and closing | Redemptions have no oracle check: they follow the value, 1% away in a day at most: [S-1](#s-1). Going down and back up inside that limit drains the reserve: [S-14](#s-14) |
+| **Price admin** | Nearly every bond in the vault, and new debt without backing | Its signature, and nothing else | **Whoever steals this key takes nearly everything**, the collateral of a safe loan included: [how](#the-price-admins-key) |
 | **Vault admin** | Bonds or PTSI | No function gives it either. It can pause issuance, allow exits only, write off a loss and release a position | It can choose a bad moment: a write-off before the frozen holder is synced charges everybody else. It cannot be replaced |
 | **Bond issuer** | Any bond, the vault's included | Nothing: that is what a regulated issuer can do. The vault stops exits until the loss is booked, so nobody runs ahead of it | The loss itself |
 | **Oracle providers** | A wrong mint price | A reading more than 5% away or over 2 hours old is dropped, the median is used, and it can only lower the price | They can stop minting. With one feed down, a single one can: [S-4](#s-4) |
 | **Fee sponsor** | A user's funds | It signs as the payer of the fee. It cannot make the user's passkey signature | It can refuse to send. Others can use up its daily quota, and requests in the site's name its minute. The limits are in memory, so a restart clears them, and inside the app each server instance counts for itself |
 | **Front end** | A signature for something else | The wallet or passkey signs one exact call | A changed front end can ask for a different call. Only what the wallet shows warns the user |
 
-The tests behind the signatures:
+### The price admin's key
+
+Whoever has it can empty the vault in four steps, without waiting for anybody:
+
+1. `set_reporter`, with their own address.
+2. `set_params`, with `max_nav_jump_bps` at 10000, which takes the 1% limit away.
+3. One `report_nav`, an hour or more after the last one: a bond is now worth 0.0001 dollars.
+4. `redeem` for the reserve, and `redeem_from` for each position with debt. At that value every loan is far above 80%.
+
+In the test the thief takes 1,498.9995 of 1,500 bonds for 0.15005 PTSI. 1,000 of them were the collateral of somebody who owed 9% of their value, and who is left with no bonds and 99.9 PTSI still owed. Only positions without debt are out of reach.
+
+- **There is no delay:** the changes apply at once, so nobody has time to leave.
+- **The key cannot be changed:** no contract has a function that replaces its admin.
+- **Redemptions cannot be stopped:** the vault was paused and in exit-only mode during the test.
+- On testnet it is one key, shared with the vault admin and the bond issuer.
+
+`vault/src/test/report_limits.rs::a_stolen_price_admin_key_takes_the_reserve_and_a_safe_loans_collateral`
+
+### Tests of the signatures
 
 - `vault/src/test/auth.rs::every_operation_needs_exactly_the_users_signature`
 - `vault/src/test/auth.rs::a_payment_cannot_be_redirected`
@@ -67,7 +85,7 @@ The tests behind the signatures:
 **The issuer**
 
 - It can freeze any account and take back any bond. A clawback larger than the frozen holder's collateral and the reserve becomes a shortfall, and it falls on whoever leaves last ([freeze.md](freeze.md#what-risk-remains)).
-- Any holder frozen at that moment can be made to pay for a clawback caused by another.
+- Any holder frozen at that moment can be made to pay for a clawback caused by another: whoever is synced first pays, and anybody can choose (`vault/src/test/freeze.rs::two_clawbacks_booked_at_once_fall_on_the_first_one_synced`).
 
 **Redemption**
 
@@ -91,9 +109,9 @@ A site that [refreshes the prices itself](running.md#prices-that-refresh-themsel
 | Stolen key | What the thief can do | What the thief cannot do |
 |---|---|---|
 | `POTOSI_SOURCES_SECRET`, admin of the three stand-in sources | Write any price, with any time, in all three. The accrual price caps the mint price, so a higher one creates no dollars. A lower one lowers it by up to 0.50%; anything else stops `mint`, `pay`, `sell`, `withdraw` with debt and `close`. Within that 0.50% they can also bring near closing a loan that is already close to the 92% line. Spend the account's test XLM | Move the official value, which redemptions use. Change the parameters, the list of sources or the reporter. Touch the vault, PTSI or the bond |
-| `POTOSI_REPORTER_SECRET`, reporter of the price contract | Move the official value by up to 1% in 24 hours, with an hour between reports, and redemptions follow it: [S-1](#s-1). Date a value now, so that an old price passes for a new one. Spend the account's test XLM | Anything else on any contract |
+| `POTOSI_REPORTER_SECRET`, reporter of the price contract | Move the official value by up to 1% in 24 hours, with an hour between reports, and redemptions follow it: [S-1](#s-1). Take bonds out of the reserve by moving it down and back up, about 0.7% of their own capital every two hours: [S-14](#s-14). Date a value now, so that an old price passes for a new one. Spend the account's test XLM | Anything else on any contract |
 
-With both, the sources can follow the false value, so the comparison between them stops nothing: 1% a day, either way, until somebody acts.
+With both, the sources can follow the false value, so the comparison between them stops nothing: 1% a day, either way, and the round trips of [S-14](#s-14), until somebody acts.
 
 **What to do.** Remove both variables from the host. The price admin replaces the reporter with `set_reporter`, and the sources with `scripts/handover-sources.ts` and another new key. Both take effect at once.
 
@@ -101,7 +119,7 @@ The route itself takes no input. Somebody who calls it all day makes it refresh 
 
 ## Open findings
 
-From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`, and one on 2026-12-27 that added S-12 and S-13. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Reproduced" means that a throwaway test, not in the repository, showed it.
+From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`, and more on 2026-12-27 that added S-12, S-13 and S-14. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Reproduced" means that a throwaway test, not in the repository, showed it.
 
 The review found no error in the arithmetic, the direction of rounding or the order of external calls, and no function without the signature it should ask for.
 
@@ -110,7 +128,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-1](#s-1) | High; needs the reporter's or price admin's key | Quick reports lower the value without limit, and redemptions follow it | fixed and deployed |
 | [S-2](#s-2) | Medium | An old clock closes a position without a new 24 hours | open, tested and documented |
 | [S-3](#s-3) | Medium | With issuance stopped, the last borrower cannot get the PTSI to repay | fixed and deployed |
-| [S-4](#s-4) | Low | One bad oracle can stop minting and closing | open, reproduced |
+| [S-4](#s-4) | Low | One bad oracle can stop minting and closing | open, tested in part |
 | [S-5](#s-5) | Low | If the reporter goes silent, redemptions pay too many bonds | open, reproduced |
 | [S-6](#s-6) | Low | Bonds bought below the accrual price can be sold to the vault | open, documented |
 | [S-7](#s-7) | Low | Exit-only refuses a top-up while the close clock runs | open, reproduced |
@@ -118,8 +136,9 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-9](#s-9) | Low | One party can fill the total cap | open |
 | [S-10](#s-10) | Informational | Configuration that is accepted and should not be | open |
 | [S-11](#s-11) | Medium; only with a Stellar asset as the bond | A frozen account can lift its own freeze | open, tested and documented |
-| [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | open, reproduced |
-| [S-13](#s-13) | Low | A dust sale keeps the last unit of debt from being settled | open, reproduced |
+| [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | open, tested |
+| [S-13](#s-13) | Low | A dust sale keeps the last unit of debt from being settled | open, tested |
+| [S-14](#s-14) | Medium to high; needs the reporter's key | Moving the value down and back up, inside the limit, drains the reserve | open, tested and documented |
 
 ### S-1
 
@@ -142,7 +161,7 @@ In the test the thief ended with 1,499 of the 1,500 bonds for 16.16 PTSI.
 
 **Upwards.** Many steps up gave the thief nothing directly: `mint`, `pay`, `sell`, `withdraw` with debt and `close` compare with the oracles and stop at 0.5%. But nothing protected whoever redeems. At a value twice the real one, `redeem` pays half the bonds, and the rest stays in the reserve (`vault/src/test/report_limits.rs::a_value_doubled_would_halve_what_a_redemption_pays`). So the limit applies both ways.
 
-**What is left.** A stolen reporter key can still move the value by 1% every 24 hours, and redemptions follow. In the first day that is worth at most 1% of what is redeemed. After 10 days nobody has stopped it, the value is 9.6% lower. The price admin has to replace the reporter with `set_reporter`. The price admin's own key can still do everything: it can raise `max_nav_jump_bps`.
+**What is left.** The limit says how far the value may be from the others of the day, not how often it may turn around. One fall of 1% is worth at most 1% of what is redeemed, but the thief can bring the value back up an hour later, sell, and start again: about 0.7% of their capital every two hours, out of the reserve. That is a finding of its own, [S-14](#s-14), and it is open. A key that only goes down can also take the value 9.6% lower in 10 days. The price admin has to replace the reporter with `set_reporter`. The price admin's own key can still [take nearly everything](#the-price-admins-key).
 
 ### S-2
 
@@ -177,6 +196,7 @@ What it costs: `settle` has no oracle check, like redemptions. If the bond is wo
 
 **A source that uses up the CPU budget does it with both others honest.** Running out of budget cannot be caught, so a call that reads such a source fails as a whole ([price.md](price.md#what-is-not-covered)): no `mint`, `pay`, `sell`, `withdraw` with debt or `close`.
 
+- **Test:** `vault/src/test/price.rs::one_source_that_uses_up_the_budget_stops_what_needs_a_price`. `repay` works, and so does withdrawing afterwards.
 - **Who:** whoever can change the code or the answers of one of the three sources.
 - **Cost:** nothing beyond changing the source.
 - **Way out:** `repay` needs no price, and neither does withdrawing once nothing is owed; redemptions go on. The price admin removes the source with `set_oracles`.
@@ -216,6 +236,7 @@ What it costs: `settle` has no oracle check, like redemptions. If the bond is wo
 **A frozen account can lift its own freeze.** This concerns the real bond, not the test bond. A Stellar asset keeps the freeze of an account (`G...`) as a flag of its trustline. An account whose bonds are all in the vault has an empty trustline. The network lets it remove that trustline and open it again, and the new one is authorized, because USTRY's issuer does not require approval (`auth_required` is false). To the vault, and to anybody else, the account is then not frozen: after a `sync_freeze` it can withdraw its collateral, or avoid paying for a clawback that nobody has booked yet.
 
 - `vault/src/test/asset.rs::a_new_trustline_lifts_the_freeze_of_an_account` shows it.
+- **It also avoids a clawback already made.** The issuer freezes the account and takes its bonds back from the vault. Before anybody calls `sync_freeze`, the account removes its empty trustline. The sync then finds nobody frozen and charges nothing. Exits stop for everybody, the admin has to call `write_off_loss`, and the account opens the trustline again and withdraws all its collateral. The loss falls on whoever leaves last: in `vault/src/test/asset.rs::a_removed_trustline_avoids_a_clawback_already_made`, the only other depositor, who cannot withdraw one bond. A `sync_freeze` in time prevents it, and anybody can make that call.
 - A position that already lost collateral stays frozen until the admin releases it, whatever the trustline says.
 - Accounts that are contracts (`C...`), the vault and passkey accounts included, have no trustline and cannot do this.
 - The issuer can still freeze the vault itself, or take the bonds back from it.
@@ -230,6 +251,7 @@ The vault could keep a stored freeze until the admin lifts it, but then every mi
 - **Cost:** the network fee and the 0.1% redemption fee on an amount near zero; the PTSI comes back as bonds. It has to be done again for every attempt, and land ahead of it each time.
 - **Way out:** repay a part, enough to bring the position to 80% or below. `redeem_from` then refuses it, and the rest can be repaid. Repaying a little less than the whole debt also goes through.
 - **Proposed fix, for a next release:** cap the repayment at the debt, so that only what is owed is burned. The agent's limit would count what was burned.
+- `vault/src/test/redeem_from.rs::a_dust_redemption_makes_a_repayment_of_the_whole_debt_fail` shows it with 3 minimum units of PTSI, for `repay` and `agent_repay`, and the way out.
 - The vault screen says "More than what you owe." although the amount was the whole debt when it was signed.
 
 ### S-13
@@ -240,6 +262,45 @@ The vault could keep a stored freeze until the admin lifts it, but then every mi
 - **Cost:** one minimum unit of bonds, for which they get PTSI worth about the same, and the network fees. They have to keep that PTSI.
 - **Way out:** `settle(debt - 1)`, then, once the data is fresh, withdraw all but the few millionths that cover the last unit, or sell that much, repay with the PTSI and withdraw the rest. While the data stays old, only getting the unit from whoever holds it works.
 - **Proposed fix, for a next release:** let `settle` pay a remainder under a small minimum even while PTSI exists, and book it as a sale: the bonds it takes then back the PTSI that stays in circulation.
+- `vault/src/test/settle.rs::a_dust_sale_leaves_one_unit_of_debt_that_holds_the_collateral` shows it.
+
+### S-14
+
+**A stolen reporter key drains the reserve by moving the value down and back up.** `sell` needs the oracles to agree with the official value. `redeem` asks nobody: it pays at the official value alone. No value is ever more than 1% away from another of the last 24 hours, so every report is accepted.
+
+1. The value is the true one and the oracles agree. The thief sells bonds to the vault.
+2. An hour after the last report, the thief reports the value divided by 1.01, and redeems all the PTSI. Each dollar now buys 1% more bonds.
+3. An hour later the thief reports the true value again, and goes back to step 1.
+
+One round takes two hours and leaves about 0.70% of the capital after both fees (1.01 × 0.998 × 0.999). In the test, with 10,000 bonds of capital and 500 bonds of other people in the reserve:
+
+| Rounds | Hours | Bonds gained |
+|---:|---:|---:|
+| 1 | 2 | 69.7 |
+| 2 | 4 | 139.9 |
+| 3 | 6 | 210.6 |
+| 6 | 12 | 425.7 |
+
+- **Who:** whoever has the reporter's key and bonds to sell.
+- **Cost:** the network fees. The bonds come back in the same round.
+- **Bound:** the thief's capital, and `total_cap`, which every sale has to fit under. What is taken comes out of the reserve, so it is paid by whoever expected to redeem against it. When the reserve is not enough, `redeem_from` pays the same low price out of positions above 80%. The report limits do not bound it: they only set the two hours.
+- **What the admin can do today:** the price admin calls `set_reporter(reporter)` on the price contract with the address of a new key. The stolen key is refused from then on, and the new one reports the true value, an hour after the last report at the earliest. Until then the vault admin can call `pause()` or `set_exit_only(true)`: both stop `sell`, and so the next round. **Neither stops `redeem`**, so PTSI the thief already holds can still be redeemed at the low value. Nothing gives back what was taken.
+- **How to notice:** two `nav_reported` events that go down and up by about 1%. The real bond never moved more than 0.015% in 24 hours.
+- **Proposed fix, for a next release:** redeem at the highest value in force in the last 24 hours, and sell at the lowest. A round inside a day then loses both fees. A slower one, with each value left in force for a day, would still pay, but takes two days instead of two hours. A cap on the total movement in a day, up and down added together, slows it as much.
+
+Tests:
+
+- `vault/src/test/report_limits.rs::a_stolen_reporter_key_drains_the_reserve_by_going_down_and_up`: the six rounds and the exact gains.
+- `vault/src/test/report_limits.rs::a_pause_stops_the_sale_of_the_cycle_and_not_its_redemption`
+- `price/src/test/report.rs::a_replaced_reporter_cannot_report_any_more`
+
+### Noted
+
+Informational, not findings of their own:
+
+- `sell`, `redeem` and `redeem_from` take no minimum output: if the price or the reserve changes between signing and execution, the user gets what the new state gives.
+- The constructors emit no events, so the first configuration has to be read from the contracts.
+- Calls to the vault do not extend the storage of the price contract. Only a report or a change by its admin does ([vault.md](vault.md#how-long-storage-lives)).
 
 ## Whose freeze counts
 
@@ -354,7 +415,7 @@ What the random vault sequences do not reach:
 
 - They use a close line of 90% and no caps. Testnet has 92% and caps. The exact tests cover those.
 - They have no agent, pause or exit-only mode.
-- The official value never falls in them. Only the oracles move. S-1 has its own tests.
+- The official value never falls in them. Only the oracles move. S-1 and S-14 have their own tests.
 - They run inside the vault's test environment, not on a network.
 
 ## Found and fixed

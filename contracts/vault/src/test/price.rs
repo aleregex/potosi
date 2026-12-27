@@ -1,6 +1,10 @@
 //! What the vault does when the price contract has no price to give.
 
-use soroban_sdk::{contract, contractimpl, panic_with_error, symbol_short, Address, Env};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
+use soroban_sdk::{
+    contract, contractimpl, panic_with_error, symbol_short, Address, Bytes, Env, Val,
+};
 
 use super::*;
 
@@ -139,4 +143,47 @@ fn nothing_can_call_the_vault_back_during_an_operation() {
     ReentrantPriceClient::new(&s.env, &hostile).aim(&s.vault.address);
     // Even a read is refused, so the price call fails.
     s.reject(Op::Mint, &user, 1, Error::NotEnoughOracles);
+}
+
+/// A source that never stops working when it is asked for its price.
+#[contract]
+struct EndlessOracle;
+
+#[contractimpl]
+impl EndlessOracle {
+    pub fn decimals(_env: Env) -> u32 {
+        7
+    }
+
+    pub fn lastprice(env: Env, _asset: Val) -> Val {
+        let mut bytes = Bytes::from_array(&env, &[7; 1_024]);
+        loop {
+            bytes = env.crypto().sha256(&bytes).into();
+        }
+    }
+}
+
+/// Known limit (docs/security.md#s-4): no `try_` call survives running out of
+/// budget, so a source like that ends every call that needs a price, with two
+/// honest ones beside it.
+#[test]
+fn one_source_that_uses_up_the_budget_stops_what_needs_a_price() {
+    let s = Setup::new();
+    let user = s.position(1_000 * UNIT, 100 * UNIT);
+    let mut sources = s.price.oracles();
+    sources.set(2, s.env.register(EndlessOracle, ()));
+    s.price.set_oracles(&sources, &s.price.asset());
+    // None when the host ended the call. Any limit will do: the source uses all
+    // there is.
+    let limited = |op: Op, amount: i128| {
+        let mut budget = s.env.cost_estimate().budget();
+        budget.reset_limits(100_000_000, 40_000_000);
+        catch_unwind(AssertUnwindSafe(|| s.run(op, &user, amount))).ok()
+    };
+    for op in [Op::Mint, Op::Pay, Op::Sell, Op::Withdraw] {
+        assert_eq!(limited(op, UNIT), None, "{op:?}");
+    }
+    // Whoever pays everything back can leave.
+    assert_eq!(limited(Op::Repay, 100 * UNIT), Some(Ok(())));
+    assert_eq!(limited(Op::Withdraw, 1_000 * UNIT), Some(Ok(())));
 }

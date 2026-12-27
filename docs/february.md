@@ -95,6 +95,6 @@ for any price above the official one by more than the allowed 0.5%, nothing is i
   pool's code.
 - It does not show that Potosí would have had that price. Its three sources on testnet are
   [stand-ins](simulated.md#testnet) that we write.
-- It relies on the official value being right. A wrong official value is a different attack, limited to 1% a day
-  ([S-1](security.md#s-1)).
+- It relies on the official value being right. A wrong official value is a different attack. The report
+  limits slow it down ([S-1](security.md#s-1)) and do not stop it ([S-14](security.md#s-14)).
 - Refusing has a cost: while the sources are that far off, nobody gets dollars, honest or not. Paying back still works.
