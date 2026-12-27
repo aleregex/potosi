@@ -31,7 +31,7 @@ pnpm demo             # makes a loan on testnet, then serves the simulated app (
 pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 ```
 
-`pnpm judge` took <!-- figure:judge-time -->1.5 seconds<!-- /figure --> on <!-- figure:judge-date -->27 December 2026<!-- /figure -->. It prints PASS or FAIL per check, and the one that covers `/proof` fails while the published site lacks that page. `pnpm proof` checks <!-- figure:claims -->119<!-- /figure --> claims. `pnpm test:contracts` is slow the first time: with nothing compiled it took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), downloads apart. What each command checks and what it does not: [JUDGE.md](JUDGE.md).
+`pnpm judge` took <!-- figure:judge-time -->1.7 seconds<!-- /figure --> on <!-- figure:judge-date -->27 December 2026<!-- /figure -->. It prints PASS or FAIL per check, and the one that covers `/proof` fails while the published site lacks that page. `pnpm proof` checks <!-- figure:claims -->119<!-- /figure --> claims. `pnpm test:contracts` is slow the first time: with nothing compiled it took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), downloads apart. What each command checks and what it does not: [JUDGE.md](JUDGE.md).
 
 ## Where to look
 
@@ -40,7 +40,7 @@ pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 | Working product | The app and [its contracts on testnet](#contracts-on-testnet) | `pnpm judge --live`, `pnpm demo` |
 | Innovation | [A limit that falls as the price ages](#an-old-price), and a rule that refuses the pushed price of [February](docs/february.md) | `pnpm february --offline`, `pnpm accrual --offline` |
 | Market fit | [Three rings](docs/market.md), two measured on the network and one taken from a public page, with what it earns and hard questions | `pnpm market:assets --check` |
-| Code quality | <!-- figure:tests-app -->1,506<!-- /figure --> app tests and <!-- figure:tests-contracts -->508<!-- /figure --> contract tests passed at the last count. Of <!-- figure:mutants-viable -->508<!-- /figure --> small changes made to the price and vault contracts to break them, the tests caught <!-- figure:mutants-caught -->502<!-- /figure -->; of <!-- figure:mutants-pricing-viable -->174<!-- /figure --> made to the app's copy of the price rules, <!-- figure:mutants-pricing-caught -->163<!-- /figure --> ([each of the others](docs/verification.md#mutation-testing)) | `pnpm test`, `pnpm test:contracts` |
+| Code quality | <!-- figure:tests-app -->1,532<!-- /figure --> app tests and <!-- figure:tests-contracts -->508<!-- /figure --> contract tests passed at the last count. Of <!-- figure:mutants-viable -->508<!-- /figure --> small changes made to the price and vault contracts to break them, the tests caught <!-- figure:mutants-caught -->502<!-- /figure -->; of <!-- figure:mutants-pricing-viable -->174<!-- /figure --> made to the app's copy of the price rules, <!-- figure:mutants-pricing-caught -->163<!-- /figure --> ([each of the others](docs/verification.md#mutation-testing)) | `pnpm test`, `pnpm test:contracts` |
 
 These commands check evidence. None of them is a verdict on a row ([what each one does not show](JUDGE.md)).
 

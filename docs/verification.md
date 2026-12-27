@@ -227,8 +227,8 @@ pnpm mutants --jobs 2         # 4 at once if not given
 | Changed | With | Mutants | Do not compile | Caught | Missed | Timed out | Took | Run on |
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | `price` contract | cargo-mutants 27.1.0 | 183 | 9 | 173 | 1 | 0 | 7 min | 2026-12-27 |
-| `vault` contract | cargo-mutants 27.1.0 | 352 | 18 | 329 | 5 | 0 | 19 min | 2026-12-27 |
-| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 174 | 0 | 163 | 11 | 0 | 72 s | 2026-12-27 |
+| `vault` contract | cargo-mutants 27.1.0 | 352 | 18 | 329 | 5 | 0 | 32 min | 2026-12-27 |
+| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 174 | 0 | 163 | 11 | 0 | 2 min | 2026-12-27 |
 
 <!-- /figure -->
 

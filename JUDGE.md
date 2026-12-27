@@ -5,7 +5,7 @@ Commands to run in a clone, in this order.
 | Command | Needs | How long |
 |---|---|---|
 | `pnpm install` | Node 22 or 24, pnpm, a network | depends on the network |
-| `pnpm judge` | nothing more: no network, wallet or key | <!-- figure:judge-time -->1.5 seconds<!-- /figure --> on <!-- figure:judge-date -->27 December 2026<!-- /figure --> |
+| `pnpm judge` | nothing more: no network, wallet or key | <!-- figure:judge-time -->1.7 seconds<!-- /figure --> on <!-- figure:judge-date -->27 December 2026<!-- /figure --> |
 | `pnpm judge --live` | a network | seconds more, for the requests |
 | `pnpm demo` | a network, and the `stellar` CLI for the testnet part | minutes: it builds the app and waits for the network |
 | `pnpm proof` | a network and the `stellar` CLI | minutes when the public services are slow |
@@ -20,13 +20,22 @@ Commands to run in a clone, in this order.
 - That the tests pass, or catch what the record says. It checks that the source and the tests are byte for byte those of the last run of `pnpm mutants` and `pnpm coverage`, so changing either makes it fail until they run again.
 - That the figures of the market are still true. It compares them with what was recorded; `pnpm market:assets --check` reads them again.
 
-**`pnpm judge --live`** then compares the recorded loan and the contracts' code with testnet, byte for byte, and asks the network again for every claim that HTTPS alone can answer. It asks the contracts, by simulation and with no key, whether somebody could get dollars **now**: this fails when the price sources are stale, and names their ages. It counts the accounts again, and looks up the addresses and transactions linked from the README and from the live site's `/proof` page. It does not make a new loan. Its last lines on 27 December 2026:
+**`pnpm judge --live`** then compares the recorded loan and the contracts' code with testnet, byte for byte, and asks the network again for every claim that HTTPS alone can answer. It asks the contracts, by simulation and with no key, whether somebody could get dollars **now**: this fails when the price sources are stale, and names their ages. It counts the accounts again, and looks up the addresses and transactions linked from the README and from the live site's `/proof` page. It does not make a new loan. Its last lines on 27 December 2026, without the time it took:
 
 ```text
-@@LIVE@@
+17 of 17 checks passed
+
+Criterion        What was checked, and passed
+---------------  ----------------------------
+working product  recorded loan decodes and adds up, claims have a supporting answer, recorded accounts add up, recorded loan equals the network's, a loan is possible now, network claims hold now, README links exist on testnet, accounts agree with the network, live proof page links exist
+innovation       price rule replayed on real history, February replay refuses the three loans
+market fit       market figures equal their records
+code quality     compiled files equal recorded hashes, README figures equal their records, README local links resolve, claims have a supporting answer, mutant and coverage records are current, deployed code equals the files, network claims hold now
+
+These are checks of recorded evidence. None of them is a verdict on a criterion.
 ```
 
-@@WHY@@
+`pnpm judge` ends the same way, with the ten checks that need no network. Three things outside this repository can make `--live` fail: a network that does not answer, a published site that lags behind, and price sources that nobody refreshed.
 
 **`pnpm demo`** builds the app, makes a whole loan on testnet with new accounts and prints a link per transaction, then serves the app. **The app it serves is the simulated one**; `pnpm demo --mode testnet` serves the one that uses testnet. It exits with an error when the testnet part did not run, for example because Friendbot did not fund an account, unless `--no-testnet` left it out. It does not prove anything about mainnet: Potosí is not there. With `--check` it stops by itself, after lines like these:
 

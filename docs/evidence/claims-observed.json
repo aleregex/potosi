@@ -1988,7 +1988,7 @@
       }
     },
     "readme-figures": {
-      "at": "2026-12-27T16:32:48.532Z",
+      "at": "2026-12-27T16:52:59.574Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1999,13 +1999,13 @@
         ],
         "timeoutSecs": 60
       },
-      "result": "FAIL",
-      "detail": "expected exit 0, found exit 1: MISMATCH app: 1065 tests are written, 1047 when they were counted. Run pnpm readme:figures --update",
+      "result": "PASS",
+      "detail": "exit 0",
       "seen": {
         "kind": "command",
-        "exitCode": 1,
+        "exitCode": 0,
         "timedOut": false,
-        "output": "MISMATCH app: 1065 tests are written, 1047 when they were counted. Run pnpm readme:figures --update"
+        "output": "OK: README.md, JUDGE.md, docs/market.md, docs/february.md, docs/verification.md match their sources, and every relative link resolves"
       }
     },
     "secret-scan": {
