@@ -6,8 +6,8 @@
       "cargo test"
     ],
     "command": "pnpm mutants --only price",
-    "date": "2026-12-27T09:34:28.257Z",
-    "seconds": 380,
+    "date": "2026-12-27T12:24:37.875Z",
+    "seconds": 354,
     "jobs": 4,
     "mutants": 183,
     "caught": 173,
@@ -40,8 +40,8 @@
       "cargo test"
     ],
     "command": "pnpm mutants --only vault",
-    "date": "2026-12-27T09:40:48.112Z",
-    "seconds": 1189,
+    "date": "2026-12-27T12:30:31.958Z",
+    "seconds": 1142,
     "jobs": 4,
     "mutants": 352,
     "caught": 329,
