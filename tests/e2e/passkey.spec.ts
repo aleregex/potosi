@@ -118,7 +118,7 @@ test("the first screens with a fingerprint: enter, get test bonds, get dollars, 
   await expect(tid(page, "get-bonds")).toBeVisible({ timeout: 180_000 });
   await expect(tid(page, "value")).toHaveText("$0.00");
   await tid(page, "get-bonds").click();
-  await expect(tid(page, "go-get")).toBeVisible({ timeout: 120_000 });
+  await expect(tid(page, "wallet-bonds")).toHaveText("1,000", { timeout: 120_000 });
   await expect(tid(page, "owed")).toHaveText("$0.00");
   await tid(page, "go-get").click();
   await tid(page, "get-amount").fill("300");

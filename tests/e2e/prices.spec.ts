@@ -85,6 +85,7 @@ test.describe("prices nobody refreshed for over two hours", () => {
 
     await tid(page, "enter-passkey").click();
     await tid(page, "get-bonds").click({ timeout: 120_000 });
+    await expect(tid(page, "wallet-bonds")).not.toHaveText("0", { timeout: 120_000 });
     await tid(page, "go-get").click({ timeout: 120_000 });
     await tid(page, "get-submit").click();
     await expect(page).toHaveURL(/\/receipt\/[0-9a-f]{64}$/, { timeout: 120_000 });

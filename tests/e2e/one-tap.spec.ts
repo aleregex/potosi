@@ -4,7 +4,7 @@
  * what the visitor sees when the service that creates accounts does not answer.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { TEST_WALLET_BONDS, type Locale } from "../../lib/potosi";
+import { TEST_WALLET_BONDS, formatWhole, type Locale } from "../../lib/potosi";
 import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE, bondsOf, chainPosition, chainPtsi, sourceOf, succeededOnTestnet } from "./mode";
@@ -56,7 +56,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await expect(tid(page, "get-bonds")).toBeVisible();
       mark("account");
       await tid(page, "get-bonds").click();
-      await expect(tid(page, "go-get")).toBeVisible();
+      await expect(tid(page, "wallet-bonds")).toHaveText(formatWhole(TEST_WALLET_BONDS, locale));
       mark("bonds");
       await tid(page, "go-get").click();
       await tid(page, "get-submit").click();
