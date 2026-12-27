@@ -25,7 +25,7 @@ function measured(intro: HTMLElement | null) {
 }
 
 /**
- * One of the seven screens. On a phone and on a tablet it is one column:
+ * One of the first screens. On a phone and on a tablet it is one column:
  * `intro`, `children`, `outro` and, at the bottom of the first screenful,
  * `actions`. From `lg` on it is a desk: the words and the buttons at the left,
  * the documents (`children`) at the right, a little larger as the window grows,

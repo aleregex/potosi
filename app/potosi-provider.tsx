@@ -108,7 +108,7 @@ export interface PotosiProviderProps {
 /** Longest wait for fresh balances after a confirmed transaction. */
 const SETTLE_MS = 3_000;
 
-/** The seven screens wait longer: the next one is chosen by what is owed now. */
+/** The first screens wait longer: the next one is chosen by what is owed now. */
 const NEXT_SCREEN_MS = 20_000;
 
 const NO_ANSWER = "Could not read the current numbers. Trying again shortly.";

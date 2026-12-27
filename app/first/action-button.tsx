@@ -44,7 +44,7 @@ export function OneProblem({ children }: { children: ReactNode }) {
 }
 
 /**
- * The button of the seven screens. It answers at once, takes one press at a
+ * The button of the first screens. It answers at once, takes one press at a
  * time, says when something takes long, and explains a failure in one sentence
  * with the same button as the way to try again. `action` may return the
  * address to go to next, and `explain` may say more about a failure.

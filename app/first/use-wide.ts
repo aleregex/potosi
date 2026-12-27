@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-/** The width from which the seven screens are a desk: Tailwind's `lg`. */
+/** The width from which the first screens are a desk: Tailwind's `lg`. */
 const WIDE = "(min-width: 64rem)";
 
 const query = () => (typeof window.matchMedia === "function" ? window.matchMedia(WIDE) : null);
