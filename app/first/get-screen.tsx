@@ -7,7 +7,7 @@ import { fill } from "@/lib/i18n";
 import { COST_OF_DOLLARS, SCALE, formatCount, formatMoney, formatWhole, getDollars, isPotosiError, quickChoices, wentThrough } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
-import { Caps, Document, Line, Note, Screen, Title, Waiting } from "./parts";
+import { Caps, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
 import { useVisit, type Visit } from "./use-statement";
 
 /** Screen 2: how much, and what that means, before anything is sent. */
@@ -96,6 +96,10 @@ function GetForm({ visit }: { visit: Visit }) {
         <Line label={t.cost} testId="get-cost">
           {money(COST_OF_DOLLARS)}
         </Line>
+        <Hairline />
+        <p className="text-[13px] leading-[1.4] text-muted lg:text-pretty" data-testid="get-one-step">
+          {t.oneStep}
+        </p>
       </Document>
     </Screen>
   );

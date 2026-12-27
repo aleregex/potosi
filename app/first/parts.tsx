@@ -121,12 +121,15 @@ export function Certificate({
   value,
   valueTestId,
   example = false,
+  about,
   children,
 }: {
   corner: ReactNode;
   value: ReactNode;
   valueTestId: string;
   example?: boolean;
+  /** A quiet sentence about the bonds, under what they are. */
+  about?: ReactNode;
   children: ReactNode;
 }) {
   const { copy } = useCopy();
@@ -143,7 +146,13 @@ export function Certificate({
           <p className="numeric text-[34px] font-medium leading-[1.15] lg:mt-3" data-testid={valueTestId}>
             {value}
           </p>
-          <p className="text-[14px] text-muted lg:mb-5">{t.bonds}</p>
+          <p className={`text-[14px] text-muted ${about ? "" : "lg:mb-5"}`}>{t.bonds}</p>
+          {about ? (
+            // On a desk it stops short of the seal at the right.
+            <p className="text-[13px] leading-[1.4] text-muted lg:mb-3 lg:pr-28 lg:text-pretty" data-testid="bonds-from">
+              {about}
+            </p>
+          ) : null}
           <Hairline className="my-1" />
         </div>
         {children}
