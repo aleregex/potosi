@@ -1,0 +1,21 @@
+{
+  "about": "What Potosí uses without changing it: the packages its app and contracts run on, and the contracts of others it calls on testnet. Each licence was read from the package itself or from the linked file.",
+  "readOn": "2026-12-27",
+  "packages": [
+    { "name": "next", "version": "16.5.3", "licence": "MIT", "from": "npm" },
+    { "name": "react", "version": "19.3.1", "licence": "MIT", "from": "npm" },
+    { "name": "react-dom", "version": "19.3.1", "licence": "MIT", "from": "npm" },
+    { "name": "@stellar/stellar-sdk", "version": "17.5.0", "licence": "Apache-2.0", "from": "npm" },
+    { "name": "@stellar/varial-sdk", "version": "7.0.0", "licence": "Apache-2.0", "from": "npm" },
+    { "name": "smart-account-kit", "version": "0.11.1", "licence": "Apache-2.0", "from": "npm" },
+    { "name": "soroban-sdk", "version": "28.0.0", "licence": "Apache-2.0", "from": "crates.io" },
+    { "name": "soroban-sdk", "version": "29.0.1", "licence": "Apache-2.0", "from": "crates.io" },
+    { "name": "stellar-tokens", "version": "0.8.0", "licence": "MIT", "from": "crates.io" }
+  ],
+  "contracts": [
+    { "name": "Soroswap", "licence": "Apache-2.0", "url": "https://github.com/soroswap/core/blob/main/LICENSE" },
+    { "name": "Blend", "licence": "MIT", "url": "https://github.com/blend-capital/blend-contracts-v2/blob/main/LICENSE" },
+    { "name": "OpenZeppelin's smart account", "licence": "MIT", "url": "https://github.com/OpenZeppelin/stellar-contracts/blob/main/LICENSE" },
+    { "name": "Circle's CCTP", "licence": "Apache-2.0", "url": "https://github.com/circlefin/stellar-cctp" }
+  ]
+}
