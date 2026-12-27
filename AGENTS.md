@@ -46,7 +46,10 @@ pnpm test:e2e:testnet # the same suite with real transactions on Stellar testnet
 pnpm sponsor          # pays the fees of passkey accounts on testnet; needs POTOSI_SPONSOR_SECRET (docs/entry.md)
 pnpm verify           # all of the above, in order
 pnpm rehearse         # clone into a temporary directory and run the commands of docs/running.md there (docs/verification.md)
-pnpm proof            # check docs/claims.json against testnet (needs the stellar CLI and a network)
+pnpm judge            # recheck the recorded evidence with Node and pnpm alone, no network (--live, --json; JUDGE.md)
+pnpm record:judge-loan # make the loan pnpm judge decodes, on testnet with a throwaway account
+pnpm record:wasm      # save the code testnet runs in deployments/wasm; after a redeploy
+pnpm proof            # check docs/claims.json against testnet (needs the stellar CLI and a network; --record saves the answers for pnpm judge)
 pnpm accrual          # the accrual rule against USTRY's real history, read from mainnet (--offline, --latest; docs/accrual.md)
 pnpm february         # the attack of 22 February 2026 against its public sources, then replayed (--offline; docs/february.md)
 pnpm market:figure    # how much USTRY is on Stellar mainnet and in pools, read only (--check, --update; docs/market.md)
@@ -93,6 +96,8 @@ The last lines on success, copied from runs on 2026-12-24 (macOS arm64, Node 24.
 | `pnpm test` | | `Test Files  N passed (N)` and `Tests  N passed (N)`, then the duration and a tip about the test environment. No `failed` |
 | `pnpm test:contracts` | rustup | `All contract tests passed.`, then one line per crate, like `bond: ok, 28 tests passed, 0 ignored` |
 | `pnpm test:e2e` | Chromium, see above | `8 skipped` and `22 passed (24.5s)`. The skipped ones need testnet: `pnpm test:e2e:testnet` |
+| `pnpm judge` | | A table with four rows, `working product` to `code quality`, after `N of N checks passed`. If tests or claims changed since they were recorded it exits 1 and says which command to run |
+| `pnpm judge --live` | network | The same table, after more checks |
 | `pnpm proof` | `stellar` CLI, network | `N of N claims passed`, with both numbers equal. The claims are in `docs/claims.json` |
 | `pnpm demo --check --no-testnet` | | The summary below |
 | `pnpm accrual --offline` | | `any length at most 2.254 bps` and `OK` |

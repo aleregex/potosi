@@ -63,6 +63,7 @@ The exit status is 0 when the app answered and the testnet path ran or was skipp
 pnpm proof                               # every claim
 pnpm proof --only price-wasm             # one claim
 pnpm proof --json                        # results as JSON
+pnpm proof --record                      # also save each answer, with its date, for pnpm judge
 node scripts/proof.ts --claims <file>    # another claims file
 ```
 
@@ -88,6 +89,54 @@ Each network call has 10 seconds and one retry. If testnet does not answer, the 
 **The front page.** `readme-figures` runs `pnpm readme:figures --check`: it fails when a number between markers in `README.md` or `docs/market.md` is not what its source says, when a relative link there or in `docs/running.md` is broken, or when tests were added or removed since they were last counted. `pnpm readme:figures` fills the numbers in; `pnpm readme:figures --update` runs the app's and the contracts' tests first and records how many passed. `market-figure` measures the USTRY figure again ([market.md](market.md)). The `live-*` and `issuer-*` claims open a public web page and look for the words quoted from it, with `scripts/check-page.ts`.
 
 Claims are added only after they have been seen to pass. A testnet reset removes the transactions and contracts, so after one `pnpm proof` fails until the contracts are redeployed and the file is updated. The same applies after a new run of a deploy script if the claims are moved to the new instances.
+
+## The offline check
+
+```bash
+pnpm judge          # no network: one line per check, then a table
+pnpm judge --live   # the same, then the evidence against testnet over HTTPS
+pnpm judge --json   # results as JSON; works with --live too
+```
+
+[`scripts/judge.ts`](../scripts/judge.ts) needs Node and the installed packages: no Rust, no `stellar` CLI, no wallet, no key. It exits 0 only if every check passes. Without `--live` it makes no request: a test runs it with every way out of the process replaced by one that ends it.
+
+| Check | Reads | Passes when |
+|---|---|---|
+| Recorded loan | `docs/evidence/judge-loan.json` | The six signed transactions decode to the loan the README describes, on the contracts of `deployments/testnet.json` ([below](#the-recorded-loan)) |
+| Price rule on real history | `docs/evidence/accrual-history.json` | The rule, run again over every value, gives the gaps of `README.md`, `docs/accrual.md` and its chart |
+| February replay | `docs/evidence/february-2026.json` | `replayFebruary()`, the code the app runs, gives the recorded figures |
+| Contract fingerprints | `deployments/wasm/*.wasm` | Each file has the SHA-256 of `deployments/testnet.json` (for the stand-in oracles, of `docs/claims.json`) |
+| Market figures, README figures | The files each figure comes from | Every figure between markers in `README.md` and `docs/market.md` is what its source gives. For the README's, also: no test was added since the last count |
+| README local links | The files linked | Each file and heading exists. Also in `JUDGE.md`, `docs/market.md`, `docs/running.md` and `docs/several-bonds.md` |
+| Claims and their answers | `docs/claims.json`, `docs/evidence/claims-observed.json` | Every claim has a kind `pnpm proof` knows and a recorded answer to that same claim, and the answer supports it |
+
+With `--live`, over HTTPS and still without the `stellar` CLI:
+
+| Check | Passes when |
+|---|---|
+| Loan on the network | Horizon returns the recorded envelopes, results and ledgers. While the RPC has the transactions, about 7 days, the metadata agrees too, apart from the order of the ledger entries changed and the time each node took, which differ between nodes |
+| Code on the network | Each deployed contract runs the recorded hash, and the code under it is the committed file, byte for byte |
+| Claims on the network | Every `tx`, `wasm` and `view` claim holds now. `command` claims start local programs, so only `pnpm proof` runs them |
+| README links, live proof page | Every address and transaction linked to the explorer exists on testnet. The page is fetched from the site that the `live-site` claim names |
+
+If testnet does not answer, `--live` fails and says that the network is the problem. `POTOSI_HORIZON_URL`, `POTOSI_RPC_URL` and `POTOSI_SITE_URL` replace the addresses.
+
+**What the fingerprints show.** Without Rust nothing can be built, so the compiled code testnet runs is committed (95 KB in five files) and hashed. That shows which code is deployed, not that the source gives it: `pnpm wasm:hashes` builds the source and compares. `pnpm record:wasm` saves the files again after a redeploy, and only if their hash is the recorded one.
+
+**Renewing the answers.** `pnpm proof --record` saves what it saw for each claim, with the date; `--only <id>` replaces one answer. A claim that is added or edited needs it, or `pnpm judge` fails and names the claim.
+
+### The recorded loan
+
+`pnpm record:judge-loan` made it on 2026-12-27 with a new account whose key was never written down: 1,000 test bonds from the faucet, set aside, 500 PTSI out, 500 more refused, 500 back, bonds out.
+
+**The refused request is a real transaction**, kept by testnet as failed: [`09b1d3d3…`](https://stellar.expert/explorer/testnet/tx/09b1d3d37b1d671a23e94470c0621f7e3ed15f5411eaf565a55d60bab80962ef). A client normally stops when the dry run refuses, so nothing is sent. The script makes the dry run of a request for 1 PTSI, which is allowed, and sends the request for 500 with that footprint and fee. The vault refused it with `AboveLimit` (4), and the ledger keeps the transaction as failed.
+
+What ties the file to the network, without asking it:
+
+- Each hash is computed again from the envelope, and the signature is checked with the account's key.
+- A successful result holds the SHA-256 of the return value and the contract events, so the amounts moved are the ones the network hashed.
+- The error code, and the price and limit used, are in the node's diagnostic events. Those are under no hash: the failed result itself only says that the call was trapped. `--live` compares them while the RPC has them.
+- The file's own SHA-256 shows an accidental change. It proves nothing about who wrote the file.
 
 ## Break It on testnet
 
@@ -129,6 +178,7 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 | `pnpm typecheck` | Next.js route types and `tsc` |
 | `pnpm test` | Pricing and vault rules of the mock data layer, component tests, and the arithmetic of the scripts (among it Blend's threshold and health factor, and that faucet claims stop at a refusal) |
 | `pnpm build` | The production build |
+| `pnpm judge` | The recorded evidence against itself, without a network ([above](#the-offline-check)) |
 | `pnpm path:testnet` | The user path on the deployed vault and the rejections that must happen; that `config()` has `close_ltv_bps` 9200, and that `close` on a new position at the largest debt starts no clock; with `potosi-issuer`, also the agent permission, a freeze with a clawback and the exit-only mode. Run by hand |
 | `pnpm keeper --demo` | The helper's rule with real testnet transactions: a top-up, a check that sends nothing and a capped top-up. Run by hand; [what it does not show](agent.md#what-the-demo-shows) |
 | `pnpm x402:demo` | The paid price API on testnet: a 402, a paid call, balances, and each refusal against the running server. Run by hand; [what it does not show](x402.md#proven-and-not-proven) |

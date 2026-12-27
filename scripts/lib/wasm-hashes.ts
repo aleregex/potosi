@@ -34,6 +34,9 @@ export const CRATES = ["bond", "price", "ptsi", "test-oracle", "vault"] as const
  */
 export const DEPLOYED_FROM: Record<string, string> = {};
 
+/** The committed copy of the code testnet runs, saved by `pnpm record:wasm`. */
+export const wasmFile = (crate: string) => `deployments/wasm/${crate}.wasm`;
+
 const HASH = /^[0-9a-f]{64}$/;
 
 interface WasmClaim {

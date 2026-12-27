@@ -80,6 +80,13 @@ function checkFiles(file: HistoryFile, a: Analysis): string[] {
   return problems;
 }
 
+/** The rule over the committed history, and whether the chart and docs/accrual.md still say the same. No network. */
+export function recheckHistory(): { analysis: Analysis; problems: string[] } {
+  const file = readHistory(readFileSync(HISTORY, "utf8"));
+  const analysis = analyse(file.points);
+  return { analysis, problems: checkFiles(file, analysis) };
+}
+
 function checkExpected(a: Analysis, expected: string[]): string[] {
   const known = figures(a);
   return expected.flatMap((text) => {
