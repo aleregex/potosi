@@ -42,6 +42,13 @@ export const es = {
     broken: "Algo falló al mostrar esta página.",
     goHome: "Ir al inicio",
   },
+  /** While the price sources of testnet are refreshed. */
+  prices: {
+    updating: "Actualizando precios",
+    failed: "Los precios se están actualizando. Hasta entonces no se pueden sacar dólares.",
+    late: "Los precios se están actualizando.",
+    recorded: "Ver un préstamo grabado",
+  },
   enter: {
     coin: "Potosí · Vale un Potosí · ",
     title: "Saca dólares sin vender tus bonos.",

@@ -8,12 +8,19 @@ import { COST_OF_DOLLARS, SCALE, formatCount, formatMoney, formatWhole, getDolla
 import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
 import { Caps, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
+import { PriceGate, PriceNotice } from "./price-refresh";
 import { useVisit, type Visit } from "./use-statement";
 
 /** Screen 2: how much, and what that means, before anything is sent. */
 export function GetScreen() {
   const visit = useVisit();
-  return visit === null ? <Waiting step={1} /> : <GetForm visit={visit} />;
+  return visit === null ? (
+    <Waiting step={1} />
+  ) : (
+    <PriceGate step={1}>
+      <GetForm visit={visit} />
+    </PriceGate>
+  );
 }
 
 function GetForm({ visit }: { visit: Visit }) {
@@ -55,6 +62,7 @@ function GetForm({ visit }: { visit: Visit }) {
       intro={<Title>{t.title}</Title>}
       actions={
         <>
+          <PriceNotice />
           <ActionButton testId="get-submit" disabled={amount === 0n} action={submit}>
             {amount === 0n ? t.submitEmpty : fill(t.submit, { amount: formatCount(amount, locale) })}
           </ActionButton>

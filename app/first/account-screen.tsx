@@ -8,6 +8,7 @@ import { SCALE, TEST_WALLET_BONDS, bondsFromFaucet, certificateNumber, formatMon
 import { ActionButton } from "./action-button";
 import { Operations } from "./operations";
 import { ButtonLink, Caps, Certificate, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
+import { PriceNotice } from "./price-refresh";
 import { useVisit, type Visit } from "./use-statement";
 import { ValueChart } from "./value-chart";
 
@@ -108,6 +109,7 @@ export function AccountScreen() {
       }
       actions={
         <>
+          <PriceNotice />
           {statement.available >= CENT || statement.owed === 0n ? (
             <ButtonLink href="/get" look="primary" testId="go-get">
               {t.get}

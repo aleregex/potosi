@@ -7,6 +7,7 @@ import { COST_OF_DOLLARS, exampleStatement, formatMoney, formatShare, formatYear
 import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
 import { Certificate, Note, Screen, Title } from "./parts";
+import { PriceNotice } from "./price-refresh";
 import { useWide } from "./use-wide";
 import { ValueChart } from "./value-chart";
 
@@ -39,6 +40,7 @@ export function EnterScreen() {
       }
       actions={
         <>
+          <PriceNotice />
           {mode === "mock" ? <SimulatedEntry /> : <RealEntry />}
           <p className="mt-1.5 text-center text-[12px] leading-[1.4] text-muted lg:text-pretty lg:text-left lg:text-[13px]" data-testid="enter-note">
             {why === null ? null : <>{why} </>}
