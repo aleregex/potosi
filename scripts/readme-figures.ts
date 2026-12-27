@@ -10,7 +10,7 @@
  *              is broken or tests were added or removed since they were counted
  *   --update   first run the app's and the contracts' tests and record how many
  *              passed in docs/evidence/test-counts.json; needs cargo. Then time
- *              pnpm judge, for docs/evidence/judge-run.json
+ *              pnpm judge and count its checks, for docs/evidence/judge-run.json
  *   --site     look at the published site and record what it lacks, in
  *              docs/evidence/live-site.json; run it after each deployment
  *   --time-contracts
@@ -68,7 +68,8 @@ function timeJudge(): JudgeRun {
   console.log("timing pnpm judge");
   const { stdout, stderr } = spawnSync("pnpm", ["--silent", "judge", "--json"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 });
   try {
-    return { ranAt: new Date().toISOString(), seconds: (JSON.parse(stdout) as { seconds: number }).seconds };
+    const { seconds, checks } = JSON.parse(stdout) as { seconds: number; checks: unknown[] };
+    return { ranAt: new Date().toISOString(), seconds, checks: checks.length };
   } catch {
     throw new Error(`pnpm judge gave no report: ${stderr.slice(-2000)}`);
   }

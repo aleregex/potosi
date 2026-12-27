@@ -18,12 +18,48 @@ Potosí runs on testnet, over a test bond. None of the companies named here take
 | In swap pools | <!-- figure:market-swap-exact -->1,149,630<!-- /figure --> |
 | In lending pools | <!-- figure:market-lending-exact -->1,932<!-- /figure --> |
 | In the largest single account | <!-- figure:market-largest-exact -->10,361,125<!-- /figure --> |
-
 | In the second-largest account | <!-- figure:market-second-exact -->566,760<!-- /figure --> |
 | In every other account together, <!-- figure:market-others-count -->280<!-- /figure --> of them | <!-- figure:market-others-exact -->35,139<!-- /figure --> |
 | Anywhere else: other contracts and claimable balances | <!-- figure:market-elsewhere-exact -->3,164<!-- /figure --> |
 
-**One account holds <!-- figure:market-largest-share -->86%<!-- /figure --> of it.** So the bonds that many separate people could bring to Potosí today are a small part of the total. `pnpm market:figure` reads only this ring, and asks for the balance of every account that can hold the bond.
+**One account holds <!-- figure:market-largest-share -->86%<!-- /figure --> of it.** So the bonds that many separate people could bring to Potosí today are a small part of the total. Leave out that account, the pools and the other contracts, and <!-- figure:market-reachable -->$601,899<!-- /figure --> is left. Leave out the second-largest account too, and it is <!-- figure:market-small -->$35,139<!-- /figure -->. We do not know that any of it would come. `pnpm market:figure` reads only this ring, and asks for the balance of every account that can hold the bond.
+
+### Selling instead
+
+What Stellar's own exchange quoted for USTRY on <!-- figure:selling-day -->Sunday, 27 December 2026<!-- /figure -->, against the official value and with one USDC taken as one dollar:
+
+<!-- figure:selling-table -->
+
+| Bonds sold at once | Dollars at the official value | USDC received | Lost |
+|---:|---:|---:|---:|
+| 1,000 | 1,084.95 | 1,084.69 | 0.02% |
+| 100,000 | 108,495.00 | 108,398.04 | 0.09% |
+| 250,000 | 271,237.50 | 270,905.67 | 0.12% |
+| 500,000 | 542,475.00 | 272,338.04 | 49.80% |
+
+<!-- /figure -->
+
+- **For most holders, selling is cheap and works on a weekend.** This is the first alternative to Potosí, and for whoever does not want the bond back it is the better one.
+- **It has a size.** Past what the exchange had on offer that day, more bonds bring almost nothing more. Pools outside the exchange hold bonds and dollars too, and are not in this quote.
+- **What it leaves out:** the way back. Somebody who wants the bond again pays the difference between buying and selling, about 0.05% for a small amount ([mainnet.md](mainnet.md#the-bond)), and loses what the bond earned meanwhile.
+
+`pnpm market:figure --selling` asks again and records the answer. It is a quote: nothing is sold.
+
+### The lending market that exists
+
+One lending market took USTRY as collateral when the report quoted [below](#why-now) was written. Its row there, beside Potosí:
+
+| | <!-- figure:terms-lender -->Templar<!-- /figure -->, from the report | Potosí, on testnet |
+|---|---|---|
+| Whose dollars | Lenders', <!-- figure:terms-supplied -->$100K<!-- /figure --> supplied | Nobody's: the vault issues PTSI |
+| Dollars taken out | <!-- figure:terms-borrowed -->$223<!-- /figure --> | Test money only |
+| Most that can be taken out | <!-- figure:terms-max -->~90%<!-- /figure --> of the collateral, implied by the next row | <!-- figure:limit-fresh -->90%<!-- /figure -->, falling to <!-- figure:limit-aged -->80%<!-- /figure --> as the official price ages |
+| When a loan can be closed | When the collateral is under <!-- figure:terms-liquidates -->111%<!-- /figure --> of the debt | When the debt is above <!-- figure:close-line -->92%<!-- /figure --> of the collateral, and still is a day after a report |
+| Cost while the loan is open | What the market charges its borrowers, which the report does not give | No interest |
+| What the borrower gets | USDC, which is accepted widely | PTSI, which [nobody buys yet](#hard-questions) |
+| Where the bonds are | Bridged to another network, where the market runs | In a contract on Stellar |
+
+So the limit is about the same, and what the borrower receives there is better today. What differs is that Potosí needs no lender and charges no interest. Which price that market believes, and how it treats an old one, we did not check.
 
 ## Ring 2: the same network
 
@@ -89,7 +125,9 @@ One vault holds one bond, and PTSI accepts one vault for ever. So today ring 2 i
 
 ## What it earns
 
-Potosí charges **no interest**. Locking bonds, taking dollars, repaying and unlocking pay no fee to the vault. It has two fees, read from the vault on testnet:
+Potosí charges **no interest**. Locking bonds, taking dollars, repaying and unlocking pay no fee to the vault. That is not the whole cost for the holder: PTSI still has to become dollars that somebody accepts. The designed way is to exchange it for bonds, less <!-- figure:fee-redeem -->0.10%<!-- /figure -->, and sell those bonds ([at this cost](#selling-instead)). In a pool, that same exchange stops lifting the price of PTSI at about <!-- figure:ptsi-floor -->0.996<!-- /figure --> ([why](markets.md#why-the-price-returns-to-1)).
+
+It has two fees, read from the vault on testnet:
 
 - <!-- figure:fee-sell -->0.20%<!-- /figure --> when somebody sells bonds to the vault for PTSI;
 - <!-- figure:fee-redeem -->0.10%<!-- /figure --> when somebody exchanges PTSI for bonds.
@@ -112,19 +150,23 @@ An example, for <!-- figure:earn-example -->$1,000,000<!-- /figure --> of bonds 
 
 The first line is a loan that is opened and paid back: it earns nothing. One turn a year is <!-- figure:earn-once -->$2,400<!-- /figure -->.
 
-The same arithmetic on the rings, for one turn a year. It is a size, not a forecast: nobody has said that they would use it.
+The same arithmetic on the rings, for one turn a year. It is a size, not a forecast: nobody has said that they would use it. The first two lines are the part of ring 1 that is not in one hand or in a contract. The lines of ring 2 are further from today: <!-- figure:assets-largest-share -->98%<!-- /figure --> of what the vault can hold as it is is <!-- figure:assets-largest -->USDY<!-- /figure -->, and with one price feed [nobody could get dollars against it](#ring-2-the-same-network).
 
 <!-- figure:earn-rings -->
 
 | Bonds | Dollars of bonds | One turn a year, 100% of them set aside | One turn a year, 1% of them set aside |
 |---|---:|---:|---:|
-| Ring 1: USTRY | $12,117,753 | $29,082 | $289 |
+| Ring 1 without its two largest accounts, pools and contracts | $35,139 | $84 | $0 |
+| Ring 1 without its largest account, pools and contracts | $601,899 | $1,444 | $13 |
+| Ring 1: USTRY, all of it | $12,117,753 | $29,082 | $289 |
 | Ring 2, only what the vault can hold as it is | $556,122,355 | $1,334,692 | $13,345 |
 | Ring 2, all of it | $606,561,457 | $1,455,747 | $14,556 |
 
 <!-- /figure -->
 
 **Where the fees go.** They stay in the vault. The sale fee is PTSI that is never issued, and the redemption fee is bonds that stay in the reserve, where they pay for losses first ([freeze.md](freeze.md)). No function pays them to anybody, the admin included. Paying a company out of them needs a new release.
+
+**What a business would need and is not here.** An estimate of what it costs to run, the size at which the fees would pay for it, a first customer and a way to reach the next ones. We have none of the four.
 
 ## Who adopts it
 
@@ -167,27 +209,33 @@ The issuer keeps every power it has: it can freeze the vault or a holder, and ta
 ## Why now
 
 - **It went wrong this year.** On 22 February 2026 one trade pushed the market price of USTRY about 100 times up, and a lending pool on Stellar lent against that price. The three loans found on chain add up to <!-- figure:february-lent -->$10,871,337<!-- /figure -->, over bonds worth <!-- figure:february-worth -->$162,034<!-- /figure -->. Articles report other figures, <!-- figure:february-reported-high -->$10.97 million<!-- /figure --> and <!-- figure:february-reported-low -->$10.2 million<!-- /figure -->, which we could not reproduce. Replayed on Potosí's rules, the same requests get nothing ([february.md](february.md), [`evidence/february-2026.json`](evidence/february-2026.json)).
-- **Almost none of it is working.** <!-- figure:quote-working-share -->"About 0.1% of Stellar's $3.56B in RWAs is working as collateral."<!-- /figure --> (<!-- figure:quote-working-share-source -->[RedStone Research, "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work"](https://redstone.finance/research/next-phase-rwa-stellar-2026/), figures as of 16 October 2026, read on 27 December 2026<!-- /figure -->.) RedStone sells price feeds, and its count covers every tokenized asset, not only Treasuries.
+- **Almost none of it is working.** <!-- figure:quote-working-share -->"About 0.1% of Stellar's $3.56B in RWAs is working as collateral."<!-- /figure --> (<!-- figure:quote-working-share-source -->[RedStone Research, "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work"](https://redstone.finance/research/next-phase-rwa-stellar-2026/), figures as of 16 October 2026, read on 27 December 2026<!-- /figure -->.) RedStone sells price feeds. Its count covers every tokenized asset, not only Treasuries, and only loans. Counting every use in contracts, the same report says: <!-- figure:quote-all-defi -->"Counting every DeFi contract that holds an RWA gives about $14M, or 0.4%: $4.2M as lending collateral, about $8.7M as DEX liquidity (mostly Aquarius pools) and $1.5M of deJTRSY in a Spectra yield-tokenization contract."<!-- /figure --> Of USTRY, swap pools held <!-- figure:market-swap-share -->9%<!-- /figure --> ([ring 1](#ring-1-ustry)).
 - **The network's foundation names it as the next step.** <!-- figure:quote-next-step -->"The next step is putting these assets to work: a tokenized fund share posted as collateral, financed in repo, or spent in a payment."<!-- /figure --> (<!-- figure:quote-next-step-source -->[Stellar Development Foundation, "2026 on Stellar: The year money moved and institutional adoption scaled"](https://stellar.org/blog/foundation-news/stellar-2026-year-in-review), figures as of 21 December 2026, read on 27 December 2026<!-- /figure -->.) It speaks of the network in general, not of Potosí.
 
 ## Hard questions
 
 | Question | Short answer | More |
 |---|---|---|
-| Why not just sell the bond? | Often that is better. Selling suits whoever does not want the bond back. Potosí is for spending on a day when the issuer is closed, or for a few weeks, and keeping the bond and its yield | [vault.md](vault.md) |
-| Lending against this bond already exists. Why is almost none used? | We measured that it is so, not why. **Demand may simply be weak**: the dollars to borrow were there and almost nobody took them ([the evidence against us](#the-evidence-against-us)). What differs here is that no lender has to deposit dollars first, there is no interest, and a pushed market price does not raise what can be borrowed. Nothing shows yet that this is enough | [Ring 1](#ring-1-ustry), [february.md](february.md) |
+| Why not just sell the bond? | Often that is better: <!-- figure:selling-bonds -->100,000<!-- /figure --> bonds would have lost <!-- figure:selling-cost -->0.09%<!-- /figure --> on <!-- figure:selling-day -->Sunday, 27 December 2026<!-- /figure -->. Selling suits whoever does not want the bond back. Potosí is for spending on a day when the issuer is closed, or for a few weeks, and keeping the bond and its yield | [Selling instead](#selling-instead), [vault.md](vault.md) |
+| Lending against this bond already exists. Why is almost none used? | We measured that it is so, not why. The report gives reasons, and [some hold for Potosí too](#the-reasons-the-report-gives). **Demand may simply be weak**: the dollars to borrow were there and almost nobody took them ([the evidence against us](#the-evidence-against-us)). What differs here is that no lender has to deposit dollars first, there is no interest, and a pushed market price does not raise what can be borrowed. Nothing shows yet that this is enough | [The two compared](#the-lending-market-that-exists), [ring 1](#ring-1-ustry), [february.md](february.md) |
 | What if the issuer freezes the vault? | No bonds leave until it is unfrozen. Debts can still be repaid. It is a risk that code cannot remove | [freeze.md](freeze.md), [security.md](security.md#whose-freeze-counts) |
 | Who buys the dollars? | Today nobody: PTSI has only a test pool that we filled. The reason to accept it is that anybody can exchange it for bonds at the official value less <!-- figure:fee-redeem -->0.10%<!-- /figure -->. That stops when the reserve is empty and no loan is above 80% | [markets.md](markets.md#why-the-price-returns-to-1), [vault.md](vault.md#redeeming-from-a-position) |
 | Who may hold the bond? | Whoever its issuer allows. USTRY's terms exclude US persons. Whether a contract may hold it for several people is a question for the issuer and a lawyer, and it is open | [mainnet.md](mainnet.md#the-bond) |
 
+### The reasons the report gives
+
+- **The issuer's controls.** <!-- figure:quote-controls -->"But a lending market only works if anyone can seize and sell collateral, and those controls prevent exactly that."<!-- /figure --> It means the approval of holders, the freeze and the power to take bonds back. **The bonds Potosí would hold have the last two**, so this reason holds here as well: a frozen vault pays out no bonds ([freeze.md](freeze.md)). USTRY needs no approval.
+- **Few ways out.** <!-- figure:quote-few-exits -->"83% of RWA value has no onchain market at all."<!-- /figure --> USTRY is an exception, by our own [quote](#selling-instead) and by the report: <!-- figure:quote-good-exit -->"Etherfuse is the only issuer here whose tokens a liquidator can turn into USDC in seconds at close to par, onchain or through instant redemption."<!-- /figure --> The same fact makes selling, or redeeming at once for approved customers, a strong alternative to Potosí.
+
 ### The evidence against us
 
-The report quoted above for what is not working has two more sentences that a reader should have:
+The report quoted above for what is not working has more sentences that a reader should have:
 
-- <!-- figure:quote-lending-empty -->"The USTRY and CETES markets each have $100K of USDC supplied but almost no use: $223 and $34 borrowed, against about $380 of USTRY and $80 of CETES posted as collateral."<!-- /figure --> Lenders had put in the dollars, and borrowers did not come.
-- <!-- figure:quote-holders-usdy -->"One address holds 76% of USDY, and the median USDY holder has $7."<!-- /figure --> USDY is the largest asset of ring 2, so most of that ring may be in one pair of hands, as ring 1 is.
+- <!-- figure:quote-lending-empty -->"The USTRY and CETES markets each have $100K of USDC supplied but almost no use: $223 and $34 borrowed, against about $380 of USTRY and $80 of CETES posted as collateral."<!-- /figure --> Lenders had put in the dollars, and borrowers did not come. Nor had they before: <!-- figure:quote-never-more -->"Templar opened its USTRY and CETES markets on March 27 and seeded each with $100K of USDC, but neither has ever held more than about $1K of collateral."<!-- /figure -->
+- <!-- figure:quote-other-borrowers -->"Both deJAAA markets are close to fully borrowed, which suggests a looped carry trade on the AAA CLO fund (CLOs, or collateralized loan obligations, are pools of corporate loans cut into rated tranches) rather than broad borrowing demand."<!-- /figure --> So borrowers do come for another asset in the same place, for a trade that a bond like USTRY may not offer. An empty market for USTRY is not explained by the place alone.
+- <!-- figure:quote-holders-usdy -->"One address holds 76% of USDY, and the median USDY holder has $7."<!-- /figure --> USDY is the largest asset of ring 2, so most of that ring may be in one pair of hands, as ring 1 is. The report adds a caution about its large holders: <!-- figure:quote-infrastructure -->"Again, when considering these figures, one has to account for the fact that they likely include infrastructure wallets."<!-- /figure --> The same may be true of the largest account of USTRY.
 
-Both are from <!-- figure:quote-lending-empty-source -->[RedStone Research, "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work"](https://redstone.finance/research/next-phase-rwa-stellar-2026/), figures as of 16 October 2026, read on 27 December 2026<!-- /figure -->. We did not measure them again.
+All of these are from <!-- figure:quote-lending-empty-source -->[RedStone Research, "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work"](https://redstone.finance/research/next-phase-rwa-stellar-2026/), figures as of 16 October 2026, read on 27 December 2026<!-- /figure -->. We did not measure them again.
 
 ## How it is measured
 
@@ -196,6 +244,7 @@ Both are from <!-- figure:quote-lending-empty-source -->[RedStone Research, "Nex
 - **Verdict**: `judge`, in `scripts/lib/market-assets.ts`. It compares the token's decimals and functions with what the vault calls, and then looks at the approval flag.
 - **Price a contract can read**: a value for the token in RedStone's feed on Stellar, which is the official one ([accrual.md](accrual.md#sources)), or in Reflector's, which is the market's.
 - **Lending pools**: the token is asked for the balance of 26 lending contracts. Those are the 11 of ring 1, and the other 15 pools listed on 27 December 2026 in the public registry at `api.stellarindex.io`. When no contract holds any of a token, they are not asked.
+- **Selling**: Horizon's `strict-send` path for each size, from USTRY to Circle's USDC, against RedStone's newest official value. It covers Stellar's exchange and the network's own pools, not pools in contracts.
 - **USTRY's pools**: `scripts/lib/market.ts` names 11 lending contracts and 9 swap contracts. The network's own liquidity pools count as swap pools. They were found on 24 December 2026: the same registry lists the contracts of each protocol and their tokens, and every lending pool in it that answers `get_reserve_list` was asked whether it takes USTRY. One more lending contract came from a published list of USTRY holders. Together they held more than 99% of what Horizon says contracts hold.
 - **Which assets to look for**: the Treasury list of RWA.xyz, the same registry and the issuers' pages.
 
@@ -233,8 +282,8 @@ A price from app.rwa.xyz is the net asset value which that site publishes for th
 
 | Command | Passes while |
 |---|---|
-| `pnpm market:figure --check` | USTRY's total, its swap pools and its largest account are within 15% of the record, its second account and all the others together are within 50%, and lending pools hold less than $10,000 |
-| `pnpm market:assets --check` | the same, the totals of rings 2 and 3 and the figure of RWA.xyz for Stellar are within 15%, each asset is within 30%, and no flag, feed, verdict or fee changed |
+| `pnpm market:figure --check` | USTRY's total, its swap pools and its largest account are within 15% of the record, its second account and all the others together are within 50%, lending pools hold less than $10,000, and selling 100,000 bonds costs 1% or less |
+| `pnpm market:assets --check` | the same without the quote for selling, the totals of rings 2 and 3 and the figure of RWA.xyz for Stellar are within 15%, each asset is within 30%, and no flag, feed, verdict or fee changed |
 | `pnpm market:assets --recheck 2` | the same for the two largest assets of ring 2 only; it takes a few seconds |
 
 `pnpm market:assets` without an option records new figures for the three rings. `pnpm market:figure --update` records ring 1 only, and then the two files differ until `pnpm market:assets` runs. After either, run `pnpm readme:figures`.

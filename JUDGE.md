@@ -5,7 +5,7 @@ Commands to run in a clone, in this order.
 | Command | Needs | How long |
 |---|---|---|
 | `pnpm install` | Node 22 or 24, pnpm, a network | depends on the network |
-| `pnpm judge` | nothing more: no network, wallet or key | <!-- figure:judge-time -->1.7 seconds<!-- /figure --> on <!-- figure:judge-date -->27 December 2026<!-- /figure --> |
+| `pnpm judge` | nothing more: no network, wallet or key | <!-- figure:judge-time -->3.9 seconds<!-- /figure --> on <!-- figure:judge-date -->27 December 2026<!-- /figure --> |
 | `pnpm judge --live` | a network | seconds more, for the requests |
 | `pnpm demo` | a network, and the `stellar` CLI for the testnet part | minutes: it builds the app and waits for the network |
 | `pnpm proof` | a network and the `stellar` CLI | minutes when the public services are slow |
@@ -18,7 +18,7 @@ Commands to run in a clone, in this order.
 - What the network holds today.
 - That the source gives the compiled contracts. It compares the committed files in `deployments/wasm` with recorded hashes; `pnpm wasm:hashes` ties them to the source, with Rust.
 - That the tests pass, or catch what the record says. It checks that the source and the tests are byte for byte those of the last run of `pnpm mutants` and `pnpm coverage`, so changing either makes it fail until they run again.
-- That the figures of the market are still true. It compares them with what was recorded; `pnpm market:assets --check` reads them again.
+- That the figures of the market are still true. It compares them with what was recorded; `pnpm market:assets --check` reads them again. Neither says anything about demand: a PASS beside market fit means that figures equal records, and [the evidence against us](docs/market.md#the-evidence-against-us) stands.
 
 **`pnpm judge --live`** then compares the recorded loan and the contracts' code with testnet, byte for byte, and asks the network again for every claim that HTTPS alone can answer. It asks the contracts, by simulation and with no key, whether somebody could get dollars **now**: this fails when the price sources are stale, and names their ages. It counts the accounts again, and looks up the addresses and transactions linked from the README and from the live site's `/proof` page. It does not make a new loan. Its last lines on 27 December 2026, without the time it took:
 

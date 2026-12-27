@@ -17,6 +17,16 @@ export interface Quote {
   readOn: string;
 }
 
+/** What the quoted report's own table says of the lending market that takes USTRY, as it was written there. */
+export interface LendingTerms {
+  lender: string;
+  supplied: string;
+  borrowed: string;
+  /** Bonds per 100 of debt under which a loan is closed. */
+  liquidatesAt: string;
+  maxLtv: string;
+}
+
 type Row = (string | number)[];
 
 function table(heads: string[], align: string, rows: Row[]): string {
@@ -76,13 +86,17 @@ function sourcesTable(assets: MeasuredAsset[]): string {
   );
 }
 
-export function marketFiguresText(market: MarketAssets, quotes: Quote[]): Record<string, string> {
+export function marketFiguresText(market: MarketAssets, quotes: Quote[], terms: LendingTerms): Record<string, string> {
   const { ringOne, ringTwo, ringThree, fees } = market;
   const { total, assets, notConfirmed } = ringTwo;
   const { example, borrowedPercent, turns, adoptedPercent } = ASSUMPTIONS;
   const once = earned(example, 1, fees);
+  // What is in neither the largest account, nor a pool, nor another contract.
+  const reachable = ringOne.secondAccount + ringOne.otherAccounts;
   const bases: [string, number][] = [
-    ["Ring 1: USTRY", ringOne.total],
+    ["Ring 1 without its two largest accounts, pools and contracts", ringOne.otherAccounts],
+    ["Ring 1 without its largest account, pools and contracts", reachable],
+    ["Ring 1: USTRY, all of it", ringOne.total],
     ["Ring 2, only what the vault can hold as it is", total.byVerdict["as-is"]],
     ["Ring 2, all of it", total.dollars],
   ];
@@ -100,6 +114,16 @@ export function marketFiguresText(market: MarketAssets, quotes: Quote[]): Record
     "assets-approval": millions(total.byVerdict["approval-first"]),
     "assets-not-possible": millions(total.byVerdict["not-possible"]),
     "assets-largest": assets[0].code,
+    "assets-largest-share": `${Math.round((assets[0].dollars / total.byVerdict["as-is"]) * 100)}%`,
+    "market-reachable": `$${grouped(reachable)}`,
+    "market-small": `$${grouped(ringOne.otherAccounts)}`,
+    "earn-reachable": `$${grouped(earned(reachable, 1, fees).total)}`,
+    "earn-small": `$${grouped(earned(ringOne.otherAccounts, 1, fees).total)}`,
+    "terms-lender": terms.lender,
+    "terms-supplied": terms.supplied,
+    "terms-borrowed": terms.borrowed,
+    "terms-liquidates": terms.liquidatesAt,
+    "terms-max": terms.maxLtv,
     "assets-table": assetsTable(assets),
     "assets-sources": sourcesTable(assets),
     "assets-left-out": listed(notConfirmed.map(({ code }) => code)),

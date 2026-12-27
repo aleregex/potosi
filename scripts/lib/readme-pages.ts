@@ -11,9 +11,11 @@ import type { AccountsRecord } from "../../lib/potosi/accounts.ts";
 import { DEFAULT_PARAMS } from "../../lib/potosi/params.ts";
 import { analyse, figures as accrualFigures } from "./accrual.ts";
 import { readHistory } from "./accrual-main.ts";
+import { builtFigures } from "./built.ts";
 import { parseClaims } from "./claims.ts";
 import type { MarketAssets } from "./market-assets.ts";
-import { marketFiguresText, type Quote } from "./market-page.ts";
+import { marketFiguresText, type LendingTerms, type Quote } from "./market-page.ts";
+import { sellingFigures, type SellingRecord } from "./market-selling.ts";
 import type { MarketFigures } from "./market.ts";
 import { COVERAGE_FILE, type CoverageRecord } from "./coverage.ts";
 import { firstScreenFigures, type ContractsTime, type JudgeRun, type Loan, type ThirdParty } from "./first-screen.ts";
@@ -64,6 +66,13 @@ export function propertyTests(): PropertyTest[] {
   ];
 }
 
+/** Pages of the app: the screens of the first path, without the two that only show records, and those behind "Advanced". */
+function screens(): { first: number; advanced: number } {
+  const pages = globSync("app/[[]lang]/**/page.tsx", { cwd: ROOT }).map((path) => path.replaceAll("\\", "/"));
+  const within = (group: string) => pages.filter((path) => path.includes(`/(${group})/`));
+  return { first: within("first").filter((path) => !/\/(proof|accounts)\/page\.tsx$/.test(path)).length, advanced: within("advanced").length };
+}
+
 /** The contracts of deployments/testnet.json as a table. */
 function contractTable(): string {
   interface Deployed {
@@ -101,12 +110,16 @@ export function collect(): Record<string, string> {
   const market = JSON.parse(read("docs/evidence/market-figure.json")) as { readAt: string; dollars: MarketFigures };
   const { total, swap, lending, largestAccount, secondAccount, otherAccounts, otherHolders, elsewhere } = market.dollars;
   const assets = JSON.parse(read("docs/evidence/market-assets.json")) as MarketAssets;
-  const { quotes } = JSON.parse(read("docs/evidence/market-sources.json")) as { quotes: Quote[] };
+  const { quotes, terms } = JSON.parse(read("docs/evidence/market-sources.json")) as { quotes: Quote[]; terms: LendingTerms };
+  const mutation = JSON.parse(read(MUTATION_FILE)) as MutationRecord;
+  const coverage = JSON.parse(read(COVERAGE_FILE)) as CoverageRecord;
+  const judge = JSON.parse(read(JUDGE_RUN)) as JudgeRun;
+  const properties = propertyTests();
   const february = JSON.parse(read("docs/evidence/february-2026.json")) as {
     expected: { naiveLent: string; bondsWorth: string };
-    facts: { id: string; value: string }[];
+    facts: { id: string; value: string; at?: string }[];
   };
-  const fact = (id: string) => february.facts.find((one) => one.id === id)!.value;
+  const fact = (id: string) => february.facts.find((one) => one.id === id)!;
   const wholeDollars = (units: string) => `$${grouped(Number(BigInt(units) / 10_000_000n))}`;
   const accrual = accrualFigures(analyse(readHistory(read("docs/evidence/accrual-history.json")).points));
   const counts = JSON.parse(read(COUNTS)) as Counts;
@@ -123,6 +136,7 @@ export function collect(): Record<string, string> {
     "market-swap": millions(swap),
     "market-lending": `$${grouped(lending)}`,
     "market-largest-share": share(largestAccount),
+    "market-swap-share": share(swap),
     "market-total-exact": grouped(total),
     "market-swap-exact": grouped(swap),
     "market-lending-exact": grouped(lending),
@@ -143,21 +157,36 @@ export function collect(): Record<string, string> {
     "accrual-first": longDate(accrual.first),
     "accrual-last": longDate(accrual.last),
     contracts: contractTable(),
-    ...marketFiguresText(assets, quotes),
-    ...qualityFigures(JSON.parse(read(MUTATION_FILE)) as MutationRecord, JSON.parse(read(COVERAGE_FILE)) as CoverageRecord),
-    "property-tests": propertyTable(propertyTests()),
+    ...marketFiguresText(assets, quotes, terms),
+    ...sellingFigures(JSON.parse(read("docs/evidence/market-selling.json")) as SellingRecord),
+    ...qualityFigures(mutation, coverage),
+    ...builtFigures({
+      deployed: JSON.parse(read("deployments/testnet.json")),
+      compiled: globSync("deployments/wasm/*.wasm", { cwd: ROOT }).length,
+      screens: screens(),
+      judgeChecks: judge.checks,
+      properties: properties.length,
+      mutation,
+      coverage,
+      rehearsal: read("docs/evidence/mainnet-rehearsal.txt"),
+      attacks: (JSON.parse(read("docs/evidence/break-it.json")) as { attacks: { status: string }[] }).attacks,
+    }),
+    "property-tests": propertyTable(properties),
+    "february-date": longDate(fact("loan-1").at!),
+    "february-price-before": `$${Number(fact("reading-0010").value).toFixed(2)}`,
+    "february-price-pushed": `$${Number(fact("reading-0020").value).toFixed(2)}`,
     "february-lent": wholeDollars(february.expected.naiveLent),
     "february-worth": wholeDollars(february.expected.bondsWorth),
-    "february-reported-high": `$${fact("reported-loss-1")} million`,
-    "february-reported-low": `$${fact("reported-loss-2")} million`,
-    "february-reported-frozen": `$${fact("reported-frozen")} million`,
+    "february-reported-high": `$${fact("reported-loss-1").value} million`,
+    "february-reported-low": `$${fact("reported-loss-2").value} million`,
+    "february-reported-frozen": `$${fact("reported-frozen").value} million`,
     ...siteFigures(JSON.parse(read(SITE)) as SiteRecord, attacksInSource(read(BREAK_IT_SCREEN))),
     ...firstScreenFigures({
       loan: JSON.parse(read("docs/evidence/judge-loan.json")) as Loan,
       accounts: JSON.parse(read("docs/evidence/accounts.json")) as AccountsRecord,
       params: DEFAULT_PARAMS,
       thirdParty: JSON.parse(read("docs/evidence/third-party.json")) as ThirdParty,
-      judge: JSON.parse(read(JUDGE_RUN)) as JudgeRun,
+      judge,
       contractsTime: JSON.parse(read(CONTRACTS_TIME)) as ContractsTime,
       oneTapTest: read("tests/e2e/one-tap.spec.ts"),
     }),

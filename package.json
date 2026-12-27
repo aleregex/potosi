@@ -54,6 +54,7 @@
     "mainnet:plan": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/mainnet/plan.ts",
     "mainnet:rehearse": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/mainnet/rehearse.ts",
     "readme:figures": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/readme-figures.ts",
+    "readme:shots": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/readme-shots.ts",
     "sponsor": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env services/sponsor/main.ts"
   },
   "dependencies": {
