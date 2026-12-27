@@ -410,3 +410,16 @@ the recorded Wasm with a throwaway admin. The shared contracts were not touched.
 The full output, with every transaction, is in
 [evidence/security-demo.txt](evidence/security-demo.txt); what it shows and what
 it shortens is in [security.md](security.md#shown-on-testnet).
+
+## The loan that `pnpm judge` decodes
+
+Made on 2026-12-27 by `pnpm record:judge-loan` with the throwaway account `GDP4D4SV6SAENE45NDMOUZAWPVHVQ4ILID2QHY447XDPID2OHSVML46U`. The signed envelopes, results and metadata are in [evidence/judge-loan.json](evidence/judge-loan.json); how they are checked is in [verification.md](verification.md#the-recorded-loan).
+
+| Step | Ledger | Transaction |
+|---|---:|---|
+| 1,000 TBOND from the test faucet | 6466694 | [`a7a5414f5698a3cb0e1aacc70c693e94a666c4cd7b1e87017a63af2340aa2664`](https://stellar.expert/explorer/testnet/tx/a7a5414f5698a3cb0e1aacc70c693e94a666c4cd7b1e87017a63af2340aa2664) |
+| 1,000 TBOND set aside in the vault | 6466695 | [`9bbfd6ea4f00f7f84dd5354e3395e30e1640e952579ddf0992dcb998bc4f9a7a`](https://stellar.expert/explorer/testnet/tx/9bbfd6ea4f00f7f84dd5354e3395e30e1640e952579ddf0992dcb998bc4f9a7a) |
+| 500 PTSI issued | 6466696 | [`4fddc05a00c142b5b408bddd5b468981214f02054c26a9aaa0de3307f41c3364`](https://stellar.expert/explorer/testnet/tx/4fddc05a00c142b5b408bddd5b468981214f02054c26a9aaa0de3307f41c3364) |
+| 500 PTSI more, over the limit of 976.40: failed with `AboveLimit` (4) | 6466697 | [`09b1d3d37b1d671a23e94470c0621f7e3ed15f5411eaf565a55d60bab80962ef`](https://stellar.expert/explorer/testnet/tx/09b1d3d37b1d671a23e94470c0621f7e3ed15f5411eaf565a55d60bab80962ef) |
+| 500 PTSI paid back | 6466698 | [`29bd15969f9109bf2d87cdbd4b2f220a953f34b82f473b476e487d2fc26c4aa9`](https://stellar.expert/explorer/testnet/tx/29bd15969f9109bf2d87cdbd4b2f220a953f34b82f473b476e487d2fc26c4aa9) |
+| 1,000 TBOND returned | 6466699 | [`54be251f87ef81fa2610cc31ea1d362b67f0e0048ea98eea8dd0f2b8d61ed149`](https://stellar.expert/explorer/testnet/tx/54be251f87ef81fa2610cc31ea1d362b67f0e0048ea98eea8dd0f2b8d61ed149) |

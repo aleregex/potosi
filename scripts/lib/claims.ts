@@ -437,7 +437,8 @@ export interface Answer {
 
 export type Answers = Record<string, Answer>;
 
-const askedOf = ({ id, statement, ...asked }: Claim): unknown => asked;
+const askedOf = (claim: Claim): unknown =>
+  Object.fromEntries(Object.entries(claim).filter(([name]) => name !== "id" && name !== "statement"));
 
 export function answerTo(claim: Claim, { result, detail }: Result, seen: Observation | undefined, at: string): Answer {
   // A program's whole output is not evidence of anything else, and may name local paths.
@@ -460,10 +461,9 @@ export function answerProblems(claims: Claim[], answers: Answers): string[] {
       if (Number.isNaN(Date.parse(answer.at))) return [`${claim.id}: its answer has no date`];
       // Through JSON, as the record went.
       if (!same(JSON.parse(JSON.stringify(askedOf(claim))), answer.asked)) return [`${claim.id}: the claim changed after it was recorded`];
-      if (answer.seen === undefined) return [`${claim.id}: ${answer.detail}`];
-      const { pass, detail } = judge(claim, answer.seen);
-      if (!pass) return [`${claim.id}: ${detail}`];
-      return answer.result === "PASS" ? [] : [`${claim.id}: recorded as ${answer.result}`];
+      const { pass, detail } = answer.seen === undefined ? { pass: false, detail: answer.detail } : judge(claim, answer.seen);
+      if (pass && answer.result === "PASS") return [];
+      return [`${claim.id} did not hold when it was last checked, on ${answer.at.slice(0, 10)}: ${detail}`];
     })
     .concat(left);
 }

@@ -1,0 +1,321 @@
+// @vitest-environment node
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { basename, join, resolve } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { answerProblems, answerTo, parseClaims, type Answers, type Claim, type Result } from "../../scripts/lib/claims";
+import { checkLoan, comparableMeta, digestOf, type LoanFile } from "../../scripts/lib/judge-loan";
+import { render, type Report } from "../../scripts/lib/judge-report";
+import { recordedHashes, wasmFile } from "../../scripts/lib/wasm-hashes";
+
+const ROOT = resolve(import.meta.dirname, "../..");
+const SLOW = 90_000;
+const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
+const json = (path: string) => JSON.parse(read(path));
+
+const loan = json("docs/evidence/judge-loan.json") as LoanFile;
+const deployment = json("deployments/testnet.json");
+const contracts = {
+  bond: deployment.bond.contractId,
+  price: deployment.price.contractId,
+  ptsi: deployment.ptsi.contractId,
+  vault: deployment.vault.contractId,
+};
+
+// ---- A copy of the repository that a test may damage ----
+
+const copies = mkdtempSync(join(tmpdir(), "potosi-judge-"));
+afterAll(() => rmSync(copies, { recursive: true, force: true }));
+const LEFT_OUT = new Set(["node_modules", ".next", ".git", ".claude", "target", "test-results", "playwright-report", "docsAI", ".potosi", ".env", ".env.local"]);
+
+function copy(): string {
+  const to = mkdtempSync(join(copies, "copy-"));
+  cpSync(ROOT, to, { recursive: true, filter: (from) => !LEFT_OUT.has(basename(from)) });
+  symlinkSync(join(ROOT, "node_modules"), join(to, "node_modules"));
+  return to;
+}
+
+/** Ends the program the moment anything tries to use a network. */
+const GUARD = `data:text/javascript,${encodeURIComponent(`
+  import net from "node:net";
+  import dns from "node:dns";
+  import dgram from "node:dgram";
+  import { syncBuiltinESMExports } from "node:module";
+  const stop = () => { process.stderr.write("NETWORK USED"); process.exit(99); };
+  net.Socket.prototype.connect = stop;
+  dns.lookup = stop;
+  dns.promises.lookup = stop;
+  dgram.createSocket = stop;
+  globalThis.fetch = stop;
+  syncBuiltinESMExports();
+`)}`;
+
+interface Run {
+  code: number | null;
+  report: Report;
+  stdout: string;
+  stderr: string;
+}
+
+function judge(root: string, args: string[] = [], { env = {}, guard = false } = {}): Promise<Run> {
+  return new Promise((done, fail) => {
+    const flags = ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", ...(guard ? ["--import", GUARD] : [])];
+    const child = spawn(process.execPath, [...flags, "scripts/judge.ts", ...args], { cwd: root, env: { ...process.env, ...env } });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (chunk) => (stdout += chunk));
+    child.stderr.on("data", (chunk) => (stderr += chunk));
+    child.on("error", fail);
+    child.on("close", (code) => done({ code, stdout, stderr, report: args.includes("--json") && stdout ? JSON.parse(stdout) : (null as never) }));
+  });
+}
+
+const resultOf = ({ report }: Run, id: string) => report.checks.find((check) => check.id === id)!;
+
+let whole: Run;
+beforeAll(async () => {
+  whole = await judge(copy(), ["--json"], { guard: true });
+}, SLOW);
+
+/** Replaces the character at `at` of a file, the same length, one byte. */
+function flip(root: string, path: string, at: (text: Buffer) => number): void {
+  const bytes = readFileSync(join(root, path));
+  const index = at(bytes);
+  if (index < 0) throw new Error(`nothing to change in ${path}`);
+  const digit = bytes[index] >= 0x30 && bytes[index] <= 0x39;
+  bytes[index] = digit ? 0x30 + ((bytes[index] - 0x30 + 1) % 10) : bytes[index] ^ 1;
+  writeFileSync(join(root, path), bytes);
+}
+
+/** The byte right after `text`, plus `skip`. */
+const after = (text: string, skip = 0) => (bytes: Buffer) => {
+  const found = bytes.indexOf(text);
+  return found < 0 ? -1 : found + text.length + skip;
+};
+
+describe("without a network", () => {
+  it("makes no request, and every check that rests on fixed evidence passes", () => {
+    expect(whole.stderr).not.toContain("NETWORK USED");
+    expect([0, 1]).toContain(whole.code);
+    for (const id of ["loan", "price-rule", "february", "fingerprints", "market", "readme-links"]) {
+      expect(resultOf(whole, id)).toMatchObject({ result: "PASS" });
+    }
+    // Two checks also say when something has to be refreshed: tests to count again, a claim to look at again.
+    for (const [id, stale] of [
+      ["readme-figures", /when they were counted/],
+      ["claims", /did not hold when it was last checked|no recorded answer|changed after it was recorded/],
+    ] as const) {
+      const { result, detail } = resultOf(whole, id);
+      if (result === "FAIL") expect(detail).toMatch(stale);
+    }
+    expect(whole.code).toBe(whole.report.checks.every(({ result }) => result === "PASS") ? 0 : 1);
+  });
+
+  it("would be caught if it made one", async () => {
+    const { code, stderr } = await judge(ROOT, ["--live"], { guard: true });
+    expect(code).toBe(99);
+    expect(stderr).toContain("NETWORK USED");
+  }, SLOW);
+
+  it("refuses an unknown option", async () => {
+    expect((await judge(ROOT, ["--score"])).code).toBe(2);
+  }, SLOW);
+});
+
+describe.concurrent("one byte changed in a recorded file", () => {
+  const cases: [file: string, at: (bytes: Buffer) => number, check: string, says: RegExp][] = [
+    ["docs/evidence/judge-loan.json", after('"envelopeXdr": "', 200), "loan", /changed after it was recorded/],
+    ["docs/evidence/accrual-history.json", after('"value":"', 5), "price-rule", /does not match the history/],
+    ["docs/evidence/february-2026.json", after('"naiveLent": "', 3), "february", /naiveLent is/],
+    ["deployments/wasm/bond.wasm", () => 5_000, "fingerprints", /bond\.wasm has SHA-256/],
+    ["deployments/wasm/price.wasm", () => 5_000, "fingerprints", /price\.wasm has SHA-256/],
+    ["deployments/wasm/ptsi.wasm", () => 5_000, "fingerprints", /ptsi\.wasm has SHA-256/],
+    ["deployments/wasm/test-oracle.wasm", () => 1_000, "fingerprints", /test-oracle\.wasm has SHA-256/],
+    ["deployments/wasm/vault.wasm", () => 5_000, "fingerprints", /vault\.wasm has SHA-256/],
+    ["docs/evidence/market-figure.json", after('"total": '), "market", /market-total is/],
+    ["docs/evidence/test-counts.json", after('"app": '), "readme-figures", /tests-app is/],
+    ["README.md", after("](docs/market"), "readme-links", /does not exist/],
+    ["docs/evidence/claims-observed.json", after('"hash": "'), "claims", /bond-upload: the claim changed/],
+    ["docs/claims.json", after('"kind": "'), "claims", /"kind" must be/],
+  ];
+
+  it.each(cases)("%s (%#)", async (file, at, check, says) => {
+    const root = copy();
+    flip(root, file, at);
+    const run = await judge(root, ["--json"]);
+    expect(run.code).toBe(1);
+    expect(resultOf(run, check)).toMatchObject({ result: "FAIL", detail: expect.stringMatching(says) });
+  }, SLOW);
+});
+
+describe("the recorded loan", () => {
+  /** The file with one transaction changed and its own checksum made right again, as a forger would. */
+  function forged(name: string, change: (transaction: LoanFile["transactions"][number]) => object): LoanFile {
+    const { transactions, ...rest } = loan;
+    const body = { ...rest, transactions: transactions.map((entry) => (entry.name === name ? { ...entry, ...change(entry) } : entry)) };
+    return { ...body, sha256: digestOf(body) };
+  }
+  const replaceBytes = (base64: string, from: Buffer, to: Buffer) => {
+    const bytes = Buffer.from(base64, "base64");
+    let times = 0;
+    for (let at = bytes.indexOf(from); at !== -1; at = bytes.indexOf(from, at + to.length)) {
+      to.copy(bytes, at);
+      times += 1;
+    }
+    expect(times).toBeGreaterThan(0);
+    return bytes.toString("base64");
+  };
+  const amount = (value: bigint) => {
+    const bytes = Buffer.alloc(8);
+    bytes.writeBigUInt64BE(value * 10_000_000n);
+    return bytes;
+  };
+
+  it("shows what the README says", () => {
+    const { problems, seen } = checkLoan(loan, contracts);
+    expect(problems).toEqual([]);
+    expect(seen).toContain("1,000.00 bonds set aside, $500.00 out, $500.00 back, 1,000.00 bonds free");
+    expect(seen).toContain("AboveLimit (4)");
+    expect(loan.transactions.map(({ successful }) => successful)).toEqual([true, true, true, false, true, true]);
+  });
+
+  it("notices another amount in a signed envelope", () => {
+    const file = forged("mint", ({ envelopeXdr }) => ({ envelopeXdr: replaceBytes(envelopeXdr, amount(500n), amount(900n)) }));
+    expect(checkLoan(file, contracts).problems.join()).toMatch(/mint: the envelope's hash is .*mint: not signed by/);
+  });
+
+  it("notices another amount in the events", () => {
+    const file = forged("withdraw", ({ resultMetaXdr }) => ({ resultMetaXdr: replaceBytes(resultMetaXdr, amount(1_000n), amount(999n)) }));
+    expect(checkLoan(file, contracts).problems).toEqual(["withdraw: the events are not the ones the result was hashed from"]);
+  });
+
+  it("notices another error code", () => {
+    // An ScError of a contract: type 2 of ScVal, type 0 of ScError, then the code.
+    const error = (code: number) => Buffer.from([0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, code]);
+    const file = forged("refused", ({ resultMetaXdr }) => ({ resultMetaXdr: replaceBytes(resultMetaXdr, error(4), error(5)) }));
+    expect(checkLoan(file, contracts).problems).toEqual(["refused: the vault's error is 5, not AboveLimit (4)"]);
+  });
+
+  it("notices a refusal presented as a success, and a loan of another vault", () => {
+    expect(checkLoan(forged("refused", () => ({ successful: true })), contracts).problems.join()).toContain("refused: the result does not say");
+    expect(checkLoan(loan, { ...contracts, vault: contracts.ptsi }).problems.join()).toContain("deposit: called deposit of");
+  });
+
+  it("needs all six transactions", () => {
+    const body = { ...loan, transactions: loan.transactions.slice(0, 5) };
+    expect(checkLoan({ ...body, sha256: digestOf(body) }, contracts).problems.join()).toContain("not faucet, deposit");
+  });
+
+  it("compares metadata without what each node measures for itself, and nothing else", () => {
+    const { resultMetaXdr } = loan.transactions[2];
+    const other = replaceBytes(resultMetaXdr, amount(500n), amount(501n));
+    expect(comparableMeta(resultMetaXdr)).toBe(comparableMeta(resultMetaXdr));
+    expect(comparableMeta(other)).not.toBe(comparableMeta(resultMetaXdr));
+  });
+});
+
+it("keeps the code of every contract under the recorded hash", () => {
+  for (const { crate, sha256 } of recordedHashes(deployment, json("docs/claims.json"))) {
+    expect(createHash("sha256").update(readFileSync(join(ROOT, wasmFile(crate)))).digest("hex")).toBe(sha256);
+  }
+});
+
+describe("recorded answers", () => {
+  const claim = parseClaims(read("docs/claims.json")).claims.find(({ kind }) => kind === "tx") as Extract<Claim, { kind: "tx" }>;
+  const result = (pass: boolean): Result => ({ id: claim.id, statement: "", result: pass ? "PASS" : "FAIL", detail: "seen", link: "" });
+  const good = answerTo(claim, result(true), { kind: "tx", found: true, successful: claim.successful }, "2026-12-27T00:00:00Z");
+  const problems = (answers: Answers) => answerProblems([claim], answers).join();
+
+  it("accepts one that supports the claim", () => {
+    expect(problems({ [claim.id]: good })).toBe("");
+  });
+
+  it("refuses a missing one, one without a date, one to another question and one to no claim", () => {
+    expect(problems({})).toContain("no recorded answer");
+    expect(problems({ [claim.id]: { ...good, at: "" } })).toContain("no date");
+    expect(problems({ [claim.id]: { ...good, asked: {} } })).toContain("changed after it was recorded");
+    expect(problems({ [claim.id]: good, other: good })).toContain("other: an answer to no claim");
+  });
+
+  it("works the verdict out again, whatever the record says it was", () => {
+    const seen = { kind: "tx", found: true, successful: !claim.successful } as const;
+    expect(problems({ [claim.id]: { ...good, seen } })).toContain("did not hold when it was last checked, on 2026-12-27");
+    expect(problems({ [claim.id]: answerTo(claim, result(false), undefined, good.at) })).toContain("did not hold");
+  });
+});
+
+describe("--live", () => {
+  /** A Horizon and an RPC that only know the recorded loan. */
+  async function withNetwork<T>(change: (reply: Record<string, unknown>) => object, work: (env: Record<string, string>) => Promise<T>): Promise<T> {
+    const server = createServer((incoming, reply) => {
+      let body = "";
+      incoming.on("data", (chunk) => (body += chunk));
+      incoming.on("end", () => {
+        const asked = body ? (JSON.parse(body) as { method: string; params?: { hash?: string } }) : null;
+        const hash = asked?.params?.hash ?? incoming.url!.split("/").at(-1);
+        const found = loan.transactions.find((entry) => entry.hash === hash);
+        const send = (status: number, value: unknown) => reply.writeHead(status).end(JSON.stringify(value));
+        if (asked) {
+          const result = asked.method === "getHealth" ? { status: "healthy" } : asked.method === "getTransaction" ? { status: "NOT_FOUND" } : undefined;
+          return send(200, result === undefined ? { error: { message: "not here" } } : { result });
+        }
+        if (incoming.url === "/") return send(200, {});
+        if (!found) return send(404, {});
+        const { successful, ledger, envelopeXdr, resultXdr } = found;
+        return send(200, change({ hash, successful, ledger, envelope_xdr: envelopeXdr, result_xdr: resultXdr }));
+      });
+    });
+    await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      return await work({ POTOSI_HORIZON_URL: url, POTOSI_RPC_URL: url, POTOSI_SITE_URL: url });
+    } finally {
+      server.close();
+      server.closeAllConnections();
+    }
+  }
+
+  it("says that the network is the problem when it is cut", async () => {
+    const env = { POTOSI_HORIZON_URL: "http://127.0.0.1:1", POTOSI_RPC_URL: "http://127.0.0.1:1" };
+    const { code, stdout } = await judge(ROOT, ["--live"], { env });
+    expect(code).toBe(1);
+    expect(stdout).toContain("The problem is the network, not Potosí: ");
+    expect(stdout).toMatch(/^PASS {2}recorded loan /m);
+    expect(stdout.match(/^FAIL .*not compared, the network did not answer/gm)).toHaveLength(5);
+  }, SLOW);
+
+  it("accepts a network that returns the recorded loan, and does not blame it for a missing page", async () => {
+    const run = await withNetwork((reply) => reply, (env) => judge(ROOT, ["--live", "--json"], { env }));
+    expect(resultOf(run, "loan-live")).toMatchObject({ result: "PASS", detail: expect.stringContaining("metadata compared for 0") });
+    expect(resultOf(run, "proof-page")).toMatchObject({ result: "FAIL", detail: expect.stringContaining("/proof answered 404") });
+    expect(run.report.network).toBeUndefined();
+  }, SLOW);
+
+  it("fails when the network returns something else", async () => {
+    const run = await withNetwork(
+      (reply) => ({ ...reply, result_xdr: loan.transactions[0].resultXdr, ledger: 1 }),
+      (env) => judge(ROOT, ["--live", "--json"], { env }),
+    );
+    const { result, detail } = resultOf(run, "loan-live");
+    expect(result).toBe("FAIL");
+    expect(detail).toContain("mint: the network has another result");
+    expect(detail).toContain("mint: the network has another ledger or outcome");
+    expect(detail).not.toContain("another envelope");
+  }, SLOW);
+});
+
+it("ends with the four criteria and the checks that passed under each", () => {
+  const check = { id: "a", title: "first", detail: "", ms: 1, criteria: ["innovation"] } as const;
+  const text = render({ passed: false, live: false, seconds: 1, checks: [{ ...check, result: "PASS" }, { ...check, title: "second", result: "FAIL" }] });
+  expect(text).toContain("1 of 2 checks passed in 1.0 s. Failed: second");
+  expect(text.split("\n").slice(-4)).toEqual([
+    "working product  none",
+    "innovation       first",
+    "market fit       none",
+    "code quality     none",
+  ]);
+});

@@ -154,12 +154,25 @@ export function decode({ envelopeXdr, resultXdr, resultMetaXdr }: RecordedTransa
   };
 }
 
-/** The meta without how long the node took and what it counted, which each node measures for itself. */
+/**
+ * The metadata in a form two nodes agree on. Each node measures for itself how
+ * long a call took, and lists the ledger entries a call changed in its own
+ * order: the first is left out and the second is sorted.
+ */
 export function comparableMeta(base64: string): string {
-  const meta = metaOf(base64);
-  const kept = meta.diagnosticEvents.filter(({ event }) => plainEvent(event).topics[0] !== "core_metrics");
-  const { ext, txChangesBefore, operations, txChangesAfter, sorobanMeta, events } = meta;
-  return new xdr.TransactionMetaV4({ ext, txChangesBefore, operations, txChangesAfter, sorobanMeta, events, diagnosticEvents: kept }).toXdr("base64");
+  const { ext, txChangesBefore, operations, txChangesAfter, sorobanMeta, events, diagnosticEvents } = metaOf(base64);
+  const kept = diagnosticEvents.filter(({ event }) => plainEvent(event).topics[0] !== "core_metrics");
+  const changes = operations.map((operation) => operation.changes.map((change) => change.toXdr("base64")).sort());
+  const rest = new xdr.TransactionMetaV4({
+    ext,
+    txChangesBefore,
+    operations: operations.map((operation) => new xdr.OperationMetaV2({ ext: operation.ext, changes: [], events: operation.events })),
+    txChangesAfter,
+    sorobanMeta,
+    events,
+    diagnosticEvents: kept,
+  });
+  return JSON.stringify([rest.toXdr("base64"), changes]);
 }
 
 // ---- What the loan shows ----

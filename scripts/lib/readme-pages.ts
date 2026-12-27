@@ -1,0 +1,148 @@
+/**
+ * What the front page should say and whether it does: each figure worked out
+ * from its source file, every relative link, and whether tests were added since
+ * they were counted. Used by `pnpm readme:figures` and `pnpm judge`. No network.
+ */
+import { spawnSync } from "node:child_process";
+import { existsSync, globSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { analyse, figures as accrualFigures } from "./accrual.ts";
+import { readHistory } from "./accrual-main.ts";
+import { parseClaims } from "./claims.ts";
+import type { MarketFigures } from "./market.ts";
+import { anchors, declaredTests, fill, grouped, longDate, millions, relativeLinks } from "./readme.ts";
+
+export const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+export const PAGES = ["README.md", "docs/market.md"];
+const LINKED = [...PAGES, "docs/running.md", "JUDGE.md"];
+export const COUNTS = "docs/evidence/test-counts.json";
+const EXPLORER = "https://stellar.expert/explorer/testnet/contract";
+
+export const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
+
+export interface Counts {
+  countedAt: string;
+  /** Tests that passed. A table of cases counts once per case. */
+  passed: { app: number; contracts: number };
+  /** Tests written in the sources when they were counted. */
+  declared: { app: number; contracts: number };
+}
+
+export function declared(): Counts["declared"] {
+  const count = (patterns: string[], language: "ts" | "rust") =>
+    globSync(patterns, { cwd: ROOT, exclude: (name) => /(^|\/)(target|node_modules)$/.test(String(name)) })
+      .reduce((sum, path) => sum + declaredTests(read(path), language), 0);
+  return {
+    // The files vitest.config.mts includes.
+    app: count(["{lib,services}/**/*.test.ts", "app/**/*.test.tsx", "tests/unit/**/*.test.{ts,tsx}"], "ts"),
+    contracts: count(["contracts/{bond,price,ptsi,test-oracle,vault}/{src,tests}/**/*.rs"], "rust"),
+  };
+}
+
+/** The contracts of deployments/testnet.json as a table. */
+function contractTable(): string {
+  interface Deployed {
+    contractId: string;
+  }
+  const deployed = JSON.parse(read("deployments/testnet.json")) as {
+    bond: Deployed;
+    price: Deployed;
+    ptsi: Deployed;
+    vault: Deployed;
+    markets: { soroswap: { pair: string }; blend: { pool: string } };
+  };
+  const rows: [string, string][] = [
+    ["Vault: holds the bonds, issues the dollars", deployed.vault.contractId],
+    ["PTSI: the dollars", deployed.ptsi.contractId],
+    ["Price: official value, accrual, limits", deployed.price.contractId],
+    ["Bond: our test bond, TBOND", deployed.bond.contractId],
+    ["PTSI/USDC pool on Soroswap", deployed.markets.soroswap.pair],
+    ["PTSI and USDC lending pool on Blend", deployed.markets.blend.pool],
+  ];
+  const lines = rows.map(([name, id]) => `| ${name} | [\`${id}\`](${EXPLORER}/${id}) |`);
+  return `\n\n| Contract on testnet | ID |\n|---|---|\n${lines.join("\n")}\n\n`;
+}
+
+/** The date of the first commit, or null without git or in a copy without the full history. */
+function firstCommit(): string | null {
+  const git = (...args: string[]) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  if (git("rev-parse", "--is-shallow-repository").stdout?.trim() !== "false") return null;
+  const log = git("log", "--max-parents=0", "--format=%as");
+  return log.status === 0 ? log.stdout.trim().split("\n").sort()[0] : null;
+}
+
+/** Every figure by name. `first-commit` is missing when git cannot tell. */
+export function collect(): Record<string, string> {
+  const market = JSON.parse(read("docs/evidence/market-figure.json")) as { readAt: string; dollars: MarketFigures };
+  const { total, swap, lending, largestAccount } = market.dollars;
+  const accrual = accrualFigures(analyse(readHistory(read("docs/evidence/accrual-history.json")).points));
+  const counts = JSON.parse(read(COUNTS)) as Counts;
+  // Rounded up, because the page says "at most".
+  const bps = (milli: string) => (Math.ceil(Number(milli) / 10) / 100).toFixed(2);
+  const share = (part: number) => `${Math.round((part / total) * 100)}%`;
+  const first = firstCommit();
+  return {
+    claims: String(parseClaims(read("docs/claims.json")).claims.length),
+    "tests-app": grouped(counts.passed.app),
+    "tests-contracts": grouped(counts.passed.contracts),
+    "market-date": longDate(market.readAt),
+    "market-total": millions(total),
+    "market-swap": millions(swap),
+    "market-lending": `$${grouped(lending)}`,
+    "market-largest-share": share(largestAccount),
+    "market-total-exact": grouped(total),
+    "market-swap-exact": grouped(swap),
+    "market-lending-exact": grouped(lending),
+    "market-largest-exact": grouped(largestAccount),
+    "accrual-updates": accrual.intervals,
+    "accrual-above": accrual.overshoots,
+    "accrual-falls": accrual.falls,
+    "accrual-worst": bps(accrual.worstSingleMilliBps),
+    "accrual-worst-silence": bps(accrual.worstAnySilenceMilliBps),
+    "accrual-first": longDate(accrual.first),
+    "accrual-last": longDate(accrual.last),
+    contracts: contractTable(),
+    ...(first ? { "first-commit": longDate(first) } : {}),
+  };
+}
+
+function brokenLinks(path: string): string[] {
+  const page = read(path);
+  return relativeLinks(page).flatMap((target) => {
+    const [file, hash] = target.split("#");
+    const full = file ? resolve(ROOT, dirname(path), file) : join(ROOT, path);
+    if (relative(ROOT, full).startsWith("..") || !existsSync(full)) return [`${path}: ${target} does not exist`];
+    if (!hash || statSync(full).isDirectory()) return [];
+    return anchors(readFileSync(full, "utf8")).has(hash) ? [] : [`${path}: ${target} has no such heading`];
+  });
+}
+
+export const allBrokenLinks = () => LINKED.flatMap(brokenLinks);
+
+/** How many relative links `path` has. */
+export const linkCount = (path: string) => relativeLinks(read(path)).length;
+
+/** The page as its sources would have it. */
+export function filled(path: string, figures: Record<string, string>): string {
+  const page = read(path);
+  // Without the full history the date of the first commit is left as it is.
+  const kept = /<!-- figure:first-commit -->(.*?)<!--/.exec(page)?.[1] ?? "";
+  return fill(page, { "first-commit": kept, ...figures });
+}
+
+/** What stands in `page` for the figure `name`. */
+export function shown(page: string, name: string): string {
+  const found = new RegExp(`<!-- figure:${name} -->([\\s\\S]*?)<!-- /figure -->`).exec(page)?.[1];
+  if (found === undefined) throw new Error(`the page has no figure called "${name}"`);
+  return found;
+}
+
+/** Suites with more or fewer tests than when they were counted. */
+export function miscounted(): string[] {
+  const recorded = (JSON.parse(read(COUNTS)) as Counts).declared;
+  const now = declared();
+  return (["app", "contracts"] as const)
+    .filter((suite) => recorded[suite] !== now[suite])
+    .map((suite) => `${suite}: ${now[suite]} tests are written, ${recorded[suite]} when they were counted. Run pnpm readme:figures --update`);
+}
