@@ -74,6 +74,7 @@ describe.each(["es", "en"] as const)("the page in %s", (locale) => {
     });
     expect(screen.queryByTestId("proof-recorded")).toBeNull();
     expect(screen.getByTestId("proof-source").textContent).toContain(locale === "es" ? "27 de diciembre de 2026, 06:21 UTC" : "December 27, 2026, 06:21 UTC");
+    expect(screen.getByTestId("proof-accounts").getAttribute("href")).toBe("/accounts");
     expect(screen.getByTestId("proof-refused-link").getAttribute("href")).toBe(transactionUrl(refusedAttempt()!.hash));
     const { vault, ptsi, price, bond } = TESTNET_DEPLOYMENT;
     expect(within(screen.getByTestId("proof-contracts")).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([

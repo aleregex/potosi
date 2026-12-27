@@ -1,0 +1,97 @@
+/**
+ * The checks of `pnpm judge` on the recorded accounts. The counting here is
+ * written apart from lib/potosi/accounts.ts, which the page uses, so that one
+ * can be held against the other.
+ */
+import { scValToNative, StrKey, xdr } from "@stellar/stellar-sdk";
+import type { AccountsRecord, Counts, Tester, VaultEvent } from "../../lib/potosi/accounts.ts";
+
+const DAY = 86_400;
+
+const isAccount = (address: string) => StrKey.isValidEd25519PublicKey(address) || StrKey.isValidContract(address);
+
+export function recount(events: readonly VaultEvent[], ours: ReadonlySet<string>, testers: readonly Tester[], now: number): Counts {
+  const named = new Set(testers.map(({ account }) => account));
+  const accounts: Record<string, true> = {};
+  const sets = { setAside: [new Set<string>(), new Set<string>()], gotDollars: [new Set<string>(), new Set<string>()] };
+  const gaveBack = { day: 0, total: 0 };
+  for (const { name, account, debt, time } of events) {
+    accounts[account] = true;
+    if (ours.has(account)) continue;
+    const recent = now - time < DAY;
+    const into = name === "deposited" || name === "agent_topped_up" ? sets.setAside : name === "minted" || name === "paid" ? sets.gotDollars : null;
+    if (into !== null) {
+      into[1].add(account);
+      if (recent) into[0].add(account);
+    } else if ((name === "repaid" || name === "agent_repaid") && debt === "0") {
+      gaveBack.total += 1;
+      if (recent) gaveBack.day += 1;
+    }
+  }
+  const all = Object.keys(accounts);
+  const mine = all.filter((account) => ours.has(account)).length;
+  const theirs = all.filter((account) => !ours.has(account) && named.has(account)).length;
+  const size = ([day, total]: Set<string>[]) => ({ day: day.size, total: total.size });
+  return {
+    accounts: all.length,
+    ours: mine,
+    cannotTell: all.length - mine - theirs,
+    notOurs: theirs,
+    setAside: size(sets.setAside),
+    gotDollars: size(sets.gotDollars),
+    gaveBack,
+  };
+}
+
+/** What differs between two counts, in words. */
+export function differences(found: Counts, expected: Counts): string[] {
+  const flat = (counts: Counts) =>
+    Object.entries(counts).flatMap(([name, value]) => (typeof value === "number" ? [[name, value]] : [[`${name} in 24 h`, value.day], [`${name} in total`, value.total]])) as [string, number][];
+  const wanted = new Map(flat(expected));
+  return flat(found).flatMap(([name, value]) => (wanted.get(name) === value ? [] : [`${name} is ${value}, and counted again ${wanted.get(name)}`]));
+}
+
+export function recordProblems(record: AccountsRecord, vault: string, ours: ReadonlyArray<{ address: string; what: string }>, testers: readonly Tester[]): string[] {
+  const problems: string[] = [];
+  if (record.network !== "testnet" || record.vault !== vault) problems.push("the record is not of the vault of deployments/testnet.json: run pnpm record:accounts");
+  const listed = new Set(ours.map(({ address }) => address));
+  if (listed.size !== ours.length) problems.push("our list has an address twice");
+  problems.push(...ours.filter(({ address, what }) => !isAccount(address) || !what).map(({ address }) => `our list: ${address} is not an address with a reason`));
+  problems.push(...testers.filter(({ account }) => listed.has(account)).map(({ name }) => `${name}'s account is on our list`));
+
+  let last = "";
+  for (const { id, name, account, debt, time, hash } of record.events) {
+    const repayment = name === "repaid" || name === "agent_repaid";
+    const sound = id > last && isAccount(account) && /^[0-9a-f]{64}$/.test(hash) && (repayment ? /^\d+$/.test(debt ?? "") : debt === null);
+    if (!sound) problems.push(`event ${id} is malformed, repeated or out of order`);
+    if (!(time >= record.deployed.time && time <= record.recordedAt)) problems.push(`event ${id} is from before the deployment or after the reading`);
+    last = id;
+  }
+
+  const { totals } = record;
+  if (totals.ours + totals.cannotTell + totals.notOurs !== totals.accounts) problems.push("ours, cannot tell and not ours do not add up to the accounts");
+  return [...problems, ...differences(totals, recount(record.events, listed, testers, record.recordedAt))];
+}
+
+/** Whether these events of one account, oldest first, hold bonds in, dollars out, nothing owed again and bonds out. */
+export function madeACompleteLoan(events: readonly VaultEvent[]): boolean {
+  const steps: Array<(event: VaultEvent) => boolean> = [
+    ({ name }) => name === "deposited",
+    ({ name }) => name === "minted" || name === "paid",
+    ({ name, debt }) => name === "repaid" && debt === "0",
+    ({ name }) => name === "withdrawn",
+  ];
+  let done = 0;
+  for (const event of events) if (done < steps.length && steps[done](event)) done += 1;
+  return done === steps.length;
+}
+
+/** An event of `getEvents` as the RPC sends it, read by this file alone. null when it names no account. */
+export function eventOfReply(reply: { id: string; topic: string[]; value: string; ledgerClosedAt: string; txHash: string }, names: readonly string[]): VaultEvent | null {
+  const native = (text: string) => scValToNative(xdr.ScVal.fromXdr(text, "base64")) as unknown;
+  const [name, account] = reply.topic.slice(0, 2).map(native);
+  if (typeof name !== "string" || !names.includes(name) || typeof account !== "string") return null;
+  const data = (native(reply.value) ?? {}) as { debt?: bigint };
+  const repayment = name === "repaid" || name === "agent_repaid";
+  return { id: reply.id, name, account, debt: repayment ? String(data.debt) : null, time: Date.parse(reply.ledgerClosedAt) / 1000, hash: reply.txHash };
+}

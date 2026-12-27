@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { fill, type Copy, type Locale } from "@/lib/i18n";
 import { formatCount, formatMoment, formatMoney } from "@/lib/potosi/present";
 import { TESTNET_DEPLOYMENT, accountUrl, contractUrl, transactionUrl } from "@/lib/potosi/soroban/deployment";
@@ -37,6 +38,11 @@ export function ProofPage({ copy, locale, shown, refused }: { copy: Copy; locale
             {t.lead}
           </p>
           <p className="text-[14px] leading-[1.45] text-muted lg:text-pretty">{t.network}</p>
+          <p className="text-[14px] leading-[1.45]">
+            <Link href="/accounts" className={LINK} data-testid="proof-accounts">
+              {copy.accounts.link}
+            </Link>
+          </p>
         </>
       }
       actions={

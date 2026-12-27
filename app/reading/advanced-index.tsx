@@ -27,6 +27,7 @@ export const ADVANCED: Array<{ group: keyof Copy["advanced"]["groups"]; pages: A
       { href: "/break-it", name: "Break It", item: "breakIt" },
       { href: "/evidence", name: "Evidence", item: "evidence" },
       { href: "/usage", name: "Usage", item: "usage" },
+      { href: "/accounts", name: "Accounts", item: "accounts" },
     ],
   },
   {
