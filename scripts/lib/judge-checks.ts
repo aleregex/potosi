@@ -83,7 +83,7 @@ function fingerprints(): string {
   return `${recorded.length} compiled contracts have the recorded SHA-256 (pnpm wasm:hashes rebuilds them from source)`;
 }
 
-const isMarket = (name: string) => name.startsWith("market-");
+const isMarket = (name: string) => /^(market|assets|networks|earn|fee|quote)-/.test(name);
 
 /** The figures of the pages that pass `wanted`, compared with their sources. */
 function compareFigures(wanted: (name: string) => boolean): number {
@@ -105,8 +105,8 @@ function compareFigures(wanted: (name: string) => boolean): number {
 
 function marketFigures(): string {
   const count = compareFigures(isMarket);
-  const { "market-total": total, "market-date": date, "market-lending": lending } = collect();
-  return `${count} figures equal the mainnet reading of ${date}: ${total} of USTRY on Stellar, ${lending} in lending`;
+  const { "assets-total": total, "assets-date": date, "market-total": ustry } = collect();
+  return `${count} figures equal their recorded sources; on ${date} Stellar held ${total} of tokenized Treasuries, ${ustry} of it USTRY`;
 }
 
 function readmeFigures(): string {

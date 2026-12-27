@@ -1,0 +1,24 @@
+{
+  "about": "Sentences that docs/market.md quotes, exactly as each page had them on the day it was read. scripts/check-page.ts looks for one again on its page.",
+  "quotes": [
+    {
+      "id": "working-share",
+      "text": "About 0.1% of Stellar's $3.56B in RWAs is working as collateral.",
+      "publisher": "RedStone Research",
+      "title": "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work",
+      "url": "https://redstone.finance/research/next-phase-rwa-stellar-2026/",
+      "published": "2026-10-27",
+      "dataOf": "2026-10-16",
+      "readOn": "2026-12-27"
+    },
+    {
+      "id": "next-step",
+      "text": "The next step is putting these assets to work: a tokenized fund share posted as collateral, financed in repo, or spent in a payment.",
+      "publisher": "Stellar Development Foundation",
+      "title": "2026 on Stellar: The year money moved and institutional adoption scaled",
+      "url": "https://stellar.org/blog/foundation-news/stellar-2026-year-in-review",
+      "published": "2026-12-21",
+      "readOn": "2026-12-27"
+    }
+  ]
+}

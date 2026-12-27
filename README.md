@@ -4,7 +4,13 @@
 
 **Tokenized Treasury bonds earn interest, but to spend them you have to sell them. Potosí puts them to work: lock your bonds on Stellar, get dollars (PTSI) against them, and spend those dollars any day while the bonds keep earning.**
 
-On <!-- figure:market-date -->24 December 2026<!-- /figure -->, <!-- figure:market-total -->$12.1 million<!-- /figure --> of USTRY, a tokenized US Treasury bond, was on Stellar. Almost none of it was backing a loan there: the 11 lending contracts we checked held <!-- figure:market-lending -->$1,931<!-- /figure --> of it, and swap pools <!-- figure:market-swap -->$1.1 million<!-- /figure -->. Source: Stellar mainnet, read by `pnpm market:figure`. Most of the supply is in one account ([what was counted](docs/market.md)).
+On <!-- figure:market-date -->27 December 2026<!-- /figure -->, <!-- figure:market-total -->$12.1 million<!-- /figure --> of USTRY, a tokenized US Treasury bond, was on Stellar. Almost none of it was backing a loan there: the 11 lending contracts we checked held <!-- figure:market-lending -->$1,932<!-- /figure --> of it, and swap pools <!-- figure:market-swap -->$1.1 million<!-- /figure -->. Source: Stellar mainnet, read by `pnpm market:figure`. Most of the supply is in one account ([what was counted](docs/market.md)).
+
+- **The same network.** On <!-- figure:assets-date -->27 December 2026<!-- /figure --> the <!-- figure:assets-count -->11<!-- /figure --> tokenized Treasury funds and notes that we could confirm on Stellar added up to <!-- figure:assets-total -->$606.6 million<!-- /figure -->. The vault, as it is written, could hold <!-- figure:assets-as-is -->$556.1 million<!-- /figure --> of it; each bond would need its own vault, and most of that is USDY, which has one price feed on Stellar where our rules ask for two ([the list, asset by asset](docs/market.md#ring-2-the-same-network)).
+- **Every network.** <!-- figure:networks-total -->$15.45 billion<!-- /figure --> on <!-- figure:networks-date -->26 December 2026<!-- /figure -->, according to <!-- figure:networks-source -->[RWA.xyz](https://app.rwa.xyz/treasuries.md)<!-- /figure -->. Potosí does not bring bonds from other networks: only dollars cross.
+- **What it earns.** No interest. <!-- figure:fee-sell -->0.20%<!-- /figure --> when bonds are sold to the vault and <!-- figure:fee-redeem -->0.10%<!-- /figure --> when PTSI is exchanged for bonds: <!-- figure:earn-once -->$2,400<!-- /figure --> a year for each <!-- figure:earn-example -->$1,000,000<!-- /figure --> of bonds, [under assumptions we write out](docs/market.md#what-it-earns). The fees stay in the vault.
+- **Who adopts it.** A holder presses once. A wallet adds [one button](docs/market.md#who-adopts-it). An issuer changes nothing in its token.
+- **Why now.** In February a pool that believed a pushed price lent <!-- figure:february-lent -->$10,871,337<!-- /figure --> against <!-- figure:february-worth -->$162,034<!-- /figure --> of USTRY ([the record](docs/february.md)). <!-- figure:quote-working-share -->"About 0.1% of Stellar's $3.56B in RWAs is working as collateral."<!-- /figure --> (<!-- figure:quote-working-share-source -->[RedStone Research, "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work"](https://redstone.finance/research/next-phase-rwa-stellar-2026/), 27 October 2026, with data of 16 October 2026<!-- /figure -->.)
 
 **Who it is for.** Someone who holds a tokenized Treasury bond and needs dollars on a Saturday. The issuer of USTRY redeems for bank money [on business days](https://etherfuse.com/products/stablebonds). On Stellar the holder can also sell into a pool, [if it has enough liquidity](https://support.etherfuse.com/articles/7757063545-+how-on-chain-purchases-and-redemptions-work). Either way the bond is gone, and so is what it would have earned.
 
@@ -90,6 +96,6 @@ pnpm dev                 # the simulated app at http://localhost:3000, no keys
 pnpm test                # the app's tests; pnpm test:contracts runs the contracts'
 ```
 
-At the last count <!-- figure:tests-app -->1,289<!-- /figure --> app tests and <!-- figure:tests-contracts -->498<!-- /figure --> contract tests passed. Every command, setting and fix: [docs/running.md](docs/running.md).
+At the last count <!-- figure:tests-app -->1,316<!-- /figure --> app tests and <!-- figure:tests-contracts -->498<!-- /figure --> contract tests passed. Every command, setting and fix: [docs/running.md](docs/running.md).
 
 Built during the hackathon: the first commit is from <!-- figure:first-commit -->23 December 2026<!-- /figure -->.

@@ -106,8 +106,8 @@ pnpm judge --json   # results as JSON; works with --live too
 | Price rule on real history | `docs/evidence/accrual-history.json` | The rule, run again over every value, gives the gaps of `README.md`, `docs/accrual.md` and its chart |
 | February replay | `docs/evidence/february-2026.json` | `replayFebruary()`, the code the app runs, gives the recorded figures |
 | Contract fingerprints | `deployments/wasm/*.wasm` | Each file has the SHA-256 of `deployments/testnet.json` (for the stand-in oracles, of `docs/claims.json`) |
-| Market figures, README figures | The files each figure comes from | Every figure between markers in `README.md` and `docs/market.md` is what its source gives, and no test was added since the last count |
-| README local links | The files linked | Each file and heading exists. Also in `JUDGE.md`, `docs/market.md` and `docs/running.md` |
+| Market figures, README figures | The files each figure comes from | Every figure between markers in `README.md` and `docs/market.md` is what its source gives. For the README's, also: no test was added since the last count |
+| README local links | The files linked | Each file and heading exists. Also in `JUDGE.md`, `docs/market.md`, `docs/running.md` and `docs/several-bonds.md` |
 | Claims and their answers | `docs/claims.json`, `docs/evidence/claims-observed.json` | Every claim has a kind `pnpm proof` knows and a recorded answer to that same claim, and the answer supports it |
 
 With `--live`, over HTTPS and still without the `stellar` CLI:

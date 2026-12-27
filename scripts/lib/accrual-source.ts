@@ -176,12 +176,21 @@ export function join(records: LedgerRecord[]): History {
 }
 
 /** One simulated, read-only call to a mainnet contract. */
-export async function call(contractId: string, name: string, ...args: xdr.ScVal[]) {
-  const server = new rpc.Server(SOURCE.rpc, { timeout: TIMEOUT_MS });
+export const call = (contractId: string, name: string, ...args: xdr.ScVal[]) =>
+  callOn({ rpc: SOURCE.rpc, passphrase: SOURCE.network }, contractId, name, ...args);
+
+/** The same on any network. */
+export async function callOn(
+  network: { rpc: string; passphrase: string },
+  contractId: string,
+  name: string,
+  ...args: xdr.ScVal[]
+) {
+  const server = new rpc.Server(network.rpc, { timeout: TIMEOUT_MS });
   // A simulation needs an account in the envelope. This one is the bond's
   // issuer, a public key: nothing is signed or sent.
   const source = new Account(SOURCE.bond.split(":")[1], "0");
-  const transaction = new TransactionBuilder(source, { fee: "100", networkPassphrase: SOURCE.network })
+  const transaction = new TransactionBuilder(source, { fee: "100", networkPassphrase: network.passphrase })
     .addOperation(new Contract(contractId).call(name, ...args))
     .setTimeout(0)
     .build();
