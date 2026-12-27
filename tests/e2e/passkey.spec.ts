@@ -4,53 +4,23 @@
  * the signatures the contract checks, and the sponsor that pays. The sponsor is
  * the standalone service, or with `E2E_SPONSOR=in-app` the app's own route.
  */
-import { spawn, type ChildProcess } from "node:child_process";
-import { Keypair } from "@stellar/stellar-sdk";
-import { expect, test, type CDPSession, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { SCALE, formatAmount } from "../../lib/potosi";
 import { LIVE, bondsOf, chainPosition, chainPtsi, expectChainLimit, succeededOnTestnet } from "./mode";
-
-const SPONSOR_PORT = Number(process.env.E2E_SPONSOR_PORT ?? 3187);
-/** The key of the app's own sponsor, set by playwright.config.ts. */
-const IN_APP_SECRET = process.env.E2E_SPONSOR_SECRET;
+import { startSponsor, virtualAuthenticator, type RunningSponsor } from "./passkey-setup";
 
 test.skip(!LIVE, "Passkey accounts exist on testnet only.");
 
-let sponsor: ChildProcess | undefined;
+let sponsor: RunningSponsor | undefined;
 let sponsorAddress = "";
-const log: string[] = [];
 
 test.beforeAll(async ({ baseURL }) => {
   if (!LIVE) return;
-  // A new key for this run, funded by Friendbot and forgotten with it.
-  const keypair = IN_APP_SECRET ? Keypair.fromSecret(IN_APP_SECRET) : Keypair.random();
-  sponsorAddress = keypair.publicKey();
-  const funded = await fetch(`https://friendbot.stellar.org/?addr=${sponsorAddress}`);
-  // The app's key outlives this file, so a second worker finds it funded already.
-  if (!IN_APP_SECRET) expect(funded.ok).toBe(true);
-  if (IN_APP_SECRET) {
-    expect((await fetch(`${baseURL}/api/sponsor/health`)).ok).toBe(true);
-    return;
-  }
-  sponsor = spawn(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "services/sponsor/main.ts"], {
-    env: {
-      ...process.env,
-      POTOSI_SPONSOR_SECRET: keypair.secret(),
-      POTOSI_SPONSOR_PORT: String(SPONSOR_PORT),
-      POTOSI_SPONSOR_ORIGINS: new URL(baseURL!).origin,
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  for (const stream of [sponsor.stdout!, sponsor.stderr!]) stream.on("data", (chunk) => log.push(String(chunk)));
-  await expect(async () => {
-    expect((await fetch(`http://localhost:${SPONSOR_PORT}/health`)).ok).toBe(true);
-  }).toPass({ timeout: 30_000 });
+  sponsor = await startSponsor(baseURL!);
+  sponsorAddress = sponsor.address;
 });
 
-test.afterAll(() => {
-  sponsor?.kill();
-  if (log.length > 0) console.log(log.join(""));
-});
+test.afterAll(() => sponsor?.stop());
 
 /** Next.js keeps visited screens mounted but hidden, so only the visible one counts. */
 function tid(page: Page, id: string) {
@@ -65,23 +35,6 @@ async function act(page: Page, id: string, amount: string) {
   await tid(page, `${id}-confirm`).click();
   await expect(tid(page, `${id}-result`)).toContainText(/[0-9a-f]{64}/, { timeout: 120_000 });
   return (await tid(page, `${id}-result`).getByRole("link").innerText()).trim();
-}
-
-/** A platform authenticator that keeps passkeys and always recognises its owner. */
-async function virtualAuthenticator(page: Page): Promise<{ cdp: CDPSession; authenticatorId: string }> {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("WebAuthn.enable");
-  const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", {
-    options: {
-      protocol: "ctap2",
-      transport: "internal",
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
-    },
-  });
-  return { cdp, authenticatorId };
 }
 
 async function sourceOf(hash: string): Promise<string> {
