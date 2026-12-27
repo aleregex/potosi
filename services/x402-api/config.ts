@@ -13,6 +13,9 @@ export interface Config {
   rpcUrl: string;
   horizonUrl: string;
   maxFeeStroops: number | undefined;
+  /** Settlements sent in a day (UTC) for one payer, and for all of them. */
+  dailyPerPayer: number | undefined;
+  dailyTotal: number | undefined;
   publicUrl: string | undefined;
 }
 
@@ -41,6 +44,8 @@ export function readConfig(env: Env): Config {
     rpcUrl: env.X402_RPC_URL || TESTNET_RPC_URL,
     horizonUrl: env.X402_HORIZON_URL || TESTNET_HORIZON_URL,
     maxFeeStroops: number(env, "X402_MAX_FEE_STROOPS", undefined, 10_000_000),
+    dailyPerPayer: number(env, "X402_DAILY_PER_PAYER", undefined, 1_000_000),
+    dailyTotal: number(env, "X402_DAILY_TOTAL", undefined, 1_000_000),
     publicUrl: env.X402_PUBLIC_URL || undefined,
   };
 }

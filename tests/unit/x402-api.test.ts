@@ -129,6 +129,11 @@ describe("configuration", () => {
     expect(() => readConfig({ ...env, X402_NETWORK: "stellar:pubnet" })).toThrow("Mainnet");
     expect(() => readConfig({ ...env, X402_PORT: "x" })).toThrow("X402_PORT");
     expect(() => readConfig({})).toThrow("X402_PAY_TO");
+    expect(readConfig({ ...env, X402_DAILY_PER_PAYER: "3", X402_DAILY_TOTAL: "9" })).toMatchObject({
+      dailyPerPayer: 3,
+      dailyTotal: 9,
+    });
+    expect(() => readConfig({ ...env, X402_DAILY_TOTAL: "-1" })).toThrow("X402_DAILY_TOTAL");
   });
 
   it("takes the facilitator's key from the environment and never repeats a bad one", () => {
