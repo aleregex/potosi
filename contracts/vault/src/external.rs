@@ -58,7 +58,7 @@ trait Price {
 }
 
 /// Price of a debt settled with the user's own collateral: the lowest official
-/// value of the last ten days. It needs no oracle and answers however old the
+/// value of the last thirty days. It needs no oracle and answers however old the
 /// data is.
 pub fn floor_price(env: &Env, price: &Address) -> i128 {
     PriceClient::new(env, price).floor_price()
@@ -103,7 +103,7 @@ pub fn redeem_price(env: &Env, price: &Address) -> Result<i128, Error> {
 }
 
 /// Price of the bonds given for PTSI when nobody asks the oracles: the highest
-/// official value of the last ten days, plus the most the market may differ.
+/// official value of the last thirty days, plus the most the market may differ.
 /// Never below `redeem_price`, and it always answers.
 pub fn exit_price(env: &Env, price: &Address) -> Result<i128, Error> {
     Ok(PriceClient::new(env, price).exit_price())

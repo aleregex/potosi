@@ -149,7 +149,7 @@ impl Vault {
 
     /// Pays debt with the user's own collateral, as if they sold those bonds
     /// to the vault and repaid with the PTSI: same fee, and the lowest official
-    /// value of the last ten days as the price. Only for
+    /// value of the last thirty days as the price. Only for
     /// debt that no PTSI exists to repay, so it never replaces `repay`. It is
     /// the way out of such a debt, so it does not depend on the oracles, on the
     /// age of the data or on a pause.
@@ -272,7 +272,7 @@ impl Vault {
     }
 
     /// Exchanges PTSI for bonds of the reserve, at the higher of the market and
-    /// the highest official value of the last ten days. It needs oracles that
+    /// the highest official value of the last thirty days. It needs oracles that
     /// agree with the official value, and does not depend on the age of that
     /// value or on a pause. `exit` needs no oracle.
     pub fn redeem(env: Env, caller: Address, ptsi_amount: i128) -> Result<(), Error> {
@@ -305,7 +305,11 @@ impl Vault {
         target: Option<Address>,
     ) -> Result<(), Error> {
         caller.require_auth();
-        let quote = quote_redemption(&env, &caller, ptsi_amount, exit_price)?;
+        let mut quote = quote_redemption(&env, &caller, ptsi_amount, exit_price)?;
+        // At the higher price a false official value would put every loan under
+        // the line and leave nobody to redeem from. The target loses nothing by
+        // it: its bonds still go at the price of the exit.
+        quote.target_price = floor_price(&env, &storage::contracts(&env).price);
         match target {
             None => redeem_from_reserve(&env, &caller, ptsi_amount, quote),
             Some(target) => redeem_from_position(&env, &caller, ptsi_amount, &target, quote),
@@ -639,6 +643,8 @@ fn issue(env: &Env, user: &Address, to: &Address, amount: i128) -> Result<(i128,
 /// What a redemption takes and gives, in bonds.
 struct Redemption {
     price: i128,
+    /// What the bonds of a target count for when its debt is measured.
+    target_price: i128,
     /// Bonds that leave the reserve or a position.
     gross: i128,
     /// Bonds for the caller.
@@ -672,6 +678,7 @@ fn quote_redemption(
     let fee = sub(gross, out)?;
     Ok(Redemption {
         price,
+        target_price: price,
         gross,
         out,
         fee,
@@ -715,7 +722,7 @@ fn redeem_from_position(
     let mut totals = storage::totals(env);
     require(totals.reserve < quote.gross, Error::ReserveSufficient)?;
     let mut position = storage::position(env, target);
-    require_eligible(env, target, &position, quote.price)?;
+    require_eligible(env, target, &position, quote.target_price)?;
 
     let taken = sub(quote.gross, totals.reserve)?;
     require(taken <= position.collateral, Error::NotEnoughBacking)?;

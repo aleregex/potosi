@@ -286,8 +286,11 @@ impl Model {
     }
 
     fn accrued(&self) -> i128 {
-        let counted = self.age().min(i128::from(7 * DAY));
-        self.nav + self.nav * 800 * counted / (UNIT * i128::from(DAY))
+        self.grown(self.age().min(i128::from(7 * DAY)))
+    }
+
+    fn grown(&self, seconds: i128) -> i128 {
+        self.nav + self.nav * 800 * seconds / (UNIT * i128::from(DAY))
     }
 
     fn ltv(&self) -> i128 {
@@ -316,7 +319,7 @@ impl Model {
         let today = self.now / DAY;
         self.reports
             .iter()
-            .filter(move |(day, ..)| today <= day + 10)
+            .filter(move |(day, ..)| today <= day + 30)
     }
 
     /// What a debt is settled at.
@@ -328,12 +331,13 @@ impl Model {
     /// What bonds cost in PTSI, when they can be bought at all.
     fn charged(&self, exit: bool) -> i128 {
         let high = self.remembered().map(|(.., high)| *high).max();
-        let highest = high.unwrap_or(0).max(self.accrued());
+        let high = high.unwrap_or(0);
         if exit {
-            // Half a percent more, rounded up.
-            return (highest * 1_005 + 999) / 1_000;
+            // The growth of a silence counts whole, and half a percent more,
+            // rounded up.
+            return (high.max(self.grown(self.age())) * 1_005 + 999) / 1_000;
         }
-        highest.max(self.oracle)
+        high.max(self.accrued()).max(self.oracle)
     }
 
     fn report(&mut self, nav: i128) {
@@ -524,10 +528,11 @@ impl Model {
         }
         let price = self.charged(exit);
         let from = self.accounts[target].clone();
+        let line_price = if exit { self.lowest() } else { price };
         // Above 80%, that is debt / value > 4 / 5.
         if from.halted
             || from.collateral == 0
-            || from.debt * UNIT * 5 <= from.collateral * price * 4
+            || from.debt * UNIT * 5 <= from.collateral * line_price * 4
         {
             return refuse(Error::TargetNotEligible);
         }

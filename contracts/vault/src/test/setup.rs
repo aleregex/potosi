@@ -364,7 +364,7 @@ impl Setup {
     pub fn long_after_moving_to(&self, nav: i128) {
         self.move_nav(nav);
         self.force_rules(|rules| rules.params.accrual_rate_per_day = 0);
-        let later = self.env.ledger().timestamp() + 11 * DAY;
+        let later = self.env.ledger().timestamp() + 31 * DAY;
         self.env.ledger().set_timestamp(later);
         assert_eq!(self.price.redeem_price(), nav);
     }
