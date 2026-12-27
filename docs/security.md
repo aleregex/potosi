@@ -85,7 +85,7 @@ In the test the thief takes 1,498.9995 of 1,500 bonds for 0.15005 PTSI. 1,000 of
 **The issuer**
 
 - It can freeze any account and take back any bond. A clawback larger than the frozen holder's collateral and the reserve becomes a shortfall, and it falls on whoever leaves last ([freeze.md](freeze.md#what-risk-remains)).
-- Any holder frozen at that moment can be made to pay for a clawback caused by another.
+- Any holder frozen at that moment can be made to pay for a clawback caused by another: whoever is synced first pays, and anybody can choose (`vault/src/test/freeze.rs::two_clawbacks_booked_at_once_fall_on_the_first_one_synced`).
 
 **Redemption**
 
