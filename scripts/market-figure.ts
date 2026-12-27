@@ -13,57 +13,11 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { Address } from "@stellar/stellar-sdk";
-import { call, latestValue, SOURCE } from "./lib/accrual-source.ts";
-import {
-  drift,
-  marketFigures,
-  supply,
-  units,
-  VENUES,
-  type AssetRecord,
-  type MarketFigures,
-} from "./lib/market.ts";
+import { SOURCE } from "./lib/accrual-source.ts";
+import { drift, supply, units, type MarketFigures } from "./lib/market.ts";
+import { HORIZON, readBond } from "./lib/market-source.ts";
 
-const HORIZON = "https://horizon.stellar.org";
 const RECORD = new URL("../docs/evidence/market-figure.json", import.meta.url);
-const [CODE, ISSUER] = SOURCE.bond.split(":");
-
-async function horizon<T>(url: string): Promise<T[]> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
-      if (!response.ok) throw new Error(`Horizon answered ${response.status}`);
-      return ((await response.json()) as { _embedded: { records: T[] } })._embedded.records;
-    } catch (error) {
-      if (attempt === 3) throw error;
-    }
-  }
-}
-
-/** The largest balance of one account, after reading every holder. */
-async function largestAccount(): Promise<bigint> {
-  interface Holder {
-    paging_token: string;
-    balances: { asset_code?: string; asset_issuer?: string; balance: string }[];
-  }
-  let largest = 0n;
-  for (let cursor = ""; ; ) {
-    const page = await horizon<Holder>(`${HORIZON}/accounts?asset=${SOURCE.bond}&limit=200&cursor=${cursor}`);
-    if (page.length === 0) return largest;
-    for (const { balances } of page) {
-      const line = balances.find((b) => b.asset_code === CODE && b.asset_issuer === ISSUER);
-      const amount = units(line?.balance ?? "0");
-      if (amount > largest) largest = amount;
-    }
-    cursor = page[page.length - 1].paging_token;
-  }
-}
-
-async function balanceOf(contract: string): Promise<bigint> {
-  const { value } = await call(SOURCE.bondContract, "balance", new Address(contract).toScVal());
-  return value as bigint;
-}
 
 const bonds = (amount: bigint) => (Number(amount) / 1e7).toLocaleString("en-US", { maximumFractionDigits: 0 });
 const dollars = (amount: number) => `$${amount.toLocaleString("en-US")}`;
@@ -72,12 +26,7 @@ async function main(): Promise<number> {
   const { values } = parseArgs({ options: { check: { type: "boolean" }, update: { type: "boolean" } } });
   if (values.check && values.update) throw new Error("use --check or --update, not both");
 
-  const [asset] = await horizon<AssetRecord>(`${HORIZON}/assets?asset_code=${CODE}&asset_issuer=${ISSUER}`);
-  if (!asset) throw new Error(`Horizon does not know ${SOURCE.bond}`);
-  const official = await latestValue();
-  const held = [];
-  for (const venue of VENUES) held.push({ ...venue, amount: await balanceOf(venue.contract) });
-  const live = marketFigures({ asset, official: official.value, held, largestAccount: await largestAccount() });
+  const { asset, official, held, figures: live } = await readBond();
 
   console.log(`read at          ${new Date().toISOString()}`);
   console.log(`supply           ${bonds(supply(asset))} USTRY (${HORIZON}/assets)`);

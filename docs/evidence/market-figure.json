@@ -1,9 +1,9 @@
 {
-  "readAt": "2026-12-24T20:43:16.300Z",
+  "readAt": "2026-12-27T07:52:14.539Z",
   "dollars": {
-    "total": 12114102,
-    "lending": 1931,
-    "swap": 1149674,
-    "largestAccount": 10358002
+    "total": 12117149,
+    "lending": 1932,
+    "swap": 1149645,
+    "largestAccount": 10360609
   }
 }
