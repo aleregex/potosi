@@ -15,8 +15,8 @@ A visitor meets seven screens in a row, each with one main button and an address
 
 | Address | What it shows | Where the figures come from |
 |---|---|---|
-| `/` | What Potosí does, in three steps, and the ways in. On a desk also the certificate a visitor gets, marked as an example; a phone shows only its three figures | Yearly rate: `price().accrual`. Share that can be taken: `price().maxLtvBps`. Cost: `COST_OF_DOLLARS`. The example: `exampleStatement`, what a test wallet starts with at the current price |
-| `/account` | The certificate, what is available, the account's operations. Where the app hands out the bonds (`bondsFromFaucet`: simulated and testnet) the certificate says that they are test bonds | `balances`, `position` and `price()` through `statementOf`; `officialValues()` for the chart; `activityOf(account)` |
+| `/` | What Potosí does, in three steps, and the ways in. On a desk also the certificate a visitor gets, marked as an example; a phone shows only its three figures | Yearly rate: `price().accrual`. Share that can be taken: `price().maxLtvBps`. Cost: `COST_OF_DOLLARS`. The example: `exampleStatement`, what 1,000 bonds allow at the current price |
+| `/account` | With no bonds: that bonds are needed, where they come from, and the certificate at zero. With bonds: the certificate, what is available, the account's operations. Where a faucet gives the bonds (`bondsFromFaucet`: simulated and testnet) the first has a button that asks for 1,000 test bonds, and the second says that they are test bonds | `balances`, `position` and `price()` through `statementOf`; `officialValues()` for the chart; `activityOf(account)` |
 | `/get` | An amount, never above the limit, and what it means before confirming, including that there is no separate deposit step | `statementOf`, `quickChoices` |
 | `/receipt/[hash]` | Proof of one operation, found again by its transaction | `activityOf(account)`, `statementOf` |
 | `/give-back` | What is owed, what the bonds earned while they were kept, all or a part to give back | `statementOf`, `earnedWhileKept` |
@@ -25,6 +25,7 @@ A visitor meets seven screens in a row, each with one main button and an address
 
 The screens are in `app/first/`. None of them works out money: `lib/potosi/statement.ts` holds those rules, all pure, `counter.ts` the steps on the client, and `present.ts` how figures and dates are written in each language.
 
+- **Nobody arrives with bonds as a gift.** An account comes in with what it holds, usually nothing, and `/account` is then the first step. The button asks for `TEST_WALLET_BONDS` (1,000) for every kind of account, through `takeTestBonds` of the `Backend`: the bond's `faucet`, signed by the visitor. It only asks for what is missing, so trying again after a lost answer does not give them twice. The operations list shows it as its first entry, with its transaction. Without a faucet there is no button, and the screen says that bonds are bought. The certificate is the visitor's own at $0.00 and not a sample: the figures of a sample would look like money that is already there.
 - **Getting dollars is two operations**: `deposit` of every bond in the wallet, if there is any, then `mint`. If the first went through and the second did not, trying again only does the second.
 - **Giving everything back is two operations** under one button: `repay`, then `withdraw` of every kept bond (`freeBonds`). If the second one fails, `/free` says that nothing is owed and the bonds are still kept, and offers to free them. Giving back a part is only `repay`, and returns to `/account`.
 - **The refused request is real, and so is the limit it meets.** With no bonds in the vault every amount is refused, which would prove nothing. So `askTooMuch` puts the bonds in, asks for a tenth more than the limit and takes them out again: on testnet two more transactions. The request itself is `mint` through `simulate`, as in the first attack of Break It: the deployed contract answers `AboveLimit` (4) and nothing is sent. "You got" is the wallet's balance after the request less the one before. Any other answer is shown as a failure, never as a refusal. **Skip to the end** opens the last screen without a request, and then it shows none.
@@ -41,9 +42,9 @@ The screens are in `app/first/`. None of them works out money: `lib/potosi/state
 |---|---|---|
 | My wallet | Off, and the screen says why | The main button: the visitor's own account in [Varial](https://docs.varialwallet.com/), called Freighter before |
 | Fingerprint or face | Off, and the screen says why | A [passkey account](entry.md) while the fee sponsor is on. Off otherwise, and the screen says so |
-| Test wallet | A label in memory with 1,000 test bonds | Not on this screen. The Advanced pages that need an account, such as `/vault`, still offer one that lasts as long as the tab |
+| Test wallet | A label in memory, with no bonds | Not on this screen. The Advanced pages that need an account, such as `/vault`, still offer one that lasts as long as the tab |
 
-`lib/potosi/soroban/wallet.ts` connects a wallet with the Stellar Development Foundation's `@stellar/varial-sdk`, loaded only when the button is pressed. It asks for access, checks that the wallet is on the network of `deployments/testnet.json` (if not, the screen names that network and says [where to change it](https://developers.stellar.org/docs/build/guides/freighter/connect-testnet)), creates the account with Friendbot if it is new and asks the bond's faucet for 1,000 test bonds if it has none here. Every transaction goes to the wallet to be signed, and only signatures over exactly that transaction are accepted. The key never leaves the wallet; the tab remembers the address.
+`lib/potosi/soroban/wallet.ts` connects a wallet with the Stellar Development Foundation's `@stellar/varial-sdk`, loaded only when the button is pressed. It asks for access, checks that the wallet is on the network of `deployments/testnet.json` (if not, the screen names that network and says [where to change it](https://developers.stellar.org/docs/build/guides/freighter/connect-testnet)), and creates the account with Friendbot if it is new, so that it can pay the network. It gives it no bonds and asks for no signature: that is the first step on `/account`. Every transaction goes to the wallet to be signed, and only signatures over exactly that transaction are accepted. The key never leaves the wallet; the tab remembers the address.
 
 ### Two languages
 
@@ -51,7 +52,7 @@ All the text of the seven screens, their frame, the Advanced index, `/about` and
 
 ### Advanced
 
-Everything else is linked from `/advanced`, one link at the foot of every page: the overview (`/vault`), price, helper, pay, sell, swap, lending, the bridge, Break It, evidence, usage, how it works (`/how-it-works`) and the guided tour (`/demo`). Those pages are in English only, and the index says so. They use the same account.
+Everything else is linked from `/advanced`, one link at the foot of every page: the overview (`/vault`), price, helper, pay, sell, swap, lending, the bridge, Break It, evidence, usage, how it works (`/how-it-works`) and the guided tour (`/demo`). Those pages are in English only, and the index says so. They use the same account. A test account or a passkey account made on one of them still starts with the faucet's full 10,000 test bonds, which their examples count on. An account that came in through the first screen and holds nothing gets a notice there with a link to `/account`.
 
 ## Conventions
 
@@ -225,7 +226,7 @@ Break It does not go through `PotosiClient`, which stands for the shared vault. 
 | `event-history.ts` | The past of one account and of the official value, from events: read once, then only what is new |
 | `wallet.ts` | The visitor's own wallet extension as a signer |
 | `store.ts` | Test account and receipts, in the tab's `sessionStorage` |
-| `backend.ts` | Creates the test account: Friendbot, then the bond's faucet |
+| `backend.ts` | Creates the test account (Friendbot, then the bond's faucet) and gives test bonds to any account that asks |
 | `signer.ts` | How an account signs a call and gets it applied; the tab's test key |
 | `passkey/` | Passkey accounts and their signer ([entry.md](entry.md)) |
 | `scenario/` | The visitor's own contracts for Break It: how they are created, and the attacks on them |

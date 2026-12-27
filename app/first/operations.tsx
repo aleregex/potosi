@@ -5,9 +5,9 @@ import { fill, type Copy, type Locale } from "@/lib/i18n";
 import { formatCount, formatMoney, formatWhen, type Activity } from "@/lib/potosi";
 import { INLINE_LINK } from "./parts";
 
-const NAMED = ["deposit", "mint", "repay", "withdraw", "pay", "sell", "redeem"] as const;
+const NAMED = ["faucet", "deposit", "mint", "repay", "withdraw", "pay", "sell", "redeem"] as const;
 type Named = (typeof NAMED)[number];
-const IN_BONDS: readonly string[] = ["deposit", "withdraw", "sell"];
+const IN_BONDS: readonly string[] = ["faucet", "deposit", "withdraw", "sell"];
 
 const isNamed = (kind: string): kind is Named => (NAMED as readonly string[]).includes(kind);
 

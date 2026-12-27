@@ -4,10 +4,11 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { SCALE, bondsFromFaucet, certificateNumber, formatMoney, formatShare, formatYearlyRate, situationOf, type Statement } from "@/lib/potosi";
+import { SCALE, TEST_WALLET_BONDS, bondsFromFaucet, certificateNumber, formatMoney, formatShare, formatWhole, formatYearlyRate, situationOf, type ActivityFeed, type Statement } from "@/lib/potosi";
+import { ActionButton } from "./action-button";
 import { Operations } from "./operations";
 import { ButtonLink, Caps, Certificate, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
-import { useVisit } from "./use-statement";
+import { useVisit, type Visit } from "./use-statement";
 import { ValueChart } from "./value-chart";
 
 const CENT = SCALE / 100n;
@@ -27,6 +28,62 @@ export function Situation({ statement }: { statement: Statement }) {
   );
 }
 
+const CertificateNumber = ({ address }: { address: string }) => {
+  const { copy } = useCopy();
+  return (
+    <span className="caps whitespace-nowrap !normal-case !text-ink" data-testid="certificate-number">
+      {fill(copy.account.number, { number: certificateNumber(address) })}
+    </span>
+  );
+};
+
+/**
+ * Screen 1 for an account that holds no bonds: where they come from and, where
+ * a faucet gives test ones, the button that asks for them. The certificate is
+ * the visitor's own at zero, the same sheet that fills once the bonds arrive.
+ */
+function NoBonds({ visit, operations }: { visit: Visit; operations: ActivityFeed | null }) {
+  const { copy, locale } = useCopy();
+  const { mode, takeTestBonds } = usePotosi();
+  const t = copy.account;
+  const { statement, price } = visit;
+  const faucet = bondsFromFaucet(mode);
+  return (
+    <Screen
+      step={0}
+      intro={
+        <>
+          <Title>{t.empty.title}</Title>
+          <Situation statement={statement} />
+          <p data-testid="where-bonds-come-from" className="text-[16px] leading-[1.45] lg:text-pretty lg:text-[18px]">
+            {faucet ? t.empty.test : t.empty.buy}
+          </p>
+        </>
+      }
+      actions={
+        faucet ? (
+          <ActionButton testId="get-bonds" action={() => takeTestBonds(TEST_WALLET_BONDS)}>
+            {fill(t.empty.submit, { bonds: formatWhole(TEST_WALLET_BONDS, locale) })}
+          </ActionButton>
+        ) : undefined
+      }
+    >
+      <Certificate corner={<CertificateNumber address={visit.account.address} />} value={formatMoney(statement.value, locale)} valueTestId="value">
+        <Line label={t.yield} size="text-[14px]" figure="font-medium text-positive" testId="yearly">
+          {fill(t.yearly, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}
+        </Line>
+      </Certificate>
+      {/* Bonds that were sold leave a past worth reading. A new account has none. */}
+      {operations !== null && operations.items.length > 0 ? (
+        <section className="flex flex-col gap-1.5" data-testid="operations">
+          <Caps as="h2">{t.operations}</Caps>
+          <Operations items={operations.items} now={operations.now} />
+        </section>
+      ) : null}
+    </Screen>
+  );
+}
+
 /** Screen 1: what the visitor has, what it earns and what can be taken. */
 export function AccountScreen() {
   const { copy, locale } = useCopy();
@@ -34,6 +91,7 @@ export function AccountScreen() {
   const { mode } = usePotosi();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
   if (visit === null) return <Waiting step={0} />;
+  if (situationOf(visit.statement) === "noBonds") return <NoBonds visit={visit} operations={operations.data} />;
   const t = copy.account;
   const { statement, price } = visit;
   const money = (value: bigint) => formatMoney(value, locale);
@@ -70,11 +128,7 @@ export function AccountScreen() {
       }
     >
       <Certificate
-        corner={
-          <span className="caps whitespace-nowrap !normal-case !text-ink" data-testid="certificate-number">
-            {fill(t.number, { number: certificateNumber(visit.account.address) })}
-          </span>
-        }
+        corner={<CertificateNumber address={visit.account.address} />}
         value={money(statement.value)}
         valueTestId="value"
         about={statement.bonds > 0n && bondsFromFaucet(mode) ? t.faucet : undefined}

@@ -17,8 +17,8 @@ export function resolveMode(value: string | undefined = process.env.NEXT_PUBLIC_
 }
 
 /**
- * Whether the app hands a new account its bonds on this network: only where
- * they are test tokens. On a real network they are the ones already held.
+ * Whether an account can ask for bonds on this network: only where they are
+ * test tokens and a faucet gives them. On a real network they are bought.
  */
 export const bondsFromFaucet = (mode: Mode): boolean => mode === "mock" || mode === "testnet";
 

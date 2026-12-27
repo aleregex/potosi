@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { timeAgo } from "../activity";
+import { activityText, timeAgo } from "../activity";
 import { MockClient } from "../mock/client";
 import { MockWorld } from "../mock/world";
 import { SCALE } from "../units";
@@ -25,6 +25,18 @@ describe("activity of the simulated world", () => {
     expect(feed.items.map((item) => item.kind)).toEqual(["sell", "repay"]);
     expect(feed).toMatchObject({ simulated: true, windowStart: null });
     expect(feed.items[0].explorerUrl).toBeNull();
+  });
+
+  it("lists the faucet's bonds for the account that got them, where they happened, and not as the vault's", async () => {
+    const { world, client } = await used();
+    world.faucet("demo-B", units(100));
+    await client.deposit("demo-A", units(1));
+    world.faucet("demo-B", units(50));
+    expect((await client.activityOf("demo-A")).items.map(({ kind }) => kind)).toEqual(["deposit", "sell", "repay", "pay", "mint", "deposit", "faucet"]);
+    const given = (await client.activityOf("demo-B")).items;
+    expect(given.map(({ amount }) => amount)).toEqual([units(50), units(100)]);
+    expect(activityText(given[0])).toBe("Received 50.00 test bonds");
+    expect((await client.recentActivity(20)).items.some(({ kind }) => kind === "faucet")).toBe(false);
   });
 
   it("takes the current figures from the world and counts the rest from its history", async () => {

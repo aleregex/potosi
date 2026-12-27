@@ -3,7 +3,7 @@
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
-import { COST_OF_DOLLARS, TEST_WALLET_BONDS, bondsFromFaucet, exampleStatement, formatMoney, formatShare, formatWhole, formatYearlyRate, isPotosiError } from "@/lib/potosi";
+import { COST_OF_DOLLARS, exampleStatement, formatMoney, formatShare, formatYearlyRate, isPotosiError } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
 import { Certificate, Note, Screen, Title } from "./parts";
@@ -54,8 +54,8 @@ export function EnterScreen() {
 
 /** On a network: the visitor's own wallet, or a passkey for whoever has none. */
 function RealEntry() {
-  const { copy, locale } = useCopy();
-  const { mode, wallet, passkey } = usePotosi();
+  const { copy } = useCopy();
+  const { wallet, passkey } = usePotosi();
   const t = copy.enter;
 
   function explain(error: unknown, text: string): string {
@@ -78,7 +78,7 @@ function RealEntry() {
       >
         {t.wallet}
       </ActionButton>
-      {bondsFromFaucet(mode) ? <Note className="mb-1.5">{fill(t.walletNote, { bonds: formatWhole(TEST_WALLET_BONDS, locale) })}</Note> : null}
+      <Note className="mb-1.5">{t.walletNote}</Note>
       <ActionButton
         testId="enter-passkey"
         look="outlined"
@@ -96,7 +96,7 @@ function RealEntry() {
 
 /** In the simulation there is nothing to sign, so only an account of its own works. */
 function SimulatedEntry() {
-  const { copy, locale } = useCopy();
+  const { copy } = useCopy();
   const { client, enterDemo } = usePotosi();
   const t = copy.enter;
   return (
@@ -105,13 +105,13 @@ function SimulatedEntry() {
         testId="enter-test"
         disabled={client === null}
         action={async () => {
-          await enterDemo(TEST_WALLET_BONDS);
+          await enterDemo(0n);
           return "/account";
         }}
       >
         {t.test}
       </ActionButton>
-      <Note className="mb-1.5">{fill(t.testNote, { bonds: formatWhole(TEST_WALLET_BONDS, locale) })}</Note>
+      <Note className="mb-1.5">{t.testNote}</Note>
       {/* The sentence under them says that they do not work here: a desk shows only the sentence. */}
       {[
         { testId: "enter-passkey", text: t.passkey },

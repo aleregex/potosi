@@ -46,14 +46,12 @@ export interface PasskeyOptions {
   sponsor: SponsorClient;
   /** Loaded only when somebody uses a passkey. */
   loadKit: () => Promise<PasskeyKit>;
-  /** Test bonds a new account asks the faucet for. */
-  bonds: bigint;
   /** Forgets what the tab holds about the account that leaves. */
   onSignOut: () => void;
 }
 
 export function passkeyAccounts(options: PasskeyOptions): PasskeyAccess & { signers: Signers } {
-  const { network, store, sponsor, loadKit, bonds, onSignOut } = options;
+  const { network, store, sponsor, loadKit, onSignOut } = options;
   let kit: Promise<PasskeyKit> | null = null;
   const load = () => {
     kit ??= loadKit().catch((error: unknown) => {
@@ -82,18 +80,22 @@ export function passkeyAccounts(options: PasskeyOptions): PasskeyAccess & { sign
     if (result.hash) await network.confirm(result.hash, Number.MAX_SAFE_INTEGER);
   }
 
-  /** Gives the account its test bonds, signed with the passkey, and signs it in. */
-  async function finish(record: PasskeyRecord): Promise<Address> {
-    const { bond } = network.deployment;
+  /** Signs the account in. With `bonds` it first takes that many test bonds, signed with the passkey. */
+  async function finish(record: PasskeyRecord, bonds: bigint): Promise<Address> {
     const { contractId } = record;
+    if (bonds > 0n) await fill(contractId, record, bonds);
+    store.save({ ...record, ready: true, signedIn: true });
+    return contractId;
+  }
+
+  async function fill(contractId: Address, record: PasskeyRecord, bonds: bigint): Promise<void> {
+    const { bond } = network.deployment;
     const held = readAmount(await network.view(bond, "balance", [encodeAddress(contractId)]));
     if (held < bonds) {
       await network.exclusively(contractId, () =>
         signerFor(record).send({ contractId: bond, method: "faucet", args: [encodeAddress(contractId), encodeAmount(bonds - held)] }),
       );
     }
-    store.save({ ...record, ready: true, signedIn: true });
-    return contractId;
   }
 
   /** Takes up an account left half made by a failure. null if there is nothing to take up. */
@@ -114,10 +116,10 @@ export function passkeyAccounts(options: PasskeyOptions): PasskeyAccess & { sign
     return next;
   }
 
-  async function create(): Promise<Address> {
+  async function create(bonds: bigint): Promise<Address> {
     await sponsor.check();
     const pending = await resume();
-    if (pending !== null) return finish(pending);
+    if (pending !== null) return finish(pending, bonds);
     const loaded = await load();
     const { credentialId, contractId, submitResult } = await loaded.createWallet(APP_NAME, USER_NAME, {
       autoSubmit: true,
@@ -128,18 +130,18 @@ export function passkeyAccounts(options: PasskeyOptions): PasskeyAccess & { sign
     store.save(record);
     await deployed(submitResult);
     store.save({ ...record, deployed: true });
-    return finish({ ...record, deployed: true });
+    return finish({ ...record, deployed: true }, bonds);
   }
 
-  async function signIn(): Promise<Address> {
+  async function signIn(bonds: bigint): Promise<Address> {
     const loaded = await load();
     const found = await loaded.connectWallet({ prompt: true, fresh: true });
     if (found === null) throw new PotosiError("PasskeyAccountMissing");
     const { credentialId, contractId } = found;
     const known = store.read();
     const record = { credentialId, contractId, deployed: true, ready: true, signedIn: true };
-    // An account that never got its bonds gets them now.
-    if (known?.contractId === contractId && !known.ready) return finish({ ...record, ready: false, signedIn: false });
+    // An account left without the bonds it was going to start with gets them now.
+    if (known?.contractId === contractId && !known.ready) return finish({ ...record, ready: false, signedIn: false }, bonds);
     store.save(record);
     return contractId;
   }
@@ -162,8 +164,8 @@ export function passkeyAccounts(options: PasskeyOptions): PasskeyAccess & { sign
   };
 
   return {
-    create: () => once(create),
-    signIn: () => once(signIn),
+    create: (bonds = 0n) => once(() => create(bonds)),
+    signIn: (bonds = 0n) => once(() => signIn(bonds)),
     current: () => {
       const record = store.read();
       return record?.signedIn && record.ready ? record.contractId : null;

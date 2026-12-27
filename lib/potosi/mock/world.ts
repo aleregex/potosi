@@ -148,7 +148,8 @@ interface State {
   shortfall: bigint;
   /** While on, value only leaves the vault. */
   exitOnly: boolean;
-  faucetTaken: Set<Address>;
+  /** What the faucet handed out, oldest first. */
+  faucet: Grant[];
   agents: Map<Address, AgentGrant>;
   allowances: Map<Address, Allowance>;
   /** The simulated PTSI/USDC pool. Nothing but `movePool` changes it. */
@@ -158,6 +159,16 @@ interface State {
   /** What accounts have in it, and their USDC of it. */
   lenders: Map<Address, { supplied: bigint; owed: bigint; usdc: bigint }>;
   sequence: number;
+}
+
+/** Test bonds an account asked the faucet for. */
+export interface Grant {
+  account: Address;
+  amount: bigint;
+  time: number;
+  hash: string;
+  /** How many operations the world had applied before it. */
+  after: number;
 }
 
 interface Detail {
@@ -195,7 +206,7 @@ function cloneState(state: State): State {
     ptsi: new Map(state.ptsi),
     bondFrozen: new Set(state.bondFrozen),
     positions: new Map([...state.positions].map(([key, value]) => [key, { ...value }])),
-    faucetTaken: new Set(state.faucetTaken),
+    faucet: [...state.faucet],
     agents: new Map(
       [...state.agents].map(([key, value]) => [
         key,
@@ -293,7 +304,7 @@ export class MockWorld {
       vaultBonds: 0n,
       shortfall: 0n,
       exitOnly: false,
-      faucetTaken: new Set(),
+      faucet: [],
       agents: new Map(),
       allowances: new Map(),
       pool: { ptsi: 500n * SCALE, usdc: 500n * SCALE },
@@ -540,6 +551,11 @@ export class MockWorld {
     };
   }
 
+  /** What the faucet gave this account, oldest first. */
+  grantsTo(address: Address): Grant[] {
+    return this.state.faucet.filter(({ account }) => account === address);
+  }
+
   history(): Receipt[] {
     return [...this.receipts];
   }
@@ -565,12 +581,14 @@ export class MockWorld {
   // These stand in for things that live outside the vault: the passing of
   // time, the faucet, the bond issuer, the price reporter and the oracles.
 
-  /** Hands out test bonds once per account, at most `FAUCET_AMOUNT`. */
+  /** Hands out test bonds, at most `FAUCET_AMOUNT` to one account in all, like the bond contract. */
   faucet(address: Address, amount: bigint = FAUCET_AMOUNT): bigint {
     if (amount <= 0n) throw new PotosiError("InvalidAmount");
-    if (amount > FAUCET_AMOUNT || this.state.faucetTaken.has(address)) throw new PotosiError("FaucetCapReached");
+    const taken = this.grantsTo(address).reduce((sum, grant) => sum + grant.amount, 0n);
+    if (taken + amount > FAUCET_AMOUNT) throw new PotosiError("FaucetCapReached");
     const draft = cloneState(this.state);
-    draft.faucetTaken.add(address);
+    const order = draft.faucet.length + 1;
+    draft.faucet.push({ account: address, amount, time: draft.now, hash: `sim-faucet-${order}`, after: this.receipts.length });
     credit(draft.bond, address, amount);
     this.state = draft;
     this.changed();

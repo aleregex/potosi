@@ -31,7 +31,7 @@ On testnet the first screen offers the visitor's own wallet and **Enter with you
 
 1. The browser asks the sponsor whether it is there, so that no passkey is made that cannot get an account.
 2. Smart Account Kit creates the passkey and deploys an OpenZeppelin smart account with it as its only signer. The kit's shared deployer authorizes the deployment; its address derives from the credential id.
-3. The new account takes 10,000 test bonds from the faucet. This is the second passkey prompt.
+3. The account opens, with no bonds: one passkey prompt so far. On `/account` the visitor asks for 1,000 test bonds, which is a call to the bond's faucet signed with the passkey and paid by the sponsor like any other. **Create an account with a passkey** on an Advanced page does both at once and takes 10,000, as those pages say: two prompts.
 4. For every vault operation the app dry-runs the call, the passkey signs the authorization, and the browser posts `{ func, auth }` to the sponsor. The sponsor is the source of the transaction and pays.
 
 | Where | What |
@@ -117,7 +117,7 @@ On 24 December 2026 the sponsor paid 0.011 XLM for an account, 0.029 XLM for its
 
 ## What is proven, and what is not
 
-Proven by `tests/e2e/passkey.spec.ts` on testnet, at both widths, with Chromium's virtual authenticator (the whole path of the first screens is in `tests/e2e/first-path.spec.ts`, entered the same way): creating an account, locking bonds and getting dollars signed by the passkey (both transactions sent and paid by the sponsor, checked on Horizon and on the vault), signing out and back in, and a cancelled prompt at the gate, at sign-in and at a signature.
+Proven by `tests/e2e/passkey.spec.ts` on testnet, at both widths, with Chromium's virtual authenticator (the whole path of the first screens is in `tests/e2e/first-path.spec.ts`, entered the same way): creating an account, taking its test bonds, locking bonds and getting dollars signed by the passkey (both transactions sent and paid by the sponsor, checked on Horizon and on the vault), signing out and back in, and a cancelled prompt at the gate, at sign-in and at a signature.
 
 ```bash
 E2E_MODE=testnet pnpm test:e2e passkey.spec.ts

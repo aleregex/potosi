@@ -23,6 +23,14 @@ describe("the demo account", () => {
     expectReject(() => world.faucet("alice"), "FaucetCapReached");
   });
 
+  it("gets them in parts up to the faucet's cap, as the bond contract counts them", () => {
+    const world = new MockWorld({ seed: false });
+    world.faucet("bob", units(1_000));
+    world.faucet("bob", FAUCET_AMOUNT - units(1_000));
+    expect(world.balances("bob").bond).toBe(FAUCET_AMOUNT);
+    expectReject(() => world.faucet("bob", 1n), "FaucetCapReached");
+  });
+
   it("starts with an empty, active position", () => {
     const world = worldWithAlice();
     expect(world.position("alice")).toEqual({ collateral: 0n, debt: 0n, state: "active" });

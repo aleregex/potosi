@@ -53,9 +53,11 @@ export interface PotosiContextValue {
   /**
    * Creates a test account and gives it test bonds. No wallet needed. On
    * testnet it takes several seconds and can fail.
-   * `bonds` defaults to the full faucet amount.
+   * `bonds` defaults to the full faucet amount; with zero it starts empty.
    */
   enterDemo: (bonds?: bigint) => Promise<Address>;
+  /** Brings the account's bonds up to `amount` from the bond's faucet, and reads the account again. */
+  takeTestBonds: (amount: bigint) => Promise<void>;
   /**
    * Passkey accounts, on testnet with a fee sponsor. null everywhere else.
    * `active` says the account on screen is one.
@@ -64,8 +66,9 @@ export interface PotosiContextValue {
     active: boolean;
     /** Whether this browser already made one here. */
     known: () => boolean;
-    create: () => Promise<void>;
-    signIn: () => Promise<void>;
+    /** With `bonds` the account also takes that many test bonds, which is a second prompt. */
+    create: (bonds?: bigint) => Promise<void>;
+    signIn: (bonds?: bigint) => Promise<void>;
     signOut: () => Promise<void>;
   } | null;
   /** The visitor's own wallet extension, on testnet. null in mock mode and while the mode is starting. */
@@ -209,6 +212,15 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     [backend],
   );
 
+  const takeTestBonds = useCallback(
+    async (amount: bigint) => {
+      if (backend === null || account === null) return notReady();
+      await backend.takeTestBonds(account, amount);
+      await settle();
+    },
+    [backend, account, settle],
+  );
+
   /** The backend whose site said it has no sponsor. */
   const [unsponsored, setUnsponsored] = useState<Backend | null>(null);
   useEffect(() => {
@@ -234,8 +246,8 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     return {
       active: account !== null && access.current() === account,
       known: access.known,
-      create: () => open(access.create),
-      signIn: () => open(access.signIn),
+      create: (bonds) => open(() => access.create(bonds)),
+      signIn: (bonds) => open(() => access.signIn(bonds)),
       signOut: async () => {
         await access.signOut();
         setSnapshot(null);
@@ -282,6 +294,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       refresh,
       settle,
       enterDemo,
+      takeTestBonds,
       passkey,
       wallet,
       leave,
@@ -299,7 +312,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       payee: backend?.payee ?? null,
       demo: backend?.demo ?? null,
     }),
-    [mode, client, account, snapshot, readProblem, refresh, settle, enterDemo, passkey, wallet, leave, resetDemo, backend],
+    [mode, client, account, snapshot, readProblem, refresh, settle, enterDemo, takeTestBonds, passkey, wallet, leave, resetDemo, backend],
   );
 
   return <PotosiContext.Provider value={value}>{children}</PotosiContext.Provider>;

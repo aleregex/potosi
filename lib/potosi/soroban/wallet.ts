@@ -26,7 +26,7 @@ export interface WalletOptions {
   network: SorobanNetwork;
   session: SessionStore;
   load?: () => Promise<WalletSdk>;
-  /** Makes sure the account exists on testnet and holds test bonds. */
+  /** Makes sure the account exists on testnet. */
   prepare(signer: TransactionSigner): Promise<void>;
 }
 

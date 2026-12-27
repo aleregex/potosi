@@ -60,12 +60,12 @@ export class EventHistory {
 
   constructor(private readonly network: SorobanNetwork) {}
 
-  /** What the vault did for one account. */
-  vault(account: string): Promise<PastEvents<Activity>> {
+  /** What the vault did for one account, and the test bonds it was given. */
+  account(account: string): Promise<PastEvents<Activity>> {
     const { network } = this;
     let log = this.accounts.get(account);
     if (log === undefined) {
-      log = new EventLog(network, (start, end) => network.contractEvents(network.deployment.vault, start, end, account), decodeEvent);
+      log = new EventLog(network, (start, end) => network.contractEvents([network.deployment.vault, network.deployment.bond], start, end, account), decodeEvent);
       this.accounts.set(account, log);
     }
     return log.read();

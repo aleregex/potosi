@@ -278,9 +278,9 @@ export class SorobanClient extends BaseClient {
     return { ...feed, items: feed.items.slice(0, limit) };
   }
 
-  /** The vault's events for one account, and this tab's receipts that the RPC does not hand out yet. */
+  /** The vault's events for one account, the test bonds it was given, and this tab's receipts that the RPC does not hand out yet. */
   async activityOf(user: Address): Promise<ActivityFeed> {
-    const { items, now, windowStart } = await this.past.vault(user);
+    const { items, now, windowStart } = await this.past.account(user);
     const known = new Set(items.map(({ hash }) => hash));
     const recent = this.session
       .history()
