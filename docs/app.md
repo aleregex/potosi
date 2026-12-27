@@ -53,7 +53,7 @@ The test account comes first because it is the only one that works for everybody
 `/proof` is one page of text, made on the server, so a plain request without scripts gets all of it: what Potosí is, the last complete loan on testnet with a link per transaction, a refused attempt, the contracts and the repository (`repository` in `package.json`). The first screen links to it.
 
 - **The last complete loan** is four operations of one account in a row: bonds in, dollars out, the same dollars back, the same bonds out (`lastLoan` in `lib/potosi/loan.ts`), looked for in the vault's events through `recentActivity`. It can be a visitor's or one of our tests, and the page says so.
-- **Caching.** `cachedLoan` (`app/first/proof.ts`) reads the network at most every two minutes, with `use cache`; the page says when it was read. It is also read once when the app is built.
+- **Caching.** `cachedLoan` (`app/first/proof.ts`) reads the network at most every two minutes, with `use cache`, and nobody is shown a reading older than ten; the page says when it was read. It is also read once when the app is built.
 - **Without an answer** in 20 seconds, without a loan in the days the network remembers, or in the simulated app, it shows the loan in `docs/evidence/last-loan.json`, marked **Recorded**, with its date and the reason. `pnpm record:loan` renews that file.
 - **The refused attempt** is from the recorded `pnpm break-it` run (`docs/evidence/break-it.json`): the helper's key tries to withdraw a bond of its owner, and testnet kept the transaction as failed. A request over the limit is refused before it is sent, so there is nothing to link to, and the page says that.
 

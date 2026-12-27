@@ -45,11 +45,11 @@ export async function loanToShow(read = readLastLoan): Promise<Shown> {
   }
 }
 
-/** The same, read at most every two minutes however many visitors there are. A failure is tried again sooner. */
+/** The same, read at most every two minutes however many visitors there are, and never older than ten. A failure is tried again sooner. */
 export async function cachedLoan(): Promise<Shown> {
   "use cache";
   const shown = await loanToShow();
-  cacheLife({ stale: 30, revalidate: shown.recorded === "unread" ? 30 : 120, expire: 3_600 });
+  cacheLife({ stale: 30, revalidate: shown.recorded === "unread" ? 30 : 120, expire: 600 });
   return shown;
 }
 
