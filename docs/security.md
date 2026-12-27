@@ -101,7 +101,7 @@ The route itself takes no input. Somebody who calls it all day makes it refresh 
 
 ## Open findings
 
-From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`, and one on 2026-12-27 that added S-12. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Reproduced" means that a throwaway test, not in the repository, showed it.
+From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`, and one on 2026-12-27 that added S-12 and S-13. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Reproduced" means that a throwaway test, not in the repository, showed it.
 
 The review found no error in the arithmetic, the direction of rounding or the order of external calls, and no function without the signature it should ask for.
 
@@ -119,6 +119,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-10](#s-10) | Informational | Configuration that is accepted and should not be | open |
 | [S-11](#s-11) | Medium; only with a Stellar asset as the bond | A frozen account can lift its own freeze | open, tested and documented |
 | [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | open, reproduced |
+| [S-13](#s-13) | Low | A dust sale keeps the last unit of debt from being settled | open, reproduced |
 
 ### S-1
 
@@ -223,6 +224,15 @@ The vault could keep a stored freeze until the admin lifts it, but then every mi
 - **Way out:** repay a part, enough to bring the position to 80% or below. `redeem_from` then refuses it, and the rest can be repaid. Repaying a little less than the whole debt also goes through.
 - **Proposed fix, for a next release:** cap the repayment at the debt, so that only what is owed is burned. The agent's limit would count what was burned.
 - The vault screen says "More than what you owe." although the amount was the whole debt when it was signed.
+
+### S-13
+
+**A dust sale keeps the last unit of debt from being settled.** `settle` pays only debt that no PTSI in existence can repay. When there is no PTSI at all, somebody sells one minimum unit of bonds just before a `settle` of the whole debt, and it fails with `PtsiExists`. `settle(debt - 1)` still works. The last unit stays owed, and while it does, `withdraw` with all the bonds needs a price: if the data is too old (`StalePrice`), the whole collateral stays.
+
+- **Who:** anybody with a bond, only when the PTSI supply is 0 or all of it is the borrower's, and while `sell` is open (no pause, no exit-only, a valid price).
+- **Cost:** one minimum unit of bonds, for which they get PTSI worth about the same, and the network fees. They have to keep that PTSI.
+- **Way out:** `settle(debt - 1)`, then, once the data is fresh, withdraw all but the few millionths that cover the last unit, or sell that much, repay with the PTSI and withdraw the rest. While the data stays old, only getting the unit from whoever holds it works.
+- **Proposed fix, for a next release:** let `settle` pay a remainder under a small minimum even while PTSI exists, and book it as a sale: the bonds it takes then back the PTSI that stays in circulation.
 
 ## Whose freeze counts
 
