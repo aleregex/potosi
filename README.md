@@ -12,7 +12,7 @@
 **Limits today.** Testnet only, with a test bond and price sources that are [stand-ins of ours](docs/simulated.md#testnet). [No audit](docs/security.md).
 
 - **With the real bond, nobody could get dollars most of the day.** Under the deployed limit of <!-- figure:reading-age -->2 hours<!-- /figure -->, the feed of its official value was recent enough <!-- figure:accrual-readable -->18.2%<!-- /figure --> of the time, and it is one of only two feeds. A mainnet run needs [a longer limit](docs/mainnet.md#prices), and still has one independent source.
-- **Two stolen keys can take bonds**, and the fix needs a new release of the contracts. The price admin's key takes nearly every bond, with no delay, and cannot be replaced; on testnet the same account is also the vault's admin and the bond's issuer ([S-15](docs/security.md#s-15)). The price reporter's key can drain the vault's reserve ([S-14](docs/security.md#s-14)). [Every open finding](docs/security.md#open-findings).
+- **Two stolen keys can take bonds**, and the fix needs a new release of the contracts. The price admin's key takes nearly every bond, with no delay, and cannot be replaced; on testnet the same account is also the vault's admin and the bond's issuer ([S-15](docs/security.md#s-15)). The price reporter's key can drain the vault's reserve, and then take from loans near the limit ([S-14](docs/security.md#s-14)). [Every open finding](docs/security.md#open-findings).
 
 ## Try it
 

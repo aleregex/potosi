@@ -99,7 +99,7 @@ NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev
 
 # 2. Or everything in one command: build, run the whole path on testnet with a
 #    throwaway account printing each transaction, then serve the app
-pnpm demo               # --check stops after the checks, --no-testnet skips the transactions
+pnpm demo               # --check stops after the checks, --no-testnet leaves out the transactions; the app is the simulated one unless --mode testnet
 ```
 
 Getting dollars on testnet needs a fresh price: an official value less than 96 hours old and oracle readings less than 2 hours old. [The app or a scheduled job keeps them fresh](#what-keeps-testnet-alive).
@@ -124,7 +124,7 @@ pnpm test                # unit and component tests (Vitest)
 pnpm test:e2e            # end-to-end in the simulation, phone and desktop widths
 pnpm test:e2e:testnet    # the same suite with real testnet transactions, plus passkey accounts (about 7 minutes)
 pnpm verify              # lint, typecheck, test, build, test:e2e
-pnpm test:contracts      # every contract test, in a fresh clone too; needs only rustup
+pnpm test:contracts      # every contract test, in a fresh clone too; needs only rustup; several minutes the first time
 pnpm check:contracts     # build, fmt, clippy and tests of every contract (scripts/check-contracts.sh --long adds the long ones)
 pnpm check:secrets       # secret scan of tracked files
 pnpm mutants             # do the tests notice small changes in the money rules? about half an hour (docs/verification.md)
@@ -132,7 +132,7 @@ pnpm coverage            # which code the tests run, about 4 minutes; needs two 
 pnpm proof               # checks every claim in docs/claims.json against testnet
 pnpm market:figure       # how much USTRY is on mainnet and in pools, read only (docs/market.md)
 pnpm mainnet:plan        # what a small mainnet run would cost, read only (docs/mainnet.md)
-pnpm readme:figures      # fills in the README's numbers; --check only compares; --update counts the tests again
+pnpm readme:figures      # fills in the README's numbers; --check only compares; --update counts the tests again; --site after each deployment
 ```
 
 ### Proofs with real testnet transactions
