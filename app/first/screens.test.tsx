@@ -588,7 +588,7 @@ describe("screens 5 and 6, free and refused", () => {
     expect(await text("refused-limit")).toBe("$976,50");
     expect(await text("refused-received")).toBe("$0,00");
     expect(await text("stamp")).toBe("Rechazado");
-    expect(await text("more-attacks")).toBe("Ver 4 ataques más");
+    expect(await text("more-attacks")).toBe("Ver 5 ataques más");
     await waitFor(() => expect(screen.getAllByTestId("operation").map((row) => row.dataset.kind)).toEqual(["deposit", "mint", "repay", "withdraw"]));
     expect(await text("path-operations")).toContain("Ver las 4 operaciones simuladas");
   });

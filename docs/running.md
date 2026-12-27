@@ -256,7 +256,7 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 - [`docs/markets.md`](markets.md): the PTSI/USDC pool, the peg and the lending pool
 - [`docs/x402.md`](x402.md): the price API paid per call in PTSI
 - [`docs/cctp.md`](cctp.md): bringing test USDC from Ethereum Sepolia
-- [`docs/break-it.md`](break-it.md): the five attacks
+- [`docs/break-it.md`](break-it.md): the attacks, five live ones and the February replay
 - [`docs/verification.md`](verification.md): what each check covers and what CI runs
 - [`docs/evidence.md`](evidence.md): transactions on testnet
 - [`docs/market.md`](market.md): how the README's figure of USTRY on Stellar is measured
