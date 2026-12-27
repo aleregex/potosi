@@ -21,7 +21,7 @@ export interface SellingRecord {
   sales: Sale[];
 }
 
-/** The sizes asked about. The README shows the second and the last. */
+/** The sizes asked about. The README shows what each costs, side by side. */
 export const SIZES = [1_000, 100_000, 250_000, 500_000];
 
 /** What is lost against the official value, in percent of it. */
@@ -58,6 +58,7 @@ export function sellingFigures(record: SellingRecord): Record<string, string> {
     "selling-cost": cost(usual),
     "selling-most-bonds": grouped(largest.bonds),
     "selling-most-usdc": grouped(Math.floor(largest.usdc)),
+    "selling-sizes": `\n\n| Sold at once | ${sales.map((sale) => `${grouped(sale.bonds)} USTRY`).join(" | ")} |\n|---|${"---:|".repeat(sales.length)}\n| Lost against the official value ([the quotes](docs/market.md#selling-instead)) | ${sales.map(cost).join(" | ")} |\n\n`,
     "selling-table": `\n\n| Bonds sold at once | Dollars at the official value | USDC received | Lost |\n|---:|---:|---:|---:|\n${rows.join("\n")}\n\n`,
   };
 }
