@@ -71,6 +71,14 @@ export const es = {
   },
   account: {
     title: "Tu cuenta",
+    situation: {
+      noBonds: "Ahora no tienes bonos en tu cuenta, así que no hay dólares para sacar.",
+      canTake: "Tienes {value} en bonos y no debes nada. Si quieres dólares, puedes sacar hasta {available} sin vender tus bonos.",
+      blocked: "Tienes {value} en bonos y no debes nada. Ahora no puedes sacar dólares.",
+      owing: "Tienes {value} en bonos y debes {owed} de los dólares que sacaste. Te quedan {available} por sacar. Cuando devuelvas los {owed}, tus bonos quedan libres.",
+      owingFull: "Tienes {value} en bonos y debes {owed} de los dólares que sacaste. No te queda nada por sacar. Cuando devuelvas los {owed}, tus bonos quedan libres.",
+      owingPaused: "Tienes {value} en bonos y debes {owed} de los dólares que sacaste. Ahora no puedes sacar más.",
+    },
     certificate: "Certificado de inversión",
     number: "N.º {number}",
     bonds: "en bonos del Tesoro de Estados Unidos",
@@ -85,7 +93,7 @@ export const es = {
     chartNone: "Valor de tu inversión. La red todavía no guarda historia para dibujarlo.",
     chartEnds: "De {from} a {to}.",
     available: "Disponible para sacar sin vender",
-    used: "Usado {amount}",
+    used: "Sacado {amount}",
     limit: "Tope {share} de tu inversión",
     owed: "Debes",
     operations: "Tus operaciones",

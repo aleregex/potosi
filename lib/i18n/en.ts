@@ -69,6 +69,14 @@ export const en: Copy = {
   },
   account: {
     title: "Your account",
+    situation: {
+      noBonds: "There are no bonds in your account right now, so there are no dollars to take.",
+      canTake: "You have {value} in bonds and owe nothing. If you want dollars, you can take up to {available} without selling your bonds.",
+      blocked: "You have {value} in bonds and you owe nothing. You cannot take dollars right now.",
+      owing: "You have {value} in bonds and you owe {owed} of the dollars you took. You can still take {available}. When you give the {owed} back, your bonds are free.",
+      owingFull: "You have {value} in bonds and you owe {owed} of the dollars you took. There is nothing left to take. When you give the {owed} back, your bonds are free.",
+      owingPaused: "You have {value} in bonds and you owe {owed} of the dollars you took. You cannot take more right now.",
+    },
     certificate: "Investment certificate",
     number: "No. {number}",
     bonds: "in United States Treasury bonds",
@@ -83,7 +91,7 @@ export const en: Copy = {
     chartNone: "Value of your investment. The network has no history to draw yet.",
     chartEnds: "From {from} to {to}.",
     available: "Available without selling",
-    used: "Used {amount}",
+    used: "Taken out {amount}",
     limit: "Limit {share} of your investment",
     owed: "You owe",
     operations: "Your operations",

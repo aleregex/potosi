@@ -2,9 +2,9 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MockClient, MockWorld, PotosiError, SCALE, TEST_WALLET_BONDS, mockBackend, saveRefusal, tabStore, type ErrorName, type Locale } from "@/lib/potosi";
+import { MockClient, MockWorld, PotosiError, SCALE, TEST_WALLET_BONDS, mockBackend, saveRefusal, tabStore, type ErrorName, type Locale, type Statement } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
-import { AccountScreen } from "./account-screen";
+import { AccountScreen, Situation } from "./account-screen";
 import { EnterScreen } from "./enter-screen";
 import { FreeScreen } from "./free-screen";
 import { GetScreen } from "./get-screen";
@@ -191,6 +191,78 @@ describe("screen 1, account", () => {
   it("sends whoever has no account to the start", async () => {
     show(<AccountScreen />, "es", null);
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+  });
+});
+
+describe("screen 1, what the account says it has", () => {
+  const dollars = (amount: string) => BigInt(amount.replace(".", "")) * (SCALE / 100n);
+  const account: Statement = {
+    bonds: 1_000n * SCALE,
+    value: dollars("1084.90"),
+    kept: 0n,
+    keptValue: 0n,
+    earnedToday: 0n,
+    limit: dollars("976.40"),
+    owed: 0n,
+    available: dollars("976.40"),
+    usedShare: 0,
+    returnable: 0n,
+  };
+  const owing = { owed: dollars("300.00"), available: dollars("676.40") };
+  const full = { owed: dollars("976.40"), available: 0n };
+  const stopped = { limit: 0n, available: 0n };
+
+  it.each<[string, Partial<Statement>, string, string]>([
+    [
+      "nothing taken",
+      {},
+      "Tienes $1.084,90 en bonos y no debes nada. Si quieres dólares, puedes sacar hasta $976,40 sin vender tus bonos.",
+      "You have $1,084.90 in bonds and owe nothing. If you want dollars, you can take up to $976.40 without selling your bonds.",
+    ],
+    [
+      "something owed",
+      owing,
+      "Tienes $1.084,90 en bonos y debes $300,00 de los dólares que sacaste. Te quedan $676,40 por sacar. Cuando devuelvas los $300,00, tus bonos quedan libres.",
+      "You have $1,084.90 in bonds and you owe $300.00 of the dollars you took. You can still take $676.40. When you give the $300.00 back, your bonds are free.",
+    ],
+    [
+      "everything taken",
+      full,
+      "Tienes $1.084,90 en bonos y debes $976,40 de los dólares que sacaste. No te queda nada por sacar. Cuando devuelvas los $976,40, tus bonos quedan libres.",
+      "You have $1,084.90 in bonds and you owe $976.40 of the dollars you took. There is nothing left to take. When you give the $976.40 back, your bonds are free.",
+    ],
+    [
+      "nothing can be taken",
+      stopped,
+      "Tienes $1.084,90 en bonos y no debes nada. Ahora no puedes sacar dólares.",
+      "You have $1,084.90 in bonds and you owe nothing. You cannot take dollars right now.",
+    ],
+    [
+      "owed while nothing can be taken",
+      { ...stopped, owed: dollars("300.00") },
+      "Tienes $1.084,90 en bonos y debes $300,00 de los dólares que sacaste. Ahora no puedes sacar más.",
+      "You have $1,084.90 in bonds and you owe $300.00 of the dollars you took. You cannot take more right now.",
+    ],
+    [
+      "no bonds",
+      { ...stopped, bonds: 0n, value: 0n },
+      "Ahora no tienes bonos en tu cuenta, así que no hay dólares para sacar.",
+      "There are no bonds in your account right now, so there are no dollars to take.",
+    ],
+  ])("%s", async (_, changes, es, en) => {
+    for (const [locale, sentence] of [["es", es], ["en", en]] as const) {
+      const screenShown = show(<Situation statement={{ ...account, ...changes }} />, locale);
+      expect(await text("situation")).toBe(sentence);
+      screenShown.unmount();
+    }
+  });
+
+  it("is under the headline, with the figures of the account on the screen", async () => {
+    take(300);
+    show(<AccountScreen />);
+    expect((await screen.findByTestId("situation")).previousElementSibling?.tagName).toBe("H1");
+    expect(await text("situation")).toContain("debes $300,00 de los dólares que sacaste. Te quedan $676,50 por sacar.");
+    expect(await text("used")).toBe("Sacado $300,00");
   });
 });
 

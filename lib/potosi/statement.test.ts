@@ -6,7 +6,7 @@ import { ErrorCode, PotosiError } from "./errors";
 import { MockClient } from "./mock/client";
 import { MockWorld } from "./mock/world";
 import { DAY, HOUR } from "./params";
-import { TEST_WALLET_BONDS, chartPoints, earnedWhileKept, pathOperations, quickChoices, spanOf, statementOf, tooMuch, valueSeries } from "./statement";
+import { TEST_WALLET_BONDS, chartPoints, earnedWhileKept, pathOperations, quickChoices, situationOf, spanOf, statementOf, tooMuch, valueSeries } from "./statement";
 import { memoryStore } from "./storage";
 import { SCALE } from "./units";
 
@@ -33,6 +33,20 @@ describe("the visitor's statement", () => {
     const limit = await client.limit(ME);
     expect(before.limit).toBe(limit.maxDebt);
     expect(statement).toMatchObject({ owed: 300n * SCALE, available: limit.available, returnable: 300n * SCALE, bonds: TEST_WALLET_BONDS });
+  });
+
+  it("names the situation of the account", async () => {
+    const base = (await read()).statement;
+    const of = (changes: Partial<typeof base>) => situationOf({ ...base, ...changes });
+    const cent = SCALE / 100n;
+    expect(situationOf(base)).toBe("canTake");
+    expect(of({ available: cent })).toBe("canTake");
+    expect(of({ available: cent - 1n })).toBe("blocked");
+    expect(of({ limit: 0n, available: 0n })).toBe("blocked");
+    expect(of({ bonds: 0n, limit: 0n, available: 0n })).toBe("noBonds");
+    expect(of({ owed: 1n, available: cent })).toBe("owing");
+    expect(of({ owed: base.limit, available: 0n })).toBe("owingFull");
+    expect(of({ owed: 1n, limit: 0n, available: 0n })).toBe("owingPaused");
   });
 
   it("counts what the bonds earned since 00:00 UTC, and starts again the next day", async () => {

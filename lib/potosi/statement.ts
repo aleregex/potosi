@@ -57,6 +57,21 @@ export function statementOf({ balances, position }: { balances: Balances; positi
   };
 }
 
+/** A difference under one cent is not one that the screens show. */
+const CENT = SCALE / 100n;
+
+/** Which of the few things that can be true of an account is true now, to say it in words. */
+export type Situation = "noBonds" | "canTake" | "blocked" | "owing" | "owingFull" | "owingPaused";
+
+export function situationOf({ bonds, owed, limit, available }: Statement): Situation {
+  if (owed > 0n) {
+    if (available >= CENT) return "owing";
+    return limit === 0n && bonds > 0n ? "owingPaused" : "owingFull";
+  }
+  if (bonds === 0n) return "noBonds";
+  return available >= CENT ? "canTake" : "blocked";
+}
+
 /** The account a test wallet starts with, before anything is taken: the example on the first screen. */
 export const exampleStatement = (price: PriceInfo): Statement =>
   statementOf(
