@@ -352,6 +352,14 @@ export const en: Copy = {
     keptTitle: "You owe nothing now. Your bonds are still set aside.",
     release: "Free my bonds",
     skip: "Skip to the end",
+    tell: {
+      ask: "Tried it and are not the author? Tell him.",
+      sentence: "I tried Potosí on testnet and I am not its author. My account: {account}",
+      copy: "Copy",
+      copied: "Copied",
+      byHand: "Could not copy. Select the sentence and copy it.",
+      note: "If you send it and agree, your name, your sentence and your account are listed in the repository's testers file; nothing is listed without your agreement.",
+    },
   },
   refused: {
     title: "Not a single dollar came out.",

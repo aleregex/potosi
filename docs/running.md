@@ -18,10 +18,11 @@ Published app: https://potosi-lemon.vercel.app
 6. [Every command](#every-command)
 7. [What is deployed on testnet](#what-is-deployed-on-testnet)
 8. [What keeps testnet alive](#what-keeps-testnet-alive)
-9. [Publishing the app](#publishing-the-app)
-10. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
-11. [When something does not work](#when-something-does-not-work)
-12. [Repository layout and documentation](#repository-layout-and-documentation)
+9. [Two of three signatures for the admin](#two-of-three-signatures-for-the-admin)
+10. [Publishing the app](#publishing-the-app)
+11. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
+12. [When something does not work](#when-something-does-not-work)
+13. [Repository layout and documentation](#repository-layout-and-documentation)
 
 ## Run it in one minute
 
@@ -240,6 +241,39 @@ pnpm prices:rehearse create --dir <folder outside the repository>   # --age 180 
 pnpm prices:rehearse run --dir <folder>                             # over two hours later: old prices, one visitor, dollars
 pnpm prices:rehearse run --dir <folder> --no-keys                   # what the visitor sees when it is off
 ```
+
+## Two of three signatures for the admin
+
+The admin of the testnet contracts is a classic account, `potosi-issuer`, with one key. These commands make it need 2 of 3. **Nobody has run them on it.** They were rehearsed on 2026-12-27 on a throwaway account ([transaction `34732fe1…`](https://stellar.expert/explorer/testnet/tx/34732fe17588f7bce055ca8e45acebfb01ed17e36adb0570841450cabc0fbac6)) with the `stellar` CLI 26.1.0.
+
+> **Before anything else.** While the three stand-in price sources have `potosi-issuer` as their admin, whatever refreshes them signs with that key alone. With 2 of 3 it fails, and 2 hours later nobody can get dollars on testnet. Nothing that runs unattended can collect a second signature. [Hand the sources over](#prices-that-refresh-themselves) to a key of their own first.
+
+```bash
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin-two-of-three.ts          # the account now, and the commands in order
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin-two-of-three.ts --check  # exits 0 only if it needs 2 of 3
+```
+
+The script only reads the account. It prints what to paste: two new keys (signers need no account of their own), one `set-options` transaction with all the changes, the check, a transaction per new key that changes nothing and proves that it signs, and the way back.
+
+A contract call that asks for the admin's `require_auth` is covered by the signatures of the transaction when the admin is its source, at the account's [medium threshold](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization). So it takes two steps more: build, simulate, sign, sign, send. Exactly two signatures: with one the network answers `TxBadAuth`, with three `TxBadAuthExtra`. To sign on two computers, save the output of the first `tx sign` to a file and send the file. It stops being valid once the admin has sent anything else.
+
+Three keys on one computer protect very little: whoever gets into it has all three. Keep them in three places, and make the two new ones where they will live: only their public addresses are needed to add them. Lose two and the contracts have no admin for good, because none can replace it.
+
+### What stops working
+
+Every script below signs as `potosi-issuer` alone.
+
+| What | What it signs | With 2 of 3 | What to do |
+|---|---|---|---|
+| The [Price reporter](../.github/workflows/reporter.yml) workflow and `scripts/report-nav.ts` | `set_price` on the stand-in sources | Fails, until the sources have their own key | Hand them over first. Then remove the `POTOSI_ISSUER_SECRET` repository secret: it is one of the three keys, kept on GitHub |
+| `pnpm break-it` | Freeze and release in one attack; before the handover also the lie of the oracle | Exits 1, with nothing left frozen. `--record` cannot record a full run | `pnpm break-it --no-admin`. For a full run, undo, run, set it up again |
+| `node scripts/run-path.ts` (`pnpm path:testnet`) | Freeze, clawback, release and exit-only | Exits 1 in the section "agent and freeze" | Without the identity in its CLI config it skips the section, as `pnpm demo` does |
+| `scripts/handover-sources.ts --send` | Deploys the sources and calls `set_oracles` | Fails | Run it before. To change the sources' key later, undo first |
+| `scripts/set-price-params.sh --send` | `set_params` | Fails | Without `--send` it prints the unsigned envelope: `stellar tx simulate`, two signatures, send |
+| `scripts/deploy-bond.sh`, `deploy-price.sh`, `deploy-vault.sh` | Deploys and setup | Fail at the first transaction | Undo first, or deploy with another admin |
+| By hand: `pause`, `set_exit_only`, `set_reporter`, `freeze` and the rest | One call | Refused with one signature | The two steps above |
+
+Keeps working, because it uses other keys or none: the app, its sponsor and its price route (which refuses the admin's key anyway), `pnpm demo`, `pnpm test:e2e` and `test:e2e:testnet`, `pnpm proof`, `pnpm judge`, `accrual`, `peg:check`, `markets:setup`, `markets:demo`, `blend:demo`, `security:demo`, `mainnet:rehearse`, `prices:rehearse`, the x402 and CCTP commands, `keeper`, the `record:*` commands and `watch:issuer`. On testnet all of them that need dollars still need fresh prices: see the first row.
 
 ## Publishing the app
 

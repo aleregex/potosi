@@ -155,6 +155,9 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   await expectScreen(page, /\/free$/, "ask-too-much");
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(copy.free.title);
   await expect(tid(page, "free-owed")).toHaveText(money(0n));
+  // The line for whoever is not the author needs an account the network knows.
+  await expect(tid(page, "tell-author")).toHaveCount(LIVE ? 1 : 0);
+  if (LIVE) await expect(tid(page, "tell-sentence")).toContainText(account!);
   // The headline is true: every bond is in the wallet again.
   expect(await bondsOf(page, account)).toEqual({ wallet: bonds, kept: 0n, owed: 0n });
   await reload(page, "ask-too-much");
