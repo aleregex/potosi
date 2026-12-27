@@ -27,7 +27,7 @@ The SDF's hosted relayer proxy for the kit answered too, but its [rules](https:/
 
 ## What was built
 
-On testnet the account gate offers **Create an account with a passkey**, **Sign in with a passkey I already have** and **Use a test account in this tab** (as before). Simulated mode is unchanged.
+On testnet the first screen offers the visitor's own wallet and **Enter with your fingerprint or face**. The account gate of the Advanced pages offers **Create an account with a passkey**, **Sign in with a passkey I already have** and **Use a test account in this tab** (as before). Simulated mode is unchanged.
 
 1. The browser asks the sponsor whether it is there, so that no passkey is made that cannot get an account.
 2. Smart Account Kit creates the passkey and deploys an OpenZeppelin smart account with it as its only signer. The kit's shared deployer authorizes the deployment; its address derives from the credential id.
@@ -38,10 +38,10 @@ On testnet the account gate offers **Create an account with a passkey**, **Sign 
 |---|---|
 | `lib/potosi/soroban/signer.ts` | The signing interface the client uses; the tab's test key is one implementation. |
 | `lib/potosi/soroban/passkey/` | The other one: create, sign in, sign out, sign, and the non-secret record. |
-| `lib/potosi/soroban/wallet.ts` | The visitor's own wallet extension ([app.md](app.md#the-three-ways-in)). |
+| `lib/potosi/soroban/wallet.ts` | The visitor's own wallet extension ([app.md](app.md#the-ways-in)). |
 | `services/sponsor/` | The fee sponsor. |
 | `app/api/sponsor/` | The same sponsor as routes of the web app ([On the hosted site](#on-the-hosted-site)). |
-| `app/first/enter-screen.tsx` | The three ways in on the first screen. |
+| `app/first/enter-screen.tsx` | The ways in on the first screen. |
 | `app/ui/account-gate.tsx`, `app/ui/passkey-bar.tsx` | The choices on an Advanced page, and the signed-in account with **Sign out**. |
 | `deployments/passkey-testnet.json` | The account WASM hash, the verifier and the kit's deployer. |
 
@@ -56,23 +56,33 @@ A fee-bump wraps a transaction that its source already signed. A passkey account
 ```bash
 # A funded testnet key for the sponsor. Testnet only; never a key that holds anything of value.
 stellar keys generate sponsor --network testnet --fund
+# The app, with the sponsor inside it
+NEXT_PUBLIC_POTOSI_MODE=testnet POTOSI_SPONSOR_SECRET="$(stellar keys secret sponsor)" pnpm dev
+```
+
+In testnet mode the app asks its own `/api/sponsor` unless `NEXT_PUBLIC_POTOSI_SPONSOR_URL` names another sponsor. Without `POTOSI_SPONSOR_SECRET` that route answers 503 and the passkey entry is switched off, with a sentence that says so. The secret can also stay in the untracked `.env`.
+
+To run the sponsor apart, as a service at `http://localhost:8787`:
+
+```bash
 POTOSI_SPONSOR_SECRET="$(stellar keys secret sponsor)" pnpm sponsor
 
 # In another terminal
-NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev
+NEXT_PUBLIC_POTOSI_MODE=testnet NEXT_PUBLIC_POTOSI_SPONSOR_URL=http://localhost:8787 pnpm dev
 ```
 
-An app on `localhost` looks for the sponsor at `http://localhost:8787`. Anywhere else, set `NEXT_PUBLIC_POTOSI_SPONSOR_URL` when building (without it the passkey choices are not shown) and list the app's origin in `POTOSI_SPONSOR_ORIGINS`. Passkeys need HTTPS or `localhost`, and a passkey belongs to the domain it was made on. All variables are in [`.env.example`](../.env.example). A deployed sponsor belongs behind HTTPS.
+List the app's origin in `POTOSI_SPONSOR_ORIGINS` when it is not `http://localhost:3000`. Passkeys need HTTPS or `localhost`, and a passkey belongs to the domain it was made on. All variables are in [`.env.example`](../.env.example). A deployed sponsor belongs behind HTTPS.
 
 ## On the hosted site
 
-The web app can be the sponsor itself, so a hosted site needs no second host. Set three variables at the host and build again:
+The web app can be the sponsor itself, so a hosted site needs no second host. Set two variables at the host and build again:
 
 | Variable | Value | What it is |
 |---|---|---|
 | `NEXT_PUBLIC_POTOSI_MODE` | `testnet` | The sponsor is off in any other mode |
-| `NEXT_PUBLIC_POTOSI_SPONSOR_URL` | `/api/sponsor` | Tells the browser to ask the site it is on. Fixed at build time |
 | `POTOSI_SPONSOR_SECRET` | the secret key of a funded testnet account | Pays the fees. Server only: no `NEXT_PUBLIC_` prefix, and marked as a secret at the host. Use a key made for this and nothing else |
+
+`NEXT_PUBLIC_POTOSI_SPONSOR_URL` can stay unset: `/api/sponsor` is what it means then.
 
 `GET /api/sponsor/health` answers 200 when the sponsor is on. Without the secret, or in another mode, it answers 503, a `POST` is refused and the passkey choices are not offered.
 
@@ -107,7 +117,7 @@ On 24 December 2026 the sponsor paid 0.011 XLM for an account, 0.029 XLM for its
 
 ## What is proven, and what is not
 
-Proven by `tests/e2e/passkey.spec.ts` on testnet, at both widths, with Chromium's virtual authenticator: creating an account, locking bonds and getting dollars signed by the passkey (both transactions sent and paid by the sponsor, checked on Horizon and on the vault), signing out and back in, and a cancelled prompt at the gate, at sign-in and at a signature.
+Proven by `tests/e2e/passkey.spec.ts` on testnet, at both widths, with Chromium's virtual authenticator (the whole path of the first screens is in `tests/e2e/first-path.spec.ts`, entered the same way): creating an account, locking bonds and getting dollars signed by the passkey (both transactions sent and paid by the sponsor, checked on Horizon and on the vault), signing out and back in, and a cancelled prompt at the gate, at sign-in and at a signature.
 
 ```bash
 E2E_MODE=testnet pnpm test:e2e passkey.spec.ts
@@ -128,7 +138,7 @@ Not proven:
 
 - No real fingerprint reader, phone or security key was used, and no browser but Chromium.
 - Signing in on a second device (which depends on the indexer) was not tried.
-- Only deposit and mint were run with a passkey. Pay, sell, redeem, repay and withdraw go through the same code but were not run that way.
+- Only deposit, mint, repay and withdraw were run with a passkey. Pay, sell and redeem go through the same code but were not run that way.
 - Neither the kit nor the sponsor has been audited. The kit says so about itself.
 
 ## Not done

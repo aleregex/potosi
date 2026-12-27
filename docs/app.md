@@ -11,11 +11,11 @@ Mainnet cannot be selected: any other value means mock, and `mainnet` also print
 
 ## The seven screens
 
-A visitor meets seven screens in a row, each with one main button and an address of its own. They are made for a phone, and a tablet shows the same column, 440px at most, in the middle. From 1024px on they are a desk of two columns, 1000px at most, under a header as wide as both: the words and the buttons at the left, which stay in view, and the documents at the right. The order of the page does not change with the width, so the keyboard goes headline, documents, buttons in both. `Screen` in `app/first/parts.tsx` holds the grid.
+A visitor meets seven screens in a row, each with one main button and an address of its own. They are made for a phone, and a tablet shows the same column, 440px at most, in the middle. From 1024px on they are a desk of two columns, 1120px at most, under a header as wide as both: the words and the buttons at the left, which stay in view, and the documents at the right. The documents grow a little with the width of the window (`--paper-scale` in `app/globals.css`) and the space above them with its height. The foot follows the page instead of the bottom of the window. The header says in three words where the visitor is; the last screen is past the three steps and has none, and a phone never shows it. The order of the page does not change with the width, so the keyboard goes headline, documents, buttons in both. `Screen` in `app/first/parts.tsx` holds the grid.
 
 | Address | What it shows | Where the figures come from |
 |---|---|---|
-| `/` | What Potosí does, in three steps, and three ways in | Yearly rate: `price().accrual`. Share that can be taken: `price().maxLtvBps`. Cost: `COST_OF_DOLLARS` |
+| `/` | What Potosí does, in three steps, and the ways in. On a desk also the certificate a visitor gets, marked as an example; a phone shows only its three figures | Yearly rate: `price().accrual`. Share that can be taken: `price().maxLtvBps`. Cost: `COST_OF_DOLLARS`. The example: `exampleStatement`, what a test wallet starts with at the current price |
 | `/account` | The certificate, what is available, the account's operations | `balances`, `position` and `price()` through `statementOf`; `officialValues()` for the chart; `activityOf(account)` |
 | `/get` | An amount, never above the limit, and what it means before confirming | `statementOf`, `quickChoices` |
 | `/receipt/[hash]` | Proof of one operation, found again by its transaction | `activityOf(account)`, `statementOf` |
@@ -33,17 +33,17 @@ The screens are in `app/first/`. None of them works out money: `lib/potosi/state
 - **The chart** draws the official values the client can tell, joined with the accrual rule. The public testnet RPC keeps seven days of events, and the price contract may be newer than that, so the caption says the time that is really covered ("last 2 hours"). No point is made up. Its height stands for at least a month's growth, so a few hours do not look like a climb.
 - **"Earned today"** counts from 00:00 UTC at the rule in force. Under a cent it says so in words.
 
-`ActionButton` (`app/first/action-button.tsx`) is the only button that does something: it answers at once, says **Working**, after 15 seconds **Still working**, takes one press at a time, and turns a failure into one sentence and **Try again**. The error itself is never shown.
+`ActionButton` (`app/first/action-button.tsx`) is the only button that does something: it answers at once, says **Working**, after 15 seconds **Still working**, takes one press at a time, and turns a failure into one sentence and **Try again**. The error itself is never shown. The buttons of one screen share one place for it: a new press of any of them clears the sentence.
 
-### The three ways in
+### The ways in
 
 | Button | Simulated | Testnet |
 |---|---|---|
-| Test wallet | A label in memory with 1,000 test bonds | A new account of this tab with 1,000 test bonds |
-| Fingerprint or face | Off, and the screen says why | A [passkey account](entry.md) when the fee sponsor is configured. Off otherwise |
-| My wallet | Off, and the screen says why | The visitor's own account in [Varial](https://docs.varialwallet.com/), called Freighter before |
+| My wallet | Off, and the screen says why | The main button: the visitor's own account in [Varial](https://docs.varialwallet.com/), called Freighter before |
+| Fingerprint or face | Off, and the screen says why | A [passkey account](entry.md) while the fee sponsor is on. Off otherwise, and the screen says so |
+| Test wallet | A label in memory with 1,000 test bonds | Not on this screen. The Advanced pages that need an account, such as `/vault`, still offer one that lasts as long as the tab |
 
-`lib/potosi/soroban/wallet.ts` connects a wallet with the Stellar Development Foundation's `@stellar/varial-sdk`, loaded only when the button is pressed. It asks for access, checks that the wallet is on Testnet, creates the account with Friendbot if it is new and asks the bond's faucet for 1,000 test bonds if it has none here. Every transaction goes to the wallet to be signed, and only signatures over exactly that transaction are accepted. The key never leaves the wallet; the tab remembers the address.
+`lib/potosi/soroban/wallet.ts` connects a wallet with the Stellar Development Foundation's `@stellar/varial-sdk`, loaded only when the button is pressed. It asks for access, checks that the wallet is on the network of `deployments/testnet.json` (if not, the screen names that network and says [where to change it](https://developers.stellar.org/docs/build/guides/freighter/connect-testnet)), creates the account with Friendbot if it is new and asks the bond's faucet for 1,000 test bonds if it has none here. Every transaction goes to the wallet to be signed, and only signatures over exactly that transaction are accepted. The key never leaves the wallet; the tab remembers the address.
 
 ### Two languages
 
@@ -166,7 +166,7 @@ These names belong to the client and carry code 0, because no contract returns t
 | `SponsorRefused` | The fee sponsor refused; the message carries its reason |
 | `WalletMissing` | No wallet extension answered |
 | `WalletDeclined` | The wallet did not give access or a signature. Nothing was sent |
-| `WalletWrongNetwork` | The wallet is not on Testnet |
+| `WalletWrongNetwork` | The wallet is on another network than the site |
 
 ## How screens use it
 
