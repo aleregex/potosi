@@ -357,7 +357,7 @@ It did not show:
 
 | Figure | How |
 |---|---|
-| The three uploads, 94.26 XLM | Simulated on mainnet with the Wasm of the rehearsal. The vault priced is the one from before the fix; the new one will differ a little |
+| The three uploads, 94.26 XLM | Simulated on mainnet with the Wasm of the rehearsal. The vault priced is the one from before the fix. The new one simulated at 53.15 XLM on 2026-12-26, 0.27 more |
 | Every other contract call, 0.85 XLM | Estimated. They cannot be simulated where the contracts do not exist. It is testnet's real fee with the storage part recalculated: mainnet keeps new entries for 120 days, testnet for 7 |
 | Classic operations | The network's base fee, 100 stroops each |
 | Margin | 25% of the fees, for changes between now and then |

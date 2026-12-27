@@ -298,11 +298,11 @@ The last full run, `scripts/check-contracts.sh --long`:
 
 | | |
 |---|---|
-| Date and commit | 2026-12-24, `3c47e50` |
+| Date and commit | 2026-12-26, `6a031e0` |
 | Random vault sequences | 13,900: 900 of every run and 13,000 long |
 | Other random cases | 2,304 in `price`, 64 in `bond` |
 | Failures | 0 |
-| Duration | 18 min 46 s in all, with other work on the same computer; the two long tests took 14 min 59 s |
+| Duration | About 20 min in all, with other work on the same computer |
 
 GitHub is set to run the same every night. By 2026-12-24 it had not yet done so ([verification.md](verification.md#what-ci-runs)).
 
@@ -345,16 +345,16 @@ It needs:
 - The `stellar` CLI, version **26.1.0**. The CLI writes its version into the Wasm and optimizes it, so another version gives another hash.
 - For the vault, macOS on arm64. See below.
 
-Built with `stellar contract build` on macOS arm64 on 2026-12-24:
+Built from this tree with `stellar contract build` on macOS arm64 on 2026-12-26. The bond and the vault have changed since they were deployed ([whose freeze counts](#whose-freeze-counts)), so the command also builds those two from commit `e9af681`, and that gives the recorded hashes:
 
 | Contract | Built | Recorded for testnet | |
 |---|---|---|---|
-| `bond` | `31b965a4…7822de` | `31b965a4…7822de` | match |
+| `bond` | `d5f15168…65e038` | `31b965a4…7822de` | from `e9af681` |
 | `price` | `2be3820b…275d00` | `2be3820b…275d00` | match |
 | `ptsi` | `0233fab8…9b77c72` | `0233fab8…9b77c72` | match |
 | `test-oracle` | `67b28f01…9e5aae` | `67b28f01…9e5aae` | match |
-| `vault` | `5b220767…28cb58` | `5b220767…28cb58` | match |
+| `vault` | `cc50db74…bc47b6` | `5b220767…28cb58` | from `e9af681` |
 
-**On Linux the vault gave another hash.** With the previous vault, CI, on Ubuntu 24.04 with the same compiler and CLI versions, built `bond`, `ptsi` and `test-oracle` with the hashes above, and the vault as `e90f4cda…2c62f79c` where macOS gave `1d0abe17…`, of the same size. The folder does not matter: a clone elsewhere on the same Mac gave the macOS hash. The cause is not known, and the two files have not been compared. The vault deployed now was built on macOS too, and has not been rebuilt on Linux here. Until it has, assume a third party on Linux cannot confirm it by its hash. The fix is to deploy the file that a CI run built ([registry.md](registry.md#verified-source)).
+**On Linux the vault gave another hash.** With the previous vault, CI, on Ubuntu 24.04 with the same compiler and CLI versions, built `bond`, `ptsi` and `test-oracle` with the recorded hashes above, and the vault as `e90f4cda…2c62f79c` where macOS gave `1d0abe17…`, of the same size. The folder does not matter: a clone elsewhere on the same Mac gave the macOS hash. The cause is not known, and the two files have not been compared. The vault deployed now was built on macOS too, and has not been rebuilt on Linux here. Until it has, assume a third party on Linux cannot confirm it by its hash. The fix is to deploy the file that a CI run built ([registry.md](registry.md#verified-source)).
 
 When it differs, `pnpm wasm:hashes` exits 1 and names the vault. `pnpm proof` is the other half: its `*-wasm` claims compare the recorded hashes with what testnet runs. `tests/unit/wasm-hashes.test.ts` checks that both use the same recorded hashes.
