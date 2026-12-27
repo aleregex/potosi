@@ -110,7 +110,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-1](#s-1) | High; needs the reporter's or price admin's key | Quick reports lower the value without limit, and redemptions follow it | fixed and deployed |
 | [S-2](#s-2) | Medium | An old clock closes a position without a new 24 hours | open, tested and documented |
 | [S-3](#s-3) | Medium | With issuance stopped, the last borrower cannot get the PTSI to repay | fixed and deployed |
-| [S-4](#s-4) | Low | With one feed down, one dishonest oracle stops minting and closing | open, reproduced |
+| [S-4](#s-4) | Low | One bad oracle can stop minting and closing | open, reproduced |
 | [S-5](#s-5) | Low | If the reporter goes silent, redemptions pay too many bonds | open, reproduced |
 | [S-6](#s-6) | Low | Bonds bought below the accrual price can be sold to the vault | open, documented |
 | [S-7](#s-7) | Low | Exit-only refuses a top-up while the close clock runs | open, reproduced |
@@ -174,6 +174,13 @@ What it costs: `settle` has no oracle check, like redemptions. If the bond is wo
 ### S-4
 
 **With one feed down, one dishonest oracle stops minting and closing.** With three readings, one that lies is not the median. With two, the lower one is used. If one feed is silent and another reports 4% low, inside the 5% range, `mint_price()` fails with `PriceDeviation`: no `mint`, `pay`, `sell`, `withdraw` with debt or `close`. By reporting up to 0.5% low it lowers the price by as much instead. It cannot raise it.
+
+**A source that uses up the CPU budget does it with both others honest.** Running out of budget cannot be caught, so a call that reads such a source fails as a whole ([price.md](price.md#what-is-not-covered)): no `mint`, `pay`, `sell`, `withdraw` with debt or `close`.
+
+- **Who:** whoever can change the code or the answers of one of the three sources.
+- **Cost:** nothing beyond changing the source.
+- **Way out:** `repay` needs no price, and neither does withdrawing once nothing is owed; redemptions go on. The price admin removes the source with `set_oracles`.
+- **Proposed fix, for a next release:** the price contract cannot limit what a call it makes may use. Have each source's reading recorded by a transaction of its own, and compute the price from the stored readings, so that a source that fails only loses its own.
 
 ### S-5
 
