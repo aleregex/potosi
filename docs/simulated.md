@@ -70,6 +70,16 @@ Contract IDs and transactions: [evidence.md](evidence.md).
 
 The permission, the allowance and what the helper sends are real transactions. The helper can be a second throwaway key made in the tab: it runs [the rule](agent.md#the-helpers-rule) only when the visitor presses **Let the helper act now**, so it is not a program watching on its own, and the key is gone when the tab is closed. With another address as the helper the screen cannot act for it. [`pnpm keeper`](agent.md#running-the-helper-on-testnet) runs the same rule from the command line; nothing keeps it running.
 
+## The market page
+
+[market.md](market.md) and the market lines of the README show recorded figures, with the day each was read. Nothing there is live.
+
+- **Measured** from Stellar mainnet, read only: the dollars, flags, feeds and pools of rings 1 and 2, in `docs/evidence/market-assets.json`. The price of USTBL and JTRSY comes from their companies' public services, and that of WisdomTree's funds from RWA.xyz.
+- **Not measured by us:** ring 3 is one sentence of RWA.xyz, stored as it was read.
+- **Quoted:** the sentences in `docs/evidence/market-sources.json`.
+- **Assumed:** how much is borrowed, how often the dollars turn over and how many holders take part, in the example of what the vault earns. The fees in it are read from the vault on testnet.
+- **Designed and not built:** [several bonds behind one dollar](several-bonds.md).
+
 ## The security demo
 
 `pnpm security:demo` runs real testnet transactions on contracts of its own, with

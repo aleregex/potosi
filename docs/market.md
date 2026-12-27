@@ -1,34 +1,229 @@
-# How much of the bond is in use
+# The market: how much, what it earns, who adopts it
 
-The [README](../README.md) says how many dollars of one tokenized US Treasury bond, USTRY, are on Stellar and how many of them are in lending pools. This page says how that is measured. `pnpm market:figure` measures it again; `pnpm proof` fails when the recorded figures stop holding.
+Tokenized US Treasury bonds in three rings: one bond, one network, every network. Every number between markers on this page is written by `pnpm readme:figures` from a file in [`evidence/`](evidence), and `pnpm market:assets` reads those numbers again from Stellar mainnet and public pages. Mainnet is only read: no key, nothing signed, nothing sent.
 
-Read on <!-- figure:market-date -->24 December 2026<!-- /figure -->:
+Potosí runs on testnet, over a test bond. None of the companies named here takes part in it, and none of these bonds is in it.
+
+| Ring | Dollars | Read on |
+|---|---:|---|
+| 1. USTRY, the bond whose value Potosí's testnet copies | <!-- figure:market-total -->$12.1 million<!-- /figure --> | <!-- figure:market-date -->27 December 2026<!-- /figure --> |
+| 2. Tokenized US Treasury funds and notes on Stellar, <!-- figure:assets-count -->11<!-- /figure --> of them, USTRY included | <!-- figure:assets-total -->$606.6 million<!-- /figure --> | <!-- figure:assets-date -->27 December 2026<!-- /figure --> |
+| 3. The same kind of asset on every network | <!-- figure:networks-total -->$15.45 billion<!-- /figure --> | <!-- figure:networks-date -->26 December 2026<!-- /figure --> |
+
+## Ring 1: USTRY
 
 | | Dollars |
 |---|---:|
-| All USTRY on Stellar | <!-- figure:market-total-exact -->12,114,102<!-- /figure --> |
-| In swap pools | <!-- figure:market-swap-exact -->1,149,674<!-- /figure --> |
-| In lending pools | <!-- figure:market-lending-exact -->1,931<!-- /figure --> |
-| In the largest single account | <!-- figure:market-largest-exact -->10,358,002<!-- /figure --> |
+| All USTRY on Stellar | <!-- figure:market-total-exact -->12,117,149<!-- /figure --> |
+| In swap pools | <!-- figure:market-swap-exact -->1,149,645<!-- /figure --> |
+| In lending pools | <!-- figure:market-lending-exact -->1,932<!-- /figure --> |
+| In the largest single account | <!-- figure:market-largest-exact -->10,360,609<!-- /figure --> |
+
+`pnpm market:figure` reads only this ring.
+
+## Ring 2: the same network
+
+Read on <!-- figure:assets-date -->27 December 2026<!-- /figure -->. <!-- figure:assets-count -->11<!-- /figure --> assets add up to **$<!-- figure:assets-total-exact -->606,557,638<!-- /figure -->**, and lending pools hold <!-- figure:assets-lending -->$1,939<!-- /figure --> of it. By what the vault, as it is written today, could do with them:
+
+| | Dollars |
+|---|---:|
+| The vault can hold it as it is | <!-- figure:assets-as-is -->$556.1 million<!-- /figure --> |
+| The issuer must approve the vault's address first | <!-- figure:assets-approval -->$7.8 million<!-- /figure --> |
+| Not possible | <!-- figure:assets-not-possible -->$42.6 million<!-- /figure --> |
+
+<!-- figure:assets-table -->
+
+| Asset | Dollars on Stellar | Approval required | Can freeze | Can take back | Price a contract can read | In lending pools | Could the vault hold it? |
+|---|---:|---|---|---|---|---:|---|
+| [USDY](https://stellar.expert/explorer/public/asset/USDY-GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6), Ondo US Dollar Yield | 544,001,387 | no | yes | yes | RedStone, 1.1582 | 7 | **The vault can hold it as it is**: a Stellar asset that anybody can hold, with the functions the vault calls |
+| [USTBL](https://stellar.expert/explorer/public/contract/CARUUX2FZNPH6DGJOEUFSIUQWYHNL5AVDV7PMVSHWL7OBYIBFC76F4TO), Spiko T-Bills Dollar | 37,483,733 | yes | yes | yes | no | 0 | **Not possible**: it has 5 decimals and the vault takes 7; its contract has no `transfer_from` or `authorized` |
+| [USTRY](https://stellar.expert/explorer/public/asset/USTRY-GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC), Etherfuse USTRY | 12,117,149 | no | yes | yes | RedStone, 1.0849; Reflector, 1.0835 (market) | 1,932 | **The vault can hold it as it is**: a Stellar asset that anybody can hold, with the functions the vault calls |
+| [deJTRSY](https://stellar.expert/explorer/public/contract/CBI7UCH5KGSVQRO5H4SUCZUTZABCITZLRHQQZTWL2TK4RZ72TAR6IHRV), Wrapped JTRSY (not in the total) | 7,910,129 | no | yes | no | RedStone, 1.0460 | 23 | **Not possible**: it has 18 decimals and the vault takes 7; its contract has no `authorized` |
+| [JTRSY](https://stellar.expert/explorer/public/contract/CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O), Janus Henderson Anemoy Treasury Fund | 5,116,083 | yes | yes | yes | no | 0 | **Not possible**: it has 18 decimals and the vault takes 7; its contract has no `authorized` |
+| [FLTT](https://stellar.expert/explorer/public/asset/FLTT-GBTZKH3RNKW46XEZNCGZEBAGJISKDZKQXKSQ2N5G5SFX36TLWKKR6QJ6), WisdomTree Floating Rate Treasury Digital Fund | 1,872,784 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+| [WTGX](https://stellar.expert/explorer/public/asset/WTGX-GDMBNMFJ3TRFLASJ6UGETFME3PJPNKPU24C7KFDBEBPQFG2CI6UC3JG6), WisdomTree Government Money Market Digital Fund | 1,432,257 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+| [WTSY](https://stellar.expert/explorer/public/asset/WTSY-GB3ZUC7FGDEEBXY3BDEJWMPNGBFA66YRI4QQT6PBO3ZT6F33S7RL36VF), WisdomTree Short-Term Treasury Digital Fund | 1,009,848 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+| [WTTS](https://stellar.expert/explorer/public/asset/WTTS-GBBV5CF7UPA2PYRPA632URLB55BWML7X4H33ZRCDWMTULOXDGPHJR5VI), WisdomTree 3-7 Year Treasury Digital Fund | 960,860 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+| [TIPS](https://stellar.expert/explorer/public/asset/TIPS-GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD), WisdomTree TIPS Digital Fund | 916,111 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+| [WTST](https://stellar.expert/explorer/public/asset/WTST-GDEBI5X7J4IDXCSVV3KPFZIHQRCBVF3DAZMS5H7KYOBK45T6XYGDE77P), WisdomTree 7-10 Year Treasury Digital Fund | 906,769 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+| [WTLG](https://stellar.expert/explorer/public/asset/WTLG-GAK7PE7DD4ZRJQN3VBCQFBKFV53JGUM2SQATQAKLFK6MVONPGNYK34XH), WisdomTree Long Term Treasury Digital Fund | 740,657 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+
+<!-- /figure -->
+
+- **The verdict is about the token's code, not about permission.** Who may own each one, and whether a contract may hold it for others, is in its issuer's terms. We read those of USTRY only ([mainnet.md](mainnet.md#the-bond)).
+- **Holding is not enough to lend.** The price contract also wants an official value that somebody reports and two market readings that agree with it ([price.md](price.md)). USTRY has two feeds on Stellar. USDY has one, so with today's rules nobody could get dollars against it.
+- **USDY** is the largest. Its issuer's file on Stellar describes it as a yield-bearing bank deposit product; it is listed here because public registries count it among tokenized Treasuries.
+- **deJTRSY** is a wrapped JTRSY. It is in the table and not in the total, because the shares it wraps may be counted already.
+
+### Not confirmed, and not counted
+
+An asset is counted only when a page of its own issuer, or of the company that runs it, gives the address. Anybody can issue a token with a famous name. These were seen on the network and are in no total:
+
+<!-- figure:assets-unconfirmed -->
+
+| Token | Company | Tokens seen | Why it is not confirmed | Page tried |
+|---|---|---:|---|---|
+| [BENJI](https://stellar.expert/explorer/public/asset/BENJI-GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5) | Franklin Templeton | 1,069,062,606 | the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen | <https://www.franklintempleton.com/.well-known/stellar.toml>, 27 December 2026 |
+| [gBENJI](https://stellar.expert/explorer/public/asset/gBENJI-GD5J73EKK5IYL5XS3FBTHHX7CZIYRP7QXDL57XFWGC2WVYWT326OBXRP) | Franklin Templeton | 51,595,505 | the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen | <https://www.franklintempleton.com/.well-known/stellar.toml>, 27 December 2026 |
+| [sgBENJI](https://stellar.expert/explorer/public/asset/sgBENJI-GAGICV3VBJSKKH5H5MQQIUTUP462YVHC23KUHZY6FJERRJFBDIVZBM5C) | Franklin Templeton | 35,734,965 | the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen | <https://www.franklintempleton.com/.well-known/stellar.toml>, 27 December 2026 |
+| [grBENJI](https://stellar.expert/explorer/public/asset/grBENJI-GA3ZBL3LBRKOF7CZ6MCA7JLPHWQCGYCCGKH4GVWNEDZOXW4IPXFGN2FQ) | Franklin Templeton | 2,083,937 | the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen | <https://www.franklintempleton.com/.well-known/stellar.toml>, 27 December 2026 |
+| [SWEEP](https://stellar.expert/explorer/public/contract/CB6PIAMD6VPZEI7CMS4PMN6RL5LBTRNAO2ICB7SFXATKKIETOWFZILW3) | Galaxy and State Street | 73,848,181 | the fund's own page gives no Stellar address | <https://am.galaxy.com/galaxy-state-street-sweep-fund/>, 27 December 2026 |
+
+<!-- /figure -->
+
+Together they may be larger than everything counted above. Opening the page tried in a browser and finding the address there is enough to move one into `ASSETS`, in `scripts/lib/market-assets.ts`.
+
+## Ring 3: every network
+
+<!-- figure:networks-source -->[RWA.xyz](https://app.rwa.xyz/treasuries.md)<!-- /figure --> says: <!-- figure:networks-text -->"Total Value (distributed assets) was $15.45B on 2026-12-26."<!-- /figure --> We did not measure it. The page was read by the same command, and the sentence is stored in [`evidence/market-assets.json`](evidence/market-assets.json). It may count some assets that ring 2 leaves out.
+
+**Potosí does not bring bonds from other networks.** An issuer mints its bond on each network it chooses, so ring 3 becomes reachable only where an issuer comes to Stellar, or where the contracts are written again for another network. What crosses networks is the dollars ([cctp.md](cctp.md)), and today those are USDC, not PTSI.
+
+## What is not built
+
+One vault holds one bond, and PTSI accepts one vault for ever. So today ring 2 is a list of bonds that could each have **its own** vault and **its own** dollar, not one market. A single dollar backed by several bonds needs a new release of the contracts. [Several bonds, one dollar](several-bonds.md) is its design, on one page. Nothing of it is written or deployed.
+
+## What it earns
+
+Potosí charges **no interest**. Locking bonds, taking dollars, repaying and unlocking pay no fee to the vault. It has two fees, read from the vault on testnet:
+
+- <!-- figure:fee-sell -->0.20%<!-- /figure --> when somebody sells bonds to the vault for PTSI;
+- <!-- figure:fee-redeem -->0.10%<!-- /figure --> when somebody exchanges PTSI for bonds.
+
+An example, for <!-- figure:earn-example -->$1,000,000<!-- /figure --> of bonds set aside for a year. Three assumptions, none of them measured:
+
+1. <!-- figure:earn-percent -->80%<!-- /figure --> of their value is taken as dollars: <!-- figure:earn-borrowed -->$800,000<!-- /figure -->.
+2. In one turn, that many PTSI are exchanged for bonds once, and bonds worth the same are sold to the vault once.
+3. The price of the bond does not change.
+
+<!-- figure:earn-turns -->
+
+| Turns a year | Sale fees | Redemption fees | Together |
+|---:|---:|---:|---:|
+| 0 | $0 | $0 | $0 |
+| 1 | $1,600 | $800 | $2,400 |
+| 4 | $6,400 | $3,200 | $9,600 |
+
+<!-- /figure -->
+
+The first line is a loan that is opened and paid back: it earns nothing. One turn a year is <!-- figure:earn-once -->$2,400<!-- /figure -->.
+
+The same arithmetic on the rings, for one turn a year. It is a size, not a forecast: nobody has said that they would use it.
+
+<!-- figure:earn-rings -->
+
+| Bonds | Dollars of bonds | One turn a year, 100% of them set aside | One turn a year, 1% of them set aside |
+|---|---:|---:|---:|
+| Ring 1: USTRY | $12,117,149 | $29,080 | $289 |
+| Ring 2, only what the vault can hold as it is | $556,118,536 | $1,334,683 | $13,345 |
+| Ring 2, all of it | $606,557,638 | $1,455,738 | $14,556 |
+
+<!-- /figure -->
+
+**Where the fees go.** They stay in the vault. The sale fee is PTSI that is never issued, and the redemption fee is bonds that stay in the reserve, where they pay for losses first ([freeze.md](freeze.md)). No function pays them to anybody, the admin included. Paying a company out of them needs a new release.
+
+## Who adopts it
+
+**Somebody who holds the bond.** They choose an amount and press once: the app locks the bonds and pays with dollars issued against them. No sale, and the bonds keep their yield. Each step is a transaction that they sign.
+
+**A wallet or a savings app.** One button, *Spend without selling*, next to the balance. This is all of it:
+
+<!-- figure:snippet -->
+
+```tsx
+import { useState } from "react";
+import type { PotosiClient } from "@/lib/potosi";
+
+type Props = { client: PotosiClient; to: string; bonds: bigint; dollars: bigint };
+
+/** Locks the holder's bonds and pays with dollars issued against them. */
+export function SpendWithoutSelling({ client, to, bonds, dollars }: Props) {
+  const [paid, setPaid] = useState("");
+  async function spend() {
+    await client.deposit(client.signer, bonds);
+    const { hash } = await client.pay(client.signer, to, dollars);
+    setPaid(hash);
+  }
+  return <button onClick={spend}>{paid ? `Paid: ${paid}` : "Spend without selling"}</button>;
+}
+```
+
+<!-- /figure -->
+
+It is [`examples/spend-without-selling.tsx`](../examples/spend-without-selling.tsx). `pnpm test` runs it against the simulated client, and `pnpm test:snippet` sends its two transactions to testnet from a new account ([one such payment](https://stellar.expert/explorer/testnet/tx/943fbe6083b1388efbdeeff1ff4ab3dfc5bf6affb198e9d48b2ca0f934cb210e), 27 December 2026). The client is the app's own ([`lib/potosi`](../lib/potosi)). It is not a published package: today a wallet would copy that folder, and give the client its own way to sign.
+
+**An issuer.** Nothing changes in the token. What the vault asks of it:
+
+- 7 decimals, and the functions `balance`, `transfer`, `transfer_from` and `authorized`. Every asset issued the usual way on Stellar has them.
+- If holders need approval, approval for one more address, the vault's.
+- An official value that somebody reports, and two market readings on chain.
+
+The issuer keeps every power it has: it can freeze the vault or a holder, and take bonds back ([freeze.md](freeze.md)).
+
+## Why now
+
+- **It went wrong this year.** On 22 February 2026 one trade pushed the market price of USTRY about 100 times up, and a lending pool on Stellar lent against that price. The three loans found on chain add up to <!-- figure:february-lent -->$10,871,337<!-- /figure -->, over bonds worth <!-- figure:february-worth -->$162,034<!-- /figure -->. Articles report other figures, <!-- figure:february-reported-high -->$10.97 million<!-- /figure --> and <!-- figure:february-reported-low -->$10.2 million<!-- /figure -->, which we could not reproduce. Replayed on Potosí's rules, the same requests get nothing ([february.md](february.md), [`evidence/february-2026.json`](evidence/february-2026.json)).
+- **Almost none of it is working.** <!-- figure:quote-working-share -->"About 0.1% of Stellar's $3.56B in RWAs is working as collateral."<!-- /figure --> (<!-- figure:quote-working-share-source -->[RedStone Research, "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work"](https://redstone.finance/research/next-phase-rwa-stellar-2026/), 27 October 2026, with data of 16 October 2026<!-- /figure -->.) RedStone sells price feeds, and its count covers every tokenized asset, not only Treasuries.
+- **The network's foundation names it as the next step.** <!-- figure:quote-next-step -->"The next step is putting these assets to work: a tokenized fund share posted as collateral, financed in repo, or spent in a payment."<!-- /figure --> (<!-- figure:quote-next-step-source -->[Stellar Development Foundation, "2026 on Stellar: The year money moved and institutional adoption scaled"](https://stellar.org/blog/foundation-news/stellar-2026-year-in-review), 21 December 2026<!-- /figure -->.) It speaks of the network in general, not of Potosí.
+
+## Hard questions
+
+| Question | Short answer | More |
+|---|---|---|
+| Why not just sell the bond? | Often that is better. Selling suits whoever does not want the bond back. Potosí is for spending on a day when the issuer is closed, or for a few weeks, and keeping the bond and its yield | [vault.md](vault.md) |
+| Lending against this bond already exists. Why is almost none used? | We measured that it is so, not why. What we can say is what differs here: no lender has to deposit dollars first, there is no interest, and a pushed market price does not raise what can be borrowed | [Ring 1](#ring-1-ustry), [february.md](february.md) |
+| What if the issuer freezes the vault? | No bonds leave until it is unfrozen. Debts can still be repaid. It is a risk that code cannot remove | [freeze.md](freeze.md), [security.md](security.md#whose-freeze-counts) |
+| Who buys the dollars? | Today nobody: PTSI has only a test pool that we filled. The reason to accept it is that anybody can exchange it for bonds at the official value less <!-- figure:fee-redeem -->0.10%<!-- /figure -->. That stops when the reserve is empty and no loan is above 80% | [markets.md](markets.md#why-the-price-returns-to-1), [vault.md](vault.md#redeeming-from-a-position) |
+| Who may hold the bond? | Whoever its issuer allows. USTRY's terms exclude US persons. Whether a contract may hold it for several people is a question for the issuer and a lawyer, and it is open | [mainnet.md](mainnet.md#the-bond) |
 
 ## How it is measured
 
-Mainnet is only read: no key, nothing signed, nothing sent.
+- **Dollars of a Stellar asset**: what Horizon reports for it, for example [USTRY](https://horizon.stellar.org/assets?asset_code=USTRY&asset_issuer=GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC). Accounts, contracts, liquidity pools and claimable balances are added up, times the price below. For a contract token, its `total_supply`.
+- **Approval, freeze and take back**: the asset's flags on Horizon. For a contract token, freeze and take back mean that its contract has a function for it, and approval is what the issuer's page says.
+- **Verdict**: `judge`, in `scripts/lib/market-assets.ts`. It compares the token's decimals and functions with what the vault calls, and then looks at the approval flag.
+- **Price a contract can read**: a value for the token in RedStone's feed on Stellar, which is the official one ([accrual.md](accrual.md#sources)), or in Reflector's, which is the market's.
+- **Lending pools**: the token is asked for the balance of 26 lending contracts. Those are the 11 of ring 1, and the other 15 pools listed on 27 December 2026 in the public registry at `api.stellarindex.io`. When no contract holds any of a token, they are not asked.
+- **USTRY's pools**: `scripts/lib/market.ts` names 11 lending contracts and 9 swap contracts. The network's own liquidity pools count as swap pools. They were found on 24 December 2026: the same registry lists the contracts of each protocol and their tokens, and every lending pool in it that answers `get_reserve_list` was asked whether it takes USTRY. One more lending contract came from a published list of USTRY holders. Together they held more than 99% of what Horizon says contracts hold.
+- **Which assets to look for**: the Treasury list of RWA.xyz, the same registry and the issuers' pages.
 
-- **All of it** is what [Horizon reports for the asset](https://horizon.stellar.org/assets?asset_code=USTRY&asset_issuer=GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC): accounts, contracts, liquidity pools and claimable balances added up, times the bond's official value from RedStone's feed ([accrual.md](accrual.md#sources)).
-- **Pools.** `scripts/lib/market.ts` names 11 lending contracts and 9 swap contracts, and the script asks the bond's token for the balance of each. The network's own liquidity pools count as swap pools.
-- **How the contracts were found**, on 24 December 2026: the public registry at `api.stellarindex.io` lists the contracts of each protocol and their tokens. Every lending pool in it that answers `get_reserve_list` was asked whether it takes USTRY. One more lending contract came from a published list of USTRY holders.
+Where each address and price came from:
 
-Horizon also reports how much USTRY contracts hold in all. The contracts named here held more than 99% of that on the day they were listed, so no other contract held much.
+<!-- figure:assets-sources -->
+
+| Asset | Issuer or company | Address confirmed on | Read | Dollars per token | Price from | Price of |
+|---|---|---|---|---:|---|---|
+| USDY | Ondo | [ondo.finance](https://ondo.finance/.well-known/stellar.toml) | 27 December 2026 | 1.158163 | RedStone's feed on Stellar | 26 December 2026 |
+| USTBL | Spiko | [public-api.spiko.io](https://public-api.spiko.io/v0/share-classes/) | 27 December 2026 | 1.107415 | [public-api.spiko.io](https://public-api.spiko.io/v0/net-asset-values/USTBL/latest) | 23 December 2026 |
+| USTRY | Etherfuse | [etherfuse.com](https://etherfuse.com/.well-known/stellar.toml) | 27 December 2026 | 1.084896 | RedStone's feed on Stellar | 26 December 2026 |
+| deJTRSY | Open Market Foundation, listed by Centrifuge | [centrifuge.io](https://centrifuge.io/.well-known/stellar.toml) | 27 December 2026 | 1.045964 | RedStone's feed on Stellar | 26 December 2026 |
+| JTRSY | Centrifuge | [centrifuge.io](https://centrifuge.io/.well-known/stellar.toml) | 27 December 2026 | 1.125133 | [api.centrifuge.io](https://api.centrifuge.io) | 11 December 2026 |
+| FLTT | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 1.010000 | [app.rwa.xyz](https://app.rwa.xyz/assets/FLTTX.md) | 27 December 2026 |
+| WTGX | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 1.000000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTGXX.md) | 27 December 2026 |
+| WTSY | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 0.990000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTSYX.md) | 27 December 2026 |
+| WTTS | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 9.560000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTTSX.md) | 27 December 2026 |
+| TIPS | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 9.040000 | [app.rwa.xyz](https://app.rwa.xyz/assets/TIPSX.md) | 27 December 2026 |
+| WTST | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 9.050000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTSTX.md) | 27 December 2026 |
+| WTLG | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 7.390000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTLGX.md) | 27 December 2026 |
+
+<!-- /figure -->
+
+A price from app.rwa.xyz is the net asset value which that site publishes for the fund, with two decimals, and its date is the day of the page. We found no page of the issuer that a program can read.
 
 ## What it does not show
 
-- **Other bonds.** Only USTRY is counted. Other tokenized Treasury funds exist on Stellar, some larger, with their own rules about who may hold them.
-- **Who holds it.** One account holds most of the supply. We do not know who controls it, or whether it holds the bond for others.
-- **Use outside Stellar.** An account can hold bonds for a bridge or a custodian, and a loan could be made against them elsewhere. That looks like an ordinary balance here.
+- **Who holds it.** One account holds most of USTRY. We do not know who controls it, or whether it holds the bond for others.
+- **Use outside Stellar.** An account can hold bonds for a bridge or a custodian, and a loan could be made against them elsewhere. RedStone's report above describes one such market. That looks like an ordinary balance here.
 - **Lending without a pool**, by agreement between two parties.
-- **New contracts.** The list is from one day. A pool created later is not in it until somebody adds it.
+- **New contracts and new assets.** The lists are from the days above. What came later is not in them until somebody adds it.
 
 ## Tolerance
 
-`pnpm market:figure --check` passes while the total, the swap pools and the largest account are within 15% of the recorded figures and the lending pools hold less than $10,000. `pnpm market:figure --update` records new ones.
+| Command | Passes while |
+|---|---|
+| `pnpm market:figure --check` | USTRY's total, its swap pools and its largest account are within 15% of the record, and lending pools hold less than $10,000 |
+| `pnpm market:assets --check` | the same, the totals of rings 2 and 3 are within 15%, each asset is within 30%, and no flag, feed, verdict or fee changed |
+| `pnpm market:assets --recheck 2` | the same for the two largest assets of ring 2 only; it takes a few seconds |
+
+`pnpm market:assets` without an option records new figures for the three rings. `pnpm market:figure --update` records ring 1 only, and then the two files differ until `pnpm market:assets` runs. After either, run `pnpm readme:figures`.
+
+`--recheck` calls `recheckAssets(n)`, exported by `scripts/lib/market-assets-source.ts`. It returns, for each asset, the recorded and the current dollars and a list of problems, empty when the record still holds.

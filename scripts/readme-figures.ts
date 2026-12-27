@@ -21,6 +21,8 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import "./lib/keeper-resolve.ts";
 import { parseClaims } from "./lib/claims.ts";
+import type { MarketAssets } from "./lib/market-assets.ts";
+import { marketFiguresText, type Quote } from "./lib/market-page.ts";
 import type { MarketFigures } from "./lib/market.ts";
 import {
   anchors,
@@ -39,7 +41,8 @@ const { readHistory } = await import("./lib/accrual-main.ts");
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PAGES = ["README.md", "docs/market.md"];
-const LINKED = [...PAGES, "docs/running.md"];
+const LINKED = [...PAGES, "docs/running.md", "docs/several-bonds.md"];
+const SNIPPET = "examples/spend-without-selling.tsx";
 const COUNTS = "docs/evidence/test-counts.json";
 const EXPLORER = "https://stellar.expert/explorer/testnet/contract";
 
@@ -126,6 +129,14 @@ function firstCommit(): string | null {
 function collect(): Record<string, string> {
   const market = JSON.parse(read("docs/evidence/market-figure.json")) as { readAt: string; dollars: MarketFigures };
   const { total, swap, lending, largestAccount } = market.dollars;
+  const assets = JSON.parse(read("docs/evidence/market-assets.json")) as MarketAssets;
+  const { quotes } = JSON.parse(read("docs/evidence/market-sources.json")) as { quotes: Quote[] };
+  const february = JSON.parse(read("docs/evidence/february-2026.json")) as {
+    expected: { naiveLent: string; bondsWorth: string };
+    facts: { id: string; value: string }[];
+  };
+  const fact = (id: string) => february.facts.find((one) => one.id === id)!.value;
+  const wholeDollars = (units: string) => `$${grouped(Number(BigInt(units) / 10_000_000n))}`;
   const accrual = accrualFigures(analyse(readHistory(read("docs/evidence/accrual-history.json")).points));
   const counts = JSON.parse(read(COUNTS)) as Counts;
   // Rounded up, because the page says "at most".
@@ -153,6 +164,12 @@ function collect(): Record<string, string> {
     "accrual-first": longDate(accrual.first),
     "accrual-last": longDate(accrual.last),
     contracts: contractTable(),
+    ...marketFiguresText(assets, quotes),
+    "february-lent": wholeDollars(february.expected.naiveLent),
+    "february-worth": wholeDollars(february.expected.bondsWorth),
+    "february-reported-high": `$${fact("reported-loss-1")} million`,
+    "february-reported-low": `$${fact("reported-loss-2")} million`,
+    snippet: `\n\n\`\`\`tsx\n${read(SNIPPET)}\`\`\`\n\n`,
     ...(first ? { "first-commit": longDate(first) } : {}),
   };
 }
