@@ -15,7 +15,7 @@ const GO: Record<AccountAction, { href: string; testId: string }> = {
   withdraw: { href: "/withdraw", testId: "go-withdraw" },
 };
 
-const ROW = "relative flex min-h-[50px] items-baseline gap-3 px-3.5 py-1.5 lg:py-2 group-first:rounded-t-control group-last:rounded-b-control";
+const ROW = "relative flex min-h-[50px] items-baseline gap-3 border border-ink px-3.5 py-1.5 lg:py-2 group-first:rounded-t-control group-last:rounded-b-control";
 
 /**
  * The four things an account can do, always all of them and in the order in
@@ -27,7 +27,7 @@ export function AccountActions({ statement, missing, next }: { statement: Statem
   const t = copy.account;
   const figures = { available: formatMoney(statement.available, locale), owed: formatMoney(statement.owed, locale) };
   return (
-    <ol aria-label={t.actions.label} data-testid="account-actions" className="flex flex-col divide-y divide-ink rounded-control border border-ink">
+    <ol aria-label={t.actions.label} data-testid="account-actions" className="flex flex-col">
       {ACCOUNT_ACTIONS.map((action, index) => {
         const { name, does } = t.actions[action];
         const lacks = missing[action];
@@ -39,7 +39,7 @@ export function AccountActions({ statement, missing, next }: { statement: Statem
               {index + 1}
             </span>
             <span className="flex-1">
-              <span className={`block text-[16px] leading-[1.25] ${lacks === null ? "font-semibold" : ""}`}>{name}</span>
+              <span className={`block text-[16px] leading-[1.25] ${lacks === null ? "font-semibold underline-offset-2 group-hover:underline" : ""}`}>{name}</span>
               <span className={`block text-[13px] leading-[1.3] lg:text-pretty ${quiet}`} data-testid={lacks === null ? `does-${action}` : `needs-${action}`}>
                 {fill(lacks === null ? does : t.missing[lacks], figures)}
               </span>
@@ -47,12 +47,12 @@ export function AccountActions({ statement, missing, next }: { statement: Statem
           </>
         );
         return (
-          <li key={action} data-testid={`action-${action}`} data-ready={lacks === null} className="group">
+          <li key={action} data-testid={`action-${action}`} data-ready={lacks === null} className="group not-first:-mt-px">
             {lacks === null ? (
               <Link
                 href={GO[action].href}
                 data-testid={GO[action].testId}
-                className={`${ROW} focus-visible:z-10 ${primary ? "bg-ink text-white hover:bg-ink-soft" : "bg-surface text-ink hover:bg-desk"}`}
+                className={`${ROW} focus-visible:z-10 ${primary ? "bg-ink text-white hover:bg-ink-soft" : "bg-surface text-ink"}`}
               >
                 {words}
                 <span aria-hidden="true" className="self-center text-[17px]">
