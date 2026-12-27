@@ -1965,7 +1965,7 @@
       }
     },
     "live-break-it": {
-      "at": "2026-12-27T07:36:39.338Z",
+      "at": "2026-12-27T07:57:50.333Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1979,12 +1979,12 @@
         "timeoutSecs": 45
       },
       "result": "FAIL",
-      "detail": "expected exit 0, found exit 1: found: your browser creates its own vault, bond, PTSI and price contracts on Stellar testnet",
+      "detail": "expected exit 0, found exit 1: MISSING: Try six attacks",
       "seen": {
         "kind": "command",
         "exitCode": 1,
         "timedOut": false,
-        "output": "found: your browser creates its own vault, bond, PTSI and price contracts on Stellar testnet"
+        "output": "MISSING: Try six attacks"
       }
     },
     "readme-figures": {

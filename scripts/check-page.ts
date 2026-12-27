@@ -31,11 +31,11 @@ async function load(): Promise<string> {
 try {
   if (!url?.startsWith("https://") || phrases.length === 0) throw new Error("usage: check-page.ts <https URL> <phrase>...");
   const text = await load();
-  for (const phrase of phrases) {
-    const found = text.includes(phrase);
-    console.log(`${found ? "found" : "MISSING"}: ${phrase}`);
-    if (!found) process.exitCode = 1;
-  }
+  const missing = phrases.filter((phrase) => !text.includes(phrase));
+  for (const phrase of phrases) if (!missing.includes(phrase)) console.log(`found: ${phrase}`);
+  // Last, because pnpm proof shows the last line of what failed.
+  for (const phrase of missing) console.log(`MISSING: ${phrase}`);
+  if (missing.length > 0) process.exitCode = 1;
 } catch (error) {
   console.error(`${url}: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 2;
