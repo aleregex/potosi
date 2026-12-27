@@ -5,7 +5,7 @@
  * the standalone service, or with `E2E_SPONSOR=in-app` the app's own route.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { SCALE, formatAmount } from "../../lib/potosi";
+import { SCALE, TEST_WALLET_BONDS, formatAmount } from "../../lib/potosi";
 import { LIVE, bondsOf, chainPosition, chainPtsi, expectChainLimit, succeededOnTestnet } from "./mode";
 import { startSponsor, virtualAuthenticator, type RunningSponsor } from "./passkey-setup";
 
@@ -110,11 +110,15 @@ test("a passkey account: create, lock bonds, get dollars, sign out, sign back in
   await expect(tid(page, "stat-debt")).toHaveText("510.00");
 });
 
-test("the first screens with a fingerprint: enter, get dollars, give them back", async ({ page }) => {
+test("the first screens with a fingerprint: enter, get test bonds, get dollars, give them back", async ({ page }) => {
   await virtualAuthenticator(page);
   await page.goto("/");
   await tid(page, "enter-passkey").click();
-  await expect(tid(page, "go-get")).toBeVisible({ timeout: 180_000 });
+  // The account opens with nothing. Its test bonds are a signature of their own.
+  await expect(tid(page, "get-bonds")).toBeVisible({ timeout: 180_000 });
+  await expect(tid(page, "value")).toHaveText("$0.00");
+  await tid(page, "get-bonds").click();
+  await expect(tid(page, "go-get")).toBeVisible({ timeout: 120_000 });
   await expect(tid(page, "owed")).toHaveText("$0.00");
   await tid(page, "go-get").click();
   await tid(page, "get-amount").fill("300");
@@ -130,6 +134,6 @@ test("the first screens with a fingerprint: enter, get dollars, give them back",
   await page.goto("/vault");
   const address = (await tid(page, "passkey-address").getAttribute("title"))!;
   const { wallet, kept, owed } = await bondsOf(page, address);
-  expect(wallet).toBeGreaterThan(0n);
+  expect(wallet).toBe(TEST_WALLET_BONDS);
   expect({ kept, owed }).toEqual({ kept: 0n, owed: 0n });
 });

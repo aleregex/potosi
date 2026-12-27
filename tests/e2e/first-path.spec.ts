@@ -1,12 +1,12 @@
 /**
  * The first experience, screen by screen, as somebody with a phone meets it:
- * enter, look, get dollars, give them back and try to cheat. In both languages
+ * enter with nothing, get test bonds, look, get dollars, give them back and try to cheat. In both languages
  * and in both modes. On testnet every operation is a real transaction and the
  * way in is a passkey; the tab's test account is entered from Advanced.
  */
 import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import { expect, test, type Page } from "@playwright/test";
-import { FAUCET_AMOUNT, SCALE, TEST_WALLET_BONDS, formatMoney, formatShare, maxDebt, quickChoices, type Locale } from "../../lib/potosi";
+import { FAUCET_AMOUNT, SCALE, TEST_WALLET_BONDS, formatMoney, formatShare, formatWhole, maxDebt, quickChoices, type Locale } from "../../lib/potosi";
 import { COPY } from "../../lib/i18n/load";
 import { fill } from "../../lib/i18n";
 import deployment from "../../deployments/testnet.json";
@@ -42,15 +42,43 @@ test.beforeAll(async ({ baseURL }) => {
 });
 test.afterAll(() => sponsor?.stop());
 
-/** An account at its start: its bonds and, at the simulation's fixed price, their worth and the most they allow. */
+/** An account that has its bonds: how many and, at the simulation's fixed price, their worth and the most they allow. */
 interface Start {
   bonds: bigint;
   worth: bigint;
   most: bigint;
 }
 const TEST_WALLET: Start = { bonds: TEST_WALLET_BONDS, worth: 1_085n * SCALE, most: 9_765_000_000n };
-/** A passkey account and the tab's test account start with everything the faucet gives. */
+/** The tab's test account, made on an Advanced page, starts with everything the faucet gives. */
 const FULL: Start = { bonds: FAUCET_AMOUNT, worth: 108_500_300_000n, most: 97_650_000_000n };
+
+/**
+ * The account of somebody who has just come in: no bonds, and one button that
+ * gets test ones. Returns the transaction that brought them.
+ */
+async function getTestBonds(page: Page, locale: Locale, account: () => Promise<string>): Promise<string> {
+  const copy = COPY[locale];
+  await expect(tid(page, "get-bonds")).toBeVisible({ timeout: LIVE ? 180_000 : undefined });
+  await expectScreen(page, /\/account$/, "get-bonds");
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(copy.account.empty.title);
+  await expect(tid(page, "where-bonds-come-from")).toHaveText(copy.account.empty.test);
+  await expect(tid(page, "get-bonds")).toHaveText(fill(copy.account.empty.submit, { bonds: formatWhole(TEST_WALLET_BONDS, locale) }));
+  await expect(tid(page, "value")).toHaveText(formatMoney(0n, locale));
+  await expect(tid(page, "go-get")).toHaveCount(0);
+  await reload(page, "get-bonds");
+  expect(await bondsOf(page, LIVE ? await account() : null)).toEqual({ wallet: 0n, kept: 0n, owed: 0n });
+  await tid(page, "get-bonds").click();
+  await expect(tid(page, "go-get")).toBeVisible({ timeout: LIVE ? 120_000 : undefined });
+  await expect(tid(page, "get-bonds")).toHaveCount(0);
+  const received = tid(page, "operation");
+  await expect(received).toHaveCount(1);
+  const hash = (await received.getAttribute("data-hash"))!;
+  if (LIVE) {
+    await expect(received.getByRole("link")).toHaveAttribute("href", `https://stellar.expert/explorer/testnet/tx/${hash}`);
+    expect(await succeededOnTestnet(hash)).toBe(true);
+  }
+  return hash;
+}
 
 /**
  * Screens 1 to 6, from the account to the refused request, for an account that
@@ -62,10 +90,11 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   // The amount the screen proposes: 300 of a test wallet's 1,000 bonds, 3,000 of 10,000.
   const taken = quickChoices(most)[1];
 
-  // 1. The account: nothing taken yet, and the limit is the contracts' own.
+  // 1. The account: bonds and nothing taken yet, and the limit is the contracts' own.
   await expectScreen(page, /\/account$/, "go-get");
   await expect(tid(page, "owed")).toHaveText(money(0n));
-  await expect(tid(page, "operations")).toContainText(copy.account.none);
+  await expect(tid(page, "operation")).toHaveCount(1);
+  await expect(tid(page, "operation")).toContainText(copy.operations.faucet);
   await expect(tid(page, "chart-caption")).toBeVisible();
   if (LIVE) {
     await expect(async () => {
@@ -101,7 +130,7 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   await reload(page, "back-to-account");
   await tid(page, "back-to-account").click();
   await expect(tid(page, "owed")).toHaveText(money(taken));
-  await expect(tid(page, "operation")).toHaveCount(2);
+  await expect(tid(page, "operation")).toHaveCount(3);
   await tid(page, "go-give-back").click();
 
   // 4. Give back.
@@ -181,15 +210,16 @@ for (const locale of ["es", "en"] as const) {
       await expect(page.getByTestId("enter-test")).toHaveCount(LIVE ? 0 : 1);
       await expectScreen(page, /\/$/, way);
       await tid(page, way).click();
-      if (LIVE) await expect(tid(page, "go-get")).toBeVisible({ timeout: 180_000 });
+      const received = await getTestBonds(page, locale, () => passkeyAccount(page));
+      if (LIVE) expect(await sourceOf(received)).toBe(sponsor!.address);
 
-      await walk(page, locale, LIVE ? FULL : TEST_WALLET, async (hash) => {
+      await walk(page, locale, TEST_WALLET, async (hash) => {
         // A contract account cannot send: the sponsor did, and paid.
         expect(await sourceOf(hash)).toBe(sponsor!.address);
         return passkeyAccount(page);
       });
 
-      console.log(`${locale}: ${Math.round((Date.now() - started) / 1000)} s from the first page to the last, with six reloads`);
+      console.log(`${locale}: ${Math.round((Date.now() - started) / 1000)} s from the first page to the last, with seven reloads`);
       expect(errors).toEqual([]);
     });
   });
@@ -247,7 +277,7 @@ test("a wide window has the words at the left and the documents at the right, a 
     }
   };
 
-  for (const button of ["enter-test", "go-get", "get-submit", "back-to-account"]) {
+  for (const button of ["enter-test", "get-bonds", "go-get", "get-submit", "back-to-account"]) {
     await check(button);
     await tid(page, button).click();
   }
@@ -322,6 +352,8 @@ test("the path works with the keyboard alone, and leaving ends the visit", async
   await tid(page, "enter-test").focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/account$/);
+  await tid(page, "get-bonds").focus();
+  await page.keyboard.press("Enter");
   await tid(page, "go-get").focus();
   await page.keyboard.press("Enter");
   await tid(page, "get-amount").focus();
@@ -382,7 +414,10 @@ test("a connected wallet signs every operation itself", async ({ page }) => {
 
   await page.goto("/");
   await tid(page, "enter-wallet").click();
-  await expect(tid(page, "go-get")).toBeVisible({ timeout: 120_000 });
+  // Connecting signs nothing: the bonds are a request of their own.
+  await expect(tid(page, "get-bonds")).toBeVisible({ timeout: 120_000 });
+  expect(signed).toBe(0);
+  expect(await sourceOf(await getTestBonds(page, "en", async () => key.publicKey()))).toBe(key.publicKey());
   await reload(page, "go-get");
   await tid(page, "go-get").click();
   await tid(page, "get-submit").click();
