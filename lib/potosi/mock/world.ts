@@ -196,6 +196,10 @@ export interface MockWorldOptions {
   /** Create the other positions and the reserve that a live system would have. Default true. */
   seed?: boolean;
   startTime?: number;
+  /** The first official value and its time. By default `INITIAL_NAV`, an hour before the start. */
+  official?: { nav: bigint; timestamp: number };
+  /** Bonds in wallets at the start, besides those of `seed`. */
+  bonds?: Record<Address, bigint>;
 }
 
 function cloneState(state: State): State {
@@ -283,19 +287,20 @@ export class MockWorld {
   constructor(options: MockWorldOptions = {}) {
     this.params = { ...DEFAULT_PARAMS, ...options.params };
     const now = options.startTime ?? DEMO_EPOCH;
+    const { nav, timestamp } = options.official ?? { nav: INITIAL_NAV, timestamp: now - HOUR };
     this.state = {
       now,
-      nav: INITIAL_NAV,
-      navTimestamp: now - HOUR,
-      recentNavs: [{ nav: INITIAL_NAV, since: now - HOUR }],
-      reports: pastReports(INITIAL_NAV, now - HOUR),
+      nav,
+      navTimestamp: timestamp,
+      recentNavs: [{ nav, since: timestamp }],
+      reports: pastReports(nav, timestamp),
       reporterHalted: false,
       oracles: [
         { name: ORACLE_NAMES[0], offsetBps: -2, overridePrice: null, stalledAt: null, failing: false },
         { name: ORACLE_NAMES[1], offsetBps: 0, overridePrice: null, stalledAt: null, failing: false },
         { name: ORACLE_NAMES[2], offsetBps: 3, overridePrice: null, stalledAt: null, failing: false },
       ],
-      bond: new Map(),
+      bond: new Map(Object.entries(options.bonds ?? {})),
       ptsi: new Map(),
       ptsiSupply: 0n,
       bondFrozen: new Set(),
