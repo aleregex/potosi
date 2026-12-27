@@ -163,6 +163,7 @@ From [security.md](security.md), said for real money. S-1 and S-3 are fixed in t
 | [S-10](security.md#s-10) bad settings accepted | Read every setting back after deploying |
 | [S-11](security.md#s-11) a frozen account can unfreeze itself, and leave a clawback for others to pay | Nothing: the owner is the only user |
 | [S-12](security.md#s-12) dust blocks a full repayment | Only with a position above 80%. Repay a part first |
+| [S-13](security.md#s-13) dust blocks a full `settle` | Only if debt remains that no PTSI can repay. With fresh data all but a few millionths can leave |
 | [S-14](security.md#s-14) a stolen reporter key drains the reserve | About 0.7% of what the thief can sell under the total cap of 15 PTSI: some 10 cents every two hours, until the reserve is empty or `set_reporter` |
 | Reproducible build | The vault gives another hash on Linux. Upload from the machine that was tested |
 | Storage expires | An entry nobody touches for about 120 days is archived. Bringing it back costs a fee, not the money. Do not leave funds in |

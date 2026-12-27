@@ -160,3 +160,27 @@ fn settling_the_whole_debt_stops_the_clock() {
     assert_eq!(s.settle(&user, 8_765_000), Ok(()));
     assert_eq!(s.vault.over_limit_since(&user), None);
 }
+
+/// Known limit (docs/security.md#s-13): one unit of PTSI, issued by a sale of
+/// one unit of bond, is enough for the whole debt not to be settled.
+#[test]
+fn a_dust_sale_leaves_one_unit_of_debt_that_holds_the_collateral() {
+    let (s, user) = last_borrower();
+    s.accept(Op::Repay, &user, s.ptsi.balance(&user));
+    assert_eq!(s.ptsi.total_supply(), 0);
+    assert_eq!(s.vault.position(&user).debt, MISSING);
+
+    let somebody = s.user(1);
+    s.accept(Op::Sell, &somebody, 1);
+    reject(&s, &user, MISSING, Error::PtsiExists);
+    assert_eq!(s.settle(&user, MISSING - 1), Ok(()));
+    reject(&s, &user, 1, Error::PtsiExists);
+    // With old data, that unit keeps every bond in the vault.
+    s.at(97 * HOUR);
+    s.reject(Op::Withdraw, &user, 1, Error::StalePrice);
+    s.reject(Op::Sell, &user, 1, Error::StalePrice);
+    // Whoever has the unit can end it.
+    s.ptsi.transfer(&somebody, &user, &1);
+    s.accept(Op::Repay, &user, 1);
+    s.accept(Op::Withdraw, &user, s.vault.position(&user).collateral);
+}
