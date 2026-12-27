@@ -250,3 +250,24 @@ fn the_close_clock_of_the_target_stops_without_debt() {
     assert_eq!(s.vault.position(&target).debt, 0);
     assert_eq!(s.vault.over_limit_since(&target), None);
 }
+
+/// A clawback took every bond of the position and the admin released it: debt
+/// without collateral has nothing to redeem from.
+#[test]
+fn a_position_with_debt_and_no_collateral_is_no_target() {
+    let s = Setup::new();
+    let target = s.position(1_000 * UNIT, LIMIT_1000);
+    let caller = s.holder(100 * UNIT);
+    s.bond.freeze(&target);
+    s.bond.clawback(&s.vault.address, &(1_000 * UNIT));
+    s.vault.sync_freeze(&target);
+    s.bond.unfreeze(&target);
+    s.vault.release_position(&target);
+    let empty = Position {
+        collateral: 0,
+        debt: LIMIT_1000,
+        state: PositionState::Active,
+    };
+    assert_eq!(s.vault.position(&target), empty);
+    s.reject_from(&caller, 100 * UNIT, &target, Error::TargetNotEligible);
+}
