@@ -461,12 +461,12 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2026-12-27T19:34:50.610Z",
-    "seconds": 159,
+    "date": "2026-12-27T19:41:59.284Z",
+    "seconds": 68,
     "totals": {
       "lines": {
-        "total": 2861,
-        "covered": 2402
+        "total": 2862,
+        "covered": 2403
       },
       "functions": {
         "total": 875,
@@ -477,16 +477,16 @@
         "covered": 1768
       },
       "statements": {
-        "total": 3463,
-        "covered": 2864
+        "total": 3464,
+        "covered": 2865
       }
     },
     "files": {
       "lib/potosi/accounts.ts": {
         "totals": {
           "lines": {
-            "total": 28,
-            "covered": 28
+            "total": 29,
+            "covered": 29
           },
           "functions": {
             "total": 21,
@@ -497,8 +497,8 @@
             "covered": 23
           },
           "statements": {
-            "total": 48,
-            "covered": 47
+            "total": 49,
+            "covered": 48
           }
         },
         "missedLines": []
@@ -2298,7 +2298,7 @@
       }
     },
     "sources": {
-      "lib/potosi/accounts.ts": "8c530ea4063da5cc5ad3d25d1321666713ee15ebca4e2bd04d3a0fb078fd8cdf",
+      "lib/potosi/accounts.ts": "649615706f9b6f4ee62c3e722dfa454e15fa9480f8d9f3f0119b069b14e34765",
       "lib/potosi/activity.ts": "dbdc2b11749b8aa8509749b64bf290e31b11ea90882038b86525406b752df533",
       "lib/potosi/backend.ts": "f2c89e9892dfe55a984334bf566f67de042ba922b9e0d868fd98a332fedce3fe",
       "lib/potosi/break-it-live.ts": "480a85b600802abc34e907125ede22d8eea2baf11ae9fd3a3e22dcf6cbd2909c",
@@ -2374,7 +2374,8 @@
       "app/first/price-refresh.test.tsx": "55e78a6f50c0963814b211f27d9f9d7ba8d89b8236f511d85ac09d8202036140",
       "app/first/price.test.tsx": "6acc1e5833acbeca42834c44738d61e785bc34ed9af77ba532859004d598c12e",
       "app/first/proof-page.test.tsx": "2558bc5101e019086d72adc8920f265da7226cb6aa6ae8870dc7e36b77415978",
-      "app/first/screens.test.tsx": "14ca375383692fa7697beae829a9dd9c055e141a7541d5c50908b0558befbc51",
+      "app/first/screens.test.tsx": "8286a5fdf006f1fa50cc0226cd033ff04a6c822fdd7582c4b9d5cbae317d4919",
+      "app/first/tell-author.test.tsx": "73325b973aa0b16745c8ad261fa8b2deafa2b17f166ec1f158e3966c0a8b94a4",
       "app/how-it-works/how-it-works-screen.test.tsx": "a1fe62ec2d78eb3e150f4f54746d65c7b5aa73ecb920bf0508834e5320f0b74e",
       "app/how-it-works/market-fact.test.tsx": "194816c051e661bf052a99b61f062c3a1cf3c8b09c22a812f8512660777acbc1",
       "app/how-it-works/recent-activity.test.tsx": "cabc8bd61bc6cf5c2d92f26d07e6fe0dcc0dfb97a3d444e70ad6101ab0681516",
@@ -2431,6 +2432,7 @@
       "tests/render.tsx": "361ad30bfc8a68501dee380d23e3a1e02bf0ac0f0a1828061917131afade0cf1",
       "tests/setup.ts": "f5dc5584963791a5b229e6772f567f02c66268140904b41550961f6c009862d5",
       "tests/unit/accrual-history.test.ts": "3df8864e06cd95841cb8d982c0690c7ad95def9e646fd0953f6bcfc6a7be1638",
+      "tests/unit/admin-two-of-three.test.ts": "5ea8b4308cc1e31d44890b445669422f09a8bed143f11a2f2e7ebfa37f8adaa7",
       "tests/unit/blend.test.ts": "60d31c51485da2c20ecd7a561de4174396972d74b6db4f72196a5f9df7ece118",
       "tests/unit/break-it.test.ts": "562b8cf37fac4964b9b1fe4107c8a918534b250b09644ea35662dd4d84d19a58",
       "tests/unit/built.test.ts": "25725dd78d62fb9ebe2df7f862fbb5b1f039b0e96839d6faef4560d56075dfcd",
@@ -2485,7 +2487,8 @@
       "app/first/price-refresh.test.tsx": 9,
       "app/first/price.test.tsx": 6,
       "app/first/proof-page.test.tsx": 14,
-      "app/first/screens.test.tsx": 88,
+      "app/first/screens.test.tsx": 93,
+      "app/first/tell-author.test.tsx": 6,
       "app/how-it-works/how-it-works-screen.test.tsx": 1,
       "app/how-it-works/market-fact.test.tsx": 3,
       "app/how-it-works/recent-activity.test.tsx": 8,
@@ -2538,6 +2541,7 @@
       "services/sponsor/in-app.test.ts": 17,
       "services/sponsor/sponsor.test.ts": 21,
       "tests/unit/accrual-history.test.ts": 26,
+      "tests/unit/admin-two-of-three.test.ts": 22,
       "tests/unit/blend.test.ts": 23,
       "tests/unit/break-it.test.ts": 15,
       "tests/unit/built.test.ts": 3,
@@ -2550,7 +2554,7 @@
       "tests/unit/deployments.test.ts": 6,
       "tests/unit/february-source.test.ts": 5,
       "tests/unit/findings.test.ts": 2,
-      "tests/unit/first-screens-copy.test.ts": 40,
+      "tests/unit/first-screens-copy.test.ts": 41,
       "tests/unit/handover-sources.test.ts": 13,
       "tests/unit/issuer-rules.test.ts": 34,
       "tests/unit/judge-now.test.ts": 9,
