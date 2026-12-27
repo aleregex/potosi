@@ -27,37 +27,34 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import "./lib/keeper-resolve.ts";
-import type { NavPoint, Reading, ReportRules } from "./lib/report-nav.ts";
+import type { NavPoint, Reading, ReportRules, RoundPorts, Source } from "./lib/report-nav.ts";
 
 // After the hook above, which lets lib/potosi load.
-const { decide, describe, dollars, failureOf, highestAllowed, isReal, tooSoon } = await import("./lib/report-nav.ts");
+const { dollars, highestAllowed, isReal, mirrorRound, refreshSources, tooSoon } = await import("./lib/report-nav.ts");
 const { latestValue, liveValues } = await import("./lib/accrual-source.ts");
 const { readHistory } = await import("./lib/accrual-main.ts");
 
 const NETWORK = "testnet";
 const HORIZON = "https://horizon-testnet.stellar.org";
 const ADMIN = "potosi-issuer";
+/** Signs for the oracles instead once they have an admin of their own (scripts/handover-sources.ts). */
+const SOURCES = "potosi-sources";
 const REPORTER = "potosi-reporter";
 
 /** --simulated only: made-up yield per day per unit of value, 7 decimals: 0.0001150. */
 const SIMULATED_RATE_PER_DAY = 1_150n;
 const RATE_SCALE = 10_000_000n;
 const DAY = 86_400n;
-const BPS = 10_000n;
 /** The price contract drops an oracle reading older than this. */
 const ORACLE_MAX_AGE_MINUTES = 120;
 const CALL_TIMEOUT_MS = 180_000;
 
 interface Deployment {
   network: string;
-  accounts: { admin: string };
+  /** `sources` is recorded by scripts/handover-sources.ts. */
+  accounts: { admin: string; sources?: string };
   price: { contractId: string };
-  testOracles: {
-    standsFor: string;
-    contractId: string;
-    decimals: number;
-    spreadBps: number;
-  }[];
+  testOracles: Source[];
 }
 
 function readDeployment(): Deployment {
@@ -155,53 +152,53 @@ function simulatedNav(rules: ReportRules, last: NavPoint, now: bigint): bigint {
   return last.nav + growth < highest ? last.nav + growth : highest;
 }
 
-function refreshOracles(deployment: Deployment, nav: bigint, timestamp: bigint): void {
-  for (const oracle of deployment.testOracles) {
-    // `nav` has 7 decimals; every stand-in has 7 or more.
-    const scaled = nav * 10n ** BigInt(oracle.decimals - 7);
-    const price = (scaled * (BPS + BigInt(oracle.spreadBps))) / BPS;
-    const call = ["set_price", "--price", `${price}`, "--timestamp", `${timestamp}`];
-    const hash = send(oracle.contractId, ADMIN, call);
-    console.log(`set_price (${oracle.standsFor} stand-in) ${price} tx ${hash}`);
-  }
+function portsOf(deployment: Deployment): RoundPorts {
+  const signer = deployment.accounts.sources === undefined ? ADMIN : SOURCES;
+  return {
+    lastReport: async () => lastReport(deployment),
+    reportRules: async (last) => reportRules(deployment, last),
+    readMainnet,
+    ledgerTime,
+    report: async (point) => reportNav(deployment, point),
+    publish: async (source, price, timestamp) => {
+      const call = ["set_price", "--price", `${price}`, "--timestamp", `${timestamp}`];
+      const hash = send(source.contractId, signer, call);
+      console.log(`set_price (${source.standsFor} stand-in) ${price} tx ${hash}`);
+    },
+    log: (line) => console.log(line),
+  };
 }
 
 type Mode = "mirror" | "weekend" | "simulated";
 
 async function round(mode: Mode): Promise<void> {
   const deployment = readDeployment();
-  const last = lastReport(deployment);
+  const ports = portsOf(deployment);
+  if (mode === "mirror") {
+    const failure = await mirrorRound(ports, deployment.testOracles);
+    if (failure) throw new Error(failure);
+    return;
+  }
 
+  const last = lastReport(deployment);
   if (mode === "weekend") {
     console.log(`Weekend: no official value published. The last one stays at ${last.nav}.`);
-    refreshOracles(deployment, last.nav, await ledgerTime());
+    await refreshSources(ports, deployment.testOracles, last.nav, await ledgerTime());
     return;
   }
 
-  if (mode === "simulated") {
-    const now = await ledgerTime();
-    if (now <= last.timestamp) throw new Error("no time has passed since the last report");
-    const rules = reportRules(deployment, last);
-    if (tooSoon(now, last, now, rules)) {
-      console.log(`Too soon after the last report: nothing reported. The value stays at ${last.nav}.`);
-      refreshOracles(deployment, last.nav, now);
-      return;
-    }
-    const nav = simulatedNav(rules, last, now);
-    const hash = reportNav(deployment, { nav, timestamp: now });
-    console.log(`SIMULATED value, not the real bond's: report_nav ${nav} at ${now} (was ${last.nav}) tx ${hash}`);
-    refreshOracles(deployment, nav, now);
-    return;
-  }
-
-  const real = await readMainnet();
   const now = await ledgerTime();
-  const decision = decide(real, last, now, reportRules(deployment, last));
-  const hash = decision.kind === "report" ? reportNav(deployment, decision.point) : undefined;
-  console.log(describe(real, decision, last, now, hash));
-  refreshOracles(deployment, decision.kind === "report" ? decision.point.nav : last.nav, now);
-  const failure = failureOf(decision, last, now);
-  if (failure) throw new Error(failure);
+  if (now <= last.timestamp) throw new Error("no time has passed since the last report");
+  const rules = reportRules(deployment, last);
+  if (tooSoon(now, last, now, rules)) {
+    console.log(`Too soon after the last report: nothing reported. The value stays at ${last.nav}.`);
+    await refreshSources(ports, deployment.testOracles, last.nav, now);
+    return;
+  }
+  const nav = simulatedNav(rules, last, now);
+  const hash = reportNav(deployment, { nav, timestamp: now });
+  console.log(`SIMULATED value, not the real bond's: report_nav ${nav} at ${now} (was ${last.nav}) tx ${hash}`);
+  await refreshSources(ports, deployment.testOracles, nav, now);
 }
 
 /** Compares testnet's official value with every value the real feed is known to have stored. */
