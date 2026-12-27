@@ -3,9 +3,7 @@
  * when it is right. No process and no network, so `pnpm judge` can use it.
  * `pnpm coverage` writes it.
  */
-import { createHash } from "node:crypto";
-import { globSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { changedFiles, crateFiles, hashesOf } from "./mutation.ts";
 
 export const COVERAGE_FILE = "docs/evidence/coverage.json";
 export const COVERED_CRATES = ["price", "vault", "bond", "ptsi", "test-oracle"] as const;
@@ -36,6 +34,8 @@ export interface PartCoverage {
   files: Record<string, FileCoverage>;
   /** Of contracts, SHA-256 of each file measured. */
   sources?: Record<string, string>;
+  /** Of contracts, SHA-256 of each file of its tests. */
+  tests?: Record<string, string>;
 }
 
 export interface CoverageRecord {
@@ -57,11 +57,9 @@ export function sum(files: Totals[]): Totals {
   return all;
 }
 
-/** The files of a contract, without its tests. */
-export function crateSources(root: string, crate: string): Record<string, string> {
-  const files = globSync(`contracts/${crate}/src/**/*.rs`, { cwd: root }).filter((file) => !/\/test(\/|\.rs$)/.test(file));
-  return Object.fromEntries(files.sort().map((file) => [file, createHash("sha256").update(readFileSync(join(root, file))).digest("hex")]));
-}
+/** The files of a contract, without its tests, and the files of its tests. */
+export const crateSources = (root: string, crate: string) => hashesOf(root, crateFiles(root, crate).sources);
+export const crateTests = (root: string, crate: string) => hashesOf(root, crateFiles(root, crate).tests);
 
 function partProblems(part: PartCoverage | undefined, needed: Measure[]): string[] {
   if (!part) return ["no recorded run"];
@@ -84,7 +82,7 @@ function partProblems(part: PartCoverage | undefined, needed: Measure[]): string
 }
 
 /**
- * Everything wrong with the record. The contracts have to be the ones measured.
+ * Everything wrong with the record. The contracts and their tests have to be the ones measured.
  * The app's files change every day, so for them only the record itself is checked.
  */
 export function coverageProblems(record: CoverageRecord, root: string): string[] {
@@ -92,6 +90,7 @@ export function coverageProblems(record: CoverageRecord, root: string): string[]
     const part = record.contracts?.[crate];
     const problems = partProblems(part, ["lines", "functions", "regions"]);
     if (part && JSON.stringify(part.sources) !== JSON.stringify(crateSources(root, crate))) problems.push("the source changed after the run. Run pnpm coverage --only contracts");
+    if (part && changedFiles(part.tests, crateTests(root, crate)).length > 0) problems.push("tests changed after the run. Run pnpm coverage --only contracts");
     return problems.map((problem) => `${crate}: ${problem}`);
   });
   return [...contracts, ...partProblems(record.app, ["lines", "functions", "branches", "statements"]).map((problem) => `lib/potosi: ${problem}`)];

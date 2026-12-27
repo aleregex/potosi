@@ -1,29 +1,33 @@
 # The market: how much, what it earns, who adopts it
 
-Tokenized US Treasury bonds in three rings: one bond, one network, every network. Every number between markers on this page is written by `pnpm readme:figures` from a file in [`evidence/`](evidence), and `pnpm market:assets` reads those numbers again from Stellar mainnet and public pages. Mainnet is only read: no key, nothing signed, nothing sent.
+Tokenized US Treasury bonds in three rings: one bond, one network, every network. We measured the first two. The third is a figure from one public page. Every number between markers on this page is written by `pnpm readme:figures` from a file in [`evidence/`](evidence), and `pnpm market:assets` reads those of the rings again: rings 1 and 2 from Stellar mainnet, with some prices from public pages, and ring 3 from its page. Mainnet is only read: no key, nothing signed, nothing sent.
 
 Potosí runs on testnet, over a test bond. None of the companies named here takes part in it, and none of these bonds is in it.
 
 | Ring | Dollars | Read on |
 |---|---:|---|
 | 1. USTRY, the bond whose value Potosí's testnet copies | <!-- figure:market-total -->$12.1 million<!-- /figure --> | <!-- figure:market-date -->27 December 2026<!-- /figure --> |
-| 2. Tokenized US Treasury funds and notes on Stellar, <!-- figure:assets-count -->11<!-- /figure --> of them, USTRY included | <!-- figure:assets-total -->$606.6 million<!-- /figure --> | <!-- figure:assets-date -->27 December 2026<!-- /figure --> |
-| 3. The same kind of asset on every network | <!-- figure:networks-total -->$15.45 billion<!-- /figure --> | <!-- figure:networks-date -->26 December 2026<!-- /figure --> |
+| 2. Tokenized US Treasury funds and notes on Stellar, <!-- figure:assets-count -->11<!-- /figure --> of them, USTRY included, whose address we could confirm | <!-- figure:assets-total -->$606.6 million<!-- /figure --> | <!-- figure:assets-date -->27 December 2026<!-- /figure --> |
+| 3. The same kind of asset on every network, not measured by us | <!-- figure:networks-total -->$15.45 billion<!-- /figure --> | <!-- figure:networks-date -->26 December 2026<!-- /figure --> |
 
 ## Ring 1: USTRY
 
 | | Dollars |
 |---|---:|
-| All USTRY on Stellar | <!-- figure:market-total-exact -->12,117,149<!-- /figure --> |
-| In swap pools | <!-- figure:market-swap-exact -->1,149,645<!-- /figure --> |
+| All USTRY on Stellar | <!-- figure:market-total-exact -->12,117,753<!-- /figure --> |
+| In swap pools | <!-- figure:market-swap-exact -->1,149,630<!-- /figure --> |
 | In lending pools | <!-- figure:market-lending-exact -->1,932<!-- /figure --> |
-| In the largest single account | <!-- figure:market-largest-exact -->10,360,609<!-- /figure --> |
+| In the largest single account | <!-- figure:market-largest-exact -->10,361,125<!-- /figure --> |
 
-`pnpm market:figure` reads only this ring.
+| In the second-largest account | <!-- figure:market-second-exact -->566,760<!-- /figure --> |
+| In every other account together, <!-- figure:market-others-count -->280<!-- /figure --> of them | <!-- figure:market-others-exact -->35,139<!-- /figure --> |
+| Anywhere else: other contracts and claimable balances | <!-- figure:market-elsewhere-exact -->3,164<!-- /figure --> |
+
+**One account holds <!-- figure:market-largest-share -->86%<!-- /figure --> of it.** So the bonds that many separate people could bring to Potosí today are a small part of the total. `pnpm market:figure` reads only this ring, and asks for the balance of every account that can hold the bond.
 
 ## Ring 2: the same network
 
-Read on <!-- figure:assets-date -->27 December 2026<!-- /figure -->. <!-- figure:assets-count -->11<!-- /figure --> assets add up to **$<!-- figure:assets-total-exact -->606,557,638<!-- /figure -->**, and lending pools hold <!-- figure:assets-lending -->$1,939<!-- /figure --> of it. By what the vault, as it is written today, could do with them:
+Read on <!-- figure:assets-date -->27 December 2026<!-- /figure -->. <!-- figure:assets-count -->11<!-- /figure --> assets add up to **$<!-- figure:assets-total-exact -->606,561,457<!-- /figure -->**, and lending pools hold <!-- figure:assets-lending -->$1,939<!-- /figure --> of it. <!-- figure:assets-left-out-count -->5<!-- /figure --> more tokens were seen and [not counted](#not-confirmed-and-not-counted): <!-- figure:assets-left-out -->BENJI, gBENJI, sgBENJI, grBENJI and SWEEP<!-- /figure -->. <!-- figure:networks-name -->RWA.xyz<!-- /figure -->, with its own list, gives <!-- figure:networks-stellar -->$1.85 billion<!-- /figure --> for the network. By what the vault, as it is written today, could do with them:
 
 | | Dollars |
 |---|---:|
@@ -35,10 +39,10 @@ Read on <!-- figure:assets-date -->27 December 2026<!-- /figure -->. <!-- figure
 
 | Asset | Dollars on Stellar | Approval required | Can freeze | Can take back | Price a contract can read | In lending pools | Could the vault hold it? |
 |---|---:|---|---|---|---|---:|---|
-| [USDY](https://stellar.expert/explorer/public/asset/USDY-GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6), Ondo US Dollar Yield | 544,001,387 | no | yes | yes | RedStone, 1.1582 | 7 | **The vault can hold it as it is**: a Stellar asset that anybody can hold, with the functions the vault calls |
+| [USDY](https://stellar.expert/explorer/public/asset/USDY-GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6), Ondo US Dollar Yield | 544,004,602 | no | yes | yes | RedStone, 1.1582 | 7 | **The vault can hold it as it is**: a Stellar asset that anybody can hold, with the functions the vault calls |
 | [USTBL](https://stellar.expert/explorer/public/contract/CARUUX2FZNPH6DGJOEUFSIUQWYHNL5AVDV7PMVSHWL7OBYIBFC76F4TO), Spiko T-Bills Dollar | 37,483,733 | yes | yes | yes | no | 0 | **Not possible**: it has 5 decimals and the vault takes 7; its contract has no `transfer_from` or `authorized` |
-| [USTRY](https://stellar.expert/explorer/public/asset/USTRY-GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC), Etherfuse USTRY | 12,117,149 | no | yes | yes | RedStone, 1.0849; Reflector, 1.0835 (market) | 1,932 | **The vault can hold it as it is**: a Stellar asset that anybody can hold, with the functions the vault calls |
-| [deJTRSY](https://stellar.expert/explorer/public/contract/CBI7UCH5KGSVQRO5H4SUCZUTZABCITZLRHQQZTWL2TK4RZ72TAR6IHRV), Wrapped JTRSY (not in the total) | 7,910,129 | no | yes | no | RedStone, 1.0460 | 23 | **Not possible**: it has 18 decimals and the vault takes 7; its contract has no `authorized` |
+| [USTRY](https://stellar.expert/explorer/public/asset/USTRY-GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC), Etherfuse USTRY | 12,117,753 | no | yes | yes | RedStone, 1.0850; Reflector, 1.0835 (market) | 1,932 | **The vault can hold it as it is**: a Stellar asset that anybody can hold, with the functions the vault calls |
+| [deJTRSY](https://stellar.expert/explorer/public/contract/CBI7UCH5KGSVQRO5H4SUCZUTZABCITZLRHQQZTWL2TK4RZ72TAR6IHRV), Wrapped JTRSY (not in the total) | 7,909,893 | no | yes | no | RedStone, 1.0459 | 23 | **Not possible**: it has 18 decimals and the vault takes 7; its contract has no `authorized` |
 | [JTRSY](https://stellar.expert/explorer/public/contract/CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O), Janus Henderson Anemoy Treasury Fund | 5,116,083 | yes | yes | yes | no | 0 | **Not possible**: it has 18 decimals and the vault takes 7; its contract has no `authorized` |
 | [FLTT](https://stellar.expert/explorer/public/asset/FLTT-GBTZKH3RNKW46XEZNCGZEBAGJISKDZKQXKSQ2N5G5SFX36TLWKKR6QJ6), WisdomTree Floating Rate Treasury Digital Fund | 1,872,784 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
 | [WTGX](https://stellar.expert/explorer/public/asset/WTGX-GDMBNMFJ3TRFLASJ6UGETFME3PJPNKPU24C7KFDBEBPQFG2CI6UC3JG6), WisdomTree Government Money Market Digital Fund | 1,432,257 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
@@ -114,9 +118,9 @@ The same arithmetic on the rings, for one turn a year. It is a size, not a forec
 
 | Bonds | Dollars of bonds | One turn a year, 100% of them set aside | One turn a year, 1% of them set aside |
 |---|---:|---:|---:|
-| Ring 1: USTRY | $12,117,149 | $29,080 | $289 |
-| Ring 2, only what the vault can hold as it is | $556,118,536 | $1,334,683 | $13,345 |
-| Ring 2, all of it | $606,557,638 | $1,455,738 | $14,556 |
+| Ring 1: USTRY | $12,117,753 | $29,082 | $289 |
+| Ring 2, only what the vault can hold as it is | $556,122,355 | $1,334,692 | $13,345 |
+| Ring 2, all of it | $606,561,457 | $1,455,747 | $14,556 |
 
 <!-- /figure -->
 
@@ -163,18 +167,27 @@ The issuer keeps every power it has: it can freeze the vault or a holder, and ta
 ## Why now
 
 - **It went wrong this year.** On 22 February 2026 one trade pushed the market price of USTRY about 100 times up, and a lending pool on Stellar lent against that price. The three loans found on chain add up to <!-- figure:february-lent -->$10,871,337<!-- /figure -->, over bonds worth <!-- figure:february-worth -->$162,034<!-- /figure -->. Articles report other figures, <!-- figure:february-reported-high -->$10.97 million<!-- /figure --> and <!-- figure:february-reported-low -->$10.2 million<!-- /figure -->, which we could not reproduce. Replayed on Potosí's rules, the same requests get nothing ([february.md](february.md), [`evidence/february-2026.json`](evidence/february-2026.json)).
-- **Almost none of it is working.** <!-- figure:quote-working-share -->"About 0.1% of Stellar's $3.56B in RWAs is working as collateral."<!-- /figure --> (<!-- figure:quote-working-share-source -->[RedStone Research, "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work"](https://redstone.finance/research/next-phase-rwa-stellar-2026/), 27 October 2026, with data of 16 October 2026<!-- /figure -->.) RedStone sells price feeds, and its count covers every tokenized asset, not only Treasuries.
-- **The network's foundation names it as the next step.** <!-- figure:quote-next-step -->"The next step is putting these assets to work: a tokenized fund share posted as collateral, financed in repo, or spent in a payment."<!-- /figure --> (<!-- figure:quote-next-step-source -->[Stellar Development Foundation, "2026 on Stellar: The year money moved and institutional adoption scaled"](https://stellar.org/blog/foundation-news/stellar-2026-year-in-review), 21 December 2026<!-- /figure -->.) It speaks of the network in general, not of Potosí.
+- **Almost none of it is working.** <!-- figure:quote-working-share -->"About 0.1% of Stellar's $3.56B in RWAs is working as collateral."<!-- /figure --> (<!-- figure:quote-working-share-source -->[RedStone Research, "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work"](https://redstone.finance/research/next-phase-rwa-stellar-2026/), figures as of 16 October 2026, read on 27 December 2026<!-- /figure -->.) RedStone sells price feeds, and its count covers every tokenized asset, not only Treasuries.
+- **The network's foundation names it as the next step.** <!-- figure:quote-next-step -->"The next step is putting these assets to work: a tokenized fund share posted as collateral, financed in repo, or spent in a payment."<!-- /figure --> (<!-- figure:quote-next-step-source -->[Stellar Development Foundation, "2026 on Stellar: The year money moved and institutional adoption scaled"](https://stellar.org/blog/foundation-news/stellar-2026-year-in-review), figures as of 21 December 2026, read on 27 December 2026<!-- /figure -->.) It speaks of the network in general, not of Potosí.
 
 ## Hard questions
 
 | Question | Short answer | More |
 |---|---|---|
 | Why not just sell the bond? | Often that is better. Selling suits whoever does not want the bond back. Potosí is for spending on a day when the issuer is closed, or for a few weeks, and keeping the bond and its yield | [vault.md](vault.md) |
-| Lending against this bond already exists. Why is almost none used? | We measured that it is so, not why. What we can say is what differs here: no lender has to deposit dollars first, there is no interest, and a pushed market price does not raise what can be borrowed | [Ring 1](#ring-1-ustry), [february.md](february.md) |
+| Lending against this bond already exists. Why is almost none used? | We measured that it is so, not why. **Demand may simply be weak**: the dollars to borrow were there and almost nobody took them ([the evidence against us](#the-evidence-against-us)). What differs here is that no lender has to deposit dollars first, there is no interest, and a pushed market price does not raise what can be borrowed. Nothing shows yet that this is enough | [Ring 1](#ring-1-ustry), [february.md](february.md) |
 | What if the issuer freezes the vault? | No bonds leave until it is unfrozen. Debts can still be repaid. It is a risk that code cannot remove | [freeze.md](freeze.md), [security.md](security.md#whose-freeze-counts) |
 | Who buys the dollars? | Today nobody: PTSI has only a test pool that we filled. The reason to accept it is that anybody can exchange it for bonds at the official value less <!-- figure:fee-redeem -->0.10%<!-- /figure -->. That stops when the reserve is empty and no loan is above 80% | [markets.md](markets.md#why-the-price-returns-to-1), [vault.md](vault.md#redeeming-from-a-position) |
 | Who may hold the bond? | Whoever its issuer allows. USTRY's terms exclude US persons. Whether a contract may hold it for several people is a question for the issuer and a lawyer, and it is open | [mainnet.md](mainnet.md#the-bond) |
+
+### The evidence against us
+
+The report quoted above for what is not working has two more sentences that a reader should have:
+
+- <!-- figure:quote-lending-empty -->"The USTRY and CETES markets each have $100K of USDC supplied but almost no use: $223 and $34 borrowed, against about $380 of USTRY and $80 of CETES posted as collateral."<!-- /figure --> Lenders had put in the dollars, and borrowers did not come.
+- <!-- figure:quote-holders-usdy -->"One address holds 76% of USDY, and the median USDY holder has $7."<!-- /figure --> USDY is the largest asset of ring 2, so most of that ring may be in one pair of hands, as ring 1 is.
+
+Both are from <!-- figure:quote-lending-empty-source -->[RedStone Research, "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work"](https://redstone.finance/research/next-phase-rwa-stellar-2026/), figures as of 16 October 2026, read on 27 December 2026<!-- /figure -->. We did not measure them again.
 
 ## How it is measured
 
@@ -192,10 +205,10 @@ Where each address and price came from:
 
 | Asset | Issuer or company | Address confirmed on | Read | Dollars per token | Price from | Price of |
 |---|---|---|---|---:|---|---|
-| USDY | Ondo | [ondo.finance](https://ondo.finance/.well-known/stellar.toml) | 27 December 2026 | 1.158163 | RedStone's feed on Stellar | 26 December 2026 |
+| USDY | Ondo | [ondo.finance](https://ondo.finance/.well-known/stellar.toml) | 27 December 2026 | 1.158223 | RedStone's feed on Stellar | 27 December 2026 |
 | USTBL | Spiko | [public-api.spiko.io](https://public-api.spiko.io/v0/share-classes/) | 27 December 2026 | 1.107415 | [public-api.spiko.io](https://public-api.spiko.io/v0/net-asset-values/USTBL/latest) | 23 December 2026 |
-| USTRY | Etherfuse | [etherfuse.com](https://etherfuse.com/.well-known/stellar.toml) | 27 December 2026 | 1.084896 | RedStone's feed on Stellar | 26 December 2026 |
-| deJTRSY | Open Market Foundation, listed by Centrifuge | [centrifuge.io](https://centrifuge.io/.well-known/stellar.toml) | 27 December 2026 | 1.045964 | RedStone's feed on Stellar | 26 December 2026 |
+| USTRY | Etherfuse | [etherfuse.com](https://etherfuse.com/.well-known/stellar.toml) | 27 December 2026 | 1.084950 | RedStone's feed on Stellar | 27 December 2026 |
+| deJTRSY | Open Market Foundation, listed by Centrifuge | [centrifuge.io](https://centrifuge.io/.well-known/stellar.toml) | 27 December 2026 | 1.045932 | RedStone's feed on Stellar | 27 December 2026 |
 | JTRSY | Centrifuge | [centrifuge.io](https://centrifuge.io/.well-known/stellar.toml) | 27 December 2026 | 1.125133 | [api.centrifuge.io](https://api.centrifuge.io) | 11 December 2026 |
 | FLTT | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 1.010000 | [app.rwa.xyz](https://app.rwa.xyz/assets/FLTTX.md) | 27 December 2026 |
 | WTGX | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 1.000000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTGXX.md) | 27 December 2026 |
@@ -211,7 +224,7 @@ A price from app.rwa.xyz is the net asset value which that site publishes for th
 
 ## What it does not show
 
-- **Who holds it.** One account holds most of USTRY. We do not know who controls it, or whether it holds the bond for others.
+- **Who holds it.** One account holds <!-- figure:market-largest-share -->86%<!-- /figure --> of USTRY. We do not know who controls it, or whether it holds the bond for others.
 - **Use outside Stellar.** An account can hold bonds for a bridge or a custodian, and a loan could be made against them elsewhere. RedStone's report above describes one such market. That looks like an ordinary balance here.
 - **Lending without a pool**, by agreement between two parties.
 - **New contracts and new assets.** The lists are from the days above. What came later is not in them until somebody adds it.
@@ -220,8 +233,8 @@ A price from app.rwa.xyz is the net asset value which that site publishes for th
 
 | Command | Passes while |
 |---|---|
-| `pnpm market:figure --check` | USTRY's total, its swap pools and its largest account are within 15% of the record, and lending pools hold less than $10,000 |
-| `pnpm market:assets --check` | the same, the totals of rings 2 and 3 are within 15%, each asset is within 30%, and no flag, feed, verdict or fee changed |
+| `pnpm market:figure --check` | USTRY's total, its swap pools and its largest account are within 15% of the record, its second account and all the others together are within 50%, and lending pools hold less than $10,000 |
+| `pnpm market:assets --check` | the same, the totals of rings 2 and 3 and the figure of RWA.xyz for Stellar are within 15%, each asset is within 30%, and no flag, feed, verdict or fee changed |
 | `pnpm market:assets --recheck 2` | the same for the two largest assets of ring 2 only; it takes a few seconds |
 
 `pnpm market:assets` without an option records new figures for the three rings. `pnpm market:figure --update` records ring 1 only, and then the two files differ until `pnpm market:assets` runs. After either, run `pnpm readme:figures`.

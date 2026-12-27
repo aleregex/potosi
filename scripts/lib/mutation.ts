@@ -46,17 +46,35 @@ export interface SuiteRecord {
   unviable: number;
   /** SHA-256 of every file that was mutated. */
   sources: Record<string, string>;
+  /** SHA-256 of every test file that ran, so that a changed test makes the record old too. */
+  tests: Record<string, string>;
   survivors: Survivor[];
 }
 
 export type MutationRecord = Record<Suite, SuiteRecord>;
 
-const inside = (suite: Suite) => (suite === "pricing" ? ["lib/potosi/pricing.ts"] : [`contracts/${suite}/src/**/*.rs`]);
+/** SHA-256 of each file, by name. */
+export const hashesOf = (root: string, files: string[]): Record<string, string> =>
+  Object.fromEntries([...files].sort().map((file) => [file, createHash("sha256").update(readFileSync(join(root, file))).digest("hex")]));
+
+/** Every source file of a contract, apart from its tests, which live beside them. */
+export function crateFiles(root: string, crate: string): { sources: string[]; tests: string[] } {
+  const files = globSync(`contracts/${crate}/src/**/*.rs`, { cwd: root });
+  const isTest = (file: string) => /\/test(\/|\.rs$)/.test(file);
+  return { sources: files.filter((file) => !isTest(file)), tests: files.filter(isTest) };
+}
 
 /** The mutated files of a suite, without its tests. */
-export function sourcesOf(root: string, suite: Suite): Record<string, string> {
-  const files = globSync(inside(suite), { cwd: root }).filter((file) => !/\/test(\/|\.rs$)/.test(file));
-  return Object.fromEntries(files.sort().map((file) => [file, createHash("sha256").update(readFileSync(join(root, file))).digest("hex")]));
+export const sourcesOf = (root: string, suite: Suite) => hashesOf(root, suite === "pricing" ? ["lib/potosi/pricing.ts"] : crateFiles(root, suite).sources);
+
+/** The files of the tests that a suite runs, and of what they share. */
+export const testsOf = (root: string, suite: Suite) =>
+  hashesOf(root, suite === "pricing" ? [...new Set(globSync(["lib/potosi/**/*.test.ts", "lib/potosi/__tests__/**/*.ts"], { cwd: root }))] : crateFiles(root, suite).tests);
+
+/** The files that are not the ones recorded: changed, added or gone. */
+export function changedFiles(recorded: Record<string, string> | undefined, now: Record<string, string>): string[] {
+  const before = recorded ?? {};
+  return [...new Set([...Object.keys(before), ...Object.keys(now)])].filter((file) => before[file] !== now[file]).sort();
 }
 
 export const nameOf = ({ file, line, column, mutation }: Mutant) => `${file}:${line}:${column}: ${mutation}`;
@@ -88,6 +106,8 @@ export function mutationProblems(record: MutationRecord, root: string): string[]
       say(`the source changed after the run. Run pnpm mutants --only ${suite}`);
       continue;
     }
+    const tests = changedFiles(run.tests, testsOf(root, suite));
+    if (tests.length > 0) say(`tests changed after the run (${tests.slice(0, 3).join(", ")}${tests.length > 3 ? ` and ${tests.length - 3} more` : ""}). Run pnpm mutants --only ${suite}`);
     for (const survivor of run.survivors) {
       if (!survivor.reason?.trim()) say(`${nameOf(survivor)} has no written reason`);
       if (!(survivor.file in now)) say(`${survivor.file} is not a mutated file`);

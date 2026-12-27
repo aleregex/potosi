@@ -48,6 +48,8 @@ export function qualityFigures(mutation: MutationRecord, coverage: CoverageRecor
     "mutants-caught": total(({ caught }) => caught),
     "mutants-viable": total(viable),
     "mutants-left": total(({ missed, timeout }) => missed + timeout),
+    "mutants-pricing-caught": grouped(mutation.pricing.caught),
+    "mutants-pricing-viable": grouped(viable(mutation.pricing)),
     "mutants-date": longDate(both.map(({ date }) => date).sort()[0]),
     "mutants-table": mutationTable(mutation),
     "mutants-survivors": survivorTable(mutation),

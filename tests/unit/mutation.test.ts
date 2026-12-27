@@ -39,6 +39,15 @@ describe("the recorded mutation runs", () => {
     expect(changed(({ pricing }) => (pricing.survivors[0].source = "x"))).toContain("does not quote its line");
     expect(changed(({ vault }) => (vault.sources["contracts/vault/src/lib.rs"] = "0"))).toBe("vault: the source changed after the run. Run pnpm mutants --only vault");
   });
+
+  it("are refused when a test that ran changed, went away or was added", () => {
+    const [file] = Object.keys(mutation.price.tests);
+    expect(changed(({ price }) => (price.tests[file] = "0"))).toBe(`price: tests changed after the run (${file}). Run pnpm mutants --only price`);
+    expect(changed(({ price }) => delete price.tests[file])).toContain("price: tests changed after the run");
+    expect(changed(({ pricing }) => (pricing.tests["lib/potosi/__tests__/gone.test.ts"] = "0"))).toContain("pricing: tests changed after the run");
+    expect(Object.keys(mutation.vault.tests)).toContain("contracts/vault/src/test/auth.rs");
+    expect(Object.keys(mutation.pricing.tests)).toContain("lib/potosi/__tests__/pricing.test.ts");
+  });
 });
 
 it("keeps a written reason for the same change on the same text, wherever it moved", () => {

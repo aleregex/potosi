@@ -18,6 +18,7 @@ import { parseArgs } from "node:util";
 import { ringsDrift, VERDICT_TEXT, type MarketAssets } from "./lib/market-assets.ts";
 import { readMarketAssets, readRecord, RECORD, recheckAssets } from "./lib/market-assets-source.ts";
 import { drift } from "./lib/market.ts";
+import { reasonOf } from "./lib/reason.ts";
 
 const FIGURE = new URL("../docs/evidence/market-figure.json", import.meta.url);
 const dollars = (amount: number) => `$${amount.toLocaleString("en-US")}`;
@@ -33,6 +34,7 @@ function print({ readAt, ringOne, ringTwo, ringThree, fees }: MarketAssets): voi
   for (const { code, amount } of ringTwo.notConfirmed) {
     console.log(`  ${code.padEnd(8)} ${Math.floor(Number(amount)).toLocaleString("en-US")} tokens, not confirmed and not counted`);
   }
+  console.log(`  ${dollars(ringThree.stellar.dollars)} on Stellar, according to the source of ring 3`);
   console.log(`ring 3   ${dollars(ringThree.dollars)} on ${ringThree.on} (${ringThree.url})`);
   console.log(`fees     sell ${fees.sellFeeBps} bps, redeem ${fees.redeemFeeBps} bps (testnet vault ${fees.vault})`);
 }
@@ -70,6 +72,6 @@ async function main(): Promise<number> {
 try {
   process.exitCode = await main();
 } catch (error) {
-  console.error(`market: ${error instanceof Error ? error.message : String(error)}`);
+  console.error(`market: ${reasonOf(error)}`);
   process.exitCode = 2;
 }

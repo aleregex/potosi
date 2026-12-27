@@ -11,6 +11,8 @@ import { recheckHistory } from "./accrual-main.ts";
 import { differences, eventOfReply, madeACompleteLoan, recordProblems, recount } from "./judge-accounts.ts";
 import { answerProblems, checkClaims, NoAnswer, parseClaims, type Answers, type Claim, type Observation } from "./claims.ts";
 import { checkLoan, comparableMeta, LOAN_FILE, type LoanFile } from "./judge-loan.ts";
+import { describeNow, whyNoLoan, type Now } from "./judge-now.ts";
+import { siteUrl } from "./live-site.ts";
 import { addressExists, asPrinted, contractCode, contractCodeHash, horizonTransaction, horizonUrl, request, rpcCall, rpcTransaction, twice } from "./judge-net.ts";
 import { line, type CheckResult, type Criterion, type Report } from "./judge-report.ts";
 import { COVERAGE_FILE, coverageProblems, percent, type CoverageRecord } from "./coverage.ts";
@@ -40,7 +42,7 @@ interface Deployment {
   price: { contractId: string };
   ptsi: { contractId: string };
   vault: { contractId: string };
-  testOracles: { contractId: string }[];
+  testOracles: { contractId: string; standsFor: string }[];
 }
 
 // ---- Without a network ----
@@ -84,7 +86,7 @@ function fingerprints(): string {
       return found === sha256 ? [] : [`${wasmFile(crate)} has SHA-256 ${found}, and ${source} says ${sha256}`];
     }),
   );
-  return `${recorded.length} compiled contracts have the recorded SHA-256 (pnpm wasm:hashes rebuilds them from source)`;
+  return `${recorded.length} files in deployments/wasm have the recorded SHA-256. This compares files with hashes, not with the source: pnpm wasm:hashes builds them again`;
 }
 
 const isMarket = (name: string) => /^(market|assets|networks|earn|fee|quote)-/.test(name);
@@ -109,8 +111,11 @@ function compareFigures(wanted: (name: string) => boolean): number {
 
 function marketFigures(): string {
   const count = compareFigures(isMarket);
-  const { "assets-total": total, "assets-date": date, "market-total": ustry } = collect();
-  return `${count} figures equal their recorded sources; on ${date} Stellar held ${total} of tokenized Treasuries, ${ustry} of it USTRY`;
+  const f = collect();
+  return (
+    `${count} figures equal their recorded sources; on ${f["assets-date"]} the ${f["assets-count"]} tokenized Treasuries whose address we confirmed held ${f["assets-total"]} on Stellar, ` +
+    `${f["market-total"]} of it USTRY; not counted: ${f["assets-left-out"]}; ${f["networks-name"]} gives ${f["networks-stellar"]} for Stellar`
+  );
 }
 
 function readmeFigures(): string {
@@ -148,7 +153,7 @@ function recordedAccounts(): string {
   demand(recordProblems(record, json<Deployment>("deployments/testnet.json").vault.contractId, ours, testers));
   const { accounts, ours: mine, cannotTell, notOurs } = record.totals;
   const day = new Date(record.recordedAt * 1000).toISOString().slice(0, 10);
-  return `on ${day}, ${accounts} accounts had used the vault: ${mine} ours, ${cannotTell} cannot tell, ${notOurs} confirmed not ours; ${testers.length} named testers`;
+  return `on ${day}, ${accounts} accounts had used the vault: ${mine} ours, ${cannotTell} cannot tell, ${notOurs} confirmed not ours; ${testers.length} named testers. pnpm judge --live counts now`;
 }
 
 /** The records of the runs, not the runs: those need Rust and take an hour. */
@@ -163,16 +168,16 @@ function mutantsAndCoverage(): string {
 }
 
 const OFFLINE: Check[] = [
-  { id: "loan", title: "recorded loan", criteria: ["working product"], run: recordedLoan },
-  { id: "price-rule", title: "price rule on real history", criteria: ["innovation"], run: priceRule },
-  { id: "february", title: "February replay", criteria: ["innovation"], run: february },
-  { id: "fingerprints", title: "contract fingerprints", criteria: ["code quality"], run: fingerprints },
-  { id: "market", title: "market figures", criteria: ["market fit"], run: marketFigures },
-  { id: "readme-figures", title: "README figures", criteria: ["code quality"], run: readmeFigures },
-  { id: "readme-links", title: "README local links", criteria: ["code quality"], run: readmeLinks },
-  { id: "claims", title: "claims and their answers", criteria: ["working product", "code quality"], run: claimsFile },
-  { id: "accounts", title: "recorded accounts", criteria: ["working product"], run: recordedAccounts },
-  { id: "mutants", title: "mutants and coverage", criteria: ["code quality"], run: mutantsAndCoverage },
+  { id: "loan", title: "recorded loan decodes and adds up", criteria: ["working product"], run: recordedLoan },
+  { id: "price-rule", title: "price rule replayed on real history", criteria: ["innovation"], run: priceRule },
+  { id: "february", title: "February replay refuses the three loans", criteria: ["innovation"], run: february },
+  { id: "fingerprints", title: "compiled files equal recorded hashes", criteria: ["code quality"], run: fingerprints },
+  { id: "market", title: "market figures equal their records", criteria: ["market fit"], run: marketFigures },
+  { id: "readme-figures", title: "README figures equal their records", criteria: ["code quality"], run: readmeFigures },
+  { id: "readme-links", title: "README local links resolve", criteria: ["code quality"], run: readmeLinks },
+  { id: "claims", title: "claims have a supporting answer", criteria: ["working product", "code quality"], run: claimsFile },
+  { id: "accounts", title: "recorded accounts add up", criteria: ["working product"], run: recordedAccounts },
+  { id: "mutants", title: "mutant and coverage records are current", criteria: ["code quality"], run: mutantsAndCoverage },
 ];
 
 // ---- Against the network ----
@@ -220,11 +225,7 @@ async function codeOnNetwork(): Promise<string> {
 }
 
 /** Simulates a read-only call, unsigned, from a public key. */
-async function call({ contractId, function: name, args, expected }: Extract<Claim, { kind: "view" }>, source: string): Promise<unknown> {
-  const values = Object.entries(args).map(([argument, value]) => {
-    if (!StrKey.isValidEd25519PublicKey(value) && !StrKey.isValidContract(value)) throw new Error(`${argument}: only addresses can be passed`);
-    return new Address(value).toScVal();
-  });
+async function simulate(contractId: string, name: string, source: string, values: xdr.ScVal[] = []): Promise<unknown> {
   const transaction = new TransactionBuilder(new Account(source, "0"), { fee: "100", networkPassphrase: Networks.TESTNET })
     .addOperation(new Contract(contractId).call(name, ...values))
     .setTimeout(0)
@@ -233,10 +234,62 @@ async function call({ contractId, function: name, args, expected }: Extract<Clai
     .toXdr("base64");
   const { error, results } = await rpcCall<{ error?: string; results?: { xdr: string }[] }>("simulateTransaction", { transaction });
   if (error !== undefined || !results?.[0]) throw new Error((error ?? "no result").split("\n")[0]);
-  const value = asPrinted(xdr.ScVal.fromXdr(results[0].xdr, "base64"));
+  return asPrinted(xdr.ScVal.fromXdr(results[0].xdr, "base64"));
+}
+
+/** The call a claim describes. */
+async function call({ contractId, function: name, args, expected }: Extract<Claim, { kind: "view" }>, source: string): Promise<unknown> {
+  const values = Object.entries(args).map(([argument, value]) => {
+    if (!StrKey.isValidEd25519PublicKey(value) && !StrKey.isValidContract(value)) throw new Error(`${argument}: only addresses can be passed`);
+    return new Address(value).toScVal();
+  });
+  const value = await simulate(contractId, name, source, values);
   // A variant of a Rust enum arrives as a list, its name and its content. The CLI knows the type and prints {name: content}.
   const variant = typeof expected === "object" && expected !== null && !Array.isArray(expected) && Object.keys(expected).length === 1;
   return variant && Array.isArray(value) && value.length === 2 && typeof value[0] === "string" ? { [value[0]]: value[1] } : value;
+}
+
+/** What the app reads before it offers a loan, asked again without the app. */
+async function loanPossibleNow(): Promise<string> {
+  const { price, vault, testOracles } = json<Deployment>("deployments/testnet.json");
+  const { sourceAccount } = parseClaims(read("docs/claims.json"));
+  const ask = <T>(contractId: string, name: string, values?: xdr.ScVal[]) => simulate(contractId, name, sourceAccount, values) as Promise<T>;
+  const params = await ask<{ oracle_max_age_secs: number; min_oracles: number }>(price.contractId, "params");
+  const { timestamp } = await ask<{ timestamp: number }>(price.contractId, "last_report");
+  const officialAge = await ask<number>(price.contractId, "staleness_secs");
+  // `asset()` answers Other(symbol): the name and its content.
+  const [kind, symbol] = await ask<[string, string]>(price.contractId, "asset");
+  const asset = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(kind), xdr.ScVal.scvSymbol(symbol)]);
+  const sources: Now["sources"] = [];
+  for (const { contractId, standsFor } of testOracles) {
+    const reading = await ask<{ timestamp: number } | null>(contractId, "lastprice", [asset]);
+    sources.push({ name: standsFor, age: reading === null ? null : timestamp + officialAge - reading.timestamp });
+  }
+  const mintPrice = await ask<string>(price.contractId, "mint_price").then(
+    (value) => ({ value: BigInt(value) }),
+    (error: Error) => {
+      if (error instanceof NoAnswer) throw error;
+      const code = /Error\(Contract, #(\d+)\)/.exec(error.message)?.[1];
+      return { code: code === undefined ? null : Number(code), reason: error.message };
+    },
+  );
+  const health = await ask<{ bonds_expected: string; bonds_held: string; frozen: boolean }>(vault.contractId, "health");
+  const totals = await ask<{ debt: string; sold: string }>(vault.contractId, "totals");
+  const now: Now = {
+    mintPrice,
+    limitBps: await ask<number>(price.contractId, "max_ltv_bps"),
+    officialAge,
+    sources,
+    maxAgeSecs: params.oracle_max_age_secs,
+    minSources: params.min_oracles,
+    paused: await ask<boolean>(vault.contractId, "paused"),
+    exitOnly: await ask<boolean>(vault.contractId, "exit_only"),
+    frozen: health.frozen,
+    unbooked: BigInt(health.bonds_expected) - BigInt(health.bonds_held),
+    capLeft: BigInt((await ask<{ total_cap: string }>(vault.contractId, "config")).total_cap) - BigInt(totals.debt) - BigInt(totals.sold),
+  };
+  demand(whyNoLoan(now).map((why) => `nobody can get dollars now: ${why}`));
+  return describeNow(now);
 }
 
 async function claimsOnNetwork(): Promise<string> {
@@ -277,17 +330,8 @@ async function linkedOnNetwork(page: string): Promise<string> {
   return `${links.size - transactions} linked addresses and ${transactions} linked transactions exist on testnet`;
 }
 
-/** The live site, as docs/claims.json names it. */
-function siteUrl(): string {
-  if (process.env.POTOSI_SITE_URL) return process.env.POTOSI_SITE_URL.replace(/\/+$/, "");
-  const claim = parseClaims(read("docs/claims.json")).claims.find(({ id }) => id === "live-site");
-  const url = claim?.kind === "command" ? claim.command.find((word) => word.startsWith("https://")) : undefined;
-  if (url === undefined) throw new Error("docs/claims.json does not name the live site");
-  return url.replace(/\/+$/, "");
-}
-
 async function proofPage(): Promise<string> {
-  const url = `${siteUrl()}/proof`;
+  const url = `${siteUrl(read("docs/claims.json"))}/proof`;
   // Stellar answered before this ran, so a silent site is the site's own failure.
   const { status, text } = await twice(() => request(url)).catch((error: Error) => {
     throw new Error(`the live site did not answer: ${error.message}`);
@@ -359,12 +403,13 @@ async function accountsOnNetwork(): Promise<string> {
 }
 
 const LIVE: Check[] = [
-  { id: "loan-live", title: "loan on the network", criteria: ["working product"], run: loanOnNetwork },
-  { id: "code-live", title: "code on the network", criteria: ["code quality"], run: codeOnNetwork },
-  { id: "claims-live", title: "claims on the network", criteria: ["working product", "code quality"], run: claimsOnNetwork },
-  { id: "readme-live", title: "README links on the network", criteria: ["working product"], run: () => linkedOnNetwork(read("README.md")) },
-  { id: "accounts-live", title: "accounts on the network", criteria: ["working product"], run: accountsOnNetwork },
-  { id: "proof-page", title: "live proof page", criteria: ["working product"], run: proofPage },
+  { id: "loan-live", title: "recorded loan equals the network's", criteria: ["working product"], run: loanOnNetwork },
+  { id: "loan-now", title: "a loan is possible now", criteria: ["working product"], run: loanPossibleNow },
+  { id: "code-live", title: "deployed code equals the files", criteria: ["code quality"], run: codeOnNetwork },
+  { id: "claims-live", title: "network claims hold now", criteria: ["working product", "code quality"], run: claimsOnNetwork },
+  { id: "readme-live", title: "README links exist on testnet", criteria: ["working product"], run: () => linkedOnNetwork(read("README.md")) },
+  { id: "accounts-live", title: "accounts agree with the network", criteria: ["working product"], run: accountsOnNetwork },
+  { id: "proof-page", title: "live proof page links exist", criteria: ["working product"], run: proofPage },
 ];
 
 /** Why the network cannot be asked, or null when both services answer. */

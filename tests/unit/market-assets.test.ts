@@ -10,6 +10,7 @@ import {
   pageNames,
   parseAllNetworks,
   parsePageValue,
+  parseStellarRow,
   plain,
   ringsDrift,
   ringTwoTotals,
@@ -117,6 +118,13 @@ describe("pages", () => {
     expect(() => parseAllNetworks("nothing")).toThrow("no longer gives a total");
   });
 
+  it("reads the same page's figure for Stellar from its row", () => {
+    const { stellar } = recorded.ringThree;
+    expect(parseStellarRow(`| Ethereum | $9.00B |\n${stellar.text}\n`)).toEqual(stellar);
+    expect(parseStellarRow("| Stellar | $950.25M |").dollars).toBe(950_250_000);
+    expect(() => parseStellarRow("| Stellar | n/a |")).toThrow("no longer has a row");
+  });
+
   it("reads a fund's value and the day of its page", () => {
     const page = "---\ngenerated: 2026-12-27T06:49:23Z\n---\n- **Net Asset Value:** $9.05 (down)\n";
     expect(parsePageValue(page)).toEqual({ value: "9.05", at: "2026-12-27T06:49:23Z" });
@@ -184,6 +192,7 @@ describe("the check", () => {
     expect(ringsDrift(recorded, { ...recorded, ringTwo: { ...ringTwo, total } })).toHaveLength(1);
     expect(ringsDrift(recorded, { ...recorded, ringTwo: { ...ringTwo, assets: ringTwo.assets.slice(1) } })).toHaveLength(1);
     expect(ringsDrift(recorded, { ...recorded, ringThree: { ...ringThree, dollars: 1 } })).toHaveLength(1);
+    expect(ringsDrift(recorded, { ...recorded, ringThree: { ...ringThree, stellar: { ...ringThree.stellar, dollars: 1 } } })).toHaveLength(1);
     expect(ringsDrift(recorded, { ...recorded, fees: { ...fees, sellFeeBps: fees.sellFeeBps + 1 } })).toHaveLength(1);
   });
 });

@@ -1,11 +1,11 @@
 {
-  "countedAt": "2026-12-27T14:28:38.308Z",
+  "countedAt": "2026-12-27T16:52:55.832Z",
   "passed": {
-    "app": 1506,
+    "app": 1532,
     "contracts": 508
   },
   "declared": {
-    "app": 1047,
+    "app": 1065,
     "contracts": 417
   }
 }

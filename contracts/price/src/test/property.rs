@@ -106,11 +106,36 @@ proptest! {
         prop_assert!(first == 0 || first >= 8_000);
     }
 
-    /// No price and no number of decimals an oracle reports can stop the
-    /// contract.
+    /// Whatever price and number of decimals an oracle reports, the price in 7
+    /// decimals is the reported one with the rest cut, or is refused because it
+    /// does not fit. Nothing stops the contract.
     #[test]
-    fn normalizing_never_panics(price in any::<i128>(), decimals in any::<u32>()) {
-        let _ = pricing::normalize(price, decimals);
-        let _ = pricing::normalize(price, decimals % 64);
+    fn normalizing_cuts_or_refuses_and_never_panics(
+        price in prop_oneof![any::<i128>(), -1_000_000_000_000i128..1_000_000_000_000],
+        decimals in any::<u32>()
+    ) {
+        for decimals in [decimals, decimals % 64] {
+            let normalized = pricing::normalize(price, decimals);
+            if decimals <= 7 {
+                // Units added: exact, or too large for the type.
+                let scale = 10u128.pow(7 - decimals);
+                let fits = price.unsigned_abs() <= i128::MIN.unsigned_abs() / scale;
+                prop_assert_eq!(normalized.is_some(), fits);
+                if let Some(value) = normalized {
+                    prop_assert_eq!(value.signum(), price.signum());
+                    prop_assert_eq!(value.unsigned_abs() / scale, price.unsigned_abs());
+                    prop_assert_eq!(value.unsigned_abs() % scale, 0);
+                }
+            } else {
+                // Units cut. 10^38 is the largest power of ten the type holds.
+                prop_assert_eq!(normalized.is_some(), decimals <= 7 + 38);
+                if let Some(value) = normalized {
+                    let scale = 10i128.pow(decimals - 7);
+                    let cut = price - value * scale;
+                    prop_assert!(cut.unsigned_abs() < scale.unsigned_abs());
+                    prop_assert!(cut == 0 || cut.signum() == price.signum());
+                }
+            }
+        }
     }
 }

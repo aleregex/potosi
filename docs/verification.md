@@ -55,7 +55,7 @@ pnpm demo --mode testnet   # build with NEXT_PUBLIC_POTOSI_MODE=testnet (default
 
 The testnet path is skipped, with the reason, when something it needs is missing. The test oracle readings expire after 2 hours and only the project's price reporter (`scripts/report-nav.ts`) can refresh them, so the path runs only while that reporter has run recently.
 
-The exit status is 0 when the app answered and the testnet path ran or was skipped, 1 when a testnet step or the app failed, and 2 for wrong arguments. `--fresh` is not implemented: new contracts need the admin identities and the deploy scripts. `POTOSI_RPC_URL` replaces the RPC address the preflight probes, to rehearse an outage; the transactions always use the CLI's testnet network.
+The exit status is 0 when the app answered and the testnet path ran, or was left out with `--no-testnet`. It is 1 when a testnet step or the app failed, and also when the testnet path was skipped for a reason nobody asked for, such as Friendbot not funding an account. It is 2 for wrong arguments. `--fresh` is not implemented: new contracts need the admin identities and the deploy scripts. `POTOSI_RPC_URL` replaces the RPC address the preflight probes, to rehearse an outage; the transactions always use the CLI's testnet network.
 
 ## Proof against testnet
 
@@ -86,14 +86,14 @@ Each network call has 10 seconds and one retry. If testnet does not answer, the 
 
 **The copied official value.** `node scripts/report-nav.ts --check` exits 0 when testnet's official value and its time are ones USTRY's feed stored, in the committed history or on mainnet now. The first copy landed on 2026-12-24 at 23:44 UTC: 1.0846780, the value the feed stored at that time (transaction `0e1f274aa341fea31aad03f7208e6bb23b5ed41ea2eb2a2d8080de11e9794eed`). It is not a `pnpm proof` claim, because it would fail now and then for a reason that is not a fault: when the feed stores two values less than an hour apart the price contract refuses the second, and until the next copy testnet holds a value that is neither the feed's current one nor in the committed history.
 
-**The front page.** `readme-figures` runs `pnpm readme:figures --check`: it fails when a number or table between markers in `README.md`, `docs/market.md` or this page is not what its source says, when a relative link there or in `docs/running.md` is broken, or when tests were added or removed since they were last counted. `pnpm readme:figures` fills the numbers in; `pnpm readme:figures --update` runs the app's and the contracts' tests first and records how many passed. `market-figure` measures the USTRY figure again ([market.md](market.md)). The `live-*` and `issuer-*` claims open a public web page and look for the words quoted from it, with `scripts/check-page.ts`.
+**The front page.** `readme-figures` runs `pnpm readme:figures --check`: it fails when a number or table between markers in `README.md`, `JUDGE.md`, `docs/market.md`, `docs/february.md` or this page is not what its source says, when a relative link there or in `docs/running.md` is broken, or when tests were added or removed since they were last counted. `pnpm readme:figures` fills the numbers in; `pnpm readme:figures --update` runs the app's and the contracts' tests first and records how many passed. `--site` looks at the published site and records what it lacks compared with this repository: run it after each deployment. `--time-contracts` times the contracts' tests in a copy with nothing compiled. `market-figure` measures the USTRY figure again ([market.md](market.md)). The `live-*` and `issuer-*` claims open a public web page and look for the words quoted from it, with `scripts/check-page.ts`.
 
 Claims are added only after they have been seen to pass. A testnet reset removes the transactions and contracts, so after one `pnpm proof` fails until the contracts are redeployed and the file is updated. The same applies after a new run of a deploy script if the claims are moved to the new instances.
 
 ## The offline check
 
 ```bash
-pnpm judge          # no network: one line per check, then a table
+pnpm judge          # no network: one line per check, then what was checked for each criterion
 pnpm judge --live   # the same, then the evidence against testnet over HTTPS
 pnpm judge --json   # results as JSON; works with --live too
 ```
@@ -102,23 +102,26 @@ pnpm judge --json   # results as JSON; works with --live too
 
 | Check | Reads | Passes when |
 |---|---|---|
-| Recorded loan | `docs/evidence/judge-loan.json` | The six signed transactions decode to the loan the README describes, on the contracts of `deployments/testnet.json` ([below](#the-recorded-loan)) |
-| Price rule on real history | `docs/evidence/accrual-history.json` | The rule, run again over every value, gives the gaps of `README.md`, `docs/accrual.md` and its chart |
-| February replay | `docs/evidence/february-2026.json` | `replayFebruary()`, the code the app runs, gives the recorded figures |
-| Contract fingerprints | `deployments/wasm/*.wasm` | Each file has the SHA-256 of `deployments/testnet.json` (for the stand-in oracles, of `docs/claims.json`) |
-| Market figures, README figures | The files each figure comes from | Every figure between markers in `README.md`, `docs/market.md` and this page is what its source gives. For the README's, also: no test was added since the last count |
-| README local links | The files linked | Each file and heading exists. Also in `JUDGE.md`, `docs/market.md`, `docs/running.md` and `docs/several-bonds.md` |
-| Mutants and coverage | `docs/evidence/mutation.json`, `docs/evidence/coverage.json` | The counts add up, the contracts and `lib/potosi/pricing.ts` are byte for byte the ones measured, and every mutant that was not caught has a written reason. It does not run the tools |
-| Claims and their answers | `docs/claims.json`, `docs/evidence/claims-observed.json` | Every claim has a kind `pnpm proof` knows and a recorded answer to that same claim, and the answer supports it |
+| Recorded loan decodes and adds up | `docs/evidence/judge-loan.json` | The six signed transactions decode to the loan the README describes, on the contracts of `deployments/testnet.json` ([below](#the-recorded-loan)) |
+| Price rule replayed on real history | `docs/evidence/accrual-history.json` | The rule, run again over every value, gives the gaps of `README.md`, `docs/accrual.md` and its chart |
+| February replay refuses the three loans | `docs/evidence/february-2026.json` | `replayFebruary()`, the code the app runs, gives the recorded figures |
+| Compiled files equal recorded hashes | `deployments/wasm/*.wasm` | Each file has the SHA-256 of `deployments/testnet.json` (for the stand-in oracles, of `docs/claims.json`). It says nothing about the source: `pnpm wasm:hashes` does |
+| Market figures and README figures equal their records | The files each figure comes from | Every figure between markers in `README.md`, `JUDGE.md`, `docs/market.md`, `docs/february.md` and this page is what its source gives. For the README's, also: no test was added since the last count |
+| README local links resolve | The files linked | Each file and heading exists. Also in `JUDGE.md`, `docs/market.md`, `docs/february.md`, `docs/running.md`, `docs/several-bonds.md` and this page |
+| Recorded accounts add up | `docs/evidence/accounts.json` | Its totals are those of its own events, counted again |
+| Mutant and coverage records are current | `docs/evidence/mutation.json`, `docs/evidence/coverage.json` | The counts add up, the contracts, `lib/potosi/pricing.ts` and the tests that ran over them are byte for byte the ones measured, and every mutant that was not caught has a written reason. It does not run the tools |
+| Claims have a supporting answer | `docs/claims.json`, `docs/evidence/claims-observed.json` | Every claim has a kind `pnpm proof` knows and a recorded answer to that same claim, and the answer supports it |
 
 With `--live`, over HTTPS and still without the `stellar` CLI:
 
 | Check | Passes when |
 |---|---|
-| Loan on the network | Horizon returns the recorded envelopes, results and ledgers. While the RPC has the transactions, about 7 days, the metadata agrees too, apart from the order of the ledger entries changed and the time each node took, which differ between nodes |
-| Code on the network | Each deployed contract runs the recorded hash, and the code under it is the committed file, byte for byte |
-| Claims on the network | Every `tx`, `wasm` and `view` claim holds now. `command` claims start local programs, so only `pnpm proof` runs them |
-| README links, live proof page | Every address and transaction linked to the explorer exists on testnet. The page is fetched from the site that the `live-site` claim names |
+| Recorded loan equals the network's | Horizon returns the recorded envelopes, results and ledgers. While the RPC has the transactions, about 7 days, the metadata agrees too, apart from the order of the ledger entries changed and the time each node took, which differ between nodes |
+| A loan is possible now | The price contract gives a price and a limit above zero, and the vault is not paused, exit-only, frozen, short of bonds or full. All of it by simulation. It fails when fewer than two of the price sources were refreshed in the last 2 hours, and names their ages |
+| Deployed code equals the files | Each deployed contract runs the recorded hash, and the code under it is the committed file, byte for byte |
+| Network claims hold now | Every `tx`, `wasm` and `view` claim holds now. `command` claims start local programs, so only `pnpm proof` runs them |
+| Accounts agree with the network | The vault's events the RPC still has agree with the record, and two separate counts of them agree |
+| README links and live proof page links exist | Every address and transaction linked to the explorer exists on testnet. The page is fetched from the site that the `live-site` claim names |
 
 If testnet does not answer, `--live` fails and says that the network is the problem. `POTOSI_HORIZON_URL`, `POTOSI_RPC_URL` and `POTOSI_SITE_URL` replace the addresses.
 
@@ -223,9 +226,9 @@ pnpm mutants --jobs 2         # 4 at once if not given
 
 | Changed | With | Mutants | Do not compile | Caught | Missed | Timed out | Took | Run on |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| `price` contract | cargo-mutants 27.1.0 | 183 | 9 | 173 | 1 | 0 | 6 min | 2026-12-27 |
-| `vault` contract | cargo-mutants 27.1.0 | 352 | 18 | 329 | 5 | 0 | 19 min | 2026-12-27 |
-| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 174 | 0 | 163 | 11 | 0 | 72 s | 2026-12-27 |
+| `price` contract | cargo-mutants 27.1.0 | 183 | 9 | 173 | 1 | 0 | 7 min | 2026-12-27 |
+| `vault` contract | cargo-mutants 27.1.0 | 352 | 18 | 329 | 5 | 0 | 32 min | 2026-12-27 |
+| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 174 | 0 | 163 | 11 | 0 | 2 min | 2026-12-27 |
 
 <!-- /figure -->
 
@@ -235,7 +238,7 @@ The times are from an Apple silicon laptop, 4 mutants at a time. It needs severa
 - **`lib/potosi/pricing.ts`.** Our own [`scripts/lib/mutation-ts.ts`](../scripts/lib/mutation-ts.ts), about 100 lines on the TypeScript compiler that is already installed, with the same kinds of change plus rounding turned around. StrykerJS, the usual tool, would have added 27 packages, and what those need, for one file.
 - **Two passes for the vault.** The first leaves out the two slowest property tests. The second runs every test on what the first did not catch. What some of the tests catch, all of them catch.
 
-What is left, each with its reason. The reasons are written by hand, and `pnpm judge` fails if one is missing or if a changed file is no longer the one that ran:
+What is left, each with its reason. The reasons are written by hand, and `pnpm judge` fails if one is missing or if a changed file, or a test that ran over it, is no longer the one that ran:
 
 <!-- figure:mutants-survivors -->
 
@@ -296,7 +299,7 @@ pnpm coverage --only app         # lib/potosi, with Vitest's V8 provider
 - In `price` and `vault` the lines that no test runs are the `#[contracttype]` marks above data types, which stand for code the SDK writes, and one line of the vault: `health()` when the sum of the books does not fit in 128 bits.
 - `lib/potosi` is measured while the whole suite of `pnpm test` runs, screens included. What it leaves out is mostly code that talks to a network: `pnpm test:e2e:testnet`, `pnpm break-it` and `pnpm path:testnet` run parts of it, and are not counted.
 - Test code is never counted. [evidence/coverage.json](evidence/coverage.json) has the counts of each file and the lines that no test runs.
-- It takes about 4 minutes on the same laptop. The figures are of the date shown. `pnpm judge` checks that the contracts have not changed since; it does not check that for `lib/potosi`.
+- It takes about 4 minutes on the same laptop. The figures are of the date shown. `pnpm judge` checks that the contracts and their tests have not changed since; it does not check that for `lib/potosi`.
 
 ## Property tests
 
@@ -310,7 +313,7 @@ Tests that check a statement on many random cases, instead of on examples. The t
 | `contracts/price/src/test/property.rs` | `mint_price_fails_cleanly_or_is_at_most_the_real_value` | Whatever the oracles answer, the mint price is above zero and at most the real value and the accrual price, or the call fails with a known error. | 512 |
 | `contracts/price/src/test/property.rs` | `accrual_grows_with_time_and_stays_under_the_real_value` | The accrual price never falls as time passes and never passes the real value. | 512 |
 | `contracts/price/src/test/property.rs` | `limit_stays_in_bounds_and_never_rises` | The mint limit never rises as the official value ages, and is either zero or between 80% and 90%. | 512 |
-| `contracts/price/src/test/property.rs` | `normalizing_never_panics` | No price and no number of decimals an oracle reports can stop the contract. | 512 |
+| `contracts/price/src/test/property.rs` | `normalizing_cuts_or_refuses_and_never_panics` | Whatever price and number of decimals an oracle reports, the price in 7 decimals is the reported one with the rest cut, or is refused because it does not fit. | 512 |
 | `contracts/price/src/test/report_limits.rs` | `no_sequence_of_reports_moves_more_than_the_limit_in_24_hours` | Whatever a reporter tries, at any two moments up to 24 hours apart the values in force are within 1% of the earlier one. | 256 |
 | `contracts/vault/src/test/agent.rs` | `no_sequence_of_agent_calls_harms_the_user` | Whatever the agent calls, the user's bonds only move into the user's own position, their PTSI only cancels their own debt, and no limit is passed. | 200 |
 | `contracts/vault/src/test/february.rs` | `a_market_price_too_far_above_the_official_value_issues_nothing` | For any market price above the official value by more than the allowed distance, no new dollars are issued, whatever the amount and the way. | 128 |

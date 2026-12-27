@@ -55,10 +55,13 @@ describe("the wallet's button", () => {
 });
 
 describe("quotes", () => {
-  it("has a public page and two dates for each", () => {
+  it("has a public page for each, the day it was read and the day its own words give", () => {
     for (const quote of quotes) {
       expect(quote.url).toMatch(/^https:\/\//);
-      expect(quote.published <= quote.readOn).toBe(true);
+      expect(quote.figuresOf <= quote.readOn).toBe(true);
+      // "October 16, 2026", as the page writes it: the day is not ours to choose.
+      const day = new Date(quote.figuresOf).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+      expect(quote.dated).toContain(day);
     }
   });
 

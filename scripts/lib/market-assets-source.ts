@@ -14,6 +14,7 @@ import {
   pageNames,
   parseAllNetworks,
   parsePageValue,
+  parseStellarRow,
   plain,
   ringTwoTotals,
   UNCONFIRMED,
@@ -23,7 +24,7 @@ import {
   type MeasuredAsset,
   type UnconfirmedAsset,
 } from "./market-assets.ts";
-import { HORIZON, horizon, readBond } from "./market-source.ts";
+import { HORIZON, horizon, readBond, retry } from "./market-source.ts";
 import { supply, units, type AssetRecord } from "./market.ts";
 
 export const RECORD = new URL("../../docs/evidence/market-assets.json", import.meta.url);
@@ -35,20 +36,8 @@ const REFLECTOR = "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M";
 const TESTNET = { rpc: "https://soroban-testnet.stellar.org", passphrase: Networks.TESTNET as string };
 /** Calls to the public RPC at a time. It answers 429 to more. */
 const AT_ONCE = 2;
-const ATTEMPTS = 5;
 
 const iso = (secs: number) => new Date(secs * 1000).toISOString();
-
-async function retry<T>(what: string, read: () => Promise<T>): Promise<T> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await read();
-    } catch (error) {
-      if (attempt === ATTEMPTS) throw new Error(`${what}: ${(error as Error).message}`);
-      await new Promise((resolve) => setTimeout(resolve, 3_000 * attempt));
-    }
-  }
-}
 
 async function inTurns<T, R>(items: readonly T[], work: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = new Array(items.length);
@@ -245,7 +234,8 @@ export async function readMarketAssets(progress: (line: string) => void = () => 
   if (bond) Object.assign(bond, { dollars: ringOne.total, lending: ringOne.lending });
   assets.sort((a, b) => b.dollars - a.dollars);
   const notConfirmed = await readUnconfirmed();
-  const everywhere = parseAllNetworks(await page(ALL_NETWORKS));
+  const allNetworks = await page(ALL_NETWORKS);
+  const everywhere = { ...parseAllNetworks(allNetworks), stellar: parseStellarRow(allNetworks) };
   return {
     readAt,
     ringOne,

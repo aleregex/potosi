@@ -10,9 +10,10 @@ export interface Quote {
   publisher: string;
   title: string;
   url: string;
-  published: string;
-  /** The day of the data, where the page says so and it is not the day it was published. */
-  dataOf?: string;
+  /** What the page says about its own date, word for word. Neither page gives a day of publication. */
+  dated: string;
+  /** The day of the figures, in that text. */
+  figuresOf: string;
   readOn: string;
 }
 
@@ -25,6 +26,7 @@ function table(heads: string[], align: string, rows: Row[]): string {
 }
 
 const yes = (value: boolean) => (value ? "yes" : "no");
+const listed = (names: string[]) => `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 const cents = (value: string) => Number(value).toFixed(4);
 const bps = (value: number) => `${(value / 100).toFixed(2)}%`;
 const billions = (dollars: number) => `$${(dollars / 1e9).toFixed(2)} billion`;
@@ -86,7 +88,7 @@ export function marketFiguresText(market: MarketAssets, quotes: Quote[]): Record
   ];
   const quoted = quotes.flatMap((quote) => [
     [`quote-${quote.id}`, `"${quote.text}"`],
-    [`quote-${quote.id}-source`, `[${quote.publisher}, "${quote.title}"](${quote.url}), ${longDate(quote.published)}${quote.dataOf ? `, with data of ${longDate(quote.dataOf)}` : ""}`],
+    [`quote-${quote.id}-source`, `[${quote.publisher}, "${quote.title}"](${quote.url}), figures as of ${longDate(quote.figuresOf)}, read on ${longDate(quote.readOn)}`],
   ]);
   return {
     "assets-date": longDate(market.readAt),
@@ -100,6 +102,8 @@ export function marketFiguresText(market: MarketAssets, quotes: Quote[]): Record
     "assets-largest": assets[0].code,
     "assets-table": assetsTable(assets),
     "assets-sources": sourcesTable(assets),
+    "assets-left-out": listed(notConfirmed.map(({ code }) => code)),
+    "assets-left-out-count": String(notConfirmed.length),
     "assets-unconfirmed": table(
       ["Token", "Company", "Tokens seen", "Why it is not confirmed", "Page tried"],
       "llrll",
@@ -114,6 +118,8 @@ export function marketFiguresText(market: MarketAssets, quotes: Quote[]): Record
     "networks-total": billions(ringThree.dollars),
     "networks-date": longDate(ringThree.on),
     "networks-source": `[${ringThree.source}](${ringThree.url})`,
+    "networks-name": ringThree.source,
+    "networks-stellar": billions(ringThree.stellar.dollars),
     "networks-text": `"${ringThree.text}"`,
     "fee-sell": bps(fees.sellFeeBps),
     "fee-redeem": bps(fees.redeemFeeBps),

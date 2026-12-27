@@ -163,6 +163,26 @@ describe.concurrent("one byte changed in a recorded file", () => {
   }, SLOW);
 });
 
+describe.concurrent("a test whose body was emptied", () => {
+  const RUST = /(#\[test\]\nfn \w+\(\) \{\n)[\s\S]*?\n\}/;
+  const TYPESCRIPT = /(\n {2}it\("[^"]+", (?:async )?\(\) => \{\n)[\s\S]*?\n {2}\}\);/;
+  it.each([
+    ["contracts/price/src/test/report.rs", RUST, "$1}", "price"],
+    ["contracts/vault/src/test/auth.rs", RUST, "$1}", "vault"],
+    ["lib/potosi/__tests__/pricing.test.ts", TYPESCRIPT, "$1  });", "pricing"],
+  ])("fails the check until the mutants run again: %s", async (file, body, empty, suite) => {
+    const root = copy();
+    const before = readFileSync(join(root, file), "utf8");
+    const gutted = before.replace(body, empty);
+    expect(gutted.length).toBeLessThan(before.length);
+    writeFileSync(join(root, file), gutted);
+    const { result, detail } = resultOf(await judge(root, ["--json"]), "mutants");
+    expect(result).toBe("FAIL");
+    expect(detail).toContain(`${suite}: tests changed after the run`);
+    expect(detail).toContain(`pnpm mutants --only ${suite}`);
+  }, SLOW);
+});
+
 describe("the recorded loan", () => {
   /** The file with one transaction changed and its own checksum made right again, as a forger would. */
   function forged(name: string, change: (transaction: LoanFile["transactions"][number]) => object): LoanFile {
@@ -296,7 +316,7 @@ describe("--live", () => {
     expect(code).toBe(1);
     expect(stdout).toContain("The problem is the network, not Potosí: ");
     expect(stdout).toMatch(/^PASS {2}recorded loan /m);
-    expect(stdout.match(/^FAIL .*not compared, the network did not answer/gm)).toHaveLength(6);
+    expect(stdout.match(/^FAIL .*not compared, the network did not answer/gm)).toHaveLength(7);
   }, SLOW);
 
   it("accepts a network that returns the recorded loan, and does not blame it for a missing page", async () => {
@@ -319,14 +339,16 @@ describe("--live", () => {
   }, SLOW);
 });
 
-it("ends with the four criteria and the checks that passed under each", () => {
+it("ends with the four criteria, what was checked for each, and that this is no verdict", () => {
   const check = { id: "a", title: "first", detail: "", ms: 1, criteria: ["innovation"] } as const;
   const text = render({ passed: false, live: false, seconds: 1, checks: [{ ...check, result: "PASS" }, { ...check, title: "second", result: "FAIL" }] });
   expect(text).toContain("1 of 2 checks passed in 1.0 s. Failed: second");
-  expect(text.split("\n").slice(-4)).toEqual([
+  expect(text.split("\n").slice(-6)).toEqual([
     "working product  none",
     "innovation       first",
     "market fit       none",
     "code quality     none",
+    "",
+    "These are checks of recorded evidence. None of them is a verdict on a criterion.",
   ]);
 });

@@ -46,15 +46,15 @@ function scoringWords(text: string): string[] {
 
 describe("the first 60 lines", () => {
   it.each([
-    ["why it is needed", ["market-lending", "february-lent", "february-worth"], ["docs/february.md"]],
+    ["why it is needed", ["market-largest-share", "market-lending", "february-lent", "february-worth"], ["docs/february.md"]],
     ["what a holder gains", [], ["docs/vault.md"]],
     ["what it costs", ["limit-fresh", "limit-aged", "fee-sell", "fee-redeem"], []],
     ["what it cannot prevent", [], ["docs/freeze.md", "docs/mainnet.md#prices"]],
-    ["the limits", [], ["docs/simulated.md#testnet", "docs/security.md#open-findings", "docs/security.md#s-14"]],
+    ["the limits", [], ["docs/simulated.md#testnet", "docs/security.md#open-findings", "docs/security.md#s-14", "docs/security.md#s-15"]],
     ["the trial", ["one-tap-limit", "loan-date", "loan-links", "loan-refused"], ["https://potosi-lemon.vercel.app/proof"]],
-    ["the check", ["judge-time"], ["JUDGE.md"]],
-    ["where to look", ["tests-app", "tests-contracts", "mutants-caught", "mutants-viable"], ["docs/verification.md#mutation-testing"]],
-    ["the market", ["market-total", "assets-total", "assets-as-is", "networks-total", "networks-source"], ["docs/market.md#ring-1-ustry", "docs/market.md#ring-2-the-same-network"]],
+    ["the check", ["judge-time", "contracts-time"], ["JUDGE.md"]],
+    ["where to look", ["tests-app", "tests-contracts", "mutants-caught", "mutants-viable", "mutants-pricing-caught", "mutants-pricing-viable"], ["docs/verification.md#mutation-testing"]],
+    ["the market", ["market-total", "assets-total", "assets-left-out", "networks-stellar", "assets-as-is", "networks-total", "networks-source"], ["docs/market.md#ring-1-ustry", "docs/market.md#ring-2-the-same-network"]],
     ["adoption and earnings", ["earn-once"], ["docs/market.md#who-adopts-it", "docs/market.md#what-it-earns"]],
     ["why now", ["quote-working-share", "quote-working-share-source"], []],
     ["who has used it", ["accounts-date", "accounts-total", "accounts-ours", "accounts-cannot-tell", "accounts-not-ours"], []],
@@ -130,12 +130,12 @@ describe("the figures", () => {
     ],
     contracts: [{ name: "C", licence: "MIT", url: "https://example.org" }],
   };
-  const input = { loan, accounts: { recordedAt: 1_798_360_830, totals }, params: DEFAULT_PARAMS, thirdParty, judge: { ranAt: "2026-12-27T10:00:00Z", seconds: 2 }, oneTapTest: "const PATH_LIMIT_MS = 90_000;" };
+  const input = { loan, accounts: { recordedAt: 1_798_360_830, totals }, params: DEFAULT_PARAMS, thirdParty, judge: { ranAt: "2026-12-27T10:00:00Z", seconds: 2 }, contractsTime: { ranAt: "2026-12-27T10:00:00Z", seconds: 181, machine: "M, 8 cores" }, oneTapTest: "const PATH_LIMIT_MS = 90_000;" };
 
   it("come from the records", () => {
     const figures = firstScreenFigures(input);
     expect(figures).toMatchObject({
-      "limit-fresh": "90%", "limit-aged": "80%", "judge-time": "2.0 seconds", "judge-date": "27 December 2026", "one-tap-limit": "90 seconds",
+      "limit-fresh": "90%", "limit-aged": "80%", "judge-time": "2.0 seconds", "contracts-time": "4 minutes", "contracts-machine": "M, 8 cores", "reading-age": "2 hours", "pause-age": "96 hours", "judge-date": "27 December 2026", "one-tap-limit": "90 seconds",
       "loan-date": "27 December 2026", "accounts-total": "1,205", "accounts-not-ours": "0",
       "third-party-packages": "`a` 1.0.0 and 2.0.0 (MIT), `b` 3.0.0 (Apache-2.0)", "third-party-contracts": "C ([MIT](https://example.org))",
     });

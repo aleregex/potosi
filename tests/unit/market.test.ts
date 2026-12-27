@@ -28,17 +28,20 @@ describe("market figures", () => {
         { use: "swap", amount: units("50") },
         { use: "swap", amount: units("2") },
       ],
-      largestAccount: units("700"),
+      accounts: [units("100"), units("0"), units("700"), units("30"), units("25")],
     });
-    expect(figures).toEqual({ total: 2200, lending: 6, swap: 120, largestAccount: 1400 });
+    expect(figures).toEqual({ total: 2200, lending: 6, swap: 120, largestAccount: 1400, secondAccount: 200, otherAccounts: 110, otherHolders: 2, elsewhere: 364 });
   });
 
   it("reports what moved too far", () => {
-    const recorded = { total: 1000, lending: 5, swap: 100, largestAccount: 800 };
+    const recorded = { total: 1000, lending: 5, swap: 100, largestAccount: 800, secondAccount: 50, otherAccounts: 40, otherHolders: 9, elsewhere: 5 };
     expect(drift(recorded, { ...recorded, total: 1150, lending: 9999 })).toEqual([]);
     expect(drift(recorded, { ...recorded, total: 1151 })).toHaveLength(1);
     expect(drift(recorded, { ...recorded, swap: 84 })).toHaveLength(1);
     expect(drift(recorded, { ...recorded, lending: 10_000 })).toHaveLength(1);
+    expect(drift(recorded, { ...recorded, secondAccount: 75, otherAccounts: 20, otherHolders: 1, elsewhere: 0 })).toEqual([]);
+    expect(drift(recorded, { ...recorded, secondAccount: 76 })).toHaveLength(1);
+    expect(drift(recorded, { ...recorded, otherAccounts: 19 })).toHaveLength(1);
   });
 
   it("counts no contract twice", () => {

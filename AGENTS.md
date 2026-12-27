@@ -36,7 +36,7 @@ Potosí issues a digital dollar (PTSI) against tokenized Treasury bonds on Stell
 ```bash
 pnpm install          # dependencies
 pnpm dev              # run the demo at http://localhost:3000 (mock mode, no keys needed)
-pnpm demo             # build, run the path on testnet with throwaway accounts, then serve the app (--check, --no-testnet)
+pnpm demo             # build, run the path on testnet with throwaway accounts, then serve the app (--check, --no-testnet; exits 1 if the testnet part did not run)
 pnpm lint             # ESLint
 pnpm typecheck        # next typegen + tsc
 pnpm test             # Vitest: unit and component tests
@@ -57,7 +57,7 @@ pnpm market:assets    # every tokenized Treasury found on Stellar mainnet, and a
 pnpm test:snippet     # the wallet button of docs/market.md, with real testnet transactions
 pnpm mainnet:plan     # what a small mainnet run would cost, step by step; read only, cannot sign (docs/mainnet.md)
 pnpm mainnet:rehearse # the same list on testnet with throwaway accounts (--record saves it)
-pnpm readme:figures   # fill in the numbers of README.md from their sources (--check; --update runs the tests and counts them)
+pnpm readme:figures   # fill in the numbers of README.md from their sources (--check; --update runs the tests and counts them; --site after a deployment)
 pnpm prices:rehearse  # testnet: the app refreshes old prices by itself, on throwaway contracts (create, age, run; docs/running.md)
 pnpm cctp status      # USDC from Sepolia to Stellar testnet: status, send, resume (needs cast; docs/cctp.md)
 pnpm x402:api         # the paid price API and its facilitator on testnet (docs/x402.md)
@@ -77,7 +77,7 @@ The first `pnpm test:e2e` on a machine needs `pnpm exec playwright install chrom
 #### Contracts
 
 ```bash
-pnpm test:contracts                   # every contract test; needs only rustup (or `cargo test` in any crate folder)
+pnpm test:contracts                   # every contract test; several minutes when nothing is compiled; needs only rustup (or `cargo test` in any crate folder)
 pnpm check:contracts                  # build, fmt, clippy and tests for every crate
 scripts/check-contracts.sh --long     # also the ignored long tests (10,000 sequences)
 pnpm wasm:hashes                      # build every contract and compare it with the hashes recorded for testnet
@@ -98,8 +98,8 @@ The last lines on success, copied from runs on 2026-12-24 (macOS arm64, Node 24.
 | `pnpm dev` | | `✓ Ready in 299ms`, after `- Local: http://localhost:3000`. More lines may follow. It runs until Ctrl+C |
 | `pnpm test` | | `Test Files  N passed (N)` and `Tests  N passed (N)`, then the duration and a tip about the test environment. No `failed` |
 | `pnpm test:contracts` | rustup | `All contract tests passed.`, then one line per crate, like `bond: ok, 28 tests passed, 0 ignored` |
-| `pnpm test:e2e` | Chromium, see above | `8 skipped` and `22 passed (24.5s)`. The skipped ones need testnet: `pnpm test:e2e:testnet` |
-| `pnpm judge` | | A table with four rows, `working product` to `code quality`, after `N of N checks passed`. If tests or claims changed since they were recorded it exits 1 and says which command to run |
+| `pnpm test:e2e` | Chromium, see above | `N skipped` and `N passed`, with no `failed`. The skipped ones need testnet: `pnpm test:e2e:testnet` |
+| `pnpm judge` | | A table with four rows, `working product` to `code quality`, after `N of N checks passed`, and a line saying that these are checks and not a verdict. If tests or claims changed since they were recorded it exits 1 and says which command to run |
 | `pnpm judge --live` | network | The same table, after more checks |
 | `pnpm proof` | `stellar` CLI, network | `N of N claims passed`, with both numbers equal. The claims are in `docs/claims.json` |
 | `pnpm demo --check --no-testnet` | | The summary below |

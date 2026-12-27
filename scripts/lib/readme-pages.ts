@@ -16,18 +16,22 @@ import type { MarketAssets } from "./market-assets.ts";
 import { marketFiguresText, type Quote } from "./market-page.ts";
 import type { MarketFigures } from "./market.ts";
 import { COVERAGE_FILE, type CoverageRecord } from "./coverage.ts";
-import { firstScreenFigures, type JudgeRun, type Loan, type ThirdParty } from "./first-screen.ts";
+import { firstScreenFigures, type ContractsTime, type JudgeRun, type Loan, type ThirdParty } from "./first-screen.ts";
+import { attacksInSource, siteFigures, type SiteRecord } from "./live-site.ts";
 import { MUTATION_FILE, type MutationRecord } from "./mutation.ts";
 import { propertyTable, rustProperties, typescriptProperties, type PropertyTest } from "./property-tests.ts";
 import { qualityFigures } from "./quality-page.ts";
 import { anchors, declaredTests, fill, grouped, longDate, millions, relativeLinks } from "./readme.ts";
 
 export const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-export const PAGES = ["README.md", "docs/market.md", "docs/verification.md"];
-const LINKED = [...PAGES, "docs/running.md", "docs/several-bonds.md", "JUDGE.md"];
+export const PAGES = ["README.md", "JUDGE.md", "docs/market.md", "docs/february.md", "docs/verification.md"];
+const LINKED = [...PAGES, "docs/running.md", "docs/several-bonds.md"];
 const SNIPPET = "examples/spend-without-selling.tsx";
 export const COUNTS = "docs/evidence/test-counts.json";
 export const JUDGE_RUN = "docs/evidence/judge-run.json";
+export const SITE = "docs/evidence/live-site.json";
+export const BREAK_IT_SCREEN = "app/break-it/break-it-screen.tsx";
+export const CONTRACTS_TIME = "docs/evidence/contract-tests-time.json";
 const EXPLORER = "https://stellar.expert/explorer/testnet/contract";
 
 export const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -95,7 +99,7 @@ function firstCommit(): string | null {
 /** Every figure by name. `first-commit` is missing when git cannot tell. */
 export function collect(): Record<string, string> {
   const market = JSON.parse(read("docs/evidence/market-figure.json")) as { readAt: string; dollars: MarketFigures };
-  const { total, swap, lending, largestAccount } = market.dollars;
+  const { total, swap, lending, largestAccount, secondAccount, otherAccounts, otherHolders, elsewhere } = market.dollars;
   const assets = JSON.parse(read("docs/evidence/market-assets.json")) as MarketAssets;
   const { quotes } = JSON.parse(read("docs/evidence/market-sources.json")) as { quotes: Quote[] };
   const february = JSON.parse(read("docs/evidence/february-2026.json")) as {
@@ -123,11 +127,19 @@ export function collect(): Record<string, string> {
     "market-swap-exact": grouped(swap),
     "market-lending-exact": grouped(lending),
     "market-largest-exact": grouped(largestAccount),
+    "market-second-exact": grouped(secondAccount),
+    "market-others-exact": grouped(otherAccounts),
+    "market-others-count": grouped(otherHolders),
+    "market-elsewhere-exact": grouped(elsewhere),
     "accrual-updates": accrual.intervals,
     "accrual-above": accrual.overshoots,
     "accrual-falls": accrual.falls,
     "accrual-worst": bps(accrual.worstSingleMilliBps),
     "accrual-worst-silence": bps(accrual.worstAnySilenceMilliBps),
+    "accrual-oldest": `${accrual.oldestHours} hours`,
+    "accrual-lowest-limit": `${Number(accrual.lowestLimitBps) / 100}%`,
+    "accrual-below-top": `${accrual.belowTopPercent}%`,
+    "accrual-readable": `${accrual.readablePercent}%`,
     "accrual-first": longDate(accrual.first),
     "accrual-last": longDate(accrual.last),
     contracts: contractTable(),
@@ -138,12 +150,15 @@ export function collect(): Record<string, string> {
     "february-worth": wholeDollars(february.expected.bondsWorth),
     "february-reported-high": `$${fact("reported-loss-1")} million`,
     "february-reported-low": `$${fact("reported-loss-2")} million`,
+    "february-reported-frozen": `$${fact("reported-frozen")} million`,
+    ...siteFigures(JSON.parse(read(SITE)) as SiteRecord, attacksInSource(read(BREAK_IT_SCREEN))),
     ...firstScreenFigures({
       loan: JSON.parse(read("docs/evidence/judge-loan.json")) as Loan,
       accounts: JSON.parse(read("docs/evidence/accounts.json")) as AccountsRecord,
       params: DEFAULT_PARAMS,
       thirdParty: JSON.parse(read("docs/evidence/third-party.json")) as ThirdParty,
       judge: JSON.parse(read(JUDGE_RUN)) as JudgeRun,
+      contractsTime: JSON.parse(read(CONTRACTS_TIME)) as ContractsTime,
       oneTapTest: read("tests/e2e/one-tap.spec.ts"),
     }),
     snippet: `\n\n\`\`\`tsx\n${read(SNIPPET)}\`\`\`\n\n`,

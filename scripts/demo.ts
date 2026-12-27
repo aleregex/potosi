@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   duration,
+  exitCode,
   explorerLine,
   findFreePort,
   parseDemoArgs,
@@ -27,6 +28,7 @@ import {
   USAGE,
   type DemoOptions,
   type Endpoint,
+  type Outcome,
 } from "./lib/demo.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -148,11 +150,6 @@ async function reach({ url, kind }: Endpoint): Promise<string | null> {
 }
 
 const heading = (title: string) => console.log(`\n### ${title}`);
-
-interface Outcome {
-  state: "ran" | "skipped" | "failed";
-  detail: string;
-}
 
 const skipped = (detail: string): Outcome => ({ state: "skipped", detail });
 const failed = (detail: string): Outcome => ({ state: "failed", detail });
@@ -324,7 +321,10 @@ async function demo(options: DemoOptions): Promise<number> {
   console.log(`testnet     ${testnet.state}: ${testnet.detail}`);
   console.log(`web app     ${options.check ? "started, checked and stopped" : "running"}`);
   console.log(`total time  ${duration(Date.now() - started)}`);
-  const code = testnet.state === "failed" ? 1 : 0;
+  const code = exitCode(testnet, options.testnet);
+  if (code !== 0 && testnet.state === "skipped") {
+    console.log("\nThe testnet part was asked for and did not run, so the exit status is 1. --no-testnet leaves it out.");
+  }
   if (options.check) return code;
 
   console.log(`\nOpen ${url} and press "Try with a test account". Ctrl+C stops the server.`);

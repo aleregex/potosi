@@ -34,6 +34,7 @@ import {
   readOutcomes,
   sourcesOf,
   SUITES,
+  testsOf,
   withReasons,
   type Mutant,
   type MutationRecord,
@@ -151,9 +152,10 @@ async function typescript(jobs: number): Promise<Ran> {
 
 async function run(suite: Suite, jobs: number): Promise<SuiteRecord> {
   const started = Date.now();
-  const before = sourcesOf(ROOT, suite);
+  const files = () => ({ sources: sourcesOf(ROOT, suite), tests: testsOf(ROOT, suite) });
+  const before = files();
   const { found, ...how } = suite === "pricing" ? await typescript(jobs) : contract(suite, jobs);
-  if (JSON.stringify(before) !== JSON.stringify(sourcesOf(ROOT, suite))) throw new Error("the source changed during the run");
+  if (JSON.stringify(before) !== JSON.stringify(files())) throw new Error("the source or a test changed during the run");
   const all = [...found.values()].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column || a.mutation.localeCompare(b.mutation));
   const count = (outcome: Outcome) => all.filter((mutant) => mutant.outcome === outcome).length;
   const survivors = all.flatMap(({ outcome, ...mutant }) =>
@@ -170,7 +172,7 @@ async function run(suite: Suite, jobs: number): Promise<SuiteRecord> {
     missed: count("missed"),
     timeout: count("timeout"),
     unviable: count("unviable"),
-    sources: before,
+    ...before,
     survivors,
   };
 }

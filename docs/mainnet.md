@@ -13,7 +13,7 @@ Figures were read on 2026-12-27. They move: run `pnpm mainnet:plan` again before
 1. **There are two price feeds, and only one is independent.** [Details](#prices). A run needs both to answer, and a wrong official value has only one feed to contradict it.
 2. **Who may hold the bond.** The issuer's terms exclude US persons, and its services exclude residents of more countries. [Details](#the-bond). Whoever signs has to be allowed, and whether a contract may hold the bond for others is a question for the issuer and a lawyer.
 3. **The contracts are unaudited.**
-4. **A stolen reporter key can drain the reserve** ([S-14](security.md#s-14)). The caps of this run keep that small. It has to be fixed in the contracts before the vault holds anybody else's bonds.
+4. **Two stolen keys can take bonds.** The price admin's takes nearly all of them ([S-15](security.md#s-15)), and the reporter's drains the reserve ([S-14](security.md#s-14)). The caps of this run keep that small. Both have to be fixed in the contracts before the vault holds anybody else's bonds.
 
 The vault that can hold the real bond, which asks it `authorized` ([security.md](security.md#whose-freeze-counts)), is deployed on testnet and was rehearsed with a classic asset as the bond on 2026-12-27. Nothing is on mainnet.
 
@@ -133,7 +133,7 @@ The exact values are in [`scripts/mainnet/steps.ts`](../scripts/mainnet/steps.ts
 
 The reporter has its own account on purpose. The contracts also accept one address as admin and reporter (tried on testnet on 2026-12-27, `pnpm mainnet:rehearse --one-key`), but then that account's 2 of 3 applies to `report_nav` as well: every new official value would need two signatures.
 
-One account is the admin of the three contracts, to save fees. **It can never be replaced in the contracts**, but its signers can be changed. So losing two of the three keys means nobody can pause or book a loss again. The admin cannot take bonds or create PTSI. No single device should hold two of its keys.
+One account is the admin of the three contracts, to save fees. **It can never be replaced in the contracts**, but its signers can be changed. So losing two of the three keys means nobody can pause or book a loss again. No function gives the admin bonds or PTSI, but as price admin it can change the price rules and then take nearly every bond ([S-15](security.md#s-15)). No single device should hold two of its keys.
 
 ## If something goes wrong
 
@@ -153,7 +153,7 @@ From [security.md](security.md), said for real money. S-1 and S-3 are fixed in t
 | Risk | In this run |
 |---|---|
 | No audit | A bug can lose all the bonds in the vault: about 19.50 USDC |
-| [The price admin's key](security.md#the-price-admins-key) | It can take nearly every bond, with no delay and no way to stop the redemptions. Here it needs 2 of 3 signatures |
+| [S-15](security.md#s-15) the price admin's key | It can take nearly every bond, with no delay and no way to stop the redemptions. Here it needs 2 of 3 signatures |
 | [S-2](security.md#s-2) old close clock | Cannot matter if the user keeps the debt well under 92%. Here it is about 58% |
 | [S-4](security.md#s-4) one feed stops minting | Permanent here, since there are only two. Leaving still works |
 | [S-5](security.md#s-5) silent reporter | Only after 7 days without a report. The run lasts hours |
