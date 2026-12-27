@@ -35,11 +35,19 @@ describe("one price round", () => {
     });
   });
 
-  it("refreshes the sources around testnet's value before it complains", async () => {
+  it("sets the sources around the real value, not testnet's, before it complains", async () => {
     const jump = await round({ value: 102_000_000n, timestamp: Number(NOW) - 60 });
     expect(jump.problem).toMatch(/more than 100 bps away/);
-    expect(jump.done).toEqual([`A 9998000 at ${NOW}`, `C 100030000000000 at ${NOW}`]);
+    expect(jump.done).toEqual([`A 10197960 at ${NOW}`, `C 102030600000000 at ${NOW}`]);
     expect((await round({ error: "timeout" }, 300_000n)).problem).toMatch(/over 72 h old/);
+  });
+
+  /** Finding S-14: a stolen reporter key signs 1.0, a minute ago, and the real value is 1.005. */
+  it("never makes the sources repeat a value that only testnet has", async () => {
+    const { done } = await round({ value: 100_500_000n, timestamp: Number(NOW) - 3_600 }, 60n);
+    expect(done).toEqual([`A 10047990 at ${NOW}`, `C 100530150000000 at ${NOW}`]);
+    expect((await round({ error: "timeout" }, 60n)).done).toEqual([]);
+    expect((await round({ value: 0n, timestamp: Number(NOW) - 60 }, 60n)).done).toEqual([]);
   });
 
   it("rounds a source's price down", () => {

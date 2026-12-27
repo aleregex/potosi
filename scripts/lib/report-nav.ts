@@ -132,22 +132,26 @@ export async function refreshSources(ports: Pick<RoundPorts, "publish">, sources
 
 /**
  * Copies the real value if it is newer, then refreshes the sources around the
- * value testnet holds. Returns why somebody has to look at it, or null.
+ * real value, whatever testnet holds. The sources are there to contradict a
+ * false official value, so they never repeat it: without a mainnet reading they
+ * are left to get old. Returns why somebody has to look at it, or null.
  */
 export async function mirrorRound(ports: RoundPorts, sources: Source[]): Promise<string | null> {
   const last = await ports.lastReport();
   const real = await ports.readMainnet();
   const now = await ports.ledgerTime();
   const decision = decide(real, last, now, await ports.reportRules(last));
-  let { nav } = last;
   if (decision.kind === "report") {
     const hash = await ports.report(decision.point);
-    nav = hash === null ? (await ports.lastReport()).nav : decision.point.nav;
-    ports.log(hash === null ? `another round reported first; testnet holds ${dollars(nav, 7)}` : describe(real, decision, last, now, hash));
+    ports.log(hash === null ? "another round reported first" : describe(real, decision, last, now, hash));
   } else {
     ports.log(describe(real, decision, last, now));
   }
-  await refreshSources(ports, sources, nav, now);
+  if ("error" in real || decision.kind === "unreadable") {
+    ports.log("the sources were not refreshed: there is no real value to set them around");
+  } else {
+    await refreshSources(ports, sources, toNav(real.value), now);
+  }
   return failureOf(decision, last, now);
 }
 

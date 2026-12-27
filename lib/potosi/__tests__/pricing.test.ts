@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DAY, DEFAULT_PARAMS as P, HOUR } from "../params";
 import {
   classifyOracles,
+  highestOfficial,
   maxDebt,
   maxLtvBps,
   mintPrice,
@@ -193,17 +194,40 @@ describe("rule 3: mint price is the lower of accrual and median", () => {
   });
 });
 
-describe("what a bond costs in PTSI is the higher of accrual and the upper middle reading", () => {
+describe("what a bond costs in PTSI is the higher of the market and the last ten days", () => {
   it("takes whichever is higher", () => {
-    expect(redeemPrice(10_000_000n, 10_020_000n, P)).toBe(10_020_000n);
-    expect(redeemPrice(10_000_000n, 9_980_000n, P)).toBe(10_000_000n);
+    expect(redeemPrice(10_000_000n, 10_000_000n, 10_020_000n, P)).toBe(10_020_000n);
+    expect(redeemPrice(10_000_000n, 10_000_000n, 9_980_000n, P)).toBe(10_000_000n);
   });
 
   it("allows a gap of exactly 0.50% on either side, and fails one unit past it", () => {
-    expect(redeemPrice(10_000_000n, 10_050_000n, P)).toBe(10_050_000n);
-    expect(redeemPrice(10_000_000n, 9_950_000n, P)).toBe(10_000_000n);
-    expectReject(() => redeemPrice(10_000_000n, 10_050_001n, P), "PriceDeviation");
-    expectReject(() => redeemPrice(10_000_000n, 9_949_999n, P), "PriceDeviation");
+    expect(redeemPrice(10_000_000n, 10_000_000n, 10_050_000n, P)).toBe(10_050_000n);
+    expect(redeemPrice(10_000_000n, 10_000_000n, 9_950_000n, P)).toBe(10_000_000n);
+    expectReject(() => redeemPrice(10_000_000n, 10_000_000n, 10_050_001n, P), "PriceDeviation");
+    expectReject(() => redeemPrice(10_000_000n, 10_000_000n, 9_949_999n, P), "PriceDeviation");
+  });
+
+  it("charges the highest value remembered, however far, and compares the market with accrual", () => {
+    expect(redeemPrice(10_000_000n, 11_000_000n, 9_950_000n, P)).toBe(11_000_000n);
+    expectReject(() => redeemPrice(10_000_000n, 11_000_000n, 10_990_000n, P), "PriceDeviation");
+  });
+
+  // As in contracts/price/src/test/memory.rs: the clock starts at eight in the morning.
+  it("remembers a value for ten whole days after the day it was replaced", () => {
+    const start = 1_800_000_000;
+    const flat = { ...P, accrualRatePerDay: 0n };
+    const reports = [
+      { nav: ONE, timestamp: start, since: start },
+      { nav: 9_900_000n, timestamp: start + HOUR, since: start + HOUR },
+    ];
+    expect(highestOfficial(reports, start + 11 * DAY - 8 * HOUR - 1, flat)).toBe(ONE);
+    expect(highestOfficial(reports, start + 11 * DAY - 8 * HOUR, flat)).toBe(9_900_000n);
+  });
+
+  it("counts what a value had grown to when it was replaced, and what the last one has now", () => {
+    const report = (nav: bigint, at: number) => ({ nav, timestamp: at, since: at });
+    expect(highestOfficial([report(ONE, 0), report(ONE, 5 * DAY)], 5 * DAY, P)).toBe(10_004_000n);
+    expect(highestOfficial([report(ONE, 0)], 5 * DAY, P)).toBe(10_004_000n);
   });
 
   it("uses both middle readings when their number is even, and the same one when it is odd", () => {

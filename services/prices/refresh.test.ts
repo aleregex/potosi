@@ -125,7 +125,8 @@ describe("what a refresh does", () => {
     chain.since = START - HOUR + 1;
     expect(await chain.server()()).toBe("updated");
     expect(chain.methods()).toEqual(["A", "B", "C"]);
-    expect(chain.applied[1].value).toBe(100_000_000n);
+    // Around the real value, which testnet does not have yet.
+    expect(chain.applied[1].value).toBe(100_050_000n);
   });
 
   it("reports no step the contract would refuse", async () => {
@@ -135,7 +136,7 @@ describe("what a refresh does", () => {
     expect(chain.methods()).toEqual(["A", "B", "C"]);
   });
 
-  it("goes on around the value testnet has when mainnet or the report fails", async () => {
+  it("goes on when the report fails, and leaves the sources alone without a real value", async () => {
     const lines: string[] = [];
     const chain = new FakeChain(3 * HOUR);
     chain.trouble = ({ method }) => (method === "report_nav" ? { kind: "refused", reason: "Error(Contract, #23)" } : null);
@@ -145,8 +146,8 @@ describe("what a refresh does", () => {
 
     const dark = new FakeChain(3 * HOUR);
     Object.defineProperty(dark, "real", { get: () => { throw new Error("no answer"); } });
-    expect(await dark.server()()).toBe("updated");
-    expect(dark.methods()).toEqual(["A", "B", "C"]);
+    expect(await dark.server()()).toBe("failed");
+    expect(dark.methods()).toEqual([]);
   });
 });
 

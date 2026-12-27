@@ -59,6 +59,23 @@ export function tooFarFrom(nav: bigint, values: ValueInForce[], maxJumpBps: numb
   });
 }
 
+/** For how many days a value that was in force still counts against whoever takes bonds out. */
+export const MEMORY_DAYS = 10;
+
+/**
+ * The highest official value of the last ten days, accrual included. `reports`
+ * is oldest first. A value counts from the day it was replaced.
+ */
+export function highestOfficial(reports: (ValueInForce & { timestamp: number })[], now: number, params: Params): bigint {
+  const today = Math.floor(now / DAY);
+  return reports.reduce((highest, { nav, timestamp }, i) => {
+    const ended = reports[i + 1]?.since ?? now;
+    if (today - Math.floor(ended / DAY) > MEMORY_DAYS) return highest;
+    const reached = navAccrued(nav, ended - timestamp, params);
+    return reached > highest ? reached : highest;
+  }, 0n);
+}
+
 export type OracleStatus = "ok" | "stale" | "out_of_range" | "failed";
 
 export interface OracleInput {
@@ -119,10 +136,13 @@ export function mintPrice(accrued: bigint, median: bigint, params: Params): bigi
   return accrued < median ? accrued : median;
 }
 
-/** What a bond costs in PTSI: the higher of accrual and the upper middle reading. Fails when they are too far apart. */
-export function redeemPrice(accrued: bigint, upper: bigint, params: Params): bigint {
+/**
+ * What a bond costs in PTSI: the higher of the upper middle reading and the
+ * highest official value remembered. Fails when the reading is too far from accrual.
+ */
+export function redeemPrice(accrued: bigint, highest: bigint, upper: bigint, params: Params): bigint {
   requireNear(accrued, upper, params);
-  return accrued > upper ? accrued : upper;
+  return highest > upper ? highest : upper;
 }
 
 /** Largest debt a position may hold: collateral x price x limit, rounded down. */

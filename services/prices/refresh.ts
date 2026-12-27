@@ -23,7 +23,7 @@ export const RETRY_AFTER_SECS = 20;
 const QUIET_SECS = 5;
 /** How long a refresh goes on looking for a way through. The route is cut at 60 seconds. */
 const GIVE_UP_AFTER_SECS = 50;
-/** How long mainnet may take to answer. Without it the sources are refreshed around the value testnet has. */
+/** How long mainnet may take to answer. Without it nothing is refreshed. */
 const MAINNET_SECS = 10;
 const DAY_MS = 86_400_000;
 
@@ -113,7 +113,7 @@ export function priceRefresher({ chain, sources, readMainnet, log, now = Date.no
         try {
           return await settle("reporter", call, ({ last }) => last.timestamp < timestamp);
         } catch (error) {
-          // The value testnet holds is still good, and the sources are refreshed around it.
+          // The sources are still refreshed, around the real value.
           log(message(error));
           return null;
         }

@@ -25,6 +25,7 @@ export const ErrorCode = {
   ReportTooSoon: 19,
   NothingPending: 20,
   TooEarly: 21,
+  ReporterSuspended: 22,
   // Token codes: the bond's library answers these.
   // The vault checks wallets itself, so from a vault call 100 means the vault is short of bonds.
   VaultShort: 100,
@@ -88,6 +89,7 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   ReportTooSoon: "The last official price is less than an hour old, so another one is not accepted yet.",
   NothingPending: "No change is waiting.",
   TooEarly: "This change was announced less than five days ago, so it cannot take effect yet.",
+  ReporterSuspended: "The administrator stopped the price reports. They start again with the next change of rules.",
   AccountFrozen: "The bond issuer froze this wallet, so its bonds cannot move.",
   FaucetDisabled: "This bond does not hand out test tokens.",
   Paused: "Getting new dollars, payments and sales are paused by the administrator. Repaying and swapping PTSI for bonds still work.",

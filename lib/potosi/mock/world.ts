@@ -47,6 +47,7 @@ import {
   maxDebt,
   maxLtvBps,
   mintPrice,
+  highestOfficial,
   navAccrued,
   oracleMiddle,
   recentValues,
@@ -133,7 +134,7 @@ interface State {
   navTimestamp: number;
   /** Every official value in force during the 24 hours before the last report. */
   recentNavs: ValueInForce[];
-  /** Every official value since the simulated past began. Only charts read it. */
+  /** Every official value since the simulated past began. Charts read it, and the price of a redemption looks ten days back. */
   reports: OfficialValue[];
   reporterHalted: boolean;
   oracles: OracleState[];
@@ -852,7 +853,7 @@ function readPrice(state: State, params: Params): PriceInfo {
     const middle = oracleMiddle(oracles, params);
     info.oracleMedian = middle.lower;
     [info.mintPrice, info.mintPriceError] = priceOrError(() => mintPrice(accrued, middle.lower, params));
-    [info.redeemPrice, info.redeemPriceError] = priceOrError(() => redeemPrice(accrued, middle.upper, params));
+    [info.redeemPrice, info.redeemPriceError] = priceOrError(() => redeemPrice(accrued, highestOfficial(state.reports, state.now, params), middle.upper, params));
   } catch (error) {
     if (!isPotosiError(error)) throw error;
     info.mintPriceError = error.errorName;
