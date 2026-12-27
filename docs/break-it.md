@@ -1,6 +1,6 @@
 # Break It
 
-The `/break-it` screen runs five attacks against the protocol rules.
+The `/break-it` screen runs six attacks against the protocol rules.
 
 - **On testnet** every attack runs for real, from the visitor's browser, on contracts that visitor just created. See
   [Live on testnet](#live-on-testnet).
@@ -10,7 +10,7 @@ The `/break-it` screen runs five attacks against the protocol rules.
 
 ## Live on testnet
 
-Two of the attacks need the powers of the bond issuer and of a price source. No key with those powers over the shared
+Three of the attacks need the powers of the bond issuer and of a price source. No key with those powers over the shared
 contracts may be in a browser or on a server of ours. So each visitor gets **their own scenario**: the browser creates
 new instances of the contracts, and the visitor's throwaway account is their admin, bond issuer and price reporter. The
 shared vault, PTSI, bond and price contracts are never written to. The app only reads the ledger's time from the shared
@@ -39,6 +39,7 @@ with the scripts. A contract is created with the SDK's `Operation.createCustomCo
 | Frozen bonds | The issuer freezes the attacker (real transactions), who then mints and withdraws | `PositionFrozen` (8), twice | Repay 10 PTSI while frozen |
 | Thieving agent | The agent mints, withdraws and pays for the owner without their signature; tops up above its limit; acts for a stranger | `Error(Auth, InvalidAction)` three times, `AgentLimitExceeded` (15), `NotAuthorized` (1). Balances, debts, allowance and counters are the same afterwards | Top up 10 bonds, as allowed |
 | Weekend | Mint one unit above the limit that the price's age leaves; the limit is compared with the documented schedule | `AboveLimit` (4) | Mint 1 PTSI within the limit |
+| The February attack | All three stand-ins report the market price recorded on 22 February 2026 (real transactions), then the three loans of that day are asked for over the same bonds | `NotEnoughOracles` (7), three times | Mint 1 PTSI once the prices are back |
 
 **Simulated or sent.** The network does not take a transaction that fails its simulation, so a call the contract refuses
 is shown as "Rejected in simulation, not sent", with the contract's error. The simulation runs on testnet, against the
@@ -51,6 +52,10 @@ the network records them as failed. Everything else is a successful transaction 
 **Not live: the 42-hour weekend.** Nobody can move the network's clock, so the attack uses the age the price has at that
 moment, usually minutes. The contract tests `the_age_of_the_data_drives_the_limit` and `limit_at_42_h` cover the weekend
 itself, and the screen says so.
+
+**The February attack** uses the recorded price, bonds and amounts, with today's official price and clock. The issuer, which here
+is the visitor, creates the bonds, and they are taken out again at the end. Next to the refusals the screen shows what a
+lender that believes the market price would have lent, which is computed in the page. See [february.md](february.md).
 
 The addresses, the results and both secret keys are in the tab's `sessionStorage`. Closing the tab forgets them; the
 contracts stay on testnet with nobody able to administer them. An attack that was cut short is undone at the start of
@@ -73,6 +78,7 @@ in `lib/potosi/__tests__/break-it.test.ts`.
 | Frozen bonds | Mint from a position whose bond the issuer froze | `PositionFrozen` (8) | Another, unfrozen account mints |
 | Thieving agent | The agent key withdraws the owner's collateral | `NotAuthorized` (1) | The agent tops up within its limit (`agent_topup`) |
 | Weekend | Mint to the maximum when the official price is 100 hours old | `StalePrice` (5) | Repay the debt on the same old data |
+| The February attack | The largest loan of 22 February 2026, with the recorded price in all three sources | `NotEnoughOracles` (7) | Mint the whole limit five minutes later |
 
 In the lying oracle run the false reading is out of range, so the median drops it and the mint price does not rise.
 
@@ -81,7 +87,8 @@ The counter "Got through" goes up if an attack succeeds, or is rejected for a di
 ## The recorded testnet run
 
 `pnpm break-it --record` writes [`docs/evidence/break-it.json`](evidence/break-it.json): when it ran, the vault it
-attacked, and each attack's verdict and steps, with transaction hashes and contract errors. It is written only when all
+attacked, and each attack's verdict and steps, with transaction hashes and contract errors. The February attack is not in
+it: it moves all three price sources, and those of the shared contracts serve everybody. It is written only when all
 five attacks were rejected; any other run leaves the file as it was. Record again and rebuild the app after the contracts
 are redeployed.
 
