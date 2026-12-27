@@ -231,7 +231,8 @@ async function main(): Promise<void> {
     return;
   }
   const reserve = async () => ((await read(vault, "totals")) as { reserve: bigint }).reserve;
-  const before = await reserve();
+  // Without the bonds the thief just sold.
+  const before = (await reserve()) - capital;
   const hourAfter = async (time: number) => {
     console.log("waiting for the hour between reports");
     while ((await network.ledgerTime()) < time + HOUR + 15) await sleep(30_000);

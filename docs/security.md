@@ -23,7 +23,7 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 | **Holder** | PTSI above the limit; somebody else's collateral; a profit from rounding | The borrowing limit on every `mint`, `pay` and `withdraw`; the signature of the user on each; every division rounds against whoever is paid | A loss of the reserve when the bond really falls after a sale |
 | **Helper (agent)** | The user's bonds or PTSI | It can only call `agent_topup` and `agent_repay`, for the user who named it, within limits per operation, per day and in time. Neither pays anybody | A stolen key can lock the user's free bonds as collateral and spend their PTSI on their own debt, within the limits. A UTC day's limit can be used just before midnight and again just after |
 | **Anyone** | Bonds of a position, by `close` or `redeem_from`; a loss moved to somebody else, by `sync_freeze` | `close` needs the position over 92% now and a report at least 24 hours old. `redeem_from` needs an empty reserve and a target above 80%, and cancels debt of the same value. `sync_freeze` books a loss only on a holder the issuer has frozen | [S-2](#s-2), and any frozen holder can be made to pay for a clawback |
-| **Price reporter** | Cheap bonds, by reporting a low value | The value moves by at most 1% in 24 hours, with an hour between reports. Oracles more than 0.5% away stop everything that needs a price. Bonds are never given for less than the highest value of ten days | No bonds ([S-14](#s-14)). It can stop everything but `repay`, `exit` and withdrawing what owes nothing, until it is suspended and replaced; make `exit` dearer by up to 1% a day; and bring near closing a loan close to the line ([S-21](#s-21)) |
+| **Price reporter** | Cheap bonds, by reporting a low value | The value moves by at most 1% in 24 hours, with an hour between reports. Oracles more than 0.5% away stop everything that needs a price. Bonds are never given for less than the highest value of thirty days | No bonds for thirty days; then `exit` gets cheaper by 1% a day until somebody acts ([S-14](#s-14)). It can stop everything but `repay`, `exit` and withdrawing what owes nothing, until it is suspended and replaced; make `exit` dearer by up to 1% a day; and bring near closing a loan close to the line ([S-21](#s-21)) |
 | **Price admin** | Bonds, by naming its own reporter and sources | Every change waits five days in sight of everybody, and stays inside [bounds](parameters.md#bounds-no-key-can-pass) | Nothing in five days. [What it can do after them](#the-price-admins-key), if nobody cancels |
 | **Vault admin** | Bonds or PTSI | No function gives it either. It can pause issuance, allow exits only, write off a loss and release a position | It can choose a bad moment: a write-off before the frozen holder is synced charges everybody else |
 | **Bond issuer** | Any bond, the vault's included | Nothing: that is what a regulated issuer can do. The vault stops exits until the loss is booked, so nobody runs ahead of it | The loss itself |
@@ -39,7 +39,7 @@ It can propose another reporter, other sources and other parameters, or another 
 
 **After them, if nobody cancelled,** the thief's reporter and sources agree on any value, and it can move 2% a day:
 
-- **Down:** bonds are still never given for less than the highest value of ten days, so the first gain comes ten days later: at most 2% of what is turned over, less the fees, for a turn of ten days (`vault/src/test/report_limits.rs::rules_nobody_stopped_give_the_thief_one_turn_in_ten_days`). Whoever holds the value falling for longer gets bonds ever cheaper.
+- **Down:** bonds are still never given for less than the highest value of thirty days, so the first gain comes thirty days later: at most 2% of what is turned over, less the fees, for a turn of thirty days (`vault/src/test/report_limits.rs::rules_nobody_stopped_give_the_thief_one_turn_in_thirty_days`). Whoever holds the value falling for longer gets bonds ever cheaper.
 - **Up:** the thief sells bonds or borrows at too high a value. From the sixth day of 2% a day a loan of 90% is worth more than its bonds. The vault admin's `pause()` or `set_exit_only(true)` stops it.
 
 **What a holder has to watch:** the events `rules_proposed` and `admin_proposed` of the price contract and `admin_proposed` of the vault, or the two getters. Look at the reporter and the addresses of the sources, not only at the numbers. A `nav_reported` more than 0.50% from the market means that `redeem` has stopped and `exit` is the way out.
@@ -75,7 +75,7 @@ It can propose another reporter, other sources and other parameters, or another 
 - **A wrong value that every source agrees on.** The vault has no opinion of its own about the price. On testnet the oracles are stand-ins that our script sets around the official value, so their agreement proves nothing about the real bond.
 - **A real fall of more than 8%** between the close line and the closing leaves less collateral than debt. The bonus shrinks from 6.2%. While there is no price nobody can close, which is likely in a fast fall.
 - **The accrual price can be above the bond's next official value.** Over USTRY's history it was in 82 of 643 updates (12.8%), by at most 1.816 basis points with no update missed and 2.254 after any silence ([accrual.md](accrual.md)).
-- **A wrong value nobody corrects.** The highest and lowest values count for ten days. A false one held longer than that becomes the price.
+- **A wrong value nobody corrects.** The highest and lowest values count for thirty days. A false one held longer than that becomes the price.
 - **Sales have no margin** beyond a 0.2% fee. A later fall in the official value is a loss of the reserve.
 
 **The issuer**
@@ -104,15 +104,15 @@ A site that [refreshes the prices itself](running.md#prices-that-refresh-themsel
 
 | Stolen key | What the thief can do | What the thief cannot do |
 |---|---|---|
-| `POTOSI_SOURCES_SECRET`, admin of the three stand-in sources | Write any price, with any time, in all three. The accrual price caps the mint price, so a higher one creates no dollars. A lower one lowers it by up to 0.50%; anything else stops `mint`, `pay`, `sell`, `withdraw` with debt and `close`. Within that 0.50% they can also bring near closing a loan that is already close to the 92% line. Spend the account's test XLM | Move the official value. Get a bond for less than its highest official value of ten days. Change the parameters, the list of sources or the reporter. Touch the vault, PTSI or the bond |
+| `POTOSI_SOURCES_SECRET`, admin of the three stand-in sources | Write any price, with any time, in all three. The accrual price caps the mint price, so a higher one creates no dollars. A lower one lowers it by up to 0.50%; anything else stops `mint`, `pay`, `sell`, `withdraw` with debt and `close`. Within that 0.50% they can also bring near closing a loan that is already close to the 92% line. Spend the account's test XLM | Move the official value. Get a bond for less than its highest official value of thirty days. Change the parameters, the list of sources or the reporter. Touch the vault, PTSI or the bond |
 | `POTOSI_REPORTER_SECRET`, reporter of the price contract | Move the official value by up to 1% in 24 hours, with an hour between reports. On the contracts of testnet, also take bonds out of the reserve by moving it down and back up, about 0.7% of their own capital every two hours: [S-14](#s-14). Date a value now, so that an old price passes for a new one. Spend the account's test XLM | Anything else on any contract |
 
-With both, the sources can follow the false value, so the comparison between them stops nothing. On testnet's contracts that means the round trips of [S-14](#s-14) until somebody acts. With this release those take nothing for ten days, and what is left is the way up: at 1% a day, whoever sells bonds or borrows gets up to that much too many dollars. The vault admin's `pause()` stops it at once.
+With both, the sources can follow the false value, so the comparison between them stops nothing. On testnet's contracts that means the round trips of [S-14](#s-14) until somebody acts. With this release those take nothing for thirty days, and what is left is the way up ([S-22](#s-22)): at 1% a day, whoever sells bonds or borrows gets up to that much too many dollars. The vault admin's `pause()` stops it at once.
 
 **What to do.** Remove both variables from the host.
 
 - **Testnet's contracts:** the price admin replaces the reporter with `set_reporter`, and the sources with `scripts/handover-sources.ts` and another new key. Both take effect at once.
-- **This release:** `suspend_reporter()` and the vault's `pause()` at once, and `propose_rules` with the new reporter and new sources, in force after five days. Meanwhile holders have `repay`, `withdraw` and `exit`.
+- **This release:** `suspend_reporter()` and the vault's `pause()` at once, and `propose_rules` with the new reporter and new sources, in force after five days. Suspend first, then propose, and cancel whatever else was waiting. Then `node scripts/report-nav.ts --recover` walks a false value back. Meanwhile holders have `repay`, `withdraw` and `exit`.
 
 The route itself takes no input. Somebody who calls it all day makes it refresh prices that are old, which is its purpose, at most once an hour as the chain counts it, and pays for nothing else.
 
@@ -137,14 +137,15 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-11](#s-11) | Medium; only with a Stellar asset as the bond | A frozen account can lift its own freeze | open, tested and documented |
 | [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | open, tested |
 | [S-13](#s-13) | Low | A dust sale keeps the last unit of debt from being settled | open, tested |
-| [S-14](#s-14) | Medium to high; needs the reporter's key | Moving the value down and back up, inside the limit, drains the reserve | **closed in the source**, `0254e87` and `ce93ffd` |
+| [S-14](#s-14) | Medium to high; needs the reporter's key | Moving the value down and back up, inside the limit, drains the reserve | **closed in the source**, `0254e87`, `ce93ffd` and `26ab150` |
 | [S-15](#s-15) | High; needs the price admin's key | Changing the price rules takes nearly every bond, a safe loan's collateral included, with no delay | **closed in the source**, `6cf2fcf` and `d9418cd` |
 | [S-16](#s-16) | High; needs the reporter's key | The app's own refresh makes the sources repeat a false official value | closed in the source, `d2c9c48` |
-| [S-17](#s-17) | High; never deployed | The first version of this release left holders of PTSI no way out during the delay | closed, `ce93ffd` |
+| [S-17](#s-17) | High; never deployed | The first version of this release left holders of PTSI no way out during the delay | closed, `ce93ffd` and `5d6ac67` |
 | [S-18](#s-18) | Medium; needs an admin's key | Whoever copied an admin's key can undo its replacement | open |
 | [S-19](#s-19) | Low; needs the reporter's key | `settle` follows a value that nothing checks | closed in the source, `ce93ffd` |
 | [S-20](#s-20) | Medium; not with three sources | A minority of the sources can become the market | closed, `0254e87` |
 | [S-21](#s-21) | Low; needs the reporter's key | Two short dips close a loan near the line | open |
+| [S-22](#s-22) | Medium; needs the reporter's key and most of the sources | Selling at a value raised for a moment gains, slowly | open |
 
 ### S-1
 
@@ -190,7 +191,7 @@ Two other rules were considered and rejected:
 - **Cancelling the debt against `surplus` for nothing.** It breaks no invariant, but it forgives a debt: the bonds that paid for that `surplus` came out of the reserve.
 - **Allowing it only when nobody else holds PTSI.** One unit sent to a lost address would block it for good. The amount that exists cannot be manipulated that way.
 
-What it costs: `settle` has no oracle check. Since this release it uses the lowest official value of ten days ([S-19](#s-19)). If the bond is worth less than that, the reserve takes the difference, on `surplus - sold` at most.
+What it costs: `settle` has no oracle check. Since this release it uses the lowest official value of thirty days ([S-19](#s-19)). If the bond is worth less than that, the reserve takes the difference, on `surplus - sold` at most.
 
 - `vault/src/test/settle.rs::the_last_borrower_can_leave_while_issuance_is_stopped`: the steps above, in full.
 - `vault/src/test/settle.rs::only_what_no_ptsi_can_repay` and `vault/src/test/settle.rs::the_exact_price_and_the_books`: the limit and the price.
@@ -210,7 +211,7 @@ What it costs: `settle` has no oracle check. Since this release it uses the lowe
 
 ### S-5
 
-**Closed in the source.** `redeem` now charges the market when that is higher, up to 0.50%. Past that, about 65 days of silence at the bond's average growth, it is refused, and `exit` asks for 0.50% over the last official value. After that many more days without a report, `exit` pays too many bonds in the same slow way.
+**Closed in the source.** `redeem` now charges the market when that is higher, up to 0.50%. Past that, about 65 days of silence at the bond's average growth, it is refused, and `exit` asks for 0.50% over the last official value. There the accrual has no cap in time, so it stays above a bond that grows at the 2.99% a year of USTRY for years.
 
 **If the reporter goes silent, redemptions pay too many bonds.** Accrual stops after 7 days, and redemptions go on at that price. After 90 days, with a bond that kept growing at its average of 0.0000827 a day, 100 PTSI bought bonds worth 100.59. The difference comes out of the reserve, or of the position named in `redeem_from`.
 
@@ -278,7 +279,7 @@ The vault could keep a stored freeze until the admin lifts it, but then every mi
 
 ### S-14
 
-**A stolen reporter key drained the reserve by moving the value down and back up. Closed in the source, in `6cf2fcf`, `d9418cd`, `0254e87` and `ce93ffd`. Still open on testnet.** There, `sell` needs the oracles to agree with the official value and `redeem` asks nobody: it pays at the official value alone. No value is ever more than 1% away from another of the last 24 hours, so every report is accepted.
+**A stolen reporter key drained the reserve by moving the value down and back up. Closed in the source, in `6cf2fcf`, `d9418cd`, `0254e87`, `ce93ffd` and `26ab150`. Still open on testnet.** There, `sell` needs the oracles to agree with the official value and `redeem` asks nobody: it pays at the official value alone. No value is ever more than 1% away from another of the last 24 hours, so every report is accepted.
 
 1. The value is the true one and the oracles agree. The thief sells bonds to the vault.
 2. An hour after the last report, the thief reports the value divided by 1.01, and redeems all the PTSI. Each dollar now buys 1% more bonds.
@@ -289,21 +290,22 @@ One round took two hours and left about 0.70% of the capital. With 10,000 bonds 
 **The fix has two parts:**
 
 - **The market has a say.** `redeem` needs sources that agree with the official value within 0.50%, and charges the higher of the two.
-- **The vault remembers.** A bond never costs less PTSI than the highest official value of the last ten days, accrual included. `sell` and `mint` never use more than the official value of the moment, so nobody gets out what they put in, whatever the reporter **and the sources** say in between. Ten days is twice the time it takes to replace a reporter.
+- **The vault remembers.** A bond never costs less PTSI than the highest official value of the last thirty days, accrual included. `sell` and `mint` never use more than the official value of the moment, so nobody gets out what they put in, whatever the reporter **and the sources** say in between. That leaves twelve days to notice a stolen key, five to replace it and twelve to walk the value back (`vault/src/test/report_limits.rs::walking_the_value_down_for_twelve_days_does_not_make_leaving_cheap`).
 
 The same six rounds, now:
 
 - `vault/src/test/report_limits.rs::a_stolen_reporter_key_takes_nothing_by_going_down_and_up`: with honest sources every redemption at the bottom is refused, and the thief ends 0.30% poorer.
 - `vault/src/test/report_limits.rs::a_stolen_reporter_key_takes_nothing_when_the_sources_copy_it`: with sources that repeat the false value, every round costs the thief both fees.
 - `vault/src/test/report_limits.rs::a_dip_inside_the_band_takes_nothing`
-- `vault/src/test/report_limits.rs::no_sequence_of_reports_and_trades_takes_anything` and `vault/src/test/report_limits.rs::no_sequence_takes_anything_in_ten_days_even_with_every_source`: random reports, prices and trades.
-- `price/src/test/memory.rs::a_bond_never_costs_less_than_it_was_worth_in_ten_days`
+- `vault/src/test/report_limits.rs::no_sequence_of_reports_and_trades_takes_anything` and `vault/src/test/report_limits.rs::no_sequence_takes_anything_in_thirty_days_even_with_every_source`: random reports, prices and trades.
+- `price/src/test/memory.rs::a_bond_never_costs_less_than_it_was_worth_in_thirty_days`
 
 **What is left for that key:**
 
 - It can stop everything that compares prices: `mint`, `sell`, `redeem`, `close` and `withdraw` with debt. `suspend_reporter()` ends its reports at once, and a new reporter starts five days later and brings the value back, at 1% a day.
-- It can make `exit` dearer by up to 1% a day until it is suspended, and the higher value counts for ten days.
-- **A real fall makes redemptions dearer too.** Whoever redeems within ten days of a fall pays the value from before it. USTRY's official value never fell more than a few basis points ([accrual.md](accrual.md)).
+- **If nobody acts, it does get bonds in the end.** `exit` asks no source. Once the true value is forgotten, `exit` gets cheaper by 1% a day: after sixty days of walking down, a third too many bonds. The events `nav_reported` show it from the first day. Without `exit` there would be no way out while the key is stolen ([S-17](#s-17)); that is the price of it.
+- It can make `exit` dearer by up to 1% a day until it is suspended, and the higher value counts for thirty days. So does an honest mistake, corrected an hour later.
+- **A real fall makes redemptions dearer too.** Whoever redeems within thirty days of a fall pays the value from before it. USTRY's official value never fell more than a few basis points ([accrual.md](accrual.md)).
 - `vault/src/test/report_limits.rs::a_pause_stops_the_sale_of_the_cycle_and_the_oracles_its_redemption`
 - `price/src/test/report.rs::a_replaced_reporter_cannot_report_any_more`
 
@@ -322,16 +324,17 @@ The same six rounds, now:
 **The app's own refresh made the sources repeat a false official value. Closed in `d2c9c48`; it needs no new contract.** The stand-in sources are refreshed by a visit to the site or by a job. Both set them around the value the price contract held. So a thief with only the reporter's key reported a false value, waited for a visitor, and the "independent" sources agreed with it. With a redemption that only compares with the sources, S-14 took the same 425.7 bonds.
 
 - The sources now follow the real feed on mainnet. When it cannot be read they are left to get old, which stops new dollars instead of confirming a value nobody checked (`tests/unit/price-round.test.ts`).
-- The memory of ten days holds even when the sources lie ([S-14](#s-14)).
+- The memory of thirty days holds even when the sources lie ([S-14](#s-14)).
 - The options `--weekend` and `--simulated` of `scripts/report-nav.ts`, for demos by hand, still use the value testnet holds.
 
 ### S-17
 
 **The first version of this release left holders of PTSI no way out during the delay. Closed in `ce93ffd`, before any deployment.** `redeem` had been made to need the market, so one report 1% away, or one source that uses up the budget, refused it for as long as the five days last. Whoever had no debt and only PTSI could not leave.
 
-`exit(caller, amount, target)` asks neither the sources nor anybody else. It charges the highest official value of ten days plus the most the market may differ, 0.50%, so it is never cheaper than `redeem`. It needs a reserve, or a loan above 80% to redeem from: with neither, PTSI cannot be exchanged, as [before](#not-defended-and-accepted).
+`exit(caller, amount, target)` asks neither the sources nor anybody else. It charges the highest official value of thirty days plus the most the market may differ, 0.50%, so it is never cheaper than `redeem`. It needs a reserve, or a loan above 80% to redeem from: with neither, PTSI cannot be exchanged, as [before](#not-defended-and-accepted).
 
 - `vault/src/test/report_limits.rs::whoever_holds_ptsi_can_leave_while_both_keys_are_stolen`
+- `vault/src/test/report_limits.rs::a_higher_value_does_not_leave_the_exit_without_loans`: a false rise does not close it.
 - `vault/src/test/price.rs::one_source_that_uses_up_the_budget_stops_what_needs_a_price`: `exit` goes on.
 - The app has no button for it yet. It is called with the `stellar` CLI.
 
@@ -344,7 +347,7 @@ The same six rounds, now:
 
 ### S-19
 
-**`settle` followed a value that nothing checked. Closed in the source, `ce93ffd`.** It pays a debt with bonds at the official value, without oracles. With the value 1% up, it took 1% fewer bonds, again and again while there was such a debt (`surplus - sold`). It now uses the lowest value of ten days, which costs an honest borrower about 0.1%: `vault/src/test/report_limits.rs::a_higher_value_does_not_make_settling_cheaper`.
+**`settle` followed a value that nothing checked. Closed in the source, `ce93ffd`.** It pays a debt with bonds at the official value, without oracles. With the value 1% up, it took 1% fewer bonds, again and again while there was such a debt (`surplus - sold`). It now uses the lowest value of thirty days, which costs an honest borrower about 0.1%: `vault/src/test/report_limits.rs::a_higher_value_does_not_make_settling_cheaper`.
 
 ### S-20
 
@@ -354,11 +357,19 @@ The same six rounds, now:
 
 **Two short dips close a loan near the line.** [S-2](#s-2) with the reporter's key. A loan is under the close line by less than half a percent. The thief reports a value 0.49% lower and calls `close`, which starts the clock, and reports the true value again. A day later they repeat both in one go, and the loan is closed. In a test with a line of 92%, a loan at 91.60% lost 2.5% of its debt. It reaches loans above about 91.5%, which a borrower only gets to after a real fall. A vault with a line of 90%, which its constructor accepts, would expose every loan at the limit: do not deploy one. `suspend_reporter()` stops it.
 
+### S-22
+
+**Selling at a value raised for a moment gains, slowly.** With the reporter's key and most of the sources, the thief reports 1% more, the sources repeat it, and they sell bonds in that second. The memory protects whoever is paid with bonds, not the vault when it buys. The value is put right at once. When the high value is forgotten, a month later, the thief redeems at the true price: about 0.7% more bonds than they sold. PTSI can also be sold in a pool the same day.
+
+- **Bound:** 1% a day while nobody calls `pause()`, of what fits under `total_cap` and, for the bonds, of what the reserve holds.
+- **What to do:** never keep both keys in one place. The hosted site has both, of stand-in sources on testnet. With real sources there is no such key.
+- **Not fixed:** a daily limit on sales and new debt would bound it.
+
 ### Noted
 
 Informational, not findings of their own:
 
-- `sell`, `redeem` and `redeem_from` take no minimum output: if the price or the reserve changes between signing and execution, the user gets what the new state gives.
+- `sell`, `redeem`, `redeem_from` and `exit` take no minimum output: if the price or the reserve changes between signing and execution, the user gets what the new state gives.
 - The constructors emit no events, so the first configuration has to be read from the contracts.
 - Calls to the vault do not extend the storage of the price contract. Only a report or a change by its admin does ([vault.md](vault.md#how-long-storage-lives)).
 

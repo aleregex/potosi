@@ -101,10 +101,10 @@ close line:   line  = floor(collateral * mint_price * close_ltv_bps / (10^7 * 10
 close:        seized = min(collateral, floor(debt * (10^4 + close_bonus_bps) * 10^7 / (mint_price * 10^4)))
 ```
 
-- The vault buys at the lower of the official value and the market (`mint_price`) and gives bonds at the higher (`redeem_price`), which counts the highest official value of [ten days](price.md#ten-days-of-memory). Both fail when the two are more than 0.50% apart or too few oracles answer.
+- The vault buys at the lower of the official value and the market (`mint_price`) and gives bonds at the higher (`redeem_price`), which counts the highest official value of [thirty days](price.md#thirty-days-of-memory). Both fail when the two are more than 0.50% apart or too few oracles answer.
 - A sale also needs an official value under 96 hours old. A redemption does not.
-- Selling and redeeming at once loses both fees and the distance between the two prices. When only the official value moves, going in and out at two moments gains nothing in ten days either, whatever the oracles say.
-- **`exit`** is for when `redeem` answers `PriceDeviation` or `NotEnoughOracles`. It charges `exit_price`: the highest official value of ten days plus 0.50%. Every other rule is that of `redeem` or `redeem_from`, and so are its events. The app does not offer it yet.
+- Selling and redeeming at once loses both fees and the distance between the two prices. When only the official value moves, going in and out at two moments gains nothing in thirty days either, whatever the oracles say.
+- **`exit`** is for when `redeem` answers `PriceDeviation` or `NotEnoughOracles`. It charges `exit_price`: the highest official value of thirty days plus 0.50%. Every other rule is that of `redeem` or `redeem_from`, and so are its events, but for one: a target's 80% is measured at the lowest official value of thirty days, so that a false rise cannot leave nobody to redeem from. A loan at a little under 80% can be reached that way. Its bonds go at the price of the exit, which is never against it. The app does not offer it yet.
 - `redeem` takes `gross` from the reserve and returns `fee`. `redeem_from` uses up the reserve and leaves `fee` in it.
 - Every division rounds down, against whoever is being paid. `settle` rounds up, because there the user pays. In `redeem_from` the target can lose up to one minimum unit of value.
 
@@ -135,7 +135,7 @@ Redemptions can burn PTSI that was issued against somebody's debt (`surplus`, se
 `settle(user, amount)` lets that borrower pay with locked bonds:
 
 - **How much.** At most `surplus - sold`, which is the total debt less the PTSI supply: the debt that all the PTSI in existence could not repay. Above that the answer is `PtsiExists`, and the way is `repay`. It does not matter who holds the PTSI, so nobody can block it by keeping one unit.
-- **At what price.** The user gives the bonds that a sale at the lowest official value of the last ten days would need for that amount, sale fee included, rounded up. 2.17 PTSI at 1.0850000 cost 2.0040081 bonds.
+- **At what price.** The user gives the bonds that a sale at the lowest official value of the last thirty days would need for that amount, sale fee included, rounded up. 2.17 PTSI at 1.0850000 cost 2.0040081 bonds.
 - **What changes.** The debt and `surplus` fall by `amount`, and the bonds pass from the user's collateral to the reserve. No token moves.
 - **When.** Unlike a redemption it needs no oracle, and no recent official value, and works while paused and in exit-only mode. A freeze of the user or of the vault stops it, and so does an unbooked loss.
 

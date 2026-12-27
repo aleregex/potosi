@@ -14,8 +14,8 @@ Values the mock (`lib/potosi/params.ts`) and the contracts share. Amounts and pr
 | Redemption fee | 0.10% | |
 | Max gap between accrual price and oracle median | 0.50% of the accrual price | Above it, no minting, no sales, no redemptions and no closing. The real market price was never more than 0.47% away ([freshness.md](freshness.md)). |
 | Accrual rate | 0.0000800 per day (about 2.92% a year), simple, rounded down | Below the 0.0000827 per day that a real bond, USTRY, grew on average from May to December 2026. The accrual price still ran ahead of its next official value in 82 of 643 updates, by at most 1.816 basis points, mostly after a repeated value or a fall ([accrual.md](accrual.md)). It was 0.0001000 until 2026-12-24, which was faster than that bond. |
-| Memory of the official value | 10 days | A bond is given at the highest of them and taken at the lowest ([price.md](price.md#ten-days-of-memory)). Twice the delay of a change. A constant of the code. |
-| Price of `exit` | 0.50% over the highest official value of ten days | The most the market may be above the official value, so it is never cheaper than `redeem`. |
+| Memory of the official value | 10 days | A bond is given at the highest of them and taken at the lowest ([price.md](price.md#thirty-days-of-memory)). Enough to notice a stolen reporter key within twelve days, replace it and walk the value back. A constant of the code. |
+| Price of `exit` | 0.50% over the highest official value of thirty days | The most the market may be above the official value, so it is never cheaper than `redeem`. |
 | Accrual cap | 7 days | Accrual stops growing if the issuer goes silent. |
 | Oracle reading max age | 12 h | Older readings are dropped. It is the shortest of the limits compared that would have kept dollars available 99% of the time with the two real sources of USTRY: 99.791%, against 18.139% with 2 h, the value until this release ([freshness.md](freshness.md)). |
 | Oracle range | 5% around the accrual price | Readings outside are dropped before the median. |
@@ -28,7 +28,7 @@ Values the mock (`lib/potosi/params.ts`) and the contracts share. Amounts and pr
 
 - **Selling to the vault** is priced like minting, at the lower of the accrual price and the oracles, under the same checks, because it issues PTSI.
 - **Redemption** is paid from the reserve. When the reserve cannot cover an amount, `redeem_from` lets the caller name a position, which must owe more than 80% of its collateral's value (`redeem_from_min_ltv_bps = 8000`). A contract cannot search every position for the least covered one, so the caller names it and the contract checks it.
-- **Redemption** is priced at the higher of the oracles and the official value, the highest of ten days, and refused when they disagree by more than 0.50% or too few answer. Before this release it used the accrual price alone and was always available, which let whoever held the reporter's key move that price and drain the reserve ([S-14](security.md#s-14)). Giving dollars back (`repay`), taking out bonds that owe nothing, `settle` and `exit` need no oracle.
+- **Redemption** is priced at the higher of the oracles and the official value, the highest of thirty days, and refused when they disagree by more than 0.50% or too few answer. Before this release it used the accrual price alone and was always available, which let whoever held the reporter's key move that price and drain the reserve ([S-14](security.md#s-14)). Giving dollars back (`repay`), taking out bonds that owe nothing, `settle` and `exit` need no oracle.
 - **Withdrawing** with debt outstanding needs a valid price and limit; with no debt it always works.
 - **Repaying more than is owed** is rejected rather than trimmed.
 - **A frozen position** cannot deposit, mint, pay, sell or withdraw. It can repay.

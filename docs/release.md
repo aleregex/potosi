@@ -12,9 +12,9 @@ What changes, how holders move, how to switch the live site, and what stops the 
 | What a change may set | Almost anything | Only values inside [bounds in the code](parameters.md#bounds-no-key-can-pass) |
 | Replacing the admin of the price contract or the vault | Impossible | Proposed by the old one, accepted by the new one five days later |
 | `redeem`, `redeem_from` | At the official value, whatever the market says | At the higher of the official value and the market. Refused when they disagree by more than 0.50% or too few sources answer |
-| Getting bonds after the value fell | At the new, lower value | At the highest official value of [the last ten days](price.md#ten-days-of-memory) |
-| Exchanging PTSI when `redeem` is refused | Not needed: `redeem` asks nobody | `exit`, a new function: it asks no source, and costs 0.50% more than the highest value of ten days |
-| `settle` | At the official value | At the lowest official value of ten days |
+| Getting bonds after the value fell | At the new, lower value | At the highest official value of [the last thirty days](price.md#thirty-days-of-memory) |
+| Exchanging PTSI when `redeem` is refused | Not needed: `redeem` asks nobody | `exit`, a new function: it asks no source, and costs 0.50% more than the highest value of thirty days |
+| `settle` | At the official value | At the lowest official value of thirty days |
 | A stolen reporter key | Replaced at once | Its reports are stopped at once with `suspend_reporter`. A new reporter starts after five days |
 | Sources needed for a price | Any number the admin chooses | More than half of the list, two at least |
 | `sell` | At the official value | At the lower of the two, like `mint` |
@@ -30,7 +30,7 @@ It closes [S-14](security.md#s-14), [S-15](security.md#s-15) and [S-6](security.
 **What it costs holders.**
 
 - `redeem` stops when the price sources fail or disagree. Before, it never did. `exit` takes its place, at 0.50% more. **The app has no button for `exit` yet:** it is called with the `stellar` CLI.
-- After a fall of the official value, a redemption pays the value from before it for ten days.
+- After a fall of the official value, a redemption pays the value from before it for thirty days.
 - Whoever repairs something, a source that broke for example, waits the same five days.
 
 ## Rehearsed
