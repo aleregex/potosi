@@ -4,6 +4,7 @@ What can go wrong in Potosí, what stops it, what does not, and how to check eac
 
 - [Who can do what](#who-can-do-what)
 - [Not defended, and accepted](#not-defended-and-accepted)
+- [Keys on the hosted site](#keys-on-the-hosted-site)
 - [Open findings](#open-findings)
 - [Whose freeze counts](#whose-freeze-counts)
 - [Invariants and the tests that check them](#invariants-and-the-tests-that-check-them)
@@ -53,7 +54,7 @@ The tests behind the signatures:
 
 **Keys**
 
-- Each admin is one key, not a multisignature. On testnet one key, `GCHRG75F…`, is the bond issuer, the price admin and the vault admin. The reporter is another, `GA6ZN5UF…`. One key also sets all three stand-in oracles.
+- Each admin is one key, not a multisignature. On testnet one key, `GCHRG75F…`, is the bond issuer, the price admin and the vault admin. The reporter is another, `GA6ZN5UF…`. The first one also sets all three stand-in oracles, until `scripts/handover-sources.ts` gives them [a key of their own](#keys-on-the-hosted-site).
 - No admin can be replaced, and no contract can be upgraded. If the vault admin's key is lost while a loss is unbooked that no frozen holder can cover, exits can stay closed for good.
 
 **Prices**
@@ -82,6 +83,21 @@ The tests behind the signatures:
 
 - A passkey account has one signer and no recovery. Whoever loses the passkey loses the account.
 - The sponsor has not been audited. Any script can use up its 500 calls a day, at up to 2 XLM each. Run inside the web app on serverless hosting, that cap is per instance, so the total can be higher ([entry.md](entry.md#on-the-hosted-site)).
+
+## Keys on the hosted site
+
+A site that [refreshes the prices itself](running.md#prices-that-refresh-themselves) holds two testnet keys on its server. The route refuses to start if either is the key that administers the contracts. No answer or log line contains a key (`services/prices/in-app.test.ts`), and `pnpm build` fails if the built files do.
+
+| Stolen key | What the thief can do | What the thief cannot do |
+|---|---|---|
+| `POTOSI_SOURCES_SECRET`, admin of the three stand-in sources | Write any price, with any time, in all three. The accrual price caps the mint price, so a higher one creates no dollars. A lower one lowers it by up to 0.50%; anything else stops `mint`, `pay`, `sell`, `withdraw` with debt and `close`. Within that 0.50% they can also bring near closing a loan that is already close to the 92% line. Spend the account's test XLM | Move the official value, which redemptions use. Change the parameters, the list of sources or the reporter. Touch the vault, PTSI or the bond |
+| `POTOSI_REPORTER_SECRET`, reporter of the price contract | Move the official value by up to 1% in 24 hours, with an hour between reports, and redemptions follow it: [S-1](#s-1). Date a value now, so that an old price passes for a new one. Spend the account's test XLM | Anything else on any contract |
+
+With both, the sources can follow the false value, so the comparison between them stops nothing: 1% a day, either way, until somebody acts.
+
+**What to do.** Remove both variables from the host. The price admin replaces the reporter with `set_reporter`, and the sources with `scripts/handover-sources.ts` and another new key. Both take effect at once.
+
+The route itself takes no input. Somebody who calls it all day makes it refresh prices that are old, which is its purpose, at most once an hour as the chain counts it, and pays for nothing else.
 
 ## Open findings
 

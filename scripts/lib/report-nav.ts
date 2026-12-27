@@ -1,7 +1,8 @@
 /**
- * The decision behind scripts/report-nav.ts: what to publish on testnet given
- * the real bond's newest official value on mainnet. Nothing here reads a
- * network or sends anything.
+ * A price round: what to publish on testnet given the real bond's newest
+ * official value on mainnet. scripts/report-nav.ts runs it, and so does the
+ * web app when a visitor arrives (services/prices). Nothing here reads a
+ * network or sends anything: whoever runs a round brings the ways to do it.
  */
 import { HOUR } from "../../lib/potosi/params.ts";
 import { recentValues, tooFarFrom, type ValueInForce } from "../../lib/potosi/pricing.ts";
@@ -90,6 +91,64 @@ export function failureOf(decision: Decision, last: NavPoint, now: bigint): stri
 /** Whether testnet's official value is one the real feed stored, value and time. */
 export function isReal(last: NavPoint, stored: { value: bigint; timestamp: number }[]): boolean {
   return stored.some((p) => BigInt(p.timestamp) === last.timestamp && toNav(p.value) === last.nav);
+}
+
+// ---- The round ----
+
+/** One of the stand-in price sources, as deployments/testnet.json records it. */
+export interface Source {
+  standsFor: string;
+  contractId: string;
+  decimals: number;
+  spreadBps: number;
+}
+
+/** What a source says for an official value: in its own decimals, moved by its spread. */
+export function sourcePrice(nav: bigint, { decimals, spreadBps }: Source): bigint {
+  // `nav` has 7 decimals; every stand-in has 7 or more.
+  const scaled = nav * 10n ** BigInt(decimals - 7);
+  return (scaled * BigInt(10_000 + spreadBps)) / 10_000n;
+}
+
+/** How a round reads the two networks and signs on testnet. */
+export interface RoundPorts {
+  lastReport(): Promise<NavPoint>;
+  reportRules(last: NavPoint): Promise<ReportRules>;
+  /** The newest official value on mainnet. An unreadable one is an answer, not a failure. */
+  readMainnet(): Promise<Reading>;
+  /** Close time of testnet's latest ledger. */
+  ledgerTime(): Promise<bigint>;
+  /** Sends `report_nav` and returns its hash, or null when another round reported first. */
+  report(point: NavPoint): Promise<string | null>;
+  /** Writes one source's reading. */
+  publish(source: Source, price: bigint, timestamp: bigint): Promise<void>;
+  log(line: string): void;
+}
+
+/** Sets every source around `nav`, one after the other. */
+export async function refreshSources(ports: Pick<RoundPorts, "publish">, sources: Source[], nav: bigint, timestamp: bigint): Promise<void> {
+  for (const source of sources) await ports.publish(source, sourcePrice(nav, source), timestamp);
+}
+
+/**
+ * Copies the real value if it is newer, then refreshes the sources around the
+ * value testnet holds. Returns why somebody has to look at it, or null.
+ */
+export async function mirrorRound(ports: RoundPorts, sources: Source[]): Promise<string | null> {
+  const last = await ports.lastReport();
+  const real = await ports.readMainnet();
+  const now = await ports.ledgerTime();
+  const decision = decide(real, last, now, await ports.reportRules(last));
+  let { nav } = last;
+  if (decision.kind === "report") {
+    const hash = await ports.report(decision.point);
+    nav = hash === null ? (await ports.lastReport()).nav : decision.point.nav;
+    ports.log(hash === null ? `another round reported first; testnet holds ${dollars(nav, 7)}` : describe(real, decision, last, now, hash));
+  } else {
+    ports.log(describe(real, decision, last, now));
+  }
+  await refreshSources(ports, sources, nav, now);
+  return failureOf(decision, last, now);
 }
 
 // ---- The log line ----

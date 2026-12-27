@@ -16,13 +16,15 @@ import { contractErrorCode, describeRejection, plainLabel, REJECTIONS, type Chec
 
 const NETWORK = "testnet";
 const HORIZON = "https://horizon-testnet.stellar.org";
-/** Issuer of the test bond, admin of the vault and of the stand-in oracles. */
+/** Issuer of the test bond and admin of the vault. */
 export const ISSUER = "potosi-issuer";
+/** Admin of the stand-in oracles, once they have one of their own (scripts/handover-sources.ts). */
+const SOURCES = "potosi-sources";
 const CALL_TIMEOUT_MS = 180_000;
 
 interface Deployment {
   network: string;
-  accounts: { admin: string };
+  accounts: { admin: string; sources?: string };
   bond: { contractId: string };
   price: { contractId: string };
   testOracles: { standsFor: string; contractId: string; decimals: number }[];
@@ -141,6 +143,15 @@ export function issuer(): Signer | string {
     return `the identity ${ISSUER} is not the recorded admin of the vault`;
   }
   return { name: ISSUER, address: found.stdout, options: [] };
+}
+
+/** Who can write the stand-in oracles' prices: `admin`, until they have an admin of their own. */
+export function sourcesSigner(admin: Signer): Signer {
+  const { sources } = deployment.accounts;
+  if (sources === undefined) return admin;
+  const found = cli(["keys", "public-key", SOURCES]);
+  if (!found.ok || found.stdout !== sources) throw new Error(`the CLI's identity ${SOURCES} is not the recorded admin of the stand-in oracles`);
+  return { name: SOURCES, address: sources, options: [] };
 }
 
 /** Waits for a submitted transaction and says whether it succeeded. */

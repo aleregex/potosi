@@ -41,6 +41,12 @@ export const en: Copy = {
     broken: "Something failed while showing this page.",
     goHome: "Go to the start",
   },
+  prices: {
+    updating: "Updating prices",
+    failed: "Prices are being updated. Until they are, no dollars can be taken out.",
+    late: "Prices are being updated.",
+    recorded: "See a recorded loan",
+  },
   enter: {
     coin: "Potosí · Vale un Potosí · ",
     title: "Get dollars without selling your bonds.",

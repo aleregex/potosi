@@ -9,6 +9,7 @@ import { COST_OF_DOLLARS, bondsFromFaucet, enterTwice, exampleStatement, formatM
 import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
 import { Certificate, INLINE_LINK, Note, Screen, Title } from "./parts";
+import { PriceNotice } from "./price-refresh";
 import { useWide } from "./use-wide";
 import { ValueChart } from "./value-chart";
 
@@ -41,6 +42,7 @@ export function EnterScreen() {
       }
       actions={
         <>
+          <PriceNotice />
           {bondsFromFaucet(mode) ? <TestEntry /> : null}
           {mode === "mock" ? <ShownEntries /> : <OwnEntries first={!bondsFromFaucet(mode)} />}
           <p className="mt-1.5 text-center text-[12px] leading-[1.4] text-muted lg:text-pretty lg:text-left lg:text-[13px]" data-testid="enter-note">

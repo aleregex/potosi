@@ -187,6 +187,10 @@ with a non-zero exit code.
 - **`--simulated`** adds an invented 0.0001150 per day to the last value and
   dates it now. The real value then waits until the feed has a newer one.
 
+The web app runs the same round when a visitor arrives and the readings are over an
+hour old: [running.md](running.md#prices-that-refresh-themselves). There a failed
+report does not stop the refresh of the sources.
+
 Node prints a `MODULE_TYPELESS_PACKAGE_JSON` warning when it runs the script.
 It is harmless.
 

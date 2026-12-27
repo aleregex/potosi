@@ -95,6 +95,8 @@ What differs from the service on serverless hosting such as Vercel:
 - Instances share the sponsor's one sequence number. Two that send at the same moment can collide: one call is refused with "Try again in a moment", and nothing is paid for it.
 - The caller's address is read from `X-Forwarded-For`, which Vercel sets. On a host that passes on what the client sent, the per-address limit can be dodged.
 
+The site can also refresh the testnet prices itself, with two more keys: [running.md](running.md#prices-that-refresh-themselves).
+
 ## What the sponsor pays for, and its limits
 
 Only two things:

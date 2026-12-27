@@ -17,6 +17,7 @@ import {
   send,
   simulate,
   sleep,
+  sourcesSigner,
   VAULT,
   view,
   type Signer,
@@ -200,10 +201,11 @@ export function lyingOracle(run: Run, admin: Signer | null): void {
   if (listed.join() !== oracles.map((oracle) => oracle.contractId).join()) {
     throw new Error("the price contract does not read the recorded stand-in oracles");
   }
+  const writer = sourcesSigner(admin);
   const user = account("attacker");
   deposit(user, COLLATERAL);
   for (let attempt = 0; attempt < 2; attempt++) {
-    if (once(run, admin, user)) return;
+    if (once(run, writer, user)) return;
     console.log("  the price reporter published during the attack: trying again");
   }
   run.check(false, "the price reporter published during both tries");
