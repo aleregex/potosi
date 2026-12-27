@@ -75,6 +75,7 @@ cp .env.example .env
 | Run the simulated app | Nothing |
 | Run the app on testnet | `NEXT_PUBLIC_POTOSI_MODE=testnet` |
 | Passkey accounts on testnet | `POTOSI_SPONSOR_SECRET` (a funded testnet account that pays the fees), in `.env` or at the host |
+| [Prices that refresh themselves](#prices-that-refresh-themselves) on testnet | `POTOSI_SOURCES_SECRET` and `POTOSI_REPORTER_SECRET` |
 | The paid price API | `X402_PAY_TO` and `X402_FACILITATOR_IDENTITY` (or `X402_FACILITATOR_SECRET`) |
 | USDC from Ethereum Sepolia | `POTOSI_EVM_ADDRESS`, `POTOSI_EVM_PRIVATE_KEY` |
 | Market setup, helper | `POTOSI_STELLAR_CONFIG_DIR=.potosi/stellar` and the identity names in the template |
@@ -101,7 +102,7 @@ NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev
 pnpm demo               # --check stops after the checks, --no-testnet skips the transactions
 ```
 
-Getting dollars on testnet needs a fresh price: an official value less than 96 hours old and oracle readings less than 2 hours old. [A scheduled job keeps them fresh](#what-keeps-testnet-alive).
+Getting dollars on testnet needs a fresh price: an official value less than 96 hours old and oracle readings less than 2 hours old. [The app or a scheduled job keeps them fresh](#what-keeps-testnet-alive).
 
 ## Every command
 
@@ -144,6 +145,7 @@ pnpm keeper --demo       # the helper's rule (--user and --helper for a real gra
 pnpm x402:demo           # a price API paid per call in PTSI: 402, a paid call, the refusals
 pnpm markets:demo        # push PTSI's price down in the pool and bring it back by redeeming
 pnpm blend:demo          # supply PTSI, borrow USDC, a refused over-borrow, repay, withdraw
+pnpm prices:rehearse     # the app refreshing old prices by itself, on contracts of its own (see below)
 pnpm mainnet:rehearse    # the mainnet run's list with its own contracts (docs/mainnet.md)
 pnpm peg:check           # price of PTSI in the pool; exit 1 beyond 100 bps from 1 (--json)
 ```
@@ -182,8 +184,59 @@ The rules in short: borrow up to 90% of the bonds' value while the official pric
 
 ## What keeps testnet alive
 
-- **The price.** The GitHub workflow [`Price reporter`](../.github/workflows/reporter.yml) runs `scripts/report-nav.ts` every hour and by hand from the Actions tab. It copies the newest official value of a real tokenized Treasury bond, USTRY, from Stellar mainnet (read-only, no key) and refreshes the three stand-in oracles around it. It needs two repository secrets, `POTOSI_ISSUER_SECRET` and `POTOSI_REPORTER_SECRET` (the output of `stellar keys secret potosi-issuer` and `stellar keys secret potosi-reporter`). Without them a run does nothing and says so. If it stops for more than 2 hours, nobody can get dollars on testnet until it runs again; everything else keeps working.
+- **The price, from the app.** With its two keys, the app refreshes the prices when a visitor arrives: [below](#prices-that-refresh-themselves).
+- **The price, from a job.** The GitHub workflow [`Price reporter`](../.github/workflows/reporter.yml) runs `scripts/report-nav.ts` every hour and by hand from the Actions tab. It copies the newest official value of a real tokenized Treasury bond, USTRY, from Stellar mainnet (read-only, no key) and refreshes the three stand-in oracles around it. It needs two repository secrets, `POTOSI_ISSUER_SECRET` and `POTOSI_REPORTER_SECRET` (the output of `stellar keys secret potosi-issuer` and `stellar keys secret potosi-reporter`); once the sources have an admin of their own, `POTOSI_SOURCES_SECRET` in place of the first. Without them a run does nothing and says so. If neither the job nor the app refreshes the prices for more than 2 hours, nobody can get dollars on testnet until one does; everything else keeps working.
 - **Blend's price.** The lending pool uses a price typed in by us (PTSI = USDC = 1) and stops accepting it about a day after the last refresh. `pnpm markets:setup` refreshes it once it is more than 12 hours old. Nothing does this automatically: run it before using `pnpm blend:demo`.
+
+### Prices that refresh themselves
+
+When a visitor opens the first screen, the account or **Get dollars** and a source's reading is over 60 minutes old, the page asks the app's own `POST /api/prices`. The route does one round of `scripts/report-nav.ts`, with the same code (`mirrorRound` in `scripts/lib/report-nav.ts`): it copies USTRY's newest official value if it is newer, and refreshes the three stand-in sources. The page says "Updating prices" and goes on. If it fails, the page says that prices are being updated and offers another try and the recorded loan. It needs no `stellar` CLI: `services/prices` signs with the SDK.
+
+**Who may write what, on testnet** (read from the contracts on 2026-12-27):
+
+| Question | Answer |
+|---|---|
+| Who is the admin of the three stand-in sources? | `GCHRG75F…`, for all three. The same key is the admin of the vault, PTSI and the price contract, and the bond's issuer |
+| Who may call `report_nav`? | Only the price contract's reporter, `GA6ZN5UF…`. The contracts give that key nothing else to do |
+| Can the price contract read other sources without a new deployment? | Yes: `set_oracles`, signed by its admin. A source's own admin is fixed when it is created |
+
+So the web server must not get the sources' present key. `scripts/handover-sources.ts` creates three new sources, whose admin is a new key that can do nothing else, and points the price contract at them. Until that is done, the route cannot refresh the shared sources.
+
+```bash
+# 1. A new key that will only refresh the sources, in the stellar CLI that has potosi-issuer
+stellar keys generate potosi-sources --fund --network testnet
+# 2. Check, then do it. The argument is the PUBLIC address
+node scripts/handover-sources.ts --new-admin "$(stellar keys public-key potosi-sources)"
+node scripts/handover-sources.ts --new-admin "$(stellar keys public-key potosi-sources)" --send
+# 3. Commit the three files it changed, and publish the app again with the two keys below
+```
+
+| Setting on the host | Value |
+|---|---|
+| `POTOSI_SOURCES_SECRET` | The secret key of `potosi-sources`. The app refuses the key of the contracts' admin here |
+| `POTOSI_REPORTER_SECRET` | The secret key of `potosi-reporter` |
+
+Both server only, marked as secrets, and with `NEXT_PUBLIC_POTOSI_MODE=testnet`. Without either, the route answers 503 and sends nothing. What a thief could do with each: [security.md](security.md#keys-on-the-hosted-site).
+
+| Limit | Value |
+|---|---|
+| Starts when | A reading on the chain is over 60 minutes old |
+| Refreshes at the same time | 1; whoever asks meanwhile gets its answer |
+| Between two refreshes | 30 minutes. A reading younger than that is not written again |
+| After a failure | 20 seconds until the next try, which writes only what is missing |
+| Refreshes a day (UTC), failed ones included | 48 |
+| Cost of a transaction | 0.5 test XLM at most |
+| What a request may bring | Nothing. Any body or query is refused, and so is a page of another site |
+
+One refresh, 30 minutes, 20 seconds and 48 are counted in memory, so **they hold per server instance, not for the site**. The guard that holds for all of them is the chain: each transaction is sent only if a read just before it still finds the reading old, and takes the place in the account's sequence that the same read gave. The network accepts one transaction per place, so instances that start together write each source once, and the ones that lose the race find the work done and answer that prices are fresh. A report that comes too soon for the contract counts as fresh enough.
+
+`pnpm prices:rehearse` proves it on contracts of its own, because the shared ones may be refreshed by the job at any moment:
+
+```bash
+pnpm prices:rehearse create --dir <folder outside the repository>   # --age 180 dates the readings three hours back
+pnpm prices:rehearse run --dir <folder>                             # over two hours later: old prices, one visitor, dollars
+pnpm prices:rehearse run --dir <folder> --no-keys                   # what the visitor sees when it is off
+```
 
 ## Publishing the app
 
@@ -194,6 +247,7 @@ The app is a standard Next.js build and deploys to Vercel as is.
 | `NEXT_PUBLIC_POTOSI_MODE` | `mock` (default) or `testnet`. Changing it needs a new build |
 | `NEXT_PUBLIC_POTOSI_SPONSOR_URL` | Only to use a sponsor service that runs apart: its public address. Unset, the app asks its own `/api/sponsor` |
 | `POTOSI_SPONSOR_SECRET` | For passkey accounts: the secret key of a funded testnet account that pays the fees. Server only, never `NEXT_PUBLIC_`. Without it the passkey entry is off; wallets, and the test account of the Advanced pages, still work |
+| `POTOSI_SOURCES_SECRET`, `POTOSI_REPORTER_SECRET` | For [prices that refresh themselves](#prices-that-refresh-themselves). Server only |
 
 The sponsor runs inside the app ([`docs/entry.md`](entry.md#on-the-hosted-site)); its daily caps then hold per server instance. It can also run apart, as the long-running service `pnpm sponsor` on a host that stays up, with `POTOSI_SPONSOR_SECRET` and the app's address in `POTOSI_SPONSOR_ORIGINS`.
 
@@ -221,7 +275,8 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 | Symptom | Cause and fix |
 |---|---|
 | `Module not found: Can't resolve 'smart-account-kit'` (or any module) | Dependencies changed since your last install. Run `pnpm install` |
-| On testnet, getting dollars is refused or a script says the price is stale | The oracle readings are older than 2 hours. Check the last run of the Price reporter workflow, or run `node scripts/report-nav.ts --once` with the two admin identities |
+| On testnet, getting dollars is refused or a script says the price is stale | The oracle readings are older than 2 hours. On a site with the two price keys, open the first screen and it refreshes them. Otherwise check the last run of the Price reporter workflow, or run `node scripts/report-nav.ts --once` with the two admin identities |
+| "Prices are being updated" stays on the screen | `/api/prices` is off or failing. 503: a key is missing or refused. 502: the server log says which call failed; "may not call set_price" means that the sources still have [another admin](#prices-that-refresh-themselves) |
 | The app shows the wrong mode | The mode is read at build or start. Change `.env` (or the host's variable), then restart `pnpm dev` or rebuild |
 | The fingerprint entry is off on the first screen | Not on testnet mode, or no sponsor: set `POTOSI_SPONSOR_SECRET` and start again (`/api/sponsor/health` should answer 200) |
 | "The service that pays the network cost is not answering" | `NEXT_PUBLIC_POTOSI_SPONSOR_URL` names a sponsor that is not running. Remove it to use the app's own, or start `pnpm sponsor` |

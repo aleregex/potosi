@@ -77,7 +77,7 @@ In the simulated app nothing leaves the browser. [Every stand-in](docs/simulated
 
 - **Closing a loan over the 92% line** has contract tests, and has run on testnet only [on separate contracts, with a 60-second delay instead of 24 hours](docs/security.md#shown-on-testnet). The app does not simulate it.
 - **A real weekend.** Break It uses the age the price has at that moment. [The 42-hour case](docs/break-it.md#live-on-testnet) is only in the contract tests.
-- **New dollars depend on our price job.** It refreshes the three sources. If it stops for 2 hours, [nobody can get dollars on testnet](docs/running.md#what-keeps-testnet-alive) until it runs again.
+- **New dollars need fresh prices, and our keys write them.** The app refreshes the three sources when a visitor arrives and they are over an hour old. That works only on a site that [holds the two keys](docs/running.md#prices-that-refresh-themselves). On one without them, nobody can get dollars on testnet once [our price job](docs/running.md#what-keeps-testnet-alive) has been stopped for 2 hours.
 - **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet only [from the command line](docs/simulated.md#the-helper-on-testnet).
 - **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](docs/entry.md#not-done): losing the passkey loses the account. They were tested [only with a simulated reader](docs/entry.md#what-is-proven-and-what-is-not).
 - **No audit**, and nothing on mainnet.
