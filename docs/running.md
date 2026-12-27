@@ -122,12 +122,12 @@ pnpm lint
 pnpm typecheck
 pnpm test                # unit and component tests (Vitest)
 pnpm test:e2e            # end-to-end in the simulation, phone and desktop widths
-pnpm test:e2e:testnet    # the same suite with real testnet transactions, plus passkey accounts (about 7 minutes)
+pnpm test:e2e:testnet    # the same suite with real testnet transactions, plus passkey accounts, whose fees the app pays itself; slow, because every step waits for the network
 pnpm verify              # lint, typecheck, test, build, test:e2e
 pnpm test:contracts      # every contract test, in a fresh clone too; needs only rustup; several minutes the first time
 pnpm check:contracts     # build, fmt, clippy and tests of every contract (scripts/check-contracts.sh --long adds the long ones)
 pnpm check:secrets       # secret scan of tracked files
-pnpm mutants             # do the tests notice small changes in the money rules? about half an hour (docs/verification.md)
+pnpm mutants             # do the tests notice small changes in the money rules? about an hour (docs/verification.md)
 pnpm coverage            # which code the tests run, about 4 minutes; needs two Rust tools (docs/verification.md)
 pnpm proof               # checks every claim in docs/claims.json against testnet
 pnpm market:figure       # how much USTRY is on mainnet and in pools, read only (docs/market.md)
