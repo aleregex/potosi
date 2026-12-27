@@ -56,7 +56,7 @@ describe("screen 0, enter", () => {
     expect(await text("enter-share")).toBe("90%");
     expect(await text("enter-cost")).toBe("$0");
     for (const id of ["enter-passkey", "enter-wallet"]) expect(screen.getByTestId(id).getAttribute("aria-disabled")).toBe("true");
-    expect(await text("enter-note")).toContain("solo funciona la billetera de prueba");
+    expect(await text("enter-note")).toContain("solo funciona la cuenta de prueba");
     await userEvent.click(screen.getByTestId("enter-test"));
     expect(router.push).toHaveBeenCalledWith("/account");
   });
@@ -80,13 +80,12 @@ describe("screen 0, enter", () => {
     throw new PotosiError(name);
   };
 
-  it("offers the visitor's wallet first and the fingerprint second on testnet, and no test wallet", async () => {
+  it("offers the test account first on testnet, then the visitor's wallet and the fingerprint", async () => {
     const { passkey, wallet } = onTestnet();
     await screen.findByTestId("enter-wallet");
-    expect(screen.getAllByRole("button").map(({ dataset }) => dataset.testid).filter((id) => id?.startsWith("enter-"))).toEqual(["enter-wallet", "enter-passkey"]);
-    expect(screen.getByTestId("enter-wallet").className).toContain("bg-ink");
-    expect(screen.getByTestId("enter-passkey").className).not.toContain("bg-ink");
-    expect(document.body.textContent).not.toContain("billetera de prueba");
+    expect(screen.getAllByRole("button").map(({ dataset }) => dataset.testid).filter((id) => id?.startsWith("enter-"))).toEqual(["enter-test", "enter-wallet", "enter-passkey"]);
+    expect(screen.getByTestId("enter-test").className).toContain("bg-ink");
+    for (const id of ["enter-wallet", "enter-passkey"]) expect(screen.getByTestId(id).className).not.toContain("bg-ink");
     await userEvent.click(screen.getByTestId("enter-passkey"));
     expect(passkey.create).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByTestId("enter-wallet"));
