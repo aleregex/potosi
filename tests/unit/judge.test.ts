@@ -30,11 +30,13 @@ const contracts = {
 
 const copies = mkdtempSync(join(tmpdir(), "potosi-judge-"));
 afterAll(() => rmSync(copies, { recursive: true, force: true }));
-const LEFT_OUT = new Set(["node_modules", ".next", ".git", ".claude", "target", "test-results", "playwright-report", "docsAI", ".potosi", ".env", ".env.local"]);
+/** What the checks read, and what the pages link to. */
+const PARTS = ["README.md", "JUDGE.md", "package.json", ".env.example", "app", "contracts", "deployments", "docs", "lib", "scripts", "services", "tests"];
+const BUILT = new Set(["node_modules", "target"]);
 
 function copy(): string {
   const to = mkdtempSync(join(copies, "copy-"));
-  cpSync(ROOT, to, { recursive: true, filter: (from) => !LEFT_OUT.has(basename(from)) });
+  for (const part of PARTS) cpSync(join(ROOT, part), join(to, part), { recursive: true, filter: (from) => !BUILT.has(basename(from)) });
   symlinkSync(join(ROOT, "node_modules"), join(to, "node_modules"));
   return to;
 }
