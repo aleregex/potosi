@@ -3,7 +3,7 @@
  * client's readings with the rules of pricing.ts. Pure, no network.
  */
 import type { Activity } from "./activity";
-import type { Accrual, Balances, Position, PriceInfo, ValueHistory } from "./client";
+import type { Accrual, Balances, Position, PositionState, PriceInfo, ValueHistory } from "./client";
 import { DAY, DEFAULT_PARAMS } from "./params";
 import { maxDebt, navAccrued } from "./pricing";
 import { BPS, SCALE, mulDivFloor } from "./units";
@@ -11,11 +11,21 @@ import { BPS, SCALE, mulDivFloor } from "./units";
 /** Bonds a test wallet starts with. */
 export const TEST_WALLET_BONDS = 1_000n * SCALE;
 
+/** The most test bonds the faucet gives to one account in all, here and on testnet. */
+export const TEST_BONDS_CAP = 10_000n * SCALE;
+
+/** Whether the faucet still has `amount` for an account whose operations are these. Bonds it got before the network's memory begins are not known: then the faucet itself refuses. */
+export const testBondsLeft = (operations: readonly Activity[], amount: bigint): boolean =>
+  operations.reduce((sum, { kind, amount: given }) => (kind === "faucet" ? sum + (given ?? 0n) : sum), 0n) + amount <= TEST_BONDS_CAP;
+
 /** What the vault charges on dollars that are taken or given back: contracts/vault has no fee and no interest there. */
 export const COST_OF_DOLLARS = 0n;
 
 const grown = (nav: bigint, secs: number, { ratePerDay, capSecs }: Accrual) =>
   navAccrued(nav, Math.max(0, secs), { ...DEFAULT_PARAMS, accrualRatePerDay: ratePerDay, accrualCapSecs: capSecs });
+
+/** What some bonds are worth in dollars. */
+export const worthOf = (bonds: bigint, { navAccrued: value }: PriceInfo): bigint => worth(bonds, value);
 
 const worth = (bonds: bigint, price: bigint) => mulDivFloor(bonds, price, SCALE);
 
@@ -24,6 +34,8 @@ export interface Statement {
   bonds: bigint;
   /** What they are worth in dollars. */
   value: bigint;
+  /** The bonds in the wallet, which can be deposited. */
+  wallet: bigint;
   /** The bonds that are kept in Potosí, and their worth. */
   kept: bigint;
   keptValue: bigint;
@@ -33,6 +45,8 @@ export interface Statement {
   limit: bigint;
   owed: bigint;
   available: bigint;
+  /** The part of `available` that the kept bonds allow by themselves, with no deposit. */
+  ready: bigint;
   /** How much of the limit is used, from 0 to 1. */
   usedShare: number;
   /** The most that can be given back now: what is owed, or the dollars in the wallet when they are fewer. */
@@ -42,16 +56,20 @@ export interface Statement {
 export function statementOf({ balances, position }: { balances: Balances; position: Position }, price: PriceInfo): Statement {
   const bonds = balances.bond + position.collateral;
   const owed = position.debt;
-  const limit = price.mintPrice === null || position.state !== "active" ? 0n : maxDebt(bonds, price.mintPrice, price.maxLtvBps);
+  const allowed = (amount: bigint) => (price.mintPrice === null || position.state !== "active" ? 0n : maxDebt(amount, price.mintPrice, price.maxLtvBps));
+  const room = (most: bigint) => (most > owed ? most - owed : 0n);
+  const limit = allowed(bonds);
   return {
     bonds,
     value: worth(bonds, price.navAccrued),
+    wallet: balances.bond,
     kept: position.collateral,
     keptValue: worth(position.collateral, price.navAccrued),
     earnedToday: worth(bonds, earnedPerBondToday(price)),
     limit,
     owed,
-    available: limit > owed ? limit - owed : 0n,
+    available: room(limit),
+    ready: room(allowed(position.collateral)),
     usedShare: limit === 0n ? (owed > 0n ? 1 : 0) : Math.min(1, Number((owed * BPS) / limit) / Number(BPS)),
     returnable: owed < balances.ptsi ? owed : balances.ptsi,
   };
@@ -70,6 +88,34 @@ export function situationOf({ bonds, owed, limit, available }: Statement): Situa
   }
   if (bonds === 0n) return "noBonds";
   return available >= CENT ? "canTake" : "blocked";
+}
+
+/** The four things an account can do, in the order in which they make sense. */
+export const ACCOUNT_ACTIONS = ["deposit", "get", "giveBack", "withdraw"] as const;
+export type AccountAction = (typeof ACCOUNT_ACTIONS)[number];
+
+/** Why an action cannot be done yet: what has to be there or happen first. */
+export type Missing = "stopped" | "bonds" | "allDeposited" | "deposit" | "allTaken" | "price" | "dollars" | "dollarsInWallet" | "giveBack";
+
+/** For each action, what is missing for it, or null when it can be done now. */
+export function missingFor(statement: Statement, state: PositionState): Record<AccountAction, Missing | null> {
+  const { bonds, wallet, kept, limit, owed, available, returnable } = statement;
+  // The issuer of the bonds can stop an account. Giving dollars back still works then.
+  const stopped = state === "active" ? null : "stopped";
+  const deposit = wallet > 0n ? null : kept > 0n ? "allDeposited" : "bonds";
+  const get = available >= CENT ? null : bonds === 0n ? "deposit" : limit === 0n ? "price" : "allTaken";
+  return {
+    deposit: stopped ?? deposit,
+    get: stopped ?? get,
+    giveBack: owed === 0n ? "dollars" : returnable === 0n ? "dollarsInWallet" : null,
+    withdraw: stopped ?? (kept === 0n ? "deposit" : owed > 0n ? "giveBack" : null),
+  };
+}
+
+/** The action that comes next: the one furthest along that the account is ready for. null when none can be done. */
+export function nextAction({ owed, kept }: Statement, missing: Record<AccountAction, Missing | null>): AccountAction | null {
+  const order: AccountAction[] = owed > 0n ? ["giveBack", "get", "deposit"] : kept > 0n ? ["get", "withdraw", "deposit"] : ["deposit"];
+  return order.find((action) => missing[action] === null) ?? null;
 }
 
 /** The account a test wallet starts with, before anything is taken: the example on the first screen. */
