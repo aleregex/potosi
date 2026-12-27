@@ -19,7 +19,7 @@ The price contract drops a reading that is older than a limit, and needs two to 
 
 The rule for choosing was set before the figures: the shortest of these limits that keeps dollars available at least 99% of the time. That is 12 hours.
 
-**What that leaves out.** The official value is written about every 12 hours, so one that comes late leaves a gap. The longest was 9.0 h. In a gap nobody gets dollars, and nobody can swap PTSI for the vault's bonds either. Repaying, and taking out bonds that owe nothing, need no price. 24 hours would have given 99.996%, and is the next step if gaps of this kind turn out to matter more than a shorter limit.
+**What that leaves out.** The official value is written about every 12 hours, so one that comes late leaves a gap. The longest was 9.0 h. In a gap nobody gets dollars, and `redeem` waits too. `exit` still gives bonds for PTSI, at 0.50% more ([security.md](security.md#s-17)). Repaying, and taking out bonds that owe nothing, need no price. 24 hours would have given 99.996%, and is the next step if gaps of this kind turn out to matter more than a shorter limit.
 
 ## What was measured
 

@@ -37,7 +37,7 @@ ${f.results.map(row).join("\n")}
 
 The rule for choosing was set before the figures: the shortest of these limits that keeps dollars available at least ${TARGET * 100}% of the time. That is ${chosen.limitSecs / HOUR} hours.
 
-**What that leaves out.** The official value is written about every 12 hours, so one that comes late leaves a gap. The longest was ${hours(chosen.works.longestGapSecs)}. In a gap nobody gets dollars, and nobody can swap PTSI for the vault's bonds either. Repaying, and taking out bonds that owe nothing, need no price. ${next.limitSecs / HOUR} hours would have given ${share(next.works)}, and is the next step if gaps of this kind turn out to matter more than a shorter limit.
+**What that leaves out.** The official value is written about every 12 hours, so one that comes late leaves a gap. The longest was ${hours(chosen.works.longestGapSecs)}. In a gap nobody gets dollars, and \`redeem\` waits too. \`exit\` still gives bonds for PTSI, at 0.50% more ([security.md](security.md#s-17)). Repaying, and taking out bonds that owe nothing, need no price. ${next.limitSecs / HOUR} hours would have given ${share(next.works)}, and is the next step if gaps of this kind turn out to matter more than a shorter limit.
 
 ## What was measured
 

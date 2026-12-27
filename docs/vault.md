@@ -45,6 +45,7 @@ Errors: `VaultNotSet` 400, `VaultAlreadySet` 401, `VaultNotContract` 402, plus t
 | `sell(user, bond_amount)` | user, including the bond transfer inside | Wallet bonds go to the reserve, and the user receives new PTSI. No debt |
 | `redeem(caller, ptsi_amount)` | caller | Burns PTSI and pays bonds from the reserve |
 | `redeem_from(caller, ptsi_amount, target)` | caller | The same when the reserve is not enough. The rest comes from `target` |
+| `exit(caller, ptsi_amount, target)` | caller | Either of the two at `exit_price`, a dearer one that needs no price source. Without `target` it is `redeem`, with one `redeem_from` |
 | `close(caller, user)` | caller | Reports a position over the [close line](#closing-a-position), and closes it 24 hours later |
 | `set_agent(user, agent, limits)`, `revoke_agent(user)` | user | Lets an agent add collateral and repay, within limits: [agent.md](agent.md) |
 | `agent_topup(agent, user, amount)` | agent | `deposit` for the user, with the allowance the user gave the vault |
@@ -64,7 +65,7 @@ Errors: `VaultNotSet` 400, `VaultAlreadySet` 401, `VaultNotContract` 402, plus t
 | `health()` | nobody | `bonds_expected` (collateral plus reserve), `bonds_held`, `shortfall` (losses written off that nothing has paid for), `frozen` (the vault, by the bond issuer) |
 | `admin()`, `contracts()`, `config()`, `paused()`, `exit_only()` | nobody | Configuration |
 
-The constructor takes `admin, bond, ptsi, price, config`. It refuses negative caps, any value outside the [bounds](parameters.md#bounds-no-key-can-pass), a close line without room for the bonus (`close_ltv_bps * (10000 + close_bonus_bps)` above 10^8), the same contract as bond and PTSI, and tokens without 7 decimals.
+The constructor takes `admin, bond, ptsi, price, config`. It refuses negative caps, any value outside the [bounds](parameters.md#bounds-no-key-can-pass), a close line without room for the bonus (`close_ltv_bps * (10000 + close_bonus_bps)` above 10^8), the same contract as bond and PTSI, tokens without 7 decimals, and a price contract that does not answer `floor_price` and `exit_price`.
 
 | `config` field | Planned value | Meaning |
 |---|---:|---|
@@ -95,14 +96,15 @@ redeem:       gross = floor(ptsi * 10^7 / redeem_price)
               fee   = gross - out
 redeem_from:  taken = gross - reserve                      (bonds, from the target's collateral)
               debt lowered = floor(taken * redeem_price / 10^7)
-settle:       bonds = ceil(debt * 10^7 * 10^4 / (nav_accrued * (10^4 - sell_fee_bps)))
+settle:       bonds = ceil(debt * 10^7 * 10^4 / (floor_price * (10^4 - sell_fee_bps)))
 close line:   line  = floor(collateral * mint_price * close_ltv_bps / (10^7 * 10^4))
 close:        seized = min(collateral, floor(debt * (10^4 + close_bonus_bps) * 10^7 / (mint_price * 10^4)))
 ```
 
-- The vault buys at the lower of the official value and the market (`mint_price`) and gives bonds at the higher (`redeem_price`). Both fail when the two are more than 0.50% apart or too few oracles answer.
+- The vault buys at the lower of the official value and the market (`mint_price`) and gives bonds at the higher (`redeem_price`), which counts the highest official value of [ten days](price.md#ten-days-of-memory). Both fail when the two are more than 0.50% apart or too few oracles answer.
 - A sale also needs an official value under 96 hours old. A redemption does not.
-- Selling and redeeming at once loses both fees and the distance between the two prices. When only the official value moves, going in and out at two moments gains nothing either, because one of the two prices is then the market's.
+- Selling and redeeming at once loses both fees and the distance between the two prices. When only the official value moves, going in and out at two moments gains nothing in ten days either, whatever the oracles say.
+- **`exit`** is for when `redeem` answers `PriceDeviation` or `NotEnoughOracles`. It charges `exit_price`: the highest official value of ten days plus 0.50%. Every other rule is that of `redeem` or `redeem_from`, and so are its events. The app does not offer it yet.
 - `redeem` takes `gross` from the reserve and returns `fee`. `redeem_from` uses up the reserve and leaves `fee` in it.
 - Every division rounds down, against whoever is being paid. `settle` rounds up, because there the user pays. In `redeem_from` the target can lose up to one minimum unit of value.
 
@@ -133,7 +135,7 @@ Redemptions can burn PTSI that was issued against somebody's debt (`surplus`, se
 `settle(user, amount)` lets that borrower pay with locked bonds:
 
 - **How much.** At most `surplus - sold`, which is the total debt less the PTSI supply: the debt that all the PTSI in existence could not repay. Above that the answer is `PtsiExists`, and the way is `repay`. It does not matter who holds the PTSI, so nobody can block it by keeping one unit.
-- **At what price.** The user gives the bonds that a sale at the accrual price would need for that amount, sale fee included, rounded up. 2.17 PTSI at 1.0850000 cost 2.0040081 bonds.
+- **At what price.** The user gives the bonds that a sale at the lowest official value of the last ten days would need for that amount, sale fee included, rounded up. 2.17 PTSI at 1.0850000 cost 2.0040081 bonds.
 - **What changes.** The debt and `surplus` fall by `amount`, and the bonds pass from the user's collateral to the reserve. No token moves.
 - **When.** Unlike a redemption it needs no oracle, and no recent official value, and works while paused and in exit-only mode. A freeze of the user or of the vault stops it, and so does an unbooked loss.
 
@@ -257,7 +259,7 @@ What still works in each situation:
 | Exit-only | no | yes | yes |
 | A loss is unbooked | no | no | no |
 
-`sync_freeze` works in all of them. `settle` works where `redeem` does, and without a valid price too. `agent_topup` is like `deposit`, and `agent_repay` like `repay`.
+`sync_freeze` works in all of them. `exit` and `settle` work where `redeem` does, and without a valid price too. `agent_topup` is like `deposit`, and `agent_repay` like `repay`.
 
 ## Error codes
 
@@ -383,7 +385,7 @@ The trade-off: extending to the maximum made the first operations after a deploy
 - **Redemptions can run out of targets.** With an empty reserve and every position at 80% or below, PTSI cannot be redeemed, although the bonds exist. It can still be used to repay debt, or be redeemed once somebody sells bonds to the vault or a position goes above 80%.
 - **Sales have no margin** beyond their fee. A sale issues PTSI for 99.8% of the mint price. If the official value then falls, the reserve can be worth less than the PTSI it issued, and somebody who expected the fall can gain by selling before it and redeeming after it.
 - **A fall in the official value** of more than 8% from the close line leaves a position with less collateral than debt. `close` then pays the caller less than the debt, so nobody has a reason to call it. See [why the line protects the vault](#why-the-line-protects-the-vault).
-- **Redemptions need the oracles.** When too few answer, or they disagree with the official value by more than 0.50%, PTSI cannot be exchanged for bonds until that ends or the admin has replaced the sources, five days later. Repaying, withdrawing what owes nothing and `settle` go on.
+- **Redemptions need the oracles.** When too few answer, or they disagree with the official value by more than 0.50%, `redeem` waits until that ends or the admin has replaced the sources, five days later. `exit` goes on, at 0.50% more. Repaying, withdrawing what owes nothing and `settle` go on.
 - **Fixed configuration.** The caps, the fees and the three addresses cannot be changed, and the code cannot be upgraded.
 - **Price contract.** The vault trusts its price and borrowing limit without bounds of its own. Only the close line is the vault's.
 - **Very large positions.** Above about 1.7 x 10^20 bonds the value does not fit in 128 bits, and `mint` answers `MathOverflow`. The collateral can still be withdrawn if there is no debt.

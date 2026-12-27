@@ -5,13 +5,14 @@
  * Usage: pnpm release:rehearse [--record] [--skip-hours]
  *
  *   --record      also write docs/evidence/release-rehearsal.txt
- *   --skip-hours  leave out the part that waits for the hour between reports,
- *                 which takes two of them
+ *   --skip-hours  leave out the part that waits for the hour between reports
  *
  * It uploads the Wasm in contracts/{price,vault}/target, which `pnpm
  * wasm:hashes` builds, and refuses any other than the one recorded in
  * deployments/next-release.json. It then shows a complete loan, the attack of
- * S-15 with the price admin's key and that of S-14 with the reporter's.
+ * S-15 with the price admin's key, that of S-14 with the reporter's, with honest
+ * sources and with sources that repeat the false value, and how a holder leaves
+ * meanwhile.
  *
  * Nothing in deployments/testnet.json is called except to read the time, and
  * no identity of the `stellar` CLI is used. The keys are only in memory, and
@@ -235,28 +236,44 @@ async function main(): Promise<void> {
     console.log("waiting for the hour between reports");
     while ((await network.ledgerTime()) < time + HOUR + 15) await sleep(30_000);
   };
-  const report = async (label: string, value: bigint, after: number) => {
-    await hourAfter(after);
-    const at = await network.ledgerTime();
-    await send(label, reporter, price, "report_nav", [encodeAmount(value), plan.u64(at)]);
-    return network.ledgerTime();
-  };
   await hourAfter(deployed);
   // A report the contract would take now, so the only thing missing is the signature.
   const early = await network.sendUnsigned(thief, { contractId: price, method: "report_nav", args: [encodeAmount(nav), plan.u64(await network.ledgerTime())] });
   check(!early.successful && early.authError !== null, "the reporter that is still waiting could report");
   say(`the thief of S-15, reporter in the rules that wait, reports a value: failed with ${early.authError}\n  tx ${early.hash}`);
   await cancel();
-  const dip = await report("an hour later: the value divided by 1.01", (nav * 100n) / 101n, deployed);
+  const low = (nav * 100n) / 101n;
+  await hourAfter(deployed);
+  await send("an hour after the last report: the value divided by 1.01", reporter, price, "report_nav", [encodeAmount(low), plan.u64(await network.ledgerTime())]);
   const all = await balance(ptsi, thief);
   await refused(`thief redeems the ${show(all)} PTSI at the low value`, 6, thief, vault, "redeem", amounts(thief, all));
   await refused("thief sells more", 6, thief, vault, "sell", amounts(thief, ONE));
-  await report("another hour later: the true value again", nav, dip);
-  await send("thief redeems all the PTSI, the only turn left", thief, vault, "redeem", amounts(thief, all));
+
+  title("Leaving while redeem is refused");
+  const none = xdr.ScVal.scvVoid();
+  const leaving = 100n * ONE;
+  const held = { bonds: await balance(bond, seller), reserve: await reserve() };
+  const exitPrice = (await read(price, "exit_price")) as bigint;
+  await send(`holder leaves with ${show(leaving)} PTSI, which asks no source`, seller, vault, "exit", [...amounts(seller, leaving), none]);
+  const got = (await balance(bond, seller)) - held.bonds;
+  const paidOut = held.reserve - (await reserve());
+  check(got > 0n && got === paidOut && exitPrice > nav, "the holder could not leave");
+  say(`at ${show(exitPrice)} per bond, 0.50% over the highest value of ten days: ${show(got)} bonds`);
+
+  title("S-14 with sources that repeat the false value");
+  await publish(low);
+  const paid = (await read(price, "redeem_price")) as bigint;
+  check(paid >= nav, "a bond costs less than the true value");
+  say(`mint_price ${await read(price, "mint_price")}, redeem_price ${paid}: the highest of ten days, not the low one`);
+  await send("thief redeems all the PTSI", thief, vault, "redeem", amounts(thief, all));
   const left = await balance(bond, thief);
-  const gained = (await reserve()) - before;
+  const gained = (await reserve()) + paidOut - before;
   check(left < capital && gained > 0n, "the turn took something out of the reserve");
-  say(`the thief put in ${show(capital)} bonds and has ${show(left)}: ${show(capital - left)} lost. The reserve has ${show(gained)} more than before the first report`);
+  say(`the thief put in ${show(capital)} bonds and has ${show(left)}: ${show(capital - left)} lost, and the reserve has them (${show(gained)})`);
+
+  title("Stopping the stolen key");
+  await send("the owner suspends the reporter", admin, price, "suspend_reporter", []);
+  await refused("the reporter reports again", 22, reporter, price, "report_nav", [encodeAmount(low), plan.u64(await network.ledgerTime())]);
 }
 
 try {

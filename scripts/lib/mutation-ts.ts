@@ -36,6 +36,7 @@ const OPPOSITES: Record<string, string> = { mulDivFloor: "mulDivCeil", mulDivCei
 /** What a function returns when its body is gone, by its declared type. */
 function emptyValues(type: ts.TypeNode | undefined, file: ts.SourceFile): string[] {
   const written = type?.getText(file) ?? "";
+  if (written === "void") return [""];
   if (written === "number") return ["0", "1"];
   if (written === "bigint") return ["0n", "1n"];
   if (written.endsWith("[]")) return ["[]"];
@@ -67,7 +68,7 @@ export function mutantsOf(name: string, source: string): TextMutant[] {
     if (ts.isFunctionDeclaration(node) && node.name && node.body) {
       inside = "";
       const own = node.name.text;
-      for (const value of emptyValues(node.type, file)) change(node.body, `{ return ${value}; }`, `replace ${own} with ${value}`);
+      for (const value of emptyValues(node.type, file)) change(node.body, `{ return ${value}; }`, `replace ${own} with ${value || "nothing"}`);
       inside = own;
     }
     if (ts.isBinaryExpression(node)) {

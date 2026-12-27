@@ -16,7 +16,12 @@ Prices are dollars per bond with 7 decimals. The formulas give the same integers
 | `nav_accrued()` | anyone | Official value plus accrual |
 | `oracle_median()` | anyone | Median of the valid oracle readings |
 | `mint_price()` | anyone | The lower of the two: what a bond counts for when PTSI is issued |
-| `redeem_price()` | anyone | The higher of the two: what a bond costs when it is paid with PTSI |
+| `redeem_price()` | anyone | What a bond costs when it is paid with PTSI: the highest official value of [ten days](#ten-days-of-memory), or the market if that is higher |
+| `exit_price()` | anyone | The same without asking any oracle, for more: never refused |
+| `floor_price()` | anyone | The lowest official value of ten days. Never refused |
+| `daily_values()` | anyone | The lowest and highest official value of each day remembered |
+| `suspend_reporter()` | admin | Stops the reporter at once. The next rules that come into force lift it |
+| `reporter_suspended()` | anyone | Whether reports are stopped |
 | `staleness_secs()` | anyone | Age of the last official value |
 | `max_ltv_bps()` | anyone | Mint limit in basis points, 0 when paused |
 | `propose_rules(rules)` | admin | Announces a whole set of rules: parameters, reporter, oracles and asset. In force [five days later](#changes-of-rules) |
@@ -29,7 +34,7 @@ Prices are dollars per bond with 7 decimals. The formulas give the same integers
 
 The constructor takes `admin, reporter, params, oracles, asset, nav, timestamp`. It requires a first official value, so the contract never exists without one.
 
-Events: `nav_reported`, `rules_proposed`, `rules_cancelled`, `admin_proposed`, `admin_cancelled`, `admin_changed`. The constructor emits none, and nothing is emitted when announced rules come into force: `rules_proposed` carries the time.
+Events: `nav_reported`, `reporter_suspended`, `rules_proposed`, `rules_cancelled`, `admin_proposed`, `admin_cancelled`, `admin_changed`. The constructor emits none, and nothing is emitted when announced rules come into force: `rules_proposed` carries the time.
 
 **Callers must check `max_ltv_bps()` as well as `mint_price()`.** `mint_price()` does not fail because the official value is old. The pause after 96 hours is `max_ltv_bps() == 0`.
 
@@ -54,7 +59,11 @@ At least `min_oracles` readings must remain. With an even count the lower of the
 
 **Mint price.** `min(accrued, median)`. Fails if `|accrued - median| * 10000 > accrued * max_deviation_bps`. Exactly at the limit passes.
 
-**Redeem price.** `max(accrued, upper)`, where `upper` is the median, or the higher of the two middle values with an even count. It fails in the same way, by the distance of `upper`. It is never below the mint price of the same moment, and does not depend on the age of the official value.
+**Redeem price.** `max(highest, upper)`. `highest` is the highest official value of the last ten days, accrual included, and `upper` is the median, or the higher of the two middle values with an even count. It fails in the same way, by the distance between `upper` and the accrual price of the moment. It is never below any mint price of the last ten days, and does not depend on the age of the official value.
+
+**Exit price.** `highest * (10^4 + max_deviation_bps) / 10^4`, rounded up. The market can be at most that much above the official value when `redeem_price` answers, so this is never lower.
+
+**Floor price.** The lowest official value of the last ten days.
 
 **Mint limit**
 
@@ -87,7 +96,18 @@ A report is accepted only if all of this holds:
 - Rule 3 refuses none. The largest move within 24 hours was 1.452 basis points; the limit is 100.
 - Rule 2 refuses 154. The values usually come 12 hours apart, but the feed often stores another one minutes or even 10 seconds after the last. The value already accepted was less than an hour older and within 0.05 basis points of the refused one, so nothing is lost but up to an hour of age.
 
-**After a real move above 1%** the value follows it at 1% a day. The admin can propose up to 2% a day, which takes five days to apply. Until the value has caught up nothing that needs a price works, redemptions included. The same applies when a wrong value has to be corrected by more than 1%.
+**After a real move above 1%** the value follows it at 1% a day. The admin can propose up to 2% a day, which takes five days to apply. Until the value has caught up nothing that needs a price works, `redeem` included. The same applies when a wrong value has to be corrected by more than 1%.
+
+## Ten days of memory
+
+The contract keeps the lowest and the highest official value of each of the last ten UTC days, today apart, in at most eleven entries. Each report adds the value it brings, and what the one before it had grown to.
+
+- A bond is never given for less than the highest of them, and `settle` never takes one for more than the lowest. So moving the value away and back gains nothing in that time, even when the oracles follow it ([S-14](security.md#s-14)).
+- **Ten days is twice the delay of a change:** five to put a new reporter in force, and as many to notice.
+- It costs whoever redeems within ten days of a real fall: they pay the value from before it. USTRY's official value fell by a few basis points at most.
+- The days are those of the ledger's clock, and a day is forgotten whole, so a value counts for between ten and eleven days.
+
+Tests: `price/src/test/memory.rs`.
 
 ## Changes of rules
 
@@ -95,17 +115,18 @@ A report is accepted only if all of this holds:
 - The set is in force from `effective_at`, that second included, without any other call. `params()`, `reporter()`, `oracles()` and `asset()` give the rules in force; `pending_rules()` gives those that are waiting.
 - **The delay is five days**, a constant of the code that no key changes: four to leave, a long weekend included, and one to notice ([parameters.md](parameters.md#the-delay)).
 - The new admin has to sign to take over, so a wrong address cannot lock the contract. The old one keeps every power until then, and can cancel.
-- Nothing is faster for an emergency. A stolen reporter key keeps its powers for five days. What it can do in that time is in [security.md](security.md#s-14).
+- **One thing is faster, and only takes a power away:** `suspend_reporter()` stops the reports at once. It lasts until the next rules come into force, so the same proposal brings the new reporter. Without reports minting pauses after 96 hours; repaying, withdrawing and `exit` go on.
+- Rules that are waiting stay when the admin changes. The new one should look at `pending_rules()`.
 
 ## Why this is conservative
 
 - While the bond's real yield stays above the accrual rate, about 2.92% a year, and its official value does not fall, the price stays at or below the real value, give or take one unit of rounding. **A real bond does not always meet those conditions:** USTRY grew faster than the rate on average over its on-chain history, but its official value sometimes fell. Replayed over that history, the accrual price was above the next official value in 82 of 643 updates, by at most 1.816 basis points. The measurement is in [accrual.md](accrual.md).
 - Accrual rounds down and stops after 7 days without a report.
 - Oracles can lower the mint price or block minting. They can never raise it above the accrual price.
-- Oracles can raise the redeem price or block redemptions. They can never lower it below the accrual price.
+- Oracles can raise the redeem price or block `redeem`. They can never lower it below the highest official value of ten days, and have no say in `exit_price`.
 - Every rounding and tie goes to the lower value.
 - With too few oracles, or a wide disagreement, there is no price rather than a guess.
-- `nav_accrued()` and `max_ltv_bps()` do not call any oracle, so an oracle outage cannot affect them.
+- `nav_accrued()`, `max_ltv_bps()`, `exit_price()` and `floor_price()` do not call any oracle, so an oracle outage cannot affect them.
 
 ## Parameters
 
@@ -127,7 +148,7 @@ Reasons for the values and for their bounds are in [parameters.md](parameters.md
 | `max_nav_jump_bps` | 100 | 10 to 200 |
 | `min_report_gap_secs` | 3600 (1 h) | 3600 to 86400 |
 
-The oracle list holds from `min_oracles` to 10 deployed Wasm contracts, without repeats. A repeated oracle would count twice towards `min_oracles`. An address that is not a contract is refused because calling one fails the whole transaction, even through a `try_` call.
+The oracle list holds from `min_oracles` to 10 deployed Wasm contracts, without repeats, and `min_oracles` is more than half of them: a minority that agrees with a false official value never becomes the market. A repeated oracle would count twice towards `min_oracles`. An address that is not a contract is refused because calling one fails the whole transaction, even through a `try_` call.
 
 ## Error codes
 
@@ -141,15 +162,16 @@ The oracle list holds from `min_oracles` to 10 deployed Wasm contracts, without 
 | 19 | `ReportTooSoon` | Less than `min_report_gap_secs` after the last report, by its time or by its arrival |
 | 20 | `NothingPending` | Cancelling or accepting a change that is not waiting |
 | 21 | `TooEarly` | Accepting to be the admin before the five days have passed |
+| 22 | `ReporterSuspended` | A report while the admin has stopped the reporter |
 | 100 | `InvalidParams` | Parameters inconsistent or out of bounds |
-| 101 | `InvalidOracles` | Oracle list too long, shorter than `min_oracles`, repeated, or naming something that is not a Wasm contract |
+| 101 | `InvalidOracles` | Oracle list too long, shorter than `min_oracles`, twice as long or more, repeated, or naming something that is not a Wasm contract |
 
 The 10^18 ceiling (100 billion dollars per bond) keeps the arithmetic from overflowing. It is the one report check that `lib/potosi` does not have.
 
 ## What is not covered
 
 - **A real yield below the accrual rate.** The accrual price would then run ahead of the real value until the next report. With the rate used until 2026-12-24, 0.0001000 a day, this is what happened with USTRY for most of 2026. With 0.0000800 it still does in months when the official value falls ([accrual.md](accrual.md)). The admin must propose a lower `accrual_rate_per_day` five days ahead.
-- **A dishonest or compromised reporter.** It can move the value by 1% every 24 hours. It takes no bonds with that: a value the oracles contradict sets no price, and inside the band sales use the lower number and redemptions the higher ([S-14](security.md#s-14)). It can stop everything that needs a price, redemptions included, until a new reporter comes into force and brings the value back.
+- **A dishonest or compromised reporter.** It can move the value by 1% every 24 hours. It takes no bonds with that: a value the oracles contradict sets no price, and inside the band sales use the lower number, and redemptions the highest of ten days ([S-14](security.md#s-14)). It can stop everything that needs a price, `redeem` included, until it is suspended and a new reporter brings the value back.
 - **A dishonest majority of oracles.** They can lower the mint price or raise the redeem price by up to 0.50%, or block both.
 - **An oracle that burns the transaction's resources.** Running out of budget cannot be caught, so such an oracle blocks `oracle_median()`, `mint_price()` and `redeem_price()` until the admin has replaced it, five days later.
 - **A real official move above 1% in 24 hours.** It is followed at 1% a day, and above 2% a day never.
@@ -189,8 +211,10 @@ decimals to 7, then does one of these on testnet and logs it on one line:
 | More than `max_nav_jump_bps` away from testnet's value, or from one of the last 24 hours | Reports nothing and fails. The contract refuses the step, and going there in smaller ones would publish values that never existed. The admin decides |
 | Could not be read | Reports nothing. Fails only if testnet's value is over 72 hours old: one missed read costs nothing, because the feed writes about every 12 hours and the next round tries again. At 72 hours the mint limit is at its lowest and there is a day left before minting pauses |
 
-Then it sets the three stand-in oracles around the official value testnet
-holds, whatever happened above. Their readings expire after 2 hours on the contracts deployed today, so
+Then it sets the three stand-in oracles around the **real** value, not the one
+testnet holds: sources that repeated a false report would confirm it
+([S-16](security.md#s-16)). When the real value could not be read they are left
+as they are. Their readings expire after 2 hours on the contracts deployed today, so
 `--every` only accepts less than 120 minutes. A failed round stops the script
 with a non-zero exit code.
 

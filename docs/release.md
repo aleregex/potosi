@@ -12,17 +12,26 @@ What changes, how holders move, how to switch the live site, and what stops the 
 | What a change may set | Almost anything | Only values inside [bounds in the code](parameters.md#bounds-no-key-can-pass) |
 | Replacing the admin of the price contract or the vault | Impossible | Proposed by the old one, accepted by the new one five days later |
 | `redeem`, `redeem_from` | At the official value, whatever the market says | At the higher of the official value and the market. Refused when they disagree by more than 0.50% or too few sources answer |
+| Getting bonds after the value fell | At the new, lower value | At the highest official value of [the last ten days](price.md#ten-days-of-memory) |
+| Exchanging PTSI when `redeem` is refused | Not needed: `redeem` asks nobody | `exit`, a new function: it asks no source, and costs 0.50% more than the highest value of ten days |
+| `settle` | At the official value | At the lowest official value of ten days |
+| A stolen reporter key | Replaced at once | Its reports are stopped at once with `suspend_reporter`. A new reporter starts after five days |
+| Sources needed for a price | Any number the admin chooses | More than half of the list, two at least |
 | `sell` | At the official value | At the lower of the two, like `mint` |
 | Age of a price reading | Up to 2 hours | [Up to 12 hours](freshness.md) |
 | Vault configuration | Fees up to 100%, any close delay | Fees up to 1%, a close delay of 1 to 7 days, other [bounds](parameters.md#bounds-no-key-can-pass) |
 
-Of the default parameters, only `oracle_max_age_secs` changes, from 7,200 to 43,200. `repay`, `settle` and `withdraw` without debt are as they were: they need no price source.
+Of the default parameters, only `oracle_max_age_secs` changes, from 7,200 to 43,200. `repay` and `withdraw` without debt are as they were: they need no price source, and neither does `settle`.
 
 PTSI, the bond and the stand-in sources keep their code. PTSI's admin has one power, naming the vault once, so it has nothing to delay.
 
-It closes [S-14](security.md#s-14), [S-15](security.md#s-15) and [S-6](security.md#s-6), and part of [S-10](security.md#s-10). What a stolen key can still do is under each of them.
+It closes [S-14](security.md#s-14), [S-15](security.md#s-15) and [S-6](security.md#s-6), most of [S-10](security.md#s-10), and [S-16](security.md#s-16) and [S-19](security.md#s-19), found while it was reviewed. What a stolen key can still do is under each of them.
 
-**What it costs holders.** Redemptions stop when the price sources fail or disagree. Before, they never did. And whoever repairs something, a stolen reporter key for example, waits the same five days.
+**What it costs holders.**
+
+- `redeem` stops when the price sources fail or disagree. Before, it never did. `exit` takes its place, at 0.50% more. **The app has no button for `exit` yet:** it is called with the `stellar` CLI.
+- After a fall of the official value, a redemption pays the value from before it for ten days.
+- Whoever repairs something, a source that broke for example, waits the same five days.
 
 ## Rehearsed
 
@@ -83,6 +92,7 @@ Any one of these:
 - A failure in step 1, or a hash in step 5 that differs.
 - An open finding of high severity in [security.md](security.md#open-findings) that this release is meant to close.
 - A holder of the old vault, not the owner's own test account, who has not left or said that they know.
+- An admin that is a single key, if anybody but the owner is to use the vault: [S-18](security.md#s-18).
 - `mint_price` or `redeem_price` of the new price contract refused after step 7.
 - `pnpm judge --live` not passing in full, or one of the five taps failing for a reason other than the network.
 - For real bonds: no review by somebody outside the project. This release was reviewed only by its author's own tools.

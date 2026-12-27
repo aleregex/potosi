@@ -201,7 +201,7 @@ When a visitor opens the first screen, the account or **Take out dollars** and a
 |---|---|
 | Who is the admin of the three stand-in sources? | `GCHRG75F…`, for all three. The same key is the admin of the vault, PTSI and the price contract, and the bond's issuer |
 | Who may call `report_nav`? | Only the price contract's reporter, `GA6ZN5UF…`. The contracts give that key nothing else to do |
-| Can the price contract read other sources without a new deployment? | Yes: `set_oracles`, signed by its admin. A source's own admin is fixed when it is created |
+| Can the price contract read other sources without a new deployment? | Yes: `set_oracles`, signed by its admin. In the [next release](release.md), `propose_rules`, in force five days later. A source's own admin is fixed when it is created |
 
 So the web server must not get the sources' present key. `scripts/handover-sources.ts` creates three new sources, whose admin is a new key that can do nothing else, and points the price contract at them. Until that is done, the route cannot refresh the shared sources.
 
