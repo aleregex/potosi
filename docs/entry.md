@@ -91,7 +91,7 @@ The site's own pages are let in without being listed: the `Origin` of a request 
 What differs from the service on serverless hosting such as Vercel:
 
 - **The daily caps and the per-minute limit hold per instance, not for the site.** They are counted in memory, each instance has its own count, and a count is lost when its instance is recycled. So the real ceiling of a day is higher than the table below says, by an amount the app does not control. To bound the loss, keep little in the sponsor's account.
-- The fee cap of each transaction, the rule that only accounts running the passkey account code are sponsored, and the list of calls do not depend on memory: they always hold.
+- The fee cap of each transaction, the rule that only accounts running the passkey account code are sponsored, the list of calls and the list of contracts a call may reach do not depend on memory: they always hold.
 - Instances share the sponsor's one sequence number. Two that send at the same moment can collide: one call is refused with "Try again in a moment", and nothing is paid for it.
 - The caller's address is read from `X-Forwarded-For`, which Vercel sets. On a host that passes on what the client sent, the per-address limit can be dodged.
 
@@ -102,6 +102,7 @@ The site can also refresh the testnet prices itself, with two more keys: [runnin
 Only two things:
 
 - One call of the Potosí vault, PTSI or bond contract among the functions a visitor uses, with exactly one authorization, by a contract account that runs the account code above. The authorization must be for that very call, and every call under it must be a Potosí contract.
+- Only if its simulation touches no contract but the account itself, the passkey verifier and Potosí's (vault, bond, PTSI, price and its sources, from `deployments/`). The code hash is not enough: whoever owns an account chooses the verifiers and policies it calls when it signs. A new contract among Potosí's has to be in `deployments/testnet.json` before the sponsor pays for a call that reaches it.
 - The deployment of that account code, with one passkey signer on the known verifier, no policies, at the address derived from the passkey.
 
 It never accepts an authorization in its own name, and it refuses to start with any network passphrase but testnet's.

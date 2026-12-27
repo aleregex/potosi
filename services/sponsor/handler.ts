@@ -103,7 +103,7 @@ export function sponsorHandler({ allows, chain, meter, log = () => {} }: Handler
         throw new Refusal(422, "Only passkey accounts are sponsored.");
       }
       const release = meter.reserve(asked.account);
-      const sent = await chain.send(asked.func, asked.auth).catch((error: unknown) => {
+      const sent = await chain.send(asked.func, asked.auth, asked.account).catch((error: unknown) => {
         release();
         throw error;
       });

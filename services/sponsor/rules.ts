@@ -32,6 +32,16 @@ export const ALLOWED_CALLS: Record<string, readonly string[]> = {
 
 export const ACCOUNT_WASM = passkey.accountWasmSha256;
 
+/** Every contract a sponsored transaction may run or read, apart from the account itself. */
+const KNOWN_CONTRACTS = new Set([
+  potosi.vault.contractId,
+  potosi.bond.contractId,
+  potosi.ptsi.contractId,
+  potosi.price.contractId,
+  ...potosi.testOracles.map((oracle) => oracle.contractId),
+  passkey.webauthnVerifier,
+]);
+
 const MAX_AUTH_DEPTH = 4;
 const MAX_ITEM_CHARS = 16_000;
 /** A P-256 public key comes first in a passkey signer's data; the credential id follows. */
@@ -163,6 +173,24 @@ function checkDeploy(func: xdr.HostFunction & { type: "hostFunctionTypeCreateCon
     refuse("The authorization is not for this deployment.");
   }
   return { kind: "deploy", account: accountAddress(salt.value), func, auth, label: "create account" };
+}
+
+/**
+ * The first contract in a simulated transaction's footprint that is neither
+ * Potosí's, the passkey verifier nor the account. The account's code hash does
+ * not say what runs when it signs: its owner chooses the verifiers and policies
+ * its rules call, and could have the sponsor pay for anything they do. A
+ * contract cannot run unless its instance is in the footprint, and the network
+ * holds a transaction to the footprint it was sent with.
+ */
+export function strangerIn(footprint: xdr.LedgerFootprint, account: string): string | undefined {
+  for (const key of [...footprint.readOnly, ...footprint.readWrite]) {
+    if (key.type !== "contractData") continue;
+    const owner = Address.fromScAddress(key.contractData.contract).toString();
+    // An account (G...) runs no code: its entry here is the nonce of its signature.
+    if (StrKey.isValidContract(owner) && owner !== account && !KNOWN_CONTRACTS.has(owner)) return owner;
+  }
+  return undefined;
 }
 
 /** Reads `{ func, auth }`, both base64 XDR, and says what it is or why not. */
