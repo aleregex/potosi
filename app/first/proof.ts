@@ -1,6 +1,7 @@
 /** What the proof page states, put together on the server so that it is in the HTML itself. */
 import { cacheLife } from "next/cache";
 import breakIt from "@/docs/evidence/break-it.json";
+import judgeLoan from "@/docs/evidence/judge-loan.json";
 import lastLoanRecord from "@/docs/evidence/last-loan.json";
 import { parseBreakItRecord } from "@/lib/potosi/break-it-record";
 import { resolveMode } from "@/lib/potosi/config";
@@ -59,4 +60,10 @@ export function refusedAttempt(): { hash: string; time: number } | null {
   if (record?.vault !== TESTNET_DEPLOYMENT.vault) return null;
   const step = record.attacks.find(({ id }) => id === REFUSED.attack)?.steps.find(({ label }) => label === REFUSED.step);
   return step?.kind === "failed-tx" ? { hash: step.hash, time: Math.floor(Date.parse(record.recordedAt) / 1000) } : null;
+}
+
+/** The request over the limit that `pnpm record:judge-loan` sent all the same, and the network stored as failed. */
+export function overLimitAttempt(): { hash: string; time: number } | null {
+  const sent = judgeLoan.transactions.find(({ name }) => name === "refused");
+  return sent === undefined || sent.successful ? null : { hash: sent.hash, time: sent.closedAt };
 }

@@ -189,8 +189,18 @@ proptest! {
 
 // ---- The real bond ----
 
-/// Time and value, cut to 7 decimals, of every official value of USTRY.
-fn real_history() -> std::vec::Vec<(u64, i128)> {
+/// One official value of USTRY.
+pub struct Recorded {
+    /// The time the value is for.
+    pub time: u64,
+    /// When the network stored it.
+    pub written_at: u64,
+    /// Cut to 7 decimals.
+    pub nav: i128,
+}
+
+/// Every official value of USTRY, oldest first.
+pub fn real_history() -> std::vec::Vec<Recorded> {
     let text = include_str!("../../../../docs/evidence/accrual-history.json");
     // The digits after every appearance of the key.
     let numbers = |key: &str| -> std::vec::Vec<i128> {
@@ -202,9 +212,14 @@ fn real_history() -> std::vec::Vec<(u64, i128)> {
             .collect()
     };
     let (times, values) = (numbers("\"timestamp\""), numbers("\"value\""));
-    assert_eq!(times.len(), values.len());
-    let point = |(time, value): (i128, i128)| (time as u64, value / 10);
-    times.into_iter().zip(values).map(point).collect()
+    let written = numbers("\"writtenAt\"");
+    assert_eq!((times.len(), written.len()), (values.len(), values.len()));
+    let point = |i: usize| Recorded {
+        time: times[i] as u64,
+        written_at: written[i] as u64,
+        nav: values[i] / 10,
+    };
+    (0..values.len()).map(point).collect()
 }
 
 /// The 24-hour limit alone never refuses a value of the real bond, not even
@@ -215,7 +230,7 @@ fn the_real_bond_never_comes_near_the_24_hour_limit() {
     assert!(history.len() >= 644);
     let env = new_env();
     let mut recent = Vec::new(&env);
-    for (time, nav) in history {
+    for Recorded { time, nav, .. } in history {
         pricing::prune(&mut recent, time);
         // 1.452 basis points is the largest move; the limit is 100.
         assert!(pricing::nav_near_all(nav, &recent, 2), "{nav} at {time}");
@@ -231,7 +246,7 @@ fn the_real_history_passes_except_repeats_within_the_hour() {
     let history = real_history();
     let (first, rest) = history.split_first().unwrap();
     let env = new_env();
-    env.ledger().set_timestamp(first.0);
+    env.ledger().set_timestamp(first.time);
     let who = Address::generate(&env);
     let none = Vec::<Address>::new(&env);
     let args = (
@@ -240,14 +255,14 @@ fn the_real_history_passes_except_repeats_within_the_hour() {
         default_params(),
         none,
         asset(),
-        first.1,
-        first.0,
+        first.nav,
+        first.time,
     );
     let client = PriceContractClient::new(&env, &env.register(PriceContract, args));
     let client = client.mock_all_auths();
-    let mut kept = *first;
+    let mut kept = (first.time, first.nav);
     let (mut accepted, mut too_soon) = (0, 0);
-    for (time, nav) in rest {
+    for Recorded { time, nav, .. } in rest {
         env.ledger().set_timestamp(*time);
         let outcome = client.try_report_nav(nav, time);
         if time - kept.0 >= HOUR {

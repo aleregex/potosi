@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import history from "@/docs/evidence/accrual-history.json";
 import { DAY, DEFAULT_PARAMS as P, HOUR } from "../params";
 import {
   classifyOracles,
@@ -65,11 +66,26 @@ describe("rule 3: accrual pricing", () => {
     expect(navAccrued(ONE, elapsed, P)).toBe(expected);
   });
 
-  it("never exceeds what the real yield would give", () => {
+  /** The yield is an assumption of the simulation, faster than the accrual rate: this says how the two rates compare, not what a bond does. */
+  it("grows no faster than the yield that the simulation assumes", () => {
     for (const hours of [0, 1, 12, 24, 72, 96, 240]) {
-      const real = ONE + (ONE * REAL_RATE_PER_DAY * BigInt(hours * HOUR)) / (SCALE * BigInt(DAY));
-      expect(navAccrued(ONE, hours * HOUR, P)).toBeLessThanOrEqual(real);
+      const assumed = ONE + (ONE * REAL_RATE_PER_DAY * BigInt(hours * HOUR)) / (SCALE * BigInt(DAY));
+      expect(navAccrued(ONE, hours * HOUR, P)).toBeLessThanOrEqual(assumed);
     }
+  });
+
+  /** What a real bond did: USTRY's official values as Stellar mainnet stored them. */
+  it("was above the next real official value 82 times of 643, by at most 1.816 bps", () => {
+    const points = history.points.map(({ timestamp, value }) => ({ timestamp, value: BigInt(value) }));
+    // The feed has 8 decimals and the contract 7. In thousandths of a basis point, rounded up.
+    const gaps = points.slice(1).map((next, index) => {
+      const accrued = navAccrued(points[index].value / 10n, next.timestamp - points[index].timestamp, P);
+      const official = next.value / 10n;
+      return accrued > official ? ((accrued - official) * 10_000_000n + official - 1n) / official : 0n;
+    });
+    const above = gaps.filter((gap) => gap > 0n);
+    expect([above.length, gaps.length]).toEqual([82, 643]);
+    expect(above.reduce((most, gap) => (gap > most ? gap : most), 0n)).toBe(1_816n);
   });
 
   it("rejects negative elapsed time", () => {
@@ -168,13 +184,13 @@ describe("rule 3: mint price is the lower of accrual and median", () => {
     expectReject(() => mintPrice(10_000_000n, 9_949_999n, P), "PriceDeviation");
   });
 
-  /** The mint price is never above the real value, or the call fails with a known error. */
-  it("is never above the real official value, whatever the sources say", () => {
+  /** The mint price stays under a value that grows at the yield the simulation assumes, or the call fails with a known error. How it compares with real values is the test on real history. */
+  it("is never above a value that grows at the simulated yield, whatever the sources say", () => {
     const random = prng(7);
     for (let i = 0; i < 2_000; i += 1) {
       const nav = 9_000_000n + BigInt(Math.floor(random() * 3_000_000));
       const elapsed = Math.floor(random() * 10 * DAY);
-      const real = nav + (nav * REAL_RATE_PER_DAY * BigInt(elapsed)) / (SCALE * BigInt(DAY));
+      const assumed = nav + (nav * REAL_RATE_PER_DAY * BigInt(elapsed)) / (SCALE * BigInt(DAY));
       const accrued = navAccrued(nav, elapsed, P);
       const inputs: OracleInput[] = [0, 1, 2].map((n) => ({
         name: `o${n}`,
@@ -183,7 +199,7 @@ describe("rule 3: mint price is the lower of accrual and median", () => {
       }));
       try {
         const price = mintPrice(accrued, oracleMedian(classifyOracles(inputs, 1_000_000, accrued, P), P), P);
-        expect(price).toBeLessThanOrEqual(real);
+        expect(price).toBeLessThanOrEqual(assumed);
       } catch (error) {
         expect((error as Error).name).toBe("PotosiError");
       }

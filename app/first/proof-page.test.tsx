@@ -5,9 +5,10 @@ import lastLoan from "@/docs/evidence/last-loan.json";
 import { COPY } from "@/lib/i18n/load";
 import { PotosiError } from "@/lib/potosi";
 import { loanFrom, type Loan } from "@/lib/potosi/loan";
-import { TESTNET_DEPLOYMENT, contractUrl, transactionUrl } from "@/lib/potosi/soroban/deployment";
+import { TESTNET_DEPLOYMENT, contractUrl, transactionJsonUrl, transactionUrl } from "@/lib/potosi/soroban/deployment";
 import { renderScreen } from "@/tests/render";
-import { loanToShow, refusedAttempt, type Shown } from "./proof";
+import judgeLoan from "@/docs/evidence/judge-loan.json";
+import { loanToShow, overLimitAttempt, refusedAttempt, type Shown } from "./proof";
 import { ProofPage } from "./proof-page";
 
 vi.mock("next/cache", () => ({ cacheLife: () => {} }));
@@ -60,22 +61,31 @@ it("links the refused attempt that its words describe", () => {
   expect(refusedAttempt()).toEqual({ hash: step.hash, time: Math.floor(Date.parse(breakIt.recordedAt) / 1000) });
 });
 
+it("links the request over the limit that was sent and stored as failed", () => {
+  const sent = judgeLoan.transactions.find(({ name }) => name === "refused")!;
+  expect(sent.successful).toBe(false);
+  expect(overLimitAttempt()).toEqual({ hash: sent.hash, time: sent.closedAt });
+});
+
 describe.each(["es", "en"] as const)("the page in %s", (locale) => {
   const t = COPY[locale].proof;
-  const show = (shown: Shown) => renderScreen(<ProofPage copy={COPY[locale]} locale={locale} shown={shown} refused={refusedAttempt()} />, { account: null, locale });
+  const show = (shown: Shown) => renderScreen(<ProofPage copy={COPY[locale]} locale={locale} shown={shown} refused={refusedAttempt()} overLimit={overLimitAttempt()} />, { account: null, locale });
 
   it("links every step, the refused attempt, the contracts and the code", () => {
     show({ loan: LIVE, recorded: null, time: NOW });
     const steps = screen.getAllByTestId("proof-step");
     expect(steps.map((step) => step.dataset.kind)).toEqual(["deposit", "mint", "repay", "withdraw"]);
     steps.forEach((step, index) => {
-      expect(within(step).getByRole("link").getAttribute("href")).toBe(transactionUrl(LIVE.steps[index].hash));
+      const { hash } = LIVE.steps[index];
+      expect(within(step).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([transactionUrl(hash), transactionJsonUrl(hash)]);
       expect(step.textContent).toContain(Object.values(t.steps)[index]);
     });
     expect(screen.queryByTestId("proof-recorded")).toBeNull();
     expect(screen.getByTestId("proof-source").textContent).toContain(locale === "es" ? "27 de diciembre de 2026, 06:21 UTC" : "December 27, 2026, 06:21 UTC");
     expect(screen.getByTestId("proof-accounts").getAttribute("href")).toBe("/accounts");
     expect(screen.getByTestId("proof-refused-link").getAttribute("href")).toBe(transactionUrl(refusedAttempt()!.hash));
+    expect(screen.getByTestId("proof-over-limit-link").getAttribute("href")).toBe(transactionUrl(overLimitAttempt()!.hash));
+    expect(screen.getByTestId("proof-refused").textContent).toContain(t.overLimitText);
     const { vault, ptsi, price, bond } = TESTNET_DEPLOYMENT;
     expect(within(screen.getByTestId("proof-contracts")).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       ...[vault, ptsi, price, bond].map(contractUrl),

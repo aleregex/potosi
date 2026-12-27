@@ -326,6 +326,22 @@ fn a_rejected_operation_keeps_the_clock() {
     assert_eq!(s.vault.over_limit_since(&user), Some(START + OVER));
 }
 
+/// Known limit (docs/security.md#s-7): in exit-only mode the owner cannot add
+/// bonds, the clock goes on, and the position is closed a day later. More than
+/// enough bonds are in their wallet all that time.
+#[test]
+fn exit_only_refuses_the_top_up_and_not_the_close() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    assert_eq!(s.bond.balance(&user), 1_000 * UNIT);
+    s.vault.set_exit_only(&true);
+    s.reject(Op::Deposit, &user, 1_000 * UNIT, Error::ExitOnly);
+    s.at(OVER + DAY);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, 0);
+    assert!(s.vault.position(&user).collateral < 1_000 * UNIT);
+}
+
 // ---------- The line itself ----------
 
 /// Borrowed to the limit on Friday. The official value ages and the price

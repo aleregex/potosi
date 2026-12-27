@@ -18,9 +18,10 @@ function recordText(): string | null {
   }
 }
 
-// Read once, when the page is built. Only testnet mode shows it.
-const recorded = resolveMode() === "testnet" ? loadBreakItRecord(recordText(), TESTNET_DEPLOYMENT.vault) : undefined;
+// Read once, when the page is built. Every mode shows it in brief, and only testnet mode in full.
+const loaded = loadBreakItRecord(recordText(), TESTNET_DEPLOYMENT.vault);
+const recorded = resolveMode() === "testnet" ? loaded : undefined;
 
 export default function Page() {
-  return <BreakItScreen recorded={recorded} />;
+  return <BreakItScreen recorded={recorded} summary={loaded.record} />;
 }

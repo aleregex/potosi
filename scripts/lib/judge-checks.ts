@@ -1,13 +1,18 @@
 /** The checks of `pnpm judge`. Those in `OFFLINE` read files of this repository and nothing else. */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Account, Address, Contract, Networks, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
-import { ACCOUNT_EVENTS, countAccounts, mergeEvents, parseTesters, type AccountsRecord, type VaultEvent } from "../../lib/potosi/accounts.ts";
+import { ACCOUNT_EVENTS, countAccounts, mergeEvents, oursOf, parseTesters, type AccountsRecord, type VaultEvent } from "../../lib/potosi/accounts.ts";
 import { replayFebruary } from "../../lib/potosi/february.ts";
 import { formatAmount } from "../../lib/potosi/units.ts";
 import { figures as accrualFigures } from "./accrual.ts";
+import { appRunProblems, countProblems } from "./app-tests.ts";
 import { recheckHistory } from "./accrual-main.ts";
+import { comparedProblems, FEBRUARY_FILE, type FebruaryRecord } from "./february-record.ts";
+import { stillShown } from "./account-owners.ts";
 import { differences, eventOfReply, madeACompleteLoan, recordProblems, recount } from "./judge-accounts.ts";
 import { answerProblems, checkClaims, NoAnswer, parseClaims, type Answers, type Claim, type Observation } from "./claims.ts";
 import { checkLoan, comparableMeta, LOAN_FILE, type LoanFile } from "./judge-loan.ts";
@@ -17,7 +22,8 @@ import { addressExists, asPrinted, contractCode, contractCodeHash, horizonTransa
 import { line, type CheckResult, type Criterion, type Report } from "./judge-report.ts";
 import { COVERAGE_FILE, coverageProblems, percent, type CoverageRecord } from "./coverage.ts";
 import { MUTATION_FILE, mutationProblems, SUITES, viable, type MutationRecord } from "./mutation.ts";
-import { allBrokenLinks, collect, filled, linkCount, miscounted, PAGES, read, ROOT, shown } from "./readme-pages.ts";
+import { allBrokenLinks, collect, COUNTS, filled, linkCount, miscounted, PAGES, read, ROOT, shown, type Counts } from "./readme-pages.ts";
+import { grouped } from "./readme.ts";
 import { CRATES, recordedHashes, wasmFile } from "./wasm-hashes.ts";
 
 const ANSWERS = "docs/evidence/claims-observed.json";
@@ -70,10 +76,11 @@ function priceRule(): string {
 }
 
 function february(): string {
+  const record = json<FebruaryRecord>(FEBRUARY_FILE);
   const { problems, naiveLent, bondsWorth, potosiLent, loans } = replayFebruary();
-  demand(problems);
+  demand([...comparedProblems(record), ...problems]);
   const dollars = (value: bigint) => `$${formatAmount(value, { maxDecimals: 0 })}`;
-  return `at the pushed price a naive lender gives ${dollars(naiveLent)} for bonds worth ${dollars(bondsWorth)}; our rules give ${dollars(potosiLent)} and refuse all ${loans.length} loans`;
+  return `at the pushed price a naive lender gives ${dollars(naiveLent)} for bonds worth ${dollars(bondsWorth)}; our rules give ${dollars(potosiLent)} and refuse all ${loans.length} loans. Its ${record.facts.length} numbers are the ones compared with their sources on ${record.compared!.at.slice(0, 10)}; pnpm february compares them now`;
 }
 
 const hashes = () => recordedHashes(json("deployments/testnet.json"), json("docs/claims.json"));
@@ -92,7 +99,7 @@ function fingerprints(): string {
 const isMarket = (name: string) => /^(market|assets|networks|earn|fee|quote)-/.test(name);
 
 /** The figures of the pages that pass `wanted`, compared with their sources. */
-function compareFigures(wanted: (name: string) => boolean): number {
+function compareFigures(wanted: (name: string) => boolean): { count: number; problems: string[] } {
   const figures = collect();
   let count = 0;
   const problems: string[] = [];
@@ -105,12 +112,12 @@ function compareFigures(wanted: (name: string) => boolean): number {
       if (shown(page, name) !== shown(right, name)) problems.push(`${path}: ${name} is ${shown(page, name).trim()}, and its source gives ${shown(right, name).trim()}`);
     }
   }
-  demand(problems);
-  return count;
+  return { count, problems };
 }
 
 function marketFigures(): string {
-  const count = compareFigures(isMarket);
+  const { count, problems } = compareFigures(isMarket);
+  demand(problems);
   const f = collect();
   return (
     `${count} figures equal their recorded sources; on ${f["assets-date"]} the ${f["assets-count"]} tokenized Treasuries whose address we confirmed held ${f["assets-total"]} on Stellar, ` +
@@ -118,11 +125,17 @@ function marketFigures(): string {
   );
 }
 
+/** Also that the counts of tests are those of the tests that are here, which did not change after they last passed. It runs none. */
 function readmeFigures(): string {
-  const count = compareFigures((name) => !isMarket(name));
-  demand(miscounted());
+  const { count, problems } = compareFigures((name) => !isMarket(name));
+  const { app } = json<CoverageRecord>(COVERAGE_FILE);
+  const { passed } = json<Counts>(COUNTS);
+  demand([...problems, ...miscounted(), ...appRunProblems(app, ROOT), ...countProblems(app, passed, ROOT)]);
   const undated = collect()["first-commit"] === undefined ? ", except the first commit's date: no git history here" : "";
-  return `${count} generated figures equal their source files${undated}`;
+  return (
+    `${count} generated figures equal their source files${undated}. Tests were not run here (pnpm judge --tests runs the app's): no test of the app nor file of lib/potosi changed since ` +
+    `${app.date.slice(0, 10)}, when ${grouped(passed.app)} passed; ${grouped(passed.contracts)} contract tests are written`
+  );
 }
 
 function readmeLinks(): string {
@@ -153,7 +166,7 @@ function recordedAccounts(): string {
   demand(recordProblems(record, json<Deployment>("deployments/testnet.json").vault.contractId, ours, testers));
   const { accounts, ours: mine, cannotTell, notOurs } = record.totals;
   const day = new Date(record.recordedAt * 1000).toISOString().slice(0, 10);
-  return `on ${day}, ${accounts} accounts had used the vault: ${mine} ours, ${cannotTell} cannot tell, ${notOurs} confirmed not ours; ${testers.length} named testers. pnpm judge --live counts now`;
+  return `on ${day}, ${accounts} accounts had used the vault: ${mine} ours (${record.decided.length} of them by a transaction and not by the list), ${cannotTell} cannot tell, ${notOurs} confirmed not ours; ${testers.length} named testers. pnpm judge --live counts now`;
 }
 
 /** The records of the runs, not the runs: those need Rust and take an hour. */
@@ -163,8 +176,27 @@ function mutantsAndCoverage(): string {
   demand([...mutationProblems(mutation, ROOT), ...coverageProblems(coverage, ROOT)]);
   const caught = SUITES.map((suite) => `${suite} ${mutation[suite].caught} of ${viable(mutation[suite])}`);
   const left = SUITES.reduce((sum, suite) => sum + mutation[suite].survivors.length, 0);
-  const { price, vault } = coverage.contracts;
-  return `recorded: mutants caught, ${caught.join(", ")}; each of the ${left} others has a written reason; lines run by tests, price ${percent(price.totals.lines!)}, vault ${percent(vault.totals.lines!)}`;
+  const { contracts: { price, vault }, app } = coverage;
+  return `recorded: mutants caught, ${caught.join(", ")}; each of the ${left} others has a written reason; lines run by tests, price ${percent(price.totals.lines!)}, vault ${percent(vault.totals.lines!)}, lib/potosi ${percent(app.totals.lines!)}`;
+}
+
+/** What `--tests` adds: the tests themselves. */
+function testsNow(): string {
+  const dir = mkdtempSync(join(tmpdir(), "potosi-judge-tests-"));
+  try {
+    const file = join(dir, "vitest.json");
+    const { status, error } = spawnSync(process.execPath, [join(ROOT, "node_modules/vitest/vitest.mjs"), "run", "--reporter=json", `--outputFile=${file}`], { cwd: ROOT, stdio: "ignore", maxBuffer: 1 << 28 });
+    if (error) throw error;
+    const { numPassedTests: passed, numFailedTests: failed } = JSON.parse(readFileSync(file, "utf8")) as { numPassedTests: number; numFailedTests: number };
+    const recorded = json<Counts>(COUNTS).passed.app;
+    demand([
+      ...(status === 0 && failed === 0 ? [] : [`${failed} of the app's tests failed: pnpm test says which`]),
+      ...(passed === recorded ? [] : [`${grouped(passed)} tests passed, and ${COUNTS} says ${grouped(recorded)}`]),
+    ]);
+    return `${grouped(passed)} tests of the app ran now and passed, the recorded count. Not run: the contracts' tests (pnpm test:contracts)`;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 const OFFLINE: Check[] = [
@@ -179,6 +211,8 @@ const OFFLINE: Check[] = [
   { id: "accounts", title: "recorded accounts add up", criteria: ["working product"], run: recordedAccounts },
   { id: "mutants", title: "mutant and coverage records are current", criteria: ["code quality"], run: mutantsAndCoverage },
 ];
+
+const TESTS: Check = { id: "tests-now", title: "the app's tests pass now", criteria: ["code quality"], run: testsNow };
 
 // ---- Against the network ----
 
@@ -370,6 +404,7 @@ async function accountsOnNetwork(): Promise<string> {
   const { record, ours, testers } = accountFiles();
   const { replies, now } = await eventsOnNetwork(record.vault, record.deployed.ledger);
   const listed = new Set(ours.map(({ address }) => address));
+  const mine = oursOf(ours, record.decided);
   const network = replies.flatMap((reply) => eventOfReply(reply, ACCOUNT_EVENTS) ?? []);
   const problems: string[] = [];
 
@@ -391,15 +426,20 @@ async function accountsOnNetwork(): Promise<string> {
     const topic = reply.topic.map((text) => xdr.ScVal.fromXdr(text, "base64"));
     return decodeVaultEvent({ ...reply, topic, value: xdr.ScVal.fromXdr(reply.value, "base64") }) ?? [];
   });
-  const page = countAccounts(mergeEvents(record.events, asTheApp), listed, new Set(testers.map(({ account }) => account)), now);
-  problems.push(...differences(page, recount(merged, listed, testers, now)));
+  const page = countAccounts(mergeEvents(record.events, asTheApp), mine, new Set(testers.map(({ account }) => account)), now);
+  problems.push(...differences(page, recount(merged, mine, testers, now)));
+
+  for (const decision of record.decided) {
+    const transaction = await horizonTransaction(decision.hash);
+    if (transaction === null || !stillShown(decision, record.events, transaction, listed)) problems.push(`the network does not show that ${decision.account} is ours`);
+  }
 
   for (const { name, account } of testers) {
     if (!madeACompleteLoan(merged.filter((event) => event.account === account))) problems.push(`${name}'s account made no complete loan`);
   }
   demand(problems);
   const loans = testers.length === 0 ? "no tester is named yet" : `each of the ${testers.length} named testers' accounts made a complete loan`;
-  return `${network.length} events agree with the record; counted apart from the page, ${page.accounts} accounts: ${page.ours} ours, ${page.cannotTell} cannot tell, ${page.notOurs} not ours; ${loans}`;
+  return `${network.length} events agree with the record; counted apart from the page, ${page.accounts} accounts: ${page.ours} ours, ${page.cannotTell} cannot tell, ${page.notOurs} not ours; ${record.decided.length} are ours by a transaction, read again; ${loans}`;
 }
 
 const LIVE: Check[] = [
@@ -424,7 +464,7 @@ async function outage(): Promise<string | null> {
 
 // ---- Running them ----
 
-export async function runChecks(live: boolean, print: (line: string) => void): Promise<Report> {
+export async function runChecks({ live = false, tests = false }: { live?: boolean; tests?: boolean }, print: (line: string) => void): Promise<Report> {
   const started = performance.now();
   const checks: CheckResult[] = [];
   let network: string | undefined;
@@ -448,6 +488,7 @@ export async function runChecks(live: boolean, print: (line: string) => void): P
   }
 
   for (const check of OFFLINE) await runOne(check);
+  if (tests) await runOne(TESTS);
   if (live) {
     const silent = await outage();
     for (const check of LIVE) {
@@ -455,5 +496,5 @@ export async function runChecks(live: boolean, print: (line: string) => void): P
     }
   }
   const seconds = Math.round((performance.now() - started) / 100) / 10;
-  return { passed: checks.every(({ result }) => result === "PASS"), live, seconds, ...(network === undefined ? {} : { network }), checks };
+  return { passed: checks.every(({ result }) => result === "PASS"), live, tests, seconds, ...(network === undefined ? {} : { network }), checks };
 }

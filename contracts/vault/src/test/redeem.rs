@@ -137,3 +137,24 @@ fn the_first_failing_check_decides_the_error() {
     s.reject(Op::Redeem, &nobody, 1, Error::VaultFrozen);
     s.reject(Op::Redeem, &nobody, 0, Error::InvalidAmount);
 }
+
+/// Known limit (docs/security.md#s-5): accrual stops after 7 days without a
+/// report and redemptions go on. The bond is taken to grow at the average that
+/// USTRY had, 0.0000827 a day (docs/accrual.md).
+#[test]
+fn after_a_long_silence_a_redemption_pays_too_many_bonds() {
+    let s = Setup::new();
+    s.fund_reserve(1_000 * UNIT);
+    let holder = s.holder(200 * UNIT);
+    let worth = |days: i128| {
+        s.at(days as u64 * DAY);
+        let before = s.bond.balance(&holder);
+        s.accept(Op::Redeem, &holder, 100 * UNIT);
+        let value = NAV + NAV * 827 * days / UNIT;
+        (s.bond.balance(&holder) - before) * value / UNIT
+    };
+    // A week: the fee still covers the difference.
+    assert_eq!(worth(7), 999_018_863);
+    // 90 days: bonds worth 100.59 for 100 PTSI.
+    assert_eq!(worth(90), 1_005_872_216);
+}

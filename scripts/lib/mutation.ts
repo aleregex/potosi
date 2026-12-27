@@ -8,8 +8,12 @@ import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const MUTATION_FILE = "docs/evidence/mutation.json";
-export const SUITES = ["price", "vault", "pricing"] as const;
+export const SUITES = ["price", "vault", "pricing", "world"] as const;
 export type Suite = (typeof SUITES)[number];
+export type TypescriptSuite = Exclude<Suite, "price" | "vault">;
+
+/** The one file that each TypeScript suite changes. */
+export const TYPESCRIPT_FILES: Record<TypescriptSuite, string> = { pricing: "lib/potosi/pricing.ts", world: "lib/potosi/mock/world.ts" };
 
 export const OUTCOMES = ["caught", "missed", "timeout", "unviable"] as const;
 export type Outcome = (typeof OUTCOMES)[number];
@@ -65,11 +69,11 @@ export function crateFiles(root: string, crate: string): { sources: string[]; te
 }
 
 /** The mutated files of a suite, without its tests. */
-export const sourcesOf = (root: string, suite: Suite) => hashesOf(root, suite === "pricing" ? ["lib/potosi/pricing.ts"] : crateFiles(root, suite).sources);
+export const sourcesOf = (root: string, suite: Suite) => hashesOf(root, suite === "price" || suite === "vault" ? crateFiles(root, suite).sources : [TYPESCRIPT_FILES[suite]]);
 
 /** The files of the tests that a suite runs, and of what they share. */
 export const testsOf = (root: string, suite: Suite) =>
-  hashesOf(root, suite === "pricing" ? [...new Set(globSync(["lib/potosi/**/*.test.ts", "lib/potosi/__tests__/**/*.ts"], { cwd: root }))] : crateFiles(root, suite).tests);
+  hashesOf(root, suite === "price" || suite === "vault" ? crateFiles(root, suite).tests : [...new Set(globSync(["lib/potosi/**/*.test.ts", "lib/potosi/__tests__/**/*.ts"], { cwd: root }))]);
 
 /** The files that are not the ones recorded: changed, added or gone. */
 export function changedFiles(recorded: Record<string, string> | undefined, now: Record<string, string>): string[] {

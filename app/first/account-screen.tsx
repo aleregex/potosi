@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
@@ -8,7 +9,7 @@ import { fill } from "@/lib/i18n";
 import { SCALE, bondsFromFaucet, certificateNumber, formatCount, formatMoney, formatShare, formatYearlyRate, missingFor, nextAction, situationOf, type Statement } from "@/lib/potosi";
 import { AccountActions, BondSource } from "./account-actions";
 import { Operations } from "./operations";
-import { Caps, Certificate, Document, Hairline, Line, Screen, Title, Waiting } from "./parts";
+import { Caps, Certificate, Document, Hairline, INLINE_LINK, Line, Screen, Title, Waiting } from "./parts";
 import { PriceNotice } from "./price-refresh";
 import { useVisit } from "./use-statement";
 import { ValueChart } from "./value-chart";
@@ -60,8 +61,24 @@ export function AccountScreen() {
   const { mode } = usePotosi();
   const visit = useVisit();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
-  if (visit === null) return <Waiting place="deposit" />;
   const t = copy.account;
+  if (visit === null) {
+    return (
+      <Waiting place="deposit">
+        <p className="text-[14px] leading-[1.45] text-muted" data-testid="account-about">
+          {t.about}{" "}
+          <Link href="/proof" className={INLINE_LINK}>
+            {copy.enter.proof}
+          </Link>
+          {". "}
+          <Link href="/accounts" className={INLINE_LINK}>
+            {copy.accounts.link}
+          </Link>
+          .
+        </p>
+      </Waiting>
+    );
+  }
   const { statement, price, account } = visit;
   const money = (value: bigint) => formatMoney(value, locale);
   const missing = missingFor(statement, account.position.state);

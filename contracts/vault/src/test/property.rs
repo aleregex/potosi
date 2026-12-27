@@ -714,7 +714,7 @@ struct Reached {
 /// What a new official value brings in a sequence.
 #[derive(Clone, Copy, PartialEq)]
 enum Yield {
-    Real,
+    Assumed,
     /// Nothing: the price never changes, so nobody may become closable.
     None,
 }
@@ -865,9 +865,9 @@ fn run_sequence(steps: &[Step], reached: &Reached, yields: Yield) {
                     let too_soon = Refusal::from_contract_error(REPORT_TOO_SOON);
                     assert_eq!(outcome, Err(Ok(too_soon)));
                 } else if *report {
-                    // The simulated real yield: 0.0001150 a day.
+                    // An assumed yield, invented: 0.0001150 a day.
                     let growth = model.nav * 1_150 * model.age() / (UNIT * i128::from(DAY));
-                    if yields == Yield::Real {
+                    if yields == Yield::Assumed {
                         model.nav += growth.min(model.nav / 100);
                     }
                     model.nav_time = model.now;
@@ -1093,7 +1093,7 @@ fn run(cases: u32) {
         .run(
             &proptest::collection::vec(fragment(), FRAGMENTS),
             |fragments| {
-                run_sequence(&fragments.concat(), &reached, Yield::Real);
+                run_sequence(&fragments.concat(), &reached, Yield::Assumed);
                 Ok(())
             },
         )

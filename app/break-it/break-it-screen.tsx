@@ -4,10 +4,11 @@ import { useState } from "react";
 import { usePotosi } from "@/app/potosi-provider";
 import { Badge, Button, Notice, PageHeader, SECTION, SECTION_TITLE, Stat } from "@/app/ui/primitives";
 import { ATTACKS, formatAmount, runAttack, type Attack, type AttackId, type AttackOutcome, type OracleEvidence } from "@/lib/potosi";
-import type { LoadedRecord } from "@/lib/potosi/break-it-record";
+import type { BreakItRecord, LoadedRecord } from "@/lib/potosi/break-it-record";
 import { FebruaryPanel } from "./february";
 import { LiveRun } from "./live-run";
 import { NoRecord } from "./no-record";
+import { RecordedSummary } from "./recorded-summary";
 import { RecordedRun } from "./recorded-run";
 
 interface Session {
@@ -162,7 +163,8 @@ function Fallback({ recorded }: { recorded?: LoadedRecord }) {
   );
 }
 
-export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
+/** `summary` is the recorded run to show in brief before anything can be run; `recorded` is what testnet mode falls back to. */
+export function BreakItScreen({ recorded, summary = null }: { recorded?: LoadedRecord; summary?: BreakItRecord | null }) {
   const { mode, client, breakIt } = usePotosi();
   const fallback = <Fallback recorded={recorded} />;
   // Without a client the mode is still starting: the live screen waits for it.
@@ -170,6 +172,7 @@ export function BreakItScreen({ recorded }: { recorded?: LoadedRecord }) {
   return (
     <div className="space-y-4">
       <PageHeader title="Break It" lead="Try six attacks and see Potosí's rules stop each one." />
+      {summary === null ? null : <RecordedSummary record={summary} />}
       {live ? <LiveRun scenario={breakIt} recorded={recorded} fallback={fallback} /> : mode === "mock" ? <Simulation /> : fallback}
     </div>
   );

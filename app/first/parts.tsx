@@ -231,7 +231,7 @@ export function Note({ children, className = "" }: { children: ReactNode; classN
 export const INLINE_LINK = "underline underline-offset-2 hover:text-positive";
 
 /** Shown while the visitor's account is being read. Never a figure that is not known. */
-export function Waiting({ place }: { place?: Place }) {
+export function Waiting({ place, children }: { place?: Place; children?: ReactNode }) {
   const { copy } = useCopy();
   const { readProblem, refresh } = usePotosi();
   return (
@@ -247,6 +247,7 @@ export function Waiting({ place }: { place?: Place }) {
               {copy.common.retry}
             </button>
           )}
+          {children}
         </>
       }
     />

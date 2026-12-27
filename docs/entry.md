@@ -125,8 +125,8 @@ Proven by `tests/e2e/passkey.spec.ts` on testnet, at both widths, with Chromium'
 
 ```bash
 E2E_MODE=testnet pnpm test:e2e passkey.spec.ts
-# The same against the app's own route instead of the service
-E2E_MODE=testnet E2E_SPONSOR=in-app pnpm test:e2e passkey.spec.ts
+# The same against the standalone service instead of the app's own route
+E2E_MODE=testnet E2E_SPONSOR=service pnpm test:e2e passkey.spec.ts
 ```
 
 One run, 24 December 2026, account `CDJYSZ4EEGNA2EL25QL6ZYKRMD7UCPITTU3MH2DSPBNDAMCZFQ5HLNBZ`:

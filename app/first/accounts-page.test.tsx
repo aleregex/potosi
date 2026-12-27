@@ -23,6 +23,7 @@ const record: AccountsRecord = {
   deployed: { ledger: 1, time: NOW - 7200, hash: "f".repeat(64) },
   recordedAt: NOW - 300,
   gaps: [],
+  decided: [],
   totals: countAccounts(kept, new Set([OURS]), new Set(), NOW - 300),
   events: kept,
 };
@@ -53,6 +54,13 @@ describe("which figures are shown", () => {
     const unused = vi.fn();
     expect((await accountsToShow(unused, sources)).recorded).toBe("simulated");
     expect(unused).not.toHaveBeenCalled();
+  });
+
+  it("count as ours an account that a recorded transaction ties to us", async () => {
+    vi.stubEnv("NEXT_PUBLIC_POTOSI_MODE", "testnet");
+    const decided = [{ account: UNKNOWN, by: "created" as const, who: OURS, hash: "a".repeat(64) }];
+    const shown = await accountsToShow(read, { ...sources, record: { ...record, decided } });
+    expect(shown).toMatchObject({ listed: 1, shown: 1, counts: { accounts: 3, ours: 2, cannotTell: 1, setAside: { total: 1 } } });
   });
 
   it("are not made from a record of another vault", async () => {

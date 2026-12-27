@@ -4,10 +4,13 @@ import { defineConfig, devices } from "@playwright/test";
 /** `pnpm test:e2e:testnet` runs the same files against the contracts on Stellar testnet. */
 const LIVE = process.env.E2E_MODE === "testnet";
 const PORT = Number(process.env.E2E_PORT ?? (LIVE ? 3200 : 3100));
-/** The passkey tests start their own fee sponsor here, and the app is built to call it. */
+/**
+ * On testnet the app is its own fee sponsor, as on the hosted site, so every file
+ * finds one. `E2E_SPONSOR=service` builds it to call the standalone service, which
+ * only the files that enter with a passkey start: use it with those.
+ */
+const IN_APP = LIVE && process.env.E2E_SPONSOR !== "service";
 const SPONSOR_PORT = Number(process.env.E2E_SPONSOR_PORT ?? 3187);
-/** `E2E_SPONSOR=in-app`: the app is built to call its own route instead. */
-const IN_APP = LIVE && process.env.E2E_SPONSOR === "in-app";
 // A new key for the run. Kept in the environment, which the test processes inherit.
 if (IN_APP) process.env.E2E_SPONSOR_SECRET ??= Keypair.random().secret();
 

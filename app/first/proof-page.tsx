@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { fill, type Copy, type Locale } from "@/lib/i18n";
 import { formatCount, formatMoment, formatMoney } from "@/lib/potosi/present";
-import { TESTNET_DEPLOYMENT, accountUrl, contractUrl, transactionUrl } from "@/lib/potosi/soroban/deployment";
+import { TESTNET_DEPLOYMENT, accountUrl, contractUrl, transactionJsonUrl, transactionUrl } from "@/lib/potosi/soroban/deployment";
 import { repository } from "@/package.json";
 import { ButtonLink, Caps, Document, Hairline, Screen, Title } from "./parts";
 import type { Shown } from "./proof";
 
 /** Written here: a constant of a client module is not its value on the server. */
 const LINK = "underline underline-offset-2 hover:text-positive";
+
+type Attempt = { hash: string; time: number } | null;
 
 const CONTRACTS = ["vault", "ptsi", "price", "bond"] as const;
 
@@ -20,11 +22,25 @@ function Reference({ href, children, testId }: { href: string; children: string;
   );
 }
 
+/** A transaction in full, with its page in the explorer and the same as data. */
+function Transaction({ hash, json, testId }: { hash: string; json: string; testId?: string }) {
+  return (
+    <p>
+      <Reference href={transactionUrl(hash)} testId={testId}>
+        {hash}
+      </Reference>{" "}
+      <a href={transactionJsonUrl(hash)} target="_blank" rel="noreferrer" className={`whitespace-nowrap text-[12px] text-muted ${LINK}`}>
+        {json}
+      </a>
+    </p>
+  );
+}
+
 /**
  * One whole loan, one refused attempt and where to check them, as text that is
  * in the page before any script runs.
  */
-export function ProofPage({ copy, locale, shown, refused }: { copy: Copy; locale: Locale; shown: Shown; refused: { hash: string; time: number } | null }) {
+export function ProofPage({ copy, locale, shown, refused, overLimit }: { copy: Copy; locale: Locale; shown: Shown; refused: Attempt; overLimit: Attempt }) {
   const t = copy.proof;
   const { loan, recorded, time } = shown;
   const when = formatMoment(time, locale);
@@ -73,7 +89,7 @@ export function ProofPage({ copy, locale, shown, refused }: { copy: Copy; locale
                 </span>
               </p>
               <p className="text-[12px] text-muted">{formatMoment(at, locale)}</p>
-              <Reference href={transactionUrl(hash)}>{hash}</Reference>
+              <Transaction hash={hash} json={t.json} />
             </li>
           ))}
         </ol>
@@ -91,11 +107,17 @@ export function ProofPage({ copy, locale, shown, refused }: { copy: Copy; locale
           <p className="text-[12px] text-muted">
             {t.refusedLink}. {fill(t.refusedWhen, { when: formatMoment(refused.time, locale) })}
           </p>
-          <Reference href={transactionUrl(refused.hash)} testId="proof-refused-link">
-            {refused.hash}
-          </Reference>
-          <Hairline />
-          <p className="text-[13px] leading-[1.4] text-muted">{t.refusedLimit}</p>
+          <Transaction hash={refused.hash} json={t.json} testId="proof-refused-link" />
+          {overLimit === null ? null : (
+            <>
+              <Hairline />
+              <p className="text-[15px] leading-[1.4]">{t.overLimitText}</p>
+              <p className="text-[12px] text-muted">
+                {t.refusedLink}. {fill(t.overLimitWhen, { when: formatMoment(overLimit.time, locale) })}
+              </p>
+              <Transaction hash={overLimit.hash} json={t.json} testId="proof-over-limit-link" />
+            </>
+          )}
         </Document>
       )}
 

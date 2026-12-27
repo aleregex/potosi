@@ -8,7 +8,7 @@ import { AccountScreen } from "./account-screen";
 import { EnterScreen } from "./enter-screen";
 import { GetScreen } from "./get-screen";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
 const ME = "visitor-1";
 const HOUR = 3_600;

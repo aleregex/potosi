@@ -4,6 +4,7 @@
  * can be held against the other.
  */
 import { scValToNative, StrKey, xdr } from "@stellar/stellar-sdk";
+import { decisionProblems } from "./account-owners.ts";
 import type { AccountsRecord, Counts, Tester, VaultEvent } from "../../lib/potosi/accounts.ts";
 
 const DAY = 86_400;
@@ -57,7 +58,9 @@ export function recordProblems(record: AccountsRecord, vault: string, ours: Read
   const listed = new Set(ours.map(({ address }) => address));
   if (listed.size !== ours.length) problems.push("our list has an address twice");
   problems.push(...ours.filter(({ address, what }) => !isAccount(address) || !what).map(({ address }) => `our list: ${address} is not an address with a reason`));
-  problems.push(...testers.filter(({ account }) => listed.has(account)).map(({ name }) => `${name}'s account is on our list`));
+  problems.push(...decisionProblems(record.decided, record.events, listed));
+  const mine = new Set([...listed, ...record.decided.map(({ account }) => account)]);
+  problems.push(...testers.filter(({ account }) => mine.has(account)).map(({ name, account }) => `${name}'s account ${listed.has(account) ? "is on our list" : "is tied to us by a transaction"}`));
 
   let last = "";
   for (const { id, name, account, debt, time, hash } of record.events) {
@@ -70,7 +73,7 @@ export function recordProblems(record: AccountsRecord, vault: string, ours: Read
 
   const { totals } = record;
   if (totals.ours + totals.cannotTell + totals.notOurs !== totals.accounts) problems.push("ours, cannot tell and not ours do not add up to the accounts");
-  return [...problems, ...differences(totals, recount(record.events, listed, testers, record.recordedAt))];
+  return [...problems, ...differences(totals, recount(record.events, mine, testers, record.recordedAt))];
 }
 
 /** Whether these events of one account, oldest first, hold bonds in, dollars out, nothing owed again and bonds out. */

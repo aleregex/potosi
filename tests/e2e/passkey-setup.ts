@@ -1,7 +1,7 @@
 /**
  * What a test needs to enter with a passkey: Chromium's virtual authenticator
  * in place of the fingerprint reader, and a fee sponsor. The sponsor is the
- * standalone service, or with `E2E_SPONSOR=in-app` the app's own route.
+ * app's own route, or with `E2E_SPONSOR=service` the standalone service.
  */
 import { spawn } from "node:child_process";
 import { once } from "node:events";

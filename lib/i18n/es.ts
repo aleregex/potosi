@@ -101,7 +101,7 @@ export const es = {
       withdraw: "Bonos libres",
     },
     bonds: "{count} bonos",
-    live: "Leído de la red el {when}. Puede ser de un visitante o de nuestras pruebas: la red no los distingue.",
+    live: "Leído de la red el {when}. Puede ser de un visitante o de nuestras pruebas: la red no dice de quién es una cuenta.",
     recorded: {
       simulated: "Esta copia del sitio es una simulación y no lee la red. Este es un préstamo real de la red de prueba que registramos el {when}.",
       unread: "Ahora no pudimos leer la red. Este es el último préstamo que registramos, el {when}.",
@@ -111,7 +111,9 @@ export const es = {
     refusedText: "Una llave que solo puede ayudar a cuidar una cuenta intentó llevarse un bono de su dueño sin la firma del dueño. La red guardó la transacción como fallida y el bono no se movió.",
     refusedWhen: "De nuestra prueba de ataques, registrada el {when}.",
     refusedLink: "Transacción fallida",
-    refusedLimit: "Pedir más dólares que el tope también se rechaza, pero antes de enviarse, así que no deja una transacción para enlazar. Puedes intentarlo al final del recorrido.",
+    overLimitText: "Pedir más dólares que el tope también se rechaza. El sitio le pregunta antes a la red y no envía nada si la respuesta es no, así que tu propio intento al final del recorrido no deja una transacción. Para dejar una que se pueda comprobar, un programa nuestro envió igual un pedido así, y la red la guardó como fallida.",
+    overLimitWhen: "Enviada el {when}.",
+    json: "como datos (JSON)",
     contracts: "Los contratos",
     contract: {
       vault: "Guarda los bonos y entrega los dólares",
@@ -138,11 +140,11 @@ export const es = {
     cannotTell: "No se puede saber",
     notOurs: "Confirmado que no son nuestras",
     how: {
-      ours: "Están en la lista que guardamos de direcciones que usaron el proyecto y sus programas.",
-      cannotTell: "No están en esa lista ni son de una persona nombrada. Un visitante, o una prueba nuestra que no anotó su dirección.",
+      ours: "Están en la lista que guardamos de direcciones que usaron el proyecto y sus programas, o una transacción las une a nosotros.",
+      cannotTell: "Nada de lo que encontramos las une a nosotros, y nadie ha dicho que sean suyas. Un visitante, o una prueba nuestra que no anotó su dirección.",
       notOurs: "La cuenta de una persona nombrada abajo, que aceptó aparecer.",
     },
-    without: "Sin las cuentas de nuestra lista",
+    without: "Sin nuestras cuentas",
     withoutNote: "Las nuestras están restadas. En lo que queda todavía puede haber pruebas nuestras.",
     day: "Últimas 24 horas",
     all: "En total",
@@ -157,15 +159,18 @@ export const es = {
     noTesters: "Todavía no se ha nombrado a nadie.",
     limits: "Lo que la red no puede decir",
     limitsText: [
-      "La red muestra una cuenta, nunca quién la tiene. El botón de cuenta de prueba del sitio público y una prueba nuestra crean cuentas de la misma forma y llaman al mismo contrato.",
-      "Por eso una cuenta que no está en nuestra lista no se cuenta como visitante. Solo se confirma que no es nuestra cuando su dueño dice que es suya.",
+      "La red muestra una cuenta, nunca quién la tiene. Con el botón de cuenta de prueba del sitio público y con una prueba nuestra, las cuentas se crean de la misma forma y llaman al mismo contrato.",
+      "Algunas transacciones dicen más. Contamos una cuenta como nuestra cuando una dirección de nuestra lista la creó o envió algo que solo esa cuenta puede permitir, o cuando su huella firmó en una copia del sitio en nuestra propia computadora. Quién pagó a la red no basta para una cuenta con huella: este sitio también paga por sus visitantes.",
+      "Una cuenta que nada une a nosotros no se cuenta como visitante. Solo se confirma que no es nuestra cuando su dueño dice que es suya.",
     ],
+    decided: "Nuestras por una transacción y no por la lista: {count}. El registro nombra la transacción de cada una.",
     list: "Nuestra lista: {count} direcciones",
     record: "Los eventos registrados",
     link: "Ver cuántas cuentas han usado Potosí",
   },
   account: {
     title: "Tu cuenta",
+    about: "Esta página muestra los bonos, los dólares y las operaciones de la cuenta que usas en este navegador, así que sin una no hay nada que mostrar. Lo que cualquiera puede ver:",
     emptyTitle: "Guarda aquí tus bonos.",
     situation: {
       noBonds: "Son tuyos y siguen rindiendo. Con el precio al día, sacas dólares sin venderlos.",
@@ -417,6 +422,7 @@ export const es = {
     title: "Avanzado",
     lead: "Las demás herramientas de Potosí, con todos sus detalles. Usan la misma cuenta que ya tienes.",
     language: "Estas páginas están solo en inglés.",
+    languageHere: "Esta página está solo en inglés.",
     groups: { tools: "Herramientas", proof: "Pruebas", reading: "Para leer" },
     items: {
       vault: "Todas las cifras de tu cuenta en una sola página.",

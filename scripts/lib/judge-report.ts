@@ -15,6 +15,8 @@ export interface CheckResult {
 export interface Report {
   passed: boolean;
   live: boolean;
+  /** Whether the app's tests were run. */
+  tests?: boolean;
   seconds: number;
   /** Set when the network did not answer. What could not be compared failed for that reason alone. */
   network?: string;
@@ -26,8 +28,12 @@ export const NOT_A_VERDICT = "These are checks of recorded evidence. None of the
 
 export const line = ({ result, title, detail }: Pick<CheckResult, "result" | "title" | "detail">) => `${result}  ${title.padEnd(39)}  ${detail}`;
 
+/** What a passing run leaves out. */
+export const NOT_RUN = "Not run: any test, the build, the contracts and the mutants. Of those, only the records of their last runs were checked.";
+export const ONLY_APP_TESTS = "Not run: the contracts' tests, the build, the end-to-end tests and the mutants. Of those, only the records of their last runs were checked.";
+
 /** Everything after the line of each check: the count, what was checked for each criterion, and what that is not. */
-export function render({ checks, seconds, network }: Report): string {
+export function render({ checks, seconds, network, tests }: Report): string {
   const failed = checks.filter(({ result }) => result === "FAIL");
   const count = `${checks.length - failed.length} of ${checks.length} checks passed in ${seconds.toFixed(1)} s`;
   const width = Math.max(...CRITERIA.map(({ length }) => length));
@@ -43,6 +49,7 @@ export function render({ checks, seconds, network }: Report): string {
       return `${criterion.padEnd(width)}  ${passed.map(({ title }) => title).join(", ") || "none"}`;
     }),
     "",
+    tests ? ONLY_APP_TESTS : NOT_RUN,
     NOT_A_VERDICT,
   ].join("\n");
 }

@@ -37,7 +37,7 @@ pnpm dev
 
 Open http://localhost:3000 and press **Try with a test account** (**Probar con una cuenta de prueba** if your browser is in Spanish). This is the simulated mode: an in-memory model of the contracts that follows the real rules. A test account is created for you. It starts with no bonds: press **Get 1,000 test bonds** (**Recibir 1.000 bonos de prueba**) to go on.
 
-To check that a fresh clone works from start to finish, `pnpm rehearse` runs these commands in a temporary clone; the last recorded run is in [docs/evidence/clean-clone.md](evidence/clean-clone.md).
+To check that a fresh clone works from start to finish, `pnpm rehearse` runs these commands in a temporary clone; the recorded run in [docs/evidence/clean-clone.md](evidence/clean-clone.md) is of one commit and says which: it speaks for that commit and not for later ones.
 
 ## What you need installed
 
@@ -123,12 +123,12 @@ pnpm lint
 pnpm typecheck
 pnpm test                # unit and component tests (Vitest)
 pnpm test:e2e            # end-to-end in the simulation, phone and desktop widths
-pnpm test:e2e:testnet    # the same suite with real testnet transactions, plus passkey accounts (about 7 minutes)
+pnpm test:e2e:testnet    # the same suite with real testnet transactions, plus passkey accounts, whose fees the app pays itself; slow: `one-tap` and `break-it` alone took 24 minutes on 27 December 2026
 pnpm verify              # lint, typecheck, test, build, test:e2e
 pnpm test:contracts      # every contract test, in a fresh clone too; needs only rustup; several minutes the first time
 pnpm check:contracts     # build, fmt, clippy and tests of every contract (scripts/check-contracts.sh --long adds the long ones)
 pnpm check:secrets       # secret scan of tracked files
-pnpm mutants             # do the tests notice small changes in the money rules? about half an hour (docs/verification.md)
+pnpm mutants             # do the tests notice small changes in the money rules? about an hour (docs/verification.md)
 pnpm coverage            # which code the tests run, about 4 minutes; needs two Rust tools (docs/verification.md)
 pnpm proof               # checks every claim in docs/claims.json against testnet
 pnpm market:figure       # how much USTRY is on mainnet and in pools, read only (docs/market.md)

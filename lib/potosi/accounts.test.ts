@@ -2,8 +2,9 @@
 import { nativeToScVal } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import testersFile from "@/docs/evidence/testers.json";
+import { decisionProblems, isLocalSite, shownBy, signedOrigins, stillShown } from "@/scripts/lib/account-owners";
 import { eventOfReply, madeACompleteLoan, recordProblems, recount } from "@/scripts/lib/judge-accounts";
-import { ACCOUNT_EVENTS, countAccounts, mergeEvents, parseTesters, whose, type AccountsRecord, type Tester, type VaultEvent } from "./accounts";
+import { ACCOUNT_EVENTS, PRIVATE_UNTIL, countAccounts, mergeEvents, oursOf, parseTesters, whose, type AccountsRecord, type Decision, type Tester, type VaultEvent } from "./accounts";
 import { decodeVaultEvent } from "./soroban/account-events";
 
 const OURS = "GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA";
@@ -138,6 +139,7 @@ describe("a record", () => {
     deployed: { ledger: 1, time: NOW - DAY, hash: "f".repeat(64) },
     recordedAt: NOW,
     gaps: [],
+    decided: [],
     totals: countAccounts(events, ours, new Set(), NOW),
     events,
   };
@@ -146,11 +148,83 @@ describe("a record", () => {
     expect(recordProblems(record, PASSKEY, list, [])).toEqual([]);
   });
 
+  it("is caught when it calls an account ours and nothing shows it", () => {
+    const decided: Decision[] = [{ account: UNKNOWN, by: "sent", who: OURS, hash: events[4].hash }];
+    const totals = countAccounts(events, oursOf(list, decided), new Set(), NOW);
+    expect(totals).toMatchObject({ ours: 2, cannotTell: 0 });
+    expect(recordProblems({ ...record, decided, totals }, PASSKEY, list, [])).toEqual([]);
+    // The decision without its count, and the count without its decision.
+    expect(recordProblems({ ...record, decided }, PASSKEY, list, []).join()).toContain("ours is 1, and counted again 2");
+    expect(recordProblems({ ...record, totals }, PASSKEY, list, []).join()).toContain("ours is 2, and counted again 1");
+    const stranger = [{ ...decided[0], who: NAMED }];
+    expect(recordProblems({ ...record, decided: stranger, totals }, PASSKEY, list, []).join()).toContain(`nothing recorded shows that ${UNKNOWN} is ours`);
+    expect(recordProblems({ ...record, decided, totals }, PASSKEY, list, [{ ...tester, account: UNKNOWN }]).join()).toContain("tied to us by a transaction");
+  });
+
   it("is caught when a total is raised, an event repeated or a tester is one of ours", () => {
     const raised = { ...record, totals: { ...record.totals, notOurs: 1 } };
     expect(recordProblems(raised, PASSKEY, list, []).join()).toContain("do not add up");
     expect(recordProblems({ ...record, events: [...events, events[0]] }, PASSKEY, list, []).join()).toContain("repeated or out of order");
     expect(recordProblems(record, PASSKEY, list, [{ ...tester, account: OURS }]).join()).toContain("is on our list");
     expect(recordProblems(record, "another", list, []).join()).toContain("not of the vault");
+  });
+});
+
+describe("what ties an account to us", () => {
+  const envelope = (origin: string) => Buffer.from(`\u0000\u0001{"type":"webauthn.get","challenge":"x","origin":"${origin}","crossOrigin":false}\u0002`, "latin1").toString("base64");
+  const sent = (source: string, fee = source, envelope_xdr = "AAAA") => ({ source_account: source, fee_account: fee, envelope_xdr });
+  const at = (name: string, account: string, time = PRIVATE_UNTIL - 60): VaultEvent => ({ ...event(name, account), time });
+
+  it("is a transaction only they can allow that we sent or paid for", () => {
+    const deposited = at("deposited", UNKNOWN);
+    expect(shownBy(deposited, sent(OURS), ours)).toEqual({ account: UNKNOWN, by: "sent", who: OURS, hash: deposited.hash });
+    expect(shownBy(deposited, sent(UNKNOWN, OURS), ours)?.who).toBe(OURS);
+    expect(shownBy(deposited, sent(UNKNOWN), ours)).toBeNull();
+    // Anyone may cause these, and the admin did.
+    for (const name of ["position_unfrozen", "position_closed", "loss_booked", "redeemed_from", "over_limit_started"]) {
+      expect(shownBy(at(name, UNKNOWN), sent(OURS), ours)).toBeNull();
+    }
+  });
+
+  it("is not that we paid for a passkey account: the site does it for its visitors", () => {
+    expect(shownBy(at("deposited", PASSKEY), sent(OURS), ours)).toBeNull();
+    expect(shownBy(at("deposited", PASSKEY), sent(OURS, OURS, envelope("https://potosi-lemon.vercel.app")), ours)).toBeNull();
+  });
+
+  it("is a passkey that signed on a local copy of the site while only we had the code", () => {
+    const local = sent(UNKNOWN, UNKNOWN, envelope("http://localhost:3200"));
+    expect(signedOrigins(local.envelope_xdr)).toEqual(["http://localhost:3200"]);
+    const deposited = at("deposited", PASSKEY);
+    expect(shownBy(deposited, local, ours)).toEqual({ account: PASSKEY, by: "local", who: "http://localhost:3200", hash: deposited.hash });
+    expect(shownBy(at("deposited", PASSKEY, PRIVATE_UNTIL), local, ours)).toBeNull();
+  });
+
+  it.each([
+    ["http://localhost:3200", true],
+    ["http://127.0.0.1", true],
+    ["https://localhost.example.com", false],
+    ["https://example.com/http://localhost", false],
+  ])("knows a local site: %s", (origin, local) => expect(isLocalSite(origin)).toBe(local));
+
+  it("is asked of the network again", () => {
+    const deposited = at("deposited", PASSKEY);
+    const local = sent(UNKNOWN, UNKNOWN, envelope("http://localhost:3200"));
+    const decision = shownBy(deposited, local, ours)!;
+    expect(stillShown(decision, [deposited], local, ours)).toBe(true);
+    expect(stillShown(decision, [deposited], sent(UNKNOWN), ours)).toBe(false);
+    expect(stillShown({ ...decision, who: "http://localhost:1" }, [deposited], local, ours)).toBe(false);
+    const created: Decision = { account: UNKNOWN, by: "created", who: OURS, hash: "b".repeat(64) };
+    expect(stillShown(created, [], sent(OURS), ours)).toBe(true);
+    expect(stillShown(created, [], sent(UNKNOWN), ours)).toBe(false);
+  });
+
+  it("is refused when it is of another account, repeated, or too late", () => {
+    const deposited = at("deposited", PASSKEY);
+    const decision: Decision = { account: PASSKEY, by: "local", who: "http://localhost:3200", hash: deposited.hash };
+    expect(decisionProblems([decision], [deposited], ours)).toEqual([]);
+    expect(decisionProblems([decision, decision], [deposited], ours)).toHaveLength(1);
+    expect(decisionProblems([decision], [{ ...deposited, account: UNKNOWN }], ours)).toHaveLength(1);
+    expect(decisionProblems([decision], [{ ...deposited, time: PRIVATE_UNTIL }], ours)).toHaveLength(1);
+    expect(decisionProblems([{ ...decision, who: "https://potosi-lemon.vercel.app" }], [deposited], ours)).toHaveLength(1);
   });
 });

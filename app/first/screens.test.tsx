@@ -14,7 +14,7 @@ import { ReceiptScreen } from "./receipt-screen";
 import { RefusedScreen } from "./refused-screen";
 
 const router = { push: vi.fn(), replace: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
 
 const ME = "visitor-1";
 let world: MockWorld;

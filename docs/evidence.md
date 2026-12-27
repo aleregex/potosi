@@ -433,14 +433,25 @@ An account is one of three:
 
 - **ours**, when it is in [evidence/our-accounts.json](evidence/our-accounts.json):
   the admin and reporter, the market maker, and the addresses that our scripts and
-  recorded runs used;
+  recorded runs used; or when a transaction ties it to us, which
+  [evidence/accounts.json](evidence/accounts.json) names under `decided`:
+  - `sent`: an address on the list sent or paid for something that only that
+    account can allow. Not used for passkey accounts, because the public site's
+    sponsor pays for its visitors' too;
+  - `created`: an address on the list created it;
+  - `local`: its passkey signed on a copy of the site at `localhost`. The browser
+    writes the site's address in what a passkey signs, and it stays on the network.
+    Until 2026-12-27 18:00 UTC the repository was private, so only we could run one.
+    A later signature of that kind decides nothing;
 - **confirmed not ours**, when it is the account of a person named in
   [evidence/testers.json](evidence/testers.json), who agreed to be named;
 - **cannot tell**, every other one. The test account button of the site and our
-  own test runs make accounts the same way, and the network marks neither.
+  own test runs make accounts the same way: Friendbot, the testnet's faucet,
+  creates both, and each pays its own fees. Many of these are surely ours, and we
+  cannot say which.
 
 Accounts, not people. `pnpm record:accounts` extends
 [evidence/accounts.json](evidence/accounts.json) with the events testnet still
 keeps and counts them again. `pnpm judge` checks that its totals are those of its
-events; with `--live` it also asks the network, counts the events apart from the
+events; with `--live` it also asks the network, reads the transaction of each decision again, counts the events apart from the
 page's code and checks that each named tester's account made a complete loan.

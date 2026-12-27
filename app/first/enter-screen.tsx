@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
-import { COST_OF_DOLLARS, bondsFromFaucet, enterTwice, exampleStatement, formatMoney, formatShare, formatYearlyRate, isPotosiError, type EntryProgress } from "@/lib/potosi";
+import { COST_OF_DOLLARS, bondsFromFaucet, enterTwice, exampleStatement, formatMoney, formatShare, formatYearlyRate, isPotosiError, type EntryProgress, type PriceInfo } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
 import { Certificate, INLINE_LINK, Note, Screen, Title } from "./parts";
@@ -13,8 +13,12 @@ import { PriceNotice } from "./price-refresh";
 import { useWide } from "./use-wide";
 import { ValueChart } from "./value-chart";
 
-/** Screen 0: what this is, in one sentence, what the visitor will hold, and the ways in. */
-export function EnterScreen() {
+/**
+ * Screen 0: what this is, in one sentence, what the visitor will hold, and the
+ * ways in. `price` is what the server read, for the example until the browser
+ * has its own.
+ */
+export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
   const { copy } = useCopy();
   const { mode, client, passkey } = usePotosi();
   const t = copy.enter;
@@ -55,7 +59,7 @@ export function EnterScreen() {
         </>
       }
     >
-      <Example />
+      <Example read={price} />
     </Screen>
   );
 }
@@ -158,12 +162,12 @@ function ShownEntries() {
  * What the visitor will hold. A desk shows the certificate, marked as an
  * example, and the three figures are its lines; a phone only the figures.
  */
-function Example() {
+function Example({ read }: { read: PriceInfo | null }) {
   const { copy, locale } = useCopy();
   const { snapshot } = usePotosi();
   const wide = useWide();
   const t = copy.enter;
-  const price = snapshot?.price;
+  const price = snapshot?.price ?? read ?? undefined;
   const example = price && exampleStatement(price);
   const figures = [
     { testId: "enter-rate", label: t.yearly, line: t.exampleYield, value: price && formatYearlyRate(price.accrual.ratePerDay, locale), tone: "lg:text-positive" },
