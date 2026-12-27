@@ -17,7 +17,9 @@ mod test;
 
 use soroban_sdk::{contract, contractimpl, panic_with_error, Address, Env};
 
-use external::{accrual_price, issuance_terms, mint_price, BondClient, PtsiClient, Terms};
+use external::{
+    accrual_price, is_frozen, issuance_terms, mint_price, BondClient, PtsiClient, Terms,
+};
 use math::{
     add, bonds_for, bonds_to_raise, bonds_with_bonus, debt_above, less_fee, max_debt,
     sale_proceeds, sub, value_of, BPS,
@@ -338,7 +340,7 @@ impl Vault {
         let contracts = storage::contracts(&env);
         let bond = BondClient::new(&env, &contracts.bond);
         require_bonds_can_move(&env, &bond, &user, &position)?;
-        require(!bond.is_frozen(&caller), Error::PositionFrozen)?;
+        require(!is_frozen(&bond, &caller), Error::PositionFrozen)?;
         freeze::require_no_unbooked_loss(&env, &bond)?;
         let price = mint_price(&env, &contracts.price)?;
         let config = storage::config(&env);
@@ -489,7 +491,7 @@ impl Vault {
     pub fn position(env: Env, user: Address) -> Position {
         let mut position = storage::position(&env, &user);
         let bond = BondClient::new(&env, &storage::contracts(&env).bond);
-        if position.state == PositionState::Active && bond.is_frozen(&user) {
+        if position.state == PositionState::Active && is_frozen(&bond, &user) {
             position.state = PositionState::Frozen;
         }
         position
@@ -519,7 +521,7 @@ impl Vault {
             bonds_expected,
             bonds_held: bond.balance(&vault),
             shortfall: storage::shortfall(&env),
-            frozen: bond.is_frozen(&vault),
+            frozen: is_frozen(&bond, &vault),
         }
     }
 
@@ -647,8 +649,8 @@ fn quote_redemption(env: &Env, caller: &Address, amount: i128) -> Result<Redempt
     let contracts = storage::contracts(env);
     let bond = BondClient::new(env, &contracts.bond);
     let vault = env.current_contract_address();
-    require(!bond.is_frozen(&vault), Error::VaultFrozen)?;
-    require(!bond.is_frozen(caller), Error::PositionFrozen)?;
+    require(!is_frozen(&bond, &vault), Error::VaultFrozen)?;
+    require(!is_frozen(&bond, caller), Error::PositionFrozen)?;
     freeze::require_no_unbooked_loss(env, &bond)?;
 
     let price = accrual_price(env, &contracts.price);
@@ -725,13 +727,13 @@ fn require_bonds_can_move(
     position: &Position,
 ) -> Result<(), Error> {
     let vault = env.current_contract_address();
-    require(!bond.is_frozen(&vault), Error::VaultFrozen)?;
+    require(!is_frozen(bond, &vault), Error::VaultFrozen)?;
     require(!is_halted(bond, user, position), Error::PositionFrozen)
 }
 
 /// Marked as frozen by the vault, or frozen by the bond issuer.
 fn is_halted(bond: &BondClient, user: &Address, position: &Position) -> bool {
-    position.state == PositionState::Frozen || bond.is_frozen(user)
+    position.state == PositionState::Frozen || is_frozen(bond, user)
 }
 
 /// The cap covers all PTSI issued: against debt and by sales.
