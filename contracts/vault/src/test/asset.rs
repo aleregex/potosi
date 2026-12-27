@@ -233,6 +233,47 @@ fn an_account_without_a_trustline_is_not_frozen() {
     assert_eq!(t.s.vault.position(&user).state, PositionState::Active);
 }
 
+/// The same ledger after every account removed its trustline. The test
+/// environment cannot remove an entry, so this is a copy without them.
+struct NoTrustlines {
+    env: Env,
+}
+
+impl NoTrustlines {
+    /// Only for the compiled vault: contracts registered natively do not
+    /// travel with the ledger. `oracle_price` goes to new oracles.
+    fn after(t: &Scene, oracle_price: i128) -> Self {
+        let mut ledger = t.s.env.to_ledger_snapshot();
+        let is_trustline = |key: &xdr::LedgerKey| matches!(key, xdr::LedgerKey::Trustline(_));
+        assert!(ledger.ledger_entries.iter().any(|(k, _)| is_trustline(k)));
+        ledger.ledger_entries.retain(|(k, _)| !is_trustline(k));
+        let mut env = Env::from_ledger_snapshot(ledger);
+        env.set_config(EnvTestConfig {
+            capture_snapshot_at_drop: false,
+        });
+        env.mock_all_auths();
+        let copy = Self { env };
+        for oracle in &t.s.oracles {
+            let id = copy.same(&oracle.address);
+            copy.env.register_at(&id, TestOracle, (oracle_price,));
+        }
+        copy
+    }
+
+    fn same(&self, address: &Address) -> Address {
+        let text = std::string::ToString::to_string(&address.to_string());
+        Address::from_str(&self.env, &text)
+    }
+
+    fn vault(&self, t: &Scene) -> VaultClient<'static> {
+        VaultClient::new(&self.env, &self.same(&t.s.vault.address))
+    }
+
+    fn asset(&self, t: &Scene) -> StellarAssetClient<'static> {
+        StellarAssetClient::new(&self.env, &self.same(&t.asset.address()))
+    }
+}
+
 /// A borrower with every bond in the vault can remove the trustline. That must
 /// not protect the position from being closed.
 #[test]
@@ -244,38 +285,62 @@ fn removing_the_trustline_does_not_stop_a_close() {
     let caller = t.s.holder(LIMIT_1000);
     t.s.fall_at(48 * HOUR);
 
-    // The test environment cannot remove an entry: continue on a copy of the
-    // ledger without it.
-    let mut ledger = t.s.env.to_ledger_snapshot();
-    let entries = ledger.ledger_entries.len();
-    ledger
-        .ledger_entries
-        .retain(|(key, _)| !matches!(**key, xdr::LedgerKey::Trustline(_)));
-    assert_eq!(ledger.ledger_entries.len(), entries - 1);
-    let mut env = Env::from_ledger_snapshot(ledger);
-    env.set_config(EnvTestConfig {
-        capture_snapshot_at_drop: false,
-    });
-    env.mock_all_auths();
-    let same = |address: &Address| {
-        let text = std::string::ToString::to_string(&address.to_string());
-        Address::from_str(&env, &text)
-    };
-    // Contracts registered natively do not travel with the ledger.
-    for oracle in &t.s.oracles {
-        env.register_at(&same(&oracle.address), TestOracle, (FALLEN,));
-    }
-    let (caller, user) = (same(&caller), same(&user));
-    let vault = VaultClient::new(&env, &same(&t.s.vault.address));
-    let bond = StellarAssetClient::new(&env, &same(&t.s.bond.address));
-    assert!(bond.try_authorized(&user).is_err());
+    let after = NoTrustlines::after(&t, FALLEN);
+    let (caller, user) = (after.same(&caller), after.same(&user));
+    let vault = after.vault(&t);
+    assert!(after.asset(&t).try_authorized(&user).is_err());
 
     vault.close(&caller, &user);
-    assert!(vault.over_limit_since(&user).is_some());
-    env.ledger()
-        .set_timestamp(env.ledger().timestamp() + 24 * HOUR);
+    let since = vault.over_limit_since(&user).unwrap();
+    after.env.ledger().set_timestamp(since + DAY);
     vault.close(&caller, &user);
     assert_eq!(vault.position(&user).debt, 0);
+}
+
+/// Known limit (docs/security.md#s-11): the freeze is a flag of the trustline.
+/// An account that removes it and opens it again is authorized again, because
+/// this issuer requires no approval, and the vault cannot tell.
+#[test]
+fn a_new_trustline_lifts_the_freeze_of_an_account() {
+    let t = Scene::compiled();
+    let user = t.account(1, 1_000 * UNIT);
+    t.s.accept(Op::Deposit, &user, 1_000 * UNIT);
+    t.freeze(&user);
+    t.s.vault.sync_freeze(&user);
+    t.s.reject(Op::Withdraw, &user, UNIT, Error::PositionFrozen);
+
+    let after = NoTrustlines::after(&t, NAV);
+    let user = after.same(&user);
+    let vault = after.vault(&t);
+    after.asset(&t).trust(&user);
+    // The freeze the vault had stored goes with the next sync.
+    assert!(vault.try_withdraw(&user, &UNIT).is_err());
+    vault.sync_freeze(&user);
+    vault.withdraw(&user, &(1_000 * UNIT));
+}
+
+// ---------- Codes ----------
+
+/// The asset's own refusals reach the caller with its numbers, which mean
+/// something else in this contract (docs/vault.md#known-limits).
+#[test]
+fn the_codes_of_the_asset_are_passed_on_as_they_are() {
+    let t = Scene::new();
+    let user = t.account(1, 1_000 * UNIT);
+    let agent = t.s.user(0);
+    t.s.vault.set_agent(&user, &agent, &LIMITS);
+    let code = |code| Err(soroban_sdk::Error::from_contract_error(code));
+    // AllowanceError, here VaultFrozen.
+    assert_eq!(t.s.agent_topup(&agent, &user, UNIT), code(9));
+    // TrustlineMissingError, here AmountTooSmall.
+    let nobody = t.bare_account(2);
+    assert_eq!(t.s.run(Op::Deposit, &nobody, UNIT), code(13));
+
+    // BalanceError, here InsufficientCollateral: the vault is short of bonds.
+    t.s.accept(Op::Deposit, &user, 1_000 * UNIT);
+    t.issuer.clawback(&t.s.vault.address, &UNIT);
+    t.s.vault.write_off_loss();
+    assert_eq!(t.s.run(Op::Withdraw, &user, 1_000 * UNIT), code(10));
 }
 
 // ---------- Another token ----------
