@@ -1,6 +1,7 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import type { Backend } from "../backend";
 import type { Address } from "../client";
+import type { EntryStep } from "../entry";
 import { PotosiError } from "../errors";
 import { SCALE } from "../units";
 import { PriceSetupReader, SorobanClient } from "./client";
@@ -55,7 +56,8 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
   }
 
   /** Friendbot creates the account with test XLM, which pays the fees. */
-  async function fund(address: Address): Promise<void> {
+  async function fund(address: Address, onStep?: (step: EntryStep) => void): Promise<void> {
+    onStep?.("creating");
     const funded = await get(`${friendbotUrl}/?addr=${address}`).then(
       (response) => response.ok,
       () => false,
@@ -64,17 +66,18 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
     if (!funded && !(await exists(address))) {
       throw new PotosiError("NetworkUnavailable", "The account could not be funded: Friendbot, the testnet faucet, is not available.");
     }
+    onStep?.("confirming");
     await network.waitForAccount(address);
   }
 
-  async function enter(bonds: bigint): Promise<Address> {
+  async function enter(bonds: bigint, onStep?: (step: EntryStep) => void): Promise<Address> {
     // An account left half ready by a failure is finished, not replaced.
     const pending = session.account();
     if (pending?.ready) return pending.keypair.publicKey();
     const keypair = pending?.keypair ?? Keypair.random();
     const address = keypair.publicKey();
     session.saveAccount(keypair, false);
-    if (pending === null || !(await exists(address))) await fund(address);
+    if (pending === null || !(await exists(address))) await fund(address, onStep);
     const held = pending === null ? 0n : readAmount(await network.view(bond, "balance", [encodeAddress(address)]));
     if (held < bonds) {
       await network.exclusively(address, () =>
@@ -158,8 +161,8 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
   return {
     mode: "testnet",
     client: (account) => new NotifyingClient(network, session, account ?? "", setup, signers, past),
-    enter: (bonds = FAUCET_BONDS) => {
-      entering ??= enter(bonds).finally(() => {
+    enter: (bonds = FAUCET_BONDS, onStep) => {
+      entering ??= enter(bonds, onStep).finally(() => {
         entering = null;
       });
       return entering;

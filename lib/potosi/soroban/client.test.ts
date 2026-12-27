@@ -132,6 +132,12 @@ describe("the test account", () => {
     expect(count("sendTransaction")).toBe(1);
   });
 
+  it("tells its steps while it creates the account", async () => {
+    const steps: string[] = [];
+    await backend.enter(0n, (step) => steps.push(step));
+    expect(steps).toEqual(["creating", "confirming"]);
+  });
+
   it("two clicks create one account", async () => {
     const [first, second] = await Promise.all([backend.enter(), backend.enter()]);
     expect(second).toBe(first);

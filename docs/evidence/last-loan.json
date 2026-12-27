@@ -1,0 +1,32 @@
+{
+  "recordedAt": "2026-12-27T06:29:50.804Z",
+  "network": "testnet",
+  "vault": "CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT",
+  "account": "GBYQ25IJLNW23ELZAQUIQVBFYVXQHPXJK2QSKYE4ZSO26CG4HVKLOX4T",
+  "steps": [
+    {
+      "kind": "deposit",
+      "amount": "100000000000",
+      "time": 1798352940,
+      "hash": "682dbad7ea541c2a02380c00417d50a785e37d1830940c6320da1c90a6aa4e31"
+    },
+    {
+      "kind": "mint",
+      "amount": "30000000000",
+      "time": 1798352945,
+      "hash": "1243058249c1eb9b9feaa8695e4d81def758061d86b29f6520be02b1fd16b6b3"
+    },
+    {
+      "kind": "repay",
+      "amount": "30000000000",
+      "time": 1798352955,
+      "hash": "fd47d9d6045861a6a693bd2196fa78c6b8765a40d47a255de4f5372b52ef8d73"
+    },
+    {
+      "kind": "withdraw",
+      "amount": "100000000000",
+      "time": 1798352960,
+      "hash": "5fe895c643ba2e168bf6065ede3c9f597ccb07460a6d669d40dd637dabae5678"
+    }
+  ]
+}

@@ -2,6 +2,7 @@
   "name": "potosi",
   "version": "0.1.0",
   "private": true,
+  "repository": "https://github.com/aleregex/potosi",
   "engines": {
     "node": "^22.22.2 || ^24.0.0"
   },
@@ -27,6 +28,7 @@
     "path:testnet": "node scripts/run-path.ts",
     "demo": "node scripts/demo.ts",
     "break-it": "node scripts/break-it.ts",
+    "record:loan": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/record-loan.ts",
     "keeper": "node scripts/keeper.ts",
     "security:demo": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/security-demo.ts",
     "cctp": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env scripts/cctp.ts",
