@@ -18,7 +18,7 @@ function measured(intro: HTMLElement | null) {
   if (!intro || !desk || typeof ResizeObserver === "undefined") return;
   const observer = new ResizeObserver(() => {
     desk.style.setProperty("--intro-height", `${intro.getBoundingClientRect().height}px`);
-    desk.style.setProperty("--intro-end", "3");
+    desk.style.setProperty("--intro-end", "-1");
   });
   observer.observe(intro);
   return () => observer.disconnect();
@@ -29,7 +29,8 @@ function measured(intro: HTMLElement | null) {
  * `intro`, `children`, `outro` and, at the bottom of the first screenful,
  * `actions`. From `lg` on it is a desk: the words and the buttons at the left,
  * the documents (`children`) at the right, a little larger as the window grows,
- * and the foot follows them instead of the bottom of the window. The order of the page is the same
+ * and the foot follows them instead of the bottom of the window. `more` is what
+ * comes after the buttons on a phone and under the documents on a desk. The order of the page is the same
  * in both, so the keyboard goes headline, documents, buttons.
  */
 export function Screen({
@@ -37,6 +38,7 @@ export function Screen({
   children,
   outro,
   actions,
+  more,
   back,
   step,
   gap = "gap-4",
@@ -45,8 +47,9 @@ export function Screen({
   children?: ReactNode;
   outro?: ReactNode;
   actions?: ReactNode;
+  more?: ReactNode;
   back?: string;
-  /** Which of the three steps in the header this is, from 0. */
+  /** Which of the four steps in the header this is, from 0. */
   step?: number;
   gap?: string;
 }) {
@@ -70,7 +73,7 @@ export function Screen({
           </p>
         )}
         <main
-          className={`flex flex-1 flex-col ${DESK_COLUMNS} lg:min-h-[58vh] lg:flex-none lg:grid-rows-[var(--intro-height,auto)_1fr] lg:gap-y-0 lg:pt-(--desk-top) ${gap}`}
+          className={`flex flex-1 flex-col ${DESK_COLUMNS} lg:min-h-[58vh] lg:flex-none ${more === undefined ? "lg:grid-rows-[var(--intro-height,auto)_1fr]" : "lg:grid-rows-[var(--intro-height,auto)_auto_1fr]"} lg:gap-y-0 lg:pt-(--desk-top) ${gap}`}
         >
           <div ref={measured} className="contents lg:col-start-1 lg:row-start-1 lg:row-end-[var(--intro-end,2)] lg:flex lg:flex-col lg:gap-5 lg:self-start desk:sticky desk:top-10">
             {intro}
@@ -82,13 +85,16 @@ export function Screen({
           )}
           {outro === undefined && actions === undefined ? null : (
             <div
-              className={`contents lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col lg:gap-7 lg:self-start desk:sticky desk:top-[calc(2.5rem+var(--intro-height,0px))] ${outro ? "lg:pt-5" : "lg:pt-7"}`}
+              className={`contents lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col lg:gap-7 lg:self-start ${more === undefined ? "" : "lg:row-span-2"} desk:sticky desk:top-[calc(2.5rem+var(--intro-height,0px))] ${outro ? "lg:pt-5" : "lg:pt-7"}`}
             >
               {outro}
               {actions === undefined ? null : <div className="mt-auto flex flex-col gap-2.5 lg:mt-0 lg:max-w-[360px]">
                   <OneProblem>{actions}</OneProblem>
                 </div>}
             </div>
+          )}
+          {more === undefined ? null : (
+            <div className="contents lg:col-start-2 lg:row-start-3 lg:flex lg:flex-col lg:gap-5 lg:self-start lg:pt-5 lg:[zoom:var(--paper-scale)]">{more}</div>
           )}
         </main>
       </div>

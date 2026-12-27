@@ -8,6 +8,15 @@ import { formatCount, formatMoney, formatWhen } from "@/lib/potosi";
 import { ButtonLink, Caps, Document, Entries, Figure, Hairline, INLINE_LINK, Line, Screen, Stamp, Title, Waiting } from "./parts";
 import { useVisit } from "./use-statement";
 
+/** The four things an account can do, each with its receipt: which step it is, and whether it reached the wallet or left it. */
+const SHOWN = {
+  deposit: { step: 0, inBonds: true, toWallet: false, title: "depositedTitle", did: "deposited" },
+  mint: { step: 1, inBonds: false, toWallet: true, title: "title", did: "took" },
+  repay: { step: 2, inBonds: false, toWallet: false, title: "returnedTitle", did: "returned" },
+  withdraw: { step: 3, inBonds: true, toWallet: true, title: "withdrawnTitle", did: "withdrawn" },
+} as const;
+const isShown = (kind: string): kind is keyof typeof SHOWN => Object.hasOwn(SHOWN, kind);
+
 /** Screen 3: proof of one operation, found again by its transaction. */
 export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> }) {
   const { hash } = use(params);
@@ -17,13 +26,13 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
   if (visit === null || (operations.data === null && !operations.failed)) return <Waiting step={1} />;
   const t = copy.receipt;
   const { statement } = visit;
-  const operation = operations.data?.items.find((item) => item.hash === hash && (item.kind === "mint" || item.kind === "repay"));
+  const operation = operations.data?.items.find((item) => item.hash === hash && isShown(item.kind));
   const back = (
     <ButtonLink href="/account" look="primary" testId="back-to-account">
       {t.back}
     </ButtonLink>
   );
-  if (operation === undefined || operation.amount === null) {
+  if (operation === undefined || operation.amount === null || !isShown(operation.kind)) {
     return (
       <Screen
         intro={
@@ -38,21 +47,22 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
       />
     );
   }
-  const taken = operation.kind === "mint";
+  const { step, inBonds, toWallet, title, did } = SHOWN[operation.kind];
+  const count = formatCount(operation.amount, locale);
   return (
     <Screen
-      step={taken ? 1 : 2}
-      intro={<Title>{fill(taken ? t.title : t.returnedTitle, { amount: formatCount(operation.amount, locale) })}</Title>}
-      outro={taken ? <p className="text-[15px] leading-[1.45] lg:text-[clamp(16px,0.9vw,18px)]">{t.yours}</p> : null}
+      step={step}
+      intro={<Title>{fill(t[title], { amount: count })}</Title>}
+      outro={operation.kind === "mint" ? <p className="text-[15px] leading-[1.45] lg:text-[clamp(16px,0.9vw,18px)]">{t.yours}</p> : null}
       actions={back}
     >
       <Document gap="gap-2.5" testId="receipt">
         <Caps as="h2">{t.label}</Caps>
-        <Stamp tone="positive">{taken ? t.delivered : t.received}</Stamp>
+        <Stamp tone="positive">{toWallet ? t.delivered : t.received}</Stamp>
         <Entries
           rows={[
-            { label: taken ? t.took : t.returned, value: <Figure>{formatMoney(operation.amount, locale)}</Figure>, testId: "receipt-amount" },
-            { label: taken ? t.to : t.from, value: t.wallet },
+            { label: t[did], value: inBonds ? <span className="tabular-nums">{fill(copy.operations.bonds, { count })}</span> : <Figure>{formatMoney(operation.amount, locale)}</Figure>, testId: "receipt-amount" },
+            { label: toWallet ? t.to : t.from, value: t.wallet },
             { label: t.date, value: formatWhen(operation.time, operations.data!.now, locale), testId: "receipt-date" },
           ]}
         />

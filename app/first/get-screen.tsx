@@ -34,6 +34,8 @@ function GetForm({ visit }: { visit: Visit }) {
   const { amount, text, type, choose } = useAmount(choices[1] ?? choices[0] ?? 0n, most, locale);
   const unknown = useRef<{ owed: bigint; amount: bigint } | null>(null);
   const money = (value: bigint) => formatMoney(value, locale);
+  // The bonds in the wallet stay there when the deposited ones are enough.
+  const depositing = statement.wallet > 0n && amount > statement.ready;
 
   async function submit(): Promise<string> {
     // The last try had no answer: it may have worked, and must not be done twice.
@@ -46,7 +48,7 @@ function GetForm({ visit }: { visit: Visit }) {
     }
     unknown.current = null;
     try {
-      const receipt = await getDollars(client, account.address, amount);
+      const receipt = await getDollars(client, account.address, amount, depositing);
       await settle();
       return `/receipt/${receipt.hash}`;
     } catch (error) {
@@ -96,7 +98,7 @@ function GetForm({ visit }: { visit: Visit }) {
           {money(amount)}
         </Line>
         <Line label={t.kept} testId="get-kept">
-          {money(statement.value)}
+          {money(depositing ? statement.value : statement.keptValue)}
         </Line>
         <Line label={t.owe} testId="get-owe">
           {money(statement.owed + amount)}
@@ -106,7 +108,7 @@ function GetForm({ visit }: { visit: Visit }) {
         </Line>
         <Hairline />
         <p className="text-[13px] leading-[1.4] text-muted lg:text-pretty" data-testid="get-one-step">
-          {t.oneStep}
+          {depositing ? t.oneStep : t.already}
         </p>
       </Document>
     </Screen>

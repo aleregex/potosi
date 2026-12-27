@@ -9,17 +9,17 @@ export interface TypedAmount {
   amount: bigint;
 }
 
-/** Keeps a typed amount in the visitor's language and under a limit. */
-export function useAmount(initial: bigint, most: bigint, locale: Locale) {
+/** Keeps a typed amount in the visitor's language and under a limit. `format` writes it: as money, or as a count of bonds. */
+export function useAmount(initial: bigint, most: bigint, locale: Locale, format: (value: bigint, locale: Locale) => string = formatMoney) {
   const [typed, setTyped] = useState<string | null>(null);
   const read = typed === null ? initial : (parseMoney(typed) ?? 0n);
   const amount = read > most ? most : read;
   return {
     amount,
     // Over the limit the field shows the limit, so it never says more than will be asked for.
-    text: typed === null || read > most ? formatMoney(amount, locale) : typed,
+    text: typed === null || read > most ? format(amount, locale) : typed,
     type: (text: string) => setTyped(text),
-    choose: (value: bigint) => setTyped(formatMoney(value, locale)),
+    choose: (value: bigint) => setTyped(format(value, locale)),
   };
 }
 
