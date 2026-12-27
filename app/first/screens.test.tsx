@@ -194,6 +194,55 @@ describe("screen 1, account", () => {
   });
 });
 
+describe("where the bonds come from", () => {
+  const FAUCET = {
+    es: "Son bonos de prueba que recibiste al entrar. En la red real serían los bonos que ya tienes en tu billetera.",
+    en: "These are test bonds you received when you came in. On the real network they would be the bonds already in your wallet.",
+  };
+  const ONE_STEP = {
+    es: "No hay un paso aparte para depositar: al confirmar, tus bonos se guardan y recibes los dólares.",
+    en: "There is no separate deposit step: when you confirm, your bonds are set aside and you get the dollars.",
+  };
+  const WALLET_NOTE = {
+    es: "Si tu billetera no tiene bonos, recibe 1.000 de prueba para probar.",
+    en: "If your wallet has no bonds, it gets 1,000 test bonds to try with.",
+  };
+  /** The same world, presented as a network. */
+  const on = (ui: ReactElement, mode: "testnet" | "mainnet", locale: Locale, account: string | null = ME) => {
+    const wallet = { networkName: "Testnet", connect: async () => ME, disconnect: () => {}, current: () => null };
+    return renderScreen(ui, { backend: { ...mockBackend(world), mode, demo: null, wallet }, account, locale });
+  };
+
+  it.each(["es", "en"] as const)("says in %s that the bonds are test ones, in the simulation and on testnet", async (locale) => {
+    const simulated = show(<AccountScreen />, locale);
+    expect(await text("bonds-from")).toBe(FAUCET[locale]);
+    simulated.unmount();
+    on(<AccountScreen />, "testnet", locale);
+    expect(await text("bonds-from")).toBe(FAUCET[locale]);
+  });
+
+  it.each(["es", "en"] as const)("says nothing in %s about test bonds on a network without a faucet", async (locale) => {
+    const account = on(<AccountScreen />, "mainnet", locale);
+    await screen.findByTestId("certificate");
+    expect(screen.queryByTestId("bonds-from")).toBeNull();
+    account.unmount();
+    on(<EnterScreen />, "mainnet", locale, null);
+    await screen.findByTestId("enter-wallet");
+    expect(document.body.textContent).not.toContain(WALLET_NOTE[locale]);
+  });
+
+  it.each(["es", "en"] as const)("says in %s on the first screen whose bonds it means", async (locale) => {
+    on(<EnterScreen />, "testnet", locale, null);
+    await screen.findByTestId("enter-wallet");
+    expect(screen.getByText(WALLET_NOTE[locale])).toBeTruthy();
+  });
+
+  it.each(["es", "en"] as const)("says in %s before confirming that there is no separate deposit", async (locale) => {
+    show(<GetScreen />, locale);
+    expect(await text("get-one-step")).toBe(ONE_STEP[locale]);
+  });
+});
+
 describe("screen 1, what the account says it has", () => {
   const dollars = (amount: string) => BigInt(amount.replace(".", "")) * (SCALE / 100n);
   const account: Statement = {

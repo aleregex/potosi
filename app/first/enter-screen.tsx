@@ -3,7 +3,7 @@
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
-import { COST_OF_DOLLARS, TEST_WALLET_BONDS, exampleStatement, formatMoney, formatShare, formatWhole, formatYearlyRate, isPotosiError } from "@/lib/potosi";
+import { COST_OF_DOLLARS, TEST_WALLET_BONDS, bondsFromFaucet, exampleStatement, formatMoney, formatShare, formatWhole, formatYearlyRate, isPotosiError } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
 import { Certificate, Note, Screen, Title } from "./parts";
@@ -55,7 +55,7 @@ export function EnterScreen() {
 /** On a network: the visitor's own wallet, or a passkey for whoever has none. */
 function RealEntry() {
   const { copy, locale } = useCopy();
-  const { wallet, passkey } = usePotosi();
+  const { mode, wallet, passkey } = usePotosi();
   const t = copy.enter;
 
   function explain(error: unknown, text: string): string {
@@ -78,7 +78,7 @@ function RealEntry() {
       >
         {t.wallet}
       </ActionButton>
-      <Note className="mb-1.5">{fill(t.walletNote, { bonds: formatWhole(TEST_WALLET_BONDS, locale) })}</Note>
+      {bondsFromFaucet(mode) ? <Note className="mb-1.5">{fill(t.walletNote, { bonds: formatWhole(TEST_WALLET_BONDS, locale) })}</Note> : null}
       <ActionButton
         testId="enter-passkey"
         look="outlined"

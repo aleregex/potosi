@@ -1,9 +1,10 @@
 "use client";
 
 import { useCopy } from "@/app/copy";
+import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { SCALE, certificateNumber, formatMoney, formatShare, formatYearlyRate, situationOf, type Statement } from "@/lib/potosi";
+import { SCALE, bondsFromFaucet, certificateNumber, formatMoney, formatShare, formatYearlyRate, situationOf, type Statement } from "@/lib/potosi";
 import { Operations } from "./operations";
 import { ButtonLink, Caps, Certificate, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
 import { useVisit } from "./use-statement";
@@ -30,6 +31,7 @@ export function Situation({ statement }: { statement: Statement }) {
 export function AccountScreen() {
   const { copy, locale } = useCopy();
   const visit = useVisit();
+  const { mode } = usePotosi();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
   if (visit === null) return <Waiting step={0} />;
   const t = copy.account;
@@ -75,6 +77,7 @@ export function AccountScreen() {
         }
         value={money(statement.value)}
         valueTestId="value"
+        about={statement.bonds > 0n && bondsFromFaucet(mode) ? t.faucet : undefined}
       >
         <Line label={t.yield} size="text-[14px]" figure="font-medium text-positive" testId="yearly">
           {fill(t.yearly, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}

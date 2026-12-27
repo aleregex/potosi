@@ -16,8 +16,8 @@ A visitor meets seven screens in a row, each with one main button and an address
 | Address | What it shows | Where the figures come from |
 |---|---|---|
 | `/` | What Potosí does, in three steps, and the ways in. On a desk also the certificate a visitor gets, marked as an example; a phone shows only its three figures | Yearly rate: `price().accrual`. Share that can be taken: `price().maxLtvBps`. Cost: `COST_OF_DOLLARS`. The example: `exampleStatement`, what a test wallet starts with at the current price |
-| `/account` | The certificate, what is available, the account's operations | `balances`, `position` and `price()` through `statementOf`; `officialValues()` for the chart; `activityOf(account)` |
-| `/get` | An amount, never above the limit, and what it means before confirming | `statementOf`, `quickChoices` |
+| `/account` | The certificate, what is available, the account's operations. Where the app hands out the bonds (`bondsFromFaucet`: simulated and testnet) the certificate says that they are test bonds | `balances`, `position` and `price()` through `statementOf`; `officialValues()` for the chart; `activityOf(account)` |
+| `/get` | An amount, never above the limit, and what it means before confirming, including that there is no separate deposit step | `statementOf`, `quickChoices` |
 | `/receipt/[hash]` | Proof of one operation, found again by its transaction | `activityOf(account)`, `statementOf` |
 | `/give-back` | What is owed, what the bonds earned while they were kept, all or a part to give back | `statementOf`, `earnedWhileKept` |
 | `/free` | Nothing is owed and the bonds are in the wallet, and an invitation to ask for too much; or that they are still kept, and a way to free them | `statementOf`, `tooMuch` |
