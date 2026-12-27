@@ -81,7 +81,7 @@ async function walk(page: Page, url: string, prefix: string): Promise<void> {
   await tid(page, "enter-test").click();
   await step("2-empty", "get-bonds");
   await tid(page, "get-bonds").click();
-  await step("3-bonds", "go-get");
+  await step("3-bonds", "earned-today");
   await tid(page, "go-get").click();
   await step("4-amount", "get-submit");
   await tid(page, "get-submit").click();

@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { DESK_COLUMNS, Footer, Header } from "@/app/ui/frame";
+import { DESK_COLUMNS, Footer, Header, type Place } from "@/app/ui/frame";
 import { BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
 import { Coin } from "./coin";
 
@@ -40,7 +40,7 @@ export function Screen({
   actions,
   more,
   back,
-  step,
+  place,
   gap = "gap-4",
 }: {
   intro: ReactNode;
@@ -49,8 +49,8 @@ export function Screen({
   actions?: ReactNode;
   more?: ReactNode;
   back?: string;
-  /** Which of the four steps in the header this is, from 0. */
-  step?: number;
+  /** What the line in the header marks: an action, or the account. */
+  place?: Place;
   gap?: string;
 }) {
   const { copy } = useCopy();
@@ -58,7 +58,7 @@ export function Screen({
   return (
     <div className="mx-auto w-full max-w-[440px] leading-[1.3] lg:max-w-[1200px]">
       <div className={`flex min-h-svh flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
-        <Header step={step}>
+        <Header place={place}>
           {back === undefined ? (
             <span>{copy.header.note}</span>
           ) : (
@@ -231,12 +231,12 @@ export function Note({ children, className = "" }: { children: ReactNode; classN
 export const INLINE_LINK = "underline underline-offset-2 hover:text-positive";
 
 /** Shown while the visitor's account is being read. Never a figure that is not known. */
-export function Waiting({ step, children }: { step?: number; children?: ReactNode }) {
+export function Waiting({ place, children }: { place?: Place; children?: ReactNode }) {
   const { copy } = useCopy();
   const { readProblem, refresh } = usePotosi();
   return (
     <Screen
-      step={step}
+      place={place}
       intro={
         <>
           <p role="status" className="text-[15px] text-muted">

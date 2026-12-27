@@ -36,7 +36,7 @@ export function FreeScreen() {
     if (document.activeElement === document.body) document.querySelector<HTMLElement>("[data-testid=ask-too-much]")?.focus({ preventScroll: true });
   }, [kept]);
 
-  if (visit === null) return <Waiting step={3} />;
+  if (visit === null) return <Waiting place="withdraw" />;
   const t = copy.free;
   const { client, account, statement } = visit;
   const asked = formatWhole(tooMuch(statement.available), locale);
@@ -81,7 +81,7 @@ export function FreeScreen() {
   if (kept) {
     return (
       <Screen
-        step={3}
+        place="withdraw"
         intro={<Title>{t.keptTitle}</Title>}
         actions={
           <ActionButton key="release" testId="release" action={release}>
@@ -96,7 +96,7 @@ export function FreeScreen() {
 
   return (
     <Screen
-      step={3}
+      place="withdraw"
       intro={<Title>{t.title}</Title>}
       outro={
         <section className="mt-2 flex flex-col gap-2.5 border-t border-ink pt-4 lg:mt-0">
@@ -104,7 +104,7 @@ export function FreeScreen() {
           <p className="text-[16px] leading-[1.45] text-muted lg:text-[clamp(16px,0.9vw,18px)]" data-testid="trap">
             {open
               ? fill(t.trap, { bonds: formatWhole(statement.value, locale), limit: formatWhole(statement.limit, locale), asked })
-              : copy.account.missing.price}
+              : copy.account.notNow.price}
           </p>
         </section>
       }

@@ -26,8 +26,8 @@ export const es = {
     home: "Potosí, inicio",
     language: "English",
     languageLabel: "Ver en inglés",
-    path: "Dónde estás",
-    steps: ["Depositar", "Sacar dólares", "Devolver", "Retirar"],
+    path: "Qué puedes hacer",
+    steps: { deposit: "Depositar", withdraw: "Retirar", get: "Sacar dólares", giveBack: "Devolver" },
   },
   footer: {
     label: "Más de Potosí",
@@ -171,33 +171,31 @@ export const es = {
   account: {
     title: "Tu cuenta",
     about: "Esta página muestra los bonos, los dólares y las operaciones de la cuenta que usas en este navegador, así que sin una no hay nada que mostrar. Lo que cualquiera puede ver:",
+    emptyTitle: "Guarda aquí tus bonos.",
     situation: {
-      noBonds: "Saca dólares sin vender tus bonos. Devuelve los dólares y retira tus bonos.",
+      noBonds: "Son tuyos y siguen rindiendo. Con el precio al día, sacas dólares sin venderlos.",
       canTake: "Tienes {value} en bonos y no debes nada. Si quieres dólares, puedes sacar hasta {available} sin vender tus bonos.",
       blocked: "Tienes {value} en bonos y no debes nada. Ahora no puedes sacar dólares.",
       owing: "Tienes {value} en bonos y debes {owed} de los dólares que sacaste. Te quedan {available} por sacar. Cuando devuelvas los {owed}, tus bonos quedan libres.",
       owingFull: "Tienes {value} en bonos y debes {owed} de los dólares que sacaste. No te queda nada por sacar. Cuando devuelvas los {owed}, tus bonos quedan libres.",
       owingPaused: "Tienes {value} en bonos y debes {owed} de los dólares que sacaste. Ahora no puedes sacar más.",
     },
-    /** The four things an account can do, and what each one means now. */
+    /** The four things an account can do, two by two: the bonds it keeps and the dollars it takes against them. */
     actions: {
-      label: "Qué puedes hacer",
-      deposit: { name: "Depositar bonos", does: "Siguen siendo tuyos y siguen rindiendo." },
-      get: { name: "Sacar dólares", does: "Hasta {available}, sin vender tus bonos." },
-      giveBack: { name: "Devolver dólares", does: "Debes {owed}. Sin interés ni comisión." },
-      withdraw: { name: "Retirar bonos", does: "Vuelven a tu billetera." },
+      deposit: "Depositar bonos",
+      withdraw: "Retirar bonos",
+      get: "Sacar dólares",
+      giveBack: "Devolver dólares",
     },
-    /** What has to be there or happen before one of them. */
-    missing: {
-      stopped: "Quien emite los bonos detuvo esta cuenta.",
-      bonds: "Primero necesitas bonos en tu billetera.",
-      allDeposited: "Ya depositaste todos tus bonos.",
-      deposit: "Primero deposita bonos.",
-      allTaken: "No te queda nada por sacar.",
+    groups: {
+      bonds: { title: "Lo que guardas aquí", help: "Los bonos vuelven a tu billetera cuando no debas dólares." },
+      dollars: { title: "Dólares sin vender tus bonos", help: "Sin interés ni comisión." },
+    },
+    /** In place of the help of a group while something outside the account stands in the way. */
+    notNow: {
       price: "Ahora no se pueden sacar dólares: el precio oficial es demasiado viejo o no coincide con las otras fuentes.",
-      dollars: "Primero saca dólares.",
-      dollarsInWallet: "No tienes dólares en esta billetera.",
-      giveBack: "Primero devuelve los {owed}.",
+      stopped: "Quien emite los bonos detuvo esta cuenta.",
+      onlyBack: "Por ahora solo puedes devolver.",
     },
     figures: {
       wallet: "Bonos en tu billetera",
@@ -243,6 +241,33 @@ export const es = {
     redeem: "Cambiaste dólares por bonos",
     other: "Otra operación",
     bonds: "{count} bonos",
+  },
+  /** What the screen of an action says when there is nothing to do on it yet, over the button that changes that. */
+  instead: {
+    again: "Revisar otra vez",
+    address: "La dirección de esta billetera",
+    stopped: {
+      title: "Quien emite los bonos detuvo esta cuenta.",
+      text: "Mientras tanto no puedes mover tus bonos ni sacar dólares. Devolver dólares sí se puede.",
+    },
+    deposit: {
+      bonds: { title: "Todavía no tienes bonos en tu billetera.", text: "Cuando los tengas, los depositas aquí. Siguen siendo tuyos y siguen rindiendo." },
+      allDeposited: { title: "Ya depositaste todos tus bonos.", text: "Siguen siendo tuyos y siguen rindiendo." },
+    },
+    withdraw: {
+      deposit: { title: "No tienes bonos depositados.", text: "Los que deposites los retiras aquí cuando no debas dólares." },
+      giveBack: { title: "Tus bonos quedan libres cuando no debas nada.", text: "Debes {owed}. Cuando los devuelvas, tus bonos vuelven a tu billetera." },
+    },
+    get: {
+      deposit: { title: "Para sacar dólares hacen falta bonos.", text: "Todavía no tienes. Con bonos en tu billetera, aquí mismo los depositas y recibes los dólares." },
+      allTaken: { title: "No te queda nada por sacar.", text: "Debes {owed}. Puedes devolver todo o una parte." },
+      tooFew: { title: "No te queda nada por sacar.", text: "Tus bonos no alcanzan ni para un centavo." },
+      price: { title: "Ahora no se pueden sacar dólares.", text: "El precio oficial es demasiado viejo o no coincide con las otras fuentes. Cuando esté al día, los sacas aquí." },
+    },
+    giveBack: {
+      dollars: { title: "No debes nada.", text: "Si sacas dólares, los devuelves aquí, todo o una parte, sin interés ni comisión." },
+      dollarsInWallet: { title: "No tienes dólares en esta billetera.", text: "Debes {owed}. Para devolverlos, envía los dólares a esta billetera y vuelve aquí." },
+    },
   },
   get: {
     title: "¿Cuánto quieres sacar?",
@@ -325,7 +350,6 @@ export const es = {
     partLabel: "Monto a devolver",
     upTo: "Puedes devolver hasta {amount}.",
     note: "Los dólares salen de tu billetera.",
-    empty: "No tienes dólares en esta billetera para devolver.",
   },
   free: {
     title: "Tus bonos quedaron libres.",

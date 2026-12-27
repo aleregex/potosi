@@ -54,8 +54,8 @@ describe("the words of the first screens", () => {
   });
 
   it.each(["es", "en"] as const)("%s names PTSI once on the first screens", (locale) => {
-    const { enter, account, operations, get, receipt, giveBack, free, refused, errors, header, footer, common } = COPY[locale];
-    const all = strings({ enter, account, operations, get, receipt, giveBack, free, refused, errors, header, footer, common });
+    const { enter, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common } = COPY[locale];
+    const all = strings({ enter, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common });
     expect(all.join(" ").match(/PTSI/g)).toHaveLength(1);
   });
 

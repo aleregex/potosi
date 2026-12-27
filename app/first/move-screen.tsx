@@ -7,20 +7,22 @@ import { fill } from "@/lib/i18n";
 import { bondsMoved, formatCount, formatMoney, isPotosiError, missingFor, moveBonds, worthOf } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
+import { Instead, useHandOver } from "./instead";
 import { Caps, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
 import { useVisit, type Visit } from "./use-statement";
 
 type Kind = "deposit" | "withdraw";
 
-/** Bonds from the wallet into Potosí, or back: how many, what happens to them, and the receipt. */
+/** Bonds from the wallet into Potosí, or back: how many, what happens to them, and the receipt. With none to move, what to do instead. */
 export function MoveScreen({ kind }: { kind: Kind }) {
   // While it works the bonds have already moved, and the form stays as it was.
   const [sent, setSent] = useState<Visit | null>(null);
-  const visit = useVisit(({ statement, account }) => (sent !== null || missingFor(statement, account.position.state)[kind] === null ? null : "/account"));
-  return visit === null ? <Waiting step={STEP[kind]} /> : <MoveForm kind={kind} visit={sent ?? visit} onSending={setSent} />;
+  const visit = useVisit();
+  const lacks = visit === null || sent !== null ? null : missingFor(visit.statement, visit.account.position.state)[kind];
+  useHandOver(lacks !== null, `${kind}-submit`);
+  if (visit === null) return <Waiting place={kind} />;
+  return lacks === null ? <MoveForm kind={kind} visit={sent ?? visit} onSending={setSent} /> : <Instead action={kind} lacks={lacks} visit={visit} />;
 }
-
-const STEP: Record<Kind, number> = { deposit: 0, withdraw: 3 };
 
 function MoveForm({ kind, visit, onSending }: { kind: Kind; visit: Visit; onSending: (sent: Visit | null) => void }) {
   const { copy, locale } = useCopy();
@@ -61,7 +63,7 @@ function MoveForm({ kind, visit, onSending }: { kind: Kind; visit: Visit; onSend
   return (
     <Screen
       back="/account"
-      step={STEP[kind]}
+      place={kind}
       intro={<Title>{words.title}</Title>}
       actions={
         <>

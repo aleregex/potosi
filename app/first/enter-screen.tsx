@@ -26,7 +26,7 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
 
   return (
     <Screen
-      step={0}
+      place="account"
       gap="gap-[18px]"
       intro={
         <>
