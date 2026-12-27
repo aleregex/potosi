@@ -5,11 +5,14 @@ name: Price reporter
 # only read, which needs no key. The price contract drops an oracle reading
 # older than 2 hours, so without this nobody can get dollars on testnet.
 #
-# It needs two repository secrets (Settings > Secrets and variables > Actions),
+# It needs these repository secrets (Settings > Secrets and variables > Actions),
 # each the S... key of a testnet-only account:
 #   POTOSI_ISSUER_SECRET     stellar keys secret potosi-issuer
 #   POTOSI_REPORTER_SECRET   stellar keys secret potosi-reporter
-# Until both exist a run does nothing and says so.
+# and, once the oracles have an admin of their own (scripts/handover-sources.ts):
+#   POTOSI_SOURCES_SECRET    stellar keys secret potosi-sources
+# POTOSI_ISSUER_SECRET is then not needed, and should be removed.
+# Until they exist a run does nothing and says so.
 
 on:
   schedule:
@@ -37,12 +40,13 @@ jobs:
     env:
       POTOSI_ISSUER_SECRET: ${{ secrets.POTOSI_ISSUER_SECRET }}
       POTOSI_REPORTER_SECRET: ${{ secrets.POTOSI_REPORTER_SECRET }}
+      POTOSI_SOURCES_SECRET: ${{ secrets.POTOSI_SOURCES_SECRET }}
     steps:
       - name: Check that the keys are set
         id: keys
         run: |
-          if [ -z "$POTOSI_ISSUER_SECRET" ] || [ -z "$POTOSI_REPORTER_SECRET" ]; then
-            echo "::notice::POTOSI_ISSUER_SECRET or POTOSI_REPORTER_SECRET is not set: nothing was reported."
+          if [ -z "$POTOSI_SOURCES_SECRET$POTOSI_ISSUER_SECRET" ] || [ -z "$POTOSI_REPORTER_SECRET" ]; then
+            echo "::notice::The key of the oracles or POTOSI_REPORTER_SECRET is not set: nothing was reported."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -63,14 +67,19 @@ jobs:
           # Packages get no key: neither here nor, as they install first, on disk.
           POTOSI_ISSUER_SECRET: ""
           POTOSI_REPORTER_SECRET: ""
+          POTOSI_SOURCES_SECRET: ""
         run: pnpm install --frozen-lockfile --prod --ignore-scripts
       - uses: stellar/stellar-cli@v26.1.0
         if: steps.keys.outputs.ready == 'true'
-      - name: Load the two identities
+      - name: Load the identities
         if: steps.keys.outputs.ready == 'true'
         # The keys go in through standard input and are never on a command line.
         run: |
-          printf '%s\n' "$POTOSI_ISSUER_SECRET" | stellar keys add potosi-issuer --secret-key > /dev/null
+          for name in ISSUER SOURCES; do
+            variable="POTOSI_${name}_SECRET"
+            [ -n "${!variable}" ] || continue
+            printf '%s\n' "${!variable}" | stellar keys add "potosi-$(echo "$name" | tr '[:upper:]' '[:lower:]')" --secret-key > /dev/null
+          done
           printf '%s\n' "$POTOSI_REPORTER_SECRET" | stellar keys add potosi-reporter --secret-key > /dev/null
       - name: Publish one round
         if: steps.keys.outputs.ready == 'true'
@@ -78,4 +87,5 @@ jobs:
           # The script signs through the CLI by identity name and needs no key itself.
           POTOSI_ISSUER_SECRET: ""
           POTOSI_REPORTER_SECRET: ""
+          POTOSI_SOURCES_SECRET: ""
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/report-nav.ts --once
