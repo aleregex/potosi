@@ -1,9 +1,10 @@
 {
-  "ranAt": "2026-12-24T23:09:18.173Z",
+  "ranAt": "2026-12-27T04:20:06.515Z",
+  "bond": "classic asset",
   "wasm": {
     "price": "2be3820b962d2e31c5b19d091cadbfb3604ebed234c7ddcd401106da18275d00",
     "ptsi": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72",
-    "vault": "5b22076779ef8c6300d445edff5533d1f88b44a8c5a76136d492ba2a7228cb58"
+    "vault": "cc50db74dc8329f7230f477a78e001539ba19f3bb39b8cd6a887d73666bc47b6"
   },
   "steps": {
     "deploy-price": {
@@ -31,7 +32,7 @@
       ]
     },
     "deploy-vault": {
-      "feeCharged": "113749",
+      "feeCharged": "113535",
       "rentCharged": "107049",
       "entries": [
         {
@@ -43,8 +44,8 @@
       ]
     },
     "set-vault": {
-      "feeCharged": "130501",
-      "rentCharged": "126717",
+      "feeCharged": "130502",
+      "rentCharged": "126718",
       "entries": [
         {
           "created": false,
@@ -55,15 +56,9 @@
       ]
     },
     "deposit-first": {
-      "feeCharged": "523745",
-      "rentCharged": "512262",
+      "feeCharged": "555268",
+      "rentCharged": "543044",
       "entries": [
-        {
-          "created": true,
-          "bytesBefore": 0,
-          "bytesAfter": 236,
-          "ledgersLeft": 518401
-        },
         {
           "created": false,
           "bytesBefore": 1088,
@@ -73,31 +68,24 @@
         {
           "created": true,
           "bytesBefore": 0,
-          "bytesAfter": 144,
-          "ledgersLeft": 120960
+          "bytesAfter": 236,
+          "ledgersLeft": 518401
         },
         {
-          "created": false,
-          "bytesBefore": 148,
-          "bytesAfter": 148,
+          "created": true,
+          "bytesBefore": 0,
+          "bytesAfter": 224,
           "ledgersLeft": 518401
         }
       ]
     },
     "deposit": {
-      "feeCharged": "58772",
-      "rentCharged": "47272",
-      "entries": [
-        {
-          "created": false,
-          "bytesBefore": 144,
-          "bytesAfter": 144,
-          "ledgersLeft": 518401
-        }
-      ]
+      "feeCharged": "11330",
+      "rentCharged": "0",
+      "entries": []
     },
     "sell": {
-      "feeCharged": "42926",
+      "feeCharged": "42622",
       "rentCharged": "27430",
       "entries": [
         {
@@ -115,25 +103,25 @@
       ]
     },
     "mint": {
-      "feeCharged": "97230",
+      "feeCharged": "97277",
       "rentCharged": "84321",
       "entries": [
-        {
-          "created": false,
-          "bytesBefore": 108,
-          "bytesAfter": 108,
-          "ledgersLeft": 518401
-        },
         {
           "created": false,
           "bytesBefore": 148,
           "bytesAfter": 148,
           "ledgersLeft": 518401
+        },
+        {
+          "created": false,
+          "bytesBefore": 108,
+          "bytesAfter": 108,
+          "ledgersLeft": 518401
         }
       ]
     },
     "pay": {
-      "feeCharged": "28849",
+      "feeCharged": "28898",
       "rentCharged": "15660",
       "entries": [
         {
@@ -145,7 +133,7 @@
       ]
     },
     "seed-pool": {
-      "feeCharged": "1205588",
+      "feeCharged": "1205587",
       "rentCharged": "1177233",
       "entries": [
         {
@@ -157,14 +145,14 @@
         {
           "created": true,
           "bytesBefore": 0,
-          "bytesAfter": 144,
-          "ledgersLeft": 2073601
+          "bytesAfter": 224,
+          "ledgersLeft": 518401
         },
         {
           "created": true,
           "bytesBefore": 0,
-          "bytesAfter": 148,
-          "ledgersLeft": 1036801
+          "bytesAfter": 144,
+          "ledgersLeft": 518401
         },
         {
           "created": true,
@@ -175,25 +163,25 @@
         {
           "created": true,
           "bytesBefore": 0,
+          "bytesAfter": 144,
+          "ledgersLeft": 2073601
+        },
+        {
+          "created": true,
+          "bytesBefore": 0,
           "bytesAfter": 148,
           "ledgersLeft": 2073601
         },
         {
           "created": true,
           "bytesBefore": 0,
-          "bytesAfter": 144,
-          "ledgersLeft": 518401
-        },
-        {
-          "created": true,
-          "bytesBefore": 0,
-          "bytesAfter": 224,
-          "ledgersLeft": 518401
+          "bytesAfter": 148,
+          "ledgersLeft": 1036801
         }
       ]
     },
     "redeem": {
-      "feeCharged": "13724",
+      "feeCharged": "13555",
       "rentCharged": "0",
       "entries": []
     },
@@ -213,12 +201,12 @@
       "entries": []
     },
     "empty-pool": {
-      "feeCharged": "21255",
+      "feeCharged": "21251",
       "rentCharged": "0",
       "entries": []
     },
     "return-ptsi": {
-      "feeCharged": "54368",
+      "feeCharged": "54370",
       "rentCharged": "48550",
       "entries": [
         {
@@ -230,17 +218,17 @@
       ]
     },
     "repay": {
-      "feeCharged": "10160",
+      "feeCharged": "10158",
       "rentCharged": "0",
       "entries": []
     },
     "withdraw": {
-      "feeCharged": "11141",
+      "feeCharged": "10969",
       "rentCharged": "0",
       "entries": []
     },
     "redeem-rest": {
-      "feeCharged": "13724",
+      "feeCharged": "13555",
       "rentCharged": "0",
       "entries": []
     }

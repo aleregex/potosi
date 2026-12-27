@@ -3,10 +3,13 @@
  * TESTNET: the ordered list of scripts/mainnet/steps.ts, with the same limits,
  * the same amounts and a 2-of-3 admin. It refuses every other network.
  *
- * Usage: pnpm mainnet:rehearse [--record]
+ * Usage: pnpm mainnet:rehearse [--record | --one-key]
  *
  *   --record   also write docs/evidence/mainnet-rehearsal.txt and .json; the
  *              second one is where pnpm mainnet:plan takes its estimates from
+ *   --one-key  one account is both the admin and the price reporter. After the
+ *              2-of-3 is set, what it signs as reporter needs two signatures
+ *              too. Not recorded: the run of docs/mainnet.md has two accounts
  *
  * It deploys its own contracts and touches none of deployments/testnet.json.
  * Its accounts are created for the run, live in a directory under .potosi/ and
@@ -174,7 +177,7 @@ async function upload(id: string, file: string, hash: string): Promise<void> {
   else say("   already on testnet, so nothing was sent. The plan simulates this step on mainnet");
 }
 
-async function run(): Promise<Rehearsal> {
+async function run(oneKey: boolean): Promise<Rehearsal> {
   const { passphrase } = await server.getNetwork();
   check(passphrase === PASSPHRASE, "the RPC server is not testnet's");
   const ranAt = new Date().toISOString();
@@ -184,11 +187,13 @@ async function run(): Promise<Rehearsal> {
   say("\nPREPARATION (not part of the list)");
   const built = Object.fromEntries(["price", "ptsi", "test-oracle", "vault"].map((crate) => [crate, wasm(crate)]));
   mkdirSync(CONFIG, { recursive: true });
-  for (const name of ["issuer", "admin", "signer-2", "signer-3", "user", "reporter"]) {
+  const reporterName = oneKey ? "admin" : "reporter";
+  for (const name of new Set(["issuer", "admin", "signer-2", "signer-3", "user", reporterName])) {
     must(["keys", "generate", name, "--fund", ...net]);
     say(`   ${name.padEnd(8)} ${address(name)}`);
   }
-  const [issuer, admin, me, reporter] = ["issuer", "admin", "user", "reporter"].map(address);
+  const [issuer, admin, me, reporter] = ["issuer", "admin", "user", reporterName].map(address);
+  if (oneKey) say("   one key: the admin is also the reporter");
   const usdc = `USDC:${issuer}`;
   const bondAsset = `TBOND:${issuer}`;
   const fromIssuer = ["--source-account", "issuer", ...net];
@@ -295,7 +300,10 @@ async function run(): Promise<Rehearsal> {
     ...["remove_liquidity", ...pair, "--liquidity", `${shares}`],
     ...["--amount_a_min", `${(AMOUNTS.poolPtsi * 99n) / 100n}`, "--amount_b_min", `${(AMOUNTS.poolUsdc * 99n) / 100n}`, ...deadline()],
   ]);
-  await invoke("return-ptsi", ptsi, "reporter", ["transfer", "--from", reporter, "--to", me, "--amount", `${AMOUNTS.pay}`]);
+  const back = ["transfer", "--from", reporter, "--to", me, "--amount", `${AMOUNTS.pay}`];
+  // With one key the reporter is the 2-of-3 account, so one signature is not enough.
+  if (oneKey) await signedByTwo("return-ptsi", ptsi, back);
+  else await invoke("return-ptsi", ptsi, "reporter", back);
   await invoke("repay", vault, "user", mineAt("repay", debt()));
   await invoke("withdraw", vault, "user", mineAt("withdraw", AMOUNTS.firstDeposit + AMOUNTS.secondDeposit));
   const rest = BigInt(view(ptsi, "balance", "--account", me) as string);
@@ -329,8 +337,10 @@ async function run(): Promise<Rehearsal> {
 }
 
 try {
-  const { values } = parseArgs({ options: { record: { type: "boolean" } } });
-  const result = await run();
+  const { values } = parseArgs({ options: { record: { type: "boolean" }, "one-key": { type: "boolean" } } });
+  const oneKey = values["one-key"] ?? false;
+  if (oneKey && values.record) throw new Error("--one-key is not recorded: run it without --record");
+  const result = await run(oneKey);
   if (values.record) {
     const evidence = join(ROOT, "docs/evidence/mainnet-rehearsal");
     writeFileSync(`${evidence}.txt`, `${lines.join("\n")}\n`);

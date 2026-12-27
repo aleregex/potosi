@@ -231,19 +231,19 @@ The tests run against a real Stellar Asset Contract with the flags of USTRY's is
 `pnpm security:demo` (`scripts/security-demo.ts`) deploys its own oracles, price
 contract, bond, PTSI and vault from the recorded Wasm, with a throwaway admin,
 and runs the fixes and the close line there. The shared contracts are not
-touched. It takes over an hour. The run of 2026-12-24, with every transaction:
+touched. It takes over an hour. The run of 2026-12-27, with every transaction:
 [evidence/security-demo.txt](evidence/security-demo.txt).
 
 | What | Result |
 |---|---|
 | A second report a second after the last, same value or 2% lower | Refused: `ReportTooSoon` (19), twice, in simulation |
 | An hour later, 2% down or 2% up | Refused: `InvalidReport` (18), in simulation |
-| Then 1% down | Accepted: [`00c9de0b…2ee7`](https://stellar.expert/explorer/testnet/tx/00c9de0b7874a4f57e6851cb23ac927f6b88c4e7235c5176306cf677d9262ee7) |
+| Then 1% down | Accepted: [`2cd76054…d00d`](https://stellar.expert/explorer/testnet/tx/2cd7605471f5409a5611f1c87676a3673d9e4d002d6a0893fbe31a0f6729d00d) |
 | Another 1% down a second later | Refused: `ReportTooSoon` (19) |
-| S-3: exit-only, all the PTSI repaid, 2.17 still owed | `sell` refused (`ExitOnly`), taking every bond refused (`AboveLimit`), `settle(2.17)` took 2.0040081 bonds ([`f1d57365…8a7c`](https://stellar.expert/explorer/testnet/tx/f1d57365c6c03189ead77ae184e08d397cc4dbdea897728321b13f5fb1948a7c)), then the other bonds left |
+| S-3: exit-only, all the PTSI repaid, 2.17 still owed | `sell` refused (`ExitOnly`), taking every bond refused (`AboveLimit`), `settle(2.17)` took 2.0040081 bonds ([`822d506c…1fd2`](https://stellar.expert/explorer/testnet/tx/822d506c022d510641b364355642c17c571173f85749e086fa0f1f7ac04c1fd2)), then the other bonds left |
 | `close` on a position at the borrowing limit | Accepted, no clock started |
-| The oracles fall 4%: debt at 93.75% of the bonds | `close` starts the clock ([`f518957e…3245`](https://stellar.expert/explorer/testnet/tx/f518957e66b949240675d9e5a9dd68fb10b28395e0d7a5435b8bd818578e3245)); at once again, refused: `NotClosable` (306) |
-| 60 s later | `close` pays 976.50 PTSI and takes 956.25 bonds, a bonus of 19.53 ([`622866bd…c440`](https://stellar.expert/explorer/testnet/tx/622866bd20ef4a2c63d7405bf42ed972e14c0d8b57f89d2b7ac3c065b5bbc440)) |
+| The oracles fall 4%: debt at 93.75% of the bonds | `close` starts the clock ([`8eb9b095…5342`](https://stellar.expert/explorer/testnet/tx/8eb9b0951c2bd7496436d65c54ba0fc29ea647869470d819969996ffba3b5342)); at once again, refused: `NotClosable` (306) |
+| 60 s later | `close` pays 976.50 PTSI and takes 956.25 bonds, a bonus of 19.53 ([`40e573b6…3f30`](https://stellar.expert/explorer/testnet/tx/40e573b6f80083efefe23b477084912be7fdc2f46436296470cd91dd60d53f30)) |
 
 What was shortened or set up, and so not shown:
 
@@ -330,7 +330,7 @@ Problems found in this repository before this page, from its history.
 | The accrual rate, 0.0001000 a day, was faster than the real bond | `4e0e20d` | Fixed; set on testnet in `45e4f99` |
 | The sponsor could pay too high a fee for one transaction | `6fc3626` | Fixed: at most 2 XLM |
 | A build could have carried a secret key to the browser | `c2140c0` | Prevented: such a build fails |
-| The vault asked its bond `is_frozen`, which no Stellar asset has, so a vault for the real bond would have refused every deposit | `dfc708c` | Fixed in the source, **not deployed**: [whose freeze counts](#whose-freeze-counts) |
+| The vault asked its bond `is_frozen`, which no Stellar asset has, so a vault for the real bond would have refused every deposit | `dfc708c` | Fixed and deployed to testnet: [whose freeze counts](#whose-freeze-counts) |
 | Contract tests failed in a fresh clone | `7216f70`, `e7c18bd` | Fixed |
 
 ## Reproducible builds
@@ -345,15 +345,15 @@ It needs:
 - The `stellar` CLI, version **26.1.0**. The CLI writes its version into the Wasm and optimizes it, so another version gives another hash.
 - For the vault, macOS on arm64. See below.
 
-Built from this tree with `stellar contract build` on macOS arm64 on 2026-12-26. The bond and the vault have changed since they were deployed ([whose freeze counts](#whose-freeze-counts)), so the command also builds those two from commit `e9af681`, and that gives the recorded hashes:
+Built from this tree with `stellar contract build` on macOS arm64 on 2026-12-27, every contract gives the hash recorded for testnet:
 
 | Contract | Built | Recorded for testnet | |
 |---|---|---|---|
-| `bond` | `d5f15168…65e038` | `31b965a4…7822de` | from `e9af681` |
+| `bond` | `d5f15168…65e038` | `d5f15168…65e038` | match |
 | `price` | `2be3820b…275d00` | `2be3820b…275d00` | match |
 | `ptsi` | `0233fab8…9b77c72` | `0233fab8…9b77c72` | match |
 | `test-oracle` | `67b28f01…9e5aae` | `67b28f01…9e5aae` | match |
-| `vault` | `cc50db74…bc47b6` | `5b220767…28cb58` | from `e9af681` |
+| `vault` | `cc50db74…bc47b6` | `cc50db74…bc47b6` | match |
 
 **On Linux the vault gave another hash.** With the previous vault, CI, on Ubuntu 24.04 with the same compiler and CLI versions, built `bond`, `ptsi` and `test-oracle` with the recorded hashes above, and the vault as `e90f4cda…2c62f79c` where macOS gave `1d0abe17…`, of the same size. The folder does not matter: a clone elsewhere on the same Mac gave the macOS hash. The cause is not known, and the two files have not been compared. The vault deployed now was built on macOS too, and has not been rebuilt on Linux here. Until it has, assume a third party on Linux cannot confirm it by its hash. The fix is to deploy the file that a CI run built ([registry.md](registry.md#verified-source)).
 

@@ -1,29 +1,29 @@
-pool CCOBT2BEENVBSXJVOW6KS3R4XLTICQ77QE4HQF4PRYH64ZHGBXZI6LCG
+pool CA7BH4WW6SLWOBQIONR5BL2NZCCAPBYECM3MDFKMRXSOPLLFZUSK73DM
   ok: the pool lends (status 0)
   ok: its backstop meets Blend's threshold
   factors: PTSI collateral 0.7500000, USDC liability 0.9000000; 100.0000000 PTSI allows just under 67.5000000 USDC
 
 1. PTSI from the vault
-  account borrower: GA44CAXSLWXIQN3EWMXKVF3DFUUIDXGCVPHCBRTIMMQN7HBVCETQYMGT
+  account borrower: GA375KQF2W5HSM6AEPI4BZKACQ5Z76DITJ6ISN2T74UTDDTD2UHWCYSY
   borrower: faucet 113.0000000 TBOND
-    tx 591bc3bc409a37526ec680c01d5d296f3e3281863ba794912336512c30dadb88
+    tx 525430904497c3b681a8f86275fa17ed4708f80770d9156c6751f2a49e87d571
   borrower: lock 113.0000000 bonds
-    tx 8ee08c276e189aceb6653c1835d96276c98549bc0847282abdee022b0c59bfa7
+    tx 52f25ac2a998b67352a4cf491e45e7f9b7ee093bcedcb879fcb7c29159554c35
   borrower: mint 100.0000000 PTSI
-    tx 57cf09f42ec3d81ab4f12e1015a244e88858a57a8f8d5437a76b29c2e62b27f2
+    tx e9aa657e7447ce694bc4f8854891288396687a37035f00e3ba61eff8c4d29d5b
     in the pool: 0.0000000 PTSI collateral, 0.0000000 USDC owed, health factor none
     in the wallet: 100.0000000 PTSI, 0.0000000 USDC
 
 2. Supply PTSI as collateral
   borrower: supply 100.0000000 PTSI as collateral
-    tx 16863cfd28d03c30b7ebfe044670b7b18f27c894a066c36134f7203790b66706
+    tx 8809831f1a9d22bf13acab7603e295cf7ec727bf8e69b43eaa3cbcada8764b0e
     in the pool: 100.0000000 PTSI collateral, 0.0000000 USDC owed, health factor none
     in the wallet: 0.0000000 PTSI, 0.0000000 USDC
   ok: the collateral is in the pool
 
 3. Borrow USDC within the factors
   borrower: borrow 60.0000000 USDC
-    tx 9313001ab006cfbe887c2e325c09b2101af4e5502b96836e8aeafd0c3c8f4969
+    tx 2f9a02f8db109513f9275ca56d313bde81403eb9f631f5d99e5966e2653d5852
     in the pool: 100.0000000 PTSI collateral, 60.0000000 USDC owed, health factor 1.1249999
     in the wallet: 0.0000000 PTSI, 60.0000000 USDC
   ok: the USDC arrived
@@ -39,21 +39,21 @@ pool CCOBT2BEENVBSXJVOW6KS3R4XLTICQ77QE4HQF4PRYH64ZHGBXZI6LCG
 
 5. Repay
   borrower: swap 5.0000000 XLM for USDC on Soroswap, for the interest
-    tx 5ccc762b17124c81e2796a3d44b8ef4f1caec0a2c331b5c3cf40f17299621153
-    owed 60.0000004 USDC, held 60.1661704
+    tx 3e4d290d54c6b6f9ee7539cd6ec2dc4cf3a72ab1b67b7633c8482b3530ac9b85
+    owed 60.0000004 USDC, held 60.5528548
   borrower: repay all the USDC owed
-    tx 2274b69849cd342c40ab1d9d72dfe77f53cc19ae3ad542a777563c23598e04be
+    tx 82003be548bc5982301f781afe1ba0f88443d040d103bb0b77e4865e8fc093fe
     in the pool: 100.0000000 PTSI collateral, 0.0000000 USDC owed, health factor none
-    in the wallet: 0.0000000 PTSI, 0.1661697 USDC
+    in the wallet: 0.0000000 PTSI, 0.5528541 USDC
     paid 60.0000007 USDC, of it 0.0000007 interest
   ok: nothing is owed
   ok: only the debt was taken
 
 6. Withdraw the collateral
   borrower: withdraw all the PTSI
-    tx 3cad5dd31018275ad50b85adc0cb610e4885f93615ebbe2c1eaa8173fe405bf9
+    tx 721974e975d56c52397f3dd0056db1db45dbd1840045e3eb111f63beddc363ae
     in the pool: 0.0000000 PTSI collateral, 0.0000000 USDC owed, health factor none
-    in the wallet: 100.0000000 PTSI, 0.1661697 USDC
+    in the wallet: 100.0000000 PTSI, 0.5528541 USDC
   ok: no collateral is left in the pool
   ok: the PTSI is back in the wallet
   ok: the vault is still healthy

@@ -1,56 +1,56 @@
-keeper --demo on Stellar testnet, vault CDNL7T5L3H7SNPK4GFJ2RWDURP3UH3LKNMPL3R2P6BELQ52EHMJG655S
+keeper --demo on Stellar testnet, vault CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT
 Accounts
-  account owner: GBJNQUFEFYMZ54KQF3UWC7G2OJ5ENZKULRDNDPBJVCGLQR7RDVJJ3MC4
-  account helper: GBLFDWJPBKXC2D6CPLH5YBZXSCQF46LXU3TFYLVGOBDRVYEQSGH6UU56
+  account owner: GBAAPTNP3Z4Q26EXL37ISGA55WMGF73CU3OOOF5XXB6KR5RLS5XJ6ICB
+  account helper: GCPO2IZBK6M6UWFLYXDJ4SLI3U5DGRAB65UT6EYCSIBNVORO4FZS5GLR
 
 Setup
   setup: faucet 1300.0000000 TBOND
-    tx 1ab3e4805f9f9b0d5f93f86ed8a2530ab52b49c62c953f483b91bbd9f3edffc2
+    tx 8bcee8016c01200fd095f9ebbf8d52f27a3918ea72c9fa6bde0b65d9d572e590
   setup: deposit 1000.0000000 bonds
-    tx fff1d4417ffb38821066b1c014a5e748844b53194035dc3233f533cc1a5dfc3a
+    tx a2ff2694dcd2924b8c37fb9e39bafb7262cf6b201b243c0d10d57e8e134f5ab2
   setup: the owner takes dollars up to 97% of the limit
-    tx 94c6a580c02b10adee222cb5fb2e0f90a773b28bff8981fd3a8130e98afffc88
+    tx 8be7230946a19394da4b7aceaccd72ba14eab496cdd7acddd1c0e26944a4719f
   setup: the owner names the helper, at most 200.0000000 per action
-    tx f4790010c531975a3911e579e92ea01b41506b3995d08b5f0cd14a1ece7ebef6
-  setup: the owner allows the vault 800.0000000 TBOND
-    tx d84a4693e10278ad91e7b48e59d79d939216c367e43ec07693275d8afe349683
+    tx 1f99749a08230e5723db0984a02dde30443443467621b17bc70f84aa2ed434aa
+  setup: the owner allows the vault 400.0000000 TBOND
+    tx b9f170defb59976df5463686153d86d0aa6793e33df28022b89913a0e7247c31
 
 === first check: the debt is close to the limit
   the helper: agent_topup 141.1764707
-    tx 73e33826ecf04487d1223c78f8067a2a614ec2001a6fc484cd55bc8519e007a9
+    tx fc1d22bca1e7bf3817414fa8b51045d54ce4313e6435b13716323120427afad0
   decision: topup 141.1764707
   reason: Debt is 97% of the limit; adding 141.17 bonds brings it to 85%.
-  log: {"time":"2026-12-24T23:04:10.193Z","user":"GBJNQUFEFYMZ54KQF3UWC7G2OJ5ENZKULRDNDPBJVCGLQR7RDVJJ3MC4","helper":"GBLFDWJPBKXC2D6CPLH5YBZXSCQF46LXU3TFYLVGOBDRVYEQSGH6UU56","inputs":{"collateral":"1000","debt":"947.205","price":"1.085","ltvBps":9000,"freeBonds":"300","allowance":"800","ptsi":"947.205","canAddBonds":true,"maxPerOp":"200","leftToAdd":"400","leftToRepay":"400","now":1798153449,"expiresAt":1798157040},"decision":"topup","amount":"141.1764707","reason":"Debt is 97% of the limit; adding 141.17 bonds brings it to 85%.","hash":"73e33826ecf04487d1223c78f8067a2a614ec2001a6fc484cd55bc8519e007a9","error":null}
+  log: {"time":"2026-12-27T04:43:46.301Z","user":"GBAAPTNP3Z4Q26EXL37ISGA55WMGF73CU3OOOF5XXB6KR5RLS5XJ6ICB","helper":"GCPO2IZBK6M6UWFLYXDJ4SLI3U5DGRAB65UT6EYCSIBNVORO4FZS5GLR","inputs":{"collateral":"1000","debt":"947.114208","price":"1.084896","ltvBps":9000,"freeBonds":"300","allowance":"400","ptsi":"947.114208","canAddBonds":true,"maxPerOp":"200","leftToAdd":"400","leftToRepay":"400","now":1798346630,"expiresAt":1798350216},"decision":"topup","amount":"141.1764707","reason":"Debt is 97% of the limit; adding 141.17 bonds brings it to 85%.","hash":"fc1d22bca1e7bf3817414fa8b51045d54ce4313e6435b13716323120427afad0","error":null}
   debt as a share of the limit: before 97%, after 85%
 
 === second check: nothing to do
   decision: nothing
   reason: Debt is 85% of the limit. The helper only acts above 95%.
-  log: {"time":"2026-12-24T23:04:25.563Z","user":"GBJNQUFEFYMZ54KQF3UWC7G2OJ5ENZKULRDNDPBJVCGLQR7RDVJJ3MC4","helper":"GBLFDWJPBKXC2D6CPLH5YBZXSCQF46LXU3TFYLVGOBDRVYEQSGH6UU56","inputs":{"collateral":"1141.1764707","debt":"947.205","price":"1.085","ltvBps":9000,"freeBonds":"158.8235293","allowance":"658.8235293","ptsi":"947.205","canAddBonds":true,"maxPerOp":"200","leftToAdd":"258.8235293","leftToRepay":"400","now":1798153469,"expiresAt":1798157040},"decision":"none","amount":null,"reason":"Debt is 85% of the limit. The helper only acts above 95%.","hash":null,"error":null}
+  log: {"time":"2026-12-27T04:44:02.429Z","user":"GBAAPTNP3Z4Q26EXL37ISGA55WMGF73CU3OOOF5XXB6KR5RLS5XJ6ICB","helper":"GCPO2IZBK6M6UWFLYXDJ4SLI3U5DGRAB65UT6EYCSIBNVORO4FZS5GLR","inputs":{"collateral":"1141.1764707","debt":"947.114208","price":"1.084896","ltvBps":9000,"freeBonds":"158.8235293","allowance":"258.8235293","ptsi":"947.114208","canAddBonds":true,"maxPerOp":"200","leftToAdd":"258.8235293","leftToRepay":"400","now":1798346645,"expiresAt":1798350216},"decision":"none","amount":null,"reason":"Debt is 85% of the limit. The helper only acts above 95%.","hash":null,"error":null}
   debt as a share of the limit: before 85%, after 85%
 
 Setup for the cap: more debt, and a small most-per-action
   setup: the owner takes more dollars, up to 97% of the limit
-    tx 356d8d11c597eb5edf1f179622f08311be3e02145149aeefedbd3f73b6870434
+    tx 8b1e8f106fbdcb6718cf21d0badabfd65f26ed0dbb6b1c74523a8ccfd58c0002
   setup: the owner names the helper, at most 10.0000000 per action
-    tx 8d5a3c6255f20e272045a9a8800cdcfaf34d52c05c80529681d1429e81a3792a
+    tx 0b0bd1e04258056368aa10cd4f5d91fc5a22e497b9319d69e790c666b3b89723
 
 === third check: the most per action is 10 bonds
   the helper: agent_topup 10.00
-    tx adedb472be70dfa96539fa9ea4d4ddc376859c25dddafd5094362cf745d0e089
+    tx 6d0b40db359465d80c17cae9765817b9205c62afa816fe37b28990c15b46de97
   decision: topup 10.0000000
   reason: Debt is 97% of the limit; adding 10.00 bonds, the most per action, brings it to 96.16%.
-  log: {"time":"2026-12-24T23:04:46.593Z","user":"GBJNQUFEFYMZ54KQF3UWC7G2OJ5ENZKULRDNDPBJVCGLQR7RDVJJ3MC4","helper":"GBLFDWJPBKXC2D6CPLH5YBZXSCQF46LXU3TFYLVGOBDRVYEQSGH6UU56","inputs":{"collateral":"1141.1764707","debt":"1080.9280588","price":"1.085","ltvBps":9000,"freeBonds":"158.8235293","allowance":"658.8235293","ptsi":"1080.9280588","canAddBonds":true,"maxPerOp":"10","leftToAdd":"400","leftToRepay":"400","now":1798153489,"expiresAt":1798157079},"decision":"topup","amount":"10","reason":"Debt is 97% of the limit; adding 10.00 bonds, the most per action, brings it to 96.16%.","hash":"adedb472be70dfa96539fa9ea4d4ddc376859c25dddafd5094362cf745d0e089","error":null}
+  log: {"time":"2026-12-27T04:44:21.720Z","user":"GBAAPTNP3Z4Q26EXL37ISGA55WMGF73CU3OOOF5XXB6KR5RLS5XJ6ICB","helper":"GCPO2IZBK6M6UWFLYXDJ4SLI3U5DGRAB65UT6EYCSIBNVORO4FZS5GLR","inputs":{"collateral":"1141.1764707","debt":"1080.8244492","price":"1.084896","ltvBps":9000,"freeBonds":"158.8235293","allowance":"258.8235293","ptsi":"1080.8244492","canAddBonds":true,"maxPerOp":"10","leftToAdd":"400","leftToRepay":"400","now":1798346665,"expiresAt":1798350257},"decision":"topup","amount":"10","reason":"Debt is 97% of the limit; adding 10.00 bonds, the most per action, brings it to 96.16%.","hash":"6d0b40db359465d80c17cae9765817b9205c62afa816fe37b28990c15b46de97","error":null}
   debt as a share of the limit: before 97%, after 96.16%
 
 === tidying up
   the owner revokes the helper
-    tx f8d1b0b8fc05f2ea4ada7e3df87eeb47a3f53b81485dcacf94808120564ee0d3
+    tx 9deed05e933b133a20c0e1b2e77df78fde7e12e5332e6bb73b77d6c756b8dcfc
   setup: the owner allows the vault 0.0000000 TBOND
-    tx 5acf3a8d1a9d7474fa27ba5cc2f57a586565fae6db93812342f5494054ac40c0
+    tx 2954c26c0041be5fb86131d1a952d5309a7f85b1ac85063727b208a1016f6ecc
   the owner repays the whole debt
-    tx 9bca17aab666634a1fca9589d542716dda32642d239e06cd1f1f4c3d3717cf2a
+    tx 0529bb757aec763488f07105a7c91b1fa22b2dd7195ede293f08f881b06a30cb
   the owner withdraws the collateral
-    tx b3d61b0df0083b95e1fc6731bcf670c7c963b6596a903e47399b5fd80722e8b6
+    tx ffa90b1bb11623c17d6a2f30f3120629aafca0c1df8409136a16065d198adbbd
 
 keeper --demo: PASSED
