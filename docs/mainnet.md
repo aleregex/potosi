@@ -139,7 +139,7 @@ One account is the admin of the three contracts, to save fees. **It can never be
 
 1. **Stop new money: `set_exit_only --on true`**, 2 of 3. It refuses `deposit`, `mint`, `pay` and `sell`. `pause` is the lighter one: it stops only `mint`, `pay` and `sell`. Both were rehearsed.
 2. **Leave**, in this order: take the liquidity out of the pool, gather the PTSI, `repay`, `withdraw`, `redeem` what is left, sell the bonds. None of it needs the admin, and neither brake stops it. If debt remains that no PTSI can repay, `settle` pays it with locked bonds.
-3. **Reporter's key stolen**: `set_reporter` in the price contract, 2 of 3, at once: every two hours count ([S-14](security.md#s-14)). Until it is signed, `set_exit_only --on true` stops the sales that attack needs, not its redemptions.
+3. **Reporter's key stolen**: `set_reporter` in the price contract, 2 of 3, at once: every two hours count ([S-14](security.md#s-14)). `set_exit_only --on true`, with the same signatures, stops the sales that attack needs, not its redemptions.
 4. **A feed lies or dies**: minting stops by itself. `set_oracles` replaces it, if there is something to replace it with.
 5. **The issuer freezes the user**: only `repay` works. **Freezes the vault**: bonds cannot leave until it is unfrozen. **Takes bonds**: withdrawals stop until the loss is booked; `sync_freeze` on the frozen holder first, then `write_off_loss` ([freeze.md](freeze.md#what-the-operator-should-do-after-a-clawback)).
 6. **A bug in the vault**: exit-only and leave. The contracts cannot be upgraded.

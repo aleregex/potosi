@@ -31,7 +31,7 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 
 ### The price admin's key
 
-Whoever has it can empty the vault in four calls, without waiting for anybody:
+Whoever has it can empty the vault in four steps, without waiting for anybody:
 
 1. `set_reporter`, with their own address.
 2. `set_params`, with `max_nav_jump_bps` at 10000, which takes the 1% limit away.
