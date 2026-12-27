@@ -423,3 +423,24 @@ Made on 2026-12-27 by `pnpm record:judge-loan` with the throwaway account `GDP4D
 | 500 PTSI more, over the limit of 976.40: failed with `AboveLimit` (4) | 6466697 | [`09b1d3d37b1d671a23e94470c0621f7e3ed15f5411eaf565a55d60bab80962ef`](https://stellar.expert/explorer/testnet/tx/09b1d3d37b1d671a23e94470c0621f7e3ed15f5411eaf565a55d60bab80962ef) |
 | 500 PTSI paid back | 6466698 | [`29bd15969f9109bf2d87cdbd4b2f220a953f34b82f473b476e487d2fc26c4aa9`](https://stellar.expert/explorer/testnet/tx/29bd15969f9109bf2d87cdbd4b2f220a953f34b82f473b476e487d2fc26c4aa9) |
 | 1,000 TBOND returned | 6466699 | [`54be251f87ef81fa2610cc31ea1d362b67f0e0048ea98eea8dd0f2b8d61ed149`](https://stellar.expert/explorer/testnet/tx/54be251f87ef81fa2610cc31ea1d362b67f0e0048ea98eea8dd0f2b8d61ed149) |
+
+## Accounts that used the vault
+
+`/accounts` counts the accounts that the current vault's events name, since its
+deployment on 2026-12-27
+([`c067f954…`](https://stellar.expert/explorer/testnet/tx/c067f9542af88409878e53d65a9010e014727f5015a4eb15a3deda5d8d9f5bdd)).
+An account is one of three:
+
+- **ours**, when it is in [evidence/our-accounts.json](evidence/our-accounts.json):
+  the admin and reporter, the market maker, and the addresses that our scripts and
+  recorded runs used;
+- **confirmed not ours**, when it is the account of a person named in
+  [evidence/testers.json](evidence/testers.json), who agreed to be named;
+- **cannot tell**, every other one. The test account button of the site and our
+  own test runs make accounts the same way, and the network marks neither.
+
+Accounts, not people. `pnpm record:accounts` extends
+[evidence/accounts.json](evidence/accounts.json) with the events testnet still
+keeps and counts them again. `pnpm judge` checks that its totals are those of its
+events; with `--live` it also asks the network, counts the events apart from the
+page's code and checks that each named tester's account made a complete loan.
