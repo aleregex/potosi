@@ -26,7 +26,7 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 | **Vault admin** | Bonds or PTSI | No function gives it either. It can pause issuance, allow exits only, write off a loss and release a position | It can choose a bad moment: a write-off before the frozen holder is synced charges everybody else. It cannot be replaced |
 | **Bond issuer** | Any bond, the vault's included | Nothing: that is what a regulated issuer can do. The vault stops exits until the loss is booked, so nobody runs ahead of it | The loss itself |
 | **Oracle providers** | A wrong mint price | A reading more than 5% away or over 2 hours old is dropped, the median is used, and it can only lower the price | They can stop minting. With one feed down, a single one can: [S-4](#s-4) |
-| **Fee sponsor** | A user's funds | It signs as the payer of the fee. It cannot make the user's passkey signature | It can refuse to send. Others can use up its daily quota. The limits are in memory, so a restart clears them, and inside the app each server instance counts for itself |
+| **Fee sponsor** | A user's funds | It signs as the payer of the fee. It cannot make the user's passkey signature | It can refuse to send. Others can use up its daily quota, and requests in the site's name its minute. The limits are in memory, so a restart clears them, and inside the app each server instance counts for itself |
 | **Front end** | A signature for something else | The wallet or passkey signs one exact call | A changed front end can ask for a different call. Only what the wallet shows warns the user |
 
 The tests behind the signatures:
@@ -101,7 +101,7 @@ The route itself takes no input. Somebody who calls it all day makes it refresh 
 
 ## Open findings
 
-From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Reproduced" means that a throwaway test, not in the repository, showed it.
+From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`, and one on 2026-12-27 that added S-12 and S-13. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Reproduced" means that a throwaway test, not in the repository, showed it.
 
 The review found no error in the arithmetic, the direction of rounding or the order of external calls, and no function without the signature it should ask for.
 
@@ -110,7 +110,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-1](#s-1) | High; needs the reporter's or price admin's key | Quick reports lower the value without limit, and redemptions follow it | fixed and deployed |
 | [S-2](#s-2) | Medium | An old clock closes a position without a new 24 hours | open, tested and documented |
 | [S-3](#s-3) | Medium | With issuance stopped, the last borrower cannot get the PTSI to repay | fixed and deployed |
-| [S-4](#s-4) | Low | With one feed down, one dishonest oracle stops minting and closing | open, reproduced |
+| [S-4](#s-4) | Low | One bad oracle can stop minting and closing | open, reproduced |
 | [S-5](#s-5) | Low | If the reporter goes silent, redemptions pay too many bonds | open, reproduced |
 | [S-6](#s-6) | Low | Bonds bought below the accrual price can be sold to the vault | open, documented |
 | [S-7](#s-7) | Low | Exit-only refuses a top-up while the close clock runs | open, reproduced |
@@ -118,6 +118,8 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-9](#s-9) | Low | One party can fill the total cap | open |
 | [S-10](#s-10) | Informational | Configuration that is accepted and should not be | open |
 | [S-11](#s-11) | Medium; only with a Stellar asset as the bond | A frozen account can lift its own freeze | open, tested and documented |
+| [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | open, reproduced |
+| [S-13](#s-13) | Low | A dust sale keeps the last unit of debt from being settled | open, reproduced |
 
 ### S-1
 
@@ -173,6 +175,13 @@ What it costs: `settle` has no oracle check, like redemptions. If the bond is wo
 
 **With one feed down, one dishonest oracle stops minting and closing.** With three readings, one that lies is not the median. With two, the lower one is used. If one feed is silent and another reports 4% low, inside the 5% range, `mint_price()` fails with `PriceDeviation`: no `mint`, `pay`, `sell`, `withdraw` with debt or `close`. By reporting up to 0.5% low it lowers the price by as much instead. It cannot raise it.
 
+**A source that uses up the CPU budget does it with both others honest.** Running out of budget cannot be caught, so a call that reads such a source fails as a whole ([price.md](price.md#what-is-not-covered)): no `mint`, `pay`, `sell`, `withdraw` with debt or `close`.
+
+- **Who:** whoever can change the code or the answers of one of the three sources.
+- **Cost:** nothing beyond changing the source.
+- **Way out:** `repay` needs no price, and neither does withdrawing once nothing is owed; redemptions go on. The price admin removes the source with `set_oracles`.
+- **Proposed fix, for a next release:** the price contract cannot limit what a call it makes may use. Have each source's reading recorded by a transaction of its own, and compute the price from the stored readings, so that a source that fails only loses its own.
+
 ### S-5
 
 **If the reporter goes silent, redemptions pay too many bonds.** Accrual stops after 7 days, and redemptions go on at that price. After 90 days, with a bond that kept growing at its average of 0.0000827 a day, 100 PTSI bought bonds worth 100.59. The difference comes out of the reserve, or of the position named in `redeem_from`.
@@ -212,6 +221,25 @@ What it costs: `settle` has no oracle check, like redemptions. If the bond is wo
 - The issuer can still freeze the vault itself, or take the bonds back from it.
 
 The vault could keep a stored freeze until the admin lifts it, but then every mistaken or short freeze would need the admin. That is a decision to take before anybody but the owner uses a vault on mainnet.
+
+### S-12
+
+**A dust redemption just before a full repayment makes it fail.** `repay(user, amount)` refuses more than the debt (`RepayExceedsDebt`). `redeem_from` lowers the debt of the position it names. So a redemption of a few millionths of a cent against that position, applied between the signature of a repayment of the whole debt and the repayment itself, makes the signed amount too large. `agent_repay` has the same check.
+
+- **Who:** anybody who holds a little PTSI, while the position is above 80% and the reserve holds less than the redemption takes. No pause stops `redeem_from`.
+- **Cost:** the network fee and the 0.1% redemption fee on an amount near zero; the PTSI comes back as bonds. It has to be done again for every attempt, and land ahead of it each time.
+- **Way out:** repay a part, enough to bring the position to 80% or below. `redeem_from` then refuses it, and the rest can be repaid. Repaying a little less than the whole debt also goes through.
+- **Proposed fix, for a next release:** cap the repayment at the debt, so that only what is owed is burned. The agent's limit would count what was burned.
+- The vault screen says "More than what you owe." although the amount was the whole debt when it was signed.
+
+### S-13
+
+**A dust sale keeps the last unit of debt from being settled.** `settle` pays only debt that no PTSI in existence can repay. When there is no PTSI at all, somebody sells one minimum unit of bonds just before a `settle` of the whole debt, and it fails with `PtsiExists`. `settle(debt - 1)` still works. The last unit stays owed, and while it does, `withdraw` with all the bonds needs a price: if the data is too old (`StalePrice`), the whole collateral stays.
+
+- **Who:** anybody with a bond, only when the PTSI supply is 0 or all of it is the borrower's, and while `sell` is open (no pause, no exit-only, a valid price).
+- **Cost:** one minimum unit of bonds, for which they get PTSI worth about the same, and the network fees. They have to keep that PTSI.
+- **Way out:** `settle(debt - 1)`, then, once the data is fresh, withdraw all but the few millionths that cover the last unit, or sell that much, repay with the PTSI and withdraw the rest. While the data stays old, only getting the unit from whoever holds it works.
+- **Proposed fix, for a next release:** let `settle` pay a remainder under a small minimum even while PTSI exists, and book it as a sale: the bonds it takes then back the PTSI that stays in circulation.
 
 ## Whose freeze counts
 
@@ -346,6 +374,10 @@ Problems found in this repository before this page, from its history.
 | The accrual rate, 0.0001000 a day, was faster than the real bond | `4e0e20d` | Fixed; set on testnet in `45e4f99` |
 | The sponsor could pay too high a fee for one transaction | `6fc3626` | Fixed: at most 2 XLM |
 | A build could have carried a secret key to the browser | `c2140c0` | Prevented: such a build fails |
+| Payments verified together against one balance were all sent, and the x402 facilitator paid the fee of each one that failed | `8afafa7` | Fixed: simulated again before sending, with daily limits ([x402.md](x402.md#proven-and-not-proven)) |
+| Inside the app, the sponsor's limit per origin counted the header's text, so `https://host/1` and `/2` each had their own | `1ea08e2` | Fixed |
+| 20 unreadable requests a minute with the site's origin shut every visitor out of a sponsor instance | `d67f874` | Fixed: counted per address, apart |
+| The sponsor checked only an account's code, so an account with its owner's own verifier or policy could have it pay for other code | `0f82123` | Fixed: nothing outside Potosí's contracts and the account may be touched. Found by reading the account's code; no such account was built |
 | The vault asked its bond `is_frozen`, which no Stellar asset has, so a vault for the real bond would have refused every deposit | `dfc708c` | Fixed and deployed to testnet: [whose freeze counts](#whose-freeze-counts) |
 | Contract tests failed in a fresh clone | `7216f70`, `e7c18bd` | Fixed |
 

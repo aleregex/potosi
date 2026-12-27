@@ -1,6 +1,7 @@
 /** The sponsor's side of testnet: it is the source of the transaction and pays for it. */
 import { Networks, Operation, TransactionBuilder, rpc, xdr, type Account, type Keypair } from "@stellar/stellar-sdk";
 import { Refusal } from "./refusal.ts";
+import { strangerIn } from "./rules.ts";
 
 /** Bid for inclusion, in stroops, on top of the resource fee. */
 const INCLUSION_FEE = "100000";
@@ -15,7 +16,8 @@ export interface Sent {
 export interface Chain {
   /** The code a contract runs, or null when there is no such contract. */
   wasmHashOf(contractId: string): Promise<string | null>;
-  send(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<Sent>;
+  /** `account` is the passkey account the call is for: the one contract of its own it may touch. */
+  send(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], account: string): Promise<Sent>;
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -33,7 +35,7 @@ export function testnetChain(rpcUrl: string, keypair: Keypair, maxFee: bigint): 
     return account;
   }
 
-  async function sendOne(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<Sent> {
+  async function sendOne(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], account: string): Promise<Sent> {
     const validUntil = Math.floor(Date.now() / 1000) + VALID_SECS;
     const draft = new TransactionBuilder(await source(), { fee: INCLUSION_FEE, networkPassphrase: Networks.TESTNET })
       .addOperation(Operation.invokeHostFunction({ func, auth }))
@@ -43,6 +45,9 @@ export function testnetChain(rpcUrl: string, keypair: Keypair, maxFee: bigint): 
     const simulation = await server.simulateTransaction(draft);
     if (rpc.Api.isSimulationError(simulation)) throw new Refusal(422, "The network would refuse this call.", simulation.error);
     if (rpc.Api.isSimulationRestore(simulation)) throw new Refusal(422, "The call needs archived data restored first.");
+    if (strangerIn(simulation.transactionData.build().resources.footprint, account) !== undefined) {
+      throw new Refusal(422, "This call runs a contract that is not part of Potosí.");
+    }
     const transaction = rpc.assembleTransaction(draft, simulation).build();
     if (BigInt(transaction.fee) > maxFee) throw new Refusal(422, "This call costs more than the sponsor pays for one.");
     transaction.sign(keypair);
@@ -76,8 +81,8 @@ export function testnetChain(rpcUrl: string, keypair: Keypair, maxFee: bigint): 
         return null;
       }
     },
-    send(func, auth) {
-      const sent = queue.then(() => sendOne(func, auth));
+    send(func, auth, account) {
+      const sent = queue.then(() => sendOne(func, auth, account));
       queue = sent.catch(() => {});
       return sent;
     },

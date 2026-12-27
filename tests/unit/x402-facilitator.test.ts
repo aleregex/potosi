@@ -227,6 +227,70 @@ describe("settlement that does not end well", () => {
   });
 });
 
+describe("what the facilitator pays fees for", () => {
+  /** A payer who holds one payment's worth: once a transaction is in, the next one fails. */
+  function oneBalance() {
+    const chain = network();
+    const simulate = chain.rpc.simulateTransaction.bind(chain.rpc);
+    chain.rpc.simulateTransaction = async (transaction) => {
+      if (chain.sent.length > 0) chain.simulationError = "HostError: Error(Contract, #10)";
+      return simulate(transaction);
+    };
+    return chain;
+  }
+
+  const payments = (count: number) =>
+    Promise.all(Array.from({ length: count }, async (_, i) => payment(await signed({ nonce: BigInt(i + 1) }))));
+
+  it("does not send a payment that the ones ahead of it left without funds", async () => {
+    const chain = oneBalance();
+    const service = facilitator(chain);
+    const results = await Promise.all((await payments(50)).map((sent) => service.settle(sent, requirements)));
+    expect(chain.sent).toHaveLength(1);
+    expect(results.filter((result) => result.success)).toHaveLength(1);
+    expect(results.filter((result) => result.errorReason === `${PAYLOAD}simulation_failed`)).toHaveLength(49);
+  });
+
+  it("leaves a payment it did not send free to be tried again", async () => {
+    const chain = oneBalance();
+    const service = facilitator(chain);
+    const [first, second] = await payments(2);
+    await Promise.all([service.settle(first, requirements), service.settle(second, requirements)]);
+    chain.sent.length = 0;
+    chain.simulationError = null;
+    expect((await service.settle(second, requirements)).success).toBe(true);
+  });
+
+  it("stops one payer at the daily limit, failures included, until the next day", async () => {
+    let now = 0;
+    const chain = network({ status: "FAILED" });
+    const service = facilitator(chain, { dailyPerPayer: 2, now: () => now });
+    const [first, second, third] = await payments(3);
+    await service.settle(first, requirements);
+    await service.settle(second, requirements);
+    expect(await service.settle(third, requirements)).toMatchObject({
+      errorReason: "settle_exact_stellar_payer_daily_limit",
+      transaction: "",
+    });
+    expect(chain.sent).toHaveLength(2);
+    now += 86_400_000;
+    await service.settle(third, requirements);
+    expect(chain.sent).toHaveLength(3);
+  });
+
+  it("stops all payers at the daily total", async () => {
+    const chain = network({ status: "FAILED" });
+    const service = facilitator(chain, { dailyTotal: 1 });
+    const other = Keypair.random();
+    await service.settle(payment(await signed()), requirements);
+    chain.events = [transferEvent({ from: other.publicKey() })];
+    expect(await service.settle(payment(await signed({ from: other })), requirements)).toMatchObject({
+      errorReason: "settle_exact_stellar_daily_limit",
+    });
+    expect(chain.sent).toHaveLength(1);
+  });
+});
+
 describe("the replay store", () => {
   it("gives a key once until it is released or its authorization expires", () => {
     const store = new ReplayStore();

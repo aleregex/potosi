@@ -4,8 +4,9 @@
  */
 import type { Chain } from "./chain.ts";
 import type { Meter } from "./limits.ts";
+import { webOrigin } from "./origin.ts";
 import { Refusal } from "./refusal.ts";
-import { ACCOUNT_WASM, checkRequest } from "./rules.ts";
+import { ACCOUNT_WASM, checkRequest, type Request } from "./rules.ts";
 
 const MAX_BODY_BYTES = 48_000;
 
@@ -53,7 +54,9 @@ async function readBody(body: AsyncIterable<Uint8Array> | null): Promise<unknown
 }
 
 export function sponsorHandler({ allows, chain, meter, log = () => {} }: HandlerOptions): (incoming: Incoming) => Promise<Reply> {
-  return async ({ method, path, origin, host, address, body }) => {
+  return async ({ method, path, origin: sent, host, address, body }) => {
+    // Checked, counted and echoed in this one form.
+    const origin = sent === undefined ? undefined : webOrigin(sent);
     const allowed = origin !== undefined && allows(origin, host);
     const reply = (status: number, answer: unknown): Reply => ({
       status,
@@ -80,13 +83,27 @@ export function sponsorHandler({ allows, chain, meter, log = () => {} }: Handler
       }
       if (method !== "POST" || path !== "/") throw new Refusal(404, "Nothing here.");
 
+      // A request refused on reading counts only against its sender's address, in a bucket
+      // of its own: anybody can send the site's origin, so counting these against it would
+      // let junk shut every visitor out. The trade-off: junk is no longer limited by origin,
+      // so from many addresses it costs the server more reading (never a fee, never a call to
+      // the network). Callers behind one address share its bucket, and one that fills it is
+      // refused for a minute. With no address to tell callers apart, nobody is refused.
+      const rejected = address ? `rejected ${address}` : undefined;
+      if (rejected) meter.check(rejected);
+      let asked: Request;
+      try {
+        asked = checkRequest(await readBody(body));
+      } catch (error) {
+        if (rejected) meter.request(rejected);
+        throw error;
+      }
       meter.request(`origin ${origin}`, `address ${address ?? "unknown"}`);
-      const asked = checkRequest(await readBody(body));
       if (asked.kind === "call" && (await chain.wasmHashOf(asked.account)) !== ACCOUNT_WASM) {
         throw new Refusal(422, "Only passkey accounts are sponsored.");
       }
       const release = meter.reserve(asked.account);
-      const sent = await chain.send(asked.func, asked.auth).catch((error: unknown) => {
+      const sent = await chain.send(asked.func, asked.auth, asked.account).catch((error: unknown) => {
         release();
         throw error;
       });

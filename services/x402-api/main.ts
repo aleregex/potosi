@@ -36,6 +36,8 @@ async function main() {
     offered: requirements,
     ledgerSeconds: () => ledgerSeconds(config.horizonUrl),
     maxFeeStroops: config.maxFeeStroops,
+    dailyPerPayer: config.dailyPerPayer,
+    dailyTotal: config.dailyTotal,
   });
 
   const http = createServer();

@@ -12,6 +12,7 @@ import {
   rpc,
   type Keypair,
 } from "@stellar/stellar-sdk";
+import { SendBudget } from "./budget.ts";
 import {
   NETWORK,
   SCHEME,
@@ -40,6 +41,10 @@ export interface FacilitatorOptions {
   ledgerSeconds: () => Promise<number>;
   /** Ceiling of the fee paid for one settlement, in stroops. */
   maxFeeStroops?: number;
+  /** Settlements sent in a day (UTC) for one payer, and for all of them. Failed ones count. */
+  dailyPerPayer?: number;
+  dailyTotal?: number;
+  now?: () => number;
   /** Pause between two looks at a transaction in flight. */
   pollMs?: number;
 }
@@ -58,6 +63,12 @@ interface Verified {
   ok: true;
   transfer: Transfer;
   key: string;
+  /** What the client signed. */
+  transaction: Transaction;
+}
+
+interface Simulated {
+  ok: true;
   simulation: rpc.Api.SimulateTransactionSuccessResponse;
 }
 
@@ -66,11 +77,13 @@ const no = (reason: string, message?: string, payer?: string): Refusal => ({ ok:
 export class Facilitator {
   private readonly options: FacilitatorOptions;
   private readonly replay = new ReplayStore();
+  private readonly budget: SendBudget;
   /** Settlements are sent one at a time: they share the account's sequence number. */
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(options: FacilitatorOptions) {
     this.options = options;
+    this.budget = new SendBudget(options.dailyPerPayer, options.dailyTotal, options.now);
   }
 
   supported() {
@@ -108,8 +121,16 @@ export class Facilitator {
     const expired = checkExpiration(transfer, sequence, offered.maxTimeoutSeconds, await this.options.ledgerSeconds());
     if (expired) return expired;
 
-    // With signed entries the simulation enforces them: signatures, nonce and balance.
     const transaction = new Transaction(payload.transaction, Networks.TESTNET);
+    const simulated = await this.simulate(transaction, payer);
+    if (!simulated.ok) return simulated;
+    return { ok: true, transfer, key, transaction };
+  }
+
+  /** What the network says of the payment as the ledger stands now. */
+  private async simulate(transaction: Transaction, payer: string): Promise<Simulated | Refusal> {
+    const { offered } = this.options;
+    // With signed entries the simulation enforces them: signatures, nonce and balance.
     const simulation = await this.options.rpc.simulateTransaction(transaction);
     if (!rpc.Api.isSimulationSuccess(simulation) || rpc.Api.isSimulationRestore(simulation)) {
       const error = "error" in simulation ? simulation.error.split("\n")[0] : "an entry needs restoring";
@@ -122,7 +143,7 @@ export class Facilitator {
     }
     const unexpected = checkEvents(humanizeEvents(simulation.events), payer, offered);
     if (unexpected) return unexpected;
-    return { ok: true, transfer, key, simulation };
+    return { ok: true, simulation };
   }
 
   /** `POST /verify`: changes nothing. */
@@ -157,7 +178,7 @@ export class Facilitator {
     }
     if (!result.ok) return failed(result.reason, result.message, result.payer);
 
-    const { transfer, key, simulation } = result;
+    const { transfer, key } = result;
     const { payer } = transfer;
     // Two requests can both have passed the checks above. Only one gets past this line.
     if (!this.replay.claim(key, transfer.expiration)) {
@@ -166,7 +187,8 @@ export class Facilitator {
 
     let hash = "";
     try {
-      const sent = await this.submit(transfer, simulation);
+      const sent = await this.submit(result);
+      if ("reason" in sent) return failed(sent.reason, sent.message, payer);
       if (sent.status !== "PENDING") {
         this.replay.release(key);
         return failed("settle_exact_stellar_transaction_submission_failed", `sendTransaction: ${sent.status}`, payer);
@@ -183,29 +205,59 @@ export class Facilitator {
     }
   }
 
-  /** Rebuilds the transaction around the client's call and authorization, and signs and sends it. */
-  private submit(transfer: Transfer, simulation: rpc.Api.SimulateTransactionSuccessResponse) {
+  /**
+   * In its turn: simulates the payment again, rebuilds the transaction around
+   * the client's call and authorization, and signs and sends it. A refusal
+   * means nothing was sent and no fee paid.
+   */
+  private submit(verified: Verified) {
     const run = this.queue.then(async () => {
-      const { signer, offered } = this.options;
-      const source = await this.options.rpc.getAccount(signer.publicKey());
-      const { func, auth } = transfer.operation;
-      const transaction = new TransactionBuilder(source, {
-        // The inclusion fee only; the builder adds the resource fee of `sorobanData`.
-        fee: String(INCLUSION_FEE_STROOPS),
-        networkPassphrase: Networks.TESTNET,
-        sorobanData: simulation.transactionData.build(),
-      })
-        .addOperation(Operation.invokeHostFunction({ func, auth }))
-        .setTimeout(offered.maxTimeoutSeconds)
-        .build();
-      transaction.sign(signer);
-      const sent = await this.options.rpc.sendTransaction(transaction);
+      const { key } = verified;
+      // Whatever goes wrong before sending leaves the payment free to be used.
+      const prepared = await this.prepare(verified).catch((error: unknown) => {
+        this.replay.release(key);
+        throw error;
+      });
+      if ("reason" in prepared) {
+        this.replay.release(key);
+        return prepared;
+      }
+      const sent = await this.options.rpc.sendTransaction(prepared);
       // Held in the queue until applied, so that the next one reads a new sequence number.
       if (sent.status === "PENDING") await this.waitFor(sent.hash);
       return sent;
     });
     this.queue = run.catch(() => undefined);
     return run;
+  }
+
+  /** The signed transaction to send now, or why not to send one. */
+  private async prepare({ transfer, transaction }: Verified): Promise<Transaction | Refusal> {
+    const { signer, offered } = this.options;
+    const { payer } = transfer;
+    const source = await this.options.rpc.getAccount(signer.publicKey());
+    // Payments that waited ahead may have spent what this one was verified with.
+    const simulated = await this.simulate(transaction, payer);
+    if (!simulated.ok) return simulated;
+    const reached = this.budget.take(payer);
+    if (reached === "payer") {
+      return no("settle_exact_stellar_payer_daily_limit", "no more settlements for this payer today (UTC)", payer);
+    }
+    if (reached === "total") {
+      return no("settle_exact_stellar_daily_limit", "the facilitator has sent all it will today (UTC)", payer);
+    }
+    const { func, auth } = transfer.operation;
+    const built = new TransactionBuilder(source, {
+      // The inclusion fee only; the builder adds the resource fee of `sorobanData`.
+      fee: String(INCLUSION_FEE_STROOPS),
+      networkPassphrase: Networks.TESTNET,
+      sorobanData: simulated.simulation.transactionData.build(),
+    })
+      .addOperation(Operation.invokeHostFunction({ func, auth }))
+      .setTimeout(offered.maxTimeoutSeconds)
+      .build();
+    built.sign(signer);
+    return built;
   }
 
   private async waitFor(hash: string): Promise<"SUCCESS" | "FAILED" | "NOT_FOUND"> {
