@@ -136,7 +136,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-9](#s-9) | Low | One party can fill the total cap | open |
 | [S-10](#s-10) | Informational | Configuration that is accepted and should not be | open |
 | [S-11](#s-11) | Medium; only with a Stellar asset as the bond | A frozen account can lift its own freeze | open, tested and documented |
-| [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | open, reproduced |
+| [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | open, tested |
 | [S-13](#s-13) | Low | A dust sale keeps the last unit of debt from being settled | open, reproduced |
 | [S-14](#s-14) | Medium to high; needs the reporter's key | Moving the value down and back up, inside the limit, drains the reserve | open, tested and documented |
 
@@ -250,6 +250,7 @@ The vault could keep a stored freeze until the admin lifts it, but then every mi
 - **Cost:** the network fee and the 0.1% redemption fee on an amount near zero; the PTSI comes back as bonds. It has to be done again for every attempt, and land ahead of it each time.
 - **Way out:** repay a part, enough to bring the position to 80% or below. `redeem_from` then refuses it, and the rest can be repaid. Repaying a little less than the whole debt also goes through.
 - **Proposed fix, for a next release:** cap the repayment at the debt, so that only what is owed is burned. The agent's limit would count what was burned.
+- `vault/src/test/redeem_from.rs::a_dust_redemption_makes_a_repayment_of_the_whole_debt_fail` shows it with 3 minimum units of PTSI, for `repay` and `agent_repay`, and the way out.
 - The vault screen says "More than what you owe." although the amount was the whole debt when it was signed.
 
 ### S-13
