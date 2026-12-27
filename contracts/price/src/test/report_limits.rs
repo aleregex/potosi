@@ -149,6 +149,7 @@ fn a_real_jump_needs_days_whatever_the_admin_does() {
     client.propose_rules(&rules);
     let mut days = 0;
     while client.last_report().nav != market {
+        assert!(days < 5);
         let now = days * DAY + 2 * HOUR;
         s.at(now);
         for oracle in &s.oracles {

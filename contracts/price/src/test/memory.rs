@@ -24,7 +24,7 @@ fn follow(s: &Setup) {
 const EIGHT: u64 = 8 * HOUR;
 
 #[test]
-fn a_dip_counts_only_after_ten_whole_days() {
+fn a_dip_counts_only_after_thirty_whole_days() {
     let s = Setup::new();
     s.tune(|p| p.accrual_rate_per_day = 0);
     let low = ONE - ONE / 100;
