@@ -11,7 +11,10 @@ import type { AttackId } from "./break-it";
 /** Where the record is kept, from the repository root. */
 export const RECORD_PATH = "docs/evidence/break-it.json";
 
-const ATTACK_IDS: readonly AttackId[] = ["over-mint", "lying-oracle", "frozen-collateral", "thieving-agent", "weekend"];
+/** Not the February replay: it moves all three price sources, and `pnpm break-it` runs on the shared ones. */
+export type RecordedAttackId = Exclude<AttackId, "february">;
+
+export const ATTACK_IDS: readonly RecordedAttackId[] = ["over-mint", "lying-oracle", "frozen-collateral", "thieving-agent", "weekend"];
 
 export type RecordedStep =
   | { label: string; kind: "tx"; hash: string }
@@ -38,7 +41,7 @@ export interface RecordedOracles {
 }
 
 export interface RecordedAttack {
-  id: AttackId;
+  id: RecordedAttackId;
   status: "rejected" | "failed" | "skipped";
   detail: string;
   steps: RecordedStep[];
@@ -94,7 +97,7 @@ function isOracles(value: unknown): boolean {
 }
 
 function isAttack(value: unknown): value is RecordedAttack {
-  if (!isObject(value) || !ATTACK_IDS.includes(value.id as AttackId)) return false;
+  if (!isObject(value) || !ATTACK_IDS.includes(value.id as RecordedAttackId)) return false;
   if (!["rejected", "failed", "skipped"].includes(value.status as string)) return false;
   if (typeof value.detail !== "string" || !Array.isArray(value.steps) || !value.steps.every(isStep)) return false;
   // An attack that was rejected has something to show for it.

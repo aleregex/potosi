@@ -57,7 +57,7 @@ describe("verdicts", () => {
     expect(mainRejection(attack("over-mint", [{ role: "setup", label: "x", kind: "tx", hash: "ab" }]))).toBeNull();
   });
 
-  it("expects a rejection for each of the five attacks", () => {
+  it("expects a rejection for each of the six attacks", () => {
     expect(Object.keys(LIVE_EXPECTED).sort()).toEqual(ATTACKS.map(({ id }) => id).sort());
   });
 });

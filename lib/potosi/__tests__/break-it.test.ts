@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ATTACKS, runAttack, type AttackId } from "../break-it";
 import { ErrorCode, type ErrorName } from "../errors";
+import { replayFebruary } from "../february";
+import { formatAmount } from "../units";
 
 const EXPECTED: Array<[AttackId, ErrorName, number]> = [
   ["over-mint", "AboveLimit", 4],
@@ -8,12 +10,13 @@ const EXPECTED: Array<[AttackId, ErrorName, number]> = [
   ["frozen-collateral", "PositionFrozen", 8],
   ["thieving-agent", "NotAuthorized", 1],
   ["weekend", "StalePrice", 5],
+  ["february", "NotEnoughOracles", 7],
 ];
 
 describe("Break It attacks", () => {
-  it("lists exactly five attacks with unique ids", () => {
-    expect(ATTACKS).toHaveLength(5);
-    expect(new Set(ATTACKS.map((attack) => attack.id)).size).toBe(5);
+  it("lists exactly six attacks with unique ids", () => {
+    expect(ATTACKS).toHaveLength(6);
+    expect(new Set(ATTACKS.map((attack) => attack.id)).size).toBe(6);
     expect(ATTACKS.map((attack) => [attack.id, attack.expected, ErrorCode[attack.expected]])).toEqual(EXPECTED);
   });
 
@@ -54,9 +57,16 @@ describe("Break It attacks", () => {
   });
 
   it("only the attack on the price carries oracle evidence", () => {
-    for (const id of ["over-mint", "frozen-collateral", "thieving-agent", "weekend"] as const) {
+    for (const id of ["over-mint", "frozen-collateral", "thieving-agent", "weekend", "february"] as const) {
       expect(runAttack(id).oracles).toBeNull();
     }
+  });
+
+  it("february asks for the largest loan of that day, and dollars can be had five minutes later", () => {
+    const replay = replayFebruary();
+    const outcome = runAttack("february");
+    expect(outcome.call).toBe(`mint(borrower, ${formatAmount(replay.loans[2].asked, { maxDecimals: 7 })})`);
+    expect(outcome.control.call).toBe(`mint(borrower, ${formatAmount(replay.later.lent, { maxDecimals: 7 })})`);
   });
 
   it("weekend runs on 100 hour old data and still lets the debt be repaid", () => {

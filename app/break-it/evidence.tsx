@@ -12,6 +12,8 @@ export const TESTNET_INTENTS: Record<AttackId, string> = {
   "thieving-agent": "Use the agent's key to take or create what the owner did not allow.",
   weekend:
     "Get more dollars than the age of the official price allows. The run used the age that price really had: it did not wait out a weekend.",
+  february:
+    "Take the three loans that were taken on 22 February 2026, with the recorded price in all three sources. The official price and the clock are today's.",
 };
 
 const STEP_KINDS: Record<RecordedStep["kind"], string> = {

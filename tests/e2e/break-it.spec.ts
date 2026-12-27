@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import deployment from "../../deployments/testnet.json";
+import { ATTACK_IDS } from "../../lib/potosi/break-it-record";
 import { LIVE, failedOnTestnet, sourceOf, succeededOnTestnet } from "./mode";
 
 const CODES = {
@@ -8,6 +9,7 @@ const CODES = {
   "frozen-collateral": "PositionFrozen (8)",
   "thieving-agent": "NotAuthorized (1)",
   weekend: "StalePrice (5)",
+  february: "NotEnoughOracles (7)",
 } as const;
 
 type AttackId = keyof typeof CODES;
@@ -54,14 +56,14 @@ async function expectCounters(page: Page, tried: number) {
   await expect(page.getByTestId("attacks-through")).toHaveText("0");
 }
 
-test("all five attacks are rejected, in any order and repeated", async ({ page }) => {
+test("all six attacks are rejected, in any order and repeated", async ({ page }) => {
   const errors = await openSimulation(page);
   // On testnet the page has to say that these are not real.
   await expect(page.getByTestId("break-it-simulated")).toHaveCount(LIVE ? 1 : 0);
 
-  const order: AttackId[] = ["weekend", "over-mint", "thieving-agent", "lying-oracle", "frozen-collateral"];
+  const order: AttackId[] = ["weekend", "over-mint", "thieving-agent", "february", "lying-oracle", "frozen-collateral"];
   for (const id of order) await attack(page, id);
-  await expectCounters(page, 5);
+  await expectCounters(page, 6);
 
   // The lying oracle shows what each source said, the liar dropped and the price unchanged.
   const visible = (id: string) => page.getByTestId(id).filter({ visible: true });
@@ -79,12 +81,33 @@ test("all five attacks are rejected, in any order and repeated", async ({ page }
 
   await attack(page, "over-mint");
   await attack(page, "weekend");
-  await expectCounters(page, 7);
+  await expectCounters(page, 8);
 
   await page.goto("/evidence");
   await expect(page.getByText(LIVE ? "testnet data" : "simulated data", { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+for (const [locale, lent, nothing, refused, notThePool] of [
+  ["es", "$10.871.337,05", "$0,00", "Rechazado", "No es el fondo donde ocurrió."],
+  ["en", "$10,871,337.05", "$0.00", "Refused", "It is not the pool where it happened."],
+]) {
+  test(`the February attack shows both outcomes side by side in ${locale}`, async ({ page, context, baseURL }) => {
+    await context.addCookies([{ name: "potosi.lang", value: locale, url: baseURL! }]);
+    const errors = await openSimulation(page);
+    await attack(page, "february");
+    await expect(page.getByTestId("february")).toHaveAttribute("lang", locale);
+    await expect(page.getByTestId("february-naive")).toHaveText(lent);
+    await expect(page.getByTestId("february-potosi")).toHaveText(nothing);
+    await expect(page.getByTestId("february-loan").filter({ hasText: refused })).toHaveCount(3);
+    await expect(page.getByTestId("february-reason")).toContainText("NotEnoughOracles (7)");
+    await expect(page.getByTestId("february-replay")).toContainText(notThePool);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await page.getByTestId("february").screenshot({ path: test.info().outputPath("february.png") });
+    expect(errors).toEqual([]);
+  });
+}
 
 test("two visitors at once do not affect each other", async ({ browser }) => {
   const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
@@ -109,7 +132,7 @@ test("on testnet the recorded run is shown when the setup fails, with a link to 
   const shown = page.getByTestId("recorded-run").filter({ visible: true });
   await expect(shown.getByRole("heading", { level: 2 })).toHaveText(/^Recorded run from \d{4}-\d{2}-\d{2}, not live$/);
   await expect(shown).toContainText("These are transactions from a recorded run of pnpm break-it on Stellar testnet.");
-  for (const id of Object.keys(CODES)) {
+  for (const id of ATTACK_IDS) {
     const card = shown.getByTestId(`recorded-${id}`);
     await expect(card.getByTestId(`recorded-${id}-verdict`)).toHaveText("Rejected as expected");
     const links = card.locator('a[href^="https://stellar.expert/explorer/testnet/tx/"]');
@@ -135,6 +158,7 @@ const LIVE_REJECTIONS: Record<AttackId, string[]> = {
   "frozen-collateral": ["PositionFrozen (8)", "PositionFrozen (8)"],
   "thieving-agent": [...Array<string>(3).fill("Error(Auth, InvalidAction)"), "AgentLimitExceeded (15)", "NotAuthorized (1)"],
   weekend: ["AboveLimit (4)"],
+  february: Array<string>(3).fill("NotEnoughOracles (7)"),
 };
 const CONTRACTS = ["vault", "ptsi", "bond", "price", "reflector", "redstone", "chainlink"];
 
@@ -179,7 +203,9 @@ async function liveAttack(page: Page, id: AttackId) {
 
 async function allLiveAttacks(page: Page) {
   for (const id of Object.keys(LIVE_REJECTIONS) as AttackId[]) await liveAttack(page, id);
-  await expectCounters(page, 5);
+  await expectCounters(page, 6);
+  await expect(page.getByTestId("february-naive")).toHaveText("$10,871,337.05");
+  await expect(page.getByTestId("february-potosi")).toHaveText("$0.00");
 
   // Three sources before the lie and three during it: only the liar is dropped, and the price stays.
   const rows = page.getByTestId("attack-lying-oracle-oracle");
@@ -192,7 +218,7 @@ async function allLiveAttacks(page: Page) {
   await expect(page.getByTestId("attack-weekend-notes")).toContainText("Not live: the 42-hour weekend itself");
 }
 
-test("on testnet a visitor creates the contracts and all five attacks run on them", async ({ page }) => {
+test("on testnet a visitor creates the contracts and all six attacks run on them", async ({ page }) => {
   test.skip(!LIVE, "real transactions need testnet");
   test.setTimeout(900_000);
   const errors = collectErrors(page);

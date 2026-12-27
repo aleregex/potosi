@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ATTACKS, runAttack } from "@/lib/potosi";
-import { loadBreakItRecord } from "@/lib/potosi/break-it-record";
+import { ATTACK_IDS, loadBreakItRecord } from "@/lib/potosi/break-it-record";
 import { SAMPLE_HASH, sampleRecord } from "@/lib/potosi/__tests__/break-it-record.sample";
 import { renderScreen, slowBackend, type Scenario } from "@/tests/render";
 import { BreakItScreen } from "./break-it-screen";
@@ -28,9 +28,9 @@ describe("Break It screen", () => {
       expect(screen.getByText(outcome.call, { selector: "p" })).toBeTruthy();
       expect(screen.getByTestId(`attack-${attack.id}-code`).textContent).toBe(`${outcome.errorName} (${outcome.code})`);
     }
-    expect(tried()).toBe("5");
+    expect(tried()).toBe("6");
     expect(through()).toBe("0");
-    expect(screen.getAllByText("Simulated run, no network")).toHaveLength(5);
+    expect(screen.getAllByText("Simulated run, no network")).toHaveLength(6);
     // The attacks leave the visitor's own world alone.
     expect(world.history()).toEqual(before);
   });
@@ -52,11 +52,11 @@ describe("Break It screen on testnet", () => {
 
   it("shows the recorded run with a link to each transaction, and keeps the simulation apart", () => {
     onTestnet(<BreakItScreen recorded={recorded} />);
-    for (const attack of ATTACKS) {
-      expect(screen.getByTestId(`recorded-${attack.id}-verdict`).textContent).toBe("Rejected as expected");
-      expect(screen.getByTestId(`recorded-${attack.id}-error`).textContent).toBe("AboveLimit (4)");
-      expect(screen.getByTestId(`attack-${attack.id}`)).toBeTruthy();
+    for (const id of ATTACK_IDS) {
+      expect(screen.getByTestId(`recorded-${id}-verdict`).textContent).toBe("Rejected as expected");
+      expect(screen.getByTestId(`recorded-${id}-error`).textContent).toBe("AboveLimit (4)");
     }
+    for (const attack of ATTACKS) expect(screen.getByTestId(`attack-${attack.id}`)).toBeTruthy();
     const links = screen.getAllByRole("link", { name: `Transaction ${SAMPLE_HASH}` });
     expect(links).toHaveLength(5);
     expect(links[0].getAttribute("href")).toBe(`https://stellar.expert/explorer/testnet/tx/${SAMPLE_HASH}`);

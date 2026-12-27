@@ -6,12 +6,13 @@
 import type { Address, Operation } from "./client";
 import { describeCall, formatAge } from "./describe";
 import { isPotosiError, type ErrorCodeValue, type ErrorName, type PotosiError } from "./errors";
+import { FEBRUARY, largestLoan } from "./february";
 import { MockWorld } from "./mock/world";
 import { DAY, HOUR } from "./params";
 import { maxDebt, type OracleStatus } from "./pricing";
 import { SCALE, formatAmount, formatBps } from "./units";
 
-export type AttackId = "over-mint" | "lying-oracle" | "frozen-collateral" | "thieving-agent" | "weekend";
+export type AttackId = "over-mint" | "lying-oracle" | "frozen-collateral" | "thieving-agent" | "weekend" | "february";
 
 export interface Attack {
   id: AttackId;
@@ -52,6 +53,12 @@ export const ATTACKS: readonly Attack[] = [
     title: "Weekend",
     intent: "Get the most dollars possible when the last official price is 100 hours old.",
     expected: "StalePrice",
+  },
+  {
+    id: "february",
+    title: "The February attack, replayed",
+    intent: "Take the three loans that were taken on 22 February 2026, when one trade moved a bond's market price about 100 times.",
+    expected: "NotEnoughOracles",
   },
 ];
 
@@ -99,7 +106,8 @@ interface Step {
 interface Scene {
   world: MockWorld;
   attack: Step;
-  control: Step;
+  /** The legitimate version, or how to get to it once the attack has been sent. */
+  control: Step | (() => Step);
   notes: string[];
   oracles?: OracleEvidence;
 }
@@ -226,6 +234,20 @@ const SCENES: Record<AttackId, () => Scene> = {
       ],
     };
   },
+
+  february: () => {
+    const { world, borrower, asked, later } = largestLoan();
+    return {
+      world,
+      attack: mint(borrower, asked),
+      control: () => mint(borrower, later()),
+      notes: [
+        `The three sources report the recorded market price, ${price(FEBRUARY.pushedPrice)}. The official one is ${price(FEBRUARY.officialValue)}.`,
+        "All three are too far from the official price, so none counts and there is no price to lend at.",
+        "The call above is the third and largest loan. The legitimate version runs five minutes later, when the recorded price was back.",
+      ],
+    };
+  },
 };
 
 /** Sends one step. A rejection is returned; anything else that goes wrong propagates. */
@@ -244,7 +266,8 @@ export function runAttack(id: AttackId): AttackOutcome {
   if (!attack) throw new RangeError(`unknown attack ${id}`);
   const scene = SCENES[id]();
   const rejection = send(scene.world, scene.attack);
-  const control = send(scene.world, scene.control);
+  const allowed = typeof scene.control === "function" ? scene.control() : scene.control;
+  const control = send(scene.world, allowed);
   return {
     id,
     call: describeCall(scene.attack.operation),
@@ -254,7 +277,7 @@ export function runAttack(id: AttackId): AttackOutcome {
     message: rejection?.message ?? null,
     gotThrough: rejection?.errorName !== attack.expected,
     notes: scene.notes,
-    control: { call: describeCall(scene.control.operation), ok: control === null },
+    control: { call: describeCall(allowed.operation), ok: control === null },
     oracles: scene.oracles ?? null,
   };
 }

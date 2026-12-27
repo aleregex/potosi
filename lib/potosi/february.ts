@@ -80,6 +80,29 @@ function publish(world: MockWorld, sources: readonly [bigint, bigint, bigint]): 
   ORACLE_NAMES.forEach((name, index) => world.tamperOracle(name, { price: sources[index], stalled: true }));
 }
 
+/** The market at 00:25, once the feed carried an ordinary price again. */
+function marketReturns(world: MockWorld): void {
+  world.advance(BACK.at - world.now());
+  publish(world, [BACK.units, BACK.units, BACK.units]);
+}
+
+/** The world at the third and largest loan, every bond locked, for the Break It screen. */
+export function largestLoan() {
+  const world = worldOfFebruary([PUSHED.units, PUSHED.units, PUSHED.units]);
+  world.advance(LOANS[2].at - world.now());
+  deposit(world, FEBRUARY.bonds);
+  return {
+    world,
+    borrower: BORROWER,
+    asked: LOANS[2].asked,
+    /** Moves to 00:25 and says what can be had then. */
+    later: () => {
+      marketReturns(world);
+      return world.limit(BORROWER).available;
+    },
+  };
+}
+
 const deposit = (world: MockWorld, amount: bigint) => world.execute(BORROWER, { kind: "deposit", user: BORROWER, amount });
 
 function mint(world: MockWorld, amount: bigint): PotosiError | null {
@@ -92,7 +115,7 @@ function mint(world: MockWorld, amount: bigint): PotosiError | null {
   }
 }
 
-export interface Refusal {
+interface Refusal {
   errorName: ErrorName;
   code: number;
 }
@@ -152,8 +175,7 @@ export function replayFebruary(): FebruaryReplay {
   const { available: limit } = mixed.limit(BORROWER);
   const oneSource = { price: mixed.price().mintPrice, limit, refusal: refusalOf(mint(mixed, naiveLent)) };
 
-  world.advance(BACK.at - world.now());
-  publish(world, [BACK.units, BACK.units, BACK.units]);
+  marketReturns(world);
   const { available } = world.limit(BORROWER);
   const later = { price: world.price().mintPrice, lent: mint(world, available) === null ? available : 0n };
 

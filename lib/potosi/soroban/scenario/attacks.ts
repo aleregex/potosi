@@ -1,6 +1,6 @@
 /**
- * The five attacks of `pnpm break-it`, on the visitor's own contracts. What
- * each one tries and how it is judged is the script's: the amounts and the rules
+ * The five attacks of `pnpm break-it` and the February replay, on the visitor's
+ * own contracts. What each of the five tries and how it is judged is the script's: the amounts and the rules
  * are shared through ../../break-it-rules. What differs is who acts: the owner
  * account is the issuer, the admin and the agent's user, and one attacker
  * account is everybody else.
@@ -37,6 +37,7 @@ import {
 } from "../../break-it-rules";
 import type { Address } from "../../client";
 import { formatAge } from "../../describe";
+import { FEBRUARY } from "../../february";
 import { ErrorCode, isPotosiError, type ErrorName } from "../../errors";
 import { maxDebt } from "../../pricing";
 import { SCALE, formatAmount, formatBps } from "../../units";
@@ -225,6 +226,13 @@ async function tidy(attempt: Attempt): Promise<void> {
     await attempt.send("setup", "The official price is published again", context.owner, "price", "report_nav", args);
   }
   if (position.state === "frozen") await unfreeze(attempt);
+  if (position.collateral >= FEBRUARY.bonds) await takeBack(attempt);
+}
+
+/** Takes the bonds of the February replay out again: they would put the other attacks' limits above the account's cap. */
+async function takeBack(attempt: Attempt): Promise<void> {
+  const { attacker } = attempt.context;
+  await attempt.send("setup", "The attacker takes the replay's bonds back out", attacker, "vault", "withdraw", amounts(attacker.publicKey(), FEBRUARY.bonds));
 }
 
 // -------------------------------------------------------------- the attacks
@@ -416,12 +424,52 @@ async function weekend(attempt: Attempt): Promise<void> {
   await mintAllowed(attempt, "Getting 1.00 PTSI, within today's limit, works", ONE);
 }
 
+/** The bonds, the price and the three amounts of that day. The official value and the clock are today's. */
+async function february(attempt: Attempt): Promise<void> {
+  const { context } = attempt;
+  const user = context.attacker.publicKey();
+  const { bonds, pushedPrice, asked } = FEBRUARY;
+  const held = await context.amount("bond", "balance", user);
+  if (held < bonds) {
+    await attempt.send("setup", `The issuer gives the attacker the bonds of that day: ${formatAmount(bonds)} test bonds`, context.owner, "bond", "mint", amounts(user, bonds - held));
+  }
+  await attempt.send("setup", `The attacker locks ${formatAmount(bonds)} bonds in the vault`, context.attacker, "vault", "deposit", amounts(user, bonds));
+  const { debt } = await context.position(user);
+  const [report, params] = await Promise.all([context.report(), context.params()]);
+  const now = async () => report.timestamp + (await context.age());
+  try {
+    const timestamp = await now();
+    for (const { name, decimals } of ORACLES) {
+      const price = pushedPrice * 10n ** BigInt(decimals - 7);
+      await publish(attempt, `The ${name} stand-in reports the recorded price, $${exact(pushedPrice)}`, { name, decimals, price, timestamp });
+    }
+    const [readings, accrued, time] = await Promise.all([context.readings(), context.amount("price", "nav_accrued"), now()]);
+    attempt.check(readings.every((reading) => normalize(reading.price, reading.decimals) === pushedPrice), "the recorded price was not on the network");
+    attempt.check(!readings.some((reading) => counted(reading, accrued, time, params)), "a source with the recorded price still counted");
+    attempt.note(`The three sources report $${exact(pushedPrice)}. The official price is $${exact(accrued)} now, so all three are dropped and there is no price to lend at.`);
+    for (const [index, amount] of asked.entries()) {
+      await attempt.refused(`Loan ${index + 1} of that day: the attacker asks for ${formatAmount(amount)} PTSI`, "NotEnoughOracles", context.attacker, "mint", amounts(user, amount));
+    }
+    attempt.check((await context.position(user)).debt === debt, "the attacker got dollars");
+  } finally {
+    // If this fails too, the next attack finds the prices and the bonds, and puts both back.
+    const timestamp = await now();
+    for (const plan of ORACLES) {
+      await publish(attempt, `The ${plan.name} stand-in goes back to its honest price`, { ...plan, price: oraclePrice(report.nav, plan), timestamp });
+    }
+  }
+  await takeBack(attempt);
+  await makeRoom(attempt, 10n * ONE);
+  await mintAllowed(attempt, "With the price back, getting 1.00 PTSI works", ONE);
+}
+
 const RUNS: Record<AttackId, (attempt: Attempt) => Promise<void>> = {
   "over-mint": overMint,
   "lying-oracle": lyingOracle,
   "frozen-collateral": frozenCollateral,
   "thieving-agent": thievingAgent,
   weekend,
+  february,
 };
 
 export async function runLiveAttack(id: AttackId, attempt: Attempt): Promise<void> {
