@@ -9,8 +9,10 @@ import { basename, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { answerProblems, answerTo, parseClaims, type Answers, type Claim, type Result } from "../../scripts/lib/claims";
 import { checkLoan, comparableMeta, digestOf, type LoanFile } from "../../scripts/lib/judge-loan";
-import { appTestFiles, writtenRustTests, writtenTests } from "../../scripts/lib/app-tests";
+import { appTestFiles, appTests, measuredFiles, writtenRustTests, writtenTests } from "../../scripts/lib/app-tests";
 import { NOT_RUN, ONLY_APP_TESTS, render, type Report } from "../../scripts/lib/judge-report";
+import { COVERAGE_FILE, type CoverageRecord } from "../../scripts/lib/coverage";
+import { hashesOf } from "../../scripts/lib/mutation";
 import { recordedHashes, wasmFile } from "../../scripts/lib/wasm-hashes";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -155,9 +157,6 @@ describe.concurrent("one byte changed in a recorded file", () => {
     ["docs/evidence/coverage.json", after('"covered": '), "mutants", /do not add up to the total|the count of/],
     ["contracts/vault/src/math.rs", after("Checked arithmeti"), "mutants", /vault: the source changed after the run/],
     ["lib/potosi/mock/world.ts", after("MockWorld is an in-memory stand-i"), "mutants", /world: the source changed after the run/],
-    ["docs/evidence/coverage.json", after('"app/break-it/break-it-screen.test.tsx": "'), "readme-figures", /break-it-screen\.test\.tsx/],
-    ["app/break-it/break-it-screen.test.tsx", after("works with no accoun"), "readme-figures", /app tests: .*break-it-screen\.test\.tsx.* changed after they last ran/],
-    ["lib/potosi/mock/persist.ts", after("JSON for values that JSON does not hav"), "readme-figures", /lib\/potosi: .*mock\/persist\.ts.* changed after the tests last ran/],
     ["docs/claims.json", after('"kind": "'), "claims", /"kind" must be/],
   ];
 
@@ -187,6 +186,29 @@ describe.concurrent("a test whose body was emptied", () => {
     expect(result).toBe("FAIL");
     expect(detail).toContain(`${suite}: tests changed after the run`);
     expect(detail).toContain(`pnpm mutants --only ${suite}`);
+  }, SLOW);
+});
+
+describe.concurrent("a test or a source that changed after the app's tests last passed", () => {
+  /** A copy whose record is of the files in it, so that what is damaged after is the only difference. */
+  function current(): string {
+    const root = copy();
+    const file = join(root, COVERAGE_FILE);
+    const record = JSON.parse(readFileSync(file, "utf8")) as CoverageRecord;
+    const app = { ...record.app, sources: hashesOf(root, measuredFiles(root)), tests: appTests(root), passed: record.app.passed ?? {} };
+    writeFileSync(file, JSON.stringify({ ...record, app }, null, 2));
+    return root;
+  }
+
+  it.each<[file: string, at: (bytes: Buffer) => number, says: RegExp]>([
+    ["docs/evidence/coverage.json", after('"app/break-it/break-it-screen.test.tsx": "'), /app tests: .*break-it-screen\.test\.tsx.* changed after they last ran/],
+    ["app/break-it/break-it-screen.test.tsx", after("works with no accoun"), /app tests: .*break-it-screen\.test\.tsx.* changed after they last ran/],
+    ["lib/potosi/mock/persist.ts", after("JSON for values that JSON does not hav"), /lib\/potosi: .*mock\/persist\.ts.* changed after the tests last ran/],
+  ])("%s", async (file, at, says) => {
+    const root = current();
+    expect(resultOf(await judge(root, ["--json"]), "readme-figures").detail).not.toMatch(says);
+    flip(root, file, at);
+    expect(resultOf(await judge(root, ["--json"]), "readme-figures")).toMatchObject({ result: "FAIL", detail: expect.stringMatching(says) });
   }, SLOW);
 });
 
