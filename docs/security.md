@@ -294,6 +294,14 @@ Tests:
 - `vault/src/test/report_limits.rs::a_pause_stops_the_sale_of_the_cycle_and_not_its_redemption`
 - `price/src/test/report.rs::a_replaced_reporter_cannot_report_any_more`
 
+### Noted
+
+Informational, not findings of their own:
+
+- `sell`, `redeem` and `redeem_from` take no minimum output: if the price or the reserve changes between signing and execution, the user gets what the new state gives.
+- The constructors emit no events, so the first configuration has to be read from the contracts.
+- Calls to the vault do not extend the storage of the price contract. Only a report or a change by its admin does ([vault.md](vault.md#how-long-storage-lives)).
+
 ## Whose freeze counts
 
 The vault asks the bond contract `authorized(address)`, the function of the [Stellar Asset Contract](https://developers.stellar.org/docs/tokens/stellar-asset-contract) that says whether an address may use its balance. `false` means frozen. It asks about up to three addresses:
