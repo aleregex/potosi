@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { resolveMode } from "../config";
+import { bondsFromFaucet, resolveMode } from "../config";
 
 describe("resolveMode", () => {
   it("is mock unless testnet is asked for by name", () => {
@@ -12,5 +12,13 @@ describe("resolveMode", () => {
     expect(resolveMode("mainnet")).toBe("mock");
     expect(resolveMode("mainnet")).toBe("mock");
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("bondsFromFaucet", () => {
+  it("is true only where the bonds are test tokens", () => {
+    expect(bondsFromFaucet("mock")).toBe(true);
+    expect(bondsFromFaucet("testnet")).toBe(true);
+    expect(bondsFromFaucet("mainnet")).toBe(false);
   });
 });
