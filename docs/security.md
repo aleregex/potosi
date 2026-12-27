@@ -26,7 +26,7 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 | **Vault admin** | Bonds or PTSI | No function gives it either. It can pause issuance, allow exits only, write off a loss and release a position | It can choose a bad moment: a write-off before the frozen holder is synced charges everybody else. It cannot be replaced |
 | **Bond issuer** | Any bond, the vault's included | Nothing: that is what a regulated issuer can do. The vault stops exits until the loss is booked, so nobody runs ahead of it | The loss itself |
 | **Oracle providers** | A wrong mint price | A reading more than 5% away or over 2 hours old is dropped, the median is used, and it can only lower the price | They can stop minting. With one feed down, a single one can: [S-4](#s-4) |
-| **Fee sponsor** | A user's funds | It signs as the payer of the fee. It cannot make the user's passkey signature | It can refuse to send. Others can use up its daily quota. The limits are in memory, so a restart clears them, and inside the app each server instance counts for itself |
+| **Fee sponsor** | A user's funds | It signs as the payer of the fee. It cannot make the user's passkey signature | It can refuse to send. Others can use up its daily quota, and requests in the site's name its minute. The limits are in memory, so a restart clears them, and inside the app each server instance counts for itself |
 | **Front end** | A signature for something else | The wallet or passkey signs one exact call | A changed front end can ask for a different call. Only what the wallet shows warns the user |
 
 The tests behind the signatures:
@@ -374,6 +374,10 @@ Problems found in this repository before this page, from its history.
 | The accrual rate, 0.0001000 a day, was faster than the real bond | `4e0e20d` | Fixed; set on testnet in `45e4f99` |
 | The sponsor could pay too high a fee for one transaction | `6fc3626` | Fixed: at most 2 XLM |
 | A build could have carried a secret key to the browser | `c2140c0` | Prevented: such a build fails |
+| Payments verified together against one balance were all sent, and the x402 facilitator paid the fee of each one that failed | `8afafa7` | Fixed: simulated again before sending, with daily limits ([x402.md](x402.md#proven-and-not-proven)) |
+| Inside the app, the sponsor's limit per origin counted the header's text, so `https://host/1` and `/2` each had their own | `1ea08e2` | Fixed |
+| 20 unreadable requests a minute with the site's origin shut every visitor out of a sponsor instance | `d67f874` | Fixed: counted per address, apart |
+| The sponsor checked only an account's code, so an account with its owner's own verifier or policy could have it pay for other code | `0f82123` | Fixed: nothing outside Potosí's contracts and the account may be touched. Found by reading the account's code; no such account was built |
 | The vault asked its bond `is_frozen`, which no Stellar asset has, so a vault for the real bond would have refused every deposit | `dfc708c` | Fixed and deployed to testnet: [whose freeze counts](#whose-freeze-counts) |
 | Contract tests failed in a fresh clone | `7216f70`, `e7c18bd` | Fixed |
 
