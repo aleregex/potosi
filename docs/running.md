@@ -193,7 +193,7 @@ The rules in short: borrow up to 90% of the bonds' value while the official pric
 
 ### Prices that refresh themselves
 
-When a visitor opens the first screen, the account or **Get dollars** and a source's reading is over 60 minutes old, the page asks the app's own `POST /api/prices`. The route does one round of `scripts/report-nav.ts`, with the same code (`mirrorRound` in `scripts/lib/report-nav.ts`): it copies USTRY's newest official value if it is newer, and refreshes the three stand-in sources. The page says "Updating prices" and goes on. If it fails, the page says that prices are being updated and offers another try and the recorded loan. It needs no `stellar` CLI: `services/prices` signs with the SDK.
+When a visitor opens the first screen, the account or **Take out dollars** and a source's reading is over 60 minutes old, the page asks the app's own `POST /api/prices`. The route does one round of `scripts/report-nav.ts`, with the same code (`mirrorRound` in `scripts/lib/report-nav.ts`): it copies USTRY's newest official value if it is newer, and refreshes the three stand-in sources. The page says "Updating prices" and goes on. If it fails, the page says that prices are being updated and offers another try and the recorded loan. It needs no `stellar` CLI: `services/prices` signs with the SDK.
 
 **Who may write what, on testnet** (read from the contracts on 2026-12-27):
 
