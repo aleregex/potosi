@@ -57,6 +57,13 @@ export function statementOf({ balances, position }: { balances: Balances; positi
   };
 }
 
+/** The account a test wallet starts with, before anything is taken: the example on the first screen. */
+export const exampleStatement = (price: PriceInfo): Statement =>
+  statementOf(
+    { balances: { bond: TEST_WALLET_BONDS, ptsi: 0n }, position: { collateral: 0n, debt: 0n, state: "active" } },
+    price,
+  );
+
 /** Accrual of one bond since 00:00 UTC, at the rule in force. */
 function earnedPerBondToday({ now, nav, navTimestamp, accrual }: PriceInfo): bigint {
   const midnight = Math.floor(now / DAY) * DAY;

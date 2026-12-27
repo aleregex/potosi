@@ -109,7 +109,7 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   SponsorRefused: "The service that pays the network fee refused this. Nothing was sent.",
   WalletMissing: "No Stellar wallet was found in this browser.",
   WalletDeclined: "The wallet did not approve this. Nothing was sent.",
-  WalletWrongNetwork: "The wallet is on another network. Switch it to Testnet.",
+  WalletWrongNetwork: "The wallet is on another network than this site.",
 };
 
 export class PotosiError extends Error {

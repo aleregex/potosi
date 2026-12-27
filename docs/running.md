@@ -74,7 +74,7 @@ cp .env.example .env
 |---|---|
 | Run the simulated app | Nothing |
 | Run the app on testnet | `NEXT_PUBLIC_POTOSI_MODE=testnet` |
-| Passkey accounts on testnet | `POTOSI_SPONSOR_SECRET` (a funded testnet account that pays the fees), then `pnpm sponsor` |
+| Passkey accounts on testnet | `POTOSI_SPONSOR_SECRET` (a funded testnet account that pays the fees), in `.env` or at the host |
 | The paid price API | `X402_PAY_TO` and `X402_FACILITATOR_IDENTITY` (or `X402_FACILITATOR_SECRET`) |
 | USDC from Ethereum Sepolia | `POTOSI_EVM_ADDRESS`, `POTOSI_EVM_PRIVATE_KEY` |
 | Market setup, helper | `POTOSI_STELLAR_CONFIG_DIR=.potosi/stellar` and the identity names in the template |
@@ -92,13 +92,11 @@ stellar keys generate <name> --fund --network testnet --config-dir .potosi/stell
 ## Run it on testnet
 
 ```bash
-# 1. The app, with real transactions
+# 1. The app, with real transactions. Enter with your own wallet on Testnet, or with a
+#    fingerprint or face when POTOSI_SPONSOR_SECRET is in .env (docs/entry.md)
 NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev
 
-# 2. Optional: passkey accounts (fingerprint or face, no seed phrase), in a second terminal
-pnpm sponsor            # needs POTOSI_SPONSOR_SECRET in .env; see docs/entry.md
-
-# 3. Or everything in one command: build, run the whole path on testnet with a
+# 2. Or everything in one command: build, run the whole path on testnet with a
 #    throwaway account printing each transaction, then serve the app
 pnpm demo               # --check stops after the checks, --no-testnet skips the transactions
 ```
@@ -194,8 +192,8 @@ The app is a standard Next.js build and deploys to Vercel as is.
 | Setting on the host | Value |
 |---|---|
 | `NEXT_PUBLIC_POTOSI_MODE` | `mock` (default) or `testnet`. Changing it needs a new build |
-| `NEXT_PUBLIC_POTOSI_SPONSOR_URL` | Only for passkey accounts: `/api/sponsor` for the sponsor inside the app, or the public address of a sponsor service. Unset, the passkey choices are not shown and the test account in the browser still works |
-| `POTOSI_SPONSOR_SECRET` | Only with `/api/sponsor`: the secret key of a funded testnet account that pays the fees. Server only, never `NEXT_PUBLIC_` |
+| `NEXT_PUBLIC_POTOSI_SPONSOR_URL` | Only to use a sponsor service that runs apart: its public address. Unset, the app asks its own `/api/sponsor` |
+| `POTOSI_SPONSOR_SECRET` | For passkey accounts: the secret key of a funded testnet account that pays the fees. Server only, never `NEXT_PUBLIC_`. Without it the passkey entry is off; wallets, and the test account of the Advanced pages, still work |
 
 The sponsor runs inside the app ([`docs/entry.md`](entry.md#on-the-hosted-site)); its daily caps then hold per server instance. It can also run apart, as the long-running service `pnpm sponsor` on a host that stays up, with `POTOSI_SPONSOR_SECRET` and the app's address in `POTOSI_SPONSOR_ORIGINS`.
 
@@ -225,7 +223,9 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 | `Module not found: Can't resolve 'smart-account-kit'` (or any module) | Dependencies changed since your last install. Run `pnpm install` |
 | On testnet, getting dollars is refused or a script says the price is stale | The oracle readings are older than 2 hours. Check the last run of the Price reporter workflow, or run `node scripts/report-nav.ts --once` with the two admin identities |
 | The app shows the wrong mode | The mode is read at build or start. Change `.env` (or the host's variable), then restart `pnpm dev` or rebuild |
-| No passkey choices on the start screen | Not on testnet mode, or no sponsor: on `localhost` start `pnpm sponsor`; elsewhere set `NEXT_PUBLIC_POTOSI_SPONSOR_URL`, and with `/api/sponsor` also `POTOSI_SPONSOR_SECRET` (`/api/sponsor/health` should answer 200) |
+| The fingerprint entry is off on the first screen | Not on testnet mode, or no sponsor: set `POTOSI_SPONSOR_SECRET` and start again (`/api/sponsor/health` should answer 200) |
+| "The service that pays the network cost is not answering" | `NEXT_PUBLIC_POTOSI_SPONSOR_URL` names a sponsor that is not running. Remove it to use the app's own, or start `pnpm sponsor` |
+| There is no test wallet on the first screen | On testnet it is behind Advanced: pages that need an account, such as `/vault`, offer a test account in the tab |
 | `pnpm blend:demo` fails on a stale price | Run `pnpm markets:setup` first |
 | `pnpm test:e2e` cannot find a browser | `pnpm exec playwright install chromium` |
 | A testnet command says `stellar` is missing | Install the `stellar` CLI |

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import { describe, expect, it, vi } from "vitest";
+import deployment from "../../../deployments/testnet.json";
 import { SorobanNetwork, type TransactionSigner } from "./network";
 import { SessionStore, memoryStore } from "./store";
 import { walletAccount, type WalletSdk } from "./wallet";
@@ -41,6 +42,7 @@ describe("the visitor's own wallet", () => {
     expect(await access.connect()).toBe(key.publicKey());
     expect(prepare).toHaveBeenCalledTimes(1);
     expect(session.wallet()).toBe(key.publicKey());
+    expect(access.networkName.toLowerCase()).toBe(deployment.network);
     expect(access.signers(key.publicKey())).not.toBeNull();
     expect(access.signers(Keypair.random().publicKey())).toBeNull();
     access.disconnect();

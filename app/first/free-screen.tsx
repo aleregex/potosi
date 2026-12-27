@@ -34,7 +34,7 @@ export function FreeScreen() {
     if (document.activeElement === document.body) document.querySelector<HTMLElement>("[data-testid=ask-too-much]")?.focus({ preventScroll: true });
   }, [kept]);
 
-  if (visit === null) return <Waiting />;
+  if (visit === null) return <Waiting step={2} />;
   const t = copy.free;
   const { client, account, statement } = visit;
   const asked = formatWhole(tooMuch(statement.available), locale);
@@ -79,6 +79,7 @@ export function FreeScreen() {
   if (kept) {
     return (
       <Screen
+        step={2}
         intro={<Title>{t.keptTitle}</Title>}
         actions={
           <ActionButton key="release" testId="release" action={release}>
@@ -93,11 +94,12 @@ export function FreeScreen() {
 
   return (
     <Screen
+      step={2}
       intro={<Title>{t.title}</Title>}
       outro={
         <section className="mt-2 flex flex-col gap-2.5 border-t border-ink pt-4 lg:mt-0">
-          <h2 className="text-wrap font-serif text-[22px] font-semibold leading-[1.2] lg:text-balance">{t.trapTitle}</h2>
-          <p className="text-[16px] leading-[1.45] text-muted" data-testid="trap">
+          <h2 className="text-wrap font-serif text-[22px] font-semibold leading-[1.2] lg:text-balance lg:text-[clamp(24px,1.5vw,28px)]">{t.trapTitle}</h2>
+          <p className="text-[16px] leading-[1.45] text-muted lg:text-[clamp(16px,0.9vw,18px)]" data-testid="trap">
             {open
               ? fill(t.trap, { bonds: formatWhole(statement.value, locale), limit: formatWhole(statement.limit, locale), asked })
               : copy.account.paused}

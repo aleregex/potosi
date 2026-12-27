@@ -26,6 +26,8 @@ export interface PasskeyAccess {
 
 /** A wallet extension that belongs to the visitor and signs for its own account. */
 export interface WalletAccess {
+  /** The network the wallet has to be on, as wallets write it. */
+  readonly networkName: string;
   /** Asks the wallet for its address, and gives that account test bonds if it has none. */
   connect(): Promise<Address>;
   disconnect(): void;

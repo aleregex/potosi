@@ -4,8 +4,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { Footer, Header } from "@/app/ui/frame";
-import { BUTTON, BUTTON_SHAPE } from "./action-button";
+import { DESK_COLUMNS, Footer, Header } from "@/app/ui/frame";
+import { BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
+import { Coin } from "./coin";
 
 /**
  * Tells the grid how tall the headline is. With that the headline and the
@@ -27,7 +28,8 @@ function measured(intro: HTMLElement | null) {
  * One of the seven screens. On a phone and on a tablet it is one column:
  * `intro`, `children`, `outro` and, at the bottom of the first screenful,
  * `actions`. From `lg` on it is a desk: the words and the buttons at the left,
- * the documents (`children`) at the right. The order of the page is the same
+ * the documents (`children`) at the right, a little larger as the window grows,
+ * and the foot follows them instead of the bottom of the window. The order of the page is the same
  * in both, so the keyboard goes headline, documents, buttons.
  */
 export function Screen({
@@ -36,6 +38,7 @@ export function Screen({
   outro,
   actions,
   back,
+  step,
   gap = "gap-4",
 }: {
   intro: ReactNode;
@@ -43,14 +46,16 @@ export function Screen({
   outro?: ReactNode;
   actions?: ReactNode;
   back?: string;
+  /** Which of the three steps in the header this is, from 0. */
+  step?: number;
   gap?: string;
 }) {
   const { copy } = useCopy();
   const { readProblem } = usePotosi();
   return (
-    <div className="mx-auto w-full max-w-[440px] leading-[1.3] lg:flex lg:min-h-svh lg:max-w-[1080px] lg:flex-col">
-      <div className={`flex min-h-svh flex-col p-5 lg:min-h-0 lg:flex-1 lg:gap-4 lg:px-10 lg:pb-16 ${gap}`}>
-        <Header>
+    <div className="mx-auto w-full max-w-[440px] leading-[1.3] lg:max-w-[1200px]">
+      <div className={`flex min-h-svh flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
+        <Header step={step}>
           {back === undefined ? (
             <span>{copy.header.note}</span>
           ) : (
@@ -65,13 +70,13 @@ export function Screen({
           </p>
         )}
         <main
-          className={`flex flex-1 flex-col lg:grid lg:flex-none lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[var(--intro-height,auto)_1fr] lg:gap-x-16 lg:gap-y-0 lg:pt-6 ${gap}`}
+          className={`flex flex-1 flex-col ${DESK_COLUMNS} lg:min-h-[58vh] lg:flex-none lg:grid-rows-[var(--intro-height,auto)_1fr] lg:gap-y-0 lg:pt-(--desk-top) ${gap}`}
         >
           <div ref={measured} className="contents lg:col-start-1 lg:row-start-1 lg:row-end-[var(--intro-end,2)] lg:flex lg:flex-col lg:gap-5 lg:self-start desk:sticky desk:top-10">
             {intro}
           </div>
           {children === undefined ? null : (
-            <div data-testid="documents" className="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-5">
+            <div data-testid="documents" className="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-5 lg:self-start lg:[zoom:var(--paper-scale)]">
               {children}
             </div>
           )}
@@ -80,7 +85,9 @@ export function Screen({
               className={`contents lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col lg:gap-7 lg:self-start desk:sticky desk:top-[calc(2.5rem+var(--intro-height,0px))] ${outro ? "lg:pt-5" : "lg:pt-7"}`}
             >
               {outro}
-              {actions === undefined ? null : <div className="mt-auto flex flex-col gap-2.5 lg:mt-0">{actions}</div>}
+              {actions === undefined ? null : <div className="mt-auto flex flex-col gap-2.5 lg:mt-0 lg:max-w-[360px]">
+                  <OneProblem>{actions}</OneProblem>
+                </div>}
             </div>
           )}
         </main>
@@ -93,14 +100,54 @@ export function Screen({
 }
 
 export function Title({ children, large = false }: { children: ReactNode; large?: boolean }) {
-  return <h1 className={`text-wrap font-serif font-semibold leading-[1.15] lg:text-balance ${large ? "text-[30px] lg:text-[36px]" : "text-[28px] lg:text-[34px]"}`}>{children}</h1>;
+  return <h1 className={`text-wrap font-serif font-semibold leading-[1.15] lg:text-balance ${large ? "text-[30px] lg:text-[clamp(50px,3.3vw,62px)] lg:leading-[1.08] lg:tracking-[-0.01em]" : "text-[28px] lg:text-[clamp(38px,2.5vw,48px)] lg:leading-[1.12]"}`}>{children}</h1>;
 }
 
 /** A sheet of paper. */
 export function Document({ children, gap = "gap-1.5", testId }: { children: ReactNode; gap?: string; testId?: string }) {
   return (
-    <section data-testid={testId} className={`relative flex flex-col rounded-form border border-ink bg-surface px-4 py-3.5 ${gap}`}>
+    <section data-testid={testId} className={`relative flex flex-col rounded-form border border-ink bg-surface px-4 py-3.5 lg:px-6 lg:py-[18px] ${gap}`}>
       {children}
+    </section>
+  );
+}
+
+/**
+ * The certificate, with its double frame and, on a desk, its seal. As an
+ * `example` a phone shows only what is under the line, without the paper.
+ */
+export function Certificate({
+  corner,
+  value,
+  valueTestId,
+  example = false,
+  children,
+}: {
+  corner: ReactNode;
+  value: ReactNode;
+  valueTestId: string;
+  example?: boolean;
+  children: ReactNode;
+}) {
+  const { copy } = useCopy();
+  const t = copy.account;
+  return (
+    <section data-testid="certificate" className={example ? "lg:rounded-form lg:border lg:border-ink lg:bg-surface lg:p-[3px]" : "rounded-form border border-ink bg-surface p-[3px]"}>
+      <div className={example ? "lg:relative lg:flex lg:flex-col lg:gap-1.5 lg:border lg:border-ink lg:px-5 lg:py-4" : "relative flex flex-col gap-1.5 border border-ink px-4 py-3 lg:px-5 lg:py-4"}>
+        <div className={example ? "hidden lg:contents" : "contents"}>
+          <div className="flex justify-between gap-3">
+            <Caps as="h2">{t.certificate}</Caps>
+            {corner}
+          </div>
+          <Coin legend={copy.enter.coin} className="absolute right-5 top-[45px] hidden size-[86px] lg:block" />
+          <p className="numeric text-[34px] font-medium leading-[1.15] lg:mt-3" data-testid={valueTestId}>
+            {value}
+          </p>
+          <p className="text-[14px] text-muted lg:mb-5">{t.bonds}</p>
+          <Hairline className="my-1" />
+        </div>
+        {children}
+      </div>
     </section>
   );
 }
@@ -121,7 +168,7 @@ export function Line({ label, children, testId, size = "text-[15px]", figure = "
   );
 }
 
-export const Hairline = ({ className = "my-1.5" }: { className?: string }) => <div aria-hidden="true" className={`h-px shrink-0 bg-line ${className}`} />;
+export const Hairline = ({ className = "my-1.5" }: { className?: string }) => <div aria-hidden="true" className={`shrink-0 border-t border-line ${className}`} />;
 
 /** Pressed on the paper at an angle: green when something was delivered, red when it was refused. */
 export function Stamp({ children, tone }: { children: ReactNode; tone: "positive" | "danger" }) {
@@ -169,11 +216,12 @@ export function Note({ children, className = "" }: { children: ReactNode; classN
 export const INLINE_LINK = "underline underline-offset-2 hover:text-positive";
 
 /** Shown while the visitor's account is being read. Never a figure that is not known. */
-export function Waiting() {
+export function Waiting({ step }: { step?: number }) {
   const { copy } = useCopy();
   const { readProblem, refresh } = usePotosi();
   return (
     <Screen
+      step={step}
       intro={
         <>
           <p role="status" className="text-[15px] text-muted">

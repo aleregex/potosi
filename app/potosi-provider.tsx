@@ -69,7 +69,7 @@ export interface PotosiContextValue {
     signOut: () => Promise<void>;
   } | null;
   /** The visitor's own wallet extension, on testnet. null in mock mode and while the mode is starting. */
-  wallet: { connect: () => Promise<void> } | null;
+  wallet: { networkName: string; connect: () => Promise<void> } | null;
   /** Ends the visit of whichever account is on screen. */
   leave: () => Promise<void>;
   /** The key this tab can name as a helper and sign with, on testnet. null in mock mode. */
@@ -254,6 +254,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     const access = backend?.wallet;
     if (!access) return null;
     return {
+      networkName: access.networkName,
       connect: async () => {
         const address = await access.connect();
         setSnapshot(null);

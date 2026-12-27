@@ -5,7 +5,7 @@ import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import { SCALE, certificateNumber, formatMoney, formatShare, formatYearlyRate } from "@/lib/potosi";
 import { Operations } from "./operations";
-import { ButtonLink, Caps, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
+import { ButtonLink, Caps, Certificate, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
 import { useVisit } from "./use-statement";
 import { ValueChart } from "./value-chart";
 
@@ -16,7 +16,7 @@ export function AccountScreen() {
   const { copy, locale } = useCopy();
   const visit = useVisit();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
-  if (visit === null) return <Waiting />;
+  if (visit === null) return <Waiting step={0} />;
   const t = copy.account;
   const { statement, price } = visit;
   const money = (value: bigint) => formatMoney(value, locale);
@@ -24,6 +24,7 @@ export function AccountScreen() {
 
   return (
     <Screen
+      step={0}
       intro={<Title>{t.title}</Title>}
       actions={
         <>
@@ -46,31 +47,26 @@ export function AccountScreen() {
         </>
       }
     >
-      <section className="rounded-form border border-ink bg-surface p-[3px]" data-testid="certificate">
-        <div className="flex flex-col gap-1.5 border border-ink px-4 py-3">
-          <div className="flex justify-between gap-3">
-            <Caps as="h2">{t.certificate}</Caps>
-            <span className="caps whitespace-nowrap !normal-case !text-ink" data-testid="certificate-number">
-              {fill(t.number, { number: certificateNumber(visit.account.address) })}
-            </span>
-          </div>
-          <p className="numeric text-[34px] font-medium leading-[1.15]" data-testid="value">
-            {money(statement.value)}
-          </p>
-          <p className="text-[14px] text-muted">{t.bonds}</p>
-          <Hairline className="my-1" />
-          <Line label={t.yield} size="text-[14px]" figure="font-medium text-positive" testId="yearly">
-            {fill(t.yearly, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}
-          </Line>
-          <div className="flex items-baseline justify-between gap-3 text-[14px]">
-            <span className="text-muted">{t.today}</span>
-            <span className="font-medium text-positive" data-testid="earned-today">
-              {statement.earnedToday >= CENT ? <span className="numeric">+{money(statement.earnedToday)}</span> : t.todayTiny}
-            </span>
-          </div>
-          <ValueChart bonds={statement.bonds} />
+      <Certificate
+        corner={
+          <span className="caps whitespace-nowrap !normal-case !text-ink" data-testid="certificate-number">
+            {fill(t.number, { number: certificateNumber(visit.account.address) })}
+          </span>
+        }
+        value={money(statement.value)}
+        valueTestId="value"
+      >
+        <Line label={t.yield} size="text-[14px]" figure="font-medium text-positive" testId="yearly">
+          {fill(t.yearly, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}
+        </Line>
+        <div className="flex items-baseline justify-between gap-3 text-[14px]">
+          <span className="text-muted">{t.today}</span>
+          <span className="font-medium text-positive" data-testid="earned-today">
+            {statement.earnedToday >= CENT ? <span className="numeric">+{money(statement.earnedToday)}</span> : t.todayTiny}
+          </span>
         </div>
-      </section>
+        <ValueChart bonds={statement.bonds} />
+      </Certificate>
 
       <Document testId="available-document">
         <Caps as="h2">{t.available}</Caps>

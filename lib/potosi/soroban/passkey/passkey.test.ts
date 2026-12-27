@@ -54,18 +54,18 @@ describe("error mapping", () => {
 
 describe("sponsor address", () => {
   it("is the configured one", () => {
-    expect(sponsorUrl("https://fees.example/", "potosi.example")).toBe("https://fees.example");
+    expect(sponsorUrl("https://fees.example/", "https://potosi.example")).toBe("https://fees.example");
   });
 
-  it("is local only for an app running locally", () => {
-    expect(sponsorUrl(undefined, "localhost")).toBe("http://localhost:8787");
-    expect(sponsorUrl(undefined, "potosi.example")).toBeNull();
+  it("is the app's own when none is configured, wherever it runs", () => {
+    expect(sponsorUrl(undefined, "http://localhost:3000")).toBe("http://localhost:3000/api/sponsor");
+    expect(sponsorUrl("", "https://potosi.example")).toBe("https://potosi.example/api/sponsor");
     expect(sponsorUrl(undefined, undefined)).toBeNull();
   });
 
   it("can be a path of the site itself", () => {
-    expect(sponsorUrl("/api/sponsor/", "potosi.example", "https://potosi.example")).toBe("https://potosi.example/api/sponsor");
-    expect(sponsorUrl("/api/sponsor", undefined, undefined)).toBeNull();
+    expect(sponsorUrl("/api/sponsor/", "https://potosi.example")).toBe("https://potosi.example/api/sponsor");
+    expect(sponsorUrl("/api/sponsor", undefined)).toBeNull();
   });
 });
 

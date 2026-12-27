@@ -9,19 +9,18 @@ export const PASSKEY_DEPLOYMENT = {
   webauthnVerifier: deployment.webauthnVerifier,
 };
 
-const LOCAL_SPONSOR = "http://localhost:8787";
+/** The sponsor inside this app (app/api/sponsor), used unless another one is named. */
+const IN_APP_SPONSOR = "/api/sponsor";
 
 /**
- * Where the fee sponsor is. Without a configured address only an app running on
- * this machine looks for one, so a published site never points at localhost.
- * A path such as `/api/sponsor` is this site's own, so it needs a page.
+ * Where the fee sponsor is. A path is this site's own, so it needs a page: null
+ * outside a browser. Whether that sponsor is switched on is for its health to say.
  */
 export function sponsorUrl(
   configured: string | undefined = process.env.NEXT_PUBLIC_POTOSI_SPONSOR_URL,
-  hostname: string | undefined = typeof window === "undefined" ? undefined : window.location.hostname,
   origin: string | undefined = typeof window === "undefined" ? undefined : window.location.origin,
 ): string | null {
-  if (configured?.startsWith("/")) return origin === undefined ? null : new URL(configured, origin).href.replace(/\/+$/, "");
-  if (configured) return configured.replace(/\/+$/, "");
-  return hostname === "localhost" ? LOCAL_SPONSOR : null;
+  const address = configured || IN_APP_SPONSOR;
+  if (!address.startsWith("/")) return address.replace(/\/+$/, "");
+  return origin === undefined ? null : new URL(address, origin).href.replace(/\/+$/, "");
 }
