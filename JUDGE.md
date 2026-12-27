@@ -35,6 +35,6 @@ testnet     ran: 16 transactions, every step as expected
 web app     started, checked and stopped
 ```
 
-**`pnpm proof`** checks each of the <!-- figure:claims -->119<!-- /figure --> claims of [docs/claims.json](docs/claims.json), also those that read mainnet or a public page. The last recorded run had one failure, `live-break-it`: the published site offered five attacks, not six. It does not check statements that are not in that file.
+**`pnpm proof`** checks each of the <!-- figure:claims -->119<!-- /figure --> claims of [docs/claims.json](docs/claims.json), also those that read mainnet or a public page. It does not check statements that are not in that file.
 
 What each check reads and when it passes: [docs/verification.md](docs/verification.md#the-offline-check). What is simulated or recorded: [docs/simulated.md](docs/simulated.md).

@@ -70,7 +70,7 @@ export function siteFigures({ checkedAt, state }: SiteRecord, attacks: string): 
   return {
     "site-state":
       missing.length === 0
-        ? `When last checked, on ${day}, the site had everything this page describes.`
+        ? `When last checked, on ${day}, it had the button for a test account, \`/proof\`, \`/accounts\` and ${attacks} attacks in Break It, as this repository has.`
         : `**The site is behind this repository.** When last checked, on ${day}, it did not have: ${missing.join(", ")}.`,
     "site-proof": state.proof ? `it answered on ${day}` : `it is not there yet: the address answered 404 on ${day}`,
     "break-it-attacks": attacks,

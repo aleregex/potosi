@@ -26,7 +26,7 @@ describe("the published site", () => {
 
   it("is said to have everything only when it has", () => {
     const text = figures({ oneTap: true, proof: true, accounts: true, attacks: "six" });
-    expect(text["site-state"]).toContain("the site had everything");
+    expect(text["site-state"]).toContain("it had the button for a test account, `/proof`, `/accounts` and six attacks");
     expect(text["site-proof"]).toBe("it answered on 27 December 2026");
   });
 
