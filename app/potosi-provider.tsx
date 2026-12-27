@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  PotosiError,
   isPotosiError,
   mockBackend,
   resolveMode,
@@ -10,6 +11,7 @@ import {
   type Backend,
   type Balances,
   type Effects,
+  type EntryStep,
   type Health,
   type Limit,
   type MockWorld,
@@ -54,8 +56,9 @@ export interface PotosiContextValue {
    * Creates a test account and gives it test bonds. No wallet needed. On
    * testnet it takes several seconds and can fail.
    * `bonds` defaults to the full faucet amount; with zero it starts empty.
+   * A press that comes before the app has loaded waits for it.
    */
-  enterDemo: (bonds?: bigint) => Promise<Address>;
+  enterDemo: (bonds?: bigint, onStep?: (step: EntryStep) => void) => Promise<Address>;
   /** Brings the account's bonds up to `amount` from the bond's faucet, and reads the account again. */
   takeTestBonds: (amount: bigint) => Promise<void>;
   /**
@@ -114,6 +117,19 @@ function notReady(): never {
   throw new Error("The app is still starting. Try again in a moment.");
 }
 
+/** The backend, for whoever needs it before it has loaded. */
+function opening() {
+  let open!: (backend: Backend) => void;
+  let fail!: (error: Error) => void;
+  const backend = new Promise<Backend>((resolve, reject) => {
+    open = resolve;
+    fail = reject;
+  });
+  // Nobody may be waiting for it: the page says by itself that it did not load.
+  backend.catch(() => {});
+  return { backend, open, fail };
+}
+
 async function readSnapshot(client: PotosiClient, account: Address | null): Promise<Snapshot> {
   const [price, health, history, accountSnapshot] = await Promise.all([
     client.price(),
@@ -133,6 +149,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
   const [backend, setBackend] = useState<Backend | null>(
     () => injectedBackend ?? (world ? mockBackend(world) : null),
   );
+  const [loading] = useState(opening);
   const [account, setAccount] = useState<Address | null>(injectedAccount ?? null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [readProblem, setReadProblem] = useState<string | null>(null);
@@ -156,15 +173,18 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
         const loaded = create();
         setAccount(loaded.restore());
         setBackend(loaded);
+        loading.open(loaded);
       },
       () => {
-        if (!cancelled) setReadProblem("The app did not load completely. Reload the page.");
+        if (cancelled) return;
+        setReadProblem("The app did not load completely. Reload the page.");
+        loading.fail(new PotosiError("NetworkUnavailable"));
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [backend, mode]);
+  }, [backend, mode, loading]);
 
   const refresh = useCallback(() => {
     if (client === null) return;
@@ -203,13 +223,12 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
   }, [refresh]);
 
   const enterDemo = useCallback(
-    async (bonds?: bigint) => {
-      if (backend === null) return notReady();
-      const address = await backend.enter(bonds);
+    async (bonds?: bigint, onStep?: (step: EntryStep) => void) => {
+      const address = await (backend ?? (await loading.backend)).enter(bonds, onStep);
       setAccount(address);
       return address;
     },
-    [backend],
+    [backend, loading],
   );
 
   const takeTestBonds = useCallback(

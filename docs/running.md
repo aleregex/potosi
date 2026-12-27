@@ -34,7 +34,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:3000 and press **Enter with a test wallet** (**Entrar con una billetera de prueba** if your browser is in Spanish). This is the simulated mode: an in-memory model of the contracts that follows the real rules. A test account is created for you. It starts with no bonds: press **Get 1,000 test bonds** (**Recibir 1.000 bonos de prueba**) to go on.
+Open http://localhost:3000 and press **Try with a test account** (**Probar con una cuenta de prueba** if your browser is in Spanish). This is the simulated mode: an in-memory model of the contracts that follows the real rules. A test account is created for you. It starts with no bonds: press **Get 1,000 test bonds** (**Recibir 1.000 bonos de prueba**) to go on.
 
 To check that a fresh clone works from start to finish, `pnpm rehearse` runs these commands in a temporary clone; the last recorded run is in [docs/evidence/clean-clone.md](evidence/clean-clone.md).
 
@@ -140,6 +140,7 @@ All need the `stellar` CLI and a fresh price. Each uses throwaway accounts and e
 pnpm path:testnet        # the vault path, the helper permission, a freeze, the close line
 pnpm security:demo       # the report limits, settle and the close line on contracts of its own; takes over an hour
 pnpm break-it            # five attacks on the deployed contracts (--no-admin without potosi-issuer, --record saves the run)
+pnpm record:loan         # save the last complete testnet loan for /proof (read only)
 pnpm keeper --demo       # the helper's rule (--user and --helper for a real grant)
 pnpm x402:demo           # a price API paid per call in PTSI: 402, a paid call, the refusals
 pnpm markets:demo        # push PTSI's price down in the pool and bring it back by redeeming
@@ -225,7 +226,7 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 | The app shows the wrong mode | The mode is read at build or start. Change `.env` (or the host's variable), then restart `pnpm dev` or rebuild |
 | The fingerprint entry is off on the first screen | Not on testnet mode, or no sponsor: set `POTOSI_SPONSOR_SECRET` and start again (`/api/sponsor/health` should answer 200) |
 | "The service that pays the network cost is not answering" | `NEXT_PUBLIC_POTOSI_SPONSOR_URL` names a sponsor that is not running. Remove it to use the app's own, or start `pnpm sponsor` |
-| There is no test wallet on the first screen | On testnet it is behind Advanced: pages that need an account, such as `/vault`, offer a test account in the tab |
+| **Try with a test account** says that the account could not be created | Friendbot, the testnet service that creates accounts, did not answer twice in a row. Press **Try again**: it goes on with the same account |
 | `pnpm blend:demo` fails on a stale price | Run `pnpm markets:setup` first |
 | `pnpm test:e2e` cannot find a browser | `pnpm exec playwright install chromium` |
 | A testnet command says `stellar` is missing | Install the `stellar` CLI |

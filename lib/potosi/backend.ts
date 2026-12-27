@@ -5,6 +5,7 @@
  */
 import type { BreakItScenario } from "./break-it-live";
 import type { Address, Mode, PotosiClient } from "./client";
+import type { EntryStep } from "./entry";
 import { MockClient } from "./mock/client";
 import { MockWorld } from "./mock/world";
 import type { KeyValueStore } from "./storage";
@@ -50,8 +51,8 @@ export interface Backend {
   readonly mode: Mode;
   /** A client that signs as `account`, or a read-only one before there is an account. */
   client(account: Address | null): PotosiClient;
-  /** Creates a test account and gives it test bonds. `bonds` defaults to the full faucet amount; with zero it starts empty. */
-  enter(bonds?: bigint): Promise<Address>;
+  /** Creates a test account and gives it test bonds. `bonds` defaults to the full faucet amount; with zero it starts empty. `onStep` hears what it is doing where that takes a while. */
+  enter(bonds?: bigint, onStep?: (step: EntryStep) => void): Promise<Address>;
   /**
    * The bond's faucet, signed by `account`: brings the bonds in its wallet up
    * to `amount`. After a try whose end is not known it only gives what is

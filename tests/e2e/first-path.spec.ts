@@ -2,7 +2,8 @@
  * The first experience, screen by screen, as somebody with a phone meets it:
  * enter with nothing, get test bonds, look, get dollars, give them back and try to cheat. In both languages
  * and in both modes. On testnet every operation is a real transaction and the
- * way in is a passkey; the tab's test account is entered from Advanced.
+ * way in is a passkey; the first screen's test account has a file of its own,
+ * one-tap.spec.ts, and the one with every test bond is entered from Advanced.
  */
 import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import { expect, test, type Page } from "@playwright/test";
@@ -198,7 +199,7 @@ for (const locale of ["es", "en"] as const) {
       const errors = errorsOf(page);
       const started = Date.now();
 
-      // 0. Enter: with a passkey on testnet, with the test wallet in the simulation.
+      // 0. Enter: with a passkey on testnet, with the test account in the simulation.
       const way = LIVE ? "enter-passkey" : "enter-test";
       if (LIVE) await virtualAuthenticator(page);
       await page.goto("/");
@@ -207,7 +208,7 @@ for (const locale of ["es", "en"] as const) {
       await expect(tid(page, "enter-rate")).toHaveText(locale === "es" ? /^\d+,\d%$/ : /^\d+\.\d%$/);
       if (LIVE) await expect(tid(page, "enter-share")).toHaveText(formatShare((await chainTerms()).maxLtvBps, locale));
       else await expect(tid(page, "enter-share")).toHaveText("90%");
-      await expect(page.getByTestId("enter-test")).toHaveCount(LIVE ? 0 : 1);
+      await expect(tid(page, "enter-test")).toHaveText(copy.enter.test);
       await expectScreen(page, /\/$/, way);
       await tid(page, way).click();
       const received = await getTestBonds(page, locale, () => passkeyAccount(page));

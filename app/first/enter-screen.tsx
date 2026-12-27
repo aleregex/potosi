@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
+import { useState } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
-import { COST_OF_DOLLARS, exampleStatement, formatMoney, formatShare, formatYearlyRate, isPotosiError } from "@/lib/potosi";
+import { COST_OF_DOLLARS, bondsFromFaucet, enterTwice, exampleStatement, formatMoney, formatShare, formatYearlyRate, isPotosiError, type EntryProgress } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
-import { Certificate, Note, Screen, Title } from "./parts";
+import { Certificate, INLINE_LINK, Note, Screen, Title } from "./parts";
 import { useWide } from "./use-wide";
 import { ValueChart } from "./value-chart";
 
@@ -23,7 +25,7 @@ export function EnterScreen() {
       gap="gap-[18px]"
       intro={
         <>
-          <Coin legend={t.coin} className="mt-2 size-[104px] self-start lg:hidden" />
+          <Coin legend={t.coin} className="size-[76px] self-start lg:hidden" />
           <Title large>{t.title}</Title>
           <ol className="flex flex-col gap-2.5 text-[15px] leading-[1.4] lg:mt-1 lg:max-w-[440px] lg:text-[clamp(17px,0.95vw,19px)]">
             {t.steps.map((step, index) => (
@@ -39,10 +41,14 @@ export function EnterScreen() {
       }
       actions={
         <>
-          {mode === "mock" ? <SimulatedEntry /> : <RealEntry />}
+          {bondsFromFaucet(mode) ? <TestEntry /> : null}
+          {mode === "mock" ? <ShownEntries /> : <OwnEntries first={!bondsFromFaucet(mode)} />}
           <p className="mt-1.5 text-center text-[12px] leading-[1.4] text-muted lg:text-pretty lg:text-left lg:text-[13px]" data-testid="enter-note">
             {why === null ? null : <>{why} </>}
-            {mode === "mock" ? t.simulated : t.network}
+            {mode === "mock" ? t.simulated : t.network}{" "}
+            <Link href="/proof" className={INLINE_LINK} data-testid="enter-proof">
+              {t.proof}
+            </Link>
           </p>
         </>
       }
@@ -52,8 +58,42 @@ export function EnterScreen() {
   );
 }
 
-/** On a network: the visitor's own wallet, or a passkey for whoever has none. */
-function RealEntry() {
+const STEPS: readonly EntryProgress[] = ["creating", "confirming"];
+
+/**
+ * The way in for whoever has nothing: one press, no wallet, no fingerprint and
+ * no dialog. The line under the button tells what is happening meanwhile.
+ */
+function TestEntry() {
+  const { copy } = useCopy();
+  const { enterDemo } = usePotosi();
+  const [progress, setProgress] = useState<EntryProgress | null>(null);
+  const t = copy.enter;
+  return (
+    <>
+      <ActionButton
+        testId="enter-test"
+        explain={(error, text) => (isPotosiError(error) && error.errorName === "NetworkUnavailable" ? t.testFailed : text)}
+        action={async () => {
+          try {
+            await enterTwice((onStep) => enterDemo(0n, onStep), setProgress);
+          } finally {
+            setProgress(null);
+          }
+          return "/account";
+        }}
+      >
+        {t.test}
+      </ActionButton>
+      <div aria-live="polite" data-testid="enter-progress" className="mb-1.5">
+        <Note>{progress === null ? t.testNote : fill(t.progress[progress], { step: STEPS.indexOf(progress) + 1, total: STEPS.length })}</Note>
+      </div>
+    </>
+  );
+}
+
+/** The visitor's own wallet and a passkey, for whoever has one or the other. */
+function OwnEntries({ first }: { first: boolean }) {
   const { copy } = useCopy();
   const { wallet, passkey } = usePotosi();
   const t = copy.enter;
@@ -69,6 +109,7 @@ function RealEntry() {
     <>
       <ActionButton
         testId="enter-wallet"
+        look={first ? "primary" : "outlined"}
         disabled={wallet === null}
         explain={explain}
         action={async () => {
@@ -94,37 +135,21 @@ function RealEntry() {
   );
 }
 
-/** In the simulation there is nothing to sign, so only an account of its own works. */
-function SimulatedEntry() {
+/** In the simulation there is nothing to sign, so the other two are only shown. */
+function ShownEntries() {
   const { copy } = useCopy();
-  const { client, enterDemo } = usePotosi();
   const t = copy.enter;
-  return (
-    <>
-      <ActionButton
-        testId="enter-test"
-        disabled={client === null}
-        action={async () => {
-          await enterDemo(0n);
-          return "/account";
-        }}
-      >
-        {t.test}
+  // The sentence under them says that they do not work here: a desk shows only the sentence.
+  return [
+    { testId: "enter-wallet", text: t.wallet },
+    { testId: "enter-passkey", text: t.passkey },
+  ].map(({ testId, text }) => (
+    <div key={testId} className="lg:hidden">
+      <ActionButton testId={testId} look="outlined" disabled action={async () => {}}>
+        {text}
       </ActionButton>
-      <Note className="mb-1.5">{t.testNote}</Note>
-      {/* The sentence under them says that they do not work here: a desk shows only the sentence. */}
-      {[
-        { testId: "enter-passkey", text: t.passkey },
-        { testId: "enter-wallet", text: t.wallet },
-      ].map(({ testId, text }) => (
-        <div key={testId} className="lg:hidden">
-          <ActionButton testId={testId} look="outlined" disabled action={async () => {}}>
-            {text}
-          </ActionButton>
-        </div>
-      ))}
-    </>
-  );
+    </div>
+  ));
 }
 
 /**

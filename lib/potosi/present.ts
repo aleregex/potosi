@@ -63,6 +63,13 @@ export function formatWhen(time: number, now: number, locale: Locale): string {
   }).format(time * 1000);
 }
 
+/** "27 de diciembre de 2026, 06:21 UTC": a moment that reads the same for everybody, on the server too. */
+export function formatMoment(time: number, locale: Locale): string {
+  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(time * 1000);
+  const day = part(locale === "es" ? { dateStyle: "long" } : { day: "numeric", month: "long", year: "numeric" });
+  return `${day}, ${part({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} UTC`;
+}
+
 /** The certificate's number: six digits that the account's address always gives. */
 export function certificateNumber(address: Address): string {
   let hash = 0x811c9dc5;
