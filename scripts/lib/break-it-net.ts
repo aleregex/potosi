@@ -12,6 +12,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { RecordedOracles, RecordedStep } from "../../lib/potosi/break-it-record.ts";
+import { sleep, untilTaken } from "./busy.ts";
 import { contractErrorCode, describeRejection, plainLabel, REJECTIONS, type Check } from "./break-it.ts";
 
 const NETWORK = "testnet";
@@ -63,9 +64,7 @@ function configDir(): string {
   return throwaway;
 }
 
-export function sleep(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-}
+export { sleep };
 
 /** Runs the `stellar` CLI. */
 export function cli(args: string[]) {
@@ -74,14 +73,16 @@ export function cli(args: string[]) {
   for (const name of Object.keys(env)) {
     if (name.startsWith("STELLAR_")) delete env[name];
   }
-  const result = spawnSync("stellar", args, { env, encoding: "utf8", timeout: CALL_TIMEOUT_MS });
-  if (result.error) {
-    throw new Error(
-      `stellar ${args.slice(0, 2).join(" ")} did not finish (is testnet answering?): ` +
-        result.error.message,
-    );
-  }
-  return { ok: result.status === 0, stdout: result.stdout.trim(), stderr: result.stderr.trim() };
+  return untilTaken(() => {
+    const result = spawnSync("stellar", args, { env, encoding: "utf8", timeout: CALL_TIMEOUT_MS });
+    if (result.error) {
+      throw new Error(
+        `stellar ${args.slice(0, 2).join(" ")} did not finish (is testnet answering?): ` +
+          result.error.message,
+      );
+    }
+    return { ok: result.status === 0, stdout: result.stdout.trim(), stderr: result.stderr.trim() };
+  });
 }
 
 export function must(args: string[]) {
