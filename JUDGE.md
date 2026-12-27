@@ -15,17 +15,17 @@ Five commands, in order, in a clone. The times are from an Apple silicon laptop 
 **`pnpm judge --live`** then compares the recorded loan and the contracts' code with testnet, byte for byte, asks the network again for every claim that HTTPS alone can answer, and looks up the addresses and transactions linked from the README and from the live site's `/proof` page. It does not make a new loan. Its last lines on that day:
 
 ```text
-11 of 13 checks passed in 9.6 s. Failed: claims and their answers, live proof page
+14 of 16 checks passed in 10.5 s. Failed: claims and their answers, live proof page
 
 Criterion        Checks that passed
 ---------------  ------------------
-working product  recorded loan, loan on the network, claims on the network, README links on the network
+working product  recorded loan, recorded accounts, loan on the network, claims on the network, README links on the network, accounts on the network
 innovation       price rule on real history, February replay
 market fit       market figures
-code quality     contract fingerprints, README figures, README local links, code on the network, claims on the network
+code quality     contract fingerprints, README figures, README local links, mutants and coverage, code on the network, claims on the network
 ```
 
-Both failures had one cause: the live site was still an earlier version, without the `/proof` page and the sixth attack. `pnpm judge` ends the same way, with the checks that need no network: 7 of 8 passed, in 1.7 s.
+Both failures had one cause: the live site was still an earlier version, without the `/proof` page and the sixth attack. `pnpm judge` ends the same way, with the checks that need no network: 9 of 10 passed, in 1.8 s.
 
 **`pnpm demo`** builds the app, makes a whole loan on testnet with new accounts and prints a link per transaction, then serves the simulated app. It does not prove anything about mainnet: Potosí is not there. With `--check` it stops by itself and ends:
 
