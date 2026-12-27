@@ -345,6 +345,19 @@
         "kind": "phrase",
         "text": "$10.2 million"
       }
+    },
+    {
+      "id": "reported-frozen",
+      "what": "Part of the loss that was frozen in the borrower's accounts, as an article reports it. Not verified on chain and not used in the replay",
+      "value": "7.2",
+      "unit": "million dollars",
+      "status": "reported",
+      "source": "https://www.halborn.com/blog/post/explained-the-yieldblox-hack-february-2026",
+      "readOn": "2026-12-27",
+      "check": {
+        "kind": "phrase",
+        "text": "$7.2 million of this was frozen"
+      }
     }
   ],
   "expected": {

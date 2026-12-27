@@ -240,7 +240,8 @@ export interface MarketAssets {
   readAt: string;
   ringOne: MarketFigures;
   ringTwo: { total: RingTwoTotals; assets: MeasuredAsset[]; notConfirmed: UnconfirmedAsset[] };
-  ringThree: { dollars: number; on: string; source: string; url: string; readAt: string; text: string };
+  /** Of one public page. `stellar` is that page's own figure for the network of ring 2, as its table has it. */
+  ringThree: { dollars: number; on: string; source: string; url: string; readAt: string; text: string; stellar: { dollars: number; text: string } };
   /** What the vault on testnet charges, read from its `config`. */
   fees: { vault: string; sellFeeBps: number; redeemFeeBps: number };
 }
@@ -295,6 +296,13 @@ export function pageNames(kind: IssuerPage["kind"], text: string, code: string, 
   });
 }
 
+/** What the same page has for Stellar, a row of its table by network: "| Stellar | $1.85B |". */
+export function parseStellarRow(page: string): { dollars: number; text: string } {
+  const row = /^\| Stellar \| \$(\d+\.\d+)([BM]) \|$/m.exec(page);
+  if (!row) throw new Error("the page of ring 3 no longer has a row for Stellar");
+  return { dollars: Number(decimal(row[1], 2)) * (row[2] === "B" ? 10_000_000 : 10_000), text: row[0] };
+}
+
 /** The total of the public page of ring 3: "Total Value (distributed assets) was $15.45B on 2026-12-26." */
 export function parseAllNetworks(page: string): { dollars: number; on: string; text: string } {
   const match = /Total Value \(distributed assets\) was \$(\d+\.\d+)B on (\d{4}-\d{2}-\d{2})\./.exec(page);
@@ -343,6 +351,7 @@ export function ringsDrift(recorded: MarketAssets, live: MarketAssets): string[]
   return [
     ...apart("ring 2", recorded.ringTwo.total.dollars, live.ringTwo.total.dollars, TOTAL_TOLERANCE),
     ...apart("ring 3", recorded.ringThree.dollars, live.ringThree.dollars, TOTAL_TOLERANCE),
+    ...apart("ring 3, Stellar's row", recorded.ringThree.stellar.dollars, live.ringThree.stellar.dollars, TOTAL_TOLERANCE),
     ...recorded.ringTwo.assets.flatMap((asset) => {
       const found = now.get(asset.code);
       return found ? assetDrift(asset, found) : [`${asset.code}: no longer confirmed on its issuer's page`];

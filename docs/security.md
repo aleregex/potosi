@@ -38,7 +38,7 @@ Whoever has it can empty the vault in four steps, without waiting for anybody:
 3. One `report_nav`, an hour or more after the last one: a bond is now worth 0.0001 dollars.
 4. `redeem` for the reserve, and `redeem_from` for each position with debt. At that value every loan is far above 80%.
 
-In the test the thief takes 1,498.9995 of 1,500 bonds for 0.15005 PTSI. 1,000 of them were the collateral of somebody who owed 9% of their value, and who is left with no bonds and 99.9 PTSI still owed. Only positions without debt are out of reach.
+In the test the thief takes 1,498.9995 of 1,500 bonds for 0.15005 PTSI. 1,000 of them were the collateral of somebody who owed 9% of their value, and who is left with no bonds and 99.9 PTSI still owed. Only positions without debt are out of reach. It is finding [S-15](#s-15).
 
 - **There is no delay:** the changes apply at once, so nobody has time to leave.
 - **The key cannot be changed:** no contract has a function that replaces its admin.
@@ -119,7 +119,7 @@ The route itself takes no input. Somebody who calls it all day makes it refresh 
 
 ## Open findings
 
-From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`, and more on 2026-12-27 that added S-12, S-13 and S-14. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Reproduced" means that a throwaway test, not in the repository, showed it.
+From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`, and more on 2026-12-27 that added S-12 to S-15. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Reproduced" means that a throwaway test, not in the repository, showed it.
 
 The review found no error in the arithmetic, the direction of rounding or the order of external calls, and no function without the signature it should ask for.
 
@@ -139,6 +139,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | open, tested |
 | [S-13](#s-13) | Low | A dust sale keeps the last unit of debt from being settled | open, tested |
 | [S-14](#s-14) | Medium to high; needs the reporter's key | Moving the value down and back up, inside the limit, drains the reserve | open, tested and documented |
+| [S-15](#s-15) | High; needs the price admin's key | Changing the price rules takes nearly every bond, a safe loan's collateral included, with no delay | open, tested and documented |
 
 ### S-1
 
@@ -293,6 +294,19 @@ Tests:
 - `vault/src/test/report_limits.rs::a_stolen_reporter_key_drains_the_reserve_by_going_down_and_up`: the six rounds and the exact gains.
 - `vault/src/test/report_limits.rs::a_pause_stops_the_sale_of_the_cycle_and_not_its_redemption`
 - `price/src/test/report.rs::a_replaced_reporter_cannot_report_any_more`
+
+### S-15
+
+**A stolen price admin's key takes nearly everything.** Apart from the bond's issuer, nobody else has a key that can do as much. `set_params` can lift the limit on reports and `set_reporter` can name the thief, so one report makes a bond worth almost nothing, and redemptions pay out at that value. The four steps, and what the thief takes in the test, are [above](#the-price-admins-key).
+
+- **Who:** whoever has the price admin's key and a little PTSI.
+- **Cost:** the network fees, and a wait until an hour after the last report.
+- **Bound:** none for positions with debt, whatever they owe. Bonds locked without debt cannot be taken this way.
+- **Nothing stops it once it starts.** The changes apply at once, no pause stops `redeem` or `redeem_from`, and no function replaces an admin.
+- **On testnet** the same account is the vault's admin and the bond's issuer, so one stolen key has all three powers.
+- **What can be done without a new release:** make that account need several signatures. Its signers can be changed, although the account cannot. The [mainnet plan](mainnet.md#keys) asks for 2 of 3.
+- **Proposed fix, for a next release:** a delay between a change of rules or reporter and its effect, longer than it takes to leave, limits that `set_params` cannot pass, and an admin that can be replaced.
+- `vault/src/test/report_limits.rs::a_stolen_price_admin_key_takes_the_reserve_and_a_safe_loans_collateral` shows it.
 
 ### Noted
 

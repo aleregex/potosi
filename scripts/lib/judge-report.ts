@@ -21,9 +21,12 @@ export interface Report {
   checks: CheckResult[];
 }
 
-export const line = ({ result, title, detail }: Pick<CheckResult, "result" | "title" | "detail">) => `${result}  ${title.padEnd(28)}  ${detail}`;
+/** Printed under the table, so that nobody reads it as more than it is. */
+export const NOT_A_VERDICT = "These are checks of recorded evidence. None of them is a verdict on a criterion.";
 
-/** Everything after the line of each check: the count, then the checks that passed under each criterion. */
+export const line = ({ result, title, detail }: Pick<CheckResult, "result" | "title" | "detail">) => `${result}  ${title.padEnd(39)}  ${detail}`;
+
+/** Everything after the line of each check: the count, what was checked for each criterion, and what that is not. */
 export function render({ checks, seconds, network }: Report): string {
   const failed = checks.filter(({ result }) => result === "FAIL");
   const count = `${checks.length - failed.length} of ${checks.length} checks passed in ${seconds.toFixed(1)} s`;
@@ -33,11 +36,13 @@ export function render({ checks, seconds, network }: Report): string {
     failed.length === 0 ? count : `${count}. Failed: ${failed.map(({ title }) => title).join(", ")}`,
     ...(network === undefined ? [] : [`The problem is the network, not Potosí: ${network}.`, "What is recorded here could not be compared with it. The checks above that need no network did run."]),
     "",
-    `${"Criterion".padEnd(width)}  Checks that passed`,
-    `${"-".repeat(width)}  ${"-".repeat(18)}`,
+    `${"Criterion".padEnd(width)}  What was checked, and passed`,
+    `${"-".repeat(width)}  ${"-".repeat(28)}`,
     ...CRITERIA.map((criterion) => {
       const passed = checks.filter(({ result, criteria }) => result === "PASS" && criteria.includes(criterion));
       return `${criterion.padEnd(width)}  ${passed.map(({ title }) => title).join(", ") || "none"}`;
     }),
+    "",
+    NOT_A_VERDICT,
   ].join("\n");
 }

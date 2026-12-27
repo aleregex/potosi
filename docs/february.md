@@ -47,6 +47,9 @@ Each entry of the file has the value, its time, the link, the day it was read an
   [10.97 million dollars](https://rekt.news/yieldblox-rekt) and
   [10.2 million](https://www.halborn.com/blog/post/explained-the-yieldblox-hack-february-2026). Neither was reproduced.
   The three loans found on chain add up to 10,871,337.05 dollars, with XLM at the feed's price.
+- **What was left of it.** The second of those articles reports that <!-- figure:february-reported-frozen -->$7.2 million<!-- /figure --> of the loss was frozen afterwards, in the
+  accounts that held it. That is what an article says (`reported`): it was not checked on chain, and neither the loans
+  nor the replay subtract it.
 - **The statements of the people who ran the pool.** They were not read.
 
 ## The replay
@@ -55,7 +58,9 @@ Both rules get the same bonds, the same market price and the same three requests
 
 **The naive rule** believes the market price, whatever it is: it lends while the debt stays under the limit at that
 price. It is a model in one line (`naiveLenderLends`), written for this page. It is not the code of the pool or of any
-other lender. Its limit is Potosí's own for that moment, so the price is the only difference between the two.
+other lender. Its limit is Potosí's own for that moment, so the price is the only difference between the two. It lends
+what was asked, and what was asked was under the limit. So the total it lends is the record's own: it is not a loss that
+the model found.
 
 **Potosí's rule** is the one the contracts run. All three of its price sources report the recorded market price, as
 if every one of them had been pushed.
@@ -95,6 +100,8 @@ for any price above the official one by more than the allowed 0.5%, nothing is i
   pool's code.
 - It does not show that Potosí would have had that price. Its three sources on testnet are
   [stand-ins](simulated.md#testnet) that we write.
+- **The refusal rests on trusting the official value**, and for that day it comes from the issuer's page, not from the
+  chain. Somebody who does not trust that page cannot check it any other way.
 - It relies on the official value being right. A wrong official value is a different attack. The report
   limits slow it down ([S-1](security.md#s-1)) and do not stop it ([S-14](security.md#s-14)).
 - Refusing has a cost: while the sources are that far off, nobody gets dollars, honest or not. Paying back still works.

@@ -57,8 +57,8 @@ export interface Reading {
   asset: AssetRecord;
   /** What each venue holds, 7 decimals. */
   held: { use: Use; amount: bigint }[];
-  /** The largest balance of one account, 7 decimals. */
-  largestAccount: bigint;
+  /** What each account holds, 7 decimals, in any order. Contracts are not accounts. */
+  accounts: bigint[];
 }
 
 /** The recorded figures, in whole dollars. */
@@ -67,6 +67,12 @@ export interface MarketFigures {
   lending: number;
   swap: number;
   largestAccount: number;
+  secondAccount: number;
+  /** Every account but those two, together, and how many of them hold any. */
+  otherAccounts: number;
+  otherHolders: number;
+  /** What is in no account and in no pool we list: other contracts and claimable balances. */
+  elsewhere: number;
 }
 
 /** "1.0000001" to 10000001n. */
@@ -85,15 +91,25 @@ export function supply(asset: AssetRecord): bigint {
   ].reduce((sum, amount) => sum + units(amount), 0n);
 }
 
-export function marketFigures({ official, asset, held, largestAccount }: Reading): MarketFigures {
+export function marketFigures({ official, asset, held, accounts }: Reading): MarketFigures {
   const dollars = (amount: bigint) => Number((amount * official) / 10n ** 15n);
   const inUse = (use: Use) =>
     held.filter((venue) => venue.use === use).reduce((sum, { amount }) => sum + amount, 0n);
+  const holders = accounts.filter((amount) => amount > 0n).sort((a, b) => (a > b ? -1 : a < b ? 1 : 0));
+  const [largest = 0n, second = 0n, ...others] = holders;
+  const rest = others.reduce((sum, amount) => sum + amount, 0n);
+  const all = supply(asset);
+  const lent = inUse("lending");
+  const swapped = inUse("swap") + units(asset.liquidity_pools_amount);
   return {
-    total: dollars(supply(asset)),
-    lending: dollars(inUse("lending")),
-    swap: dollars(inUse("swap") + units(asset.liquidity_pools_amount)),
-    largestAccount: dollars(largestAccount),
+    total: dollars(all),
+    lending: dollars(lent),
+    swap: dollars(swapped),
+    largestAccount: dollars(largest),
+    secondAccount: dollars(second),
+    otherAccounts: dollars(rest),
+    otherHolders: others.length,
+    elsewhere: dollars(all - lent - swapped - largest - second - rest),
   };
 }
 
@@ -102,13 +118,18 @@ export const TOLERANCE = 0.15;
 /** The README says that lending pools hold less than this, in dollars. */
 export const LENDING_CEILING = 10_000;
 
+/** The same for the second account and all the others: they are small, so one trade moves them more. */
+export const SMALL_TOLERANCE = 0.5;
+
 /** Why the recorded figures no longer hold. Empty when they do. */
 export function drift(recorded: MarketFigures, live: MarketFigures): string[] {
-  const problems = (["total", "swap", "largestAccount"] as const).flatMap((name) =>
-    Math.abs(live[name] - recorded[name]) <= recorded[name] * TOLERANCE
-      ? []
-      : [`${name}: recorded $${recorded[name]}, now $${live[name]}, more than ${TOLERANCE * 100}% apart`],
-  );
+  const within = (tolerance: number, names: readonly ("total" | "swap" | "largestAccount" | "secondAccount" | "otherAccounts")[]) =>
+    names.flatMap((name) =>
+      Math.abs(live[name] - recorded[name]) <= recorded[name] * tolerance
+        ? []
+        : [`${name}: recorded $${recorded[name]}, now $${live[name]}, more than ${tolerance * 100}% apart`],
+    );
+  const problems = [...within(TOLERANCE, ["total", "swap", "largestAccount"]), ...within(SMALL_TOLERANCE, ["secondAccount", "otherAccounts"])];
   if (live.lending >= LENDING_CEILING) {
     problems.push(`lending: now $${live.lending}, not under $${LENDING_CEILING}`);
   }

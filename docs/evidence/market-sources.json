@@ -7,8 +7,8 @@
       "publisher": "RedStone Research",
       "title": "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work",
       "url": "https://redstone.finance/research/next-phase-rwa-stellar-2026/",
-      "published": "2026-10-27",
-      "dataOf": "2026-10-16",
+      "dated": "Data as of October 16, 2026",
+      "figuresOf": "2026-10-16",
       "readOn": "2026-12-27"
     },
     {
@@ -17,7 +17,28 @@
       "publisher": "Stellar Development Foundation",
       "title": "2026 on Stellar: The year money moved and institutional adoption scaled",
       "url": "https://stellar.org/blog/foundation-news/stellar-2026-year-in-review",
-      "published": "2026-12-21",
+      "dated": "Figures are as of December 21, 2026 unless otherwise noted.",
+      "figuresOf": "2026-12-21",
+      "readOn": "2026-12-27"
+    },
+    {
+      "id": "holders-usdy",
+      "text": "One address holds 76% of USDY, and the median USDY holder has $7.",
+      "publisher": "RedStone Research",
+      "title": "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work",
+      "url": "https://redstone.finance/research/next-phase-rwa-stellar-2026/",
+      "dated": "Data as of October 16, 2026",
+      "figuresOf": "2026-10-16",
+      "readOn": "2026-12-27"
+    },
+    {
+      "id": "lending-empty",
+      "text": "The USTRY and CETES markets each have $100K of USDC supplied but almost no use: $223 and $34 borrowed, against about $380 of USTRY and $80 of CETES posted as collateral.",
+      "publisher": "RedStone Research",
+      "title": "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work",
+      "url": "https://redstone.finance/research/next-phase-rwa-stellar-2026/",
+      "dated": "Data as of October 16, 2026",
+      "figuresOf": "2026-10-16",
       "readOn": "2026-12-27"
     }
   ]

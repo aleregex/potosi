@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   duration,
+  exitCode,
   explorerLine,
   findFreePort,
   parseDemoArgs,
@@ -121,6 +122,20 @@ describe("priceProblem", () => {
   it("repeats any other answer", () => {
     expect(priceProblem({ ok: false, stderr: "x Error(Contract, #5) y" })).toContain("#5");
     expect(priceProblem({ ok: false, stderr: "no contract\nmore" })).toContain("(no contract)");
+  });
+});
+
+describe("exitCode", () => {
+  const outcome = (state: "ran" | "skipped" | "failed") => ({ state, detail: "" });
+
+  it("is 0 when the testnet part ran, or was left out on purpose", () => {
+    expect(exitCode(outcome("ran"), true)).toBe(0);
+    expect(exitCode(outcome("skipped"), false)).toBe(0);
+  });
+
+  it("is 1 when it was asked for and did not run, whatever the reason", () => {
+    expect(exitCode(outcome("skipped"), true)).toBe(1);
+    expect(exitCode(outcome("failed"), true)).toBe(1);
   });
 });
 

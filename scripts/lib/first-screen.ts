@@ -1,6 +1,6 @@
 /** The generated parts of the first lines of README.md that no other module gives. Used by `readme-pages.ts`. */
 import type { AccountsRecord } from "../../lib/potosi/accounts.ts";
-import type { Params } from "../../lib/potosi/params.ts";
+import { HOUR, type Params } from "../../lib/potosi/params.ts";
 import { grouped, longDate } from "./readme.ts";
 
 const TRANSACTION = "https://stellar.expert/explorer/testnet/tx";
@@ -83,6 +83,8 @@ export function firstScreenFigures({ loan, accounts, params, thirdParty, judge, 
     "loan-links": LOAN_STEPS.map(([name, words]) => link(loan, name, words)).join(", "),
     "loan-refused": link(loan, "refused", "a request over the limit, refused"),
     "one-tap-limit": `${oneTapSeconds(oneTapTest)} seconds`,
+    "reading-age": `${params.oracleMaxAgeSecs / HOUR} hours`,
+    "pause-age": `${params.pauseSecs / HOUR} hours`,
     "judge-time": `${judge.seconds.toFixed(1)} seconds`,
     "judge-date": longDate(judge.ranAt),
     "contracts-time": `${Math.ceil(contractsTime.seconds / 60)} minutes`,

@@ -8,6 +8,7 @@ import {
   errorOf,
   everyPair,
   impliedRate,
+  limitHistory,
   silence,
   skipUpdates,
   summarize,
@@ -48,6 +49,24 @@ describe("one interval", () => {
     const at = (days: number): Point => ({ ...series(1, 0n)[0], timestamp: START + days * DAY, writtenAt: START + days * DAY });
     expect(compare(at(0), at(7)).accrued).toBe(10_005_600n);
     expect(compare(at(0), at(30)).accrued).toBe(10_005_600n);
+  });
+});
+
+describe("the borrowing limit over a history", () => {
+  const later = (hours: number): Point => ({ timestamp: START + hours * HOUR, value: ONE, writtenAt: START + hours * HOUR });
+
+  it("stays at the top while no value gets old", () => {
+    expect(limitHistory(series(5, 0n))).toEqual({ oldestSecs: 12 * HOUR, lowestBps: 9000, belowTopShare: 0 });
+  });
+
+  it("falls with the longest silence, and counts only the time after the first 12 hours", () => {
+    // 42 hours is half way from 12 to 72, so half of the way from 90% to 80%.
+    expect(limitHistory([later(0), later(42), later(50)])).toEqual({ oldestSecs: 42 * HOUR, lowestBps: 8500, belowTopShare: 30 / 50 });
+  });
+
+  it("counts the age from the time a value is for, also when it was stored late", () => {
+    const late = { ...later(0), writtenAt: START + 20 * HOUR };
+    expect(limitHistory([late, later(30)])).toMatchObject({ oldestSecs: 30 * HOUR, belowTopShare: 1 });
   });
 });
 

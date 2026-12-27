@@ -9,9 +9,10 @@ export const EXPLORER = "https://stellar.expert/explorer/testnet";
 
 export const USAGE = `Usage: pnpm demo [--check] [--no-testnet] [--mode mock|testnet]
   --check        start the app, check the home page, stop it and exit
-  --no-testnet   skip the transactions on Stellar testnet
+  --no-testnet   leave out the transactions on Stellar testnet
   --mode         what the web app is built for (default mock, the simulated app)
-  --fresh        not implemented: prints how to deploy new contracts by hand`;
+  --fresh        not implemented: prints how to deploy new contracts by hand
+Exit status 0 only when the app answered and the testnet transactions ran, or --no-testnet left them out.`;
 
 export interface DemoOptions {
   check: boolean;
@@ -119,6 +120,14 @@ export async function preflight(
   });
   return verdicts;
 }
+
+export interface Outcome {
+  state: "ran" | "skipped" | "failed";
+  detail: string;
+}
+
+/** What was asked for and did not run is a failure, whatever the reason. `wanted` is false with --no-testnet. */
+export const exitCode = ({ state }: Outcome, wanted: boolean): 0 | 1 => (state === "ran" || (state === "skipped" && !wanted) ? 0 : 1);
 
 /** The first port from `start` that `isFree` accepts. */
 export async function findFreePort(

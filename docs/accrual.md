@@ -47,6 +47,19 @@ A basis point is 0.01%. Errors are rounded away from zero. The average ignores t
 
 The largest overshoot with no update missed: 1.07367800 on 2026-09-03 11:53 UTC, then 1.07352600 on 2026-09-03 23:54 UTC. The accrual price had reached 1.0737209.
 
+## How far the borrowing limit would have fallen
+
+The limit for new dollars starts to fall when the official value is 12 hours old, reaches 80% at 72 hours and stops new dollars after 96. **This bond's feed has hardly used that rule.** Had each value been reported the moment it was stored:
+
+| | |
+|---|---|
+| Oldest the newest value ever was | 21.0 h |
+| Lowest limit reached | 88.50% |
+| Time with the limit under 90% | 0.21% |
+| Stages at 72 and 96 hours | never reached |
+
+So the rule is a protection for a silence that has not happened yet, or for a bond whose value is published on business days only. This history does not show it at work.
+
 ## The real rate
 
 | Month | Values | Growth per day | Per year |

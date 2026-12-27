@@ -16,6 +16,7 @@ import { parseArgs } from "node:util";
 import { SOURCE } from "./lib/accrual-source.ts";
 import { drift, supply, units, type MarketFigures } from "./lib/market.ts";
 import { HORIZON, readBond } from "./lib/market-source.ts";
+import { reasonOf } from "./lib/reason.ts";
 
 const RECORD = new URL("../docs/evidence/market-figure.json", import.meta.url);
 
@@ -41,6 +42,9 @@ async function main(): Promise<number> {
   console.log(`in swap pools    ${dollars(live.swap)}`);
   console.log(`in lending pools ${dollars(live.lending)}`);
   console.log(`largest account  ${dollars(live.largestAccount)}`);
+  console.log(`second largest   ${dollars(live.secondAccount)}`);
+  console.log(`other accounts   ${dollars(live.otherAccounts)} in ${live.otherHolders} accounts`);
+  console.log(`anywhere else    ${dollars(live.elsewhere)}`);
 
   if (values.update) {
     writeFileSync(RECORD, `${JSON.stringify({ readAt: new Date().toISOString(), dollars: live }, null, 2)}\n`);
@@ -57,6 +61,6 @@ async function main(): Promise<number> {
 try {
   process.exitCode = await main();
 } catch (error) {
-  console.error(`market: ${error instanceof Error ? error.message : String(error)}`);
+  console.error(`market: ${reasonOf(error)}`);
   process.exitCode = 2;
 }

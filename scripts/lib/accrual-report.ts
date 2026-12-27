@@ -79,6 +79,19 @@ ${
     : ""
 }
 
+## How far the borrowing limit would have fallen
+
+The limit for new dollars starts to fall when the official value is ${DEFAULT_PARAMS.freshSecs / HOUR} hours old, reaches ${DEFAULT_PARAMS.ltvAgedBps / 100}% at ${DEFAULT_PARAMS.agedSecs / HOUR} hours and stops new dollars after ${DEFAULT_PARAMS.pauseSecs / HOUR}. **This bond's feed has hardly used that rule.** Had each value been reported the moment it was stored:
+
+| | |
+|---|---|
+| Oldest the newest value ever was | ${hours(a.limit.oldestSecs)} h |
+| Lowest limit reached | ${(a.limit.lowestBps / 100).toFixed(2)}% |
+| Time with the limit under ${DEFAULT_PARAMS.ltvFreshBps / 100}% | ${(a.limit.belowTopShare * 100).toFixed(2)}% |
+| Stages at ${DEFAULT_PARAMS.agedSecs / HOUR} and ${DEFAULT_PARAMS.pauseSecs / HOUR} hours | ${a.limit.oldestSecs >= DEFAULT_PARAMS.agedSecs ? "reached" : "never reached"} |
+
+So the rule is a protection for a silence that has not happened yet, or for a bond whose value is published on business days only. This history does not show it at work.
+
 ## The real rate
 
 | Month | Values | Growth per day | Per year |

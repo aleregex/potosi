@@ -36,7 +36,7 @@ Potosí issues a digital dollar (PTSI) against tokenized Treasury bonds on Stell
 ```bash
 pnpm install          # dependencies
 pnpm dev              # run the demo at http://localhost:3000 (mock mode, no keys needed)
-pnpm demo             # build, run the path on testnet with throwaway accounts, then serve the app (--check, --no-testnet)
+pnpm demo             # build, run the path on testnet with throwaway accounts, then serve the app (--check, --no-testnet; exits 1 if the testnet part did not run)
 pnpm lint             # ESLint
 pnpm typecheck        # next typegen + tsc
 pnpm test             # Vitest: unit and component tests
@@ -99,7 +99,7 @@ The last lines on success, copied from runs on 2026-12-24 (macOS arm64, Node 24.
 | `pnpm test` | | `Test Files  N passed (N)` and `Tests  N passed (N)`, then the duration and a tip about the test environment. No `failed` |
 | `pnpm test:contracts` | rustup | `All contract tests passed.`, then one line per crate, like `bond: ok, 28 tests passed, 0 ignored` |
 | `pnpm test:e2e` | Chromium, see above | `8 skipped` and `22 passed (24.5s)`. The skipped ones need testnet: `pnpm test:e2e:testnet` |
-| `pnpm judge` | | A table with four rows, `working product` to `code quality`, after `N of N checks passed`. If tests or claims changed since they were recorded it exits 1 and says which command to run |
+| `pnpm judge` | | A table with four rows, `working product` to `code quality`, after `N of N checks passed`, and a line saying that these are checks and not a verdict. If tests or claims changed since they were recorded it exits 1 and says which command to run |
 | `pnpm judge --live` | network | The same table, after more checks |
 | `pnpm proof` | `stellar` CLI, network | `N of N claims passed`, with both numbers equal. The claims are in `docs/claims.json` |
 | `pnpm demo --check --no-testnet` | | The summary below |

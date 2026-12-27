@@ -5,7 +5,7 @@
  * the contract gives. Nothing here reads a network.
  */
 import { DAY, DEFAULT_PARAMS, HOUR, type Params } from "../../lib/potosi/params.ts";
-import { navAccrued } from "../../lib/potosi/pricing.ts";
+import { maxLtvBps, navAccrued } from "../../lib/potosi/pricing.ts";
 
 /** Decimals of the values the feed publishes. */
 export const FEED_DECIMALS = 8;
@@ -116,6 +116,23 @@ export function impliedRate(from: Point, to: Point): number {
   return ((Number(to.value) / Number(from.value) - 1) * 1e7) / days;
 }
 
+/** What the borrowing limit would have been, had each value been reported the moment it was stored. */
+export interface LimitHistory {
+  /** The oldest the newest value ever was, when the next one was stored. */
+  oldestSecs: number;
+  lowestBps: number;
+  /** Share of the time under the top limit. */
+  belowTopShare: number;
+}
+
+export function limitHistory(points: Point[], params: Params = DEFAULT_PARAMS): LimitHistory {
+  const pairs = points.slice(1).map((to, i) => ({ from: points[i], to }));
+  const oldestSecs = Math.max(...pairs.map(({ from, to }) => to.writtenAt - from.timestamp));
+  // The limit starts to fall `freshSecs` after the time a value is for, and a value counts from when it was stored.
+  const below = pairs.reduce((sum, { from, to }) => sum + Math.max(0, to.writtenAt - Math.max(from.writtenAt, from.timestamp + params.freshSecs)), 0);
+  return { oldestSecs, lowestBps: maxLtvBps(oldestSecs, params), belowTopShare: below / (points[points.length - 1].writtenAt - points[0].writtenAt) };
+}
+
 export interface Analysis {
   points: Point[];
   rows: { label: string; summary: Summary }[];
@@ -128,6 +145,7 @@ export interface Analysis {
   largestRise: number;
   largestFall: number;
   longestGapSecs: number;
+  limit: LimitHistory;
   /** Share of the time the newest value was within the contract's reading limit. */
   readableShare: number;
   whatIf: { rate: bigint; single: Summary; every: Summary }[];
@@ -175,6 +193,7 @@ export function analyse(points: Point[], params: Params = DEFAULT_PARAMS): Analy
     largestRise: Math.max(0, ...steps),
     largestFall: Math.max(0, ...steps.map((s) => -s)),
     longestGapSecs: Math.max(...pairs.map(({ from, to }) => to.timestamp - from.timestamp)),
+    limit: limitHistory(points, params),
     readableShare: readable / span,
     whatIf: WHAT_IF_RATES.map((rate) => {
       const changed = { ...params, accrualRatePerDay: rate };
@@ -201,5 +220,9 @@ export function figures(a: Analysis): Record<string, string> {
     worstSingleMilliBps: String(a.single.worst?.error ?? 0),
     worstAnySilenceMilliBps: String(a.every.worst?.error ?? 0),
     realRatePerDay: a.rate.toFixed(0),
+    oldestHours: (a.limit.oldestSecs / HOUR).toFixed(1),
+    lowestLimitBps: String(a.limit.lowestBps),
+    belowTopPercent: (a.limit.belowTopShare * 100).toFixed(2),
+    readablePercent: (a.readableShare * 100).toFixed(1),
   };
 }

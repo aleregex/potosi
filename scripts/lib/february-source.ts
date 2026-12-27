@@ -29,6 +29,9 @@ export interface Fact {
   };
 }
 
+/** An article without its tags: a link may stand in the middle of a phrase. */
+const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
 interface Horizon {
   created_at: string;
   type: string;
@@ -119,7 +122,7 @@ export async function checkSources(facts: readonly Fact[]): Promise<string[]> {
     const { kind, text } = fact.check;
     const problem =
       kind === "phrase"
-        ? page.includes(text!) ? null : `the page no longer says ${text}`
+        ? plain(page).includes(text!) ? null : `the page no longer says ${text}`
         : kind === "issuer-history"
           ? checkHistory(fact, page)
           : checkRecords(fact, (JSON.parse(page) as { _embedded: { records: Horizon[] } })._embedded.records);

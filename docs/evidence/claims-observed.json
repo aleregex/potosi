@@ -1809,7 +1809,7 @@
       }
     },
     "market-figure": {
-      "at": "2026-12-27T07:36:39.338Z",
+      "at": "2026-12-27T16:14:06.181Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1818,7 +1818,7 @@
           "scripts/market-figure.ts",
           "--check"
         ],
-        "timeoutSecs": 90
+        "timeoutSecs": 300
       },
       "result": "PASS",
       "detail": "exit 0",
