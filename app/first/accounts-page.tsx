@@ -16,7 +16,7 @@ const file = (name: string) => `${repository}/blob/main/docs/evidence/${name}`;
 /** How many accounts used the vault, whose they are as far as anyone can tell, and who agreed to be named. */
 export function AccountsPage({ copy, locale, shown }: { copy: Copy; locale: Locale; shown: ShownAccounts }) {
   const t = copy.accounts;
-  const { counts, testers, listed, recorded, time, since, gap } = shown;
+  const { counts, testers, listed, shown: decided, recorded, time, since, gap } = shown;
   const values = { when: formatMoment(time, locale), since: formatMoment(since, locale) };
   return (
     <Screen
@@ -114,6 +114,9 @@ export function AccountsPage({ copy, locale, shown }: { copy: Copy; locale: Loca
             {paragraph}
           </p>
         ))}
+        <p className="text-[14px] leading-[1.45]" data-testid="accounts-decided">
+          {fill(t.decided, { count: decided })}
+        </p>
         <Hairline />
         <a href={file("our-accounts.json")} target="_blank" rel="noreferrer" data-testid="accounts-list" className={`text-[14px] ${LINK}`}>
           {fill(t.list, { count: listed })}

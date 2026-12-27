@@ -45,6 +45,8 @@ export async function twice<T>(read: () => Promise<T>): Promise<T> {
 export interface HorizonTransaction {
   successful: boolean;
   ledger: number;
+  source_account: string;
+  fee_account: string;
   envelope_xdr: string;
   result_xdr: string;
 }
@@ -58,6 +60,16 @@ async function horizon<T>(path: string): Promise<T | null> {
 }
 
 export const horizonTransaction = (hash: string) => horizon<HorizonTransaction>(`/transactions/${hash}`);
+/** Who created an account, and in which transaction. null when Horizon has no such account or it was not created by another. */
+export async function creationOf(address: string): Promise<{ creator: string; hash: string } | null> {
+  interface Page {
+    _embedded: { records: Array<{ type: string; funder?: string; account?: string; transaction_hash: string }> };
+  }
+  const page = await horizon<Page>(`/accounts/${address}/operations?order=asc&limit=1`);
+  const first = page?._embedded.records[0];
+  return first?.type === "create_account" && first.account === address && first.funder !== undefined ? { creator: first.funder, hash: first.transaction_hash } : null;
+}
+
 export const accountExists = async (address: string) => (await horizon(`/accounts/${address}`)) !== null;
 
 export async function rpcCall<T>(method: string, params?: unknown): Promise<T> {

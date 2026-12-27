@@ -3,7 +3,7 @@ import { cacheLife } from "next/cache";
 import oursFile from "@/docs/evidence/our-accounts.json";
 import record from "@/docs/evidence/accounts.json";
 import testersFile from "@/docs/evidence/testers.json";
-import { countAccounts, mergeEvents, parseTesters, type AccountsRecord, type Counts, type Tester } from "@/lib/potosi/accounts";
+import { countAccounts, mergeEvents, oursOf, parseTesters, type AccountsRecord, type Counts, type Tester } from "@/lib/potosi/accounts";
 import { resolveMode } from "@/lib/potosi/config";
 import { TESTNET_DEPLOYMENT } from "@/lib/potosi/soroban/deployment";
 import { readVaultEvents } from "@/lib/potosi/soroban/account-events";
@@ -15,6 +15,8 @@ export interface ShownAccounts {
   testers: Tester[];
   /** How many addresses are on our list. */
   listed: number;
+  /** How many accounts are ours by a transaction and not by the list. */
+  shown: number;
   /** Why the figures are the recorded ones. null when the network was read. */
   recorded: "simulated" | "unread" | null;
   /** When it was read or recorded, in unix seconds. */
@@ -38,10 +40,10 @@ const SOURCES: Sources = { record: record as AccountsRecord, ours: oursFile, tes
 export async function accountsToShow(read = readVaultEvents, sources = SOURCES): Promise<ShownAccounts> {
   const { record: kept, vault } = sources;
   if (kept.vault !== vault) throw new Error("The recorded accounts are of another vault: run pnpm record:accounts.");
-  const ours = new Set(sources.ours.map(({ address }) => address));
+  const ours = oursOf(sources.ours, kept.decided);
   const testers = parseTesters(sources.testers);
   const named = new Set(testers.map(({ account }) => account));
-  const base = { testers, listed: ours.size, since: kept.deployed.time };
+  const base = { testers, listed: sources.ours.length, shown: kept.decided.length, since: kept.deployed.time };
   const recorded = (why: "simulated" | "unread"): ShownAccounts => ({
     ...base,
     counts: countAccounts(kept.events, ours, named, kept.recordedAt),

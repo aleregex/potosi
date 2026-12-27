@@ -2,9 +2,9 @@
  * How many accounts used the vault, and whose they are. Pure: no network.
  *
  * The network names an account and never its owner. An account is ours when it
- * is on the project's list, confirmed not ours when a person who is named said
- * it is theirs, and otherwise nobody can tell: our own test runs and a
- * visitor's account look the same.
+ * is on the project's list or a transaction ties it to us, confirmed not ours
+ * when a person who is named said it is theirs, and otherwise nobody can tell:
+ * most of our own test runs and a visitor's account look the same.
  */
 
 /** The vault's events whose first topic after the name is the account they are about. */
@@ -43,6 +43,32 @@ export interface VaultEvent {
   hash: string;
 }
 
+/**
+ * Why an account that is not on the list is ours all the same:
+ *
+ * - `sent`: an address on the list sent, or paid for, a transaction that only
+ *   the account itself could allow. Not used for passkey accounts: the public
+ *   site pays for those of its visitors too.
+ * - `created`: an address on the list created it.
+ * - `local`: its passkey signed on a copy of the site on the signer's own
+ *   computer, and until `PRIVATE_UNTIL` only the project had the code.
+ */
+export interface Decision {
+  account: string;
+  by: "sent" | "created" | "local";
+  /** The address on the list, or the address of the site that the passkey signed for. */
+  who: string;
+  /** The transaction that shows it. */
+  hash: string;
+}
+
+/** The repository was still private then, 2026-12-27 18:00 UTC, so nobody else could run the site on their own computer. */
+export const PRIVATE_UNTIL = 1_798_394_400;
+
+/** The addresses on the list and those that a transaction ties to us. */
+export const oursOf = (listed: ReadonlyArray<{ address: string }>, decided: readonly Decision[]): Set<string> =>
+  new Set([...listed.map(({ address }) => address), ...decided.map(({ account }) => account)]);
+
 export interface Metric {
   /** In the 24 hours before the reading. */
   day: number;
@@ -54,7 +80,7 @@ export interface Counts {
   ours: number;
   cannotTell: number;
   notOurs: number;
-  /** The three below leave out the accounts on our list. */
+  /** The three below leave out our accounts. */
   setAside: Metric;
   gotDollars: Metric;
   gaveBack: Metric;
@@ -69,6 +95,8 @@ export interface AccountsRecord {
   recordedAt: number;
   /** Stretches whose events the network had forgotten before they were read. */
   gaps: Array<{ from: number; to: number }>;
+  /** Accounts that are ours without being on the list. */
+  decided: Decision[];
   totals: Counts;
   events: VaultEvent[];
 }
