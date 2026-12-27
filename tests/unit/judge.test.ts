@@ -103,7 +103,7 @@ describe("without a network", () => {
   it("makes no request, and every check that rests on fixed evidence passes", () => {
     expect(whole.stderr).not.toContain("NETWORK USED");
     expect([0, 1]).toContain(whole.code);
-    for (const id of ["loan", "price-rule", "february", "fingerprints", "market", "readme-links"]) {
+    for (const id of ["loan", "price-rule", "february", "fingerprints", "market", "readme-links", "accounts"]) {
       expect(resultOf(whole, id)).toMatchObject({ result: "PASS" });
     }
     // Two checks also say when something has to be refreshed: tests to count again, a claim to look at again.
@@ -116,6 +116,12 @@ describe("without a network", () => {
     }
     expect(whole.code).toBe(whole.report.checks.every(({ result }) => result === "PASS") ? 0 : 1);
   });
+
+  it("catches a recorded total that its events do not give", async () => {
+    const root = copy();
+    flip(root, "docs/evidence/accounts.json", after('"cannotTell": '));
+    expect(resultOf(await judge(root, ["--json"]), "accounts")).toMatchObject({ result: "FAIL", detail: expect.stringContaining("cannotTell is") });
+  }, SLOW);
 
   it("would be caught if it made one", async () => {
     const { code, stderr } = await judge(ROOT, ["--live"], { guard: true });
@@ -287,7 +293,7 @@ describe("--live", () => {
     expect(code).toBe(1);
     expect(stdout).toContain("The problem is the network, not Potosí: ");
     expect(stdout).toMatch(/^PASS {2}recorded loan /m);
-    expect(stdout.match(/^FAIL .*not compared, the network did not answer/gm)).toHaveLength(5);
+    expect(stdout.match(/^FAIL .*not compared, the network did not answer/gm)).toHaveLength(6);
   }, SLOW);
 
   it("accepts a network that returns the recorded loan, and does not blame it for a missing page", async () => {

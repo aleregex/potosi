@@ -3,10 +3,12 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Account, Address, Contract, Networks, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { ACCOUNT_EVENTS, countAccounts, mergeEvents, parseTesters, type AccountsRecord, type VaultEvent } from "../../lib/potosi/accounts.ts";
 import { replayFebruary } from "../../lib/potosi/february.ts";
 import { formatAmount } from "../../lib/potosi/units.ts";
 import { figures as accrualFigures } from "./accrual.ts";
 import { recheckHistory } from "./accrual-main.ts";
+import { differences, eventOfReply, madeACompleteLoan, recordProblems, recount } from "./judge-accounts.ts";
 import { answerProblems, checkClaims, NoAnswer, parseClaims, type Answers, type Claim, type Observation } from "./claims.ts";
 import { checkLoan, comparableMeta, LOAN_FILE, type LoanFile } from "./judge-loan.ts";
 import { addressExists, asPrinted, contractCode, contractCodeHash, horizonTransaction, horizonUrl, request, rpcCall, rpcTransaction, twice } from "./judge-net.ts";
@@ -129,6 +131,24 @@ function claimsFile(): string {
   return `${claims.length} claims of a known kind, each with a recorded answer that supports it, none older than ${oldest}`;
 }
 
+const ACCOUNTS = "docs/evidence/accounts.json";
+
+function accountFiles() {
+  return {
+    record: json<AccountsRecord>(ACCOUNTS),
+    ours: json<{ address: string; what: string }[]>("docs/evidence/our-accounts.json"),
+    testers: parseTesters(json("docs/evidence/testers.json")),
+  };
+}
+
+function recordedAccounts(): string {
+  const { record, ours, testers } = accountFiles();
+  demand(recordProblems(record, json<Deployment>("deployments/testnet.json").vault.contractId, ours, testers));
+  const { accounts, ours: mine, cannotTell, notOurs } = record.totals;
+  const day = new Date(record.recordedAt * 1000).toISOString().slice(0, 10);
+  return `on ${day}, ${accounts} accounts had used the vault: ${mine} ours, ${cannotTell} cannot tell, ${notOurs} confirmed not ours; ${testers.length} named testers`;
+}
+
 const OFFLINE: Check[] = [
   { id: "loan", title: "recorded loan", criteria: ["working product"], run: recordedLoan },
   { id: "price-rule", title: "price rule on real history", criteria: ["innovation"], run: priceRule },
@@ -138,6 +158,7 @@ const OFFLINE: Check[] = [
   { id: "readme-figures", title: "README figures", criteria: ["code quality"], run: readmeFigures },
   { id: "readme-links", title: "README local links", criteria: ["code quality"], run: readmeLinks },
   { id: "claims", title: "claims and their answers", criteria: ["working product", "code quality"], run: claimsFile },
+  { id: "accounts", title: "recorded accounts", criteria: ["working product"], run: recordedAccounts },
 ];
 
 // ---- Against the network ----
@@ -261,11 +282,74 @@ async function proofPage(): Promise<string> {
   return `${url}: ${await linkedOnNetwork(text)}`;
 }
 
+interface EventsReply {
+  events: Parameters<typeof eventOfReply>[0][];
+  cursor: string;
+  latestLedger: number;
+  latestLedgerCloseTime: string;
+}
+
+/** The vault's events the RPC still has, from `since` ledgers on, asked and read without the app's own client. */
+async function eventsOnNetwork(vault: string, since: number) {
+  const { oldestLedger } = await rpcCall<{ oldestLedger: number }>("getHealth");
+  // The oldest ledger moves on while the requests are on their way.
+  const startLedger = Math.max(since, oldestLedger + 120);
+  const filters = [{ type: "contract", contractIds: [vault] }];
+  const replies: EventsReply["events"] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const page: EventsReply = await rpcCall("getEvents", { filters, ...(cursor === undefined ? { startLedger } : {}), pagination: { limit: 1000, ...(cursor === undefined ? {} : { cursor }) } });
+    replies.push(...page.events);
+    // A cursor names a ledger in its upper half.
+    const reached = Number(BigInt(page.cursor.split("-")[0]) >> 32n);
+    if (reached >= page.latestLedger || page.cursor === cursor) return { replies, startLedger, now: Number(page.latestLedgerCloseTime) };
+    cursor = page.cursor;
+  }
+}
+
+/** The counts the page would show now, against a count of the same events made apart from it. */
+async function accountsOnNetwork(): Promise<string> {
+  const { record, ours, testers } = accountFiles();
+  const { replies, now } = await eventsOnNetwork(record.vault, record.deployed.ledger);
+  const listed = new Set(ours.map(({ address }) => address));
+  const network = replies.flatMap((reply) => eventOfReply(reply, ACCOUNT_EVENTS) ?? []);
+  const problems: string[] = [];
+
+  // What both have must be the same, and nothing from before the reading may be missing from the record.
+  const kept = new Map(record.events.map((event) => [event.id, JSON.stringify(event)]));
+  for (const event of network) {
+    const recorded = kept.get(event.id);
+    if (recorded === undefined && event.time < record.recordedAt) problems.push(`event ${event.id} is on the network and not in the record`);
+    if (recorded !== undefined && recorded !== JSON.stringify(event)) problems.push(`event ${event.id} is recorded differently`);
+  }
+  const first = network[0]?.time ?? now;
+  const found = new Set(network.map(({ id }) => id));
+  problems.push(...record.events.filter(({ id, time }) => time > first && !found.has(id)).map(({ id }) => `event ${id} is recorded and not on the network`));
+
+  const every = new Map<string, VaultEvent>([...record.events, ...network].map((event) => [event.id, event]));
+  const merged = [...every.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const { decodeVaultEvent } = await import("../../lib/potosi/soroban/account-events.ts");
+  const asTheApp = replies.flatMap((reply) => {
+    const topic = reply.topic.map((text) => xdr.ScVal.fromXdr(text, "base64"));
+    return decodeVaultEvent({ ...reply, topic, value: xdr.ScVal.fromXdr(reply.value, "base64") }) ?? [];
+  });
+  const page = countAccounts(mergeEvents(record.events, asTheApp), listed, new Set(testers.map(({ account }) => account)), now);
+  problems.push(...differences(page, recount(merged, listed, testers, now)));
+
+  for (const { name, account } of testers) {
+    if (!madeACompleteLoan(merged.filter((event) => event.account === account))) problems.push(`${name}'s account made no complete loan`);
+  }
+  demand(problems);
+  const loans = testers.length === 0 ? "no tester is named yet" : `each of the ${testers.length} named testers' accounts made a complete loan`;
+  return `${network.length} events agree with the record; counted apart from the page, ${page.accounts} accounts: ${page.ours} ours, ${page.cannotTell} cannot tell, ${page.notOurs} not ours; ${loans}`;
+}
+
 const LIVE: Check[] = [
   { id: "loan-live", title: "loan on the network", criteria: ["working product"], run: loanOnNetwork },
   { id: "code-live", title: "code on the network", criteria: ["code quality"], run: codeOnNetwork },
   { id: "claims-live", title: "claims on the network", criteria: ["working product", "code quality"], run: claimsOnNetwork },
   { id: "readme-live", title: "README links on the network", criteria: ["working product"], run: () => linkedOnNetwork(read("README.md")) },
+  { id: "accounts-live", title: "accounts on the network", criteria: ["working product"], run: accountsOnNetwork },
   { id: "proof-page", title: "live proof page", criteria: ["working product"], run: proofPage },
 ];
 
