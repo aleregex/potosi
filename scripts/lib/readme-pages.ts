@@ -20,6 +20,7 @@ import type { MarketFigures } from "./market.ts";
 import { COVERAGE_FILE, type CoverageRecord } from "./coverage.ts";
 import { firstScreenFigures, type ContractsTime, type JudgeRun, type Loan, type ThirdParty } from "./first-screen.ts";
 import { attacksInSource, siteFigures, type SiteRecord } from "./live-site.ts";
+import { findingFigures } from "./findings.ts";
 import { MUTATION_FILE, type MutationRecord } from "./mutation.ts";
 import { propertyTable, rustProperties, typescriptProperties, type PropertyTest } from "./property-tests.ts";
 import { qualityFigures } from "./quality-page.ts";
@@ -159,6 +160,7 @@ export function collect(): Record<string, string> {
     contracts: contractTable(),
     ...marketFiguresText(assets, quotes, terms),
     ...sellingFigures(JSON.parse(read("docs/evidence/market-selling.json")) as SellingRecord),
+    ...findingFigures(read("docs/security.md")),
     ...qualityFigures(mutation, coverage),
     ...builtFigures({
       deployed: JSON.parse(read("deployments/testnet.json")),
