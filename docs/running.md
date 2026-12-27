@@ -122,7 +122,7 @@ pnpm lint
 pnpm typecheck
 pnpm test                # unit and component tests (Vitest)
 pnpm test:e2e            # end-to-end in the simulation, phone and desktop widths
-pnpm test:e2e:testnet    # the same suite with real testnet transactions, plus passkey accounts, whose fees the app pays itself; slow, because every step waits for the network
+pnpm test:e2e:testnet    # the same suite with real testnet transactions, plus passkey accounts, whose fees the app pays itself; slow: `one-tap` and `break-it` alone took 24 minutes on 27 December 2026
 pnpm verify              # lint, typecheck, test, build, test:e2e
 pnpm test:contracts      # every contract test, in a fresh clone too; needs only rustup; several minutes the first time
 pnpm check:contracts     # build, fmt, clippy and tests of every contract (scripts/check-contracts.sh --long adds the long ones)

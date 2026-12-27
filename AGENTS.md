@@ -99,7 +99,7 @@ The last lines on success, copied from runs on 2026-12-24 (macOS arm64, Node 24.
 | `pnpm dev` | | `✓ Ready in 299ms`, after `- Local: http://localhost:3000`. More lines may follow. It runs until Ctrl+C |
 | `pnpm test` | | `Test Files  N passed (N)` and `Tests  N passed (N)`, then the duration and a tip about the test environment. No `failed` |
 | `pnpm test:contracts` | rustup | `All contract tests passed.`, then one line per crate, like `bond: ok, 28 tests passed, 0 ignored` |
-| `pnpm test:e2e` | Chromium, see above | `N skipped` and `N passed`, with no `failed`. The skipped ones need testnet: `pnpm test:e2e:testnet` |
+| `pnpm test:e2e` | Chromium, see above | `N skipped` and `N passed`, with no `failed`. The skipped ones need testnet (`pnpm test:e2e:testnet`), or ask for a page without a browser and run once, not at both widths |
 | `pnpm judge` | | A table with four rows, `working product` to `code quality`, after `N of N checks passed`, a line saying what was not run and one saying that these are checks and not a verdict. If tests or claims changed since they were recorded it exits 1 and says which command to run |
 | `pnpm judge --live` | network | The same table, after more checks |
 | `pnpm proof` | `stellar` CLI, network | `N of N claims passed`, with both numbers equal. The claims are in `docs/claims.json` |
