@@ -1,4 +1,4 @@
-import { activityOfReceipt, summarize, type Activity, type ActivityFeed, type Usage } from "../activity";
+import { activityOfGrant, activityOfReceipt, summarize, type Activity, type ActivityFeed, type Usage } from "../activity";
 import {
   BaseClient,
   type Address,
@@ -103,7 +103,7 @@ export class MockClient extends BaseClient {
   private activity(): Activity[] {
     return this.world
       .history()
-      .flatMap((receipt, index) => activityOfReceipt(receipt, index) ?? [])
+      .flatMap((receipt, index) => activityOfReceipt(receipt, index + 1) ?? [])
       .reverse();
   }
 
@@ -116,7 +116,10 @@ export class MockClient extends BaseClient {
   }
 
   async activityOf(user: Address): Promise<ActivityFeed> {
-    return this.feed(this.activity().filter(({ account }) => account === user));
+    const operations = this.activity().filter(({ account }) => account === user);
+    const grants = this.world.grantsTo(user).map(activityOfGrant).reverse();
+    // The faucet belongs to the bond, so only the account's own list has it.
+    return this.feed([...operations, ...grants].sort((a, b) => (a.id < b.id ? 1 : -1)));
   }
 
   async officialValues(): Promise<ValueHistory> {

@@ -70,7 +70,7 @@ describe("the visitor's statement", () => {
     expect([statement.value, statement.limit]).toEqual([owing.value, owing.limit]);
     // Nothing is left to free, so once more changes nothing.
     await freeBonds(client, ME);
-    expect((await client.activityOf(ME)).items).toHaveLength(4);
+    expect((await client.activityOf(ME)).items.map(({ kind }) => kind)).toEqual(["withdraw", "repay", "mint", "deposit", "faucet"]);
     await getDollars(client, ME, 100n * SCALE);
     expect((await read()).statement).toMatchObject({ owed: 100n * SCALE, kept: TEST_WALLET_BONDS });
   });
@@ -78,7 +78,7 @@ describe("the visitor's statement", () => {
   it("deposits once when the second half is tried again", async () => {
     await client.submit({ kind: "deposit", user: ME, amount: TEST_WALLET_BONDS });
     await getDollars(client, ME, 100n * SCALE);
-    expect((await client.activityOf(ME)).items.map(({ kind }) => kind)).toEqual(["mint", "deposit"]);
+    expect((await client.activityOf(ME)).items.map(({ kind }) => kind)).toEqual(["mint", "deposit", "faucet"]);
   });
 });
 
@@ -204,8 +204,23 @@ describe("the simulation after a reload", () => {
     const second = mockBackend(undefined, storage);
     expect(second.restore()).toBe(account);
     expect(await second.client(account).balances(account)).toEqual(await first.client(account).balances(account));
-    expect((await second.client(account).activityOf(account)).items).toHaveLength(2);
+    expect((await second.client(account).activityOf(account)).items.map(({ kind }) => kind)).toEqual(["mint", "deposit", "faucet"]);
     expect(second.reset().restore()).toBeNull();
+  });
+
+  it("finds an account that came in with nothing, and gives it test bonds once", async () => {
+    const storage = memoryStore();
+    const account = await mockBackend(undefined, storage).enter(0n);
+    const second = mockBackend(undefined, storage);
+    expect(second.restore()).toBe(account);
+    const client = second.client(account);
+    expect(await client.balances(account)).toEqual({ bond: 0n, ptsi: 0n });
+    expect((await client.activityOf(account)).items).toEqual([]);
+    await second.takeTestBonds(account, TEST_WALLET_BONDS);
+    // Asked again after an answer that was lost, it has nothing to add.
+    await second.takeTestBonds(account, TEST_WALLET_BONDS);
+    expect((await client.balances(account)).bond).toBe(TEST_WALLET_BONDS);
+    expect((await client.activityOf(account)).items).toMatchObject([{ kind: "faucet", amount: TEST_WALLET_BONDS, explorerUrl: null }]);
   });
 
   it("starts anew when what was kept cannot be read", () => {

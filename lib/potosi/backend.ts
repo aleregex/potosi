@@ -11,10 +11,13 @@ import type { KeyValueStore } from "./storage";
 
 /** An account signed for by a passkey on the visitor's device, with no key kept by the app. */
 export interface PasskeyAccess {
-  /** Creates the passkey and its account, and gives the account test bonds. */
-  create(): Promise<Address>;
-  /** Asks for a passkey and opens its account. */
-  signIn(): Promise<Address>;
+  /**
+   * Creates the passkey and its account, which is one prompt. With `bonds` the
+   * account also takes that many test bonds before it opens: a second prompt.
+   */
+  create(bonds?: bigint): Promise<Address>;
+  /** Asks for a passkey and opens its account. `bonds` finishes an account that `create` left without them. */
+  signIn(bonds?: bigint): Promise<Address>;
   signOut(): Promise<void>;
   /** The signed-in passkey account, if there is one. */
   current(): Address | null;
@@ -28,7 +31,7 @@ export interface PasskeyAccess {
 export interface WalletAccess {
   /** The network the wallet has to be on, as wallets write it. */
   readonly networkName: string;
-  /** Asks the wallet for its address, and gives that account test bonds if it has none. */
+  /** Asks the wallet for its address. The account keeps what it holds: usually no bonds. */
   connect(): Promise<Address>;
   disconnect(): void;
   /** The connected account, if there is one. */
@@ -47,8 +50,14 @@ export interface Backend {
   readonly mode: Mode;
   /** A client that signs as `account`, or a read-only one before there is an account. */
   client(account: Address | null): PotosiClient;
-  /** Creates a test account and gives it test bonds. `bonds` defaults to the full faucet amount. */
+  /** Creates a test account and gives it test bonds. `bonds` defaults to the full faucet amount; with zero it starts empty. */
   enter(bonds?: bigint): Promise<Address>;
+  /**
+   * The bond's faucet, signed by `account`: brings the bonds in its wallet up
+   * to `amount`. After a try whose end is not known it only gives what is
+   * missing. Exists where `bondsFromFaucet` says so.
+   */
+  takeTestBonds(account: Address, amount: bigint): Promise<void>;
   /** null where passkey accounts cannot be used. */
   readonly passkey: PasskeyAccess | null;
   /** null in the simulation, where there is nothing for a wallet to sign. */
@@ -100,12 +109,18 @@ export function mockBackend(given?: MockWorld, storage?: KeyValueStore): Backend
     enter: async (bonds) => {
       if (account !== null) return account;
       const address = `demo-${randomSuffix()}`;
-      world.faucet(address, bonds);
+      if (bonds !== 0n) world.faucet(address, bonds);
       if (storage) {
         account = address;
         keep(ACCOUNT_KEY, address);
+        // An account that starts empty changed nothing in the world, so it is not saved yet.
+        keep(WORLD_KEY, world.save());
       }
       return address;
+    },
+    takeTestBonds: async (address, amount) => {
+      const { bond } = world.balances(address);
+      if (bond < amount) world.faucet(address, amount - bond);
     },
     passkey: null,
     wallet: null,

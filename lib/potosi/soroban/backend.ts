@@ -2,7 +2,6 @@ import { Keypair } from "@stellar/stellar-sdk";
 import type { Backend } from "../backend";
 import type { Address } from "../client";
 import { PotosiError } from "../errors";
-import { TEST_WALLET_BONDS } from "../statement";
 import { SCALE } from "../units";
 import { PriceSetupReader, SorobanClient } from "./client";
 import { encodeAddress, encodeAmount, readAmount } from "./codec";
@@ -108,28 +107,31 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
           store: new PasskeyStore(options.passkeyStorage ?? browserStore(memoryStore), vault),
           sponsor: new SponsorClient(sponsor),
           loadKit: () => loadPasskeyKit(options.rpcUrl ?? TESTNET_URLS.rpc, sponsor),
-          bonds: FAUCET_BONDS,
           onSignOut: () => session.clearHistory(),
         });
   const breakIt = new TestnetScenario({ network, session, storage, exists, fund });
 
-  /** The visitor's own account: created if it is new, and given test bonds if it has none here. */
-  async function prepareWallet(signer: TransactionSigner): Promise<void> {
-    const { address } = signer;
+  /** The visitor's own account: created if it is new, so that it can pay the network. It gets no bonds. */
+  async function prepareWallet({ address }: TransactionSigner): Promise<void> {
     if (!(await exists(address))) await fund(address);
-    const [held, position] = await Promise.all([
-      network.view(bond, "balance", [encodeAddress(address)]).then(readAmount),
-      new SorobanClient(network, session, address, setup).position(address),
-    ]);
-    if (held + position.collateral > 0n) return;
-    await network.exclusively(address, () =>
-      network.invoke(signer, { contractId: bond, method: "faucet", args: [encodeAddress(address), encodeAmount(TEST_WALLET_BONDS)] }),
-    );
   }
 
   const wallet = walletAccount({ network, session, prepare: prepareWallet });
   const sessionSigners = sessionKeySigners(network, session);
   const signers: Signers = (address) => sessionSigners(address) ?? passkeys?.signers(address) ?? wallet.signers(address);
+
+  async function takeTestBonds(address: Address, amount: bigint): Promise<void> {
+    const signer = signers(address);
+    if (signer === null) throw new PotosiError("NotAuthorized");
+    try {
+      await network.exclusively(address, async () => {
+        const held = readAmount(await network.view(bond, "balance", [encodeAddress(address)]));
+        if (held < amount) await signer.send({ contractId: bond, method: "faucet", args: [encodeAddress(address), encodeAmount(amount - held)] });
+      });
+    } finally {
+      changed();
+    }
+  }
 
   /** Tells the app about every change this tab makes. */
   class NotifyingClient extends SorobanClient {
@@ -162,6 +164,7 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
       });
       return entering;
     },
+    takeTestBonds,
     passkey: passkeys,
     wallet,
     helperKey: {

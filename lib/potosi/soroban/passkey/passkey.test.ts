@@ -136,6 +136,7 @@ describe("creating and signing in", () => {
   let storage: ReturnType<typeof memoryStore>;
   let kit: PasskeyKit;
   let healthy: boolean;
+  let network: SorobanNetwork;
 
   function accounts() {
     const sponsor = new SponsorClient("https://sponsor.test");
@@ -143,11 +144,10 @@ describe("creating and signing in", () => {
       if (!healthy) throw new PotosiError("SponsorUnavailable");
     });
     return passkeyAccounts({
-      network: {} as SorobanNetwork,
+      network,
       store: new PasskeyStore(storage, VAULT),
       sponsor,
       loadKit: async () => kit,
-      bonds: 1n,
       onSignOut: () => {},
     });
   }
@@ -155,6 +155,7 @@ describe("creating and signing in", () => {
   beforeEach(() => {
     storage = memoryStore();
     healthy = true;
+    network = {} as SorobanNetwork;
     kit = {
       contractId: undefined,
       createWallet: vi.fn(async () => Promise.reject(domError("NotAllowedError"))),
@@ -193,6 +194,31 @@ describe("creating and signing in", () => {
     expect(await errorName(access.create())).toBe("SponsorRefused");
     expect(kit.credentials.deploy).toHaveBeenCalledWith(RECORD.credentialId, { autoSubmit: true });
     expect(kit.createWallet).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks once for a new account, and a second time only when it is to start with bonds", async () => {
+    kit.createWallet = vi.fn(async () => ({ credentialId: RECORD.credentialId, contractId: ACCOUNT, submitResult: { success: true } }));
+    const view = vi.fn(async () => 0n);
+    network = {
+      deployment: TESTNET_DEPLOYMENT,
+      view,
+      exclusively: async (_account: string, work: () => Promise<unknown>) => work(),
+      record: async () => ({ auth: [], events: [] }),
+      latestLedger: async () => Promise.reject(domError("NotAllowedError")),
+    } as unknown as SorobanNetwork;
+    const access = accounts();
+    expect(await access.create()).toBe(ACCOUNT);
+    expect(access.current()).toBe(ACCOUNT);
+    expect(view).not.toHaveBeenCalled();
+
+    // The second prompt is cancelled: the account waits, and what is left is asked for again.
+    storage = memoryStore();
+    const full = accounts();
+    expect(await errorName(full.create(5n))).toBe("PasskeyCancelled");
+    expect(full.current()).toBeNull();
+    expect(stored()).toMatchObject({ deployed: true, ready: false });
+    expect(await full.create()).toBe(ACCOUNT);
+    expect(kit.createWallet).toHaveBeenCalledTimes(2);
   });
 
   it("reports a cancelled or a missing passkey on sign-in", async () => {

@@ -1,7 +1,7 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MockWorld, PotosiError, mockBackend, type Backend, type PasskeyAccess } from "@/lib/potosi";
+import { FAUCET_AMOUNT, MockWorld, PotosiError, mockBackend, type Backend, type PasskeyAccess } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
 import { AccountGate } from "./account-gate";
 import { PasskeyBar } from "./passkey-bar";
@@ -53,6 +53,17 @@ describe("the account gate with passkeys", () => {
     await userEvent.click(screen.getByTestId("passkey-sign-out"));
     expect(await screen.findByTestId("account-gate")).toBeTruthy();
     expect(screen.queryByTestId("passkey-account")).toBeNull();
+  });
+
+  it("gives an account made here the full test bonds, and says where they are to one that holds none", async () => {
+    const parts = withPasskeys();
+    show(parts);
+    await userEvent.click(screen.getByTestId("passkey-create"));
+    expect(parts.access.create).toHaveBeenCalledWith(FAUCET_AMOUNT);
+    // This stand-in made the account without them.
+    expect((await screen.findByTestId("no-bonds-notice")).querySelector("a")?.getAttribute("href")).toBe("/account");
+    await act(async () => void parts.world.faucet(ACCOUNT));
+    await waitFor(() => expect(screen.queryByTestId("no-bonds-notice")).toBeNull());
   });
 
   it("stays usable after a cancelled prompt", async () => {

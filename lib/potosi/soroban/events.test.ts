@@ -76,6 +76,12 @@ describe("the vault's events, as testnet returned them", () => {
     });
   });
 
+  it("reads the bond's own event for new bonds as test bonds received", () => {
+    const given = decodeEvent({ ...events[0], topic: [nativeToScVal("mint", { type: "symbol" }), events[0].topic[1]], value: nativeToScVal({ amount: 1_000n * SCALE }) })!;
+    expect(given).toMatchObject({ kind: "faucet", amount: 1_000n * SCALE, hash: events[0].txHash });
+    expect(activityText(given)).toBe("Received 1,000.00 test bonds");
+  });
+
   it("counts a close and a swap from another account, which were not recorded", () => {
     const made = (name: string, data: Record<string, bigint>) =>
       decodeEvent({

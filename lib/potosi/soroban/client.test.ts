@@ -6,7 +6,7 @@ import type { Operation, PotosiClient } from "../client";
 import { PotosiError } from "../errors";
 import { SCALE } from "../units";
 import { testnetBackend, type TestnetOptions } from "./backend";
-import { encodeAddress } from "./codec";
+import { encodeAddress, encodeAmount } from "./codec";
 import { TESTNET_DEPLOYMENT } from "./deployment";
 import { NOT_FOUND, fastOptions, recorded, stubNetwork } from "./testing";
 
@@ -149,6 +149,26 @@ describe("the test account", () => {
     network.friendbot = () => new Response("{}");
     const address = await backend.enter();
     expect(backend.restore()).toBe(address);
+  });
+
+  it("can start with nothing, and asks the faucet only when told to", async () => {
+    network.views["balance:bond"] = encodeAmount(0n).toXdr("base64");
+    const address = await backend.enter(0n);
+    expect(backend.restore()).toBe(address);
+    expect(count("sendTransaction")).toBe(0);
+    let changes = 0;
+    backend.subscribe(() => (changes += 1));
+    await backend.takeTestBonds(address, 1_000n * SCALE);
+    expect(count("sendTransaction")).toBe(1);
+    expect(changes).toBe(1);
+    // The bonds arrived although the answer was lost: another try sends nothing.
+    network.views["balance:bond"] = encodeAmount(1_000n * SCALE).toXdr("base64");
+    await backend.takeTestBonds(address, 1_000n * SCALE);
+    expect(count("sendTransaction")).toBe(1);
+  });
+
+  it("gives no bonds to an account that nothing here signs for", async () => {
+    expect(await rejection(backend.takeTestBonds(recorded.account, 1n))).toBe("NotAuthorized");
   });
 
   it("is forgotten on reset", async () => {

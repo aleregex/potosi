@@ -381,15 +381,15 @@ export class SorobanNetwork {
   }
 
   /**
-   * The events one contract emitted from ledger `start` up to, not including,
+   * The events one contract, or several, emitted from ledger `start` up to, not including,
    * `end`, oldest first. The RPC looks through a limited number of ledgers per
    * request, so this follows its cursor until it has reached `end`. `account`
    * keeps only the events whose first topic after the name is that address.
    */
-  async contractEvents(contractId: string, start: number, end: number, account?: string): Promise<ContractEvents> {
+  async contractEvents(contractId: string | string[], start: number, end: number, account?: string): Promise<ContractEvents> {
     // "**" stands for any further topics.
     const topics = account === undefined ? {} : { topics: [["*", new Address(account).toScVal().toXdr("base64"), "**"]] };
-    const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [contractId], ...topics }];
+    const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [contractId].flat(), ...topics }];
     const page = async (request: rpc.Api.GetEventsRequest) => {
       const [reply] = await this.fresh(async () => [await this.retry(() => this.server.getEvents(request))]);
       return reply;

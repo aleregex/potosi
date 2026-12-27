@@ -16,7 +16,7 @@ describe("resolveMode", () => {
 });
 
 describe("bondsFromFaucet", () => {
-  it("is true only where the bonds are test tokens", () => {
+  it("is true only where a faucet gives test bonds", () => {
     expect(bondsFromFaucet("mock")).toBe(true);
     expect(bondsFromFaucet("testnet")).toBe(true);
     expect(bondsFromFaucet("mainnet")).toBe(false);

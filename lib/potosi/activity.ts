@@ -6,6 +6,7 @@ import type { Address, Receipt } from "./client";
 import { formatAmount } from "./units";
 
 export type ActivityKind =
+  | "faucet"
   | "deposit"
   | "mint"
   | "pay"
@@ -34,7 +35,7 @@ export type ActivityKind =
   | "excess_booked"
   | "shortfall_covered";
 
-/** One event of the vault. */
+/** One event of the vault, or the bond's faucet giving an account its test bonds. */
 export interface Activity {
   /** Unique, and larger for a later event. */
   id: string;
@@ -128,6 +129,8 @@ export function activityText({ kind, amount, other, on }: Activity): string {
   const a = formatAmount(amount ?? 0n);
   const b = formatAmount(other ?? 0n);
   switch (kind) {
+    case "faucet":
+      return `Received ${a} test bonds`;
     case "deposit":
       return `Locked ${a} bonds`;
     case "mint":
@@ -194,10 +197,18 @@ export function timeAgo(time: number, now: number): string {
   return days === 1 ? "1 day ago" : `${days} days ago`;
 }
 
+/** Ids sort by when things happened. A grant comes right after the operation applied before it. */
+const orderId = (sequence: number) => String(sequence).padStart(10, "0");
+
+/** Test bonds of the simulation's faucet, as the event the bond would have emitted. */
+export function activityOfGrant({ account, amount, time, hash, after }: { account: Address; amount: bigint; time: number; hash: string; after: number }, index: number): Activity {
+  return { id: `${orderId(after)}-${orderId(index)}`, kind: "faucet", account, amount, other: null, on: null, time, hash, explorerUrl: null };
+}
+
 /** The simulation's receipt as the event the vault would have emitted, or null when it would emit none. */
 export function activityOfReceipt({ operation, effects, hash, time, explorerUrl }: Receipt, sequence: number): Activity | null {
   const entry = (kind: ActivityKind, account: Address, amount: bigint | null = null, other: bigint | null = null): Activity => ({
-    id: String(sequence).padStart(10, "0"),
+    id: orderId(sequence),
     kind,
     account,
     amount,

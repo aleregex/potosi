@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { usePotosi, type AccountSnapshot, type Snapshot } from "@/app/potosi-provider";
-import { BOND_SYMBOL, FAUCET_AMOUNT, formatAmount, isPotosiError, moneyMap } from "@/lib/potosi";
+import { BOND_SYMBOL, FAUCET_AMOUNT, bondsFromFaucet, formatAmount, isPotosiError, moneyMap } from "@/lib/potosi";
 import { Button, Notice, SECTION, SECTION_TITLE } from "./primitives";
 import { Bars } from "./money-map";
 import { Loading } from "./read-problem";
@@ -67,7 +68,7 @@ function PasskeyButtons() {
     setStatus(action);
     setProblem(null);
     try {
-      await passkey![action]();
+      await passkey![action](FAUCET_AMOUNT);
     } catch (error) {
       const cancelled = isPotosiError(error) && error.errorName === "PasskeyCancelled";
       setProblem({
@@ -102,6 +103,25 @@ function PasskeyButtons() {
             : "Follow your device's passkey prompt."}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/** For an account that came in through the first screen and holds nothing yet: where its test bonds are. */
+export function NoBondsNotice() {
+  const { mode, snapshot } = usePotosi();
+  const account = snapshot?.account;
+  if (!account || !bondsFromFaucet(mode)) return null;
+  const { balances, position } = account;
+  if ([balances.bond, balances.ptsi, position.collateral, position.debt].some((amount) => amount > 0n)) return null;
+  return (
+    <div className="mb-5">
+      <Notice title="No bonds yet" testId="no-bonds-notice">
+        This account holds no bonds, and these pages need some.{" "}
+        <Link href="/account" className="underline underline-offset-2">
+          Get test bonds on your account page
+        </Link>
+      </Notice>
     </div>
   );
 }
@@ -172,5 +192,10 @@ export function AccountGate({
     );
   }
 
-  return <>{children(snapshot.account, snapshot)}</>;
+  return (
+    <>
+      <NoBondsNotice />
+      {children(snapshot.account, snapshot)}
+    </>
+  );
 }

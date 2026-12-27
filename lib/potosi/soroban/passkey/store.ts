@@ -10,7 +10,7 @@ export interface PasskeyRecord {
   contractId: string;
   /** The account contract exists on chain. */
   deployed: boolean;
-  /** It has been given its test bonds. */
+  /** Nothing is left to do before it opens: its test bonds, when it was asked to start with some. */
   ready: boolean;
   signedIn: boolean;
 }

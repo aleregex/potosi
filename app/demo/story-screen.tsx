@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePotosi } from "@/app/potosi-provider";
+import { NoBondsNotice } from "@/app/ui/account-gate";
 import { MoneyMap } from "@/app/ui/money-map";
 import { Stepper } from "@/app/ui/stepper";
 import { PtsiNote } from "@/app/ui/ptsi-note";
@@ -315,6 +316,7 @@ export function StoryScreen() {
       <div className="mb-3 lg:hidden">
         <Stepper names={names} current={current.view} done={current.done} />
       </div>
+      {current.done === 0 ? <NoBondsNotice /> : null}
       {map}
 
       <div className={COLUMNS}>

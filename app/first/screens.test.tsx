@@ -156,7 +156,8 @@ describe("screen 1, account", () => {
     expect(await text("limit-share")).toBe("Tope 90% de tu inversión");
     expect(await text("owed")).toBe("$0,00");
     expect(await text("chart-caption")).toBe("Valor de tu inversión, últimos 30 días");
-    await waitFor(() => expect(screen.getByTestId("operations").textContent).toContain("Todavía no hay ninguna."));
+    await waitFor(() => expect(screen.getByTestId("operations").textContent).toContain("Recibiste bonos de prueba"));
+    expect(screen.getAllByTestId("operation").map((row) => row.dataset.kind)).toEqual(["faucet"]);
     expect(screen.queryByTestId("go-give-back")).toBeNull();
   });
 
@@ -164,7 +165,7 @@ describe("screen 1, account", () => {
     take(300);
     show(<AccountScreen />, "en");
     expect(await text("available")).toBe("$676.50");
-    await waitFor(() => expect(screen.getAllByTestId("operation").map((row) => row.dataset.kind)).toEqual(["mint", "deposit"]));
+    await waitFor(() => expect(screen.getAllByTestId("operation").map((row) => row.dataset.kind)).toEqual(["mint", "deposit", "faucet"]));
     expect(screen.getByTestId("go-give-back")).toBeTruthy();
     expect(screen.queryByTestId("go-free")).toBeNull();
   });
@@ -196,16 +197,16 @@ describe("screen 1, account", () => {
 
 describe("where the bonds come from", () => {
   const FAUCET = {
-    es: "Son bonos de prueba que recibiste al entrar. En la red real serían los bonos que ya tienes en tu billetera.",
-    en: "These are test bonds you received when you came in. On the real network they would be the bonds already in your wallet.",
+    es: "Son bonos de prueba. En la red real serían los que tienes en tu billetera.",
+    en: "These are test bonds. On the real network they would be the ones in your wallet.",
   };
   const ONE_STEP = {
     es: "No hay un paso aparte para depositar: al confirmar, tus bonos se guardan y recibes los dólares.",
     en: "There is no separate deposit step: when you confirm, your bonds are set aside and you get the dollars.",
   };
   const WALLET_NOTE = {
-    es: "Si tu billetera no tiene bonos, recibe 1.000 de prueba para probar.",
-    en: "If your wallet has no bonds, it gets 1,000 test bonds to try with.",
+    es: "Entras con los bonos que tenga tu billetera.",
+    en: "You come in with the bonds your wallet holds.",
   };
   /** The same world, presented as a network. */
   const on = (ui: ReactElement, mode: "testnet" | "mainnet", locale: Locale, account: string | null = ME) => {
@@ -228,7 +229,8 @@ describe("where the bonds come from", () => {
     account.unmount();
     on(<EnterScreen />, "mainnet", locale, null);
     await screen.findByTestId("enter-wallet");
-    expect(document.body.textContent).not.toContain(WALLET_NOTE[locale]);
+    expect(screen.getByText(WALLET_NOTE[locale])).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/de prueba para|test bonds/);
   });
 
   it.each(["es", "en"] as const)("says in %s on the first screen whose bonds it means", async (locale) => {
@@ -240,6 +242,103 @@ describe("where the bonds come from", () => {
   it.each(["es", "en"] as const)("says in %s before confirming that there is no separate deposit", async (locale) => {
     show(<GetScreen />, locale);
     expect(await text("get-one-step")).toBe(ONE_STEP[locale]);
+  });
+});
+
+describe("screen 1, without bonds", () => {
+  const NEW = "visitor-2";
+  const COPY = {
+    es: {
+      title: "Primero necesitas bonos.",
+      none: "Ahora no tienes bonos en tu cuenta, así que no hay dólares para sacar.",
+      test: "En la red real comprarías bonos con dólares. Aquí puedes recibir unos de prueba.",
+      buy: "Los bonos se compran con dólares, a quien los emite o en un mercado, y después aparecen aquí.",
+      submit: "Recibir 1.000 bonos de prueba",
+      working: "Trabajando",
+      retry: "Intentar de nuevo",
+      failed: "La red de prueba no respondió a tiempo y no se movió nada.",
+      received: "Recibiste bonos de prueba",
+      zero: "$0,00",
+      value: "$1.085,00",
+    },
+    en: {
+      title: "First you need bonds.",
+      none: "There are no bonds in your account right now, so there are no dollars to take.",
+      test: "On the real network you would buy bonds with dollars. Here you can get test ones.",
+      buy: "Bonds are bought with dollars, from whoever issues them or on a market, and then they appear here.",
+      submit: "Get 1,000 test bonds",
+      working: "Working",
+      retry: "Try again",
+      failed: "The test network did not answer in time and nothing moved.",
+      received: "You received test bonds",
+      zero: "$0.00",
+      value: "$1,085.00",
+    },
+  };
+  const title = () => screen.getByRole("heading", { level: 1 }).textContent;
+  const LOCALES = ["es", "en"] as const;
+
+  it.each(LOCALES)("says in %s where bonds come from, and shows the certificate at zero with one button", async (locale) => {
+    const t = COPY[locale];
+    show(<AccountScreen />, locale, NEW);
+    expect(await text("get-bonds")).toBe(t.submit);
+    expect(title()).toBe(t.title);
+    expect(await text("situation")).toBe(t.none);
+    expect(await text("where-bonds-come-from")).toBe(t.test);
+    expect(await text("value")).toBe(t.zero);
+    for (const id of ["go-get", "go-give-back", "earned-today", "available-document", "operations", "bonds-from"]) expect(screen.queryByTestId(id)).toBeNull();
+  });
+
+  it.each(LOCALES)("offers no test bonds in %s on a network without a faucet", async (locale) => {
+    const t = COPY[locale];
+    renderScreen(<AccountScreen />, { backend: { ...mockBackend(world), mode: "mainnet", demo: null }, account: NEW, locale });
+    expect(await text("where-bonds-come-from")).toBe(t.buy);
+    expect(title()).toBe(t.title);
+    expect(screen.queryByTestId("get-bonds")).toBeNull();
+    expect(screen.getByRole("main").querySelector("a, button")).toBeNull();
+    expect(screen.getByRole("main").textContent).not.toMatch(/prueba|test/i);
+  });
+
+  it.each(LOCALES)("works, fails in one sentence and gets there on the second try, in %s", async (locale) => {
+    const t = COPY[locale];
+    const mock = mockBackend(world);
+    let settle: { pass: () => void; fail: (error: Error) => void };
+    const takeTestBonds = vi.fn(async (account: string, amount: bigint) => {
+      await new Promise<void>((pass, fail) => (settle = { pass, fail }));
+      return mock.takeTestBonds(account, amount);
+    });
+    renderScreen(<AccountScreen />, { backend: { ...mock, mode: "testnet", demo: null, takeTestBonds }, account: NEW, locale });
+    const button = await screen.findByTestId("get-bonds");
+    await userEvent.click(button);
+    expect(button.textContent).toBe(t.working);
+    await userEvent.click(button);
+    expect(takeTestBonds.mock.calls).toEqual([[NEW, TEST_WALLET_BONDS]]);
+
+    await act(async () => settle.fail(new PotosiError("NetworkUnavailable")));
+    expect(screen.getAllByRole("alert").map(({ textContent }) => textContent)).toEqual([t.failed]);
+    expect(button.textContent).toBe(t.retry);
+    expect(await text("value")).toBe(t.zero);
+
+    await userEvent.click(button);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await act(async () => settle.pass());
+    await screen.findByTestId("go-get");
+    expect(await text("value")).toBe(t.value);
+    expect(screen.queryByTestId("get-bonds")).toBeNull();
+    await waitFor(() => expect(screen.getAllByTestId("operation").map(({ textContent }) => textContent)).toEqual([expect.stringContaining(t.received)]));
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("enters the simulation with nothing", async () => {
+    const fresh = new MockWorld();
+    const backend = mockBackend(fresh);
+    const enter = vi.fn(backend.enter);
+    renderScreen(<EnterScreen />, { backend: { ...backend, enter }, account: null, locale: "es" });
+    expect((await screen.findByTestId("enter-test")).closest("main")!.textContent).toContain("Se crea sola y empieza sin bonos.");
+    await waitFor(() => expect(screen.getByTestId("enter-test").getAttribute("aria-disabled")).toBeNull());
+    await userEvent.click(screen.getByTestId("enter-test"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+    expect(fresh.balances(await enter.mock.results[0].value)).toEqual({ bond: 0n, ptsi: 0n });
   });
 });
 
