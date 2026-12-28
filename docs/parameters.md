@@ -12,7 +12,7 @@ Values the mock (`lib/potosi/params.ts`) and the contracts share. Amounts and pr
 | Older than 96 h | New minting paused | Past a long weekend the data is not trusted for new debt. Repay and `exit` stay on, and so does redeem while the oracles agree. |
 | Fee for selling to the vault | 0.20% | |
 | Redemption fee | 0.10% | |
-| Max gap between accrual price and oracle median | 0.50% of the accrual price | Above it, no minting, no sales, no redemptions and no closing. The real market price was never more than 0.47% away ([freshness.md](freshness.md)). |
+| Max gap between accrual price and oracle median, and between it and the newest reading | 0.50% of the accrual price | Above it, no minting, no sales, no redemptions and no closing. The real market price was never more than 0.47% away ([freshness.md](freshness.md)). |
 | Accrual rate | 0.0000800 per day (about 2.92% a year), simple, rounded down | Below the 0.0000827 per day that a real bond, USTRY, grew on average from May to December 2026. The accrual price still ran ahead of its next official value in 82 of 643 updates, by at most 1.816 basis points, mostly after a repeated value or a fall ([accrual.md](accrual.md)). It was 0.0001000 until 2026-12-24, which was faster than that bond. |
 | Memory of the official value | 30 days | A bond is given at the highest of them and taken at the lowest ([price.md](price.md#thirty-days-of-memory)). Enough to notice a stolen reporter key within twelve days, replace it and walk the value back. A constant of the code. |
 | Price of `exit` | 0.50% over the highest official value of thirty days | The most the market may be above the official value, so it is never cheaper than `redeem`. |

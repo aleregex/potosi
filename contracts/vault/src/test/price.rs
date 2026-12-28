@@ -311,8 +311,40 @@ fn an_old_majority_does_not_hide_a_fall_from_the_vault() {
     }
 }
 
-/// The most the vault can still pay too much when one source is alive: the fall
-/// is just inside the band, so the old two set the price. 0.50%, less the fee.
+/// S-23, still open: of three sources, a slow one writes the price from before
+/// the fall again after the live one. It is the newest now, so the old price is
+/// back until the live source writes.
+#[test]
+fn a_slow_source_that_writes_last_hides_a_fall_until_the_live_one_writes() {
+    for (fall_bps, too_much_bps) in [(100, 80), (300, 288), (1_000, 1_088)] {
+        let s = Setup::new();
+        // A little above what the value grows to, so the accrual price is paid.
+        let old = NAV + NAV / 1_000;
+        s.set_oracles(old);
+        s.oracles.iter().for_each(|oracle| oracle.stall());
+        s.at(11 * HOUR);
+        let real = s.price.nav_accrued() * (10_000 - fall_bps) / 10_000;
+        s.oracles[2].set_price(&real);
+        s.oracles[2].stall();
+        let seller = s.user(1_000 * UNIT);
+        s.reject(Op::Sell, &seller, UNIT, Error::PriceDeviation);
+        s.at(11 * HOUR + 60);
+        s.oracles[0].set_price(&old);
+        s.oracles[0].stall();
+        s.accept(Op::Sell, &seller, 1_000 * UNIT);
+        let (paid, worth) = (s.ptsi.balance(&seller), 1_000 * real);
+        let too_much = (paid - worth) * 10_000 / worth;
+        assert!((too_much - too_much_bps).abs() <= 1, "{too_much}");
+        // The live source writes, and it is over.
+        s.at(11 * HOUR + 120);
+        s.oracles[2].set_price(&real);
+        let late = s.user(UNIT);
+        s.reject(Op::Sell, &late, UNIT, Error::PriceDeviation);
+    }
+}
+
+/// The most the vault can pay too much while the live source is the newest: the
+/// fall is just inside the band, so the old two set the price. 0.50%, less the fee.
 #[test]
 fn a_fall_inside_the_band_costs_the_vault_thirty_basis_points_at_most() {
     let s = Setup::new();

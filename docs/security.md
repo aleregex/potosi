@@ -27,7 +27,7 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 | **Price admin** | Bonds, by naming its own reporter and sources | Every change waits five days in sight of everybody, and stays inside [bounds](parameters.md#bounds-no-key-can-pass) | Nothing in five days. [What it can do after them](#the-price-admins-key), if nobody cancels |
 | **Vault admin** | Bonds or PTSI | No function gives it either. It can pause issuance, allow exits only, write off a loss and release a position | It can choose a bad moment: a write-off before the frozen holder is synced charges everybody else |
 | **Bond issuer** | Any bond, the vault's included | Nothing: that is what a regulated issuer can do. The vault stops exits until the loss is booked, so nobody runs ahead of it | The loss itself |
-| **Oracle providers** | A wrong mint price | A reading more than 5% away or over 12 hours old is dropped, the median is used, and it can only move a price against the user | One source is enough to stop minting, closing and `redeem`: always, if it uses up the CPU budget when it is asked, and with another source silent, if it reports a low price: [S-4](#s-4) |
+| **Oracle providers** | A wrong mint price | A reading more than 5% away or over 12 hours old does not count for the median, and the newest one has to agree with the official value | One source is enough to stop minting, closing and `redeem`: if it writes last and is more than 0.50% away, or uses up the CPU budget when it is asked: [S-4](#s-4). With three or more, one that is slow can hide a fall for minutes: [S-23](#s-23) |
 | **Fee sponsor** | A user's funds | It signs as the payer of the fee. It cannot make the user's passkey signature | It can refuse to send. Others can use up its daily quota, and requests in the site's name its minute. The limits are in memory, so a restart clears them, and inside the app each server instance counts for itself |
 | **Front end** | A signature for something else | The wallet or passkey signs one exact call | A changed front end can ask for a different call. Only what the wallet shows warns the user |
 
@@ -146,6 +146,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-20](#s-20) | Medium; not with three sources | A minority of the sources can become the market | closed in the source, `0254e87` |
 | [S-21](#s-21) | Low; needs the reporter's key | Two short dips close a loan near the line | open |
 | [S-22](#s-22) | Medium; needs the reporter's key and most of the sources | Selling at a value raised for a moment gains, slowly | open |
+| [S-23](#s-23) | Low; only with three or more sources | A slow source that writes last hides a fall until the live one writes | open, tested |
 
 ### S-1
 
@@ -371,6 +372,17 @@ The same six rounds, now:
 - **Bound:** 1% a day while nobody calls `pause()`, of what fits under `total_cap` and, for the bonds, of what the reserve holds.
 - **What to do:** never keep both keys in one place. The hosted site has both, of stand-in sources on testnet. With real sources there is no such key.
 - **Not fixed:** a daily limit on sales and new debt would bound it.
+
+### S-23
+
+**A slow source that writes last hides a fall until the live one writes.** The price has to agree with the newest reading, and only with that one. Take three sources: two still hold the price from before a fall, and the live one shows the fall, so nothing is sold. If one of the slow two then writes its old price again, or does it in the same second, it is the newest. It agrees, the median is old, and `sell` and `mint` work at the old price.
+
+- **Who:** anybody with bonds who is watching. No key is needed, but they cannot choose when the slow source writes.
+- **Cost:** the reserve bears it, up to the total cap. A sale is paid 0.80%, 2.88% or 10.88% too much after a fall of 1%, 3% or 10%, until the live source writes again. The one measured writes every 5 minutes.
+- **Not with two sources and a minimum of two,** which is the [mainnet plan](mainnet.md): there the lower reading sets the price, or one is too far away and there are too few.
+- **On testnet** the contracts look at no newest reading at all, so an old majority hides a fall until its readings are 2 hours old. The three sources there are stand-ins, written together.
+- **Not fixed:** asking every reading of the last minutes to agree would close it, and would let one wrong source stop issuance a little more often ([S-4](#s-4)).
+- **Test:** `vault/src/test/price.rs::a_slow_source_that_writes_last_hides_a_fall_until_the_live_one_writes`.
 
 ### Noted
 

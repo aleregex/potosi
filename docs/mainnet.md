@@ -150,7 +150,7 @@ One account is the admin of the three contracts, to save fees. Its signers can b
 
 ## Risks still open
 
-From [security.md](security.md), said for real money. S-1, S-3, S-6, S-12, S-14 and S-15 are fixed in the current source, which is what would be deployed.
+From [security.md](security.md), said for real money. S-1, S-3, S-5, S-6, S-12, S-14 and S-15 are fixed in the current source, which is what would be deployed.
 
 | Risk | In this run |
 |---|---|
@@ -158,7 +158,7 @@ From [security.md](security.md), said for real money. S-1, S-3, S-6, S-12, S-14 
 | [S-15](security.md#s-15) the price admin's key | Fixed in this source. What it can still do takes effect five days after it is announced, longer than the run. Here it also needs 2 of 3 signatures |
 | [S-2](security.md#s-2) old close clock | Cannot matter if the user keeps the debt well under 92%. Here it is about 58% |
 | [S-4](security.md#s-4) one feed stops minting, closing and `redeem` | Permanent here, since there are only two. Repaying, withdrawing and `exit` still work |
-| [S-5](security.md#s-5) silent reporter | Only after 7 days without a report. The run lasts hours |
+| [S-5](security.md#s-5) silent reporter | Fixed in this source |
 | [S-7](security.md#s-7), [S-8](security.md#s-8) exit-only and freezes against closing | Only with a position over 92% |
 | [S-9](security.md#s-9) one party fills the cap | Likely if somebody finds the contract: 15 PTSI is little. It would only block the run |
 | [S-10](security.md#s-10) bad settings accepted | Read every setting back after deploying |

@@ -11,7 +11,7 @@ pub enum Error {
     NotAuthorized = 1,
     /// Reserved: this contract signals stale data with `max_ltv_bps() == 0`.
     StalePrice = 5,
-    /// The accrual price and the oracle median are too far apart.
+    /// The accrual price is too far from the oracle median or the newest reading.
     PriceDeviation = 6,
     /// Fewer valid oracle readings than `min_oracles`.
     NotEnoughOracles = 7,

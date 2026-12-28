@@ -28,7 +28,7 @@ pub enum Error {
     VaultFrozen = 9,
     /// More than the collateral deposited.
     InsufficientCollateral = 10,
-    /// More than what is owed.
+    /// Nothing is owed.
     RepayExceedsDebt = 11,
     /// Not enough bonds in the reserve, or in the position named, to redeem.
     NotEnoughBacking = 12,

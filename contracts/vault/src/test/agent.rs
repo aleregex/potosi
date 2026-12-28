@@ -258,6 +258,10 @@ fn limits_of_zero_allow_nothing() {
 #[test]
 fn the_largest_limits_do_not_overflow() {
     let t = Scene::new();
+    // With more debt than the limit, offering more than the debt is no way past it.
+    for amount in [PER_OP + 1, 500 * UNIT, i128::MAX] {
+        t.reject(Job::Repay, amount, Error::AgentLimitExceeded);
+    }
     t.set_limits(AgentLimits {
         max_per_op: i128::MAX,
         max_per_day: i128::MAX,

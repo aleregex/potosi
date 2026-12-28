@@ -134,7 +134,7 @@ Redemptions can burn PTSI that was issued against somebody's debt (`surplus`, se
 
 `settle(user, amount)` lets that borrower pay with locked bonds:
 
-- **How much.** At most `surplus - sold`, which is the total debt less the PTSI supply: the debt that all the PTSI in existence could not repay. Above that the answer is `PtsiExists`, and the way is `repay`. It does not matter who holds the PTSI, so nobody can block it by keeping one unit.
+- **How much.** At most `surplus - sold`, which is the total debt less the PTSI supply: the debt that all the PTSI in existence could not repay. More than that settles up to it, and when there is none the answer is `PtsiExists` and the way is `repay`. It does not matter who holds the PTSI, so nobody can block it by keeping one unit.
 - **At what price.** The user gives the bonds that a sale at the lowest official value of the last thirty days would need for that amount, sale fee included, rounded up. 2.17 PTSI at 1.0850000 cost 2.0040081 bonds.
 - **What changes.** The debt and `surplus` fall by `amount`, and the bonds pass from the user's collateral to the reserve. No token moves.
 - **When.** Unlike a redemption it needs no oracle, and no recent official value, and works while paused and in exit-only mode. A freeze of the user or of the vault stops it, and so does an unbooked loss.
@@ -294,7 +294,7 @@ What still works in each situation:
 | 307 | `ReserveSufficient` | The reserve covers the redemption: use `redeem` |
 | 308 | `ExitOnly` | The admin only lets value out |
 | 309 | `UnbookedLoss` | Bonds are missing, and it is not settled who pays for them |
-| 310 | `PtsiExists` | `settle` for more than the debt that no PTSI can repay |
+| 310 | `PtsiExists` | `settle` when all the debt can be repaid with the PTSI that exists. In the contracts on testnet, also for more than what cannot |
 
 A missing signature is refused by the network with an authorization error (`Error(Context, InvalidAction)`), not with code 1.
 
