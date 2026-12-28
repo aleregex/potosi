@@ -234,7 +234,7 @@ pnpm mutants --jobs 2         # 4 at once if not given
 | `price` contract | cargo-mutants 27.1.0 | 329 | 29 | 298 | 2 | 0 | 64 min | 2026-12-28 |
 | `vault` contract | cargo-mutants 27.1.0 | 398 | 20 | 373 | 5 | 0 | 38 min | 2026-12-28 |
 | `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 224 | 0 | 211 | 13 | 0 | 2 min | 2026-12-28 |
-| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 633 | 0 | 598 | 29 | 6 | 10 min | 2026-12-28 |
+| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 662 | 0 | 627 | 29 | 6 | 12 min | 2026-12-28 |
 
 <!-- /figure -->
 
@@ -270,41 +270,41 @@ What is left, each with its reason. The reasons are written by hand, and `pnpm j
 | `lib/potosi/pricing.ts:135` | `` replace > with >= in near `` | When the two are equal, both ways of taking the distance give zero. |
 | `lib/potosi/pricing.ts:146` | `` replace < with <= in mintPrice `` | When the two are equal, either one is the same price. |
 | `lib/potosi/pricing.ts:155` | `` replace > with >= in redeemPrice `` | When the two are equal, either one is the same price. |
-| `lib/potosi/mock/world.ts:440` | `` replace > with >= in limit `` | The limit is 0 there, so what can still be taken is 0 either way. |
-| `lib/potosi/mock/world.ts:447` | `` replace > with >= in limit `` | When both are equal the difference is 0, which is also the other answer. |
-| `lib/potosi/mock/world.ts:502` | `` replace condition kind === "interest" with true in lentState `` | The third argument is what a swap of XLM received, and only the swap reads it. |
-| `lib/potosi/mock/world.ts:515` | `` replace condition amount < held.owed with true in lentState `` | An account's pool USDC is what it borrowed and has not given back, so it never has more to repay than it owes. Taking the amount as it is gives the same. |
-| `lib/potosi/mock/world.ts:515` | `` replace < with <= in lentState `` | When both are equal either one is the same amount. |
-| `lib/potosi/mock/world.ts:520` | `` replace < with <= in lentState `` | When both are equal either one is the same amount. |
-| `lib/potosi/mock/world.ts:622` | `` replace + with * in advance `` (timed out) | The clock is asked to go to now times the seconds, and the loop over the days until then does not end in time. |
-| `lib/potosi/mock/world.ts:625` | `` replace <= with > in advance `` (timed out) | The loop does not end. |
-| `lib/potosi/mock/world.ts:631` | `` replace < with <= in advance `` | When both are equal either one is the same growth. |
-| `lib/potosi/mock/world.ts:642` | `` replace / with * in advanceToWeekday `` (timed out) | The moment is past the last one a Date can hold, so it has no weekday and the loop that looks for one does not end. |
-| `lib/potosi/mock/world.ts:642` | `` replace + with * in advanceToWeekday `` (timed out) | The moment is past the last one a Date can hold, so it has no weekday and the loop that looks for one does not end. |
-| `lib/potosi/mock/world.ts:643` | `` replace <= with > in advanceToWeekday `` (timed out) | The loop does not end. |
-| `lib/potosi/mock/world.ts:643` | `` replace * with / in advanceToWeekday `` (timed out) | The date moves a million times slower than the loop's days, so the loop needs millions of steps to reach the weekday and does not end in time. |
-| `lib/potosi/mock/world.ts:734` | `` replace condition missing < draft.reserve with false in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
-| `lib/potosi/mock/world.ts:734` | `` replace condition missing < draft.reserve with true in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
-| `lib/potosi/mock/world.ts:734` | `` replace < with <= in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
-| `lib/potosi/mock/world.ts:734` | `` replace < with > in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
-| `lib/potosi/mock/world.ts:800` | `` replace > with >= in unbookedLoss `` | With nothing missing both sides give 0. |
-| `lib/potosi/mock/world.ts:821` | `` replace < with <= in coverShortfall `` | When both are equal either one is the same amount. |
-| `lib/potosi/mock/world.ts:860` | `` replace condition !isPotosiError(error) with false in readPrice `` | A guard for errors that are not the protocol's own. Nothing that this reads throws one. |
-| `lib/potosi/mock/world.ts:872` | `` replace condition !isPotosiError(error) with false in priceOrError `` | A guard for errors that are not the protocol's own. Nothing that this reads throws one. |
-| `lib/potosi/mock/world.ts:931` | `` replace > with >= in upToDebt `` | When the two are equal, either one is the same amount. |
-| `lib/potosi/mock/world.ts:989` | `` replace < with <= in doRedeem `` | When both are equal either one is the same amount. |
-| `lib/potosi/mock/world.ts:998` | `` replace > with >= in doRedeem `` | A position without debt fails the comparisons after this one, so it is left out all the same. |
-| `lib/potosi/mock/world.ts:1031` | `` replace > with >= in doSyncFreeze `` | With nothing missing the loss is 0, and a loss of 0 changes nothing. |
-| `lib/potosi/mock/world.ts:1032` | `` replace < with <= in doSyncFreeze `` | When both are equal either one is the same loss. |
-| `lib/potosi/mock/world.ts:1037` | `` replace < with <= in doSyncFreeze `` | With nothing in excess the amounts moved are 0. |
-| `lib/potosi/mock/world.ts:1040` | `` replace condition excess < state.shortfall with false in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
-| `lib/potosi/mock/world.ts:1040` | `` replace condition excess < state.shortfall with true in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
-| `lib/potosi/mock/world.ts:1040` | `` replace < with <= in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
-| `lib/potosi/mock/world.ts:1040` | `` replace < with > in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
-| `lib/potosi/mock/world.ts:1047` | `` replace condition position.state === "frozen" with true in doSyncFreeze `` | A position is either active or frozen, and making an active one active changes nothing. |
-| `lib/potosi/mock/world.ts:1166` | `` replace floor with ceil in applyOperation `` | The counter starts at 0, and a counter of 0 reads the same whatever day it is dated. |
-| `lib/potosi/mock/world.ts:1166` | `` replace / with * in applyOperation `` | The counter starts at 0, and a counter of 0 reads the same whatever day it is dated. |
-| `lib/potosi/mock/world.ts:1166` | `` replace / with % in applyOperation `` | The counter starts at 0, and a counter of 0 reads the same whatever day it is dated. |
+| `lib/potosi/mock/world.ts:453` | `` replace > with >= in limit `` | The limit is 0 there, so what can still be taken is 0 either way. |
+| `lib/potosi/mock/world.ts:460` | `` replace > with >= in limit `` | When both are equal the difference is 0, which is also the other answer. |
+| `lib/potosi/mock/world.ts:515` | `` replace condition kind === "interest" with true in lentState `` | The third argument is what a swap of XLM received, and only the swap reads it. |
+| `lib/potosi/mock/world.ts:528` | `` replace condition amount < held.owed with true in lentState `` | An account's pool USDC is what it borrowed and has not given back, so it never has more to repay than it owes. Taking the amount as it is gives the same. |
+| `lib/potosi/mock/world.ts:528` | `` replace < with <= in lentState `` | When both are equal either one is the same amount. |
+| `lib/potosi/mock/world.ts:533` | `` replace < with <= in lentState `` | When both are equal either one is the same amount. |
+| `lib/potosi/mock/world.ts:671` | `` replace + with * in advance `` (timed out) | The clock is asked to go to now times the seconds, and the loop over the days until then does not end in time. |
+| `lib/potosi/mock/world.ts:674` | `` replace <= with > in advance `` (timed out) | The loop does not end. |
+| `lib/potosi/mock/world.ts:680` | `` replace < with <= in advance `` | When both are equal either one is the same growth. |
+| `lib/potosi/mock/world.ts:691` | `` replace / with * in advanceToWeekday `` (timed out) | The moment is past the last one a Date can hold, so it has no weekday and the loop that looks for one does not end. |
+| `lib/potosi/mock/world.ts:691` | `` replace + with * in advanceToWeekday `` (timed out) | The moment is past the last one a Date can hold, so it has no weekday and the loop that looks for one does not end. |
+| `lib/potosi/mock/world.ts:692` | `` replace <= with > in advanceToWeekday `` (timed out) | The loop does not end. |
+| `lib/potosi/mock/world.ts:692` | `` replace * with / in advanceToWeekday `` (timed out) | The date moves a million times slower than the loop's days, so the loop needs millions of steps to reach the weekday and does not end in time. |
+| `lib/potosi/mock/world.ts:783` | `` replace condition missing < draft.reserve with false in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
+| `lib/potosi/mock/world.ts:783` | `` replace condition missing < draft.reserve with true in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
+| `lib/potosi/mock/world.ts:783` | `` replace < with <= in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
+| `lib/potosi/mock/world.ts:783` | `` replace < with > in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
+| `lib/potosi/mock/world.ts:849` | `` replace > with >= in unbookedLoss `` | With nothing missing both sides give 0. |
+| `lib/potosi/mock/world.ts:870` | `` replace < with <= in coverShortfall `` | When both are equal either one is the same amount. |
+| `lib/potosi/mock/world.ts:909` | `` replace condition !isPotosiError(error) with false in readPrice `` | A guard for errors that are not the protocol's own. Nothing that this reads throws one. |
+| `lib/potosi/mock/world.ts:921` | `` replace condition !isPotosiError(error) with false in priceOrError `` | A guard for errors that are not the protocol's own. Nothing that this reads throws one. |
+| `lib/potosi/mock/world.ts:980` | `` replace > with >= in upToDebt `` | When the two are equal, either one is the same amount. |
+| `lib/potosi/mock/world.ts:1038` | `` replace < with <= in doRedeem `` | When both are equal either one is the same amount. |
+| `lib/potosi/mock/world.ts:1047` | `` replace > with >= in doRedeem `` | A position without debt fails the comparisons after this one, so it is left out all the same. |
+| `lib/potosi/mock/world.ts:1080` | `` replace > with >= in doSyncFreeze `` | With nothing missing the loss is 0, and a loss of 0 changes nothing. |
+| `lib/potosi/mock/world.ts:1081` | `` replace < with <= in doSyncFreeze `` | When both are equal either one is the same loss. |
+| `lib/potosi/mock/world.ts:1086` | `` replace < with <= in doSyncFreeze `` | With nothing in excess the amounts moved are 0. |
+| `lib/potosi/mock/world.ts:1089` | `` replace condition excess < state.shortfall with false in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
+| `lib/potosi/mock/world.ts:1089` | `` replace condition excess < state.shortfall with true in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
+| `lib/potosi/mock/world.ts:1089` | `` replace < with <= in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
+| `lib/potosi/mock/world.ts:1089` | `` replace < with > in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
+| `lib/potosi/mock/world.ts:1096` | `` replace condition position.state === "frozen" with true in doSyncFreeze `` | A position is either active or frozen, and making an active one active changes nothing. |
+| `lib/potosi/mock/world.ts:1215` | `` replace floor with ceil in applyOperation `` | The counter starts at 0, and a counter of 0 reads the same whatever day it is dated. |
+| `lib/potosi/mock/world.ts:1215` | `` replace / with * in applyOperation `` | The counter starts at 0, and a counter of 0 reads the same whatever day it is dated. |
+| `lib/potosi/mock/world.ts:1215` | `` replace / with % in applyOperation `` | The counter starts at 0, and a counter of 0 reads the same whatever day it is dated. |
 
 <!-- /figure -->
 
@@ -335,7 +335,7 @@ pnpm coverage --only app         # lib/potosi, with Vitest's V8 provider
 | `bond` contract | 99.3% (150 of 151) | 95.6% (22 of 23) | 99.6% (290 of 291) | not measured | 2026-12-28 |
 | `ptsi` contract | 97.8% (45 of 46) | 87.5% (7 of 8) | 99.0% (104 of 105) | not measured | 2026-12-28 |
 | `test-oracle` contract | 86.9% (20 of 23) | 57.1% (4 of 7) | 94.1% (48 of 51) | not measured | 2026-12-28 |
-| `lib/potosi` | 84.6% (2,506 of 2,962) | 83.6% (765 of 914) | not measured | 83.9% (1,913 of 2,278) | 2026-12-28 |
+| `lib/potosi` | 85.9% (2,630 of 3,061) | 85.1% (804 of 944) | not measured | 84.7% (1,992 of 2,351) | 2026-12-28 |
 
 <!-- /figure -->
 
