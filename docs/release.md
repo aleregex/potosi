@@ -37,7 +37,7 @@ It closes [S-14](security.md#s-14), [S-15](security.md#s-15), [S-5](security.md#
 
 ## Rehearsed
 
-`pnpm release:rehearse` deploys the release on testnet with accounts made for the run, does a loan and tries both attacks. The recorded run, with every transaction: [evidence/release-rehearsal.txt](evidence/release-rehearsal.txt). The delay is a constant, so a change that comes into force after five days is shown by the contract tests, not on the network.
+`pnpm release:rehearse` deploys the release on testnet with accounts made for the run, does a loan, shows one source disagreeing with two older ones, and tries both attacks. The recorded run, with every transaction: [evidence/release-rehearsal.txt](evidence/release-rehearsal.txt). The delay is a constant, so a change that comes into force after five days is shown by the contract tests, not on the network.
 
 ## For holders of the old vault
 
