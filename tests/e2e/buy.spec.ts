@@ -21,6 +21,18 @@ async function looksRight(page: Page) {
   expect(await solid.count()).toBeLessThanOrEqual(1);
 }
 
+/** The stamp of a receipt is over the paper and must not be over its figure. */
+async function stampIsClear(page: Page) {
+  const covered = await tid(page, "receipt-amount").evaluate((amount) => {
+    const text = document.createRange();
+    text.selectNodeContents(amount);
+    const a = text.getBoundingClientRect();
+    const b = amount.closest("section")!.querySelector('[data-testid="stamp"]')!.getBoundingClientRect();
+    return a.right > b.left && a.left < b.right && a.bottom > b.top + 4 && a.top < b.bottom;
+  });
+  expect(covered).toBe(false);
+}
+
 for (const locale of ["es", "en"] as const) {
   test.describe(locale, () => {
     test.use({ locale: BROWSER[locale] });
@@ -56,6 +68,7 @@ for (const locale of ["es", "en"] as const) {
       await expect(page).toHaveURL(/\/receipt\/sim-buy-/);
       await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(fill(t.receipt.boughtTitle, { amount: received }));
       await expect(tid(page, "receipt-paid")).toHaveText("400 USDC");
+      await stampIsClear(page);
       await looksRight(page);
       // A reload keeps the receipt: the account and what it did are still there.
       await page.reload();
@@ -73,6 +86,7 @@ for (const locale of ["es", "en"] as const) {
       await tid(page, "deposit-submit").click();
       await expect(page).toHaveURL(/\/receipt\//);
       await expect(tid(page, "receipt-kept")).toHaveText(received);
+      await stampIsClear(page);
     });
   });
 }

@@ -20,6 +20,9 @@ const SHOWN = {
 const isShown = (kind: string): kind is keyof typeof SHOWN => Object.hasOwn(SHOWN, kind);
 
 /** Screen 3: proof of one operation, found again by its transaction. */
+/** Characters of an amount that fit beside the stamp on a phone. Bonds that were bought come with up to seven decimals. */
+const ROOM_BY_STAMP = 14;
+
 export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> }) {
   const { hash } = use(params);
   const { copy, locale } = useCopy();
@@ -90,7 +93,7 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
     >
       <Document gap="gap-2.5" testId="receipt">
         <Caps as="h2">{t.label}</Caps>
-        <Stamp tone="positive">{toWallet ? t.delivered : t.received}</Stamp>
+        <Stamp tone="positive" low={amount.length > ROOM_BY_STAMP}>{toWallet ? t.delivered : t.received}</Stamp>
         <Entries
           rows={[
             { label: t[did], value: <Figure>{amount}</Figure>, testId: "receipt-amount" },

@@ -150,12 +150,12 @@ export function Line({ label, children, testId, size = "text-[15px]", figure = "
 
 export const Hairline = ({ className = "my-1.5" }: { className?: string }) => <div aria-hidden="true" className={`shrink-0 border-t border-line ${className}`} />;
 
-/** Pressed on the paper at an angle: green when something was delivered, red when it was refused. */
-export function Stamp({ children, tone }: { children: ReactNode; tone: "positive" | "danger" }) {
+/** Pressed on the paper at an angle: green when something was delivered, red when it was refused. `low` keeps it off a first line that needs the width. */
+export function Stamp({ children, tone, low = false }: { children: ReactNode; tone: "positive" | "danger"; low?: boolean }) {
   return (
     <p
       data-testid="stamp"
-      className={`absolute right-3 top-10 -rotate-[8deg] rounded-[3px] border-2 px-2.5 py-[5px] font-mono text-[15px] font-medium uppercase leading-tight tracking-[0.12em] ${
+      className={`absolute right-3 ${low ? "top-[74px]" : "top-10"} -rotate-[8deg] rounded-[3px] border-2 px-2.5 py-[5px] font-mono text-[15px] font-medium uppercase leading-tight tracking-[0.12em] ${
         tone === "positive" ? "border-positive text-positive" : "border-danger text-danger"
       }`}
     >
