@@ -1,5 +1,6 @@
 import { CCTP_USDC, RECORDED_TRANSFER, type Bridge } from "../bridge";
-import { activityOfReceipt, summarize, type Activity, type ActivityFeed, type Usage } from "../activity";
+import type { Desk, Purchase } from "../desk";
+import { activityOfPurchase, activityOfReceipt, summarize, type Activity, type ActivityFeed, type Usage } from "../activity";
 import {
   BaseClient,
   type Address,
@@ -49,6 +50,7 @@ import {
 import { transactionUrl } from "./deployment";
 import { decodeEvent, ledgerChunks } from "./events";
 import { EventHistory } from "./event-history";
+import { buyAtDesk, readDesk, takeUsdc } from "./desk";
 import { balanceOrNull, prepareLending, readLending, sendLending } from "./lending";
 import type { SorobanNetwork } from "./network";
 import { sessionKeySigners, type Signers } from "./signer";
@@ -292,14 +294,12 @@ export class SorobanClient extends BaseClient {
     return { ...feed, items: feed.items.slice(0, limit) };
   }
 
-  /** The vault's events for one account, the test bonds it was given, and this tab's receipts that the RPC does not hand out yet. */
+  /** The vault's events for one account, the test bonds it was given or bought, and this tab's receipts that the RPC does not hand out yet. */
   async activityOf(user: Address): Promise<ActivityFeed> {
     const { items, now, windowStart } = await this.past.account(user);
     const known = new Set(items.map(({ hash }) => hash));
-    const recent = this.session
-      .history()
-      .flatMap((receipt, index) => activityOfReceipt(receipt, index) ?? [])
-      .filter(({ account, hash }) => account === user && !known.has(hash));
+    const receipts = this.session.history().flatMap((receipt, index) => activityOfReceipt(receipt, index) ?? []);
+    const recent = [...receipts, ...this.session.purchases().map(activityOfPurchase)].filter(({ account, hash }) => account === user && !known.has(hash));
     const all = [...items, ...recent].reverse().sort((a, b) => b.time - a.time);
     return { items: all, now: Math.max(now, all[0]?.time ?? 0), windowStart, simulated: false };
   }
@@ -342,6 +342,24 @@ export class SorobanClient extends BaseClient {
 
   lend(action: LendingAction): Promise<LendingReceipt> {
     return sendLending(this.network, this.signers, this.signer, action);
+  }
+
+  get sellsBonds(): boolean {
+    return this.network.deployment.desk !== null;
+  }
+
+  desk(user: Address): Promise<Desk> {
+    return readDesk(this.network, user);
+  }
+
+  async buyBonds(user: Address, usdc: bigint, minBonds: bigint): Promise<Purchase> {
+    const purchase = await buyAtDesk(this.network, this.signers, this.signer, { user, usdc, minBonds });
+    this.session.addPurchase(purchase);
+    return purchase;
+  }
+
+  takeTestUsdc(user: Address, amount: bigint): Promise<void> {
+    return takeUsdc(this.network, this.signers, this.signer, { user, amount });
   }
 
   async bridge(user: Address | null): Promise<Bridge> {

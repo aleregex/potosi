@@ -10,7 +10,7 @@ import type { Chain } from "./chain.ts";
 import { readConfig } from "./config.ts";
 import { Meter } from "./limits.ts";
 import { Refusal } from "./refusal.ts";
-import { ACCOUNT_WASM, checkRequest } from "./rules.ts";
+import { ACCOUNT_WASM, checkRequest, deskCalls } from "./rules.ts";
 import { sponsorServer } from "./server.ts";
 
 const ORIGIN = "https://app.test";
@@ -103,6 +103,13 @@ function refusal(body: unknown): string {
   }
   return "accepted";
 }
+
+describe("the desk that sells test bonds", () => {
+  it("adds the two calls of a visitor, and nothing while no desk is recorded", () => {
+    expect(deskCalls(undefined)).toEqual({});
+    expect(deskCalls({ contractId: "DESK", usdc: { contractId: "USDC" } })).toEqual({ DESK: ["buy"], USDC: ["faucet"] });
+  });
+});
 
 describe("what is paid for", () => {
   it("is a call of the vault by one account", () => {

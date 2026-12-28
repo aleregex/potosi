@@ -159,6 +159,20 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
         changed();
       }
     }
+    override async buyBonds(...args: Parameters<SorobanClient["buyBonds"]>) {
+      try {
+        return await super.buyBonds(...args);
+      } finally {
+        changed();
+      }
+    }
+    override async takeTestUsdc(...args: Parameters<SorobanClient["takeTestUsdc"]>) {
+      try {
+        return await super.takeTestUsdc(...args);
+      } finally {
+        changed();
+      }
+    }
   }
 
   return {

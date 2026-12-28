@@ -3,10 +3,12 @@
  * it. Pure: both modes hand it the same shape.
  */
 import type { Address, Receipt } from "./client";
+import type { Purchase } from "./desk";
 import { formatAmount } from "./units";
 
 export type ActivityKind =
   | "faucet"
+  | "buy"
   | "deposit"
   | "mint"
   | "pay"
@@ -35,7 +37,7 @@ export type ActivityKind =
   | "excess_booked"
   | "shortfall_covered";
 
-/** One event of the vault, or the bond's faucet giving an account its test bonds. */
+/** One event of the vault, or test bonds that came to an account: from the bond's faucet, or bought at the desk. */
 export interface Activity {
   /** Unique, and larger for a later event. */
   id: string;
@@ -44,7 +46,7 @@ export interface Activity {
   account: Address | null;
   /** The main amount: bonds or dollars, whichever `kind` moves. */
   amount: bigint | null;
-  /** The other side of an exchange: dollars for a sale, bonds for a swap or a close. */
+  /** The other side of an exchange: dollars for a sale, bonds for a swap or a close, USDC for bonds bought at the desk. */
   other: bigint | null;
   /** Only for `exit_only`. */
   on: boolean | null;
@@ -131,6 +133,8 @@ export function activityText({ kind, amount, other, on }: Activity): string {
   switch (kind) {
     case "faucet":
       return `Received ${a} test bonds`;
+    case "buy":
+      return `Bought ${a} test bonds with ${b} test USDC`;
     case "deposit":
       return `Locked ${a} bonds`;
     case "mint":
@@ -200,9 +204,9 @@ export function timeAgo(time: number, now: number): string {
 /** Ids sort by when things happened. A grant comes right after the operation applied before it. */
 const orderId = (sequence: number) => String(sequence).padStart(10, "0");
 
-/** Test bonds of the simulation's faucet, as the event the bond would have emitted. */
-export function activityOfGrant({ account, amount, time, hash, after }: { account: Address; amount: bigint; time: number; hash: string; after: number }, index: number): Activity {
-  return { id: `${orderId(after)}-${orderId(index)}`, kind: "faucet", account, amount, other: null, on: null, time, hash, explorerUrl: null };
+/** Test bonds of the simulation's faucet or desk, as the event the bond or the desk would have emitted. */
+export function activityOfGrant({ account, amount, paid, time, hash, after }: { account: Address; amount: bigint; paid: bigint | null; time: number; hash: string; after: number }, index: number): Activity {
+  return { id: `${orderId(after)}-${orderId(index)}`, kind: paid === null ? "faucet" : "buy", account, amount, other: paid, on: null, time, hash, explorerUrl: null };
 }
 
 /** The simulation's receipt as the event the vault would have emitted, or null when it would emit none. */
@@ -245,3 +249,16 @@ export function activityOfReceipt({ operation, effects, hash, time, explorerUrl 
       return null;
   }
 }
+
+/** A purchase at the desk, before the network lists its event. */
+export const activityOfPurchase = ({ buyer, bonds, usdc, time, hash, explorerUrl }: Purchase): Activity => ({
+  id: hash,
+  kind: "buy",
+  account: buyer,
+  amount: bonds,
+  other: usdc,
+  on: null,
+  time,
+  hash,
+  explorerUrl,
+});

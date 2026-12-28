@@ -25,6 +25,8 @@ export interface Deployment {
   market: { pair: string; usdc: string } | null;
   /** The Blend lending pool of PTSI and its test USDC. null when none is recorded for this PTSI. */
   lending: { pool: string; usdc: string } | null;
+  /** The desk that sells test bonds for a test USDC of ours. null when none is recorded for this bond and price. */
+  desk: { contractId: string; usdc: string } | null;
   /** Soroswap's router and the test USDC of its swap pool. */
   swapRouter: string;
   swapUsdc: string;
@@ -46,6 +48,21 @@ function recordedLending(): Deployment["lending"] {
   return { pool: found.pool, usdc: found.usdc };
 }
 
+/** What `scripts/deploy-desk.ts` records. */
+export interface DeskRecord {
+  contractId: string;
+  bond: string;
+  price: string;
+  usdc: { contractId: string };
+}
+
+/** The desk of a deployment record, or null when it has none or its desk sells another bond or reads another price. */
+export function recordedDesk(from: { bond: { contractId: string }; price: { contractId: string }; desk?: DeskRecord }): Deployment["desk"] {
+  const { desk } = from;
+  if (!desk || desk.bond !== from.bond.contractId || desk.price !== from.price.contractId) return null;
+  return { contractId: desk.contractId, usdc: desk.usdc.contractId };
+}
+
 export const TESTNET_DEPLOYMENT: Deployment = {
   bond: deployment.bond.contractId,
   price: deployment.price.contractId,
@@ -56,6 +73,7 @@ export const TESTNET_DEPLOYMENT: Deployment = {
   payee: deployment.accounts.admin,
   market: recordedMarket(),
   lending: recordedLending(),
+  desk: recordedDesk(deployment),
   swapRouter: deployment.markets.soroswap.router,
   swapUsdc: deployment.markets.soroswap.usdc,
 };

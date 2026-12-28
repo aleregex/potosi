@@ -35,6 +35,8 @@ interface Shape {
 const SHAPES: Record<string, Shape> = {
   // The bond's own event for new bonds. On testnet they come from its faucet, and the vault has no event by this name.
   mint: { kind: "faucet", account: true, amount: "amount" },
+  // The desk's.
+  bought: { kind: "buy", account: true, amount: "bonds", other: "usdc" },
   deposited: { kind: "deposit", account: true, amount: "amount" },
   minted: { kind: "mint", account: true, amount: "amount" },
   paid: { kind: "pay", account: true, amount: "amount" },

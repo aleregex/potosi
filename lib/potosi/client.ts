@@ -7,6 +7,7 @@
  */
 import type { ActivityFeed, Usage } from "./activity";
 import type { Bridge } from "./bridge";
+import type { Desk, Purchase } from "./desk";
 import type { Lending, LendingAction, LendingChange, LendingReceipt } from "./lending";
 import type { ErrorName } from "./errors";
 import type { OracleReading } from "./pricing";
@@ -255,6 +256,14 @@ export interface PotosiClient {
   simulateLending(action: LendingAction): Promise<LendingChange[]>;
   /** Supplies, borrows, repays or withdraws. Only `action.user` can sign it. */
   lend(action: LendingAction): Promise<LendingReceipt>;
+  /** Whether there is a desk that sells test bonds. Known without asking the network: without one, no screen speaks of it. */
+  readonly sellsBonds: boolean;
+  /** The desk that sells test bonds for test USDC, and what `user` can pay with. */
+  desk(user: Address): Promise<Desk>;
+  /** Pays exactly `usdc` for bonds at the official value of that moment. Refused when they are fewer than `minBonds`. */
+  buyBonds(user: Address, usdc: bigint, minBonds: bigint): Promise<Purchase>;
+  /** The faucet of the test USDC, signed by `user`: brings what its wallet has up to `amount`. */
+  takeTestUsdc(user: Address, amount: bigint): Promise<void>;
   /** Balances of the test USDCs, for the screen on dollars from another chain. */
   bridge(user: Address | null): Promise<Bridge>;
 }
@@ -282,6 +291,10 @@ export abstract class BaseClient implements PotosiClient {
   abstract lending(user: Address | null): Promise<Lending>;
   abstract simulateLending(action: LendingAction): Promise<LendingChange[]>;
   abstract lend(action: LendingAction): Promise<LendingReceipt>;
+  abstract readonly sellsBonds: boolean;
+  abstract desk(user: Address): Promise<Desk>;
+  abstract buyBonds(user: Address, usdc: bigint, minBonds: bigint): Promise<Purchase>;
+  abstract takeTestUsdc(user: Address, amount: bigint): Promise<void>;
   abstract bridge(user: Address | null): Promise<Bridge>;
 
   deposit(user: Address, amount: bigint) {

@@ -16,9 +16,11 @@ import {
   type ValueHistory,
 } from "../client";
 import type { Bridge } from "../bridge";
+import type { Desk, Purchase } from "../desk";
+import { PotosiError } from "../errors";
 import type { Lending, LendingAction, LendingChange, LendingReceipt } from "../lending";
 import { mostWithdrawable } from "../withdrawable";
-import { MockWorld } from "./world";
+import { DESK_ADDRESS, MockWorld } from "./world";
 
 /**
  * PotosiClient over a MockWorld. Several clients can share one world, each
@@ -26,6 +28,7 @@ import { MockWorld } from "./world";
  */
 export class MockClient extends BaseClient {
   readonly mode = "mock" as const;
+  readonly sellsBonds: boolean = true;
 
   constructor(
     readonly world: MockWorld,
@@ -94,6 +97,20 @@ export class MockClient extends BaseClient {
     return this.world.lend(this.signer, action);
   }
 
+  async desk(user: Address): Promise<Desk> {
+    return { available: true, contract: DESK_ADDRESS, simulated: true, ...this.world.desk(user) };
+  }
+
+  async buyBonds(user: Address, usdc: bigint, minBonds: bigint): Promise<Purchase> {
+    return this.world.buyBonds(this.signer, user, usdc, minBonds);
+  }
+
+  async takeTestUsdc(user: Address, amount: bigint): Promise<void> {
+    if (this.signer !== user) throw new PotosiError("NotAuthorized");
+    const { usdc } = this.world.desk(user);
+    if (usdc < amount) this.world.usdcFaucet(user, amount - usdc);
+  }
+
   async bridge(user: Address | null): Promise<Bridge> {
     const account = user === null ? null : this.world.lending(user);
     const usdc = account?.available ? (account.account?.usdcWallet ?? 0n) : 0n;
@@ -123,7 +140,7 @@ export class MockClient extends BaseClient {
   async activityOf(user: Address): Promise<ActivityFeed> {
     const operations = this.activity().filter(({ account }) => account === user);
     const grants = this.world.grantsTo(user).map(activityOfGrant).reverse();
-    // The faucet belongs to the bond, so only the account's own list has it.
+    // The faucet belongs to the bond, and the desk is no part of the vault, so only the account's own list has it.
     return this.feed([...operations, ...grants].sort((a, b) => (a.id < b.id ? 1 : -1)));
   }
 

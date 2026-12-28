@@ -2,6 +2,7 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import type { Address, Receipt } from "../client";
 import type { KeyValueStore } from "../storage";
+import type { Purchase } from "../desk";
 import { fromJson, toJson } from "./codec";
 
 export { memoryStore, tabStore, type KeyValueStore } from "../storage";
@@ -20,6 +21,7 @@ export class SessionStore {
   private readonly historyKey: string;
   private readonly helperKey: string;
   private readonly walletKey: string;
+  private readonly purchasesKey: string;
   private receipts: Receipt[] | null = null;
 
   /** Another deployment is another world: nothing is carried over from it. */
@@ -30,6 +32,7 @@ export class SessionStore {
   ) {
     this.accountKey = `potosi.testnet.account.${vault}`;
     this.historyKey = `potosi.testnet.history.${vault}`;
+    this.purchasesKey = `potosi.testnet.purchases.${vault}`;
     this.helperKey = `potosi.testnet.helper.${vault}`;
     this.walletKey = `potosi.testnet.wallet.${vault}`;
   }
@@ -84,6 +87,19 @@ export class SessionStore {
     this.storage.setItem(this.historyKey, toJson(this.receipts));
   }
 
+  /** Bonds bought at the desk in this visit: a purchase is not a call on the vault, so it is not a `Receipt`. */
+  purchases(): Purchase[] {
+    try {
+      return (fromJson(this.storage.getItem(this.purchasesKey) ?? "[]") as Purchase[]) ?? [];
+    } catch {
+      return [];
+    }
+  }
+
+  addPurchase(purchase: Purchase): void {
+    this.storage.setItem(this.purchasesKey, toJson([...this.purchases(), purchase]));
+  }
+
   /** The address of the wallet the visitor connected. Its key stays in the wallet. */
   wallet(): Address | null {
     return this.storage.getItem(this.walletKey);
@@ -105,5 +121,6 @@ export class SessionStore {
   clearHistory(): void {
     this.receipts = [];
     this.storage.removeItem(this.historyKey);
+    this.storage.removeItem(this.purchasesKey);
   }
 }
