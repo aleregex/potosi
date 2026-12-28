@@ -55,7 +55,7 @@ const take = (dollars: number) => {
 describe("screen 0, enter", () => {
   it("shows the rate, what can be taken and the cost, and offers only what works", async () => {
     show(<EnterScreen />, "es", null);
-    await waitFor(async () => expect(await text("enter-rate")).toBe("Rinden 2,9% al año"));
+    await waitFor(async () => expect(await text("enter-rate")).toBe("Rinden 2,92% al año"));
     expect(await text("example-year")).toBe("+$31,68");
     expect(await text("enter-cost")).toBe("$0");
     for (const id of ["enter-passkey", "enter-wallet"]) expect(screen.getByTestId(id).getAttribute("aria-disabled")).toBe("true");
@@ -73,12 +73,46 @@ describe("screen 0, enter", () => {
     expect(screen.queryByTestId("certificate")).toBeNull();
   });
 
-  it("answers three questions without a tap, with the fees and the line of the contracts", async () => {
+  it("answers three questions in at most two sentences without a tap, and the rest is one tap away", async () => {
     show(<EnterScreen />, "es", null);
-    expect(await text("question-yield")).toContain("Ese rendimiento no lo paga Potosí");
-    expect(await text("question-cost")).toContain("si le vendes bonos (0,2%) o si le cambias dólares por bonos (0,1%)");
-    expect(await text("question-risk")).toContain("pasara del 92% de lo que valen");
+    const open = async (id: string) => {
+      const answer = await screen.findByTestId(`question-${id}`);
+      const more = within(answer).getByTestId<HTMLDetailsElement>(`more-${id}`);
+      expect(more.open).toBe(false);
+      expect(more.querySelector("summary")!.textContent).toBe(`Leer más: ${within(answer).getByRole("heading").textContent}`);
+      const [said, hidden] = [answer.querySelector(":scope > p")!.textContent!, more.querySelector("p")!.textContent!];
+      expect(said.replace("EE. UU.", "EEUU").match(/\.(\s|$)/g)!.length).toBeLessThanOrEqual(2);
+      expect(said.length).toBeLessThan(150);
+      return { said, hidden };
+    };
+    const [gains, cost, risk] = [await open("yield"), await open("cost"), await open("risk")];
+    expect(gains.said).toContain("letras del Tesoro");
+    expect(gains.hidden).toContain("Ese rendimiento no lo paga Potosí");
+    expect(cost.said).toContain("devuelves lo mismo que sacaste");
+    expect(cost.hidden).toContain("si le vendes bonos (0,2%) o si le cambias dólares por bonos (0,1%)");
+    expect(risk.said).toContain("tu deuda pasa del 92% de lo que valen durante un día entero");
+    for (const also of ["Desde que debes más del 80%", "no envía avisos", "puede congelarlos", "puede fallar o empezar de cero"]) expect(risk.hidden).toContain(also);
     expect(screen.getByTestId("questions").closest("details")).toBeNull();
+  });
+
+  it.each([
+    ["mock", "es", "Simulación, sin dinero real"],
+    ["mock", "en", "Simulation, no real money"],
+    ["testnet", "es", "Demo con dinero de prueba"],
+    ["testnet", "en", "Demo with test money"],
+  ] as const)("is marked as %s in %s, and so is every screen behind it", async (mode, locale, mark) => {
+    const backend = { ...mockBackend(world), mode, ...(mode === "testnet" ? { demo: null } : {}) };
+    for (const [ui, account] of [[<EnterScreen key="enter" />, null], [<BondsScreen key="bonds" />, ME], [<GetScreen key="get" />, ME], [<GiveBackScreen key="back" />, ME]] as const) {
+      const shown = renderScreen(ui, { backend, account, locale });
+      expect(await text("test-mark")).toBe(mark);
+      shown.unmount();
+    }
+  });
+
+  it("is not marked as test money where the money would be real", async () => {
+    renderScreen(<AccountScreen />, { backend: { ...mockBackend(world), mode: "mainnet", demo: null }, account: ME, locale: "es" });
+    await screen.findByTestId("rows");
+    expect(screen.queryByTestId("test-mark")).toBeNull();
   });
 
   it("has one main button, and the other ways in behind one quiet line", async () => {
@@ -228,13 +262,13 @@ describe("screen 1, account", () => {
 
   it("says what the bonds earn: a day's worth at first, then today's and the whole", async () => {
     const first = show(<AccountScreen />);
-    await waitFor(async () => expect(await text("earned-today")).toBe("2,9% anual · unos $0,08 al día"));
+    await waitFor(async () => expect(await text("earned-today")).toBe("2,92% anual · unos $0,08 al día"));
     expect(screen.getByTestId("go-yield").getAttribute("href")).toBe("/yield");
     expect(screen.queryByTestId("earned-since")).toBeNull();
     first.unmount();
     world.advance(3 * 24 * 3_600);
     show(<AccountScreen />);
-    await waitFor(async () => expect(await text("earned-today")).toMatch(/^\+\$0,0\d hoy · 2,9% anual$/));
+    await waitFor(async () => expect(await text("earned-today")).toMatch(/^\+\$0,0\d hoy · 2,92% anual$/));
     // The official value was reported anew meanwhile: what was earned is what the value went up.
     expect(await text("value")).toBe("$1.085,37");
     expect(await text("earned-since")).toBe("Ganaste $0,37 desde que recibiste tus bonos.");
@@ -244,7 +278,7 @@ describe("screen 1, account", () => {
     world.advance(12 * 3_600);
     world.faucet("late", TEST_WALLET_BONDS);
     show(<AccountScreen />, "es", "late");
-    await waitFor(async () => expect(await text("earned-today")).toBe("2,9% anual · unos $0,08 al día"));
+    await waitFor(async () => expect(await text("earned-today")).toBe("2,92% anual · unos $0,08 al día"));
   });
 });
 
@@ -311,7 +345,7 @@ describe("screen 1, without bonds", () => {
   const COPY = {
     es: {
       title: "Tus bonos valen",
-      none: "Todavía no tienes bonos. Cuando los tengas, rinden 2,9% al año. ¿Cómo rinde?",
+      none: "Todavía no tienes bonos. Cuando los tengas, rinden 2,92% al año. ¿Cómo rinde?",
       rows: ["Tus bonos0 bonosTodavía no tienes.›", "Tus dólares$0,00Con bonos guardados podrás sacar dólares sin venderlos.en tu billetera›"],
       test: "En la red real comprarías bonos con dólares. Aquí puedes recibir unos de prueba.",
       buy: "Los bonos se compran con dólares, a quien los emite o en un mercado, y después aparecen aquí.",
@@ -325,7 +359,7 @@ describe("screen 1, without bonds", () => {
     },
     en: {
       title: "Your bonds are worth",
-      none: "You have no bonds yet. Once you do, they earn 2.9% a year. How does it earn?",
+      none: "You have no bonds yet. Once you do, they earn 2.92% a year. How does it earn?",
       rows: ["Your bonds0 bondsYou have none yet.›", "Your dollars$0.00With bonds deposited you can take out dollars without selling them.in your wallet›"],
       test: "On the real network you would buy bonds with dollars. Here you can get test ones.",
       buy: "Bonds are bought with dollars, from whoever issues them or on a market, and then they appear here.",

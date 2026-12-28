@@ -1,7 +1,7 @@
 "use client";
 
 import { useCopy } from "@/app/copy";
-import { ACTION_PATH } from "@/app/ui/frame";
+import { ACTION_PATH, useRoom } from "@/app/ui/frame";
 import { ACTION_TEST_ID } from "./account-screen";
 import { useFigures } from "./figures";
 import { LimitBar } from "./limit-bar";
@@ -12,6 +12,7 @@ import { useVisit } from "./use-statement";
 
 /** Behind "Your dollars": what is in the wallet, what is owed, what else can be taken, and what is at stake. */
 export function DollarsScreen() {
+  useRoom("dollars");
   const { copy } = useCopy();
   const { money } = useFigures();
   const visit = useVisit();

@@ -540,7 +540,7 @@ test("a wide window has the words at the left and the documents at the right, a 
 test("the example has its figures at every width, and a desk stays composed as it grows", async ({ page, isMobile }) => {
   test.skip(LIVE, "says nothing about the network");
   await page.goto("/");
-  await expect(tid(page, "enter-rate")).toHaveText("They earn 2.9% a year");
+  await expect(tid(page, "enter-rate")).toHaveText("They earn 2.92% a year");
   await expect(tid(page, "example-mark")).toHaveText(COPY.en.enter.example.mark);
   await expect(tid(page, "example-value")).toHaveText("$1,085.00");
   await expect(tid(page, "example-available")).toHaveText("$976.50");
@@ -604,10 +604,60 @@ test("the path works with the keyboard alone, and leaving ends the visit", async
   await tid(page, "leave").click();
   // The account ends with it, so it asks once more.
   await expect(tid(page, "leaving")).toContainText(COPY.en.footer.leaving.simulated);
+  // It says that the account exists in this tab alone, and another one does not have it.
+  const other = await page.context().newPage();
+  await other.goto("/account");
+  await expect(other).toHaveURL(/\/$/);
+  await expect(tid(other, "enter-test")).toBeVisible();
+  await other.close();
   await tid(page, "leave-confirm").click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/account");
   await expect(page).toHaveURL(/\/$/);
+});
+
+test("every screen says that the money is not real, and each form goes back to where it was opened", async ({ page, isMobile }) => {
+  test.skip(LIVE, "says nothing about the network");
+  if (isMobile) await page.setViewportSize({ width: 380, height: 800 });
+  const marked = async () => {
+    await expect(tid(page, "test-mark")).toHaveText(COPY.en.header.note.mock);
+    await expect(tid(page, "test-mark")).toBeInViewport({ ratio: 1 });
+    expect(await fits(page)).toBe(true);
+  };
+  await page.goto("/");
+  await marked();
+  await tid(page, "enter-test").click();
+  await tid(page, "get-bonds").click();
+  await tid(page, "deposit-submit").click();
+  await tid(page, "get-submit").click();
+  await expect(tid(page, "receipt-amount")).toBeVisible();
+  await marked();
+  await tid(page, "back-to-account").click();
+  const { places } = COPY.en.header;
+  for (const [room, forms] of [["bonds", ["go-withdraw"]], ["dollars", ["go-get", "go-give-back"]]] as const) {
+    await tid(page, `row-${room}`).click();
+    for (const form of forms) {
+      await tid(page, form).click();
+      await expect(tid(page, "back")).toContainText(places[room]);
+      await marked();
+      await tid(page, "back").click();
+      await expect(page).toHaveURL(new RegExp(`/${room}$`));
+      await marked();
+    }
+    await tid(page, "back").click();
+    await expect(page).toHaveURL(/\/account$/);
+  }
+  await tid(page, "go-give-back").click();
+  await expect(tid(page, "back")).toContainText(places.account);
+  // A link opens a form with no room behind it: the account is the way back.
+  await page.goto("/get");
+  await expect(tid(page, "back")).toContainText(places.account);
+  await tid(page, "back").click();
+  await expect(page).toHaveURL(/\/account$/);
+  for (const path of ["/yield", "/proof", "/accounts", "/about", "/builders", "/advanced", "/nothing-here"]) {
+    await page.goto(path);
+    await marked();
+  }
 });
 
 test("a visitor with no wallet extension is told so", async ({ page }) => {

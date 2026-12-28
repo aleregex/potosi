@@ -12,7 +12,7 @@ The simulated app on a desktop, one picture per step. Below, the same app on a p
 
 | Three ways in | The account and its four actions | The receipt | Over the limit: refused |
 |---|---|---|---|
-| ![First screen on a phone: what Potosí does in three steps, a button for a test account, and buttons for a wallet and for a fingerprint, which are off in the simulation](docs/img/phone-enter.png) | ![Account screen with dollars out: a certificate with the bonds and what is owed, and the actions deposit, take out, give back and withdraw](docs/img/phone-account.png) | ![Receipt stamped delivered, with the dollars received, the bonds deposited and what is owed](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
+| ![First screen on a phone: an example with what 1,000 bonds are worth, what they earn in a year and the dollars that can be taken out at no interest, one button to start with a test account, and three short answers](docs/img/phone-enter.png) | ![Account screen with dollars out: what the bonds are worth and earn, a line for the bonds and a line for the dollars with what is owed, how much of the limit is in use, and one button, give dollars back](docs/img/phone-account.png) | ![Receipt stamped delivered, with the dollars received, the bonds deposited and what is owed](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
 
 ## Try it
 

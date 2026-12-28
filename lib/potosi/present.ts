@@ -36,10 +36,10 @@ export const formatWhole = (value: bigint, locale: Locale) =>
 /** Basis points as a percentage: 9000 is "90%". */
 export const formatShare = (bps: number, locale: Locale) => localize(formatBps(bps), locale);
 
-/** A growth per day, with 7 decimals, as the percentage it makes in a year, to one decimal. */
+/** A growth per day, with 7 decimals, as the percentage it makes in a year. Two decimals, so that it agrees with the sums beside it. */
 export function formatYearlyRate(ratePerDay: bigint, locale: Locale): string {
-  const tenths = (ratePerDay * 365n * 1_000n + SCALE / 2n) / SCALE;
-  return localize(`${tenths / 10n}.${tenths % 10n}%`, locale);
+  const bps = (ratePerDay * 365n * 10_000n + SCALE / 2n) / SCALE;
+  return localize(`${bps / 100n}.${String(bps % 100n).padStart(2, "0")}%`, locale);
 }
 
 /** "sábado, 10:41", with the day of the month once the weekday alone could be another week's. */

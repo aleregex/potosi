@@ -249,23 +249,30 @@ function Example({ read }: { read: PriceInfo | null }) {
   );
 }
 
-/** Three answers, readable without a tap. */
+/** Three answers of a sentence or two, readable without a tap. What else is true about each is one tap away, and in the page from the start. */
 function Questions() {
   const { copy, locale } = useCopy();
   const t = copy.enter.questions;
   const share = (bps: number) => formatShare(bps, locale);
-  const { sellFeeBps, redeemFeeBps, closeLtvBps } = DEFAULT_PARAMS;
+  const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = DEFAULT_PARAMS;
   const answers = [
-    { id: "yield", ...t.yield, text: t.yield.text },
-    { id: "cost", ...t.cost, text: fill(t.cost.text, { sell: share(sellFeeBps), swap: share(redeemFeeBps) }) },
-    { id: "risk", ...t.risk, text: fill(t.risk.text, { line: share(closeLtvBps) }) },
+    { id: "yield", ...t.yield },
+    { id: "cost", ...t.cost, more: fill(t.cost.more, { sell: share(sellFeeBps), swap: share(redeemFeeBps) }) },
+    { id: "risk", ...t.risk, text: fill(t.risk.text, { line: share(closeLtvBps) }), more: fill(t.risk.more, { swap: share(redeemFromMinLtvBps) }) },
   ];
   return (
     <section className="mt-3 flex flex-col gap-5" data-testid="questions">
-      {answers.map(({ id, title, text }) => (
-        <div key={id} className="flex flex-col gap-1.5 border-t border-ink pt-3" data-testid={`question-${id}`}>
+      {answers.map(({ id, title, text, more }) => (
+        <div key={id} className="flex flex-col gap-1 border-t border-ink pt-3" data-testid={`question-${id}`}>
           <h2 className="font-serif text-[19px] font-semibold leading-[1.25]">{title}</h2>
           <p className="text-[16px] leading-[1.5]">{text}</p>
+          <details data-testid={`more-${id}`}>
+            <summary className={`-my-1 flex min-h-11 w-fit cursor-pointer list-none items-center text-[15px] text-muted [&::-webkit-details-marker]:hidden ${INLINE_LINK}`}>
+              {copy.enter.more}
+              <span className="sr-only">: {title}</span>
+            </summary>
+            <p className="pb-1 text-[15px] leading-[1.5] text-muted">{more}</p>
+          </details>
         </div>
       ))}
       <Link href="/proof" className={`w-fit text-[14px] ${INLINE_LINK}`} data-testid="enter-proof">

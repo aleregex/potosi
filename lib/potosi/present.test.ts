@@ -27,8 +27,11 @@ describe("figures in two languages", () => {
 
   it("writes shares and the yearly rate of the accrual rule", () => {
     expect(formatShare(9_000, "es")).toBe("90%");
-    expect(formatYearlyRate(DEFAULT_PARAMS.accrualRatePerDay, "es")).toBe("2,9%");
-    expect(formatYearlyRate(DEFAULT_PARAMS.accrualRatePerDay, "en")).toBe("2.9%");
+    expect(formatYearlyRate(DEFAULT_PARAMS.accrualRatePerDay, "es")).toBe("2,92%");
+    expect(formatYearlyRate(DEFAULT_PARAMS.accrualRatePerDay, "en")).toBe("2.92%");
+    // 5.0005% a year: the zeros stay.
+    expect(formatYearlyRate(1_370n, "en")).toBe("5.00%");
+    expect(formatYearlyRate(14n, "en")).toBe("0.05%");
   });
 
   it("names the weekday, and the date once it is not this week's", () => {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { ACTION_PATH, PLACE_PATH } from "@/app/ui/frame";
+import { ACTION_PATH, PLACE_PATH, useRoom } from "@/app/ui/frame";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import { bondsFromFaucet, formatYearlyRate, nextAction, situationOf, type AccountAction, type Statement } from "@/lib/potosi";
@@ -24,6 +24,7 @@ export const ACTION_TEST_ID: Record<AccountAction, string> = { deposit: "go-depo
 
 /** Screen 1, the home of the account: what there is, two lines that open, and the one step that is most useful now. */
 export function AccountScreen() {
+  useRoom("account");
   const { copy } = useCopy();
   const visit = useVisit();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));

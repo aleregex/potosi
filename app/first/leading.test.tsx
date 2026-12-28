@@ -1,12 +1,15 @@
-/** The first three steps, the yield, what a reload finds, and leaving. */
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+/** The first three steps, the yield, the way back, what a reload finds, and leaving. */
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MockClient, MockWorld, SCALE, TEST_WALLET_BONDS, mockBackend, savePending, tabStore, type Locale, type PendingKind } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
+import { BondsScreen } from "./bonds-screen";
+import { DollarsScreen } from "./dollars-screen";
 import { GetScreen } from "./get-screen";
+import { GiveBackScreen } from "./give-back-screen";
 import { MoveScreen } from "./move-screen";
 import { StartScreen } from "./start-screen";
 import { YieldScreen } from "./yield-screen";
@@ -98,16 +101,51 @@ describe("the first three steps", () => {
 });
 
 describe("the yield", () => {
-  it("shows one bond today and before, where it comes from, and what the account earned", async () => {
+  it("shows one bond today and before, the pace of both, and what the bonds of the account earn", async () => {
     world.faucet(ME, TEST_WALLET_BONDS);
     world.advance(3 * 86_400);
     show(<YieldScreen />);
     expect(await text("bond-value")).toBe("$1,0853");
     await waitFor(async () => expect(await text("chart-caption")).toMatch(/^Hace 30 días valía \$1,08\d\d\.$/));
     expect(screen.getByTestId("value-chart").getAttribute("aria-label")).toMatch(/^Lo que vale un bono, de \$1,08\d\d a \$1,085\d\.$/);
-    expect(await text("yield-why")).toContain("a un ritmo de 2,9% al año");
+    expect(await text("yield-rate")).toBe("Rinde 2,92% al año");
+    // The thirty days grew faster than today's rate, and it is said.
+    expect(await text("chart-pace")).toMatch(/^Esos 30 días fueron a un ritmo de unos [34],\d\d% al año\. El de hoy es el de arriba: 2,92%\.$/);
+    expect(await text("yield-why")).toContain("a un ritmo de 2,92% al año");
+    expect(await text("yield-basis")).toMatch(/^Tienes 1\.000 bonos, que suman \$1\.085,\d\d\. Al ritmo de hoy, 2,92% al año, ganas:$/);
     await waitFor(async () => expect(await text("yield-since")).toBe("+$0,37"));
+    expect(await text("yield-day")).toBe("+$0,0868");
+    expect(await text("yield-month")).toBe("+$2,64");
     expect(await text("yield-year")).toMatch(/^\+\$31,\d\d$/);
+    expect(screen.getByRole("main").textContent).not.toContain("menos de un centavo");
+  });
+
+  it("says nothing of what was earned while it is not a cent yet", async () => {
+    world.faucet(ME, TEST_WALLET_BONDS);
+    show(<YieldScreen />, "en");
+    await screen.findByTestId("chart-pace");
+    expect(await text("yield-year")).toBe("+$31.68");
+    expect(screen.queryByTestId("yield-since")).toBeNull();
+    expect(screen.getByRole("main").textContent).not.toContain("less than a cent");
+  });
+
+  it("shows what a thousand bonds would earn to whoever has none, and says so", async () => {
+    show(<YieldScreen />, "en");
+    expect(await text("yield-basis")).toBe("You have no bonds yet. With 1,000 bonds, which add up to $1,085.00, at today's pace, 2.92% a year, you would earn:");
+    expect([await text("yield-day"), await text("yield-month"), await text("yield-year")]).toEqual(["+$0.0868", "+$2.64", "+$31.68"]);
+  });
+
+  it("does not call a fall a pace", async () => {
+    world.faucet(ME, TEST_WALLET_BONDS);
+    vi.spyOn(MockClient.prototype, "officialValues").mockResolvedValue({
+      now: 10 * 86_400,
+      values: [
+        { nav: 2n * SCALE, timestamp: 0, since: 0 },
+        { nav: SCALE, timestamp: 10 * 86_400, since: 10 * 86_400 },
+      ],
+    });
+    show(<YieldScreen />, "en");
+    expect(await text("chart-pace")).toBe("It did not go up in that time. Today's pace is the one above: 2.92% a year.");
   });
 
   it("says so when there is no history, and no figure in its place", async () => {
@@ -117,6 +155,52 @@ describe("the yield", () => {
     await waitFor(async () => expect(await text("chart-caption")).toBe("The network has no history to compare with yet."));
     expect(screen.queryByTestId("yield-since")).toBeNull();
     expect(screen.queryByTestId("value-chart")).toBeNull();
+  });
+});
+
+describe("the way back", () => {
+  const back = () => {
+    const link = screen.getByTestId("back");
+    return [link.getAttribute("href"), link.textContent];
+  };
+
+  it.each([
+    ["es", "←Tus bonos", "←Tus dólares", "←Tu cuenta"],
+    ["en", "←Your bonds", "←Your dollars", "←Your account"],
+  ] as const)("leads in %s to the room the visitor came from", async (locale, bonds, dollars, account) => {
+    world.faucet(ME, TEST_WALLET_BONDS);
+    run("deposit", 500);
+    run("mint", 100);
+    const visit = async (ui: ReactElement, id: string) => {
+      const shown = show(ui, locale);
+      await screen.findByTestId(id);
+      return shown;
+    };
+    for (const [room, at, href, name] of [
+      [<BondsScreen key="bonds" />, "kept-bonds", "/bonds", bonds],
+      [<DollarsScreen key="dollars" />, "owed", "/dollars", dollars],
+      [<AccountScreen key="account" />, "rows", "/account", account],
+    ] as const) {
+      (await visit(room, at)).unmount();
+      for (const [form, submit] of [
+        [<MoveScreen key="deposit" kind="deposit" />, "deposit-submit"],
+        [<MoveScreen key="withdraw" kind="withdraw" />, "withdraw-submit"],
+        [<GetScreen key="get" />, "get-submit"],
+        [<GiveBackScreen key="give" />, "give-back-submit"],
+      ] as const) {
+        const shown = await visit(form, submit);
+        expect(back()).toEqual([href, name]);
+        shown.unmount();
+      }
+    }
+  });
+
+  it("is the account after opening a link", async () => {
+    vi.resetModules();
+    const { useCameFrom } = await import("@/app/ui/frame");
+    const From = () => <p data-testid="from">{useCameFrom()}</p>;
+    render(<From />);
+    expect(await text("from")).toBe("/account");
   });
 });
 

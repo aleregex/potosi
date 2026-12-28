@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { DESK_COLUMNS, Footer, Header, type Place } from "@/app/ui/frame";
+import { DESK_COLUMNS, Footer, Header, PLACE_PATH, TestMark, useCameFrom, type Place } from "@/app/ui/frame";
 import { BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
 
 /**
@@ -46,18 +46,22 @@ export function Screen({
   outro?: ReactNode;
   actions?: ReactNode;
   more?: ReactNode;
-  back?: string;
+  /** Where the link at the top leads. "room": to the room the visitor came from. */
+  back?: "room" | (string & {});
   /** What the line in the header marks. */
   place?: Place;
   gap?: string;
 }) {
   const { copy } = useCopy();
   const { readProblem } = usePotosi();
+  const room = useCameFrom();
+  const target = back === "room" ? room : back;
+  const named = (["account", "bonds", "dollars"] as const).find((one) => PLACE_PATH[one] === target);
   return (
     <div className="mx-auto w-full max-w-[440px] leading-[1.3] lg:max-w-[1200px]">
       <div className={`flex min-h-svh flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
         <Header place={place}>
-          <span className={back === undefined ? "" : "max-lg:hidden"}>{copy.header.note}</span>
+          <TestMark />
         </Header>
         {readProblem === null ? null : (
           <p role="alert" data-testid="first-read-problem" className="border border-ink bg-surface px-3 py-2 text-[13px]">
@@ -68,10 +72,10 @@ export function Screen({
           className={`flex flex-1 flex-col ${DESK_COLUMNS} lg:min-h-[58vh] lg:flex-none ${more === undefined ? "lg:grid-rows-[var(--intro-height,auto)_1fr]" : "lg:grid-rows-[var(--intro-height,auto)_auto_1fr]"} lg:gap-y-0 lg:pt-(--desk-top) ${gap}`}
         >
           <div ref={measured} className="contents lg:col-start-1 lg:row-start-1 lg:row-end-[var(--intro-end,2)] lg:flex lg:flex-col lg:gap-5 lg:self-start desk:sticky desk:top-10">
-            {back === undefined ? null : (
-              <Link href={back} className="-my-3 inline-flex min-h-11 w-fit items-center gap-1.5 text-[15px] underline underline-offset-2 hover:text-positive" data-testid="back">
+            {target === undefined ? null : (
+              <Link href={target} className="-my-3 inline-flex min-h-11 w-fit items-center gap-1.5 text-[15px] underline underline-offset-2 hover:text-positive" data-testid="back">
                 <span aria-hidden="true">←</span>
-                {back === "/account" ? copy.header.toAccount : copy.header.back}
+                {named === undefined ? copy.header.back : copy.header.places[named]}
               </Link>
             )}
             {intro}

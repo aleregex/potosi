@@ -46,7 +46,7 @@ function MoveForm({ kind, visit, hold }: { kind: Kind; visit: Visit; hold: Hold 
   const limits = { bonds: exactBonds(most), owed: money(statement.owed) };
 
   return (
-    <Screen back="/account" place="bonds" intro={<Title>{words.title}</Title>}>
+    <Screen back="room" place="bonds" intro={<Title>{words.title}</Title>}>
       <AmountPaper
         field={
           <AmountField

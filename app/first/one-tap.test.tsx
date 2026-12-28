@@ -84,7 +84,7 @@ describe.each(LOCALES)("the three ways in, in %s", (locale) => {
       </CopyProvider>,
     );
     const t = COPY[locale].enter;
-    for (const text of [t.title, t.own, ...Object.values(t.questions).map(({ title }) => title), t.questions.yield.text, ...Object.values(WAYS[locale])]) expect(html).toContain(text);
+    for (const text of [t.title, t.own, ...Object.values(t.questions).map(({ title }) => title), t.questions.yield.text, t.questions.yield.more, t.questions.cost.text, ...Object.values(WAYS[locale])]) expect(html).toContain(text);
   });
 });
 

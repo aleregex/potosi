@@ -6,7 +6,9 @@ import lastLoan from "../../docs/evidence/last-loan.json";
 import judgeLoan from "../../docs/evidence/judge-loan.json";
 import market from "../../docs/evidence/market-figure.json";
 import accounts from "../../docs/evidence/accounts.json";
+import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
+import { DEFAULT_PARAMS, formatShare } from "../../lib/potosi";
 import { LIVE, failedOnTestnet, succeededOnTestnet } from "./mode";
 
 const EXPLORER = "https://stellar.expert/explorer/testnet";
@@ -34,7 +36,12 @@ for (const locale of ["es", "en"] as const) {
     test.skip(isMobile, "there is no window to be narrow");
     const { text } = await fetched(request, "/", locale);
     const t = COPY[locale].enter;
-    for (const said of [t.title, t.lead, ...Object.values(t.questions).map(({ title }) => title), t.questions.yield.text, t.start, t.wallet, t.passkey, t.proof]) expect(text).toContain(said);
+    // The whole of each answer, what is behind "read more" included, with the figures of the contracts in place.
+    const share = (bps: number) => formatShare(bps, locale);
+    const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = DEFAULT_PARAMS;
+    const figures = { sell: share(sellFeeBps), line: share(closeLtvBps) };
+    const full = Object.entries(t.questions).flatMap(([id, { text, more }]) => [text, more].map((words) => fill(words, { ...figures, swap: share(id === "risk" ? redeemFromMinLtvBps : redeemFeeBps) })));
+    for (const said of [t.title, t.lead, ...Object.values(t.questions).map(({ title }) => title), ...full, t.start, t.wallet, t.passkey, t.proof]) expect(text).toContain(said);
     // The example's two amounts: what 1,000 bonds are worth and what can be taken against them.
     expect(text).toMatch(locale === "es" ? /\$1\.\d{3},\d{2}/ : /\$1,\d{3}\.\d{2}/);
     expect(text).toMatch(locale === "es" ? /\$\d{3},\d{2}/ : /\$\d{3}\.\d{2}/);

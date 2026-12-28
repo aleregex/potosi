@@ -97,6 +97,21 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       const operations = tid(page, "operation");
       expect(await operations.evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.kind))).toEqual(["deposit", "mint", "repay", "withdraw", "deposit", "withdraw"]);
       for (const row of await operations.all()) expect(await succeededOnTestnet((await row.getAttribute("data-hash"))!)).toBe(true);
+
+      // Leaving says that this browser is the only one that opens the account, and that closing the page does not lose it: another tab has it.
+      await tid(page, "leave").click();
+      await expect(tid(page, "leaving")).toContainText(copy.footer.leaving.text);
+      const context = page.context();
+      await page.close();
+      const again = await context.newPage();
+      await again.goto("/account");
+      await expect(tid(again, "row-bonds-figure")).toContainText(formatWhole(TEST_WALLET_BONDS, locale));
+      // Once left, it is gone from the browser.
+      await tid(again, "leave").click();
+      await tid(again, "leave-confirm").click();
+      await expect(again).toHaveURL(/\/$/);
+      await again.goto("/account");
+      await expect(again).toHaveURL(/\/$/);
     });
 
     test(`the account service fails in ${locale}`, async ({ page }) => {

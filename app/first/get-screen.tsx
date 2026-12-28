@@ -28,7 +28,7 @@ export function GetScreen() {
     <PendingGate place="dollars" visit={shown}>
       <PriceGate place="dollars">
         {lacks === null ? (
-          <Screen back="/account" place="dollars" intro={<Title>{copy.get.title}</Title>}>
+          <Screen back="room" place="dollars" intro={<Title>{copy.get.title}</Title>}>
             <GetPaper visit={shown} hold={hold} />
           </Screen>
         ) : (

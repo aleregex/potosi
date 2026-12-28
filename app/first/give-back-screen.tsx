@@ -48,7 +48,7 @@ function GiveBackForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof u
   const earned = reading?.earned ?? null;
 
   return (
-    <Screen back="/account" place="dollars" intro={<Title>{t.title}</Title>}>
+    <Screen back="room" place="dollars" intro={<Title>{t.title}</Title>}>
       <AmountPaper
         field={
           <AmountField

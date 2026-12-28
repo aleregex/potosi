@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { LANG_COOKIE, isLocale } from "@/lib/i18n";
@@ -71,6 +71,33 @@ const PLACES = Object.keys(PLACE_PATH) as Place[];
 /** The address of each action, and the room it belongs to. */
 export const ACTION_PATH: Record<AccountAction, string> = { deposit: "/deposit", withdraw: "/withdraw", get: "/get", giveBack: "/give-back" };
 export const ACTION_PLACE: Record<AccountAction, Place> = { deposit: "bonds", withdraw: "bonds", get: "dollars", giveBack: "dollars" };
+
+/** The room the visitor was in last, for the way back from what is opened there. Another page load starts from the account. */
+let room = PLACE_PATH.account;
+const roomListeners = new Set<() => void>();
+
+/** Notes that the visitor is in a room. Its screen stays mounted while another covers it, and this runs again when it comes back. */
+export function useRoom(place: "account" | "bonds" | "dollars"): void {
+  useEffect(() => {
+    room = PLACE_PATH[place];
+    for (const listener of roomListeners) listener();
+  }, [place]);
+}
+
+const listenToRoom = (listener: () => void) => {
+  roomListeners.add(listener);
+  return () => void roomListeners.delete(listener);
+};
+
+/** The address of the room the visitor came from: the account after opening a link. */
+export const useCameFrom = (): string => useSyncExternalStore(listenToRoom, () => room, () => PLACE_PATH.account);
+
+/** Says on every screen that no money here is real. Nothing where it is. */
+export function TestMark() {
+  const { copy } = useCopy();
+  const { mode } = usePotosi();
+  return mode === "mainnet" ? null : <span data-testid="test-mark">{copy.header.note[mode]}</span>;
+}
 
 /** The rooms in words, with the one the visitor is in marked. Only where there is room for it, and only with an account to open. */
 function PathLine({ place }: { place: Place }) {

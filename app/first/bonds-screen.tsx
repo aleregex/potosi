@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCopy } from "@/app/copy";
-import { ACTION_PATH, PLACE_PATH } from "@/app/ui/frame";
+import { ACTION_PATH, PLACE_PATH, useRoom } from "@/app/ui/frame";
 import { useFollowing } from "@/app/ui/use-reading";
 import { ACTION_TEST_ID } from "./account-screen";
 import { useFigures } from "./figures";
@@ -12,6 +12,7 @@ import { useVisit } from "./use-statement";
 
 /** Behind "Your bonds": where they are, and moving them. */
 export function BondsScreen() {
+  useRoom("bonds");
   const { copy } = useCopy();
   const { money, bonds } = useFigures();
   const visit = useVisit();

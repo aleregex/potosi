@@ -43,9 +43,9 @@ export const es = {
     accounts: "Cuentas que usaron Potosí",
   },
   header: {
-    note: "Demo con dinero de prueba",
+    /** On every screen. Without a word where the money is real. */
+    note: { mock: "Simulación, sin dinero real", testnet: "Demo con dinero de prueba" },
     back: "Volver",
-    toAccount: "Tu cuenta",
     home: "Potosí, inicio",
     language: "English",
     languageLabel: "Ver en inglés",
@@ -115,18 +115,23 @@ export const es = {
     network: "Red de prueba de Stellar. Nada de esto es dinero real.",
     simulated: "Simulación en tu navegador. Nada de esto es dinero real.",
     proof: "Ver el último préstamo completo en la red",
+    /** Each answer in five seconds, and the rest of it behind "Leer más". */
+    more: "Leer más",
     questions: {
       yield: {
         title: "¿De dónde sale el rendimiento?",
-        text: "Cada bono es una parte de letras del Tesoro de Estados Unidos, que pagan interés. Por eso vale un poco más cada día. Ese rendimiento no lo paga Potosí, y Potosí tampoco se queda con una parte.",
+        text: "Cada bono es una parte de letras del Tesoro de EE. UU., que pagan interés. Por eso vale un poco más cada día.",
+        more: "Ese rendimiento no lo paga Potosí, y Potosí tampoco se queda con una parte.",
       },
       cost: {
         title: "¿Qué me cuesta?",
-        text: "Los dólares que sacas no tienen interés ni comisión: devuelves lo mismo que sacaste. No te los presta otra persona: Potosí los crea contra tus bonos y los borra cuando los devuelves. Potosí cobra solo si le vendes bonos ({sell}) o si le cambias dólares por bonos ({swap}). La red cobra aparte un costo muy pequeño por cada operación.",
+        text: "Sacar dólares no tiene interés ni comisión: devuelves lo mismo que sacaste.",
+        more: "No te los presta otra persona: Potosí los crea contra tus bonos y los borra cuando los devuelves. Potosí cobra solo si le vendes bonos ({sell}) o si le cambias dólares por bonos ({swap}). La red cobra aparte un costo muy pequeño por cada operación.",
       },
       risk: {
         title: "¿Qué puede salir mal?",
-        text: "Si tus bonos perdieran tanto valor que tu deuda pasara del {line} de lo que valen, y siguiera así un día entero, se podría usar una parte de tus bonos para pagarla. Potosí no envía avisos: tu cuenta te dice qué tan cerca estás. Quien emite los bonos puede congelarlos. Y esto es una red de prueba: puede fallar o empezar de cero.",
+        text: "Si tus bonos pierden mucho valor y tu deuda pasa del {line} de lo que valen durante un día entero, se puede usar una parte para pagarla.",
+        more: "Potosí no envía avisos: tu cuenta te dice qué tan cerca estás. Desde que debes más del {swap} de lo que valen, otra persona ya puede cambiar sus dólares por algunos de tus bonos: no pierdes valor, porque tu deuda baja lo mismo. Quien emite los bonos puede congelarlos. Y esto es una red de prueba: puede fallar o empezar de cero.",
       },
     },
   },
@@ -333,6 +338,10 @@ export const es = {
   yield: {
     title: "Cómo rinden tus bonos",
     one: "Un bono vale hoy",
+    rate: "Rinde {rate} al año",
+    pace: "Esos {count} días fueron a un ritmo de unos {pace} al año. El de hoy es el de arriba: {rate}.",
+    paceDay: "Ese día fue a un ritmo de unos {pace} al año. El de hoy es el de arriba: {rate}.",
+    paceNone: "En ese tiempo no subió. El ritmo de hoy es el de arriba: {rate} al año.",
     then: {
       days: "Hace {count} días valía {amount}.",
       day: "Hace un día valía {amount}.",
@@ -345,12 +354,15 @@ export const es = {
     why: "Cada bono es una parte de letras del Tesoro de Estados Unidos. El gobierno paga interés por ellas, y ese interés se suma al valor del bono. No recibes pagos aparte: tu bono vale un poco más cada día, a un ritmo de {rate} al año, que cambia con el interés que paga el gobierno. No lo paga Potosí, y sigue igual cuando sacas dólares.",
     mayFall: "No está garantizado: el valor de un bono también puede bajar.",
     test: "Aquí los bonos son de prueba y no valen dinero.",
-    yoursTitle: "Lo que ganaste tú",
-    since: "Desde que recibiste tus bonos",
-    today: "Hoy",
-    perYear: "En un año, a este ritmo",
+    yoursTitle: "Lo que ganas tú",
+    exampleTitle: "Lo que ganarías",
+    yours: "Tienes {bonds}, que suman {value}. Al ritmo de hoy, {rate} al año, ganas:",
+    example: "Todavía no tienes bonos. Con {bonds}, que suman {value}, al ritmo de hoy, {rate} al año, ganarías:",
+    day: "Cada día",
+    month: "Cada mes",
+    year: "Cada año",
+    since: "Ganado hasta ahora",
     tiny: "menos de un centavo",
-    noBonds: "Todavía no tienes bonos.",
   },
   /** The field of every amount, and why something typed there is not one. */
   amount: {

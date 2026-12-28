@@ -26,11 +26,10 @@ export function useEarning({ statement, price }: Visit) {
     since,
     today,
     perDay: growthOver(statement.value, price.accrual, 1),
-    perYear: growthOver(statement.value, price.accrual, 365),
   };
 }
 
-/** "+$0,09 hoy · 2,9% anual", or what a day brings while today's is not a cent yet. */
+/** "+$0,09 hoy · 2,92% anual", or what a day brings while today's is not a cent yet. */
 export function useEarningText(): (visit: Visit, earning: ReturnType<typeof useEarning>) => string {
   const { copy, locale } = useCopy();
   const { money } = useFigures();

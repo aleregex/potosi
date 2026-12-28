@@ -72,7 +72,7 @@ export function Instead({ action, lacks, visit }: { action: AccountAction; lacks
 
   return (
     <Screen
-      back="/account"
+      back="room"
       place={ACTION_PLACE[action]}
       intro={
         <>

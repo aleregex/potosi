@@ -89,7 +89,7 @@ function OnItsWay({ pending, place, visit, stay }: { pending: Pending; place: Pl
   const operation = name(pending);
   return (
     <Screen
-      back="/account"
+      back="room"
       place={place}
       intro={
         <div role="status" className="flex flex-col gap-3" data-testid="pending" data-state={state}>

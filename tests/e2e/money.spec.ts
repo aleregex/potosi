@@ -80,8 +80,10 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await expect(tid(page, "deposit-amount")).toHaveValue("600");
       // Neither does what was typed and not sent stay for the next visit.
       await tid(page, "deposit-amount").fill("7");
+      // The way back leads to where the form was opened from.
+      await expect(tid(page, "back")).toContainText(copy.header.places.bonds);
       await tid(page, "back").click();
-      await tid(page, "row-bonds").click();
+      await expect(page).toHaveURL(/\/bonds$/);
       await tid(page, "go-deposit").click();
       await expect(tid(page, "deposit-amount")).toHaveValue("600");
       await tid(page, "deposit-submit").click();
