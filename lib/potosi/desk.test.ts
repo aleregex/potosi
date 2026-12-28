@@ -4,7 +4,7 @@ import { TEST_USDC, TEST_USDC_CAP, bondsFor, deskQuote, leastBonds, mostToSpend,
 import { earnedSinceArrival } from "./earned";
 import type { ErrorName } from "./errors";
 import { MockClient } from "./mock/client";
-import { DESK_STOCK, INITIAL_NAV, MockWorld } from "./mock/world";
+import { DESK_STOCK, FAUCET_AMOUNT, INITIAL_NAV, MockWorld } from "./mock/world";
 import { DAY, HOUR } from "./params";
 import { TEST_WALLET_BONDS, testBondsLeft } from "./statement";
 import { SCALE } from "./units";
@@ -37,6 +37,19 @@ describe("what the desk sells for an amount", () => {
     expect(mostToSpend(terms({ price: null }))).toBe(0n);
   });
 
+  it("sells at each limit, and says which one is passed first", () => {
+    // Exactly the last bonds, exactly the least accepted, exactly all the USDC.
+    expect(deskQuote(terms({ stock: SCALE }), INITIAL_NAV)).toBe(SCALE);
+    expect(deskQuote(terms(), INITIAL_NAV, SCALE)).toBe(SCALE);
+    expect(deskQuote(terms({ usdc: INITIAL_NAV }), INITIAL_NAV)).toBe(SCALE);
+    // The smallest part of a bond.
+    expect(deskQuote(terms(), 2n)).toBe(1n);
+    // What the last bonds cost, when it is no whole number, is rounded so that they still pay for no more than there are.
+    expect(mostToSpend(terms({ stock: 1n }))).toBe(1n);
+    expect(mostToSpend(terms({ usdc: 10n * INITIAL_NAV, stock: units(10) }))).toBe(10n * INITIAL_NAV);
+    expect(leastBonds(9_999n)).toBe(9_989n);
+  });
+
   it.each<[ErrorName, Partial<DeskTerms>, bigint, bigint]>([
     ["InvalidAmount", {}, 0n, 0n],
     ["InvalidAmount", {}, -1n, 0n],
@@ -47,6 +60,78 @@ describe("what the desk sells for an amount", () => {
     ["InsufficientBalance", {}, units(500) + 1n, 0n],
   ])("refuses with %s", (name, over, usdc, least) => {
     expect(() => deskQuote(terms(over), usdc, least)).toThrow(expect.objectContaining({ errorName: name }));
+  });
+});
+
+describe("what moves in the simulated world", () => {
+  /** The first official value, 1.0850000, with what it earned in the hour since. */
+  const VALUE = 10_850_036n;
+  const OTHER = "another visitor";
+  const at = (world: MockWorld, account: string) => ({ usdc: world.desk(account).usdc, bonds: world.balances(account).bond, stock: world.desk(account).stock });
+
+  it("takes from the buyer exactly what was paid and from the desk exactly the bonds, and touches nobody else", () => {
+    const world = new MockWorld();
+    world.usdcFaucet(ME, units(1_000));
+    world.usdcFaucet(OTHER, units(300));
+    expect(world.desk(ME).price).toBe(VALUE);
+
+    // 100 / 1.0850036 is 92.165592814…: rounded down.
+    expect(world.buyBonds(ME, ME, units(100), 921_655_928n)).toEqual({ buyer: ME, usdc: units(100), bonds: 921_655_928n, time: world.now(), hash: "sim-buy-1", simulated: true, explorerUrl: null });
+    expect(at(world, ME)).toEqual({ usdc: units(900), bonds: 921_655_928n, stock: units(100_000) - 921_655_928n });
+    expect(at(world, OTHER)).toEqual({ usdc: units(300), bonds: 0n, stock: units(100_000) - 921_655_928n });
+
+    // The numbers go on across gifts, so that no two operations share a hash.
+    world.faucet(OTHER, units(5));
+    const second = world.buyBonds(OTHER, OTHER, VALUE + 1n, 0n);
+    expect(second).toMatchObject({ bonds: SCALE, hash: "sim-buy-3" });
+    expect(at(world, OTHER)).toEqual({ usdc: units(300) - (VALUE + 1n), bonds: units(6), stock: units(99_999) - 921_655_928n });
+    expect(at(world, ME)).toEqual({ usdc: units(900), bonds: 921_655_928n, stock: units(99_999) - 921_655_928n });
+    expect(world.grantsTo(ME)).toEqual([{ account: ME, amount: 921_655_928n, paid: units(100), time: world.now(), hash: "sim-buy-1", after: 0 }]);
+    expect(world.grantsTo(OTHER).map(({ amount, paid, hash }) => ({ amount, paid, hash }))).toEqual([
+      { amount: units(5), paid: null, hash: "sim-faucet-2" },
+      { amount: SCALE, paid: VALUE + 1n, hash: "sim-buy-3" },
+    ]);
+  });
+
+  it("sells for everything the buyer has, and for not one unit more", () => {
+    const world = new MockWorld();
+    world.usdcFaucet(ME, units(10));
+    expect(() => world.buyBonds(ME, ME, units(10) + 1n, 0n)).toThrow(expect.objectContaining({ errorName: "InsufficientBalance" }));
+    world.buyBonds(ME, ME, units(10), 0n);
+    expect(world.desk(ME).usdc).toBe(0n);
+    expect(() => world.buyBonds(ME, ME, SCALE, 0n)).toThrow(expect.objectContaining({ errorName: "InsufficientBalance" }));
+  });
+
+  it("gives test USDC up to exactly the cap, which counts what was spent, and each account has its own", () => {
+    const world = new MockWorld();
+    const refused = (account: string, amount: bigint) => expect(() => world.usdcFaucet(account, amount)).toThrow(expect.objectContaining({ errorName: "FaucetCapReached" }));
+    refused(ME, TEST_USDC_CAP + 1n);
+    world.usdcFaucet(ME, units(4_000));
+    world.buyBonds(ME, ME, units(1_500), 0n);
+    refused(ME, units(6_000) + 1n);
+    expect(world.desk(ME).usdc).toBe(units(2_500));
+    world.usdcFaucet(ME, units(6_000));
+    expect(world.desk(ME).usdc).toBe(units(8_500));
+    refused(ME, 1n);
+    world.usdcFaucet(OTHER, TEST_USDC_CAP);
+    expect(world.desk(OTHER).usdc).toBe(TEST_USDC_CAP);
+  });
+
+  it("keeps the bond faucet's own cap to the unit, whatever was bought", () => {
+    const world = new MockWorld();
+    world.usdcFaucet(ME, units(1_000));
+    world.buyBonds(ME, ME, units(1_000), 0n);
+    world.faucet(ME, FAUCET_AMOUNT - 1n);
+    expect(() => world.faucet(ME, 2n)).toThrow(expect.objectContaining({ errorName: "FaucetCapReached" }));
+    world.faucet(ME, 1n);
+    expect(world.balances(ME).bond).toBe(FAUCET_AMOUNT + 9_216_559_281n);
+  });
+
+  it("asks at the desk for the signature of the buyer", () => {
+    const world = new MockWorld();
+    world.usdcFaucet(ME, units(10));
+    expect(() => world.buyBonds(OTHER, ME, SCALE, 0n)).toThrow(expect.objectContaining({ errorName: "NotAuthorized" }));
+    expect(at(world, ME)).toEqual({ usdc: units(10), bonds: 0n, stock: DESK_STOCK });
   });
 });
 
