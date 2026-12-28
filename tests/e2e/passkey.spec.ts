@@ -113,22 +113,27 @@ test("a passkey account: create, lock bonds, get dollars, sign out, sign back in
 test("the first screens with a fingerprint: enter, get test bonds, get dollars, give them back", async ({ page }) => {
   await virtualAuthenticator(page);
   await page.goto("/");
+  await tid(page, "enter-own").locator("summary").click();
   await tid(page, "enter-passkey").click();
   // The account opens with nothing. Its test bonds are a signature of their own.
   await expect(tid(page, "get-bonds")).toBeVisible({ timeout: 180_000 });
+  await tid(page, "start-skip").click();
   await expect(tid(page, "value")).toHaveText("$0.00");
   await tid(page, "get-bonds").click();
-  await expect(tid(page, "wallet-bonds")).toHaveText("1,000", { timeout: 120_000 });
-  await expect(tid(page, "owed")).toHaveText("$0.00");
+  await expect(tid(page, "row-bonds-figure")).toHaveText("1,000 bonds", { timeout: 120_000 });
+  await expect(tid(page, "row-dollars-figure")).toHaveText("$0.00");
+  await tid(page, "row-dollars").click();
   await tid(page, "go-get").click();
   await tid(page, "get-amount").fill("300");
   await tid(page, "get-submit").click();
-  await expect(tid(page, "receipt-amount")).toHaveText("$300.00", { timeout: 120_000 });
+  await expect(tid(page, "receipt-amount")).toHaveText("$300", { timeout: 120_000 });
   expect(await sourceOf(page.url().split("/").pop()!)).toBe(sponsorAddress);
   await tid(page, "back-to-account").click();
   await tid(page, "go-give-back").click();
   await tid(page, "give-back-submit").click();
-  await expect(tid(page, "ask-too-much")).toBeVisible({ timeout: 120_000 });
+  await tid(page, "receipt-withdraw").click({ timeout: 120_000 });
+  await tid(page, "withdraw-submit").click();
+  await expect(tid(page, "go-free")).toBeVisible({ timeout: 120_000 });
 
   // The address is on every Advanced page, and the bonds are back in that account.
   await page.goto("/vault");

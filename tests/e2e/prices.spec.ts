@@ -74,6 +74,7 @@ test.describe("prices nobody refreshed for over two hours", () => {
     await expect(tid(page, "prices-updating")).toHaveText(copy.prices.updating);
     await page.screenshot({ path: "test-results/prices-updating.png" });
     // Nothing else waits for it.
+    await tid(page, "enter-own").locator("summary").click();
     await expect(tid(page, "enter-passkey")).toBeVisible();
     await expect(tid(page, "prices-updating")).toHaveCount(0, { timeout: 60_000 });
     console.log(`prices updated in ${Math.round((Date.now() - started) / 1000)} s, answered ${seen.join(", ")}`);
@@ -85,9 +86,8 @@ test.describe("prices nobody refreshed for over two hours", () => {
 
     await tid(page, "enter-passkey").click();
     await tid(page, "get-bonds").click({ timeout: 120_000 });
-    await expect(tid(page, "wallet-bonds")).not.toHaveText("0", { timeout: 120_000 });
-    await tid(page, "go-get").click({ timeout: 120_000 });
-    await tid(page, "get-submit").click();
+    await tid(page, "deposit-submit").click({ timeout: 120_000 });
+    await tid(page, "get-submit").click({ timeout: 120_000 });
     await expect(page).toHaveURL(/\/receipt\/[0-9a-f]{64}$/, { timeout: 120_000 });
     const hash = page.url().split("/").pop()!;
     expect(await succeededOnTestnet(hash)).toBe(true);
@@ -114,6 +114,7 @@ test.describe("prices nobody refreshed for over two hours", () => {
     await tid(page, "prices-retry").click();
     await expect(async () => expect(seen).toEqual([503, 503])).toPass();
     await expect(tid(page, "prices-late")).toBeVisible();
+    await tid(page, "enter-own").locator("summary").click();
     await expect(tid(page, "enter-passkey")).toBeVisible();
   });
 });

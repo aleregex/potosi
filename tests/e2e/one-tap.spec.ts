@@ -15,7 +15,8 @@ const PATH_LIMIT_MS = 90_000;
 /** The first sign that the press was heard. */
 const ANSWER_LIMIT_MS = 300;
 const FRIENDBOT = "https://friendbot.stellar.org/**";
-const WAYS = ["enter-test", "enter-wallet", "enter-passkey"];
+/** The one button, and the quiet line with the other ways in. */
+const WAYS = ["enter-test", "enter-own"];
 
 /** Notes in the page how long after a press the button says that it is working. */
 async function watchAnswer(page: Page): Promise<() => Promise<number>> {
@@ -44,7 +45,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       page.on("dialog", (dialog) => errors.push(`dialog: ${dialog.message()}`));
 
       await page.goto("/");
-      if (LIVE || isMobile) for (const id of WAYS) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
+      for (const id of WAYS) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
       expect(await fits(page)).toBe(true);
       const answeredIn = await watchAnswer(page);
 
@@ -56,9 +57,11 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await expect(tid(page, "get-bonds")).toBeVisible();
       mark("account");
       await tid(page, "get-bonds").click();
-      await expect(tid(page, "wallet-bonds")).toHaveText(formatWhole(TEST_WALLET_BONDS, locale));
+      await expect(tid(page, "start-change")).toContainText(formatWhole(TEST_WALLET_BONDS, locale));
       mark("bonds");
-      await tid(page, "go-get").click();
+      await tid(page, "deposit-submit").click();
+      await expect(tid(page, "get-submit")).toBeVisible();
+      mark("deposited");
       await tid(page, "get-submit").click();
       await expect(tid(page, "receipt-amount")).toBeVisible();
       mark("dollars");
@@ -66,6 +69,11 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await tid(page, "back-to-account").click();
       await tid(page, "go-give-back").click();
       await tid(page, "give-back-submit").click();
+      await expect(tid(page, "receipt-withdraw")).toBeVisible();
+      mark("given back");
+      await tid(page, "receipt-withdraw").click();
+      await tid(page, "withdraw-submit").click();
+      await tid(page, "go-free").click();
       await expect(tid(page, "ask-too-much")).toBeVisible();
       mark("free");
       await tid(page, "ask-too-much").click();

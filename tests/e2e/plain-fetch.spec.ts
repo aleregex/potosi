@@ -34,7 +34,7 @@ for (const locale of ["es", "en"] as const) {
     test.skip(isMobile, "there is no window to be narrow");
     const { text } = await fetched(request, "/", locale);
     const t = COPY[locale].enter;
-    for (const said of [t.title, ...t.steps, t.test, t.wallet, t.passkey, t.proof]) expect(text).toContain(said);
+    for (const said of [t.title, t.lead, ...Object.values(t.questions).map(({ title }) => title), t.questions.yield.text, t.start, t.wallet, t.passkey, t.proof]) expect(text).toContain(said);
     // The example's two amounts: what 1,000 bonds are worth and what can be taken against them.
     expect(text).toMatch(locale === "es" ? /\$1\.\d{3},\d{2}/ : /\$1,\d{3}\.\d{2}/);
     expect(text).toMatch(locale === "es" ? /\$\d{3},\d{2}/ : /\$\d{3}\.\d{2}/);
