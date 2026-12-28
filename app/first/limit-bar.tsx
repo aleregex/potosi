@@ -2,7 +2,7 @@
 
 import { useCopy } from "@/app/copy";
 import { fill } from "@/lib/i18n";
-import { formatShare, limitUse } from "@/lib/potosi";
+import { closingValue, formatMoney, formatShare, limitUse } from "@/lib/potosi";
 import type { Visit } from "./use-statement";
 
 /** How much of the limit is in use, and one sentence about what that means for the bonds. `explain` adds what else can happen near it. */
@@ -24,7 +24,7 @@ export function LimitBar({ visit: { account, statement, price }, explain = false
         </div>
       )}
       <p className="text-[14px] leading-[1.4] text-muted lg:text-pretty" data-testid="limit-text">
-        {fill(t.states[state], { fall: share(fall) })}
+        {fill(t.states[state], { fall: share(fall), least: formatMoney(closingValue(statement.owed), locale) })}
         {explain && (state === "near" || state === "over") ? ` ${t.swap}` : ""}
       </p>
       {explain && !paused && price.maxLtvBps > 0 ? (

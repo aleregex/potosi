@@ -29,7 +29,7 @@ They are made for a phone, and a tablet shows the same column, 440px at most, in
 | `/give-back` | How many dollars to give back, what stays owed, and how many bonds can go then | Give back $N | `statementOf`, `mostWithdrawable`, `earnedWhileKept` |
 | `/receipt/[hash]` | Proof of one operation, found again by its transaction | Go to your account; after the last dollar is given back, withdraw the bonds | `activityOf(account)`, `statementOf` |
 | `/free` | For the curious, after withdrawing everything: an invitation to ask for too much. On testnet, a quiet line for whoever is not the author | Ask for too much | `statementOf`, `tooMuch` |
-| `/refused` | What was asked, the limit, what arrived, and links to go further | More attacks | `askTooMuch`, kept for the tab; `pathOperations` over `activityOf(account)` |
+| `/refused` | What was asked, the limit, what arrived, and links to go further | More ways to break it | `askTooMuch`, kept for the tab; `pathOperations` over `activityOf(account)` |
 
 The screens are in `app/first/`. None of them works out money: `lib/potosi/statement.ts` holds those rules, all pure, `counter.ts` the steps on the client, and `present.ts` how figures and dates are written in each language.
 
@@ -74,7 +74,7 @@ The screens are in `app/first/`. None of them works out money: `lib/potosi/state
 | My wallet | Off, and the screen says why | The visitor's own account in [Varial](https://docs.varialwallet.com/), called Freighter before |
 | Fingerprint or face | Off, and the screen says why | A [passkey account](entry.md) while the fee sponsor is on. Off otherwise, and the screen says so |
 
-The wallet and the fingerprint are behind one line, **I already have a wallet, or prefer my fingerprint**. A test account is kept between tabs and visits, and **Leave this account** asks once more before it is lost. It exists only on the test network: no mode keeps a mainnet key.
+The wallet and the fingerprint are behind one line, **I have a digital wallet, or I prefer my fingerprint**. A test account is kept between tabs and visits, and **Leave this account** asks once more before it is lost. It exists only on the test network: no mode keeps a mainnet key.
 
 The test account comes first because it is the only one that works for everybody: no wallet, no fingerprint reader, no dialog. `enterTwice` (`lib/potosi/entry.ts`) calls `enterDemo(0n)`, which asks Friendbot for the account and waits until the network shows it. The line under the button names each step, and the button says **Working** at once. When it fails it tries again once, with the same account, and only then says what failed. A press that comes before the app has loaded waits for it. The test accounts of the Advanced pages are made by the same code and take all the bonds the faucet gives.
 

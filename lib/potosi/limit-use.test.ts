@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { limitUse } from "./limit-use";
+import { closingValue, limitUse } from "./limit-use";
 import { SCALE } from "./units";
 
 const units = (whole: number) => BigInt(whole) * SCALE;
@@ -31,5 +31,21 @@ describe("how much of the limit is in use", () => {
     expect(use(units(300), 0n)).toMatchObject({ state: "paused", percent: 100 });
     expect(use(units(950), 0n).state).toBe("over");
     expect(limitUse({ owed: 1n, keptValue: 0n }, { maxDebt: 0n })).toEqual({ state: "over", percent: 100, fall: 0 });
+  });
+});
+
+describe("the value of the bonds at which a debt is on the close line", () => {
+  it("is the debt over 92%, in whole cents and never less", () => {
+    expect(closingValue(units(920))).toBe(units(1_000));
+    // 300 / 0.92 is 326.0869...
+    expect(closingValue(units(300))).toBe(units(32_609) / 100n);
+    expect(closingValue(1n)).toBe(SCALE / 100n);
+    expect(closingValue(0n)).toBe(0n);
+  });
+
+  it("agrees with the state: not over at that value, over a cent under it", () => {
+    const at = (keptValue: bigint) => limitUse({ owed: units(300), keptValue }, { maxDebt: units(900) }).state;
+    expect(at(closingValue(units(300)))).toBe("near");
+    expect(at(closingValue(units(300)) - SCALE / 100n)).toBe("over");
   });
 });

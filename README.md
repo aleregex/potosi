@@ -6,7 +6,7 @@
 
 **https://potosi-lemon.vercel.app** opens a testnet account in one tap, with no wallet and with test money ([limits today](#limits-today)).
 
-![The walk through the app: the way in, an account with no bonds, test bonds, an amount, the receipt, the account with dollars out, giving them back, and a request over the limit that is refused](docs/img/walk.gif)
+![The walk through the app: the first screen, the three first steps (get test bonds, deposit them, take out dollars), the receipt, the account with dollars out, giving them back, and a request over the limit that is refused](docs/img/walk.gif)
 
 The simulated app on a desktop, one picture per step. Below, the same app on a phone. `pnpm readme:shots` takes these pictures again.
 

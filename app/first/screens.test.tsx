@@ -748,8 +748,8 @@ describe("screen 1, what the account says it has", () => {
       () => take(300),
       "Debes $300,00. Puedes sacar hasta $676,50 más.",
       "You owe $300.00. You can take out up to $676.50 more.",
-      "Usas 31% de tu límite: Vas bien: tus bonos tendrían que perder más de 69% de su valor para que se pudiera usar una parte en pagar tu deuda.",
-      "You are using 31% of your limit: You are fine: your bonds would have to lose more than 69% of their value before part of them could be used to pay your debt.",
+      "Usas 31% de tu límite: Vas bien. Solo si tus bonos guardados valieran menos de $326,09 durante un día entero se podría usar una parte para pagar tu deuda.",
+      "You are using 31% of your limit: You are fine. Only if your deposited bonds were worth less than $326.09 for a whole day could part of them be used to pay your debt.",
     ],
     [
       "everything taken",
@@ -1019,7 +1019,7 @@ describe("screens 5 and 6, free and refused", () => {
     expect(await text("refused-limit")).toBe("$976,50");
     expect(await text("refused-received")).toBe("$0,00");
     expect(await text("stamp")).toBe("Rechazado");
-    expect(await text("more-attacks")).toBe("Ver 5 ataques más");
+    expect(await text("more-attacks")).toBe("Probar otras 5 formas de romperlo");
     await waitFor(() => expect(screen.getAllByTestId("operation").map((row) => row.dataset.kind)).toEqual(["deposit", "mint", "repay", "withdraw"]));
     expect(await text("path-operations")).toContain("Ver las 4 operaciones simuladas");
   });

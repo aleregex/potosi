@@ -2,7 +2,7 @@
 import type { Limit } from "./client";
 import { DEFAULT_PARAMS } from "./params";
 import type { Statement } from "./statement";
-import { BPS } from "./units";
+import { BPS, SCALE } from "./units";
 
 /**
  * "none": nothing is owed. "calm": far from any line. "near": the debt passed
@@ -33,4 +33,14 @@ export function limitUse({ owed, keptValue }: Pick<Statement, "owed" | "keptValu
     percent: Number(used > 100n ? 100n : used),
     fall: Number(left > 100n ? 0n : 100n - left),
   };
+}
+
+/**
+ * The value under which the deposited bonds put a debt over the close line, in
+ * whole cents and rounded up: never told as lower than it is.
+ */
+export function closingValue(owed: bigint): bigint {
+  const cent = SCALE / 100n;
+  const line = BigInt(DEFAULT_PARAMS.closeLtvBps) * cent;
+  return ((owed * BPS + line - 1n) / line) * cent;
 }
