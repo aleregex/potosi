@@ -1,5 +1,14 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import { defineConfig, devices } from "@playwright/test";
+import { siteOf } from "./scripts/lib/site-run";
+
+/**
+ * `E2E_SITE=<https url>` runs the files against a deployed site: testnet, no
+ * local build or server, and the site pays its own fees. `pnpm test:e2e:site`.
+ */
+const SITE = process.env.E2E_SITE ? siteOf(process.env.E2E_SITE) : null;
+// Kept in the environment, which the global setup and the test processes read.
+if (SITE) process.env.E2E_MODE = "testnet";
 
 /** `pnpm test:e2e:testnet` runs the same files against the contracts on Stellar testnet. */
 const LIVE = process.env.E2E_MODE === "testnet";
@@ -9,7 +18,7 @@ const PORT = Number(process.env.E2E_PORT ?? (LIVE ? 3200 : 3100));
  * finds one. `E2E_SPONSOR=service` builds it to call the standalone service, which
  * only the files that enter with a passkey start: use it with those.
  */
-const IN_APP = LIVE && process.env.E2E_SPONSOR !== "service";
+const IN_APP = LIVE && !SITE && process.env.E2E_SPONSOR !== "service";
 const SPONSOR_PORT = Number(process.env.E2E_SPONSOR_PORT ?? 3187);
 // A new key for the run. Kept in the environment, which the test processes inherit.
 if (IN_APP) process.env.E2E_SPONSOR_SECRET ??= Keypair.random().secret();
@@ -27,7 +36,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: SITE ?? `http://localhost:${PORT}`,
     trace: "retain-on-failure",
   },
   // The whole suite runs at two widths: phone and desktop.
@@ -35,7 +44,7 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: {
+  webServer: SITE ? undefined : {
     command: `pnpm build && pnpm start -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     // A server left over would hold another run's sponsor key.

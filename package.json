@@ -18,6 +18,7 @@
     "test:snippet": "vitest run --config vitest.testnet.config.mts",
     "test:e2e": "playwright test",
     "test:e2e:testnet": "E2E_MODE=testnet playwright test",
+    "test:e2e:site": ": \"${E2E_SITE:?usage: E2E_SITE=https://<site> pnpm test:e2e:site}\" && playwright test tests/e2e/one-tap.spec.ts",
     "rehearse": "bash scripts/clean-clone.sh",
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e",
     "check:contracts": "bash scripts/check-contracts.sh",
