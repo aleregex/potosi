@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Account, Address, Contract, Networks, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
 import { ACCOUNT_EVENTS, countAccounts, mergeEvents, oursOf, parseTesters, type AccountsRecord, type VaultEvent } from "../../lib/potosi/accounts.ts";
 import { replayFebruary } from "../../lib/potosi/february.ts";
 import { formatAmount } from "../../lib/potosi/units.ts";
@@ -19,7 +19,7 @@ import { answerProblems, checkClaims, NoAnswer, parseClaims, type Answers, type 
 import { checkLoan, comparableMeta, LOAN_FILE, type LoanFile } from "./judge-loan.ts";
 import { describeNow, whyNoLoan, type Now } from "./judge-now.ts";
 import { siteUrl } from "./live-site.ts";
-import { addressExists, asPrinted, contractCode, contractCodeHash, horizonTransaction, horizonUrl, request, rpcCall, rpcTransaction, twice } from "./judge-net.ts";
+import { addressExists, contractCode, contractCodeHash, horizonTransaction, horizonUrl, request, rpcCall, rpcTransaction, simulate, twice } from "./judge-net.ts";
 import { line, type CheckResult, type Criterion, type Report } from "./judge-report.ts";
 import { COVERAGE_FILE, coverageProblems, percent, type CoverageRecord } from "./coverage.ts";
 import { MUTATION_FILE, mutationProblems, SUITES, viable, type MutationRecord } from "./mutation.ts";
@@ -265,19 +265,6 @@ async function codeOnNetwork(): Promise<string> {
   }
   demand(problems);
   return `${contracts} contracts run the ${recorded.length} files of deployments/wasm, byte for byte`;
-}
-
-/** Simulates a read-only call, unsigned, from a public key. */
-async function simulate(contractId: string, name: string, source: string, values: xdr.ScVal[] = []): Promise<unknown> {
-  const transaction = new TransactionBuilder(new Account(source, "0"), { fee: "100", networkPassphrase: Networks.TESTNET })
-    .addOperation(new Contract(contractId).call(name, ...values))
-    .setTimeout(0)
-    .build()
-    .toEnvelope()
-    .toXdr("base64");
-  const { error, results } = await rpcCall<{ error?: string; results?: { xdr: string }[] }>("simulateTransaction", { transaction });
-  if (error !== undefined || !results?.[0]) throw new Error((error ?? "no result").split("\n")[0]);
-  return asPrinted(xdr.ScVal.fromXdr(results[0].xdr, "base64"));
 }
 
 /** The call a claim describes. */
