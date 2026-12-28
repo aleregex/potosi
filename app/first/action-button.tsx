@@ -18,9 +18,6 @@ export function failureText(error: unknown, errors: Copy["errors"]): string {
 export const BUTTON = {
   primary: "min-h-14 bg-ink px-4 text-[17px] font-semibold text-white hover:bg-ink-soft",
   outlined: "min-h-[50px] border border-ink px-3 text-[15px] font-medium text-ink hover:bg-surface",
-  /** The four actions of the account, side by side: the next one, and the others. */
-  action: "min-h-12 lg:min-h-[52px] bg-ink px-2 text-[16px] font-semibold text-white hover:bg-ink-soft",
-  otherAction: "min-h-12 lg:min-h-[52px] border border-ink bg-surface px-2 text-[16px] font-semibold text-ink hover:bg-desk",
   link: "min-h-11 px-3 text-[14px] text-ink underline underline-offset-2 hover:text-positive lg:justify-start lg:px-0",
 };
 
@@ -59,6 +56,7 @@ export function ActionButton({
   disabled = false,
   testId,
   explain = (_error, text) => text,
+  replace = false,
 }: {
   children: ReactNode;
   action: () => Promise<string | void>;
@@ -66,6 +64,8 @@ export function ActionButton({
   disabled?: boolean;
   testId: string;
   explain?: (error: unknown, text: string) => string;
+  /** The next screen takes the place of this one: going back never returns to a form that was already used. */
+  replace?: boolean;
 }) {
   const { copy } = useCopy();
   const router = useRouter();
@@ -92,7 +92,7 @@ export function ActionButton({
       const next = await action();
       // The button rests in the same moment the next screen appears.
       startTransition(() => {
-        if (typeof next === "string") router.push(next);
+        if (typeof next === "string") router[replace ? "replace" : "push"](next);
         setState("idle");
       });
     } catch (error) {

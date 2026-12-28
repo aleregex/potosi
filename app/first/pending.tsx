@@ -1,0 +1,134 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCopy } from "@/app/copy";
+import { usePotosi } from "@/app/potosi-provider";
+import type { Place } from "@/app/ui/frame";
+import { fill } from "@/lib/i18n";
+import { PENDING_MS, landed, receiptOf, type Pending } from "@/lib/potosi";
+import { ActionButton } from "./action-button";
+import { useFigures } from "./figures";
+import { ButtonLink, INLINE_LINK, Screen, Title } from "./parts";
+import { useForget, usePending } from "./use-send";
+import type { Visit } from "./use-statement";
+
+const LOOK_EVERY_MS = 2_500;
+/** Nothing in the simulation takes time, so what did not happen at once never will. */
+const SIMULATED_MS = 4_000;
+
+/** Looks for the operation until it is found or can no longer happen. `found` gets the address of its receipt. */
+function useWatch(pending: Pending | null, { client }: Visit, found: (receipt: string) => void): "waiting" | "gone" {
+  const { mode, testAccount, settle } = usePotosi();
+  const [goneAt, setGoneAt] = useState<number | null>(null);
+  const latest = useRef({ client, found, settle });
+  useEffect(() => {
+    latest.current = { client, found, settle };
+  });
+  const life = mode === "mock" ? SIMULATED_MS : testAccount ? PENDING_MS.testAccount : PENDING_MS.wallet;
+
+  useEffect(() => {
+    if (pending === null) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const look = async () => {
+      const late = Date.now() - pending.sentAt > life;
+      try {
+        if (await landed(latest.current.client, pending)) {
+          await latest.current.settle();
+          const receipt = await receiptOf(latest.current.client, pending);
+          if (!stopped) latest.current.found(receipt);
+          return;
+        }
+        if (late && !stopped) return setGoneAt(pending.sentAt);
+      } catch {
+        // The network did not answer: that says nothing about the operation.
+      }
+      if (!stopped) timer = setTimeout(() => void look(), LOOK_EVERY_MS);
+    };
+    void look();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [pending, life]);
+
+  return pending !== null && goneAt === pending.sentAt ? "gone" : "waiting";
+}
+
+/** What the operation was, in the words of its own button. */
+function useName(): (pending: Pending) => string {
+  const { copy } = useCopy();
+  const { exactMoney, exactBonds } = useFigures();
+  return ({ kind, amount }) => {
+    if (kind === "deposit" || kind === "withdraw") return fill(copy.move[kind].submit, { bonds: exactBonds(amount) });
+    return fill(kind === "mint" ? copy.get.submit : copy.giveBack.submit, { amount: exactMoney(amount) });
+  };
+}
+
+/**
+ * In front of a form: while an operation sent before a reload is on its way,
+ * that is what the screen says. Its receipt follows, or with `stay`, for bonds,
+ * the same screen again, which goes on from there.
+ */
+export function PendingGate({ place, visit, stay = false, children }: { place: Place; visit: Visit; stay?: boolean; children: ReactNode }) {
+  const pending = usePending(visit.account.address);
+  return pending === null ? children : <OnItsWay pending={pending} place={place} visit={visit} stay={stay} />;
+}
+
+function OnItsWay({ pending, place, visit, stay }: { pending: Pending; place: Place; visit: Visit; stay: boolean }) {
+  const { copy } = useCopy();
+  const router = useRouter();
+  const forget = useForget();
+  const name = useName();
+  const t = copy.pending;
+  const state = useWatch(pending, visit, (receipt) => {
+    if (!stay || pending.kind !== "deposit") router.replace(receipt);
+    forget();
+  });
+  const operation = name(pending);
+  return (
+    <Screen
+      back="/account"
+      place={place}
+      intro={
+        <div role="status" className="flex flex-col gap-3" data-testid="pending" data-state={state}>
+          <Title>{state === "gone" ? t.goneTitle : t.title}</Title>
+          <p className="text-[16px] leading-[1.45] text-muted">{fill(state === "gone" ? t.gone : t.text, { operation })}</p>
+        </div>
+      }
+      actions={
+        state === "gone" ? (
+          <ActionButton testId="pending-again" action={async () => forget()}>
+            {t.again}
+          </ActionButton>
+        ) : (
+          <ButtonLink href="/account" look="outlined">
+            {copy.receipt.back}
+          </ButtonLink>
+        )
+      }
+    />
+  );
+}
+
+/** The same in one line, on the account. Once it is found the figures say it. */
+export function PendingLine({ visit }: { visit: Visit }) {
+  const { copy } = useCopy();
+  const pending = usePending(visit.account.address);
+  const forget = useForget();
+  const name = useName();
+  const state = useWatch(pending, visit, forget);
+  const t = copy.pending;
+  if (pending === null) return null;
+  return (
+    <p role="status" data-testid="pending-line" data-state={state} className="border border-ink bg-surface px-3 py-2 text-[14px] leading-[1.4]">
+      {fill(state === "gone" ? t.lineGone : t.line, { operation: name(pending) })}{" "}
+      {state === "gone" ? (
+        <button type="button" onClick={forget} className={`min-h-11 ${INLINE_LINK}`}>
+          {t.dismiss}
+        </button>
+      ) : null}
+    </p>
+  );
+}

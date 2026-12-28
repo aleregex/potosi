@@ -41,7 +41,7 @@ describe("the account gate with passkeys", () => {
   it("offers a passkey account and the tab's test account", async () => {
     show(withPasskeys());
     expect(screen.getByTestId("passkey-create").textContent).toBe("Create an account with a passkey");
-    expect(screen.getByTestId("enter-demo").textContent).toBe("Use a test account in this tab");
+    expect(screen.getByTestId("enter-demo").textContent).toBe("Use a test account in this browser");
   });
 
   it("opens the account, shows its short address and signs out", async () => {

@@ -1,97 +1,96 @@
 "use client";
 
-import { useRef, useState } from "react";
 import { useCopy } from "@/app/copy";
-import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
-import { bondsMoved, formatCount, formatMoney, isPotosiError, missingFor, moveBonds, worthOf } from "@/lib/potosi";
+import { accountAfter, isPotosiError, moveBonds, offeredToWithdraw, statementOf, worthOf } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
+import { AmountPaper, useHeld } from "./amount-paper";
+import { useFigures } from "./figures";
 import { Instead, useHandOver } from "./instead";
-import { Caps, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
+import { missingOf } from "./missing";
+import { Line, Screen, Title, Waiting } from "./parts";
+import { PendingGate } from "./pending";
+import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
 type Kind = "deposit" | "withdraw";
+type Hold = ReturnType<typeof useHeld>["hold"];
 
-/** Bonds from the wallet into Potosí, or back: how many, what happens to them, and the receipt. With none to move, what to do instead. */
+/** Bonds from the wallet into Potosí, or back: how many, what that changes, and the receipt. With none to move, what to do instead. */
 export function MoveScreen({ kind }: { kind: Kind }) {
-  // While it works the bonds have already moved, and the form stays as it was.
-  const [sent, setSent] = useState<Visit | null>(null);
-  const visit = useVisit();
-  const lacks = visit === null || sent !== null ? null : missingFor(visit.statement, visit.account.position.state)[kind];
+  const { shown, sending, hold } = useHeld(useVisit());
+  const lacks = shown === null || sending ? null : missingOf(shown)[kind];
   useHandOver(lacks !== null, `${kind}-submit`);
-  if (visit === null) return <Waiting place={kind} />;
-  return lacks === null ? <MoveForm kind={kind} visit={sent ?? visit} onSending={setSent} /> : <Instead action={kind} lacks={lacks} visit={visit} />;
+  if (shown === null) return <Waiting place="bonds" />;
+  return (
+    <PendingGate place="bonds" visit={shown}>
+      {lacks === null ? <MoveForm kind={kind} visit={shown} hold={hold} /> : <Instead action={kind} lacks={lacks} visit={shown} />}
+    </PendingGate>
+  );
 }
 
-function MoveForm({ kind, visit, onSending }: { kind: Kind; visit: Visit; onSending: (sent: Visit | null) => void }) {
-  const { copy, locale } = useCopy();
-  const { settle } = usePotosi();
+function MoveForm({ kind, visit, hold }: { kind: Kind; visit: Visit; hold: Hold }) {
+  const { copy } = useCopy();
+  const { money, bonds, exactBonds } = useFigures();
   const { client, account, statement, price } = visit;
+  const send = useSend(visit);
   const t = copy.move;
   const words = t[kind];
-  const most = kind === "deposit" ? statement.wallet : statement.kept;
-  const { amount, text, type } = useAmount(most, most, locale, formatCount);
-  const unknown = useRef<{ kept: bigint; change: bigint } | null>(null);
-
-  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  async function submit(): Promise<string> {
-    clearTimeout(leaving.current);
-    onSending(visit);
-    try {
-      // The last try had no answer: it may have worked, and must not be done twice.
-      const before = unknown.current;
-      unknown.current = null;
-      if (before !== null && (await bondsMoved(client, account.address, before.kept, before.change))) {
-        await settle();
-        const newest = (await client.activityOf(account.address)).items.find((item) => item.kind === kind);
-        return newest === undefined ? "/account" : `/receipt/${newest.hash}`;
-      }
-      const { hash } = await moveBonds(client, account.address, kind, amount);
-      await settle();
-      return `/receipt/${hash}`;
-    } catch (error) {
-      if (isPotosiError(error) && error.errorName === "Unconfirmed") unknown.current = { kept: statement.kept, change: kind === "deposit" ? amount : -amount };
-      throw error;
-    } finally {
-      // The next screen is on its way: only a visit that stays here looks again.
-      leaving.current = setTimeout(() => onSending(null), 1_000);
-    }
-  }
+  const owing = kind === "withdraw" && statement.owed > 0n;
+  const most = kind === "deposit" ? statement.wallet : offeredToWithdraw(account.withdrawable, statement.owed);
+  // While something is owed, how many bonds to take is a decision: nothing is proposed.
+  const input = useAmount(owing ? null : most, most);
+  const { amount } = input;
+  const after = statementOf(accountAfter(account, kind, amount), price);
+  const limits = { bonds: exactBonds(most), owed: money(statement.owed) };
 
   return (
-    <Screen
-      back="/account"
-      place={kind}
-      intro={<Title>{words.title}</Title>}
-      actions={
-        <>
-          <ActionButton testId={`${kind}-submit`} disabled={amount === 0n} action={submit}>
-            {amount === 0n ? t.empty : fill(words.submit, { count: formatCount(amount, locale) })}
+    <Screen back="/account" place="bonds" intro={<Title>{words.title}</Title>}>
+      <AmountPaper
+        field={
+          <AmountField
+            id={`${kind}-amount`}
+            label={t.amount}
+            unit="bonds"
+            input={input}
+            hint={fill(owing ? copy.move.withdraw.upToOwing : words.upTo, limits)}
+            above={fill(owing ? copy.move.withdraw.aboveOwing : words.above, limits)}
+          />
+        }
+        lines={
+          <>
+            <Line label={words.kept} testId={`${kind}-kept`}>
+              {bonds(after.kept)}
+            </Line>
+            <Line label={words.wallet} testId={`${kind}-wallet`}>
+              {bonds(after.wallet)}
+            </Line>
+            {kind === "deposit" ? (
+              <Line label={words.then} testId={`${kind}-then`}>
+                {money(after.ready)}
+              </Line>
+            ) : (
+              <Line label={t.worth} testId={`${kind}-worth`}>
+                {money(worthOf(amount, price))}
+              </Line>
+            )}
+          </>
+        }
+        note={words.happens}
+        action={
+          <ActionButton
+            testId={`${kind}-submit`}
+            replace
+            disabled={amount === 0n}
+            // The most that can be withdrawn moves with the price, which may be newer than the one on screen.
+            explain={(error, text) => (owing && isPotosiError(error) && error.errorName === "AboveLimit" ? copy.move.withdraw.moved : text)}
+            action={() => hold(() => send({ kind, amount }, () => moveBonds(client, account.address, kind, amount)))}
+          >
+            {input.fault === "above" ? copy.amount.less : amount === 0n ? t.empty : fill(words.submit, { bonds: exactBonds(amount) })}
           </ActionButton>
-          <Note>{words.note}</Note>
-        </>
-      }
-    >
-      <Document gap="gap-2.5">
-        <AmountField id={`${kind}-amount`} label={t.amount} text={text} onType={type} describedBy={`${kind}-up-to`} />
-        <p id={`${kind}-up-to`} className="text-[13px] text-muted" data-testid={`${kind}-up-to`}>
-          {fill(words.upTo, { count: formatCount(most, locale) })}
-        </p>
-      </Document>
-      <Document gap="gap-2">
-        <Caps as="h2">{t.review}</Caps>
-        <Line label={words.line} testId={`${kind}-count`}>
-          {fill(copy.operations.bonds, { count: formatCount(amount, locale) })}
-        </Line>
-        <Line label={t.worth} testId={`${kind}-worth`}>
-          {formatMoney(worthOf(amount, price), locale)}
-        </Line>
-        <Line label={t.cost}>{formatMoney(0n, locale)}</Line>
-        <Hairline />
-        <p className="text-[13px] leading-[1.4] text-muted lg:text-pretty">{words.happens}</p>
-      </Document>
+        }
+      />
     </Screen>
   );
 }

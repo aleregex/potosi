@@ -67,7 +67,7 @@ function Refused({ visit }: { visit: Visit }) {
         </Document>
       )}
       {statement.kept > 0n && statement.owed === 0n ? (
-        <Link href="/free" className={`w-fit text-[14px] ${INLINE_LINK}`} data-testid="go-free">
+        <Link href="/withdraw" className={`w-fit text-[14px] ${INLINE_LINK}`} data-testid="go-free">
           {copy.free.release}
         </Link>
       ) : null}

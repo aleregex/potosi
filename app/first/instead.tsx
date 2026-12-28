@@ -3,12 +3,13 @@
 import { useEffect, useRef } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { ACTION_PATH } from "@/app/ui/frame";
+import { ACTION_PATH, ACTION_PLACE } from "@/app/ui/frame";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill, type Copy } from "@/lib/i18n";
-import { formatCount, formatMoney, missingFor, type AccountAction, type Missing, type Statement } from "@/lib/potosi";
+import { formatMoney, type AccountAction, type Missing, type Statement } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
-import { ButtonLink, Caps, Document, Line, Note, Screen, Title } from "./parts";
+import { missingOf } from "./missing";
+import { ButtonLink, Caps, Document, Lead, Note, Screen, Title } from "./parts";
 import { TestBondsButton, useBondSource } from "./test-bonds";
 import type { Visit } from "./use-statement";
 
@@ -45,6 +46,8 @@ function offersFor(action: AccountAction, lacks: Missing, { owed, kept, returnab
       return ["again"];
     case "giveBack":
       return ["giveBack"];
+    case "halted":
+      return ["again"];
     case "deposit":
       return action === "get" ? ["testBonds"] : ["deposit"];
   }
@@ -55,27 +58,28 @@ function offersFor(action: AccountAction, lacks: Missing, { owed, kept, returnab
  * and the way to change that as a button. As soon as the account changes, the
  * action's own form takes its place.
  */
-export function Instead({ action, lacks, visit: { account, statement } }: { action: AccountAction; lacks: Missing; visit: Visit }) {
+export function Instead({ action, lacks, visit }: { action: AccountAction; lacks: Missing; visit: Visit }) {
   const { copy, locale } = useCopy();
   const { settle } = usePotosi();
+  const { account, statement } = visit;
   const operations = useFollowing(async (reader, address) => (address === null ? null : reader.activityOf(address)));
   const source = useBondSource(operations.data?.items ?? null);
   const t = copy.instead;
   const { title, text } = reasonFor(t, action, lacks, statement);
-  const asked = offersFor(action, lacks, statement, missingFor(statement, account.position.state));
+  const asked = offersFor(action, lacks, statement, missingOf(visit));
   const offers = asked.filter((offer) => offer !== "testBonds" || source.left);
   const money = (value: bigint) => formatMoney(value, locale);
 
   return (
     <Screen
       back="/account"
-      place={action}
+      place={ACTION_PLACE[action]}
       intro={
         <>
           <Title>{title}</Title>
-          <p className="text-[16px] leading-[1.45] text-muted lg:text-[clamp(17px,0.95vw,19px)] lg:text-pretty" data-testid={`instead-${action}`} data-lacks={lacks}>
+          <Lead testId={`instead-${action}`} data-lacks={lacks}>
             {fill(text, { owed: money(statement.owed) })}
-          </p>
+          </Lead>
         </>
       }
       actions={
@@ -105,21 +109,6 @@ export function Instead({ action, lacks, visit: { account, statement } }: { acti
         </>
       }
     >
-      <Document gap="gap-2">
-        <Caps as="h2">{copy.account.title}</Caps>
-        <Line label={copy.account.figures.wallet} testId="instead-wallet">
-          {formatCount(statement.wallet, locale)}
-        </Line>
-        <Line label={copy.account.figures.kept} testId="instead-kept">
-          {formatCount(statement.kept, locale)}
-        </Line>
-        <Line label={copy.account.figures.owed} testId="instead-owed">
-          {money(statement.owed)}
-        </Line>
-        <Line label={copy.account.figures.available} testId="instead-available">
-          {money(statement.available)}
-        </Line>
-      </Document>
       {lacks === "dollarsInWallet" ? (
         <Document>
           <Caps as="h2">{t.address}</Caps>

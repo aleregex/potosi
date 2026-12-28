@@ -178,7 +178,7 @@ function Actions({ user, account }: { user: string; account: LendingAccount }) {
     return (
       <Notice tone="warning" title="Not with a passkey account" testId="lend-passkey">
         The service that pays a passkey account&apos;s fees only pays for calls to Potosí, not to the lending pool. Sign out and use a test
-        account in this tab.
+        account in this browser.
       </Notice>
     );
   }

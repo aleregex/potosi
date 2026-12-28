@@ -21,13 +21,14 @@ export function useBondSource(operations: readonly Activity[] | null) {
 }
 
 /** Asks the faucet for a thousand test bonds. */
-export function TestBondsButton({ statement, look }: { statement: Statement; look: keyof typeof BUTTON }) {
+export function TestBondsButton({ statement, look, onAsk }: { statement: Statement; look: keyof typeof BUTTON; onAsk?: () => void }) {
   const { copy, locale } = useCopy();
   const { takeTestBonds } = usePotosi();
   // The faucet brings the wallet up to an amount. Trying again asks for the same one, so a lost answer gives nothing twice.
   const upTo = useRef<bigint | null>(null);
 
   async function take(): Promise<void> {
+    onAsk?.();
     upTo.current ??= statement.wallet + TEST_WALLET_BONDS;
     await takeTestBonds(upTo.current);
     upTo.current = null;

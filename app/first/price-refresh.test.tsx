@@ -73,10 +73,10 @@ describe("prices that are being updated", () => {
   it("asks nothing at 60 minutes, nor in the simulation", async () => {
     age = HOUR;
     enter();
-    await waitFor(() => expect(screen.getByTestId("enter-share").textContent).toBe("90%"));
+    await waitFor(() => expect(screen.getByTestId("example-available").textContent).toBe("$976.50"));
     age = 3 * HOUR;
     renderScreen(<EnterScreen />, { world, account: null });
-    await waitFor(() => expect(screen.getAllByTestId("enter-share")[1].textContent).toBe("90%"));
+    await waitFor(() => expect(screen.getAllByTestId("example-value")[1].textContent).toBe("$1,085.00"));
     expect(route).not.toHaveBeenCalled();
   });
 
@@ -90,7 +90,7 @@ describe("prices that are being updated", () => {
     await waitFor(() => expect(route).toHaveBeenCalled());
     finish();
     // The proposed amount is the one of the new price.
-    await waitFor(() => expect(screen.getByTestId("get-receive").textContent).toBe("$300.00"));
+    await waitFor(() => expect(screen.getByTestId("get-owe").textContent).toBe("$300.00"));
     expect(route).toHaveBeenCalledTimes(1);
   });
 

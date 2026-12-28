@@ -15,12 +15,12 @@ beforeEach(() => router.push.mockClear());
 
 const LOCALES = ["es", "en"] as const;
 const WAYS = {
-  es: { "enter-test": "Probar con una cuenta de prueba", "enter-wallet": "Conectar mi billetera", "enter-passkey": "Entrar con tu huella o tu rostro" },
-  en: { "enter-test": "Try with a test account", "enter-wallet": "Connect my wallet", "enter-passkey": "Enter with your fingerprint or face" },
+  es: { "enter-test": "Empezar con una cuenta de prueba", "enter-wallet": "Conectar mi billetera", "enter-passkey": "Entrar con tu huella o tu rostro" },
+  en: { "enter-test": "Start with a test account", "enter-wallet": "Connect my wallet", "enter-passkey": "Enter with your fingerprint or face" },
 };
 const PROGRESS = {
   es: {
-    idle: "Se crea sola y empieza sin bonos. Sin registro.",
+    idle: "Con dinero de prueba y sin registro. Son tres pasos.",
     creating: "Paso 1 de 2: creando tu cuenta en la red de prueba.",
     confirming: "Paso 2 de 2: tu cuenta ya está creada. Esperamos a que la red la muestre.",
     retrying: "La red de prueba no pudo crear tu cuenta. Lo intentamos otra vez.",
@@ -28,7 +28,7 @@ const PROGRESS = {
     retry: "Intentar de nuevo",
   },
   en: {
-    idle: "It creates itself and starts with no bonds. No sign-up.",
+    idle: "With test money and no sign-up. It takes three steps.",
     creating: "Step 1 of 2: creating your account on the test network.",
     confirming: "Step 2 of 2: your account is created. Waiting for the network to show it.",
     retrying: "The test network could not create your account. Trying once more.",
@@ -39,7 +39,7 @@ const PROGRESS = {
 const ways = () =>
   Object.fromEntries(
     screen
-      .getAllByRole("button")
+      .getAllByRole("button", { hidden: true })
       .filter(({ dataset }) => dataset.testid?.startsWith("enter-"))
       .map(({ dataset, textContent }) => [dataset.testid, textContent]),
   );
@@ -75,7 +75,7 @@ describe.each(LOCALES)("the three ways in, in %s", (locale) => {
     for (const id of ["enter-wallet", "enter-passkey"]) expect(screen.getByTestId(id).getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("are in the HTML of the server, with the headline and the three steps", () => {
+  it("are in the HTML of the server, with the headline and the three answers", () => {
     const html = renderToString(
       <CopyProvider locale={locale} copy={COPY[locale]}>
         <PotosiProvider>
@@ -84,14 +84,14 @@ describe.each(LOCALES)("the three ways in, in %s", (locale) => {
       </CopyProvider>,
     );
     const t = COPY[locale].enter;
-    for (const text of [t.title, ...t.steps, ...Object.values(WAYS[locale])]) expect(html).toContain(text);
+    for (const text of [t.title, t.own, ...Object.values(t.questions).map(({ title }) => title), t.questions.yield.text, ...Object.values(WAYS[locale])]) expect(html).toContain(text);
   });
 });
 
 describe.each(LOCALES)("one tap, in %s", (locale) => {
   const t = PROGRESS[locale];
 
-  it("tells each step and opens the account", async () => {
+  it("tells each step and opens the first of the three", async () => {
     const { tries, enter, line, button } = controlled(locale);
     expect(line()).toBe(t.idle);
     await userEvent.click(button());
@@ -100,7 +100,7 @@ describe.each(LOCALES)("one tap, in %s", (locale) => {
     act(() => tries[0].step("confirming"));
     expect(line()).toBe(t.confirming);
     await act(async () => tries[0].pass());
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/start"));
     expect(enter).toHaveBeenCalledTimes(1);
     expect(enter.mock.calls[0][0]).toBe(0n);
   });
@@ -114,7 +114,7 @@ describe.each(LOCALES)("one tap, in %s", (locale) => {
     await waitFor(() => expect(tries).toHaveLength(2), { timeout: 4_000 });
     expect(line()).toBe(t.retrying);
     await act(async () => tries[1].pass());
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/start"));
   });
 
   it("says what failed after the second try, and a new press starts again", async () => {
@@ -130,7 +130,7 @@ describe.each(LOCALES)("one tap, in %s", (locale) => {
     await userEvent.click(button());
     expect(screen.queryByRole("alert")).toBeNull();
     await act(async () => tries[2].pass());
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/start"));
   });
 });
 
@@ -145,5 +145,5 @@ it("does not lose a press that comes before the app has loaded", async () => {
     </CopyProvider>,
   );
   fireEvent.click(screen.getByTestId("enter-test"));
-  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/start"));
 });

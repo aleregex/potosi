@@ -28,6 +28,8 @@ export interface AccountSnapshot {
   balances: Balances;
   position: Position;
   limit: Limit;
+  /** The most bonds that can go back to the wallet now. */
+  withdrawable: bigint;
 }
 
 /** Everything a screen needs to render, read through PotosiClient in one go. */
@@ -76,6 +78,8 @@ export interface PotosiContextValue {
   } | null;
   /** The visitor's own wallet extension, on testnet. null in mock mode and while the mode is starting. */
   wallet: { networkName: string; connect: () => Promise<void> } | null;
+  /** Whether the account on screen is a test one that this browser made: leaving it loses it for good. */
+  testAccount: boolean;
   /** Ends the visit of whichever account is on screen. */
   leave: () => Promise<void>;
   /** The key this tab can name as a helper and sign with, on testnet. null in mock mode. */
@@ -137,8 +141,8 @@ async function readSnapshot(client: PotosiClient, account: Address | null): Prom
     client.history(),
     account === null
       ? null
-      : Promise.all([client.balances(account), client.position(account), client.limit(account)]).then(
-          ([balances, position, limit]) => ({ address: account, balances, position, limit }),
+      : Promise.all([client.balances(account), client.position(account), client.limit(account), client.withdrawable(account)]).then(
+          ([balances, position, limit, withdrawable]) => ({ address: account, balances, position, limit, withdrawable }),
         ),
   ]);
   return { price, health, history, account: accountSnapshot };
@@ -294,6 +298,8 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     };
   }, [backend]);
 
+  const testAccount = account !== null && passkey?.active !== true && backend?.wallet?.current() !== account;
+
   const leave = useCallback(async () => {
     if (passkey?.active) return passkey.signOut();
     const access = backend?.wallet;
@@ -316,6 +322,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       takeTestBonds,
       passkey,
       wallet,
+      testAccount,
       leave,
       helperKey: backend?.helperKey ?? null,
       breakIt: backend?.breakIt ?? null,
@@ -331,7 +338,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       payee: backend?.payee ?? null,
       demo: backend?.demo ?? null,
     }),
-    [mode, client, account, snapshot, readProblem, refresh, settle, enterDemo, takeTestBonds, passkey, wallet, leave, resetDemo, backend],
+    [mode, client, account, snapshot, readProblem, refresh, settle, enterDemo, takeTestBonds, passkey, wallet, testAccount, leave, resetDemo, backend],
   );
 
   return <PotosiContext.Provider value={value}>{children}</PotosiContext.Provider>;

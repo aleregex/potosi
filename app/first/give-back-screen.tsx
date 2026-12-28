@@ -1,113 +1,91 @@
 "use client";
 
-import { useRef, useState } from "react";
 import { useCopy } from "@/app/copy";
-import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { SCALE, earnedWhileKept, formatCount, formatMoney, freeBonds, giveBack, isPotosiError, missingFor, wentThrough } from "@/lib/potosi";
-import { ActionButton, BUTTON, BUTTON_SHAPE } from "./action-button";
+import { COST_OF_DOLLARS, accountAfter, earnedWhileKept, giveBack, mostWithdrawable, offeredToWithdraw, statementOf } from "@/lib/potosi";
+import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
+import { AmountPaper, useHeld } from "./amount-paper";
+import { CENT, useFigures } from "./figures";
 import { Instead, useHandOver } from "./instead";
-import { Caps, Document, Hairline, Line, Note, Screen, Title, Waiting } from "./parts";
+import { missingOf } from "./missing";
+import { Line, Screen, Title, Waiting } from "./parts";
+import { PendingGate } from "./pending";
+import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
-/** Screen 4: the dollars go back and, once nothing is owed, the bonds too. With nothing to give back, what to do instead. */
+/** Screen 4: dollars go back, all or part, and the bonds stay where they are. With nothing to give back, what to do instead. */
 export function GiveBackScreen() {
-  // Giving everything back ends on the next screen by itself.
-  const [sending, setSending] = useState(false);
-  const visit = useVisit();
-  const lacks = visit === null || sending ? null : missingFor(visit.statement, visit.account.position.state).giveBack;
+  const { shown, sending, hold } = useHeld(useVisit());
+  const lacks = shown === null || sending ? null : missingOf(shown).giveBack;
   useHandOver(lacks !== null, "give-back-submit");
-  if (visit === null) return <Waiting place="giveBack" />;
-  return lacks === null ? <GiveBackForm visit={visit} sending={sending} onSending={setSending} /> : <Instead action="giveBack" lacks={lacks} visit={visit} />;
+  if (shown === null) return <Waiting place="dollars" />;
+  return (
+    <PendingGate place="dollars" visit={shown}>
+      {lacks === null ? <GiveBackForm visit={shown} hold={hold} /> : <Instead action="giveBack" lacks={lacks} visit={shown} />}
+    </PendingGate>
+  );
 }
 
-function GiveBackForm({ visit, sending, onSending }: { visit: Visit; sending: boolean; onSending: (sending: boolean) => void }) {
-  const { copy, locale } = useCopy();
-  const { settle } = usePotosi();
+function GiveBackForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"] }) {
+  const { copy } = useCopy();
+  const { money, exactMoney, bonds } = useFigures();
   const { client, account, statement, price } = visit;
+  const send = useSend(visit);
   const t = copy.giveBack;
-  const [part, setPart] = useState(false);
-  const field = useAmount(statement.returnable, statement.returnable, locale);
-  const amount = part ? field.amount : statement.returnable;
-  const unknown = useRef<{ owed: bigint; amount: bigint } | null>(null);
-  const earned = useFollowing(async (reader, address) => {
+  const most = statement.returnable;
+  const input = useAmount(most, most);
+  const { amount } = input;
+  const short = most < statement.owed;
+  const reading = useFollowing(async (reader, address) => {
     if (address === null) return null;
-    const [{ items }, history] = await Promise.all([reader.activityOf(address), reader.officialValues()]);
-    return earnedWhileKept(items, statement.kept, history, price.accrual);
+    const [{ items }, history, health] = await Promise.all([reader.activityOf(address), reader.officialValues(), reader.health()]);
+    return { earned: earnedWhileKept(items, statement.kept, history, price.accrual), health };
   }).data;
-
-  /** The dollars are back. With nothing owed the bonds follow; if they cannot, the next screen says so and offers it again. */
-  async function finish(everything: boolean): Promise<string> {
-    if (everything) await freeBonds(client, account.address).catch(() => {});
-    await settle();
-    return everything ? "/free" : "/account";
-  }
-
-  async function submit(): Promise<string> {
-    onSending(true);
-    try {
-      const before = unknown.current;
-      unknown.current = null;
-      if (before !== null && (await wentThrough(client, account.address, before.owed, -before.amount))) {
-        return await finish(before.amount === before.owed);
-      }
-      await giveBack(client, account.address, amount);
-      return await finish(amount === statement.owed);
-    } catch (error) {
-      if (isPotosiError(error) && error.errorName === "Unconfirmed") unknown.current = { owed: statement.owed, amount };
-      throw error;
-    } finally {
-      // The next screen is on its way: only a visit that stays here looks again.
-      setTimeout(() => onSending(false), 1_000);
-    }
-  }
+  const changed = accountAfter(account, "repay", amount);
+  const after = statementOf(changed, price);
+  const earned = reading?.earned ?? null;
 
   return (
-    <Screen
-      place="giveBack"
-      intro={
-        <>
-          <Title>{t.title}</Title>
-          <p className="text-[16px] leading-[1.45] text-muted lg:text-[clamp(17px,0.95vw,19px)] lg:text-balance">{t.lead}</p>
-        </>
-      }
-      actions={
-        <>
-          <ActionButton testId="give-back-submit" disabled={amount === 0n && !sending} action={submit}>
-            {fill(t.submit, { amount: formatCount(amount, locale) })}
+    <Screen back="/account" place="dollars" intro={<Title>{t.title}</Title>}>
+      <AmountPaper
+        field={
+          <AmountField
+            id="give-back-amount"
+            label={t.amount}
+            unit="dollars"
+            input={input}
+            hint={fill(short ? t.upToHeld : t.upTo, { owed: money(statement.owed), held: money(account.balances.ptsi) })}
+            above={fill(short ? t.aboveHeld : t.above, { amount: money(most) })}
+          />
+        }
+        lines={
+          <>
+            <Line label={t.left} testId="give-back-left">
+              {money(after.owed)}
+            </Line>
+            <Line label={t.cost} testId="give-back-cost">
+              {money(COST_OF_DOLLARS)}
+            </Line>
+            {reading === null ? null : (
+              <Line label={t.release} testId="give-back-release">
+                {bonds(offeredToWithdraw(mostWithdrawable(changed.position, price, reading.health), after.owed))}
+              </Line>
+            )}
+          </>
+        }
+        note={
+          <span className="text-positive" data-testid="earned-kept">
+            {earned !== null && earned >= CENT ? fill(t.earned, { amount: money(earned) }) : t.earning}
+          </span>
+        }
+        action={
+          <ActionButton testId="give-back-submit" replace disabled={amount === 0n} action={() => hold(() => send({ kind: "repay", amount }, () => giveBack(client, account.address, amount)))}>
+            {input.fault === "above" ? copy.amount.less : amount === 0n ? t.submitEmpty : fill(t.submit, { amount: exactMoney(amount) })}
           </ActionButton>
-          <Note>{t.note}</Note>
-        </>
-      }
-    >
-      <Document>
-        <Caps as="h2">{t.account}</Caps>
-        <Line label={t.owed} testId="give-back-owed">
-          <span className="text-[20px]">{formatMoney(statement.owed, locale)}</span>
-        </Line>
-        <p className="text-[13px] text-muted">{t.cost}</p>
-        <Hairline />
-        <Line label={t.bonds} testId="give-back-bonds">
-          <span className="text-[20px]">{formatMoney(statement.value, locale)}</span>
-        </Line>
-        <p className="text-[13px] text-positive" data-testid="earned-kept">
-          {earned !== null && earned >= SCALE / 100n ? fill(t.earned, { amount: formatMoney(earned, locale) }) : t.earning}
-        </p>
-      </Document>
-      {part ? (
-        <Document gap="gap-2.5">
-          <AmountField id="give-back-amount" label={t.partLabel} text={field.text} onType={field.type} describedBy="give-back-up-to" />
-          <p id="give-back-up-to" className="text-[13px] text-muted">
-            {fill(t.upTo, { amount: formatMoney(statement.returnable, locale) })}
-          </p>
-        </Document>
-      ) : (
-        <button type="button" data-testid="give-back-part" onClick={() => setPart(true)} className={`${BUTTON_SHAPE} ${BUTTON.link}`}>
-          {t.part}
-        </button>
-      )}
+        }
+      />
     </Screen>
   );
 }

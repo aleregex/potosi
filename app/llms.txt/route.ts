@@ -13,7 +13,7 @@ const PAGES: ReadonlyArray<[path: string, holds: string]> = [
   ["/builders", "The three calls that a wallet or an app needs, and the contracts they go to."],
 ];
 
-const NEED_A_BROWSER = ["/account", "/deposit", "/withdraw", "/get", "/give-back", "/vault", "/agent", "/pay", "/sell", "/redeem", "/lend", "/bridge", "/evidence", "/usage", "/demo"];
+const NEED_A_BROWSER = ["/start", "/account", "/bonds", "/dollars", "/yield", "/deposit", "/withdraw", "/get", "/give-back", "/vault", "/agent", "/pay", "/sell", "/redeem", "/lend", "/bridge", "/evidence", "/usage", "/demo"];
 
 const TEXT = `# Potosí
 
