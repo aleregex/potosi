@@ -1,0 +1,121 @@
+{
+  "site": "https://potosi-lemon.vercel.app",
+  "startedAt": "2026-12-28T19:21:04.044Z",
+  "endedAt": "2026-12-28T19:25:33.131Z",
+  "localProcessesStoppedAt": "2026-12-28T18:23:43Z",
+  "sourcesBefore": {
+    "readAt": "2026-12-28T19:21:06.000Z",
+    "sources": [
+      {
+        "standsFor": "Reflector",
+        "contractId": "CBRO3B4VGH255VO5LXZZAX33QLSDGPTTICHKUZSZDQ3MFPLS47FT6LQZ",
+        "readingAt": "2026-12-28T19:20:41.000Z",
+        "ageSecs": 25
+      },
+      {
+        "standsFor": "RedStone",
+        "contractId": "CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM",
+        "readingAt": "2026-12-28T19:20:41.000Z",
+        "ageSecs": 25
+      },
+      {
+        "standsFor": "Chainlink",
+        "contractId": "CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7",
+        "readingAt": "2026-12-28T19:20:41.000Z",
+        "ageSecs": 25
+      }
+    ]
+  },
+  "runs": [
+    {
+      "startedAt": "2026-12-28T19:21:07.592Z",
+      "endedAt": "2026-12-28T19:25:31.111Z",
+      "result": "passed",
+      "oneTap": [
+        {
+          "locale": "es",
+          "width": "desktop",
+          "seconds": 39.5,
+          "marks": {
+            "account": 5.5,
+            "bonds": 9.8,
+            "deposited": 14.7,
+            "dollars": 20.5,
+            "given back": 25.7,
+            "free": 31.1,
+            "refused": 39.5
+          },
+          "firstAnswerMs": 1
+        },
+        {
+          "locale": "en",
+          "width": "desktop",
+          "seconds": 51.7,
+          "marks": {
+            "account": 14.5,
+            "bonds": 21.3,
+            "deposited": 25.7,
+            "dollars": 32.5,
+            "given back": 38.2,
+            "free": 42.7,
+            "refused": 51.7
+          },
+          "firstAnswerMs": 1
+        },
+        {
+          "locale": "es",
+          "width": "phone",
+          "seconds": 37.7,
+          "marks": {
+            "account": 2.4,
+            "bonds": 6.8,
+            "deposited": 12.7,
+            "dollars": 18.6,
+            "given back": 23.3,
+            "free": 27.8,
+            "refused": 37.7
+          },
+          "firstAnswerMs": 2
+        },
+        {
+          "locale": "en",
+          "width": "phone",
+          "seconds": 42.4,
+          "marks": {
+            "account": 2.9,
+            "bonds": 8.2,
+            "deposited": 12.1,
+            "dollars": 19,
+            "given back": 28.3,
+            "free": 33.5,
+            "refused": 42.4
+          },
+          "firstAnswerMs": 2
+        }
+      ]
+    }
+  ],
+  "sourcesAfter": {
+    "readAt": "2026-12-28T19:25:31.000Z",
+    "sources": [
+      {
+        "standsFor": "Reflector",
+        "contractId": "CBRO3B4VGH255VO5LXZZAX33QLSDGPTTICHKUZSZDQ3MFPLS47FT6LQZ",
+        "readingAt": "2026-12-28T19:20:41.000Z",
+        "ageSecs": 290
+      },
+      {
+        "standsFor": "RedStone",
+        "contractId": "CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM",
+        "readingAt": "2026-12-28T19:20:41.000Z",
+        "ageSecs": 290
+      },
+      {
+        "standsFor": "Chainlink",
+        "contractId": "CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7",
+        "readingAt": "2026-12-28T19:20:41.000Z",
+        "ageSecs": 290
+      }
+    ]
+  }
+}
