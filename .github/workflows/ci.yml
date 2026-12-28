@@ -137,6 +137,7 @@ jobs:
           prefix-key: v1-rust
           workspaces: |
             contracts/bond
+            contracts/desk
             contracts/price
             contracts/ptsi
             contracts/test-oracle
@@ -168,6 +169,7 @@ jobs:
           prefix-key: v1-rust
           workspaces: |
             contracts/bond
+            contracts/desk
             contracts/price
             contracts/ptsi
             contracts/test-oracle

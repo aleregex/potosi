@@ -197,8 +197,8 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 | `pnpm mainnet:plan` | Reads mainnet and simulates the uploads of a small run there; signs and sends nothing. [What it cannot simulate](mainnet.md#what-was-simulated-and-what-was-estimated) |
 | `pnpm mainnet:rehearse` | The list of that run on testnet, with its caps and a 2-of-3 admin, on contracts of its own. Run by hand |
 | `pnpm test:e2e` | The browser smoke test at phone and desktop widths, in mock mode |
-| `pnpm test:contracts` | `cargo test` in `bond`, `price`, `ptsi`, `test-oracle` and `vault`, with cargo alone (`scripts/check-contracts.sh --tests-only`) |
-| `scripts/check-contracts.sh` | For the same five crates: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. For `test-wasm`: format and clippy |
+| `pnpm test:contracts` | `cargo test` in `bond`, `price`, `ptsi`, `test-oracle`, `vault` and `desk`, with cargo alone (`scripts/check-contracts.sh --tests-only`) |
+| `scripts/check-contracts.sh` | For the same six crates: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. For `test-wasm`: format and clippy |
 | `scripts/check-contracts.sh --long` | The same, plus `cargo test -- --ignored` where there are ignored tests, including two long runs of the vault: the invariants in 10,000 random sequences, and 3,000 without a price move in which nobody may become closable |
 | `pnpm mutants` | That the tests of `price`, `vault`, `lib/potosi/pricing.ts` and `lib/potosi/mock/world.ts` fail when the code is changed. Run by hand; [what it does not show](#mutation-testing) |
 | `pnpm coverage` | Which code of the contracts and of `lib/potosi` the tests run. Run by hand ([below](#coverage)) |
@@ -206,7 +206,7 @@ The lying oracle writes to the shared stand-in for the few seconds the reads tak
 | `scripts/secret-scan.sh` | Tracked files: Stellar secret keys, private key blocks, and common token formats |
 | `scripts/secret-scan.sh --self-test` | That each secret pattern matches a fabricated example |
 
-The contract script stops at the first failure and names the crate and the step. The vault goes last, because here its tests load the CLI builds of the other contracts. `--quick` is accepted and reserved; it skips nothing.
+The contract script stops at the first failure and names the crate and the step. The vault and the desk go last, because here their tests load the CLI builds of the other contracts. `--quick` is accepted and reserved; it skips nothing.
 
 | Crate | Tests | Ignored, run by `--long` |
 |---|---:|---:|
@@ -215,6 +215,7 @@ The contract script stops at the first failure and names the crate and the step.
 | `ptsi` | 12 | |
 | `test-oracle` | 3 | |
 | `vault` | 351 | 2 |
+| `desk` | 14 | |
 
 ## Mutation testing
 
@@ -339,6 +340,7 @@ pnpm coverage --only app         # lib/potosi, with Vitest's V8 provider
 <!-- /figure -->
 
 - The contracts are measured with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov): `cargo install --locked cargo-llvm-cov`, then `rustup component add llvm-tools` in `contracts/`. A region is a piece of code without a jump inside. Branches of Rust need a nightly compiler, so they are not measured.
+- `contracts/desk`, the stand-in that sells test bonds, is not measured: it is no part of the vault.
 - In `price` and `vault` the lines that no test runs are the `#[contracttype]` marks above data types, which stand for code the SDK writes, and one line of the vault: `health()` when the sum of the books does not fit in 128 bits.
 - `lib/potosi` is measured while the whole suite of `pnpm test` runs, screens included. What it leaves out is mostly code that talks to a network: `pnpm test:e2e:testnet`, `pnpm break-it` and `pnpm path:testnet` run parts of it, and are not counted.
 - Test code is never counted. [evidence/coverage.json](evidence/coverage.json) has the counts of each file and the lines that no test runs.
@@ -353,6 +355,7 @@ Tests that check a statement on many random cases, instead of on examples. The t
 | File | Test | What it states | Cases |
 |---|---|---|---:|
 | `contracts/bond/src/test.rs` | `balances_match_supply` | Balances always add up to minted - burned - clawed back, and every operation succeeds exactly when a simple model says it should. | 64 |
+| `contracts/desk/src/test.rs` | `no_purchase_gives_more_than_was_paid` | The desk never gives more bonds than the USDC it was paid is worth, and keeps less than the smallest part of a bond. | 300 |
 | `contracts/price/src/test/accrual.rs` | `accrual_against_the_real_history` | Over the recorded history of USTRY, a real bond, the accrual price was above the next official value in 82 of 643 updates, by at most 1.816 basis points. | 643 |
 | `contracts/price/src/test/bounds.rs` | `no_value_outside_a_bound_is_ever_in_force` | A set outside any bound is refused and never comes into force. | 512 |
 | `contracts/price/src/test/delay.rs` | `no_sequence_of_calls_changes_a_rule_before_the_delay` | Whatever the admin and the reporter sign, in any order and at any time, the rules in force are the first ones or a set that was proposed at least five days before and neither cancelled nor replaced while it waited. | 256 |

@@ -70,7 +70,7 @@ export function countProblems(app: PartCoverage, counted: { app: number; contrac
   }
   const total = Object.values(passed).reduce((sum, count) => sum + count, 0);
   if (total !== counted.app) problems.push(`the app's tests: ${total} passed in the recorded run, and docs/evidence/test-counts.json says ${counted.app}. Run pnpm readme:figures --update`);
-  const contracts = globSync("contracts/{bond,price,ptsi,test-oracle,vault}/{src,tests}/**/*.rs", { cwd: root }).reduce((sum, file) => sum + writtenRustTests(readFileSync(join(root, file), "utf8")), 0);
+  const contracts = globSync("contracts/{bond,desk,price,ptsi,test-oracle,vault}/{src,tests}/**/*.rs", { cwd: root }).reduce((sum, file) => sum + writtenRustTests(readFileSync(join(root, file), "utf8")), 0);
   if (contracts !== counted.contracts) problems.push(`the contracts' tests: ${contracts} are written, and docs/evidence/test-counts.json says ${counted.contracts} passed. Run pnpm readme:figures --update`);
   return problems;
 }

@@ -329,7 +329,7 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 |---|---|
 | `app/` | The web app (Next.js App Router). Shared UI in `app/ui/`, one folder per screen |
 | `lib/potosi/` | Data layer: the `PotosiClient` interface, the simulation, the testnet client, pricing rules, error codes |
-| `contracts/` | Soroban contracts: `bond`, `price`, `ptsi`, `vault`, `test-oracle` |
+| `contracts/` | Soroban contracts: `bond`, `price`, `ptsi`, `vault`, and two stand-ins for testnet: `test-oracle` and `desk` |
 | `services/` | `sponsor` (fees of passkey accounts) and `x402-api` (the paid price API) |
 | `scripts/` | Deployment, proofs and command-line tools |
 | `deployments/` | What is deployed on testnet |
