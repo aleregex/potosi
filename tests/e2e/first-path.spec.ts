@@ -265,7 +265,7 @@ for (const locale of ["es", "en"] as const) {
       await page.goto("/");
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.enter.title);
-      await expect(tid(page, "enter-rate")).toHaveText(locale === "es" ? /^Rinden \d+,\d% al año$/ : /^They earn \d+\.\d% a year$/);
+      await expect(tid(page, "enter-rate")).toHaveText(locale === "es" ? /^Rinden \d+,\d\d% al año$/ : /^They earn \d+\.\d\d% a year$/);
       if (LIVE) {
         await expect(async () => {
           const { mintPrice, maxLtvBps } = await chainTerms();
