@@ -1,0 +1,52 @@
+// @vitest-environment node
+/** While testnet runs the contracts before docs/release.md, the app may not describe the rules of that release. */
+import { globSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import deployment from "../../deployments/testnet.json";
+import { DEFAULT_PARAMS, HOUR, LIVE_PARAMS } from "../../lib/potosi/params";
+import { isNextRelease } from "../../lib/potosi/release";
+import { TESTNET_DEPLOYMENT } from "../../lib/potosi/soroban/deployment";
+
+const live = !isNextRelease(deployment);
+
+/** Words that only fit the release: its delay, its age limit, its way out and its memory. */
+const RELEASE_ONLY = [
+  /\b(five|5) days\b|\b(cinco|5) días\b/i,
+  /\b(12|twelve|doce) (hours|horas)\b[^."]*\b(readings?|sources?|lecturas?|fuentes?)\b/i,
+  /\b(readings?|sources?|lecturas?|fuentes?)\b[^."]*\b(12|twelve|doce) (hours|horas)\b/i,
+  /\bexit_price\b|\bexit\(/,
+  /\bhighest (official )?(price|value) of (the last )?(30|thirty) days\b/i,
+];
+const describesTheRelease = (text: string) => RELEASE_ONLY.some((words) => words.test(text));
+
+/** The lines somebody could see: comments are left out. */
+function visible(path: string): string[] {
+  const code = readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  return code.split("\n").filter((line) => !/^\s*\/\//.test(line));
+}
+
+describe("what the app says while the contracts before the release are live", () => {
+  it("has the mark of the release in the record and in the app together", () => {
+    expect(TESTNET_DEPLOYMENT.marketPrices).toBe(!live);
+  });
+
+  it.runIf(live)("holds no sentence about the rules of the release, in any screen or language", () => {
+    const files = globSync(["app/**/*.{ts,tsx}", "lib/i18n/*.ts", "lib/potosi/present.ts"]).filter((path) => !path.includes(".test."));
+    expect(files.length).toBeGreaterThan(50);
+    expect(files.flatMap((path) => visible(path).filter(describesTheRelease).map((line) => `${path}: ${line.trim()}`))).toEqual([]);
+  });
+
+  /** They are the numbers of the errors, and TooEarly is one that the live contracts do not have. */
+  it.runIf(live)("holds one such sentence in the errors, for an answer that these contracts never give", () => {
+    expect(visible("lib/potosi/errors.ts").filter(describesTheRelease).map((line) => line.trim().split(":")[0])).toEqual(["TooEarly"]);
+  });
+
+  it("would find one", () => {
+    for (const text of ["Readings count for up to 12 hours.", "las fuentes valen 12 horas", "It takes five days.", "exit(caller)"]) expect(describesTheRelease(text)).toBe(true);
+    expect(describesTheRelease("The official price is under 12 hours old.")).toBe(false);
+  });
+
+  it("differs from the simulated rules in the age of a reading and in nothing else a screen takes from the defaults", () => {
+    expect(LIVE_PARAMS).toEqual({ ...DEFAULT_PARAMS, oracleMaxAgeSecs: live ? 2 * HOUR : DEFAULT_PARAMS.oracleMaxAgeSecs });
+  });
+});

@@ -262,6 +262,8 @@ Break It does not go through `PotosiClient`, which stands for the shared vault. 
 | `passkey/` | Passkey accounts and their signer ([entry.md](entry.md)) |
 | `scenario/` | The visitor's own contracts for Break It: how they are created, and the attacks on them |
 
+**Which rules are shown.** The simulated mode follows the current source, [the next release](release.md) included. Testnet mode follows the contracts it calls: limits, ages and prices are read from them, and what the contracts before the release do not have is chosen by one mark, `"release": "delays-and-bounds"` in `deployments/testnet.json` (`lib/potosi/release.ts`). `scripts/deploy-vault.sh` writes it. Without it, the app shows the sale and redemption prices of the old contracts, and the price refresh keeps following the value testnet holds. `tests/unit/live-rules.test.ts` fails if a screen describes the release before the mark is there.
+
 - **Reads** are contract views run as simulations, with no signature. They travel in batches of 10, the most the public RPC accepts, so a full refresh takes two requests. My vault makes one more for the pool.
 - **`marketPrice()`** reads the reserves and the two tokens of the Soroswap pair ([markets.md](markets.md#what-the-app-shows)). It is not part of the `Snapshot`: the card on My vault reads it after each refresh, so a pool that cannot be read leaves the rest of the screen working.
 - **`price()`** takes the values from the price contract. The oracles' status is worked out with `classifyOracles` from `pricing.ts`, using the parameters on chain.
