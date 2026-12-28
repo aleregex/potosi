@@ -26,7 +26,8 @@ describe("mergePriceDeployment", () => {
     const after = JSON.parse(mergePriceDeployment(real, ENTRIES, true));
     expect(after).toEqual({
       ...before,
-      accounts: ENTRIES.accounts,
+      // Accounts the price deployment does not name, such as the admin of the sources, stay.
+      accounts: { ...before.accounts, ...ENTRIES.accounts },
       price: ENTRIES.price,
       testOracles: ENTRIES.testOracles,
     });
