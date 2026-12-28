@@ -71,13 +71,37 @@ function cli(args: string[]) {
   return { ok: result.status === 0, stdout: result.stdout.trim(), stderr: result.stderr.trim() };
 }
 
-/** Runs it, again when another transaction of the same account took its place: then nothing was applied. */
+const sleep = (ms: number) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** Whether testnet applied the transaction, asked for up to a minute: the CLI can give up waiting on one that is applied all the same. */
+function applied(hash: string): boolean {
+  for (let asked = 0; asked < 6; asked += 1) {
+    const { stdout } = spawnSync("curl", ["-s", "--max-time", "20", `${HORIZON}/transactions/${hash}`], { encoding: "utf8" });
+    if (/"successful":\s*true/.test(stdout ?? "")) return true;
+    if (/"successful":\s*false/.test(stdout ?? "")) return false;
+    sleep(10_000);
+  }
+  return false;
+}
+
+/**
+ * Runs it. Again when another transaction of the same account took its place:
+ * then nothing was applied. When the CLI stops waiting for testnet, the
+ * transaction is looked up: applied, a call is done; a contract whose address
+ * the CLI did not print, or a transaction that never arrived, is sent again.
+ */
 function must(args: string[]) {
   for (let attempt = 1; ; attempt += 1) {
     const result = cli(args);
     if (result.ok) return result;
-    if (attempt === 5 || !/TxBadSeq/i.test(result.stderr)) throw new Error(`stellar ${args.slice(0, 2).join(" ")} failed:\n${result.stderr}`);
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 7_000);
+    const late = /submission timeout/i.test(result.stderr);
+    if (late) {
+      const hash = result.stderr.match(/Signing transaction: ([0-9a-f]{64})/)?.[1];
+      if (hash && applied(hash) && args[1] === "invoke") return { ...result, ok: true };
+      console.error(`testnet did not confirm in time (attempt ${attempt} of 5); sending again`);
+    }
+    if (attempt === 5 || !(late || /TxBadSeq/i.test(result.stderr))) throw new Error(`stellar ${args.slice(0, 2).join(" ")} failed:\n${result.stderr}`);
+    sleep(7_000);
   }
 }
 
