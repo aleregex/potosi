@@ -20,6 +20,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { chromium, type Browser, type Locator, type Page } from "@playwright/test";
+import { requireMode } from "./lib/built-mode.ts";
 import { reasonOf } from "./lib/reason.ts";
 import { ANIMATION, IMAGES, MAX_ANIMATION_BYTES, MAX_PICTURE_BYTES, PICTURES } from "./lib/readme-images.ts";
 
@@ -79,10 +80,10 @@ async function walk(page: Page, url: string, prefix: string): Promise<void> {
   await page.goto(url);
   await step("1-enter", "enter-test");
   await tid(page, "enter-test").click();
-  await step("2-empty", "get-bonds");
+  await step("2-bonds", "get-bonds");
   await tid(page, "get-bonds").click();
-  await step("3-bonds", "earned-today");
-  await tid(page, "go-get").click();
+  await step("3-deposit", "deposit-submit");
+  await tid(page, "deposit-submit").click();
   await step("4-amount", "get-submit");
   await tid(page, "get-submit").click();
   await step("5-receipt", "receipt-amount");
@@ -91,6 +92,9 @@ async function walk(page: Page, url: string, prefix: string): Promise<void> {
   await tid(page, "go-give-back").click();
   await step("7-give-back", "give-back-submit");
   await tid(page, "give-back-submit").click();
+  await tid(page, "receipt-withdraw").click();
+  await tid(page, "withdraw-submit").click();
+  await tid(page, "go-free").click();
   await step("8-free", "ask-too-much");
   await tid(page, "ask-too-much").click();
   await step("9-refused", "refused-received");
@@ -131,6 +135,7 @@ async function main(): Promise<void> {
   run("ffmpeg", ["-version"]);
   const app = values.url ? { url: values.url.replace(/\/+$/, ""), stop: () => {} } : await serve();
   try {
+    await requireMode(app.url, "mock");
     await photograph(app.url);
   } finally {
     app.stop();

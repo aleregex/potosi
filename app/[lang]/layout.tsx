@@ -3,6 +3,7 @@ import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Serif } from "next/font/google";
 import { notFound } from "next/navigation";
 import { CopyProvider } from "@/app/copy";
 import { PotosiProvider } from "@/app/potosi-provider";
+import { resolveMode } from "@/lib/potosi";
 import { LOCALES, isLocale } from "@/lib/i18n";
 import { COPY } from "@/lib/i18n/load";
 import "../globals.css";
@@ -25,7 +26,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   return (
-    <html lang={lang} className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
+    <html lang={lang} data-potosi-mode={resolveMode()} className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
       <body>
         <CopyProvider locale={lang} copy={COPY[lang]}>
           <PotosiProvider>{children}</PotosiProvider>
