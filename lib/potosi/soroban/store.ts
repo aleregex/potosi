@@ -1,4 +1,4 @@
-/** What this tab remembers: the test account and the receipts of the visit. */
+/** What the browser remembers: the test account, and for the tab the receipts of the visit. */
 import { Keypair } from "@stellar/stellar-sdk";
 import type { Address, Receipt } from "../client";
 import type { KeyValueStore } from "../storage";
@@ -7,9 +7,13 @@ import { fromJson, toJson } from "./codec";
 export { memoryStore, tabStore, type KeyValueStore } from "../storage";
 
 /**
- * The visitor's testnet account. The secret key is generated in the browser
- * and lives only in this tab's sessionStorage: it is never logged, never sent
- * anywhere, and only ever holds test tokens. Closing the tab forgets it.
+ * The visitor's testnet account. The secret key is generated in the browser,
+ * is never logged and never sent anywhere, and only ever holds test tokens. It
+ * is kept in localStorage, so that closing the tab does not lose the account;
+ * leaving the account deletes it. Pages of this site are the only ones that can
+ * read it there, as before in sessionStorage. This class is part of the testnet
+ * mode alone: there is no mode in which it holds a mainnet key. Everything
+ * else, the helper's key included, still ends with the tab.
  */
 export class SessionStore {
   private readonly accountKey: string;
@@ -22,6 +26,7 @@ export class SessionStore {
   constructor(
     private readonly storage: KeyValueStore,
     vault: string,
+    private readonly accountStorage: KeyValueStore = storage,
   ) {
     this.accountKey = `potosi.testnet.account.${vault}`;
     this.historyKey = `potosi.testnet.history.${vault}`;
@@ -31,14 +36,15 @@ export class SessionStore {
 
   /** `ready` is false while the account is still being funded. */
   account(): { keypair: Keypair; ready: boolean } | null {
-    return this.key(this.accountKey);
+    // An account made before it was kept for the browser is still in the tab.
+    return this.key(this.accountKey, this.accountStorage) ?? this.key(this.accountKey);
   }
 
   saveAccount(keypair: Keypair, ready: boolean): void {
-    this.saveKey(this.accountKey, keypair, ready);
+    this.saveKey(this.accountKey, keypair, ready, this.accountStorage);
   }
 
-  /** The second throwaway key, which the visitor names as their helper. Kept like the account's. */
+  /** The second throwaway key, which the visitor names as their helper. Kept for the tab. */
   helper(): { keypair: Keypair; ready: boolean } | null {
     return this.key(this.helperKey);
   }
@@ -47,8 +53,8 @@ export class SessionStore {
     this.saveKey(this.helperKey, keypair, ready);
   }
 
-  private key(name: string): { keypair: Keypair; ready: boolean } | null {
-    const text = this.storage.getItem(name);
+  private key(name: string, storage = this.storage): { keypair: Keypair; ready: boolean } | null {
+    const text = storage.getItem(name);
     if (text === null) return null;
     try {
       const { secret, ready } = JSON.parse(text) as { secret: string; ready: boolean };
@@ -58,8 +64,8 @@ export class SessionStore {
     }
   }
 
-  private saveKey(name: string, keypair: Keypair, ready: boolean): void {
-    this.storage.setItem(name, JSON.stringify({ secret: keypair.secret(), ready }));
+  private saveKey(name: string, keypair: Keypair, ready: boolean, storage = this.storage): void {
+    storage.setItem(name, JSON.stringify({ secret: keypair.secret(), ready }));
   }
 
   history(): Receipt[] {
@@ -90,6 +96,7 @@ export class SessionStore {
 
   clear(): void {
     this.saveWallet(null);
+    this.accountStorage.removeItem(this.accountKey);
     this.storage.removeItem(this.accountKey);
     this.storage.removeItem(this.helperKey);
     this.clearHistory();

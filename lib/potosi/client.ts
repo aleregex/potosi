@@ -226,6 +226,8 @@ export interface PotosiClient {
   balances(address: Address): Promise<Balances>;
   price(): Promise<PriceInfo>;
   limit(user: Address): Promise<Limit>;
+  /** The most bonds `user` can take back to the wallet right now: all of them without a debt, else those the debt does not need. */
+  withdrawable(user: Address): Promise<bigint>;
   health(): Promise<Health>;
   /** Read from the pool. It moves no money and needs no signature. */
   marketPrice(): Promise<MarketPrice>;
@@ -263,6 +265,7 @@ export abstract class BaseClient implements PotosiClient {
   abstract balances(address: Address): Promise<Balances>;
   abstract price(): Promise<PriceInfo>;
   abstract limit(user: Address): Promise<Limit>;
+  abstract withdrawable(user: Address): Promise<bigint>;
   abstract health(): Promise<Health>;
   abstract marketPrice(): Promise<MarketPrice>;
   abstract agentOf(user: Address): Promise<AgentStatus | null>;

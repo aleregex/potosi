@@ -88,7 +88,7 @@ describe("reads", () => {
   it("reads a whole screen in a handful of requests", async () => {
     const client = backend.client(recorded.account);
     const all = () =>
-      Promise.all([client.price(), client.health(), client.balances(recorded.account), client.position(recorded.account), client.limit(recorded.account)]);
+      Promise.all([client.price(), client.health(), client.balances(recorded.account), client.position(recorded.account), client.limit(recorded.account), client.withdrawable(recorded.account)]);
     await all();
     network.calls.length = 0;
     await all();
@@ -101,6 +101,13 @@ describe("reads", () => {
     expect(limit.maxDebt).toBe((9_990_000_000n * 10_850_077n * 9000n) / (SCALE * 10_000n));
     expect(limit.available).toBe(limit.maxDebt - 1_039_171_628n);
     expect(limit.overLimit).toBe(false);
+  });
+
+  it("keeps for the debt the bonds it needs at the price on chain", async () => {
+    const most = await backend.client(null).withdrawable(recorded.account);
+    const allowed = (kept: bigint) => (kept * 10_850_077n * 9000n) / (SCALE * 10_000n);
+    expect(allowed(9_990_000_000n - most)).toBeGreaterThanOrEqual(1_039_171_628n);
+    expect(allowed(9_990_000_000n - most - 1n)).toBeLessThan(1_039_171_628n);
   });
 
   it("keeps the reason when there is no mint price, and drops an oracle that fails", async () => {

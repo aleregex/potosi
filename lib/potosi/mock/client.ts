@@ -17,6 +17,7 @@ import {
 } from "../client";
 import type { Bridge } from "../bridge";
 import type { Lending, LendingAction, LendingChange, LendingReceipt } from "../lending";
+import { mostWithdrawable } from "../withdrawable";
 import { MockWorld } from "./world";
 
 /**
@@ -59,6 +60,10 @@ export class MockClient extends BaseClient {
 
   async limit(user: Address): Promise<Limit> {
     return this.world.limit(user);
+  }
+
+  async withdrawable(user: Address): Promise<bigint> {
+    return mostWithdrawable(this.world.position(user), this.world.price(), this.world.health());
   }
 
   async health(): Promise<Health> {

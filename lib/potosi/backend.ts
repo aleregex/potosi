@@ -67,7 +67,7 @@ export interface Backend {
   readonly helperKey: HelperKey | null;
   /** The visitor's own contracts for Break It. null where they cannot exist. */
   readonly breakIt: BreakItScenario | null;
-  /** The account this tab already had before a reload, if it survives one. */
+  /** The account this browser already had, if it survives a reload. */
   restore(): Address | null;
   /** Forgets everything and returns the backend to start again with. */
   reset(): Backend;

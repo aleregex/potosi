@@ -1,0 +1,57 @@
+/**
+ * The operation this browser sent and has no answer for yet. It is written down
+ * before it is sent, so that a page that was reloaded in the middle can say
+ * what is on its way instead of offering to do it again.
+ */
+import type { Address, PotosiClient } from "./client";
+import { bondsMoved, wentThrough } from "./counter";
+import { pack, unpack } from "./mock/persist";
+import type { KeyValueStore } from "./storage";
+
+export type PendingKind = "deposit" | "mint" | "repay" | "withdraw";
+
+export interface Pending {
+  account: Address;
+  kind: PendingKind;
+  amount: bigint;
+  /** What was deposited, for bonds, or owed, for dollars, before it was sent. */
+  before: bigint;
+  /** Unix milliseconds, on this browser's clock. */
+  sentAt: number;
+}
+
+const KEY = "potosi.pending";
+const KINDS: readonly unknown[] = ["deposit", "mint", "repay", "withdraw"];
+
+/** After this long the network can no longer take it: transactions are signed for a minute, and a wallet's for five. */
+export const PENDING_MS = { testAccount: 75_000, wallet: 320_000 };
+
+export function savePending(storage: KeyValueStore, pending: Pending): void {
+  try {
+    storage.setItem(KEY, pack(pending));
+  } catch {
+    // A full or refused storage costs the notice after a reload, not the operation.
+  }
+}
+
+export function readPending(storage: KeyValueStore, account: Address): Pending | null {
+  const text = storage.getItem(KEY);
+  const saved = text === null ? null : (unpack(text) as Partial<Pending> | null);
+  if (saved === null || typeof saved !== "object" || saved.account !== account || !KINDS.includes(saved.kind)) return null;
+  return typeof saved.amount === "bigint" && typeof saved.before === "bigint" && typeof saved.sentAt === "number" ? (saved as Pending) : null;
+}
+
+export const clearPending = (storage: KeyValueStore): void => storage.removeItem(KEY);
+
+/** Whether it did go through: each kind changes one figure by exactly its amount. */
+export async function landed(client: Pick<PotosiClient, "position">, { account, kind, amount, before }: Pending): Promise<boolean> {
+  const change = kind === "deposit" || kind === "mint" ? amount : -amount;
+  return (kind === "deposit" || kind === "withdraw" ? bondsMoved : wentThrough)(client, account, before, change);
+}
+
+/** Where the receipt of an operation that went through is, or the account while the network has not listed it. */
+export async function receiptOf(client: Pick<PotosiClient, "activityOf">, { account, kind, amount }: Pending): Promise<string> {
+  const { items } = await client.activityOf(account);
+  const found = items.find((item) => item.kind === kind && item.amount === amount);
+  return found === undefined ? "/account" : `/receipt/${found.hash}`;
+}

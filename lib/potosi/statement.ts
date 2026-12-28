@@ -75,6 +75,17 @@ export function statementOf({ balances, position }: { balances: Balances; positi
   };
 }
 
+/** The account as it will be once `amount` moved, for the lines over a button. Nothing here is sent. */
+export function accountAfter<T extends { balances: Balances; position: Position }>(account: T, kind: "deposit" | "withdraw" | "mint" | "repay", amount: bigint): T {
+  const { balances, position } = account;
+  const [bonds, dollars] = kind === "deposit" ? [amount, 0n] : kind === "withdraw" ? [-amount, 0n] : kind === "mint" ? [0n, amount] : [0n, -amount];
+  return {
+    ...account,
+    balances: { bond: balances.bond - bonds, ptsi: balances.ptsi + dollars },
+    position: { ...position, collateral: position.collateral + bonds, debt: position.debt + dollars },
+  };
+}
+
 /** A difference under one cent is not one that the screens show. */
 const CENT = SCALE / 100n;
 
@@ -95,10 +106,14 @@ export const ACCOUNT_ACTIONS = ["deposit", "get", "giveBack", "withdraw"] as con
 export type AccountAction = (typeof ACCOUNT_ACTIONS)[number];
 
 /** Why an action cannot be done yet: what has to be there or happen first. */
-export type Missing = "stopped" | "bonds" | "allDeposited" | "deposit" | "allTaken" | "price" | "dollars" | "dollarsInWallet" | "giveBack";
+export type Missing = "stopped" | "bonds" | "allDeposited" | "deposit" | "allTaken" | "price" | "dollars" | "dollarsInWallet" | "giveBack" | "halted";
 
-/** For each action, what is missing for it, or null when it can be done now. */
-export function missingFor(statement: Statement, state: PositionState): Record<AccountAction, Missing | null> {
+/**
+ * For each action, what is missing for it, or null when it can be done now.
+ * `withdrawable` is what `offeredToWithdraw` gives: a debt keeps some of the
+ * bonds, and often not all.
+ */
+export function missingFor(statement: Statement, state: PositionState, withdrawable: bigint): Record<AccountAction, Missing | null> {
   const { bonds, wallet, kept, limit, owed, available, returnable } = statement;
   // The issuer of the bonds can stop an account. Giving dollars back still works then.
   const stopped = state === "active" ? null : "stopped";
@@ -108,7 +123,7 @@ export function missingFor(statement: Statement, state: PositionState): Record<A
     deposit: stopped ?? deposit,
     get: stopped ?? get,
     giveBack: owed === 0n ? "dollars" : returnable === 0n ? "dollarsInWallet" : null,
-    withdraw: stopped ?? (kept === 0n ? "deposit" : owed > 0n ? "giveBack" : null),
+    withdraw: stopped ?? (kept === 0n ? "deposit" : withdrawable > 0n ? null : owed > 0n ? "giveBack" : "halted"),
   };
 }
 
