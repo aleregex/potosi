@@ -15,14 +15,15 @@ Published app: https://potosi-lemon.vercel.app
 3. [The two modes](#the-two-modes)
 4. [Settings and keys: one file](#settings-and-keys-one-file)
 5. [Run it on testnet](#run-it-on-testnet)
-6. [Every command](#every-command)
-7. [What is deployed on testnet](#what-is-deployed-on-testnet)
-8. [What keeps testnet alive](#what-keeps-testnet-alive)
-9. [Two of three signatures for the admin](#two-of-three-signatures-for-the-admin)
-10. [Publishing the app](#publishing-the-app)
-11. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
-12. [When something does not work](#when-something-does-not-work)
-13. [Repository layout and documentation](#repository-layout-and-documentation)
+6. [Test the published site](#test-the-published-site)
+7. [Every command](#every-command)
+8. [What is deployed on testnet](#what-is-deployed-on-testnet)
+9. [What keeps testnet alive](#what-keeps-testnet-alive)
+10. [Two of three signatures for the admin](#two-of-three-signatures-for-the-admin)
+11. [Publishing the app](#publishing-the-app)
+12. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
+13. [When something does not work](#when-something-does-not-work)
+14. [Repository layout and documentation](#repository-layout-and-documentation)
 
 ## Run it in one minute
 
@@ -104,6 +105,24 @@ pnpm demo               # --check stops after the checks, --no-testnet leaves ou
 ```
 
 Getting dollars on testnet needs a fresh price: an official value less than 96 hours old and oracle readings less than 2 hours old. [The app or a scheduled job keeps them fresh](#what-keeps-testnet-alive).
+
+## Test the published site
+
+The one-tap test (from **Try with a test account** to the refused attempt, in both languages at phone and desktop widths) can run against a deployed site. Nothing is built or served on your machine: only the browser and the test run there, and the site pays its own fees. It creates throwaway testnet accounts through the site.
+
+```bash
+E2E_SITE=https://potosi-lemon.vercel.app pnpm test:e2e:site
+```
+
+`E2E_SITE` is the site's https address, with no path. The site must say that it was built in testnet mode, and use the contracts of this checkout's `deployments/testnet.json`, against which the test compares what it shows.
+
+To keep a record, stop whatever you run locally for the site (a dev server, `scripts/report-nav.ts`, a sponsor), then:
+
+```bash
+pnpm record:site-run -- --site https://potosi-lemon.vercel.app --local-processes-stopped-at <ISO time with its zone> --times 3
+```
+
+It writes `docs/evidence/live-site-run.json`: each run's result and times, and the age of the three stand-in price sources on testnet before and after. It exits 1 if a run fails. Two limits of what it shows: the time the processes stopped is your word, and a newer reading afterwards does not say who wrote it, because the [Price reporter](#what-keeps-testnet-alive) workflow writes the same sources. The site refreshes only readings over 60 minutes old. The record has no commit of the deployment, which the site does not tell.
 
 ## Every command
 

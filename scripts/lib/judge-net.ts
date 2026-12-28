@@ -3,7 +3,7 @@
  * with `fetch` alone. POTOSI_HORIZON_URL and POTOSI_RPC_URL replace the public
  * endpoints, as in `pnpm proof`.
  */
-import { Address, scValToNative, StrKey, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Contract, Networks, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { NoAnswer } from "./claims.ts";
 
 const TIMEOUT_MS = 10_000;
@@ -151,4 +151,17 @@ export function asPrinted(value: xdr.ScVal): unknown {
       return typeof native === "bigint" ? native.toString() : native;
     }
   }
+}
+
+/** Simulates a read-only call, unsigned, from a public key. */
+export async function simulate(contractId: string, name: string, source: string, values: xdr.ScVal[] = []): Promise<unknown> {
+  const transaction = new TransactionBuilder(new Account(source, "0"), { fee: "100", networkPassphrase: Networks.TESTNET })
+    .addOperation(new Contract(contractId).call(name, ...values))
+    .setTimeout(0)
+    .build()
+    .toEnvelope()
+    .toXdr("base64");
+  const { error, results } = await rpcCall<{ error?: string; results?: { xdr: string }[] }>("simulateTransaction", { transaction });
+  if (error !== undefined || !results?.[0]) throw new Error((error ?? "no result").split("\n")[0]);
+  return asPrinted(xdr.ScVal.fromXdr(results[0].xdr, "base64"));
 }

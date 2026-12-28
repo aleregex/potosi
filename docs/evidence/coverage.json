@@ -490,8 +490,8 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2026-12-28T18:16:34.976Z",
-    "seconds": 42,
+    "date": "2026-12-28T18:35:20.040Z",
+    "seconds": 48,
     "totals": {
       "lines": {
         "total": 2962,
@@ -2659,6 +2659,7 @@
       "tests/unit/reason.test.ts": "edbac3eeb793c9393a738eb7f5643f1949afb1d3f881caa9ee2849e3ac83ffb0",
       "tests/unit/report-nav.test.ts": "f06e15a7ebeab34fc8041e4495dddce964167c945c8d45288a7caf2ab3a44aba",
       "tests/unit/security-doc.test.ts": "22921767e0de3131cbdb1b3b188a890a0ea42c942c6dda9a772c84c2fb281230",
+      "tests/unit/site-run.test.ts": "bf2a62962c6de26f09809e8d789318aea9823f01c470e092363f8c162f5e7022",
       "tests/unit/wasm-hashes.test.ts": "14f4625ef3f7272f42ca075cd63d16cf89d08060bf0779795e93d6069d618ff6",
       "tests/unit/x402-api.test.ts": "b97ec1b6036b245e1b97684c6c507a94b5b76402a93991519de23649ce0e6428",
       "tests/unit/x402-facilitator.test.ts": "e8305cd0907d601a18bca4ca06062baee74fa53db6ceba64e8259087b4f327cc",
@@ -2778,6 +2779,7 @@
       "tests/unit/reason.test.ts": 3,
       "tests/unit/report-nav.test.ts": 17,
       "tests/unit/security-doc.test.ts": 114,
+      "tests/unit/site-run.test.ts": 5,
       "tests/unit/wasm-hashes.test.ts": 9,
       "tests/unit/x402-api.test.ts": 18,
       "tests/unit/x402-facilitator.test.ts": 46

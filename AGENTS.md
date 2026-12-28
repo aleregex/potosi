@@ -43,6 +43,7 @@ pnpm test             # Vitest: unit and component tests
 pnpm build            # production build, then fails if the output holds a secret key
 pnpm test:e2e         # Playwright at phone and desktop widths (builds and starts the app itself)
 pnpm test:e2e:testnet # the same suite with real transactions on Stellar testnet (slow), plus passkey accounts
+pnpm test:e2e:site    # only the one-tap test, against a deployed site: E2E_SITE=https://…; pnpm record:site-run records it (docs/running.md)
 pnpm sponsor          # pays the fees of passkey accounts on testnet; needs POTOSI_SPONSOR_SECRET (docs/entry.md)
 pnpm verify           # all of the above, in order
 pnpm rehearse         # clone into a temporary directory and run the commands of docs/running.md there (docs/verification.md)
