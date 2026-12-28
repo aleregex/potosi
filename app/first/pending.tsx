@@ -59,9 +59,10 @@ function useWatch(pending: Pending | null, { client }: Visit, found: (receipt: s
 /** What the operation was, in the words of its own button. */
 function useName(): (pending: Pending) => string {
   const { copy } = useCopy();
-  const { exactMoney, exactBonds } = useFigures();
+  const { exactMoney, exactBonds, usdc } = useFigures();
   return ({ kind, amount }) => {
     if (kind === "deposit" || kind === "withdraw") return fill(copy.move[kind].submit, { bonds: exactBonds(amount) });
+    if (kind === "buy") return fill(copy.buy.submit, { usdc: usdc(amount) });
     return fill(kind === "mint" ? copy.get.submit : copy.giveBack.submit, { amount: exactMoney(amount) });
   };
 }

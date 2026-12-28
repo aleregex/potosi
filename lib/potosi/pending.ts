@@ -8,20 +8,21 @@ import { bondsMoved, wentThrough } from "./counter";
 import { pack, unpack } from "./mock/persist";
 import type { KeyValueStore } from "./storage";
 
-export type PendingKind = "deposit" | "mint" | "repay" | "withdraw";
+export type PendingKind = "deposit" | "mint" | "repay" | "withdraw" | "buy";
 
 export interface Pending {
   account: Address;
   kind: PendingKind;
+  /** The USDC to pay, for a purchase. */
   amount: bigint;
-  /** What was deposited, for bonds, or owed, for dollars, before it was sent. */
+  /** What was deposited, for bonds, owed, for dollars, or in the wallet, for USDC, before it was sent. */
   before: bigint;
   /** Unix milliseconds, on this browser's clock. */
   sentAt: number;
 }
 
 const KEY = "potosi.pending";
-const KINDS: readonly unknown[] = ["deposit", "mint", "repay", "withdraw"];
+const KINDS: readonly unknown[] = ["deposit", "mint", "repay", "withdraw", "buy"];
 
 /** After this long the network can no longer take it: transactions are signed for a minute, and a wallet's for five. */
 export const PENDING_MS = { testAccount: 75_000, wallet: 320_000 };
@@ -44,7 +45,11 @@ export function readPending(storage: KeyValueStore, account: Address): Pending |
 export const clearPending = (storage: KeyValueStore): void => storage.removeItem(KEY);
 
 /** Whether it did go through: each kind changes one figure by exactly its amount. */
-export async function landed(client: Pick<PotosiClient, "position">, { account, kind, amount, before }: Pending): Promise<boolean> {
+export async function landed(client: Pick<PotosiClient, "position" | "desk">, { account, kind, amount, before }: Pending): Promise<boolean> {
+  if (kind === "buy") {
+    const desk = await client.desk(account);
+    return desk.available && desk.usdc === before - amount;
+  }
   const change = kind === "deposit" || kind === "mint" ? amount : -amount;
   return (kind === "deposit" || kind === "withdraw" ? bondsMoved : wentThrough)(client, account, before, change);
 }
@@ -52,6 +57,6 @@ export async function landed(client: Pick<PotosiClient, "position">, { account, 
 /** Where the receipt of an operation that went through is, or the account while the network has not listed it. */
 export async function receiptOf(client: Pick<PotosiClient, "activityOf">, { account, kind, amount }: Pending): Promise<string> {
   const { items } = await client.activityOf(account);
-  const found = items.find((item) => item.kind === kind && item.amount === amount);
+  const found = items.find((item) => item.kind === kind && (kind === "buy" ? item.other : item.amount) === amount);
   return found === undefined ? "/account" : `/receipt/${found.hash}`;
 }

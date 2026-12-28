@@ -37,7 +37,7 @@ describe("an operation without an answer", () => {
     const world = new MockWorld();
     world.faucet(ME, units(1_000));
     const client = new MockClient(world, ME);
-    const steps: Array<[PendingKind, bigint, bigint]> = [
+    const steps: Array<[Exclude<PendingKind, "buy">, bigint, bigint]> = [
       ["deposit", units(1_000), 0n],
       ["mint", units(300), 0n],
       ["repay", units(100), units(300)],
@@ -52,5 +52,18 @@ describe("an operation without an answer", () => {
       expect(await receiptOf(client, pending)).toBe(`/receipt/${hash}`);
     }
     expect(await landed(client, sent("deposit", units(799), 0n))).toBe(false);
+  });
+
+  it("is found by the USDC that left the wallet, when it is a purchase", async () => {
+    const world = new MockWorld();
+    const client = new MockClient(world, ME);
+    await client.takeTestUsdc(ME, units(1_000));
+    const pending = sent("buy", units(400), units(1_000));
+    savePending(memoryStore(), pending);
+    expect(await landed(client, pending)).toBe(false);
+    const { hash } = await client.buyBonds(ME, units(400), 0n);
+    expect(await landed(client, pending)).toBe(true);
+    expect(await receiptOf(client, pending)).toBe(`/receipt/${hash}`);
+    expect(await landed(client, sent("buy", units(399), units(1_000)))).toBe(false);
   });
 });

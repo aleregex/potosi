@@ -258,6 +258,12 @@ export function readPriceParams(value: unknown): Params {
   };
 }
 
+/** The data of the desk's `bought` event. */
+export function readBought(value: unknown): { usdc: bigint; bonds: bigint } {
+  const { big } = reader(value, "Bought");
+  return { usdc: big("usdc"), bonds: big("bonds") };
+}
+
 export function readReport(value: unknown): { nav: bigint; timestamp: number } {
   const { big, int } = reader(value, "NavPoint");
   return { nav: big("nav"), timestamp: int("timestamp") };

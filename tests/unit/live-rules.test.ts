@@ -50,3 +50,18 @@ describe("what the app says while the contracts before the release are live", ()
     expect(LIVE_PARAMS).toEqual({ ...DEFAULT_PARAMS, oracleMaxAgeSecs: live ? 2 * HOUR : DEFAULT_PARAMS.oracleMaxAgeSecs });
   });
 });
+
+describe("the desk that sells test bonds", () => {
+  const recorded = Object.hasOwn(deployment, "desk");
+
+  it("is in the app exactly while it is in the record", () => {
+    expect(TESTNET_DEPLOYMENT.desk !== null).toBe(recorded);
+  });
+
+  /** The screens ask this and nothing else: without a desk no screen links to it, and its address leads to the bonds (app/first/buy-screen.test.tsx). */
+  it("is what the testnet client says there is", async () => {
+    const { testnetBackend } = await import("../../lib/potosi/soroban/backend");
+    const { memoryStore } = await import("../../lib/potosi/storage");
+    expect(testnetBackend({ storage: memoryStore() }).client(null).sellsBonds).toBe(recorded);
+  });
+});

@@ -10,9 +10,9 @@
 # except with --tests-only, the stellar CLI.
 set -euo pipefail
 
-# The tests of price and vault load the files that `stellar contract build` makes
-# here (see POTOSI_TEST_WASM below), so the vault goes last.
-CRATES="bond price ptsi test-oracle vault"
+# The tests of price, vault and desk load the files that `stellar contract build` makes
+# here (see POTOSI_TEST_WASM below), so the vault and the desk go last.
+CRATES="bond price ptsi test-oracle vault desk"
 
 usage() {
   echo "usage: $0 [--quick] [--long] [--tests-only]" >&2

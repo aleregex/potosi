@@ -24,6 +24,7 @@ import type {
   Receipt,
   ValueHistory,
 } from "../client";
+import { TEST_USDC_CAP, deskQuote, type DeskTerms, type Purchase } from "../desk";
 import { PotosiError, isPotosiError, type ErrorName } from "../errors";
 import {
   INTEREST_XLM,
@@ -75,6 +76,9 @@ export const FAUCET_AMOUNT = 10_000n * SCALE;
 /** Address of the simulated swap pool. It is not a contract. */
 export const POOL_ADDRESS: Address = "sim-pool";
 export const LENDING_POOL_ADDRESS: Address = "sim-lending-pool";
+export const DESK_ADDRESS: Address = "sim-desk";
+/** Bonds the simulated desk opens with. */
+export const DESK_STOCK = 100_000n * SCALE;
 
 /**
  * The simulated lending pool: the factors of the testnet pool, prices of 1,
@@ -151,8 +155,12 @@ interface State {
   shortfall: bigint;
   /** While on, value only leaves the vault. */
   exitOnly: boolean;
-  /** What the faucet handed out, oldest first. */
+  /** The test bonds that came to wallets, oldest first: the faucet's, and those bought at the desk. */
   faucet: Grant[];
+  /** Bonds the simulated desk has left. */
+  deskStock: bigint;
+  /** The test USDC the desk takes: what each account has, and what the faucet gave it in all. */
+  testUsdc: Map<Address, { held: bigint; given: bigint }>;
   agents: Map<Address, AgentGrant>;
   allowances: Map<Address, Allowance>;
   /** The simulated PTSI/USDC pool. Nothing but `movePool` changes it. */
@@ -164,10 +172,12 @@ interface State {
   sequence: number;
 }
 
-/** Test bonds an account asked the faucet for. */
+/** Test bonds an account asked the faucet for, or bought at the desk. */
 export interface Grant {
   account: Address;
   amount: bigint;
+  /** USDC paid at the desk. null for the bonds of the faucet. */
+  paid: bigint | null;
   time: number;
   hash: string;
   /** How many operations the world had applied before it. */
@@ -214,6 +224,7 @@ function cloneState(state: State): State {
     bondFrozen: new Set(state.bondFrozen),
     positions: new Map([...state.positions].map(([key, value]) => [key, { ...value }])),
     faucet: [...state.faucet],
+    testUsdc: new Map([...state.testUsdc].map(([key, value]) => [key, { ...value }])),
     agents: new Map(
       [...state.agents].map(([key, value]) => [
         key,
@@ -313,6 +324,8 @@ export class MockWorld {
       shortfall: 0n,
       exitOnly: false,
       faucet: [],
+      deskStock: DESK_STOCK,
+      testUsdc: new Map(),
       agents: new Map(),
       allowances: new Map(),
       pool: { ptsi: 500n * SCALE, usdc: 500n * SCALE },
@@ -544,6 +557,42 @@ export class MockWorld {
     return { changes, hash, simulated: true, explorerUrl: null };
   }
 
+  // ------------------------------------------- the desk that sells test bonds
+
+  /** What the desk sells at, with the price contract's own rule for a value that is too old, and what `user` can pay with. */
+  desk(user: Address): DeskTerms {
+    const { maxLtvBps: limit, navAccrued: value } = this.price();
+    return { price: limit === 0 ? null : value, stock: this.state.deskStock, usdc: this.state.testUsdc.get(user)?.held ?? 0n };
+  }
+
+  /** Hands out test USDC, at most `TEST_USDC_CAP` to one account in all, like the bond's faucet. */
+  usdcFaucet(address: Address, amount: bigint): void {
+    if (amount <= 0n) throw new PotosiError("InvalidAmount");
+    const { held, given } = this.state.testUsdc.get(address) ?? { held: 0n, given: 0n };
+    if (given + amount > TEST_USDC_CAP) throw new PotosiError("FaucetCapReached");
+    const draft = cloneState(this.state);
+    draft.testUsdc.set(address, { held: held + amount, given: given + amount });
+    this.state = draft;
+    this.changed();
+  }
+
+  buyBonds(signer: Address, buyer: Address, usdc: bigint, minBonds: bigint): Purchase {
+    if (signer !== buyer) throw new PotosiError("NotAuthorized");
+    const bonds = deskQuote(this.desk(buyer), usdc, minBonds);
+    // The bond itself refuses a wallet its issuer froze.
+    if (this.state.bondFrozen.has(buyer)) throw new PotosiError("AccountFrozen");
+    const draft = cloneState(this.state);
+    const account = draft.testUsdc.get(buyer)!;
+    account.held -= usdc;
+    draft.deskStock -= bonds;
+    credit(draft.bond, buyer, bonds);
+    const hash = `sim-buy-${draft.faucet.length + 1}`;
+    draft.faucet.push({ account: buyer, amount: bonds, paid: usdc, time: draft.now, hash, after: this.receipts.length });
+    this.state = draft;
+    this.changed();
+    return { buyer, usdc, bonds, time: draft.now, hash, simulated: true, explorerUrl: null };
+  }
+
   agentOf(user: Address): AgentStatus | null {
     const grant = this.state.agents.get(user);
     if (!grant) return null;
@@ -559,7 +608,7 @@ export class MockWorld {
     };
   }
 
-  /** What the faucet gave this account, oldest first. */
+  /** The test bonds that came to this account, oldest first. */
   grantsTo(address: Address): Grant[] {
     return this.state.faucet.filter(({ account }) => account === address);
   }
@@ -592,11 +641,11 @@ export class MockWorld {
   /** Hands out test bonds, at most `FAUCET_AMOUNT` to one account in all, like the bond contract. */
   faucet(address: Address, amount: bigint = FAUCET_AMOUNT): bigint {
     if (amount <= 0n) throw new PotosiError("InvalidAmount");
-    const taken = this.grantsTo(address).reduce((sum, grant) => sum + grant.amount, 0n);
+    const taken = this.grantsTo(address).reduce((sum, grant) => (grant.paid === null ? sum + grant.amount : sum), 0n);
     if (taken + amount > FAUCET_AMOUNT) throw new PotosiError("FaucetCapReached");
     const draft = cloneState(this.state);
     const order = draft.faucet.length + 1;
-    draft.faucet.push({ account: address, amount, time: draft.now, hash: `sim-faucet-${order}`, after: this.receipts.length });
+    draft.faucet.push({ account: address, amount, paid: null, time: draft.now, hash: `sim-faucet-${order}`, after: this.receipts.length });
     credit(draft.bond, address, amount);
     this.state = draft;
     this.changed();

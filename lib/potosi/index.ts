@@ -5,6 +5,7 @@ export * from "./client";
 export * from "./close-line";
 export * from "./config";
 export * from "./describe";
+export * from "./desk";
 export * from "./entry";
 export * from "./errors";
 export * from "./lending";

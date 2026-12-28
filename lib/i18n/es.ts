@@ -17,6 +17,8 @@
  * | the most that can be owed           | límite                       | limit                      |
  * | what the bonds earn                 | rendir, rendimiento, ganaste | earn, yield, earned        |
  * | what is outside Potosí              | tu billetera                 | your wallet                |
+ * | bonds for USDC, before Potosí       | comprar                      | buy                        |
+ * | who sells them on this demo         | el puesto                    | the desk                   |
  * | what is typed in a field            | cantidad                     | amount                     |
  *
  * A figure always says its unit: bonds are counted in bonds and valued in dollars.
@@ -26,6 +28,7 @@ export const es = {
     description: "Tus bonos del Tesoro rinden. Saca dólares sin venderlos. Demo en la red de prueba de Stellar.",
     account: "Tu cuenta",
     deposit: "Guardar bonos",
+    buy: "Comprar bonos",
     withdraw: "Retirar bonos",
     get: "Sacar dólares",
     receipt: "Recibo",
@@ -147,6 +150,7 @@ export const es = {
     receive: {
       title: "Primero, recibe unos bonos.",
       text: "Un bono del Tesoro es un préstamo al gobierno de Estados Unidos, que paga interés. En la vida real los comprarías. Aquí te damos unos de prueba.",
+      buy: "o cómpralos con USDC de prueba",
       have: "Tienes",
     },
     keep: {
@@ -325,6 +329,7 @@ export const es = {
     deposit: "Guardar bonos",
     more: "Guardar más bonos",
     withdraw: "Retirar bonos",
+    buy: "Comprar bonos con USDC de prueba",
   },
   /** The screen behind "Tus dólares". */
   dollars: {
@@ -374,6 +379,7 @@ export const es = {
     tooManyDecimals: "Como máximo {count} decimales.",
     marks: "No entendemos esa cantidad. Aquí los decimales van con coma y los miles con punto, como en {example}.",
     bonds: "bonos",
+    usdc: "USDC",
   },
   /** An operation that was sent before the page was loaded again. */
   pending: {
@@ -388,6 +394,7 @@ export const es = {
   },
   operations: {
     faucet: "Recibiste bonos de prueba",
+    buy: "Compraste bonos",
     deposit: "Guardaste bonos",
     mint: "Sacaste dólares",
     repay: "Devolviste dólares",
@@ -476,17 +483,44 @@ export const es = {
       moved: "El precio acaba de cambiar y ahora puedes retirar un poco menos. No se movió nada.",
     },
   },
+  /** Test bonds for test USDC, before Potosí has anything to do with them. */
+  buy: {
+    title: "Compra bonos con USDC.",
+    text: "En la vida real te los vende quien los emite. Aquí los vende un puesto de prueba nuestro, al valor oficial del momento.",
+    have: "Tienes",
+    getUsdc: "Recibir {amount} USDC de prueba",
+    usdcIs: "USDC es un dólar digital. Este es de prueba: lo creamos nosotros para esta demo y no vale dinero.",
+    usdcUsed: "Esta cuenta ya recibió todo el USDC de prueba que se le puede dar.",
+    amount: "Cantidad en USDC",
+    upTo: "Tienes {usdc} en tu billetera.",
+    above: "Es más de lo que tienes: {usdc} en tu billetera.",
+    aboveStock: "Es más de lo que el puesto puede venderte ahora: hasta {usdc}.",
+    pay: "Pagas",
+    receive: "Recibes",
+    value: "Un bono vale hoy",
+    happens: "Los bonos llegan a tu billetera y rinden desde ese momento. El puesto no cobra comisión.",
+    submit: "Comprar con {usdc}",
+    empty: "Escribe una cantidad",
+    notNow: {
+      title: "Ahora no se pueden comprar bonos.",
+      stale: "El valor oficial es demasiado viejo para vender a ese precio. Cuando esté al día, los compras aquí.",
+      empty: "Al puesto de prueba no le quedan bonos.",
+    },
+  },
   receipt: {
     title: "Listo. Tienes {amount} más en tu billetera.",
     returnedTitle: "Listo. Devolviste {amount}.",
     returnedAllTitle: "Listo. Ya no debes nada.",
     depositedTitle: "Listo. Guardaste {amount}.",
     withdrawnTitle: "Listo. Retiraste {amount}.",
+    boughtTitle: "Listo. Compraste {amount}.",
     label: "Recibo",
     took: "Sacaste",
     returned: "Devolviste",
     deposited: "Guardaste",
     withdrawn: "Retiraste",
+    bought: "Compraste",
+    paid: "Pagaste",
     to: "Llegó a",
     from: "Salió de",
     wallet: "tu billetera",
@@ -502,6 +536,7 @@ export const es = {
     yours: "Los dólares ya son tuyos: envíalos, cámbialos o paga con ellos. En tu billetera aparecen como PTSI, el dólar digital de Potosí. Cuando quieras, los devuelves aquí.",
     free: "Tus {bonds} siguen guardados y rindiendo. Ya puedes retirarlos todos.",
     withdraw: "Retirar bonos",
+    next: "Seguir: guarda tus bonos",
     trap: "¿Y si alguien pide de más? Haz la prueba",
     back: "Ir a tu cuenta",
     missing: "No encontramos esta operación en tu cuenta.",
@@ -580,6 +615,9 @@ export const es = {
     Unconfirmed: "La red todavía no confirma la operación. Puede que sí pase: al intentar de nuevo lo revisamos primero.",
     TransactionRejected: "La red no aceptó la operación y no se movió nada.",
     FaucetCapReached: "Esta cuenta ya recibió sus bonos de prueba.",
+    DeskShort: "Al puesto le quedan menos bonos que los que paga esa cantidad.",
+    BelowMinimum: "El valor del bono acaba de cambiar y ahora recibirías menos de lo que viste. No se movió nada.",
+    AccountFrozen: "Quien emite los bonos detuvo esta billetera, así que no puede recibir ni enviar bonos.",
     PasskeyCancelled: "Se canceló el pedido de huella o rostro.",
     PasskeyUnsupported: "Este navegador no puede usar tu huella o tu rostro.",
     PasskeyAccountMissing: "No encontramos una cuenta para esa huella o ese rostro.",

@@ -5,6 +5,7 @@ import { useCopy } from "@/app/copy";
 import { ACTION_PATH, PLACE_PATH, useRoom } from "@/app/ui/frame";
 import { useFollowing } from "@/app/ui/use-reading";
 import { ACTION_TEST_ID } from "./account-screen";
+import { BuyLink } from "./buy-screen";
 import { useFigures } from "./figures";
 import { ButtonLink, Document, Hairline, INLINE_LINK, Line, Lead, Screen, Title, Waiting } from "./parts";
 import { TestBondsButton, useBondSource } from "./test-bonds";
@@ -52,6 +53,7 @@ export function BondsScreen() {
           {none || !source.faucet ? null : <h2 className="font-medium text-ink">{copy.account.trial.title}</h2>}
           <p data-testid="where-bonds-come-from">{source.text}</p>
           {source.left && !none ? <TestBondsButton statement={statement} look="link" /> : null}
+          <BuyLink>{t.buy}</BuyLink>
         </section>
       }
     >

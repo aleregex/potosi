@@ -11,7 +11,7 @@ import { SCALE, mulDivFloor } from "./units";
  * bonds, bonds sold or swapped, or operations the network has forgotten.
  */
 export function earnedSinceArrival(operations: readonly Activity[], bonds: bigint, history: ValueHistory, accrual: Accrual): bigint | null {
-  const arrived = operations.filter(({ kind }) => kind === "faucet");
+  const arrived = operations.filter(({ kind }) => kind === "faucet" || kind === "buy");
   if (bonds === 0n || arrived.reduce((sum, { amount }) => sum + (amount ?? 0n), 0n) !== bonds) return null;
   const today = valueAt(history, accrual, history.now);
   if (today === null) return null;

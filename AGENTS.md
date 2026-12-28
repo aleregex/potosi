@@ -26,7 +26,7 @@ Potosí issues a digital dollar (PTSI) against tokenized Treasury bonds on Stell
 |---|---|
 | `app/` | Web app (App Router). Shared UI in `app/ui/`, one folder per screen. |
 | `lib/potosi/` | Data layer: `PotosiClient` interface, `MockClient`, pricing rules, error codes. |
-| `contracts/` | Soroban contracts: `bond`, `price`, `ptsi`, `vault`, and `test-oracle` (a stand-in price feed for testnet). |
+| `contracts/` | Soroban contracts: `bond`, `price`, `ptsi`, `vault`, and two stand-ins for testnet: `test-oracle` (a price feed) and `desk` (sells test bonds for test USDC). |
 | `services/`, `scripts/` | Off-chain services (`services/sponsor`, the fee sponsor; `services/prices`, the app's own price refresh) and command-line tools. |
 | `tests/e2e/` | Playwright end-to-end tests. `tests/render.tsx` is the component-test helper. |
 | `docs/` | Public documentation. `docs/running.md` is the manual; numbers in `README.md` are generated, never typed. |
@@ -63,6 +63,8 @@ pnpm mainnet:rehearse # the same list on testnet with throwaway accounts (--reco
 pnpm readme:figures   # fill in the numbers of README.md from their sources (--check; --update runs the tests and counts them; --site after a deployment)
 pnpm readme:shots     # take the pictures of README.md again, from the simulated app; needs Chromium and ffmpeg (docs/img)
 pnpm prices:rehearse  # testnet: the app refreshes old prices by itself, on throwaway contracts (create, age, run; docs/running.md)
+pnpm desk:deploy      # testnet: the desk that sells test bonds for test USDC; only checks without --send, which needs potosi-issuer (docs/running.md)
+pnpm desk:rehearse    # the same on throwaway contracts, then a purchase and every refusal (--dir <folder>)
 pnpm cctp status      # USDC from Sepolia to Stellar testnet: status, send, resume (needs cast; docs/cctp.md)
 pnpm x402:api         # the paid price API and its facilitator on testnet (docs/x402.md)
 pnpm x402:call        # pay for one call of it (--identity <name> or --throwaway)

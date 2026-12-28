@@ -9,6 +9,14 @@ import passkey from "../../deployments/passkey-testnet.json" with { type: "json"
 import potosi from "../../deployments/testnet.json" with { type: "json" };
 import { Refusal } from "./refusal.ts";
 
+/** The desk that sells test bonds, once one is recorded, and its test USDC. */
+const desk = (potosi as { desk?: { contractId: string; usdc: { contractId: string } } }).desk;
+
+/** What a visitor calls to buy bonds: nothing when there is no desk. */
+export function deskCalls(recorded: typeof desk): Record<string, readonly string[]> {
+  return recorded === undefined ? {} : { [recorded.contractId]: ["buy"], [recorded.usdc.contractId]: ["faucet"] };
+}
+
 /** The calls a visitor makes. Nothing an administrator or an issuer does is here. */
 export const ALLOWED_CALLS: Record<string, readonly string[]> = {
   [potosi.vault.contractId]: [
@@ -28,6 +36,7 @@ export const ALLOWED_CALLS: Record<string, readonly string[]> = {
   ],
   [potosi.bond.contractId]: ["faucet", "approve", "transfer"],
   [potosi.ptsi.contractId]: ["approve", "transfer"],
+  ...deskCalls(desk),
 };
 
 export const ACCOUNT_WASM = passkey.accountWasmSha256;
@@ -38,6 +47,7 @@ const KNOWN_CONTRACTS = new Set([
   potosi.bond.contractId,
   potosi.ptsi.contractId,
   potosi.price.contractId,
+  ...Object.keys(deskCalls(desk)),
   ...potosi.testOracles.map((oracle) => oracle.contractId),
   passkey.webauthnVerifier,
 ]);

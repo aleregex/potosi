@@ -9,9 +9,9 @@ The web app never talks to a contract directly. Every screen goes through one in
 
 Mainnet cannot be selected: any other value means mock, and `mainnet` also prints a warning.
 
-## The thirteen screens
+## The fourteen screens
 
-The first path has thirteen screens, each with an address of its own. `/account` is its middle, the home of a savings account: what the bonds are worth and what they earn, two lines that open, and one button for the most useful next step. Every other action is one tap away, behind the line it belongs to. Nothing on the account is ever locked, and no screen has more than one solid button.
+The first path has fourteen screens, each with an address of its own. `/account` is its middle, the home of a savings account: what the bonds are worth and what they earn, two lines that open, and one button for the most useful next step. Every other action is one tap away, behind the line it belongs to. Nothing on the account is ever locked, and no screen has more than one solid button.
 
 They are made for a phone, and a tablet shows the same column, 440px at most, in the middle. From 1024px on they are a desk of two columns, 1120px at most, under a header as wide as both: the words at the left, which stay in view, and the documents at the right. A button that acts on figures (the amount screens, the steps and the account) is with them, right under what it is about to do; the others are under the words. The documents grow a little with the width of the window (`--paper-scale` in `app/globals.css`) and the space above them with its height. The foot follows the page instead of the bottom of the window. The header of a desk names the four rooms (**Your account**, **Your bonds**, **Your dollars**, **How it earns**) once there is an account, and marks the one the visitor is in; a phone never shows it. Every screen says at the top that no money on it is real, in words of its own for the simulation and for the test network (`TestMark` in `app/ui/frame.tsx`). The link back of an amount screen, and of **How it earns**, leads to the room it was opened from (`useCameFrom`), and to the account after opening a link. The order of the page does not change with the width. `Screen` in `app/first/parts.tsx` holds the grid.
 
@@ -20,14 +20,15 @@ They are made for a phone, and a tablet shows the same column, 440px at most, in
 | `/` | What Potosí does, one example drawn with real figures (worth, yearly yield, what can be taken, no interest), and three answers of one or two sentences: where the yield comes from, what it costs, what can go wrong. The rest of each is behind **Read more**, and in the HTML | Start with a test account. The other ways in open from one quiet line | `price()` through `exampleStatement` and `growthOver`; the fees and the line from `LIVE_PARAMS`, the rules of the contracts that testnet runs today |
 | `/start` | The first time, in three steps with their mark: get bonds, deposit them, take out dollars. Each says what just changed ("Before 0 bonds, now 1,000"). **Go to my account** skips it | The step | `takeTestBonds`, `deposit`, `getDollars` |
 | `/account` | What the bonds are worth, what they earned today and since they came, **Your bonds** and **Your dollars** as two lines with a figure and a sentence, how much of the limit is in use in words, and the operations | The next step: get test bonds, deposit, take out, or give back | `balances`, `position` and `price()` through `statementOf`; `nextAction`; `limitUse`; `earnedSinceArrival`; `activityOf(account)` |
-| `/bonds` | How many are deposited and how many in the wallet, and what all are worth. More test bonds, small | Deposit, while some are in the wallet; withdraw is beside it | `statementOf` |
+| `/bonds` | How many are deposited and how many in the wallet, and what all are worth. More test bonds, and buying some with test USDC, small | Deposit, while some are in the wallet; withdraw is beside it | `statementOf` |
 | `/dollars` | How many are in the wallet, what is owed and what can still be taken, with the limit | Give back with a debt, take out without one | `balances`, `statementOf`, `limitUse` |
 | `/yield` | What one bond is worth today and was worth 30 days ago, as a line, with the pace of those days beside today's rate; where that comes from; what the bonds of the account earn per day, month and year, and so far once that is a cent. Without bonds, what 1,000 would earn | None | `officialValues()`, `valueSeries`, `paceOf`, `earningsAt`, `earnedSinceArrival` |
+| `/buy` | Optional: test bonds for test USDC at the official value of the moment. Who sells them in real life, what is paid, what is received and what a bond is worth. Reached from a quiet link on `/bonds` and on the first step of `/start` | Get 1,000 test USDC without any; then buy with N USDC | `desk(user)`, `deskQuote`, `mostToSpend` |
 | `/deposit` | How many bonds to deposit, and what the account will be after it | Deposit N bonds | `statementOf`, `accountAfter` |
 | `/withdraw` | How many to take back. With a debt, how many it does not need | Withdraw N bonds | `withdrawable(user)`, `offeredToWithdraw`, `accountAfter` |
 | `/get` | How many dollars, what will be owed, how much of the limit that uses, and whether the bonds in the wallet are deposited too | Take out $N | `statementOf`, `quickChoices`, `accountAfter`, `limitUse` |
 | `/give-back` | How many dollars to give back, what stays owed, and how many bonds can go then | Give back $N | `statementOf`, `mostWithdrawable`, `earnedWhileKept` |
-| `/receipt/[hash]` | Proof of one operation, found again by its transaction | Go to your account; after the last dollar is given back, withdraw the bonds | `activityOf(account)`, `statementOf` |
+| `/receipt/[hash]` | Proof of one operation, found again by its transaction | Go to your account; after the last dollar is given back, withdraw the bonds; after buying the first bonds, the second step of `/start` | `activityOf(account)`, `statementOf` |
 | `/free` | For the curious, after withdrawing everything: an invitation to ask for too much. On testnet, a quiet line for whoever is not the author | Ask for too much | `statementOf`, `tooMuch` |
 | `/refused` | What was asked, the limit, what arrived, and links to go further | More ways to break it | `askTooMuch`, kept for the tab; `pathOperations` over `activityOf(account)` |
 
@@ -35,6 +36,7 @@ The screens are in `app/first/`. None of them works out money: `lib/potosi/state
 
 - **One name per thing.** The table at the top of `lib/i18n/es.ts` has the words of both languages: bonds are deposited and withdrawn, dollars are taken out and given back. Bonds are counted in bonds and valued in dollars, and every figure says which.
 - **Nobody arrives with bonds as a gift.** An account comes in with what it holds, usually nothing. Where a faucet gives the bonds (`bondsFromFaucet`: simulated and testnet), `/start` and an account without bonds ask for `TEST_WALLET_BONDS` (1,000) through `takeTestBonds` of the `Backend`: the bond's `faucet`, signed by the visitor. Later the same button is a small one on `/bonds`, while the account is under `TEST_BONDS_CAP` (10,000 in all), and then the screen says that it has received them all. A press brings the wallet up to what it held plus 1,000, so trying again after a lost answer does not give them twice. Without a faucet there is no button, and the screen says that bonds are bought.
+- **Buying is a stand-in for the issuer.** `/buy` says that in real life whoever issues the bonds sells them, and that here it is a desk of ours. `lib/potosi/desk.ts` has the rule of `contracts/desk`: `floor(usdc / official value)` bonds, and nothing while that value is over 96 hours old. The purchase carries the fewest bonds the visitor accepts, 0.10% under what the screen showed. If the value moves more than that, nothing is sold and the screen says so. Without a desk in `deployments/testnet.json`, or with one for another bond or price contract, `sellsBonds` is false: no screen links to `/buy`, and its address leads to `/bonds`.
 - **Amounts are what was typed, or refused.** `readAmount` (`lib/potosi/amount.ts`) reads the field by the page's language: in Spanish the comma is the decimal mark and the dot the thousands mark, in English the other way round. More than 7 decimals, a mark out of place or anything that is not a number gets a sentence and a button that cannot be pressed. An amount over what there is gets the same: it is never lowered. **Max** fills in the most. A field starts with a sensible amount for the account as it is, or empty, and never with the one of an earlier operation.
 - **The way back from a receipt is not the form.** The receipt takes the place of the form in the browser's history.
 - **No action is a dead end.** `/deposit`, `/withdraw`, `/get` and `/give-back` with nothing to do show, in the same address, what is missing in a sentence, the account's figures and the way to change it as a button (`Instead` in `app/first/instead.tsx`, over `missingFor`). When the account changes, the form takes its place.
@@ -93,7 +95,7 @@ The test account comes first because it is the only one that works for everybody
 
 ### Two languages
 
-All the text of the thirteen screens, `/proof`, their frame, the Advanced index, `/about` and `/builders` is in `lib/i18n/es.ts` and `lib/i18n/en.ts`. Every page exists once per language, under `app/[lang]/`. `proxy.ts` chooses for each request, from the switch in the header (the cookie `potosi.lang`) or else the browser's languages, and addresses stay the same. A link such as `/es/about` sets the language, and a request without that cookie gets the page there at once, without a redirect: the switch is a plain link to such an address, so a program that keeps no cookies can follow it. The pages in English only say so when the visitor's language is Spanish. `tests/unit/first-screens-copy.test.ts` fails if a screen writes text of its own, if a text holds a figure typed by hand, or if it uses a word of the machinery such as "vault" or "oracle".
+All the text of the fourteen screens, `/proof`, their frame, the Advanced index, `/about` and `/builders` is in `lib/i18n/es.ts` and `lib/i18n/en.ts`. Every page exists once per language, under `app/[lang]/`. `proxy.ts` chooses for each request, from the switch in the header (the cookie `potosi.lang`) or else the browser's languages, and addresses stay the same. A link such as `/es/about` sets the language, and a request without that cookie gets the page there at once, without a redirect: the switch is a plain link to such an address, so a program that keeps no cookies can follow it. The pages in English only say so when the visitor's language is Spanish. `tests/unit/first-screens-copy.test.ts` fails if a screen writes text of its own, if a text holds a figure typed by hand, or if it uses a word of the machinery such as "vault" or "oracle".
 
 ### Advanced
 
@@ -147,6 +149,12 @@ interface PotosiClient {
   activityOf(user): Promise<ActivityFeed>       // one account's operations, newest first
   officialValues(): Promise<ValueHistory>       // the bond's official values the network remembers
 
+  // The desk that sells test bonds for test USDC:
+  readonly sellsBonds: boolean         // whether there is one
+  desk(user): Promise<Desk>            // official value, bonds left, the user's USDC; or not available
+  takeTestUsdc(user, amount)           // the USDC's faucet, up to a balance of `amount`
+  buyBonds(user, usdc, minBonds): Promise<Purchase>
+
   // The lending pool and the other test USDCs:
   lending(user): Promise<Lending>      // the pool's totals and what the user has in it
   simulateLending(action)              // what `lend` would change, or why the pool refuses it
@@ -157,7 +165,7 @@ interface PotosiClient {
 
 `Operation` is a tagged union, one variant per contract call a user or an agent can make (`{ kind: "mint", user, amount }` and so on). `Effects` lists the signed changes for the account the operation is about: wallet bonds, wallet PTSI, collateral, debt, fee and its asset, the price used and, for `pay`, the recipient and amount. `Receipt` adds the hash, the ledger time, `simulated` and an explorer link.
 
-Extend `BaseClient` and implement `simulate`, `submit`, the fifteen reads, `simulateLending`, `lend`, `mode`, `signer` and `as`. The named wrappers come for free.
+Extend `BaseClient` and implement `simulate`, `submit`, the fifteen reads, `simulateLending`, `lend`, the four members of the desk, `mode`, `signer` and `as`. The named wrappers come for free.
 
 ## What each call must do
 
@@ -199,7 +207,7 @@ Defined in `lib/potosi/errors.ts`. The contracts use the same numbers.
 | 9 | `VaultFrozen` | 18 | `InvalidReport` |
 | | | 19 | `ReportTooSoon` |
 
-From the bond's token library: 100 `VaultShort` (the vault checks wallets itself, so from a vault call it means the vault is short of bonds) and 101 `InsufficientAllowance`. From the bond only: 200 `AccountFrozen`, 201 `FaucetDisabled`. From the vault only: 300 `Paused`, 301 `AccountCapExceeded`, 302 `TotalCapExceeded`, 303 `InvalidConfig`, 304 `MathOverflow`, 305 `TargetNotEligible`, 306 `NotClosable`, 307 `ReserveSufficient`, 308 `ExitOnly`, 309 `UnbookedLoss`, 310 `PtsiExists`. The contracts on testnet do not have 19 and 310 yet.
+From the bond's token library: 100 `VaultShort` (the vault checks wallets itself, so from a vault call it means the vault is short of bonds) and 101 `InsufficientAllowance`. From the bond only: 200 `AccountFrozen`, 201 `FaucetDisabled`. From the vault only: 300 `Paused`, 301 `AccountCapExceeded`, 302 `TotalCapExceeded`, 303 `InvalidConfig`, 304 `MathOverflow`, 305 `TargetNotEligible`, 306 `NotClosable`, 307 `ReserveSufficient`, 308 `ExitOnly`, 309 `UnbookedLoss`, 310 `PtsiExists`. From the desk only: 400 `DeskShort`, 401 `BelowMinimum`; its 402, a refused setup, never reaches the app. The contracts on testnet do not have 19 and 310 yet.
 
 These names belong to the client and carry code 0, because no contract returns them:
 

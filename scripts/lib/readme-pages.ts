@@ -55,7 +55,7 @@ export function declared(): Counts["declared"] {
   return {
     // The files vitest.config.mts includes.
     app: count(["{lib,services}/**/*.test.ts", "app/**/*.test.tsx", "tests/unit/**/*.test.{ts,tsx}"], "ts"),
-    contracts: count(["contracts/{bond,price,ptsi,test-oracle,vault}/{src,tests}/**/*.rs"], "rust"),
+    contracts: count(["contracts/{bond,desk,price,ptsi,test-oracle,vault}/{src,tests}/**/*.rs"], "rust"),
   };
 }
 

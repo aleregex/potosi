@@ -45,7 +45,7 @@ export function useAmount(initial: bigint | null, most: bigint): AmountInput {
 }
 
 /** The field with its unit, the control that fills it with the most there is, and under them how much that is or what is wrong. */
-export function AmountField({ id, label, unit, input, hint, above }: { id: string; label: string; unit: "dollars" | "bonds"; input: AmountInput; hint: string; above: string }) {
+export function AmountField({ id, label, unit, input, hint, above }: { id: string; label: string; unit: "dollars" | "bonds" | "usdc"; input: AmountInput; hint: string; above: string }) {
   const { copy, locale } = useCopy();
   const said = useId();
   const t = copy.amount;
@@ -82,9 +82,9 @@ export function AmountField({ id, label, unit, input, hint, above }: { id: strin
           onFocus={(event) => event.target.select()}
           className="numeric w-0 min-w-0 flex-1 border-0 bg-transparent text-[28px] font-medium leading-[1.1] !outline-none"
         />
-        {unit === "bonds" ? (
+        {unit !== "dollars" ? (
           <span aria-hidden="true" className="text-[15px] text-muted">
-            {t.bonds}
+            {t[unit]}
           </span>
         ) : null}
         <button type="button" data-testid={`${id}-max`} onClick={input.chooseMost} className="min-h-11 shrink-0 rounded-control px-2.5 text-[15px] font-medium underline underline-offset-4 hover:bg-desk">

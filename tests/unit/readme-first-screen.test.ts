@@ -222,7 +222,7 @@ describe("the figures", () => {
     const names = (from: string) => packages.filter((one) => one.from === from);
     expect(names("npm").map(({ name }) => name).sort()).toEqual(Object.keys(manifest.dependencies).sort());
     for (const { name, version, licence } of names("npm")) expect(JSON.parse(read(`node_modules/${name}/package.json`))).toMatchObject({ version, license: licence });
-    const crates = ["bond", "price", "ptsi", "test-oracle", "vault"].flatMap((crate) => {
+    const crates = ["bond", "desk", "price", "ptsi", "test-oracle", "vault"].flatMap((crate) => {
       const section = /^\[dependencies\]\n([\s\S]*?)\n\n/m.exec(read(`contracts/${crate}/Cargo.toml`))![1];
       return [...section.matchAll(/^([a-z-]+) = "=([\d.]+)"$/gm)].map(([, name, version]) => `${name} ${version}`);
     });

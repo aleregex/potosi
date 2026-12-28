@@ -27,8 +27,8 @@ export function AmountPaper({ field, lines, note, action }: { field: ReactNode; 
  * The visit a form shows. While its operation runs the account already changes
  * under it, and the form stays as it was sent until the next screen is there.
  */
-export function useHeld(visit: Visit | null): { shown: Visit | null; sending: boolean; hold: (act: () => Promise<string>) => Promise<string> } {
-  const [held, setHeld] = useState<Visit | null>(null);
+export function useHeld<T extends Visit = Visit>(visit: T | null): { shown: T | null; sending: boolean; hold: (act: () => Promise<string>) => Promise<string> } {
+  const [held, setHeld] = useState<T | null>(null);
   // Next.js keeps the screen after it is left: the next visit starts with the account as it is then.
   useLayoutEffect(() => () => setHeld(null), []);
   return {
