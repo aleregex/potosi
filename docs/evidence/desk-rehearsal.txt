@@ -1,0 +1,99 @@
+Rehearsal of the desk on Stellar testnet, 2026-12-28T18:58:10.867Z
+Contracts and accounts of this run only.
+
+## Contracts to sell bonds of
+account owner: GBGW375DYZXW2N5SFAGPUHPFI5GHKBVCQRJQK2NEJ2N4GP5BKH4SM4KC
+account sources: GC7TZK5AKKVKLJVLMXV247BNBPXYOEEUQZR2YD7VGPUGBY74C6V4LOCM
+account reporter: GA2S2D4J2GQGVI4L5UTIONYZ4HYH3RAGYEZ4SDXN2EKO6EGE2DMOIHLO
+reflector CBDCWIIQJTIXDJPMQYX724NDQSPHLODW7A4QG5NOWPH64HUQJB7LCDY7
+  tx 269fdc17077ea6f472dd8a961c809d098208e46626ab588b6997c4686554fbfc
+Reflector reading dated 2026-12-28T18:58:31.000Z
+  tx 8425d7567b5c3d3fd3f9e086d49a3ebe278fe19728e9a77831bf5b37b88741e2
+redstone CCXV5T24IYRBQXXJBKCCWDGIY5HFBANERH5SWPGW5VJYASD7ZLVMXBDT
+  tx e76a779d97c2b9fbdc9a4c236c57e31fd7e3bf7871cec6b73a2d6037c6be59e1
+RedStone reading dated 2026-12-28T18:58:41.000Z
+  tx a8e6c04471be00617c126935eddd7acb8a99deba412000aead22b92ab26aa312
+chainlink CAIYPZJRYCE3PMSEQ4UZVUTE7M57SM2UDYWIOMIOHZ5CPHOADP2LRR3B
+  tx 49f1502a9cc1b3636bf9b07ea4bf037018638ddaf68a372feebe344ac490fe0f
+Chainlink reading dated 2026-12-28T18:58:51.000Z
+  tx 7f4d293f399b21a4dcbcb864d65e1511ce301d76530b7ee29a86020f5def15e7
+price CACLET26ST4DTZMHAX4U7IRNNWB7JKZCBTNJMLBCWJWZ6HWZDDYGTSGY
+  tx 874faf5796075317176a1d591e5edca0d25448ad2497b426852355b3661ce99e
+bond CDMA5OJBVLIO53PV75UXYRCUWF77L2JSJ6WIR4FMMAEDDB5M42G5K4ES
+  tx 274da0c011476900145af8ae7c53efe34ff7fc553587088034000b2c5112b4c5
+ptsi CCRIM6VYJPEMGTZP2HQI3BQNDCNP6WBKWBSBO36QYICF5UYWCVSPAD36
+  tx 1a060c5c4e91598ff1260c2b59ccfdf6bfbf2572462d3cddcd6f9c4ff6e7c7c1
+vault CAHGPYJGLIW344YAXBRWU6EPVE5RQYOQI4B7IIE45LWOD6KCJYR3XACJ
+  tx 64f67717736c531240de553ab920d1416081f85c96d8efa2301d1e56852bdd3e
+
+Ready at 2026-12-28T18:59:22.172Z. Next: pnpm prices:rehearse run --dir <folder>
+
+## pnpm desk:deploy, which only checks
+Bond CDMA5OJBVLIO53PV75UXYRCUWF77L2JSJ6WIR4FMMAEDDB5M42G5K4ES
+Price contract CACLET26ST4DTZMHAX4U7IRNNWB7JKZCBTNJMLBCWJWZ6HWZDDYGTSGY
+Desk's code a21349cec2a69c5d933c2034b61f8be0ae473db1efea1a5ad2e1a6421832ddae
+Would create Potosi Test USDC (TUSDC) from the bond's code d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038, the desk, and 2000 test bonds in the desk's balance.
+Every check passed. Nothing was sent. Run again with --send to do it.
+
+## pnpm desk:deploy --send
+Bond CDMA5OJBVLIO53PV75UXYRCUWF77L2JSJ6WIR4FMMAEDDB5M42G5K4ES
+Price contract CACLET26ST4DTZMHAX4U7IRNNWB7JKZCBTNJMLBCWJWZ6HWZDDYGTSGY
+Desk's code a21349cec2a69c5d933c2034b61f8be0ae473db1efea1a5ad2e1a6421832ddae
+Potosi Test USDC CCCUKOUXC2ZMYHFNFSCFY5VWO4PXM47WRFVW7YT4MMUZQCB67PQKGRHZ
+Desk CBWV6SRKYZICKAASQHQEPYDGBAMTQH5CPY3WCRYLN4NWKD4EX3WZRMEM
+2000 test bonds for the desk, tx ab49927cf7fddd1aa01e122a6a87cbb6bed749812952edb568961d7ac9dd8d1d
+updated <folder>/testnet.json
+The desk sells. 100 USDC buys 92.1595706 bonds now.
+
+## A visitor, with the code of the app
+account visitor: GBPUO47SARY55BC3PKKHZWOPDRHAK6B7A3RGFTX5Y6OUMOQCOVW5UMU2
+ok      the visitor starts with no USDC, and the desk with its bonds
+        one bond is worth $1.0850745
+ok      the visitor takes 1,000 test USDC, signed by nobody else
+ok      the quote for 100 USDC is what the app works out
+ok      paid 100 USDC, received 92.1595706 bonds, and both balances moved by that
+        tx 2f6e036c283c196576e3cf004865143176872341e2cd81ce4e11467b691d2c9a
+ok      never more bonds than what was paid is worth
+ok      the quote for 33.3333333 USDC is what the app works out
+ok      paid 33.3333333 USDC, received 30.7198568 bonds, and both balances moved by that
+        tx 7f8c9e3f78979209a5e3982841202ba9059bf05fd4868f79f1d4c6f3aa6b9fcc
+ok      never more bonds than what was paid is worth
+ok      the quote for 1.0000001 USDC is what the app works out
+ok      paid 1.0000001 USDC, received 0.9215957 bonds, and both balances moved by that
+        tx d074b42a676aa8f1bc870c7b548f9c528f8b4f0ff291d16142df206c6edd4219
+ok      never more bonds than what was paid is worth
+ok      the three purchases are in the visitor's activity
+
+## What the desk refuses
+ok      nothing
+        InvalidAmount
+ok      so little that it buys no bond
+        AmountTooSmall
+ok      fewer bonds than the least accepted
+        BelowMinimum
+ok      more USDC than the visitor has
+        InsufficientBalance
+ok      more bonds than the desk has
+        DeskShort
+ok      more test USDC than one account can have
+        FaucetCapReached
+ok      top_up by the visitor: it takes the admin's signature
+        NotAuthorized; needs GBGW375DYZXW2N5SFAGPUHPFI5GHKBVCQRJQK2NEJ2N4GP5BKH4SM4KC
+ok      withdraw_bonds by the visitor: it takes the admin's signature
+        NotAuthorized; needs GBGW375DYZXW2N5SFAGPUHPFI5GHKBVCQRJQK2NEJ2N4GP5BKH4SM4KC
+ok      withdraw_usdc by the visitor: it takes the admin's signature
+        NotAuthorized; needs GBGW375DYZXW2N5SFAGPUHPFI5GHKBVCQRJQK2NEJ2N4GP5BKH4SM4KC
+ok      and none of the three moved anything
+
+## What the admin can do
+ok      take out the USDC that the desk was paid
+        tx 677987ed965aad62d5820d7cb9418f91c0cf20fbd5ee375a1c5584a5b6bbb158
+ok      take out bonds and put them back
+        tx 66b59031ed6cb95d7edfcea9db1ceb877285ab729f182bb2dff68960b9a4db45
+        tx d5ffd65759ea095bfc409508055c23adc35d5315c2ac733ab18163fd78f70ecd
+
+## A desk whose official value is ten days old
+ok      sells nothing
+        error 5, StalePrice
+
+Every check passed.
