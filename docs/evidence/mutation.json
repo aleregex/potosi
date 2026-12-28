@@ -155,8 +155,8 @@
       "vitest run lib/potosi/"
     ],
     "command": "pnpm mutants --only pricing",
-    "date": "2026-12-28T00:51:57.357Z",
-    "seconds": 123,
+    "date": "2026-12-28T01:35:22.336Z",
+    "seconds": 154,
     "jobs": 4,
     "mutants": 174,
     "caught": 163,
@@ -190,10 +190,11 @@
       "lib/potosi/accounts.test.ts": "f38144350f6a3e54ed9f0a1317377080c23906bcaad6fc6dfa5f65aa2afd723f",
       "lib/potosi/amount.test.ts": "52bbbbd788c19e479e26ff508ea6bb28f76f3d8fbc2dec2339bacd8748269511",
       "lib/potosi/earned.test.ts": "99c80167eb8cd84490179df5b434e240549ac7625357626d7698f5668c8e8324",
-      "lib/potosi/limit-use.test.ts": "db81f57aa3f545ed1960ddf12ebd6ebc20703c842a091f5e2db054e9f1c9fbe4",
+      "lib/potosi/limit-use.test.ts": "1fe5bb450fb245252b26189d342c47e8bf7ce64027dd8f92c6514478464bacb2",
       "lib/potosi/loan.test.ts": "a18a3717684a887096c1b1308bae92b3e01c518aed0537c3eb5f1dd27e5d9023",
+      "lib/potosi/pace.test.ts": "bd8ce02f7b1ef30cae4689d052b8e1e258e23ec01c9aae4fada2d6c1fd4f5049",
       "lib/potosi/pending.test.ts": "4b60efa6b9f5be91f83525ea1a351ee1fc51f2409608e1b309cab4d09ab2f4da",
-      "lib/potosi/present.test.ts": "28af300c467c8fdfd85f9118b88e36343feb82ba57bb769a43ce543443664485",
+      "lib/potosi/present.test.ts": "7d3883c9d9a64663d7509830b7660553eb2539f3a0c93e5389812a092e6c803b",
       "lib/potosi/soroban/client.agent.test.ts": "7e7cbf52ecf785dd0ac0cc8fff1ad27cbbfe1827c0f4d448eb63b2ac533693c8",
       "lib/potosi/soroban/client.test.ts": "0fb15c946f9dce0e5ab4b25995472fe12864f8773061cd9ef30a441bb7661b1f",
       "lib/potosi/soroban/codec.test.ts": "a9031975d303938db32e6608d04df678683673fc788283ad55f878fccff27269",
@@ -318,13 +319,13 @@
       "vitest run lib/potosi/"
     ],
     "command": "pnpm mutants --only world",
-    "date": "2026-12-28T00:54:01.333Z",
-    "seconds": 745,
+    "date": "2026-12-28T01:37:57.146Z",
+    "seconds": 760,
     "jobs": 4,
     "mutants": 620,
-    "caught": 586,
+    "caught": 587,
     "missed": 27,
-    "timeout": 7,
+    "timeout": 6,
     "unviable": 0,
     "sources": {
       "lib/potosi/mock/world.ts": "fccba3aaa8bc5c2c58613eaa9292cb27d4717ffcb003399a09327379aa07757e"
@@ -353,10 +354,11 @@
       "lib/potosi/accounts.test.ts": "f38144350f6a3e54ed9f0a1317377080c23906bcaad6fc6dfa5f65aa2afd723f",
       "lib/potosi/amount.test.ts": "52bbbbd788c19e479e26ff508ea6bb28f76f3d8fbc2dec2339bacd8748269511",
       "lib/potosi/earned.test.ts": "99c80167eb8cd84490179df5b434e240549ac7625357626d7698f5668c8e8324",
-      "lib/potosi/limit-use.test.ts": "db81f57aa3f545ed1960ddf12ebd6ebc20703c842a091f5e2db054e9f1c9fbe4",
+      "lib/potosi/limit-use.test.ts": "1fe5bb450fb245252b26189d342c47e8bf7ce64027dd8f92c6514478464bacb2",
       "lib/potosi/loan.test.ts": "a18a3717684a887096c1b1308bae92b3e01c518aed0537c3eb5f1dd27e5d9023",
+      "lib/potosi/pace.test.ts": "bd8ce02f7b1ef30cae4689d052b8e1e258e23ec01c9aae4fada2d6c1fd4f5049",
       "lib/potosi/pending.test.ts": "4b60efa6b9f5be91f83525ea1a351ee1fc51f2409608e1b309cab4d09ab2f4da",
-      "lib/potosi/present.test.ts": "28af300c467c8fdfd85f9118b88e36343feb82ba57bb769a43ce543443664485",
+      "lib/potosi/present.test.ts": "7d3883c9d9a64663d7509830b7660553eb2539f3a0c93e5389812a092e6c803b",
       "lib/potosi/soroban/client.agent.test.ts": "7e7cbf52ecf785dd0ac0cc8fff1ad27cbbfe1827c0f4d448eb63b2ac533693c8",
       "lib/potosi/soroban/client.test.ts": "0fb15c946f9dce0e5ab4b25995472fe12864f8773061cd9ef30a441bb7661b1f",
       "lib/potosi/soroban/codec.test.ts": "a9031975d303938db32e6608d04df678683673fc788283ad55f878fccff27269",
@@ -372,15 +374,6 @@
       "lib/potosi/withdrawable.test.ts": "9ab309f5aaaaa873a79c4b5c05baa50167dde73855b7b1e8e96f726a76e8775b"
     },
     "survivors": [
-      {
-        "file": "lib/potosi/mock/world.ts",
-        "line": 65,
-        "column": 60,
-        "mutation": "replace / with *",
-        "outcome": "timeout",
-        "source": "export const DEMO_EPOCH = Date.UTC(2026, 11, 18, 22, 0, 0) / 1000;",
-        "reason": "The moment is past the last one a Date can hold, so it has no weekday and the loop that looks for one does not end."
-      },
       {
         "file": "lib/potosi/mock/world.ts",
         "line": 437,
