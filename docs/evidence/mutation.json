@@ -6,12 +6,12 @@
       "cargo test"
     ],
     "command": "pnpm mutants --only price",
-    "date": "2026-12-28T00:19:13.439Z",
-    "seconds": 4865,
+    "date": "2026-12-28T02:32:05.609Z",
+    "seconds": 3828,
     "jobs": 4,
     "mutants": 329,
-    "caught": 297,
-    "missed": 3,
+    "caught": 298,
+    "missed": 2,
     "timeout": 0,
     "unviable": 29,
     "sources": {
@@ -31,7 +31,7 @@
       "contracts/price/src/test/memory.rs": "19376af072373c1a8ae7a3c0bcb25a7a92d540e041dd94ee28ea904297d02e05",
       "contracts/price/src/test/mint_limit.rs": "c1b68c69dbc79105d085a7343d3f15cc3ac752776edd79baa0c6eb2a2eb855bd",
       "contracts/price/src/test/mod.rs": "c4d2c5f96f4ac142291dc458a37868d63ead02c606725f605ccee74cfcf412fd",
-      "contracts/price/src/test/newest.rs": "12d2e057ceaa2c8b6ee7f918b5edabf7346a255637d1bcb4e92ea9b6316d5d75",
+      "contracts/price/src/test/newest.rs": "53f660df6a5f68dd5839b534162485bc1cfd797e82c51e432ae604e3cad39dfa",
       "contracts/price/src/test/oracles.rs": "180a27a61d939a33ee7717cf0b465c957f46be6585168683b4b9d5f25e1f3ca6",
       "contracts/price/src/test/property.rs": "47248c5efd8ba23464458c0d443f347d2b73e7ef3a0f0f47aa1cceed021b6a8f",
       "contracts/price/src/test/report.rs": "1e64d0545977dcf5bf38bf16524f806014c457d276dd13059ad8d437680717a7",
@@ -49,15 +49,6 @@
         "outcome": "missed",
         "source": "let position = sorted.iter().take_while(|other| *other < value).count();",
         "reason": "It only changes on which side of an equal price a price goes in. The list is the same."
-      },
-      {
-        "file": "contracts/price/src/pricing.rs",
-        "line": 192,
-        "column": 12,
-        "mutation": "replace - with / in nearer",
-        "outcome": "missed",
-        "source": "(price - anchor).abs() < (other - anchor).abs()",
-        "reason": ""
       },
       {
         "file": "contracts/price/src/pricing.rs",
@@ -180,8 +171,8 @@
       "vitest run lib/potosi/"
     ],
     "command": "pnpm mutants --only pricing",
-    "date": "2026-12-28T02:18:41.144Z",
-    "seconds": 98,
+    "date": "2026-12-28T03:35:54.257Z",
+    "seconds": 100,
     "jobs": 4,
     "mutants": 224,
     "caught": 211,
@@ -210,7 +201,7 @@
       "lib/potosi/__tests__/units.test.ts": "62e9f6da3acce434b6a848d0fe5e99e7bb70d8f6f19d60fe90d7540998b3adbe",
       "lib/potosi/__tests__/vault.test.ts": "59876189885c4414b6142e48269e761ca353329c1bfddd27ba439669b51fd054",
       "lib/potosi/__tests__/week.test.ts": "ebb6d802b6de07f5f6e4a7e73753418236f11592fa9d8b07680958085fc5f04a",
-      "lib/potosi/__tests__/world-edges.test.ts": "9a7ac2d6abab3cf2c844f9d35c1c25f7cfcd671c0efafa9a532cf2071b5e4fc4",
+      "lib/potosi/__tests__/world-edges.test.ts": "8d3fa9fd4b9972494316389c6533ee5634c56acd430849253d87f48e0970ca14",
       "lib/potosi/__tests__/world.test.ts": "ef42441c48f9bd82c3db0fc9e2ea214983baa748c4c914132c9e244d364fecbc",
       "lib/potosi/accounts.test.ts": "f38144350f6a3e54ed9f0a1317377080c23906bcaad6fc6dfa5f65aa2afd723f",
       "lib/potosi/loan.test.ts": "a18a3717684a887096c1b1308bae92b3e01c518aed0537c3eb5f1dd27e5d9023",
@@ -355,12 +346,12 @@
       "vitest run lib/potosi/"
     ],
     "command": "pnpm mutants --only world",
-    "date": "2026-12-28T02:20:19.821Z",
-    "seconds": 640,
+    "date": "2026-12-28T03:37:34.704Z",
+    "seconds": 636,
     "jobs": 4,
     "mutants": 633,
-    "caught": 597,
-    "missed": 30,
+    "caught": 598,
+    "missed": 29,
     "timeout": 6,
     "unviable": 0,
     "sources": {
@@ -385,7 +376,7 @@
       "lib/potosi/__tests__/units.test.ts": "62e9f6da3acce434b6a848d0fe5e99e7bb70d8f6f19d60fe90d7540998b3adbe",
       "lib/potosi/__tests__/vault.test.ts": "59876189885c4414b6142e48269e761ca353329c1bfddd27ba439669b51fd054",
       "lib/potosi/__tests__/week.test.ts": "ebb6d802b6de07f5f6e4a7e73753418236f11592fa9d8b07680958085fc5f04a",
-      "lib/potosi/__tests__/world-edges.test.ts": "9a7ac2d6abab3cf2c844f9d35c1c25f7cfcd671c0efafa9a532cf2071b5e4fc4",
+      "lib/potosi/__tests__/world-edges.test.ts": "8d3fa9fd4b9972494316389c6533ee5634c56acd430849253d87f48e0970ca14",
       "lib/potosi/__tests__/world.test.ts": "ef42441c48f9bd82c3db0fc9e2ea214983baa748c4c914132c9e244d364fecbc",
       "lib/potosi/accounts.test.ts": "f38144350f6a3e54ed9f0a1317377080c23906bcaad6fc6dfa5f65aa2afd723f",
       "lib/potosi/loan.test.ts": "a18a3717684a887096c1b1308bae92b3e01c518aed0537c3eb5f1dd27e5d9023",
@@ -591,15 +582,6 @@
         "outcome": "missed",
         "source": "if (!isPotosiError(error)) throw error;",
         "reason": "A guard for errors that are not the protocol's own. Nothing that this reads throws one."
-      },
-      {
-        "file": "lib/potosi/mock/world.ts",
-        "line": 872,
-        "column": 9,
-        "mutation": "replace condition !isPotosiError(error) with true in priceOrError",
-        "outcome": "missed",
-        "source": "if (!isPotosiError(error)) throw error;",
-        "reason": ""
       },
       {
         "file": "lib/potosi/mock/world.ts",

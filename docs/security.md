@@ -499,11 +499,11 @@ The last full run, `scripts/check-contracts.sh --long`:
 
 | | |
 |---|---|
-| Date and commit | 2026-12-27, `93722b9` |
+| Date and commit | 2026-12-28, `fb4d99c` |
 | Random vault sequences | 13,900: 900 of every run and 13,000 long |
 | Other random cases | 4,352 in `price`, 512 in the vault's report tests, 64 in `bond` |
 | Failures | 0 |
-| Duration | Not timed on its own |
+| Duration | 20 minutes, with everything compiled |
 
 GitHub is set to run the same every night, and does not: no job of the workflow starts at the moment ([verification.md](verification.md#what-ci-runs)). The run above was made on a developer's computer.
 
