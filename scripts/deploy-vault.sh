@@ -170,6 +170,8 @@ node -e 'const fs = require("fs");
   }
   d.ptsi = { contractId: ptsiId, wasmSha256: ptsiHash };
   d.vault = { contractId: vaultId, wasmSha256: vaultHash };
+  // The app reads this to know at which prices these contracts sell and redeem.
+  d.release = "delays-and-bounds";
   fs.writeFileSync(file, JSON.stringify(d, null, 2) + "\n");' \
   "$DEPLOYMENT" "$PTSI_ID" "$PTSI_HASH" "$VAULT_ID" "$VAULT_HASH"
 log "Recorded in $DEPLOYMENT"

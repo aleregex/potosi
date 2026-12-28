@@ -26,7 +26,7 @@ describe("Redeem screen", () => {
     expect(rate.textContent).toContain(`$${formatAmount(navAccrued, { minDecimals: 7 })}`);
     expect(rate.textContent).toContain("Fee 0.1%");
     expect(rate.textContent).toContain(formatAmount(redeemQuote(units(100), navAccrued, DEFAULT_PARAMS).out));
-    expect(screen.getByTestId("redeem-available").textContent).toContain("works even when getting new dollars is paused");
+    expect(screen.getByTestId("redeem-available").textContent).toContain("works even when that has paused new dollars");
     expect(screen.getByTestId("stat-ptsi-balance").textContent).toBe("0.00");
   });
 

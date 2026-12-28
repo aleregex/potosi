@@ -13,7 +13,7 @@ fn check_blocked(s: &Setup, expected: Error, break_price: impl FnOnce()) {
     let user = s.position(1_000 * UNIT, 100 * UNIT);
     let debt_free = s.position(UNIT, 0);
     break_price();
-    for op in [Op::Mint, Op::Pay, Op::Withdraw] {
+    for op in [Op::Mint, Op::Pay, Op::Withdraw, Op::Redeem] {
         s.reject(op, &user, 1, expected);
     }
     s.accept(Op::Deposit, &user, 1);
@@ -49,12 +49,12 @@ fn too_few_oracles_block_issuance_but_not_repaying() {
         s.oracles[0].set_price(&0);
         s.oracles[1].set_price(&(2 * NAV));
     });
-    // Two stopped updating more than two hours ago.
+    // Two stopped updating more than twelve hours ago.
     let s = Setup::new();
     check_blocked(&s, Error::NotEnoughOracles, || {
         s.oracles[0].stall();
         s.oracles[1].stall();
-        s.at(3 * HOUR);
+        s.at(12 * HOUR + 1);
     });
 }
 
@@ -90,6 +90,14 @@ impl BrokenPrice {
         9_000
     }
 
+    pub fn floor_price(_env: Env) -> i128 {
+        NAV
+    }
+
+    pub fn exit_price(_env: Env) -> i128 {
+        NAV
+    }
+
     pub fn mint_price(env: Env) -> i128 {
         panic_with_error!(&env, Error::AboveLimit)
     }
@@ -103,6 +111,36 @@ fn an_unknown_price_failure_reads_as_not_enough_oracles() {
     });
     let user = s.position(UNIT, 0);
     s.reject(Op::Mint, &user, 1, Error::NotEnoughOracles);
+    s.reject(Op::Redeem, &user, 1, Error::NotEnoughOracles);
+}
+
+/// A price contract from before `exit`, or half of one.
+#[contract]
+struct OldPrice;
+
+#[contractimpl]
+impl OldPrice {
+    pub fn floor_price(_env: Env) -> i128 {
+        NAV
+    }
+}
+
+/// The vault could never use it for a redemption, and cannot change it later.
+#[test]
+#[should_panic(expected = "Error(Contract, #303)")]
+fn a_price_contract_without_an_exit_price_is_refused() {
+    Setup::deploy(NO_CAPS, |env, (admin, bond, ptsi, _, config)| {
+        let old = env.register(OldPrice, ());
+        env.register(crate::Vault, (admin, bond, ptsi, &old, config))
+    });
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #303)")]
+fn a_contract_that_is_not_a_price_contract_is_refused() {
+    Setup::deploy(NO_CAPS, |env, (admin, bond, ptsi, _, config)| {
+        env.register(crate::Vault, (admin, bond, ptsi, bond, config))
+    });
 }
 
 /// A price contract that calls the vault back while it is being asked.
@@ -119,6 +157,14 @@ impl ReentrantPrice {
 
     pub fn max_ltv_bps(_env: Env) -> u32 {
         9_000
+    }
+
+    pub fn floor_price(_env: Env) -> i128 {
+        NAV
+    }
+
+    pub fn exit_price(_env: Env) -> i128 {
+        NAV
     }
 
     /// Would answer a normal price if the host let the call back through.
@@ -171,13 +217,21 @@ fn with_one_source_silent_a_low_one_stops_what_needs_a_price() {
     let s = Setup::new();
     let user = s.position(1_000 * UNIT, 100 * UNIT);
     let caller = s.user(0);
+    s.fund_reserve(100 * UNIT);
     s.oracles[0].stall();
-    s.at(3 * HOUR);
+    // A second past the oldest reading that counts.
+    s.at(12 * HOUR + 1);
     s.oracles[1].set_price(&(NAV * 96 / 100));
     for op in [Op::Mint, Op::Pay, Op::Sell, Op::Withdraw] {
         s.reject(op, &user, UNIT, Error::PriceDeviation);
     }
     s.reject_close(&caller, &user, Error::PriceDeviation);
+    // A redemption takes the higher of the two, so only a high one stops it.
+    s.accept(Op::Redeem, &user, UNIT);
+    s.oracles[1].set_price(&(NAV * 104 / 100));
+    s.reject(Op::Redeem, &user, UNIT, Error::PriceDeviation);
+    s.accept(Op::Mint, &user, UNIT);
+    s.oracles[1].set_price(&(NAV * 96 / 100));
     s.oracles[0].set_price(&NAV);
     s.accept(Op::Mint, &user, UNIT);
     assert_eq!(s.close(&caller, &user), Ok(()));
@@ -186,7 +240,7 @@ fn with_one_source_silent_a_low_one_stops_what_needs_a_price() {
 fn add_endless_source(s: &Setup) {
     let mut sources = s.price.oracles();
     sources.set(2, s.env.register(EndlessOracle, ()));
-    s.price.set_oracles(&sources, &s.price.asset());
+    s.force_rules(|rules| rules.oracles = sources);
 }
 
 /// Known limit (docs/security.md#s-4): no `try_` call survives running out of
@@ -196,6 +250,8 @@ fn add_endless_source(s: &Setup) {
 fn one_source_that_uses_up_the_budget_stops_what_needs_a_price() {
     let s = Setup::new();
     let user = s.position(1_000 * UNIT, 100 * UNIT);
+    s.fund_reserve(100 * UNIT);
+    let holder = s.holder(UNIT);
     add_endless_source(&s);
     // None when the host ended the call. Any limit will do: the source uses all
     // there is.
@@ -204,10 +260,15 @@ fn one_source_that_uses_up_the_budget_stops_what_needs_a_price() {
         budget.reset_limits(100_000_000, 40_000_000);
         catch_unwind(AssertUnwindSafe(|| s.run(op, &user, amount))).ok()
     };
-    for op in [Op::Mint, Op::Pay, Op::Sell, Op::Withdraw] {
+    for op in [Op::Mint, Op::Pay, Op::Sell, Op::Withdraw, Op::Redeem] {
         assert_eq!(limited(op, UNIT), None, "{op:?}");
     }
-    // Whoever pays everything back can leave.
+    // Whoever has PTSI can leave, and whoever pays everything back.
+    let mut budget = s.env.cost_estimate().budget();
+    budget.reset_limits(100_000_000, 40_000_000);
+    // The calls the host cut short left half-recorded signatures behind.
+    s.env.mock_all_auths();
+    assert_eq!(s.exit(&holder, UNIT, None), Ok(()));
     assert_eq!(limited(Op::Repay, 100 * UNIT), Some(Ok(())));
     assert_eq!(limited(Op::Withdraw, 1_000 * UNIT), Some(Ok(())));
 }
@@ -224,4 +285,79 @@ fn one_source_that_uses_up_the_budget_stops_closing() {
     budget.reset_limits(100_000_000, 40_000_000);
     let closed = catch_unwind(AssertUnwindSafe(|| s.close(&caller, &user)));
     assert!(closed.is_err(), "{closed:?}");
+}
+
+/// Two sources that stopped before a fall, and one that shows it. The two were
+/// the median, and the vault bought at the old price: 80, 288 and 1,088 basis
+/// points too much for falls of 1%, 3% and 10%.
+#[test]
+fn an_old_majority_does_not_hide_a_fall_from_the_vault() {
+    for fall_bps in [100, 300, 1_000] {
+        let s = Setup::new();
+        s.fund_reserve(100 * UNIT);
+        let user = s.position(1_000 * UNIT, 100 * UNIT);
+        let seller = s.user(UNIT);
+        s.oracles.iter().for_each(|oracle| oracle.stall());
+        s.at(11 * HOUR);
+        s.oracles[2].set_price(&(NAV - NAV * fall_bps / 10_000));
+        s.reject(Op::Sell, &seller, UNIT, Error::PriceDeviation);
+        for op in [Op::Mint, Op::Pay, Op::Redeem, Op::Withdraw] {
+            s.reject(op, &user, UNIT, Error::PriceDeviation);
+        }
+        s.reject_close(&seller, &user, Error::PriceDeviation);
+        // Giving back and leaving need no price.
+        s.accept(Op::Repay, &user, 100 * UNIT);
+        s.accept(Op::Withdraw, &user, 1_000 * UNIT);
+    }
+}
+
+/// S-23, still open: of three sources, a slow one writes the price from before
+/// the fall again after the live one. It is the newest now, so the old price is
+/// back until the live source writes.
+#[test]
+fn a_slow_source_that_writes_last_hides_a_fall_until_the_live_one_writes() {
+    for (fall_bps, too_much_bps) in [(100, 80), (300, 288), (1_000, 1_088)] {
+        let s = Setup::new();
+        // A little above what the value grows to, so the accrual price is paid.
+        let old = NAV + NAV / 1_000;
+        s.set_oracles(old);
+        s.oracles.iter().for_each(|oracle| oracle.stall());
+        s.at(11 * HOUR);
+        let real = s.price.nav_accrued() * (10_000 - fall_bps) / 10_000;
+        s.oracles[2].set_price(&real);
+        s.oracles[2].stall();
+        let seller = s.user(1_000 * UNIT);
+        s.reject(Op::Sell, &seller, UNIT, Error::PriceDeviation);
+        s.at(11 * HOUR + 60);
+        s.oracles[0].set_price(&old);
+        s.oracles[0].stall();
+        s.accept(Op::Sell, &seller, 1_000 * UNIT);
+        let (paid, worth) = (s.ptsi.balance(&seller), 1_000 * real);
+        let too_much = (paid - worth) * 10_000 / worth;
+        assert!((too_much - too_much_bps).abs() <= 1, "{too_much}");
+        // The live source writes, and it is over.
+        s.at(11 * HOUR + 120);
+        s.oracles[2].set_price(&real);
+        let late = s.user(UNIT);
+        s.reject(Op::Sell, &late, UNIT, Error::PriceDeviation);
+    }
+}
+
+/// The most the vault can pay too much while the live source is the newest: the
+/// fall is just inside the band, so the old two set the price. 0.50%, less the fee.
+#[test]
+fn a_fall_inside_the_band_costs_the_vault_thirty_basis_points_at_most() {
+    let s = Setup::new();
+    // A little above what the value grows to, so the accrual price is paid.
+    s.set_oracles(NAV + NAV / 1_000);
+    s.oracles.iter().for_each(|oracle| oracle.stall());
+    s.at(11 * HOUR);
+    let accrued = s.price.nav_accrued();
+    let real = accrued - accrued * 50 / 10_000;
+    s.oracles[2].set_price(&real);
+    let seller = s.user(1_000 * UNIT);
+    s.accept(Op::Sell, &seller, 1_000 * UNIT);
+    let (paid, worth) = (s.ptsi.balance(&seller), 1_000 * real);
+    let too_much = (paid - worth) * 100_000 / worth;
+    assert!((300..=302).contains(&too_much), "{too_much}");
 }

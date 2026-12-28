@@ -1,5 +1,6 @@
 /** The deployed contracts, read from `deployments/testnet.json` at build time. */
 import deployment from "../../../deployments/testnet.json";
+import { isNextRelease } from "../release.ts";
 
 export interface OracleInfo {
   contractId: string;
@@ -12,6 +13,11 @@ export interface Deployment {
   price: string;
   ptsi: string;
   vault: string;
+  /**
+   * True when these contracts sell and redeem at the prices of docs/release.md.
+   * The ones before used the official value for both, whatever the market said.
+   */
+  marketPrices: boolean;
   oracles: OracleInfo[];
   /** Receives the invoices of the demo. */
   payee: string;
@@ -45,6 +51,7 @@ export const TESTNET_DEPLOYMENT: Deployment = {
   price: deployment.price.contractId,
   ptsi: deployment.ptsi.contractId,
   vault: deployment.vault.contractId,
+  marketPrices: isNextRelease(deployment),
   oracles: deployment.testOracles.map(({ contractId, standsFor }) => ({ contractId, name: standsFor })),
   payee: deployment.accounts.admin,
   market: recordedMarket(),

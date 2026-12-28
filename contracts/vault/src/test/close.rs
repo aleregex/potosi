@@ -459,17 +459,14 @@ fn a_fall_of_8_2_percent_is_the_last_one_fully_covered() {
     }
 }
 
-/// If the price contract is ever set to lend above the line, borrowing up to
-/// there proves nothing about the line.
+/// The price contract cannot lend above the line any more. If another one did,
+/// borrowing up to there would prove nothing about the line.
 #[test]
 fn borrowing_above_the_line_does_not_clear_the_clock() {
     for op in [Op::Mint, Op::Pay, Op::Withdraw] {
         let s = Setup::new();
         let (_, user) = reported(&s);
-        s.price.set_params(&price_wasm::Params {
-            ltv_fresh_bps: 9_500,
-            ..default_params()
-        });
+        s.force_rules(|rules| rules.params.ltv_fresh_bps = 9_500);
         s.accept(op, &user, 1);
         let since = s.vault.over_limit_since(&user);
         assert_eq!(since, Some(START + OVER), "{op:?}");

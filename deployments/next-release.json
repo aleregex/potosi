@@ -1,0 +1,51 @@
+{
+  "release": "delays-and-bounds",
+  "builtWith": "rustc 1.99.1 (58cf8f9c3 2026-10-13); stellar 26.1.0 (1228cff8022b804659750b94b315932b0e0f3f6a); darwin arm64",
+  "contracts": {
+    "bond": {
+      "wasmSha256": "d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038",
+      "bytes": 15852,
+      "sources": {
+        "contracts/bond/src/lib.rs": "8a7bb6ff28b979ec1c36ab465010729ea848f1e63b1ee3e8dbf58bcab3a32387"
+      }
+    },
+    "price": {
+      "wasmSha256": "0f6948f325de9d319929fd7f5c5a3ff1d0bb6e9edfdeef5c1dac17668d5c041e",
+      "bytes": 27459,
+      "sources": {
+        "contracts/price/src/lib.rs": "7b30e7eace307ccfe6fe5c6929042faa940e8a2fbcc1d95658338bf3100e644f",
+        "contracts/price/src/oracle.rs": "136f8098edf3c4f0868be90e9db0506fd277e50e513cdfad99ac33f70f77cf20",
+        "contracts/price/src/pricing.rs": "3e1709b3570d2a6a624aee60f5b652e6e1b18711004a618964cf7ee1a80882c0",
+        "contracts/price/src/types.rs": "f579b48943fd7e82130f89e0892725a5f2656352dd42cc5a0fb1a14e80bdfc0f"
+      }
+    },
+    "ptsi": {
+      "wasmSha256": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72",
+      "bytes": 14117,
+      "sources": {
+        "contracts/ptsi/src/lib.rs": "9c605b461245305dfd44c42d790008b58287c8968d43a5f5d802b7b8a9e0f2a2"
+      }
+    },
+    "test-oracle": {
+      "wasmSha256": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+      "bytes": 3020,
+      "sources": {
+        "contracts/test-oracle/src/lib.rs": "8b9088a12fe87a17830afea82ef591e4f18d30e6049dd7395a22f99d63b788fb"
+      }
+    },
+    "vault": {
+      "wasmSha256": "51669cfd540c094565183826ba20ae3fbf980d77e506a51a68d4a482a19f5703",
+      "bytes": 48031,
+      "sources": {
+        "contracts/vault/src/admin.rs": "1d81799069f08665f611c262a00edfcbc1ea4e428033fc7d276c480d497249a9",
+        "contracts/vault/src/agent.rs": "59602a4c80eb51cfbbe1ae7fea494039950a31a0ff442e63d9f955b6bee78710",
+        "contracts/vault/src/external.rs": "65fa24d39afa8d5c91545979289d8db990df75bb84e7d7587b5906a16160fa49",
+        "contracts/vault/src/freeze.rs": "1188882016b484af35c8e479dfec2cf5a60c74392973705f4415ec8b40b33189",
+        "contracts/vault/src/lib.rs": "5581735e417a4e7340456fb03a83429b761f55acedd585b15be770ceee3d96a8",
+        "contracts/vault/src/math.rs": "3d3b0bd663873046b00801d2db15fff1c5fbf91dcdc9c10a0e57eaf4b84d16f0",
+        "contracts/vault/src/storage.rs": "2439f523d38c7098fd588eefda3d2ab5df515c4cca0063de0ee3ea1a52c777ab",
+        "contracts/vault/src/types.rs": "57e1b63782c89823334b90eb381147acae31bc98ae0f9e54ead01d7186625ff4"
+      }
+    }
+  }
+}

@@ -12,6 +12,9 @@
 #              read the parameters back and record the transaction in
 #              deployments/testnet.json
 #
+# Only for the contracts deployed before docs/release.md. Later ones have no
+# set_params: a change is proposed and takes effect five days later.
+#
 # When the contract already has both, it says so and sends nothing.
 #
 # Needs: the Stellar CLI with the identity potosi-issuer, node and perl. The CLI
@@ -49,6 +52,7 @@ esac
 PRICE_ID=$(node -e '
   const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
   if (d.network !== "testnet") throw new Error("the deployment file is not for testnet");
+  if (d.release) throw new Error("these contracts take a change of rules in two steps: propose_rules, then five days (docs/price.md)");
   console.log(d.price.contractId);' "$DEPLOYMENT")
 
 call() {

@@ -46,6 +46,8 @@ enum Step {
     User(usize, Op, Size),
     /// Caller, target and amount.
     RedeemFrom(usize, usize, Size),
+    /// The same without the oracles, or from the reserve without a target.
+    Exit(usize, Option<usize>, Size),
     Settle(usize, Size),
     /// Caller and position.
     Close(usize, usize),
@@ -92,6 +94,8 @@ fn step() -> impl Strategy<Value = Step> {
         12 => (0..USERS, op, size()).prop_map(|(user, op, size)| Step::User(user, op, size)),
         3 => (0..USERS, 0..USERS, size())
             .prop_map(|(caller, target, size)| Step::RedeemFrom(caller, target, size)),
+        2 => (0..USERS, proptest::option::of(0..USERS), size())
+            .prop_map(|(caller, target, size)| Step::Exit(caller, target, size)),
         1 => (0..USERS, size()).prop_map(|(user, size)| Step::Settle(user, size)),
         4 => (0..USERS, 0..USERS).prop_map(|(caller, user)| Step::Close(caller, user)),
         3 => (1u64..30 * HOUR, any::<bool>()).prop_map(|(secs, report)| Step::Wait(secs, report)),
@@ -271,6 +275,9 @@ struct Model {
     nav: i128,
     nav_time: u64,
     oracle: i128,
+    /// For every report: its day, and the lowest and the highest official value
+    /// since the one before.
+    reports: std::vec::Vec<(u64, i128, i128)>,
 }
 
 impl Model {
@@ -279,8 +286,11 @@ impl Model {
     }
 
     fn accrued(&self) -> i128 {
-        let counted = self.age().min(i128::from(7 * DAY));
-        self.nav + self.nav * 800 * counted / (UNIT * i128::from(DAY))
+        self.grown(self.age().min(i128::from(7 * DAY)))
+    }
+
+    fn grown(&self, seconds: i128) -> i128 {
+        self.nav + self.nav * 800 * seconds / (UNIT * i128::from(DAY))
     }
 
     fn ltv(&self) -> i128 {
@@ -305,6 +315,39 @@ impl Model {
         Ok(accrued.min(self.oracle))
     }
 
+    fn remembered(&self) -> impl Iterator<Item = &(u64, i128, i128)> {
+        let today = self.now / DAY;
+        self.reports
+            .iter()
+            .filter(move |(day, ..)| today <= day + 30)
+    }
+
+    /// What a debt is settled at.
+    fn lowest(&self) -> i128 {
+        let low = self.remembered().map(|(_, low, _)| *low).min();
+        low.unwrap_or(self.nav).min(self.nav)
+    }
+
+    /// What bonds cost in PTSI, when they can be bought at all.
+    fn charged(&self, exit: bool) -> i128 {
+        let high = self.remembered().map(|(.., high)| *high).max();
+        let high = high.unwrap_or(0);
+        if exit {
+            // The growth of a silence counts whole, and half a percent more,
+            // rounded up.
+            return (high.max(self.grown(self.age())) * 1_005 + 999) / 1_000;
+        }
+        high.max(self.accrued()).max(self.oracle)
+    }
+
+    fn report(&mut self, nav: i128) {
+        // The growth of a silence counts whole here too.
+        let highest = self.grown(self.age()).max(nav);
+        let day = self.now / DAY;
+        self.reports.push((day, self.nav.min(nav), highest));
+        (self.nav, self.nav_time) = (nav, self.now);
+    }
+
     /// Price x limit, which is what one unit of collateral allows.
     fn factor(&self) -> Result<i128, Error> {
         if self.ltv() == 0 {
@@ -319,22 +362,26 @@ impl Model {
     }
 
     /// Most PTSI worth no more than this many bonds.
-    fn worth(&self, bonds: i128) -> i128 {
-        ((bonds + 1) * self.accrued() - 1) / UNIT
+    fn worth(&self, bonds: i128, exit: bool) -> i128 {
+        ((bonds + 1) * self.charged(exit) - 1) / UNIT
     }
 
     /// Bonds that leave their source for this PTSI, and bonds paid out.
-    fn redemption(&self, ptsi: i128) -> (i128, i128) {
-        let gross = ptsi * UNIT / self.accrued();
+    fn redemption(&self, ptsi: i128, exit: bool) -> Result<(i128, i128), Error> {
+        // It needs the same agreement as `mint_price`, and no fresh data.
+        if !exit {
+            self.mint_price()?;
+        }
+        let gross = ptsi * UNIT / self.charged(exit);
         // The fee is rounded up.
-        (gross, gross - (gross * 10 + BPS - 1) / BPS)
+        Ok((gross, gross - (gross * 10 + BPS - 1) / BPS))
     }
 
-    fn largest_from(&self, caller: usize, target: usize) -> i128 {
+    fn largest_from(&self, caller: usize, target: usize, exit: bool) -> i128 {
         let target = &self.accounts[target];
-        let owed = target.debt * UNIT / self.accrued();
+        let owed = target.debt * UNIT / self.charged(exit);
         let bonds = self.reserve + owed.min(target.collateral);
-        self.worth(bonds).min(self.accounts[caller].ptsi)
+        self.worth(bonds, exit).min(self.accounts[caller].ptsi)
     }
 
     /// PTSI burned that cancelled no debt.
@@ -434,13 +481,43 @@ impl Model {
         Ok(())
     }
 
-    fn redeem_from(&mut self, caller: usize, target: usize, amount: i128) -> Result<(), Refusal> {
+    fn redeem(&mut self, user: usize, amount: i128, exit: bool) -> Result<(), Refusal> {
+        if amount <= 0 {
+            return refuse(Error::InvalidAmount);
+        }
+        self.can_receive(user)?;
+        self.settled()?;
+        let (gross, out) = self.redemption(amount, exit)?;
+        if out == 0 {
+            return refuse(Error::AmountTooSmall);
+        }
+        if amount > self.accounts[user].ptsi {
+            return refuse(Error::InsufficientBalance);
+        }
+        if gross > self.reserve {
+            return refuse(Error::NotEnoughBacking);
+        }
+        self.send(out)?;
+        self.accounts[user].ptsi -= amount;
+        self.accounts[user].bonds += out;
+        self.reserve -= out;
+        self.cancel_sales(amount);
+        Ok(())
+    }
+
+    fn redeem_from(
+        &mut self,
+        caller: usize,
+        target: usize,
+        amount: i128,
+        exit: bool,
+    ) -> Result<(), Refusal> {
         if amount <= 0 {
             return refuse(Error::InvalidAmount);
         }
         self.can_receive(caller)?;
         self.settled()?;
-        let (gross, out) = self.redemption(amount);
+        let (gross, out) = self.redemption(amount, exit)?;
         if out == 0 {
             return refuse(Error::AmountTooSmall);
         }
@@ -450,12 +527,13 @@ impl Model {
         if gross <= self.reserve {
             return refuse(Error::ReserveSufficient);
         }
-        let price = self.accrued();
+        let price = self.charged(exit);
         let from = self.accounts[target].clone();
+        let line_price = if exit { self.lowest() } else { price };
         // Above 80%, that is debt / value > 4 / 5.
         if from.halted
             || from.collateral == 0
-            || from.debt * UNIT * 5 <= from.collateral * price * 4
+            || from.debt * UNIT * 5 <= from.collateral * line_price * 4
         {
             return refuse(Error::TargetNotEligible);
         }
@@ -493,16 +571,17 @@ impl Model {
         if amount <= 0 {
             return refuse(Error::InvalidAmount);
         }
-        if amount > self.accounts[user].debt {
+        if self.accounts[user].debt == 0 {
             return refuse(Error::RepayExceedsDebt);
         }
         self.can_move(user)?;
         self.settled()?;
-        if amount > self.unpayable() {
+        if self.unpayable() <= 0 {
             return refuse(Error::PtsiExists);
         }
+        let amount = amount.min(self.largest_settlement(user));
         // The fewest bonds that sell for this much, at 99.8% of their value.
-        let per_bond = self.accrued() * 998;
+        let per_bond = self.lowest() * 998;
         let bonds = (amount * UNIT * 1_000 + per_bond - 1) / per_bond;
         let account = &mut self.accounts[user];
         if bonds > account.collateral {
@@ -562,7 +641,7 @@ impl Model {
                 (account.collateral * factor / (UNIT * BPS) - account.debt).max(0)
             }
             Op::Sell => account.bonds,
-            Op::Redeem => self.worth(self.reserve).min(account.ptsi),
+            Op::Redeem => self.worth(self.reserve, false).min(account.ptsi),
             Op::Withdraw if account.debt == 0 => account.collateral,
             Op::Withdraw if factor == 0 => 0,
             Op::Withdraw => {
@@ -574,6 +653,9 @@ impl Model {
     }
 
     fn apply(&mut self, user: usize, op: Op, amount: i128) -> Result<(), Refusal> {
+        if op == Op::Redeem {
+            return self.redeem(user, amount, false);
+        }
         if amount <= 0 {
             return refuse(Error::InvalidAmount);
         }
@@ -581,10 +663,6 @@ impl Model {
             Op::Repay => {}
             Op::Withdraw if amount > self.accounts[user].collateral => {}
             Op::Deposit => self.can_move(user)?,
-            Op::Redeem => {
-                self.can_receive(user)?;
-                self.settled()?;
-            }
             _ => {
                 self.can_move(user)?;
                 self.settled()?;
@@ -611,9 +689,10 @@ impl Model {
                 }
             }
             Op::Repay => {
-                if amount > next.debt {
+                if next.debt == 0 {
                     return refuse(Error::RepayExceedsDebt);
                 }
+                let amount = amount.min(next.debt);
                 if amount > next.ptsi {
                     return refuse(Error::InsufficientBalance);
                 }
@@ -633,7 +712,7 @@ impl Model {
             }
             Op::Sell => {
                 self.factor()?;
-                let paid = amount * self.accrued() * 998 / (UNIT * 1_000);
+                let paid = amount * self.mint_price()? * 998 / (UNIT * 1_000);
                 if paid == 0 {
                     return refuse(Error::AmountTooSmall);
                 }
@@ -646,23 +725,7 @@ impl Model {
                 self.held += amount;
                 self.sold += paid;
             }
-            Op::Redeem => {
-                let (gross, out) = self.redemption(amount);
-                if out == 0 {
-                    return refuse(Error::AmountTooSmall);
-                }
-                if amount > next.ptsi {
-                    return refuse(Error::InsufficientBalance);
-                }
-                if gross > self.reserve {
-                    return refuse(Error::NotEnoughBacking);
-                }
-                self.send(out)?;
-                next.ptsi -= amount;
-                next.bonds += out;
-                self.reserve -= out;
-                self.cancel_sales(amount);
-            }
+            Op::Redeem => unreachable!("done above"),
         }
         // `mint`, `pay` and `withdraw` have just proved it is within a limit
         // that is never above the close line.
@@ -694,6 +757,8 @@ struct Reached {
     sold: Cell<u32>,
     redeemed: Cell<u32>,
     redeemed_from: Cell<u32>,
+    exited: Cell<u32>,
+    exited_from: Cell<u32>,
     settled: Cell<u32>,
     clock_started: Cell<u32>,
     closed: Cell<u32>,
@@ -753,6 +818,7 @@ fn run_sequence(steps: &[Step], reached: &Reached, yields: Yield) {
         nav: NAV,
         nav_time: START,
         oracle: NAV,
+        reports: std::vec![(START / DAY, NAV, NAV)],
     };
     let mut taken = Taken::default();
     let mut before: [Account; USERS] = std::array::from_fn(|i| read(&s, &users[i]));
@@ -761,6 +827,12 @@ fn run_sequence(steps: &[Step], reached: &Reached, yields: Yield) {
         // Who this step was allowed to change.
         let mut involved = std::vec![];
         let accrued = s.price.nav_accrued();
+        // What the vault pays for bonds, and what it asks for them.
+        let (bought, charged) = match (s.price.try_mint_price(), s.price.try_redeem_price()) {
+            (Ok(Ok(bought)), Ok(Ok(charged))) => (bought, charged),
+            _ => (accrued, accrued),
+        };
+        assert!(bought <= accrued && accrued <= charged);
         match step {
             Step::User(user, op, size) => {
                 let amount = resolve(size, model.largest(*user, *op));
@@ -788,11 +860,11 @@ fn run_sequence(steps: &[Step], reached: &Reached, yields: Yield) {
                     let old = &before[*user];
                     match op {
                         Op::Sell => {
-                            assert!((after.ptsi - old.ptsi) * UNIT <= amount * accrued);
+                            assert!((after.ptsi - old.ptsi) * UNIT <= amount * bought);
                             count(&reached.sold);
                         }
                         Op::Redeem => {
-                            assert!((after.bonds - old.bonds) * accrued <= amount * UNIT);
+                            assert!((after.bonds - old.bonds) * charged <= amount * UNIT);
                             count(&reached.redeemed);
                         }
                         _ => {}
@@ -800,8 +872,8 @@ fn run_sequence(steps: &[Step], reached: &Reached, yields: Yield) {
                 }
             }
             Step::RedeemFrom(caller, target, size) => {
-                let amount = resolve(size, model.largest_from(*caller, *target));
-                let expected = model.redeem_from(*caller, *target, amount);
+                let amount = resolve(size, model.largest_from(*caller, *target, false));
+                let expected = model.redeem_from(*caller, *target, amount, false);
                 let outcome = s.redeem_from(&users[*caller], amount, &users[*target]);
                 assert_eq!(outcome, expected, "{step:?} {amount}");
                 if outcome.is_ok() {
@@ -810,15 +882,46 @@ fn run_sequence(steps: &[Step], reached: &Reached, yields: Yield) {
                     // 6. For the caller, and for the target's debt.
                     let after = read(&s, &users[*caller]);
                     let received = after.bonds - before[*caller].bonds;
-                    assert!(received * accrued <= amount * UNIT);
+                    assert!(received * charged <= amount * UNIT);
                     let after = read(&s, &users[*target]);
                     let taken = before[*target].collateral - after.collateral;
                     let lowered = before[*target].debt - after.debt;
-                    assert!(taken > 0 && lowered * UNIT <= taken * accrued);
+                    assert!(taken > 0 && lowered * UNIT <= taken * charged);
+                }
+            }
+            Step::Exit(caller, target, size) => {
+                let largest = match target {
+                    Some(target) => model.largest_from(*caller, *target, true),
+                    None => model
+                        .worth(model.reserve, true)
+                        .min(model.accounts[*caller].ptsi),
+                };
+                let amount = resolve(size, largest);
+                let expected = match target {
+                    Some(target) => model.redeem_from(*caller, *target, amount, true),
+                    None => model.redeem(*caller, amount, true),
+                };
+                let price = s.price.exit_price();
+                assert!(price >= charged);
+                let outcome = s.exit(&users[*caller], amount, target.map(|i| &users[i]));
+                assert_eq!(outcome, expected, "{step:?} {amount}");
+                if outcome.is_ok() {
+                    involved.push(*caller);
+                    involved.extend(*target);
+                    let counter = match target {
+                        Some(_) => &reached.exited_from,
+                        None => &reached.exited,
+                    };
+                    count(counter);
+                    // 6. Nobody receives more than they paid in.
+                    let after = read(&s, &users[*caller]);
+                    let received = after.bonds - before[*caller].bonds;
+                    assert!(received * price <= amount * UNIT);
                 }
             }
             Step::Settle(user, size) => {
-                let amount = resolve(size, model.largest_settlement(*user));
+                let largest = model.largest_settlement(*user);
+                let amount = resolve(size, largest);
                 let expected = model.settle_debt(*user, amount);
                 let tokens = (s.ptsi.total_supply(), s.bond.balance(&s.vault.address));
                 let outcome = s.settle(&users[*user], amount);
@@ -831,6 +934,7 @@ fn run_sequence(steps: &[Step], reached: &Reached, yields: Yield) {
                     count(&reached.settled);
                     // 6. No debt is forgiven: the bonds given are worth more.
                     let (old, new) = (&before[*user], read(&s, &users[*user]));
+                    let amount = amount.min(largest);
                     assert_eq!(old.debt - new.debt, amount);
                     let given = old.collateral - new.collateral;
                     assert!(given * accrued > amount * UNIT);
@@ -867,10 +971,11 @@ fn run_sequence(steps: &[Step], reached: &Reached, yields: Yield) {
                 } else if *report {
                     // An assumed yield, invented: 0.0001150 a day.
                     let growth = model.nav * 1_150 * model.age() / (UNIT * i128::from(DAY));
-                    if yields == Yield::Assumed {
-                        model.nav += growth.min(model.nav / 100);
-                    }
-                    model.nav_time = model.now;
+                    let more = match yields {
+                        Yield::Assumed => growth.min(model.nav / 100),
+                        Yield::None => 0,
+                    };
+                    model.report(model.nav + more);
                     s.price.report_nav(&model.nav, &model.nav_time);
                 }
             }
@@ -1102,6 +1207,8 @@ fn run(cases: u32) {
         ("sold", &reached.sold),
         ("redeemed", &reached.redeemed),
         ("redeemed from a position", &reached.redeemed_from),
+        ("left without the oracles", &reached.exited),
+        ("left so from a position", &reached.exited_from),
         ("settled a debt with collateral", &reached.settled),
         ("started a clock", &reached.clock_started),
         ("closed", &reached.closed),

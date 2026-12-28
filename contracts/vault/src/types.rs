@@ -28,7 +28,7 @@ pub enum Error {
     VaultFrozen = 9,
     /// More than the collateral deposited.
     InsufficientCollateral = 10,
-    /// More than what is owed.
+    /// Nothing is owed.
     RepayExceedsDebt = 11,
     /// Not enough bonds in the reserve, or in the position named, to redeem.
     NotEnoughBacking = 12,
@@ -41,6 +41,10 @@ pub enum Error {
     AgentLimitExceeded = 15,
     /// The permission of the agent ended.
     AgentExpired = 16,
+    /// No other admin is proposed.
+    NothingPending = 20,
+    /// The proposed admin cannot accept yet.
+    TooEarly = 21,
     /// The admin paused new issuance.
     Paused = 300,
     /// The user's debt would be above the cap per account.
@@ -85,7 +89,8 @@ pub struct Position {
     pub state: PositionState,
 }
 
-/// Fixed at construction. Basis points are at most 10,000.
+/// Fixed at construction, inside the bounds in `lib.rs`
+/// (`docs/parameters.md`).
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
@@ -106,6 +111,14 @@ pub struct Config {
     pub close_bonus_bps: u32,
     /// Time between reporting a position over the close line and closing it.
     pub close_delay_secs: u64,
+}
+
+/// An admin that was proposed. They can accept from `effective_at`.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PendingAdmin {
+    pub admin: Address,
+    pub effective_at: u64,
 }
 
 /// The contracts the vault works with. They never change.
@@ -331,6 +344,28 @@ pub struct IssuanceResumed {}
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExitOnlySet {
     pub on: bool,
+}
+
+/// `admin` can take over from `effective_at` unless it is cancelled before.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AdminProposed {
+    #[topic]
+    pub admin: Address,
+    pub effective_at: u64,
+}
+
+/// The admin that was waiting cannot take over any more.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AdminCancelled {}
+
+/// `admin` accepted and is the admin now.
+#[contractevent]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AdminChanged {
+    #[topic]
+    pub admin: Address,
 }
 
 /// `sync_freeze` found that the bond issuer froze the vault.

@@ -72,30 +72,50 @@ fn a_negative_total_cap_is_refused() {
     );
 }
 
-/// Each share of the configuration goes up to 100% and not one point more.
-macro_rules! share_is_bounded {
-    ($name:ident, $field:ident) => {
+/// Each number of the configuration has a lowest and a highest value, written
+/// out here, and not one more.
+macro_rules! is_bounded {
+    ($name:ident, $field:ident, $lowest:expr, $highest:expr) => {
         mod $name {
             use super::*;
 
-            #[test]
-            fn accepts_100_percent() {
-                let $field = 10_000;
+            fn deploy($field: impl TryInto<u64>) {
+                let value: u64 = $field.try_into().ok().unwrap();
+                let $field = value.try_into().unwrap();
                 deploy_with(Config { $field, ..NO_CAPS }, false);
+            }
+
+            #[test]
+            fn accepts_both_ends() {
+                deploy($lowest);
+                deploy($highest);
             }
 
             #[test]
             #[should_panic(expected = "Error(Contract, #303)")]
-            fn refuses_one_point_more() {
-                let $field = 10_001;
-                deploy_with(Config { $field, ..NO_CAPS }, false);
+            fn refuses_one_more() {
+                deploy($highest + 1);
+            }
+
+            #[test]
+            #[should_panic(expected = "Error(Contract, #303)")]
+            fn refuses_one_less() {
+                // Zero has nothing below it: a value far too high instead.
+                deploy(if $lowest == 0 { 10_001 } else { $lowest - 1 });
             }
         }
     };
 }
-share_is_bounded!(sell_fee, sell_fee_bps);
-share_is_bounded!(redeem_fee, redeem_fee_bps);
-share_is_bounded!(redeem_from_min_ltv, redeem_from_min_ltv_bps);
+is_bounded!(sell_fee, sell_fee_bps, 0u64, 100u64);
+is_bounded!(redeem_fee, redeem_fee_bps, 0u64, 100u64);
+is_bounded!(
+    redeem_from_min_ltv,
+    redeem_from_min_ltv_bps,
+    8_000u64,
+    10_000u64
+);
+is_bounded!(close_bonus, close_bonus_bps, 0u64, 500u64);
+is_bounded!(close_delay, close_delay_secs, DAY, 7 * DAY);
 
 /// The share of the close line, with whatever bonus.
 fn deploy_with_line(close_ltv_bps: u32, close_bonus_bps: u32) {
@@ -105,22 +125,6 @@ fn deploy_with_line(close_ltv_bps: u32, close_bonus_bps: u32) {
         ..NO_CAPS
     };
     deploy_with(config, false);
-}
-
-/// The bonus also goes up to 100%, where the close line leaves room for it.
-mod close_bonus {
-    use super::*;
-
-    #[test]
-    fn accepts_100_percent() {
-        deploy_with_line(5_000, 10_000);
-    }
-
-    #[test]
-    #[should_panic(expected = "Error(Contract, #303)")]
-    fn refuses_one_point_more() {
-        deploy_with_line(1, 10_001);
-    }
 }
 
 mod close_line {
@@ -135,6 +139,19 @@ mod close_line {
     #[should_panic(expected = "Error(Contract, #303)")]
     fn refuses_zero() {
         deploy_with_line(0, 0);
+    }
+
+    /// The price contract lends up to 90%, so a lower line would put full
+    /// loans over it from the first second.
+    #[test]
+    fn accepts_what_the_price_contract_lends_at_most() {
+        deploy_with_line(9_000, 200);
+    }
+
+    #[test]
+    #[should_panic(expected = "Error(Contract, #303)")]
+    fn refuses_one_point_less_than_that() {
+        deploy_with_line(8_999, 200);
     }
 
     #[test]
@@ -155,15 +172,16 @@ mod close_line {
         deploy_with_line(9_804, 200);
     }
 
+    /// 95.23% x 1.05 is 99.99%, and 95.24% x 1.05 is 100.002%.
     #[test]
-    fn accepts_the_largest_bonus_the_default_line_leaves() {
-        deploy_with_line(9_000, 1_111);
+    fn accepts_the_last_share_with_room_for_the_largest_bonus() {
+        deploy_with_line(9_523, 500);
     }
 
     #[test]
     #[should_panic(expected = "Error(Contract, #303)")]
-    fn refuses_one_point_more_of_bonus() {
-        deploy_with_line(9_000, 1_112);
+    fn refuses_a_share_without_room_for_the_largest_bonus() {
+        deploy_with_line(9_524, 500);
     }
 }
 

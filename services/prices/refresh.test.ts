@@ -1,7 +1,7 @@
 // @vitest-environment node
 /** When the prices are refreshed and how often, on a chain that applies one transaction per place in a sequence. */
 import { describe, expect, it } from "vitest";
-import type { Source } from "../../scripts/lib/report-nav.ts";
+import type { Follow, Source } from "../../scripts/lib/report-nav.ts";
 import type { ChainState, PriceCall, PriceChain, Role, Sent } from "./chain.ts";
 import { DAILY_REFRESHES, RENEW_AFTER_SECS, RETRY_AFTER_SECS, priceRefresher } from "./refresh.ts";
 
@@ -70,10 +70,11 @@ class FakeChain implements PriceChain {
   }
 
   /** One more server, which shares nothing with the others but the chain. */
-  server(log: (line: string) => void = () => {}) {
+  server(log: (line: string) => void = () => {}, follow: Follow = "real") {
     return priceRefresher({
       chain: this,
       sources: SOURCES,
+      follow,
       readMainnet: async () => {
         await Promise.resolve();
         return this.real;
@@ -125,7 +126,8 @@ describe("what a refresh does", () => {
     chain.since = START - HOUR + 1;
     expect(await chain.server()()).toBe("updated");
     expect(chain.methods()).toEqual(["A", "B", "C"]);
-    expect(chain.applied[1].value).toBe(100_000_000n);
+    // Around the real value, which testnet does not have yet.
+    expect(chain.applied[1].value).toBe(100_050_000n);
   });
 
   it("reports no step the contract would refuse", async () => {
@@ -135,7 +137,7 @@ describe("what a refresh does", () => {
     expect(chain.methods()).toEqual(["A", "B", "C"]);
   });
 
-  it("goes on around the value testnet has when mainnet or the report fails", async () => {
+  it("goes on when the report fails, and leaves the sources alone without a real value", async () => {
     const lines: string[] = [];
     const chain = new FakeChain(3 * HOUR);
     chain.trouble = ({ method }) => (method === "report_nav" ? { kind: "refused", reason: "Error(Contract, #23)" } : null);
@@ -145,7 +147,19 @@ describe("what a refresh does", () => {
 
     const dark = new FakeChain(3 * HOUR);
     Object.defineProperty(dark, "real", { get: () => { throw new Error("no answer"); } });
-    expect(await dark.server()()).toBe("updated");
+    expect(await dark.server()()).toBe("failed");
+    expect(dark.methods()).toEqual([]);
+  });
+
+  it("on the contracts before the release, goes on around the value testnet has", async () => {
+    const refused = new FakeChain(3 * HOUR);
+    refused.trouble = ({ method }) => (method === "report_nav" ? { kind: "refused", reason: "Error(Contract, #23)" } : null);
+    expect(await refused.server(undefined, "testnet")()).toBe("updated");
+    expect(refused.applied[1].value).toBe(100_000_000n);
+
+    const dark = new FakeChain(3 * HOUR);
+    Object.defineProperty(dark, "real", { get: () => { throw new Error("no answer"); } });
+    expect(await dark.server(undefined, "testnet")()).toBe("updated");
     expect(dark.methods()).toEqual(["A", "B", "C"]);
   });
 });

@@ -106,7 +106,7 @@ describe("without a network", () => {
   it("makes no request, and every check that rests on fixed evidence passes", () => {
     expect(whole.stderr).not.toContain("NETWORK USED");
     expect([0, 1]).toContain(whole.code);
-    for (const id of ["loan", "price-rule", "february", "fingerprints", "market", "readme-links", "accounts", "mutants"]) {
+    for (const id of ["loan", "price-rule", "freshness", "february", "fingerprints", "market", "readme-links", "accounts", "mutants"]) {
       expect(resultOf(whole, id)).toMatchObject({ result: "PASS" });
     }
     // Two checks also say when something has to be refreshed: tests to count or to run again, a claim to look at again.

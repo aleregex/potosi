@@ -18,14 +18,15 @@ import {
 
 const EXAMPLE_PTSI = 100n * SCALE;
 
-const LEAD = "Swap PTSI for bonds at the official price.";
+const LEAD = "Swap PTSI for the vault's own bonds.";
 
 function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapshot: Snapshot }) {
   const { address, balances, position } = account;
   const { price, health } = snapshot;
 
   const frozen = position.state === "frozen";
-  const example = redeemQuote(EXAMPLE_PTSI, price.navAccrued, DEFAULT_PARAMS);
+  const { redeemPrice, redeemPriceError } = price;
+  const example = redeemPrice === null ? null : redeemQuote(EXAMPLE_PTSI, redeemPrice, DEFAULT_PARAMS);
 
   return (
     <div className="space-y-4">
@@ -43,10 +44,17 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
         </Notice>
       ) : null}
 
-      {!frozen && !health.frozen ? (
+      {redeemPrice === null ? (
+        <Notice tone="warning" title="Swapping is paused" testId="redeem-paused">
+          {redeemPriceError === "PriceDeviation"
+            ? "The official price and the price sources disagree by more than 0.50%, so no bonds are given for PTSI until they agree."
+            : ERROR_MESSAGES.NotEnoughOracles}{" "}
+          Paying back still works, and whoever owes nothing can take their bonds out.
+        </Notice>
+      ) : !frozen && !health.frozen ? (
         <Notice testId="redeem-available">
-          Swapping does not depend on fresh prices: it works even when getting new dollars is paused. It is paid from the
-          vault&apos;s own bonds.
+          Swapping does not depend on how old the official price is: it works even when that has paused new dollars. It is
+          paid from the vault&apos;s own bonds.
         </Notice>
       ) : null}
 
@@ -70,12 +78,14 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
           </div>
           <section data-testid="redeem-rate" className={SECTION}>
             <h2 className={SECTION_TITLE}>1 {PTSI_SYMBOL} = 1 dollar of bond</h2>
-            <p className="mt-1 text-sm">
-              Official price per bond, with interest added:{" "}
-              <span className="numeric font-semibold">${formatAmount(price.navAccrued, { minDecimals: 7 })}</span>
-            </p>
+            {redeemPrice === null ? null : (
+              <p className="mt-1 text-sm">
+                Price per bond:{" "}
+                <span className="numeric font-semibold">${formatAmount(redeemPrice, { minDecimals: 7 })}</span>
+              </p>
+            )}
             <p className="text-sm">Fee {formatBps(DEFAULT_PARAMS.redeemFeeBps)}, paid in bonds.</p>
-            <p className="mt-2 text-sm text-muted" data-testid="redeem-example">
+            {example === null ? null : (<p className="mt-2 text-sm text-muted" data-testid="redeem-example">
               Example: swapping{" "}
               <span className="numeric">
                 {formatAmount(EXAMPLE_PTSI)} {PTSI_SYMBOL}
@@ -89,7 +99,7 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
                 {formatAmount(example.fee)} {BOND_SYMBOL}
               </span>
               .
-            </p>
+            </p>)}
           </section>
         </div>
       </div>

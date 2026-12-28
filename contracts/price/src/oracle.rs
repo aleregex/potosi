@@ -4,8 +4,8 @@ use soroban_sdk::{
     contractclient, symbol_short, Address, Env, Executable, Map, Symbol, TryFromVal, Val, Vec,
 };
 
-use crate::pricing::{normalize, reading_usable, MAX_ORACLES};
-use crate::types::{Asset, Params};
+use crate::pricing::{is_price, nearer, normalize, reading_usable, MAX_ORACLES};
+use crate::types::{Asset, Rules};
 
 /// The two SEP-40 functions this contract calls.
 ///
@@ -19,38 +19,57 @@ trait Sep40Oracle {
     fn lastprice(env: Env, asset: Asset) -> Val;
 }
 
-/// At most `MAX_ORACLES`, no duplicates, and every one a deployed Wasm contract.
-/// Calling an address that is not a contract cannot be caught with `try_`.
-pub fn list_valid(oracles: &Vec<Address>) -> bool {
-    oracles.len() <= MAX_ORACLES
+/// From `min_oracles` to `MAX_ORACLES`, no duplicates, and every one a deployed
+/// Wasm contract. `min_oracles` is more than half of them: readings are dropped
+/// by their distance from the reporter's value, and otherwise a few that follow
+/// a false one could be all that is left. Calling an address that is not a contract cannot be caught
+/// with `try_`.
+pub fn list_valid(oracles: &Vec<Address>, min_oracles: u32) -> bool {
+    (min_oracles..=MAX_ORACLES).contains(&oracles.len())
+        && 2 * min_oracles > oracles.len()
         && oracles.iter().enumerate().all(|(i, oracle)| {
             oracles.first_index_of(&oracle) == Some(i as u32)
                 && matches!(oracle.executable(), Some(Executable::Wasm(_)))
         })
 }
 
-/// Median of the usable readings, the lower middle one when the count is even.
-/// None when fewer than `min_oracles` are usable.
-pub fn median(
-    env: &Env,
-    oracles: &Vec<Address>,
-    asset: &Asset,
-    anchor: i128,
-    params: &Params,
-) -> Option<i128> {
+/// The middle of the usable readings. With an odd count both are the same one,
+/// the median. With an even count they are the two in the middle.
+pub struct Middle {
+    pub lower: i128,
+    pub upper: i128,
+    /// The last reading written, usable or not. Of several written at the same
+    /// moment, the one nearest to the official value.
+    pub newest: i128,
+}
+
+/// None when fewer than `min_oracles` readings are usable.
+pub fn middle(env: &Env, rules: &Rules, anchor: i128) -> Option<Middle> {
     let now = env.ledger().timestamp();
     let mut sorted: Vec<i128> = Vec::new(env);
-    for oracle in oracles.iter() {
-        if let Some((price, timestamp)) = read(env, &oracle, asset) {
-            if reading_usable(price, timestamp, now, anchor, params) {
+    let mut newest: Option<(i128, u64)> = None;
+    for oracle in rules.oracles.iter() {
+        if let Some((price, timestamp)) = read(env, &oracle, &rules.asset) {
+            if is_price(price, timestamp, now)
+                && newest.is_none_or(|(other, at)| {
+                    timestamp > at || timestamp == at && nearer(price, other, anchor)
+                })
+            {
+                newest = Some((price, timestamp));
+            }
+            if reading_usable(price, timestamp, now, anchor, &rules.params) {
                 insert_sorted(&mut sorted, price);
             }
         }
     }
-    if sorted.len() < params.min_oracles {
+    if sorted.len() < rules.params.min_oracles {
         return None;
     }
-    sorted.get((sorted.len() - 1) / 2)
+    Some(Middle {
+        lower: sorted.get((sorted.len() - 1) / 2)?,
+        upper: sorted.get(sorted.len() / 2)?,
+        newest: newest?.0,
+    })
 }
 
 /// Price with 7 decimals and its time. None if anything at all went wrong.

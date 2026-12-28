@@ -3,12 +3,16 @@ import history from "@/docs/evidence/accrual-history.json";
 import { DAY, DEFAULT_PARAMS as P, HOUR } from "../params";
 import {
   classifyOracles,
+  highestOfficial,
   maxDebt,
   maxLtvBps,
   mintPrice,
   navAccrued,
   oracleMedian,
+  oracleMiddle,
+  redeemPrice,
   redeemQuote,
+  requireNewestNear,
   sellQuote,
   type OracleInput,
 } from "../pricing";
@@ -207,6 +211,51 @@ describe("rule 3: mint price is the lower of accrual and median", () => {
   });
 });
 
+describe("what a bond costs in PTSI is the higher of the market and the last thirty days", () => {
+  it("takes whichever is higher", () => {
+    expect(redeemPrice(10_000_000n, 10_000_000n, 10_020_000n, P)).toBe(10_020_000n);
+    expect(redeemPrice(10_000_000n, 10_000_000n, 9_980_000n, P)).toBe(10_000_000n);
+  });
+
+  it("allows a gap of exactly 0.50% on either side, and fails one unit past it", () => {
+    expect(redeemPrice(10_000_000n, 10_000_000n, 10_050_000n, P)).toBe(10_050_000n);
+    expect(redeemPrice(10_000_000n, 10_000_000n, 9_950_000n, P)).toBe(10_000_000n);
+    expectReject(() => redeemPrice(10_000_000n, 10_000_000n, 10_050_001n, P), "PriceDeviation");
+    expectReject(() => redeemPrice(10_000_000n, 10_000_000n, 9_949_999n, P), "PriceDeviation");
+  });
+
+  it("charges the highest value remembered, however far, and compares the market with accrual", () => {
+    expect(redeemPrice(10_000_000n, 11_000_000n, 9_950_000n, P)).toBe(11_000_000n);
+    expectReject(() => redeemPrice(10_000_000n, 11_000_000n, 10_990_000n, P), "PriceDeviation");
+  });
+
+  // As in contracts/price/src/test/memory.rs: the clock starts at eight in the morning.
+  it("remembers a value for thirty whole days after the day it was replaced", () => {
+    const start = 1_800_000_000;
+    const flat = { ...P, accrualRatePerDay: 0n };
+    const reports = [
+      { nav: ONE, timestamp: start, since: start },
+      { nav: 9_900_000n, timestamp: start + HOUR, since: start + HOUR },
+    ];
+    expect(highestOfficial(reports, start + 31 * DAY - 8 * HOUR - 1, flat)).toBe(ONE);
+    expect(highestOfficial(reports, start + 31 * DAY - 8 * HOUR, flat)).toBe(9_900_000n);
+  });
+
+  it("counts what a value had grown to when it was replaced, and what the last one has now", () => {
+    const report = (nav: bigint, at: number) => ({ nav, timestamp: at, since: at });
+    expect(highestOfficial([report(ONE, 0), report(ONE, 5 * DAY)], 5 * DAY, P)).toBe(10_004_000n);
+    expect(highestOfficial([report(ONE, 0)], 5 * DAY, P)).toBe(10_004_000n);
+  });
+
+  it("uses both middle readings when their number is even, and the same one when it is odd", () => {
+    const ok = (price: bigint) => ({ name: "o", price, timestamp: 0, status: "ok" as const });
+    const prices = [10_020_000n, 9_980_000n, 10_010_000n, 9_990_000n];
+    expect(oracleMiddle(prices.map(ok), P)).toEqual({ lower: 9_990_000n, upper: 10_010_000n });
+    expect(oracleMiddle(prices.slice(0, 3).map(ok), P)).toEqual({ lower: 10_010_000n, upper: 10_010_000n });
+    expectReject(() => oracleMiddle([ok(ONE)], P), "NotEnoughOracles");
+  });
+});
+
 describe("limits and fees, rounded in the vault's favor", () => {
   it("caps debt at collateral x price x limit, rounded down", () => {
     expect(maxDebt(1_000n * SCALE, 10_850_000n, 9000)).toBe(9_765_000_000n); // 976.50
@@ -245,5 +294,34 @@ describe("limits and fees, rounded in the vault's favor", () => {
       expect(redeemed.out * price).toBeLessThanOrEqual(amount * SCALE);
       expect(redeemed.fee).toBeGreaterThanOrEqual(0n);
     }
+  });
+});
+
+describe("the newest reading", () => {
+  const now = 100 * HOUR;
+  const at = (price: bigint | null, hoursAgo: number) => ({ name: `${price} ${hoursAgo}`, price, timestamp: now - hoursAgo * HOUR });
+  const check = (...readings: OracleInput[]) => () => requireNewestNear(SCALE, readings, now, P);
+
+  it("has to agree, however many older ones do", () => {
+    for (const price of [9_000_000n, 9_949_999n, 10_050_001n, 11_000_000n]) {
+      expectReject(check(at(SCALE, 11), at(SCALE, 11), at(price, 0)), "PriceDeviation");
+      expect(check(at(price, 11), at(SCALE, 0))).not.toThrow();
+    }
+    for (const price of [9_950_000n, 10_050_000n]) expect(check(at(SCALE, 11), at(price, 0))).not.toThrow();
+  });
+
+  it("may be any of those written at once, and never a failure, a zero or a time to come", () => {
+    expect(check(at(1n, 0), at(SCALE, 0), at(1n, 0))).not.toThrow();
+    expect(check(at(null, 0), at(0n, 0), at(1n, -1), at(SCALE, 3))).not.toThrow();
+  });
+});
+
+describe("the memory of the official value", () => {
+  it("keeps all that a value grew in a silence once a report ends it, and caps the one in force", () => {
+    const report = (day: number) => ({ nav: SCALE, timestamp: day * DAY, since: day * DAY });
+    const grown = (days: bigint) => SCALE + P.accrualRatePerDay * days;
+    expect(highestOfficial([report(0)], 365 * DAY, P)).toBe(grown(7n));
+    expect(highestOfficial([report(0), report(365)], 365 * DAY, P)).toBe(grown(365n));
+    expect(highestOfficial([report(0), report(365)], 396 * DAY, P)).toBe(grown(7n));
   });
 });

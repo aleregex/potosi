@@ -99,7 +99,7 @@ pub fn default_params() -> price_wasm::Params {
         max_deviation_bps: 50,
         accrual_rate_per_day: 800,
         accrual_cap_secs: 7 * DAY,
-        oracle_max_age_secs: 2 * HOUR,
+        oracle_max_age_secs: 12 * HOUR,
         oracle_range_bps: 500,
         min_oracles: 2,
         max_nav_jump_bps: 100,
@@ -251,6 +251,28 @@ impl Setup {
         self.invoke("redeem_from", (caller, amount, target).into_val(&self.env))
     }
 
+    /// The redemption that asks no oracle, from the reserve or from a position.
+    pub fn exit(&self, caller: &Address, amount: i128, target: Option<&Address>) -> Outcome {
+        let args = (caller, amount, target.cloned()).into_val(&self.env);
+        self.invoke("exit", args)
+    }
+
+    /// `exit` fails with exactly `expected`, and nothing changes.
+    #[track_caller]
+    pub fn reject_exit(
+        &self,
+        caller: &Address,
+        amount: i128,
+        target: Option<&Address>,
+        expected: Error,
+    ) {
+        let state = || (self.state(caller), target.map(|target| self.state(target)));
+        let before = state();
+        let outcome = self.exit(caller, amount, target);
+        assert_eq!(outcome, Err(expected.into()), "exit {amount}");
+        assert_eq!(state(), before);
+    }
+
     pub fn settle(&self, user: &Address, amount: i128) -> Outcome {
         self.invoke("settle", (user, amount).into_val(&self.env))
     }
@@ -313,19 +335,16 @@ impl Setup {
     }
 
     /// Takes the official value and the oracles to `nav`, in hourly reports of
-    /// 1% each at most. The price contract allows 1% in 24 hours, so for more
-    /// the admin lifts that limit first and puts it back at the end, as it
-    /// would after a real fall.
+    /// 1% each at most. The price contract allows 1% in 24 hours and no key can
+    /// lift that at once, so for more the test does, and puts it back at the
+    /// end. A real fall of that size would take days to arrive.
     pub fn move_nav(&self, nav: i128) {
         let mut current = self.price.last_report().nav;
         let params = self.price.params();
         let recent = self.price.recent_values();
         let lifted = recent.iter().any(|v| (nav - v.nav).abs() * 100 > v.nav);
         if lifted {
-            self.price.set_params(&price_wasm::Params {
-                max_nav_jump_bps: 10_000,
-                ..params.clone()
-            });
+            self.force_rules(|rules| rules.params.max_nav_jump_bps = 10_000);
         }
         while current != nav {
             let step = current / 100;
@@ -335,9 +354,45 @@ impl Setup {
             self.price.report_nav(&current, &now);
         }
         if lifted {
-            self.price.set_params(&params);
+            self.force_rules(|rules| rules.params = params);
         }
         self.set_oracles(nav);
+    }
+
+    /// `move_nav`, thirty-one days ago and without accrual since: the values from
+    /// before no longer count, and the whole vault works at `nav`.
+    pub fn long_after_moving_to(&self, nav: i128) {
+        self.move_nav(nav);
+        self.force_rules(|rules| rules.params.accrual_rate_per_day = 0);
+        let later = self.env.ledger().timestamp() + 31 * DAY;
+        self.env.ledger().set_timestamp(later);
+        assert_eq!(self.price.redeem_price(), nav);
+    }
+
+    /// The rules of the price contract in force, as one value.
+    pub fn rules(&self) -> price_wasm::Rules {
+        price_wasm::Rules {
+            params: self.price.params(),
+            reporter: self.price.reporter(),
+            oracles: self.price.oracles(),
+            asset: self.price.asset(),
+        }
+    }
+
+    /// Writes rules straight into the price contract's storage: no delay, no
+    /// bounds. No key can do this. It sets the scene for tests of something
+    /// else.
+    pub fn force_rules(&self, change: impl FnOnce(&mut price_wasm::Rules)) {
+        let mut rules = self.rules();
+        change(&mut rules);
+        // A key without fields is stored as a list with its name.
+        let key = |name: &str| vec![&self.env, Symbol::new(&self.env, name)];
+        self.env.as_contract(&self.price.address, || {
+            let storage = self.env.storage().instance();
+            assert!(storage.has(&key("Rules")));
+            storage.remove(&key("PendingRules"));
+            storage.set(&key("Rules"), &rules);
+        });
     }
 
     /// The bond is worth `FALLEN` from `elapsed` seconds after the start, by

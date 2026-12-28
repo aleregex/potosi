@@ -109,11 +109,15 @@ fn rejects_a_report_without_a_signature() {
 
 /// Reports with a signature from `signer` and from nobody else.
 fn report_signed_by(s: &Setup, signer: &Address) -> Outcome<()> {
-    s.at(HOUR);
+    report_signed_by_at(s, signer, HOUR)
+}
+
+fn report_signed_by_at(s: &Setup, signer: &Address, elapsed: u64) -> Outcome<()> {
+    s.at(elapsed);
     let invoke = MockAuthInvoke {
         contract: &s.client.address,
         fn_name: "report_nav",
-        args: (ONE, START + HOUR).into_val(&s.env),
+        args: (ONE, START + elapsed).into_val(&s.env),
         sub_invokes: &[],
     };
     let auth = MockAuth {
@@ -121,7 +125,7 @@ fn report_signed_by(s: &Setup, signer: &Address) -> Outcome<()> {
         invoke: &invoke,
     };
     let client = s.client.mock_auths(core::slice::from_ref(&auth));
-    client.try_report_nav(&ONE, &(START + HOUR))
+    client.try_report_nav(&ONE, &(START + elapsed))
 }
 
 #[test]
@@ -137,12 +141,18 @@ fn rejects_a_report_signed_by_anyone_else() {
     assert_auth_failure(report_signed_by(&s, &s.admin));
 }
 
-/// What the admin can do about a stolen key (docs/security.md#s-14).
+/// What the admin can do about a stolen key (docs/security.md#s-14). The key
+/// keeps working until the delay has passed, and not a second longer.
 #[test]
 fn a_replaced_reporter_cannot_report_any_more() {
     let s = Setup::new();
     let next = Address::generate(&s.env);
-    s.client.mock_all_auths().set_reporter(&next);
-    assert_auth_failure(report_signed_by(&s, &s.reporter));
-    assert_eq!(report_signed_by(&s, &next), Ok(Ok(())));
+    let mut rules = s.rules();
+    rules.reporter = next.clone();
+    s.client.mock_all_auths().propose_rules(&rules);
+    assert_auth_failure(report_signed_by_at(&s, &next, HOUR));
+    assert_eq!(report_signed_by_at(&s, &s.reporter, HOUR), Ok(Ok(())));
+    assert_eq!(report_signed_by_at(&s, &s.reporter, DELAY - 1), Ok(Ok(())));
+    assert_auth_failure(report_signed_by_at(&s, &s.reporter, DELAY + HOUR));
+    assert_eq!(report_signed_by_at(&s, &next, DELAY + HOUR), Ok(Ok(())));
 }

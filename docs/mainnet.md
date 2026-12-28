@@ -13,7 +13,7 @@ Figures were read on 2026-12-27. They move: run `pnpm mainnet:plan` again before
 1. **There are two price feeds, and only one is independent.** [Details](#prices). A run needs both to answer, and a wrong official value has only one feed to contradict it.
 2. **Who may hold the bond.** The issuer's terms exclude US persons, and its services exclude residents of more countries. [Details](#the-bond). Whoever signs has to be allowed, and whether a contract may hold the bond for others is a question for the issuer and a lawyer.
 3. **The contracts are unaudited.**
-4. **Two stolen keys can take bonds.** The price admin's takes nearly all of them ([S-15](security.md#s-15)), and the reporter's drains the reserve ([S-14](security.md#s-14)). The caps of this run keep that small. Both have to be fixed in the contracts before the vault holds anybody else's bonds.
+4. **The fix for two stolen keys is not on testnet yet.** In the contracts deployed there the price admin's key takes nearly every bond ([S-15](security.md#s-15)) and the reporter's drains the reserve ([S-14](security.md#s-14)). The current source, which is what this run would deploy, closes both ([release.md](release.md)). Nobody outside the project has reviewed that fix.
 
 The vault that can hold the real bond, which asks it `authorized` ([security.md](security.md#whose-freeze-counts)), is deployed on testnet and was rehearsed with a classic asset as the bond on 2026-12-27. Nothing is on mainnet.
 
@@ -106,8 +106,8 @@ Reflector's two other price contracts do not list USTRY. Nor does Chainlink's li
 What follows from that:
 
 - **RedStone's number is the one the reporter copies as the official value.** It cannot contradict it. The only independent check is Reflector's.
-- **Either feed can stop minting** by going silent or by reporting more than 0.5% low ([S-4](security.md#s-4)). Neither can raise the price: with two readings the lower one is used.
-- **The age limit has to grow from 2 to 13 hours.** With 2, RedStone's reading would be dropped most of the day, leaving one, and nothing could be minted. The cost: a Reflector reading up to 13 hours old would count too. After a longer silence of RedStone minting stops, and leaving still works.
+- **Either feed can stop minting and redemptions** by going silent or by reporting more than 0.5% away ([S-4](security.md#s-4)). Neither can gain by it: with two readings, PTSI is issued at the lower one and redeemed at the higher.
+- **The age limit is 13 hours**, one more than the contracts' default. RedStone writes about every 12, so with the 2 hours of the first contracts its reading would be dropped most of the day ([freshness.md](freshness.md)). After a longer silence of RedStone minting and redemptions stop. Repaying and withdrawing what owes nothing still work.
 - **USDC is taken as one dollar.** If it lost its peg, Reflector's price would move and minting would stop.
 
 ## Limits
@@ -116,7 +116,7 @@ What follows from that:
 |---|---:|---:|---|
 | `account_cap`, PTSI per account | 12 | 100,000 | **No.** Only by deploying another vault |
 | `total_cap`, PTSI in total, debt plus sold | 15 | 10,000,000 | **No** |
-| `oracle_max_age_secs` | 46,800 | 7,200 | Yes, `set_params` by the price admin |
+| `oracle_max_age_secs` | 46,800 | 7,200 | Yes, `propose_rules` by the price admin, in force five days later |
 | Everything else | as on testnet | | Fees and close rules no; price rules yes |
 
 The exact values are in [`scripts/mainnet/steps.ts`](../scripts/mainnet/steps.ts). The caps limit PTSI, not bonds: **nothing stops somebody from depositing more bonds than they need.** The contract is public, so any address can use what is left of the total cap.
@@ -126,21 +126,23 @@ The exact values are in [`scripts/mainnet/steps.ts`](../scripts/mainnet/steps.ts
 | Power | Who | Signatures |
 |---|---|---|
 | `pause`, `unpause`, `set_exit_only`, `write_off_loss`, `release_position` | vault admin | 2 of 3 |
-| `set_reporter`, `set_oracles`, `set_params` | price admin | 2 of 3 |
+| `propose_rules`, `cancel_rules`: the parameters, the reporter and the sources, five days later | price admin | 2 of 3 |
+| `propose_admin`, `cancel_admin` | the admin of each of the two contracts | 2 of 3 |
+| `accept_admin`, five days after the proposal | the new admin | the new account's |
 | `set_vault` in PTSI, once | PTSI admin | 1, before the 2-of-3 is set |
-| `report_nav` | reporter | 1. No value is more than 1% away from another of the last 24 hours, but it can go down and up inside that: [S-14](security.md#s-14) |
+| `report_nav` | reporter | 1. No value is more than 1% away from another of the last 24 hours |
 | Its own position, `set_agent` | each user | that user's |
 
 The reporter has its own account on purpose. The contracts also accept one address as admin and reporter (tried on testnet on 2026-12-27, `pnpm mainnet:rehearse --one-key`), but then that account's 2 of 3 applies to `report_nav` as well: every new official value would need two signatures.
 
-One account is the admin of the three contracts, to save fees. **It can never be replaced in the contracts**, but its signers can be changed. So losing two of the three keys means nobody can pause or book a loss again. No function gives the admin bonds or PTSI, but as price admin it can change the price rules and then take nearly every bond ([S-15](security.md#s-15)). No single device should hold two of its keys.
+One account is the admin of the three contracts, to save fees. Its signers can be changed, and the vault and the price contract can be given another admin, five days after announcing it. Losing two of the three keys still means that nobody can pause, book a loss or change a rule again. No function gives the admin bonds or PTSI. What it can do with the price rules is announced five days ahead ([S-15](security.md#s-15)): during the run, read `pending_rules` and `pending_admin` once a day. No single device should hold two of its keys.
 
 ## If something goes wrong
 
 1. **Stop new money: `set_exit_only --on true`**, 2 of 3. It refuses `deposit`, `mint`, `pay` and `sell`. `pause` is the lighter one: it stops only `mint`, `pay` and `sell`. Both were rehearsed.
-2. **Leave**, in this order: take the liquidity out of the pool, gather the PTSI, `repay`, `withdraw`, `redeem` what is left, sell the bonds. None of it needs the admin, and neither brake stops it. If debt remains that no PTSI can repay, `settle` pays it with locked bonds.
-3. **Reporter's key stolen**: `set_reporter` in the price contract, 2 of 3, at once: every two hours count ([S-14](security.md#s-14)). `set_exit_only --on true`, with the same signatures, stops the sales that attack needs, not its redemptions.
-4. **A feed lies or dies**: minting stops by itself. `set_oracles` replaces it, if there is something to replace it with.
+2. **Leave**, in this order: take the liquidity out of the pool, gather the PTSI, `repay`, `withdraw`, `redeem` what is left, sell the bonds. None of it needs the admin, and neither brake stops it. `redeem` needs both feeds to agree; the rest does not, once the loan is repaid. If debt remains that no PTSI can repay, `settle` pays it with locked bonds.
+3. **Reporter's key stolen**: call `suspend_reporter()` first, 2 of 3. It stops the stolen key at once. Then `propose_rules` with another reporter, who starts five days later. Until somebody suspends it, the stolen key cannot take bonds ([S-14](security.md#s-14)), but it can stop minting and redemptions by moving the value away from the market.
+4. **A feed lies or dies**: minting and redemptions stop by themselves. `propose_rules` replaces it in five days, if there is something to replace it with.
 5. **The issuer freezes the user**: only `repay` works. **Freezes the vault**: bonds cannot leave until it is unfrozen. **Takes bonds**: withdrawals stop until the loss is booked; `sync_freeze` on the frozen holder first, then `write_off_loss` ([freeze.md](freeze.md#what-the-operator-should-do-after-a-clawback)).
 6. **A bug in the vault**: exit-only and leave. The contracts cannot be upgraded.
 
@@ -148,23 +150,22 @@ One account is the admin of the three contracts, to save fees. **It can never be
 
 ## Risks still open
 
-From [security.md](security.md), said for real money. S-1 and S-3 are fixed in the current source, which is what would be deployed.
+From [security.md](security.md), said for real money. S-1, S-3, S-5, S-6, S-12, S-14 and S-15 are fixed in the current source, which is what would be deployed.
 
 | Risk | In this run |
 |---|---|
 | No audit | A bug can lose all the bonds in the vault: about 19.50 USDC |
-| [S-15](security.md#s-15) the price admin's key | It can take nearly every bond, with no delay and no way to stop the redemptions. Here it needs 2 of 3 signatures |
+| [S-15](security.md#s-15) the price admin's key | Fixed in this source. What it can still do takes effect five days after it is announced, longer than the run. Here it also needs 2 of 3 signatures |
 | [S-2](security.md#s-2) old close clock | Cannot matter if the user keeps the debt well under 92%. Here it is about 58% |
-| [S-4](security.md#s-4) one feed stops minting and closing | Permanent here, since there are only two. Leaving still works |
-| [S-5](security.md#s-5) silent reporter | Only after 7 days without a report. The run lasts hours |
-| [S-6](security.md#s-6) cheap bonds sold to the vault | At most about 0.3% of the total cap: 5 cents |
+| [S-4](security.md#s-4) one feed stops minting, closing and `redeem` | Permanent here, since there are only two. Repaying, withdrawing and `exit` still work |
+| [S-5](security.md#s-5) silent reporter | Fixed in this source |
 | [S-7](security.md#s-7), [S-8](security.md#s-8) exit-only and freezes against closing | Only with a position over 92% |
 | [S-9](security.md#s-9) one party fills the cap | Likely if somebody finds the contract: 15 PTSI is little. It would only block the run |
 | [S-10](security.md#s-10) bad settings accepted | Read every setting back after deploying |
 | [S-11](security.md#s-11) a frozen account can unfreeze itself, and leave a clawback for others to pay | Nothing: the owner is the only user |
-| [S-12](security.md#s-12) dust blocks a full repayment | Only with a position above 80%. Repay a part first |
-| [S-13](security.md#s-13) dust blocks a full `settle` | Only if debt remains that no PTSI can repay. With fresh data all but a few millionths can leave |
-| [S-14](security.md#s-14) a stolen reporter key drains the reserve | About 0.7% of what the thief can sell under the total cap of 15 PTSI: some 10 cents every two hours, until the reserve is empty or `set_reporter` |
+| [S-12](security.md#s-12) dust blocks a full repayment | Fixed in this source: more than the debt pays the debt |
+| [S-13](security.md#s-13) dust blocks a full `settle` | Only if debt remains that no PTSI can repay. The settlement goes through, and with fresh data all but a few millionths can leave |
+| [S-14](security.md#s-14) a stolen reporter key | Fixed in this source: it takes no bonds. It can stop minting and redemptions for the rest of the run |
 | Reproducible build | The vault gives another hash on Linux. Upload from the machine that was tested |
 | Storage expires | An entry nobody touches for about 120 days is archived. Bringing it back costs a fee, not the money. Do not leave funds in |
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { LendingKind } from "../lending";
 import { DEMO_EPOCH, INITIAL_NAV, MockWorld, REAL_RATE_PER_DAY, REPORT_HOUR_UTC, VAULT_ADDRESS } from "../mock/world";
 import { DAY, HOUR, RATE_SCALE } from "../params";
+import { MEMORY_DAYS } from "../pricing";
 import { SCALE } from "../units";
 import { expectReject, units, worldWithAlice } from "./helpers";
 
@@ -241,11 +242,22 @@ describe("swapping dollars for bonds", () => {
   });
 
   it("takes from a position up to its last bond", () => {
+    // For thirty days the value from before the fall is the one charged, so bonds are left.
+    const remembering = indebted(1_000, 900, ANY_JUMP);
+    priced(remembering, SCALE / 2n);
+    redeemFrom(remembering, units(501));
+    expect(remembering.position("alice").collateral).toBeGreaterThan(units(500));
+
     const world = indebted(1_000, 900, ANY_JUMP);
     priced(world, SCALE / 2n);
-    expectReject(() => redeemFrom(world, units(501)), "NotEnoughBacking");
-    redeemFrom(world, units(500));
-    expect(world.position("alice")).toMatchObject({ collateral: 0n, debt: units(400) });
+    world.advance((MEMORY_DAYS + 1) * DAY);
+    priced(world, SCALE / 2n);
+    // What the reports of the month after the fall leave as the highest.
+    const every = 1_000n * world.price().redeemPrice!;
+    expect(every).toBeLessThan(units(503));
+    expectReject(() => redeemFrom(world, every + units(1)), "NotEnoughBacking");
+    redeemFrom(world, every);
+    expect(world.position("alice")).toMatchObject({ collateral: 0n, debt: units(900) - every });
   });
 
   it("does not choose a position with no bonds left", () => {
@@ -363,5 +375,16 @@ describe("the simulated lending pool at its edges", () => {
     const { world } = lender(100);
     const changes = world.simulateLending("alice", { kind: "interest", user: "alice", amount: units(50) });
     expect(changes.map(({ unit, delta }) => [unit, delta])).toEqual([["XLM", -units(50)], ["USDC", 10n]]);
+  });
+});
+
+describe("one price without the other", () => {
+  it("refuses new dollars and still redeems when an older reading is low and the newest one agrees", () => {
+    const world = indebted();
+    world.tamperOracle("Chainlink", { failing: true });
+    world.tamperOracle("RedStone", { multiplierBps: 9_800, stalled: true });
+    world.advance(60);
+    expect(world.price()).toMatchObject({ mintPrice: null, mintPriceError: "PriceDeviation", sellPrice: null, redeemPriceError: null });
+    expect(world.price().redeemPrice).toBeGreaterThanOrEqual(INITIAL_NAV);
   });
 });

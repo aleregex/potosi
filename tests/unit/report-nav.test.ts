@@ -7,6 +7,7 @@ import {
   describe as line,
   failureOf,
   highestAllowed,
+  recoveryStep,
   isReal,
   type NavPoint,
   type Reading,
@@ -83,6 +84,17 @@ describe("what the reporter does with the real value", () => {
     expect(decided(lower, last, replaced(DAY - 1))).toMatchObject({ kind: "too-large", from: 10_100_000n });
     expect(decided(lower, last, replaced(DAY)).kind).toBe("report");
     expect(highestAllowed(NOW, replaced(DAY - 1))).toBe(10_100_000n);
+  });
+
+  it("walks a false value back in steps the contract accepts", () => {
+    const now = Number(NOW);
+    const held = { ...rules(last), recent: [{ nav: 9_500_000n, since: now - 2 * DAY }] };
+    expect(recoveryStep(10_000_000n, NOW, held)).toBe(9_595_000n);
+    expect(recoveryStep(9_000_000n, NOW, held)).toBe(9_405_000n);
+    expect(recoveryStep(9_510_000n, NOW, held)).toBe(9_510_000n);
+    // An hour after a step the older value still counts, so there is no second one.
+    const stepped = { ...held, recent: [...held.recent, { nav: 9_595_000n, since: now - HOUR }] };
+    expect(recoveryStep(10_000_000n, NOW, stepped)).toBe(9_595_000n);
   });
 
   it("invents nothing when mainnet gives no usable value", () => {

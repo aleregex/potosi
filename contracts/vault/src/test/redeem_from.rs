@@ -104,7 +104,7 @@ fn a_target_at_exactly_80_percent_is_not_eligible() {
     assert_eq!(s.redeem_from(&caller, 100 * UNIT, &target), Ok(()));
 }
 
-/// Eligibility uses the accrual price, not the oracles.
+/// Eligibility uses the price of the redemption, which the oracles never lower.
 #[test]
 fn a_lower_median_does_not_make_a_target_eligible() {
     let s = Setup::new();
@@ -112,6 +112,18 @@ fn a_lower_median_does_not_make_a_target_eligible() {
     let caller = s.holder(100 * UNIT);
     s.set_oracles(NAV - 50_000);
     s.reject_from(&caller, 100 * UNIT, &target, Error::TargetNotEligible);
+}
+
+/// A higher market price makes the same debt a smaller share of the bonds.
+#[test]
+fn a_higher_median_protects_a_target_just_over_the_line() {
+    let s = Setup::new();
+    let target = s.position(1_000 * UNIT, DEBT_AT_80 + UNIT);
+    let caller = s.holder(100 * UNIT);
+    s.set_oracles(NAV + 50_000);
+    s.reject_from(&caller, 100 * UNIT, &target, Error::TargetNotEligible);
+    s.set_oracles(NAV);
+    assert_eq!(s.redeem_from(&caller, 100 * UNIT, &target), Ok(()));
 }
 
 #[test]
@@ -154,7 +166,7 @@ fn never_takes_more_than_the_collateral() {
     let s = Setup::new();
     let target = s.position(1_000 * UNIT, LIMIT_1000);
     let caller = s.holder(2_000 * UNIT);
-    s.move_nav(9_000_000);
+    s.long_after_moving_to(9_000_000);
     s.reject_from(&caller, 900 * UNIT + 1, &target, Error::NotEnoughBacking);
     assert_eq!(s.redeem_from(&caller, 900 * UNIT, &target), Ok(()));
     let position = s.vault.position(&target);
@@ -176,15 +188,19 @@ fn a_caller_can_name_their_own_position() {
     assert_eq!(state.user_ptsi, LIMIT_1000 - 100 * UNIT);
 }
 
-/// Stale data, no oracles and a pause at the same time.
+/// An old official value and a pause do not stop it. Silent oracles do.
 #[test]
-fn is_always_available() {
+fn needs_oracles_but_neither_fresh_data_nor_an_open_vault() {
     let s = Setup::new();
     let target = s.position(1_000 * UNIT, LIMIT_1000);
     let caller = s.holder(100 * UNIT);
     s.at(100 * HOUR);
     s.set_oracles(0);
     s.vault.pause();
+    s.reject_from(&caller, 100 * UNIT, &target, Error::NotEnoughOracles);
+    s.set_oracles(NAV * 102 / 100);
+    s.reject_from(&caller, 100 * UNIT, &target, Error::PriceDeviation);
+    s.set_oracles(NAV);
     assert_eq!(s.redeem_from(&caller, 100 * UNIT, &target), Ok(()));
 }
 
@@ -223,7 +239,7 @@ fn what_cancels_debt_does_not_cancel_sales() {
     // reserve is worth less than the PTSI it issued.
     s.fund_reserve(50 * UNIT);
     let sold = s.vault.totals().sold;
-    s.move_nav(10_000_000);
+    s.long_after_moving_to(10_000_000);
     assert_eq!(s.redeem_from(&caller, 100 * UNIT, &target), Ok(()));
     let totals = s.vault.totals();
     assert_eq!((totals.sold, totals.surplus), (sold - 50 * UNIT, 0));
@@ -246,7 +262,7 @@ fn the_close_clock_of_the_target_stops_without_debt() {
     let s = Setup::new();
     let target = s.position(1_000 * UNIT, LIMIT_1000);
     let caller = s.holder(2_000 * UNIT);
-    s.move_nav(10_000_000);
+    s.long_after_moving_to(10_000_000);
     assert_eq!(s.close(&caller, &target), Ok(()));
     assert!(s.vault.over_limit_since(&target).is_some());
     assert_eq!(s.redeem_from(&caller, LIMIT_1000, &target), Ok(()));
@@ -275,27 +291,28 @@ fn a_position_with_debt_and_no_collateral_is_no_target() {
     s.reject_from(&caller, 100 * UNIT, &target, Error::TargetNotEligible);
 }
 
-/// Known limit (docs/security.md#s-12): a repayment of the whole debt names an
+/// Finding S-12 (docs/security.md#s-12): a repayment of the whole debt names an
 /// amount, and any redemption from the position before it makes that too much.
+/// It used to be refused. Now what is owed is burned and nothing else.
 #[test]
-fn a_dust_redemption_makes_a_repayment_of_the_whole_debt_fail() {
-    let s = Setup::new();
-    let user = s.position(10 * UNIT, LIMIT_1000 / 100);
-    let agent = s.user(0);
-    assert_eq!(s.set_agent(&user, &agent, &LIMITS), Ok(()));
-    let somebody = s.holder(100);
-    let signed = s.vault.position(&user).debt;
-    assert_eq!(s.redeem_from(&somebody, DUST, &user), Ok(()));
-    assert_eq!(s.vault.position(&user).debt, signed - 2);
-    s.reject(Op::Repay, &user, signed, Error::RepayExceedsDebt);
-    let outcome = s.agent_repay(&agent, &user, signed);
-    assert_eq!(outcome, Err(Error::RepayExceedsDebt.into()));
-    // It works again on the new debt, for as long as the target is above 80%.
-    let signed = s.vault.position(&user).debt;
-    assert_eq!(s.redeem_from(&somebody, DUST, &user), Ok(()));
-    s.reject(Op::Repay, &user, signed, Error::RepayExceedsDebt);
-    // The way out: a part first.
-    s.accept(Op::Repay, &user, 2 * UNIT);
-    s.reject_from(&somebody, DUST, &user, Error::TargetNotEligible);
-    s.accept(Op::Repay, &user, s.vault.position(&user).debt);
+fn a_dust_redemption_does_not_stop_a_repayment_of_the_whole_debt() {
+    for by_agent in [false, true] {
+        let s = Setup::new();
+        let user = s.position(10 * UNIT, LIMIT_1000 / 100);
+        let agent = s.user(0);
+        assert_eq!(s.set_agent(&user, &agent, &LIMITS), Ok(()));
+        let somebody = s.holder(100);
+        let signed = s.vault.position(&user).debt;
+        assert_eq!(s.redeem_from(&somebody, DUST, &user), Ok(()));
+        assert_eq!(s.vault.position(&user).debt, signed - 2);
+        let outcome = if by_agent {
+            s.agent_repay(&agent, &user, signed)
+        } else {
+            s.run(Op::Repay, &user, signed)
+        };
+        assert_eq!(outcome, Ok(()));
+        assert_eq!(s.vault.position(&user).debt, 0);
+        assert_eq!(s.ptsi.balance(&user), 2);
+        s.accept(Op::Withdraw, &user, s.vault.position(&user).collateral);
+    }
 }

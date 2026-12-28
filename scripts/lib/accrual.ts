@@ -4,7 +4,7 @@
  * The arithmetic is `navAccrued` from lib/potosi/pricing.ts, the same integers
  * the contract gives. Nothing here reads a network.
  */
-import { DAY, DEFAULT_PARAMS, HOUR, type Params } from "../../lib/potosi/params.ts";
+import { DAY, LIVE_PARAMS, HOUR, type Params } from "../../lib/potosi/params.ts";
 import { maxLtvBps, navAccrued } from "../../lib/potosi/pricing.ts";
 
 /** Decimals of the values the feed publishes. */
@@ -63,7 +63,7 @@ export function errorOf(accrued: bigint, official: bigint): number {
   return gap < 0n ? -Number(scaled) : Number(scaled);
 }
 
-export function compare(from: Point, to: Point, params: Params = DEFAULT_PARAMS): Comparison {
+export function compare(from: Point, to: Point, params: Params = LIVE_PARAMS): Comparison {
   const elapsedSecs = to.writtenAt - from.timestamp;
   const accrued = navAccrued(toNav(from.value), elapsedSecs, params);
   const official = toNav(to.value);
@@ -125,7 +125,7 @@ export interface LimitHistory {
   belowTopShare: number;
 }
 
-export function limitHistory(points: Point[], params: Params = DEFAULT_PARAMS): LimitHistory {
+export function limitHistory(points: Point[], params: Params = LIVE_PARAMS): LimitHistory {
   const pairs = points.slice(1).map((to, i) => ({ from: points[i], to }));
   const oldestSecs = Math.max(...pairs.map(({ from, to }) => to.writtenAt - from.timestamp));
   // The limit starts to fall `freshSecs` after the time a value is for, and a value counts from when it was stored.
@@ -153,7 +153,7 @@ export interface Analysis {
 
 export const WHAT_IF_RATES = [1000n, 900n, 800n, 700n, 500n, 0n];
 
-export function analyse(points: Point[], params: Params = DEFAULT_PARAMS): Analysis {
+export function analyse(points: Point[], params: Params = LIVE_PARAMS): Analysis {
   for (let i = 1; i < points.length; i++) {
     if (points[i].timestamp <= points[i - 1].timestamp) throw new Error("points are not in order");
   }

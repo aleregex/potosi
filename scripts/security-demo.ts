@@ -13,6 +13,10 @@
  * ONE THING IS SHORTENED: this vault is created with a close delay of 60
  * seconds. The shared vault has 24 hours.
  *
+ * Only for the contracts deployed before docs/release.md: later ones have no
+ * `set_params` and refuse a close delay under a day. `pnpm release:rehearse` is
+ * the demonstration for those.
+ *
  * A report is compared with the hour between reports before its size, so a jump
  * above 1% is refused for its size only once the price contract is an hour old.
  * The script waits for that hour at the end; --skip-hour leaves that part out.
@@ -31,7 +35,7 @@ const { ScenarioContext } = await import("../lib/potosi/soroban/scenario/context
 const { runSetupStep } = await import("../lib/potosi/soroban/scenario/setup.ts");
 const plan = await import("../lib/potosi/soroban/scenario/plan.ts");
 const { encodeAddress, encodeAmount, readTotals, contractError } = await import("../lib/potosi/soroban/codec.ts");
-const { TESTNET_URLS, transactionUrl, contractUrl } = await import("../lib/potosi/soroban/deployment.ts");
+const { TESTNET_DEPLOYMENT, TESTNET_URLS, transactionUrl, contractUrl } = await import("../lib/potosi/soroban/deployment.ts");
 const { DEFAULT_PARAMS } = await import("../lib/potosi/params.ts");
 const { maxDebt } = await import("../lib/potosi/pricing.ts");
 const { ErrorCode } = await import("../lib/potosi/errors.ts");
@@ -281,6 +285,7 @@ async function afterAnHour(priceApplied: number): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  if (TESTNET_DEPLOYMENT.marketPrices) throw new Error("the recorded contracts are of a later release: run pnpm release:rehearse");
   const skipHour = process.argv.includes("--skip-hour");
   console.log(`Potosí security demo, Stellar testnet, ${new Date().toISOString()}`);
   console.log(`Contracts of its own, from the recorded Wasm. Close delay shortened to ${CLOSE_DELAY_SECS} s (24 h on the shared vault).`);

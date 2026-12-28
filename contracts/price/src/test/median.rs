@@ -25,14 +25,14 @@ fn returns_the_shared_value_when_all_agree() {
 #[test]
 fn drops_a_stale_source_and_takes_the_lower_of_the_two_left() {
     let s = Setup::with_prices(&[9_990_000, 10_000_000, 10_020_000]);
-    s.oracles[1].set_price(&10_000_000, &(START - 2 * HOUR - 1));
+    s.oracles[1].set_price(&10_000_000, &(START - MAX_AGE - 1));
     assert_eq!(s.client.oracle_median(), 9_990_000);
 }
 
 #[test]
 fn keeps_a_source_exactly_at_the_maximum_age() {
     let s = Setup::with_prices(&[9_990_000, 10_000_000, 10_020_000]);
-    s.oracles[1].set_price(&10_000_000, &(START - 2 * HOUR));
+    s.oracles[1].set_price(&10_000_000, &(START - MAX_AGE));
     assert_eq!(s.client.oracle_median(), 10_000_000);
 }
 
@@ -86,12 +86,15 @@ fn with_four_sources_takes_the_lower_middle_value() {
     assert_eq!(s.client.oracle_median(), 9_990_000);
 }
 
+/// The admin cannot make one enough either.
 #[test]
-fn a_single_source_is_enough_only_if_the_admin_says_so() {
+fn a_single_source_is_never_enough() {
     let s = Setup::with_prices(&[9_990_000]);
     assert_rejected(s.client.try_oracle_median(), Error::NotEnoughOracles);
-    s.tune(|p| p.min_oracles = 1);
-    assert_eq!(s.client.oracle_median(), 9_990_000);
+    let mut rules = s.rules();
+    rules.params.min_oracles = 1;
+    let outcome = s.client.mock_all_auths().try_propose_rules(&rules);
+    assert_rejected(outcome, Error::InvalidParams);
 }
 
 #[test]
@@ -102,7 +105,7 @@ fn accrual_and_limit_do_not_depend_on_the_oracles() {
     assert_eq!(s.client.max_ltv_bps(), 9_000);
 }
 
-/// With the widest range the parameters allow, zero is close enough to every
+/// With a range far wider than the bounds allow, zero is close enough to every
 /// value. It still is not a price.
 #[test]
 fn a_price_of_zero_never_counts_however_wide_the_range() {
