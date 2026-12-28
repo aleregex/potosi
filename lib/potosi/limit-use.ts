@@ -1,6 +1,6 @@
 /** How much of its limit an account uses, and what that means for its bonds. */
 import type { Limit } from "./client";
-import { DEFAULT_PARAMS } from "./params";
+import { LIVE_PARAMS } from "./params";
 import type { Statement } from "./statement";
 import { BPS, SCALE } from "./units";
 
@@ -22,7 +22,7 @@ export interface LimitUse {
 
 export function limitUse({ owed, keptValue }: Pick<Statement, "owed" | "keptValue">, { maxDebt }: Pick<Limit, "maxDebt">): LimitUse {
   if (owed === 0n) return { state: "none", percent: 0, fall: 100 };
-  const { closeLtvBps, redeemFromMinLtvBps } = DEFAULT_PARAMS;
+  const { closeLtvBps, redeemFromMinLtvBps } = LIVE_PARAMS;
   const over = (line: number) => owed * BPS > keptValue * BigInt(line);
   const used = maxDebt === 0n ? 100n : (owed * 100n + maxDebt - 1n) / maxDebt;
   // The value at which the debt is exactly on the line, as a share of today's.
@@ -41,6 +41,6 @@ export function limitUse({ owed, keptValue }: Pick<Statement, "owed" | "keptValu
  */
 export function closingValue(owed: bigint): bigint {
   const cent = SCALE / 100n;
-  const line = BigInt(DEFAULT_PARAMS.closeLtvBps) * cent;
+  const line = BigInt(LIVE_PARAMS.closeLtvBps) * cent;
   return ((owed * BPS + line - 1n) / line) * cent;
 }

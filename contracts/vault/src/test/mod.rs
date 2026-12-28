@@ -6,6 +6,7 @@
 
 extern crate std;
 
+mod admin;
 mod agent;
 mod asset;
 mod auth;

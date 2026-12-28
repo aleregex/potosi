@@ -105,6 +105,7 @@ pnpm judge --json   # results as JSON; works with the others too
 |---|---|---|
 | Recorded loan decodes and adds up | `docs/evidence/judge-loan.json` | The six signed transactions decode to the loan the README describes, on the contracts of `deployments/testnet.json` ([below](#the-recorded-loan)) |
 | Price rule replayed on real history | `docs/evidence/accrual-history.json` | The rule, run again over every value, gives the gaps of `README.md`, `docs/accrual.md` and its chart |
+| Age limit replayed on real sources | `docs/evidence/market-readings.json`, `docs/evidence/accrual-history.json` | The table of `docs/freshness.md`, computed again from 65,121 readings, is the one shown, and the default limit of the next release is the shortest that reaches 99% |
 | February replay refuses the three loans | `docs/evidence/february-2026.json` | `replayFebruary()`, the code the app runs, gives the recorded figures, and the file is the one whose numbers `pnpm february` last found at their sources, by its SHA-256. It does not ask the sources again: `pnpm february` does, and any edit of the file fails until then |
 | Compiled files equal recorded hashes | `deployments/wasm/*.wasm` | Each file has the SHA-256 of `deployments/testnet.json` (for the stand-in oracles, of `docs/claims.json`). It says nothing about the source: `pnpm wasm:hashes` does |
 | Market figures and README figures equal their records | The files each figure comes from, `docs/evidence/coverage.json`, `docs/evidence/test-counts.json` and every test file | Every figure between markers in `README.md`, `JUDGE.md`, `docs/market.md`, `docs/february.md` and this page is what its source gives. For the README's, also that the counts of tests are true: no test file of the app and no file of `lib/potosi` changed since the app's tests last passed, each file has as many passed tests as it has written, and the count shown is the sum of those; for the contracts, it is that of the tests written in their sources. It runs no test |
@@ -229,10 +230,10 @@ pnpm mutants --jobs 2         # 4 at once if not given
 
 | Changed | With | Mutants | Do not compile | Caught | Missed | Timed out | Took | Run on |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| `price` contract | cargo-mutants 27.1.0 | 183 | 9 | 173 | 1 | 0 | 12 min | 2026-12-27 |
-| `vault` contract | cargo-mutants 27.1.0 | 352 | 18 | 329 | 5 | 0 | 31 min | 2026-12-27 |
-| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 174 | 0 | 163 | 11 | 0 | 3 min | 2026-12-28 |
-| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 620 | 0 | 587 | 27 | 6 | 13 min | 2026-12-28 |
+| `price` contract | cargo-mutants 27.1.0 | 329 | 29 | 298 | 2 | 0 | 64 min | 2026-12-28 |
+| `vault` contract | cargo-mutants 27.1.0 | 398 | 20 | 373 | 5 | 0 | 38 min | 2026-12-28 |
+| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 224 | 0 | 211 | 13 | 0 | 2 min | 2026-12-28 |
+| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 633 | 0 | 598 | 29 | 6 | 11 min | 2026-12-28 |
 
 <!-- /figure -->
 
@@ -248,56 +249,61 @@ What is left, each with its reason. The reasons are written by hand, and `pnpm j
 
 | Place | Change | Why no test can see it, or why none does |
 |---|---|---|
-| `contracts/price/src/oracle.rs:68` | `` replace < with <= in insert_sorted `` | It only changes on which side of an equal price a price goes in. The list is the same. |
+| `contracts/price/src/oracle.rs:87` | `` replace < with <= in insert_sorted `` | It only changes on which side of an equal price a price goes in. The list is the same. |
+| `contracts/price/src/pricing.rs:192` | `` replace < with <= in nearer `` | Two readings at the same distance are both inside the band or both outside it, so either one gives the same answer. |
 | `contracts/vault/src/agent.rs:86` | `` replace > with >= in spend `` | An amount of zero passes this check and is refused by the next one with the same error: `add_collateral` and `burn_debt` ask for more than zero too, and the whole call is undone. |
 | `contracts/vault/src/external.rs:33` | `` delete match arm Ok(Ok(authorized)) in is_frozen `` | The last arm asks the bond the same question again and gets the same answer. It costs one more call and changes no result. |
 | `contracts/vault/src/external.rs:35` | `` delete ! in is_frozen `` | This arm runs only after the bond failed to answer. The same question fails again and ends the call, so there is no answer to turn around. |
 | `contracts/vault/src/freeze.rs:47` | `` replace > with >= in sync `` | With exactly zero bonds missing, `charge_position` takes the smaller of zero and the collateral, sees zero and returns without a change. |
-| `contracts/vault/src/lib.rs:714` | `` replace > with >= in require_eligible `` | Without debt a position is never above the lowest share that can be redeemed from: `debt_above` compares zero with a number that is zero or more. It is refused with the same error. |
+| `contracts/vault/src/lib.rs:819` | `` replace > with >= in require_eligible `` | Without debt a position is never above the lowest share that can be redeemed from: `debt_above` compares zero with a number that is zero or more. It is refused with the same error. |
 | `lib/potosi/pricing.ts:19` | `` replace <= with < in maxLtvBps `` | At exactly freshSecs the straight line has fallen by zero, so it gives the same limit. The contract refuses parameters in which the line has no length. |
 | `lib/potosi/pricing.ts:21` | `` replace >= with > in maxLtvBps `` | At exactly agedSecs the straight line has fallen by the whole range, so it gives the same limit. |
-| `lib/potosi/pricing.ts:57` | `` replace > with >= in tooFarFrom `` | When the two are equal, both ways of taking the distance give zero. |
-| `lib/potosi/pricing.ts:87` | `` replace > with >= in classifyOracles `` | When the two are equal, both ways of taking the distance give zero. |
-| `lib/potosi/pricing.ts:103` | `` replace < with <= in oracleMedian `` | It only changes the order of two equal prices. |
-| `lib/potosi/pricing.ts:103` | `` replace condition a > b with false in oracleMedian `` | Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same. |
-| `lib/potosi/pricing.ts:103` | `` replace condition a > b with true in oracleMedian `` | Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same. |
-| `lib/potosi/pricing.ts:103` | `` replace > with < in oracleMedian `` | Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same. |
-| `lib/potosi/pricing.ts:103` | `` replace > with >= in oracleMedian `` | Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same. |
-| `lib/potosi/pricing.ts:110` | `` replace > with >= in mintPrice `` | When the two are equal, both ways of taking the distance give zero. |
-| `lib/potosi/pricing.ts:112` | `` replace < with <= in mintPrice `` | When the two are equal, either one is the same price. |
-| `lib/potosi/mock/world.ts:437` | `` replace > with >= in limit `` | The limit is 0 there, so what can still be taken is 0 either way. |
-| `lib/potosi/mock/world.ts:444` | `` replace > with >= in limit `` | When both are equal the difference is 0, which is also the other answer. |
-| `lib/potosi/mock/world.ts:499` | `` replace condition kind === "interest" with true in lentState `` | The third argument is what a swap of XLM received, and only the swap reads it. |
-| `lib/potosi/mock/world.ts:512` | `` replace condition amount < held.owed with true in lentState `` | An account's pool USDC is what it borrowed and has not given back, so it never has more to repay than it owes. Taking the amount as it is gives the same. |
-| `lib/potosi/mock/world.ts:512` | `` replace < with <= in lentState `` | When both are equal either one is the same amount. |
-| `lib/potosi/mock/world.ts:517` | `` replace < with <= in lentState `` | When both are equal either one is the same amount. |
-| `lib/potosi/mock/world.ts:619` | `` replace + with * in advance `` (timed out) | The clock is asked to go to now times the seconds, and the loop over the days until then does not end in time. |
-| `lib/potosi/mock/world.ts:622` | `` replace <= with > in advance `` (timed out) | The loop does not end. |
-| `lib/potosi/mock/world.ts:628` | `` replace < with <= in advance `` | When both are equal either one is the same growth. |
-| `lib/potosi/mock/world.ts:639` | `` replace / with * in advanceToWeekday `` (timed out) | The moment is past the last one a Date can hold, so it has no weekday and the loop that looks for one does not end. |
-| `lib/potosi/mock/world.ts:639` | `` replace + with * in advanceToWeekday `` (timed out) | The moment is past the last one a Date can hold, so it has no weekday and the loop that looks for one does not end. |
-| `lib/potosi/mock/world.ts:640` | `` replace <= with > in advanceToWeekday `` (timed out) | The loop does not end. |
-| `lib/potosi/mock/world.ts:640` | `` replace * with / in advanceToWeekday `` (timed out) | The date moves a million times slower than the loop's days, so the loop needs millions of steps to reach the weekday and does not end in time. |
-| `lib/potosi/mock/world.ts:731` | `` replace condition missing < draft.reserve with false in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
-| `lib/potosi/mock/world.ts:731` | `` replace condition missing < draft.reserve with true in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
-| `lib/potosi/mock/world.ts:731` | `` replace < with <= in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
-| `lib/potosi/mock/world.ts:731` | `` replace < with > in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
-| `lib/potosi/mock/world.ts:797` | `` replace > with >= in unbookedLoss `` | With nothing missing both sides give 0. |
-| `lib/potosi/mock/world.ts:818` | `` replace < with <= in coverShortfall `` | When both are equal either one is the same amount. |
-| `lib/potosi/mock/world.ts:851` | `` replace condition !isPotosiError(error) with false in readPrice `` | A guard for errors that are not the protocol's own. Nothing that this reads throws one. |
-| `lib/potosi/mock/world.ts:960` | `` replace < with <= in doRedeem `` | When both are equal either one is the same amount. |
-| `lib/potosi/mock/world.ts:969` | `` replace > with >= in doRedeem `` | A position without debt fails the comparisons after this one, so it is left out all the same. |
-| `lib/potosi/mock/world.ts:1002` | `` replace > with >= in doSyncFreeze `` | With nothing missing the loss is 0, and a loss of 0 changes nothing. |
-| `lib/potosi/mock/world.ts:1003` | `` replace < with <= in doSyncFreeze `` | When both are equal either one is the same loss. |
-| `lib/potosi/mock/world.ts:1008` | `` replace < with <= in doSyncFreeze `` | With nothing in excess the amounts moved are 0. |
-| `lib/potosi/mock/world.ts:1011` | `` replace condition excess < state.shortfall with false in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
-| `lib/potosi/mock/world.ts:1011` | `` replace condition excess < state.shortfall with true in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
-| `lib/potosi/mock/world.ts:1011` | `` replace < with <= in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
-| `lib/potosi/mock/world.ts:1011` | `` replace < with > in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
-| `lib/potosi/mock/world.ts:1018` | `` replace condition position.state === "frozen" with true in doSyncFreeze `` | A position is either active or frozen, and making an active one active changes nothing. |
-| `lib/potosi/mock/world.ts:1138` | `` replace floor with ceil in applyOperation `` | The counter starts at 0, and a counter of 0 reads the same whatever day it is dated. |
-| `lib/potosi/mock/world.ts:1138` | `` replace / with * in applyOperation `` | The counter starts at 0, and a counter of 0 reads the same whatever day it is dated. |
-| `lib/potosi/mock/world.ts:1138` | `` replace / with % in applyOperation `` | The counter starts at 0, and a counter of 0 reads the same whatever day it is dated. |
+| `lib/potosi/pricing.ts:61` | `` replace > with >= in tooFarFrom `` | When the two are equal, both ways of taking the distance give zero. |
+| `lib/potosi/pricing.ts:81` | `` replace > with >= in highestOfficial `` | When the two are equal, either one is the same price. |
+| `lib/potosi/pricing.ts:110` | `` replace > with >= in classifyOracles `` | When the two are equal, both ways of taking the distance give zero. |
+| `lib/potosi/pricing.ts:126` | `` replace < with <= in oracleMiddle `` | The engine's sort only asks whether the answer is below zero, and that does not change. Two equal prices can trade places without any effect. |
+| `lib/potosi/pricing.ts:126` | `` replace condition a > b with false in oracleMiddle `` | The engine's sort only asks whether the answer is below zero, and that does not change. Two equal prices can trade places without any effect. |
+| `lib/potosi/pricing.ts:126` | `` replace condition a > b with true in oracleMiddle `` | The engine's sort only asks whether the answer is below zero, and that does not change. Two equal prices can trade places without any effect. |
+| `lib/potosi/pricing.ts:126` | `` replace > with < in oracleMiddle `` | The engine's sort only asks whether the answer is below zero, and that does not change. Two equal prices can trade places without any effect. |
+| `lib/potosi/pricing.ts:126` | `` replace > with >= in oracleMiddle `` | The engine's sort only asks whether the answer is below zero, and that does not change. Two equal prices can trade places without any effect. |
+| `lib/potosi/pricing.ts:135` | `` replace > with >= in near `` | When the two are equal, both ways of taking the distance give zero. |
+| `lib/potosi/pricing.ts:146` | `` replace < with <= in mintPrice `` | When the two are equal, either one is the same price. |
+| `lib/potosi/pricing.ts:155` | `` replace > with >= in redeemPrice `` | When the two are equal, either one is the same price. |
+| `lib/potosi/mock/world.ts:440` | `` replace > with >= in limit `` | The limit is 0 there, so what can still be taken is 0 either way. |
+| `lib/potosi/mock/world.ts:447` | `` replace > with >= in limit `` | When both are equal the difference is 0, which is also the other answer. |
+| `lib/potosi/mock/world.ts:502` | `` replace condition kind === "interest" with true in lentState `` | The third argument is what a swap of XLM received, and only the swap reads it. |
+| `lib/potosi/mock/world.ts:515` | `` replace condition amount < held.owed with true in lentState `` | An account's pool USDC is what it borrowed and has not given back, so it never has more to repay than it owes. Taking the amount as it is gives the same. |
+| `lib/potosi/mock/world.ts:515` | `` replace < with <= in lentState `` | When both are equal either one is the same amount. |
+| `lib/potosi/mock/world.ts:520` | `` replace < with <= in lentState `` | When both are equal either one is the same amount. |
+| `lib/potosi/mock/world.ts:622` | `` replace + with * in advance `` (timed out) | The clock is asked to go to now times the seconds, and the loop over the days until then does not end in time. |
+| `lib/potosi/mock/world.ts:625` | `` replace <= with > in advance `` (timed out) | The loop does not end. |
+| `lib/potosi/mock/world.ts:631` | `` replace < with <= in advance `` | When both are equal either one is the same growth. |
+| `lib/potosi/mock/world.ts:642` | `` replace / with * in advanceToWeekday `` (timed out) | The moment is past the last one a Date can hold, so it has no weekday and the loop that looks for one does not end. |
+| `lib/potosi/mock/world.ts:642` | `` replace + with * in advanceToWeekday `` (timed out) | The moment is past the last one a Date can hold, so it has no weekday and the loop that looks for one does not end. |
+| `lib/potosi/mock/world.ts:643` | `` replace <= with > in advanceToWeekday `` (timed out) | The loop does not end. |
+| `lib/potosi/mock/world.ts:643` | `` replace * with / in advanceToWeekday `` (timed out) | The date moves a million times slower than the loop's days, so the loop needs millions of steps to reach the weekday and does not end in time. |
+| `lib/potosi/mock/world.ts:734` | `` replace condition missing < draft.reserve with false in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
+| `lib/potosi/mock/world.ts:734` | `` replace condition missing < draft.reserve with true in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
+| `lib/potosi/mock/world.ts:734` | `` replace < with <= in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
+| `lib/potosi/mock/world.ts:734` | `` replace < with > in adminWriteOffLoss `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the loss was split first does not matter. |
+| `lib/potosi/mock/world.ts:800` | `` replace > with >= in unbookedLoss `` | With nothing missing both sides give 0. |
+| `lib/potosi/mock/world.ts:821` | `` replace < with <= in coverShortfall `` | When both are equal either one is the same amount. |
+| `lib/potosi/mock/world.ts:860` | `` replace condition !isPotosiError(error) with false in readPrice `` | A guard for errors that are not the protocol's own. Nothing that this reads throws one. |
+| `lib/potosi/mock/world.ts:872` | `` replace condition !isPotosiError(error) with false in priceOrError `` | A guard for errors that are not the protocol's own. Nothing that this reads throws one. |
+| `lib/potosi/mock/world.ts:931` | `` replace > with >= in upToDebt `` | When the two are equal, either one is the same amount. |
+| `lib/potosi/mock/world.ts:989` | `` replace < with <= in doRedeem `` | When both are equal either one is the same amount. |
+| `lib/potosi/mock/world.ts:998` | `` replace > with >= in doRedeem `` | A position without debt fails the comparisons after this one, so it is left out all the same. |
+| `lib/potosi/mock/world.ts:1031` | `` replace > with >= in doSyncFreeze `` | With nothing missing the loss is 0, and a loss of 0 changes nothing. |
+| `lib/potosi/mock/world.ts:1032` | `` replace < with <= in doSyncFreeze `` | When both are equal either one is the same loss. |
+| `lib/potosi/mock/world.ts:1037` | `` replace < with <= in doSyncFreeze `` | With nothing in excess the amounts moved are 0. |
+| `lib/potosi/mock/world.ts:1040` | `` replace condition excess < state.shortfall with false in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
+| `lib/potosi/mock/world.ts:1040` | `` replace condition excess < state.shortfall with true in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
+| `lib/potosi/mock/world.ts:1040` | `` replace < with <= in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
+| `lib/potosi/mock/world.ts:1040` | `` replace < with > in doSyncFreeze `` | coverShortfall runs right after and moves between the reserve and the shortfall until one of them is 0, so how the excess was split first does not matter. |
+| `lib/potosi/mock/world.ts:1047` | `` replace condition position.state === "frozen" with true in doSyncFreeze `` | A position is either active or frozen, and making an active one active changes nothing. |
+| `lib/potosi/mock/world.ts:1166` | `` replace floor with ceil in applyOperation `` | The counter starts at 0, and a counter of 0 reads the same whatever day it is dated. |
+| `lib/potosi/mock/world.ts:1166` | `` replace / with * in applyOperation `` | The counter starts at 0, and a counter of 0 reads the same whatever day it is dated. |
+| `lib/potosi/mock/world.ts:1166` | `` replace / with % in applyOperation `` | The counter starts at 0, and a counter of 0 reads the same whatever day it is dated. |
 
 <!-- /figure -->
 
@@ -323,12 +329,12 @@ pnpm coverage --only app         # lib/potosi, with Vitest's V8 provider
 
 | Measured | Lines | Functions | Regions | Branches | Run on |
 |---|---:|---:|---:|---:|---|
-| `price` contract | 97.9% (243 of 248) | 88.6% (39 of 44) | 98.7% (557 of 564) | not measured | 2026-12-27 |
-| `vault` contract | 98.8% (977 of 988) | 91.6% (110 of 120) | 95.5% (2,104 of 2,202) | not measured | 2026-12-27 |
-| `bond` contract | 99.3% (150 of 151) | 95.6% (22 of 23) | 99.6% (290 of 291) | not measured | 2026-12-27 |
-| `ptsi` contract | 97.8% (45 of 46) | 87.5% (7 of 8) | 99.0% (104 of 105) | not measured | 2026-12-27 |
-| `test-oracle` contract | 86.9% (20 of 23) | 57.1% (4 of 7) | 94.1% (48 of 51) | not measured | 2026-12-27 |
-| `lib/potosi` | 83.9% (2,403 of 2,862) | 82.8% (725 of 875) | not measured | 82.8% (1,768 of 2,134) | 2026-12-27 |
+| `price` contract | 97.9% (423 of 432) | 88.8% (72 of 81) | 98.5% (934 of 948) | not measured | 2026-12-28 |
+| `vault` contract | 98.9% (1,097 of 1,109) | 92.0% (128 of 139) | 95.8% (2,294 of 2,393) | not measured | 2026-12-28 |
+| `bond` contract | 99.3% (150 of 151) | 95.6% (22 of 23) | 99.6% (290 of 291) | not measured | 2026-12-28 |
+| `ptsi` contract | 97.8% (45 of 46) | 87.5% (7 of 8) | 99.0% (104 of 105) | not measured | 2026-12-28 |
+| `test-oracle` contract | 86.9% (20 of 23) | 57.1% (4 of 7) | 94.1% (48 of 51) | not measured | 2026-12-28 |
+| `lib/potosi` | 84.1% (2,439 of 2,898) | 83.2% (743 of 893) | not measured | 83.0% (1,805 of 2,173) | 2026-12-28 |
 
 <!-- /figure -->
 
@@ -348,7 +354,12 @@ Tests that check a statement on many random cases, instead of on examples. The t
 |---|---|---|---:|
 | `contracts/bond/src/test.rs` | `balances_match_supply` | Balances always add up to minted - burned - clawed back, and every operation succeeds exactly when a simple model says it should. | 64 |
 | `contracts/price/src/test/accrual.rs` | `accrual_against_the_real_history` | Over the recorded history of USTRY, a real bond, the accrual price was above the next official value in 82 of 643 updates, by at most 1.816 basis points. | 643 |
+| `contracts/price/src/test/bounds.rs` | `no_value_outside_a_bound_is_ever_in_force` | A set outside any bound is refused and never comes into force. | 512 |
+| `contracts/price/src/test/delay.rs` | `no_sequence_of_calls_changes_a_rule_before_the_delay` | Whatever the admin and the reporter sign, in any order and at any time, the rules in force are the first ones or a set that was proposed at least five days before and neither cancelled nor replaced while it waited. | 256 |
+| `contracts/price/src/test/memory.rs` | `a_bond_never_costs_less_than_it_was_worth_in_thirty_days` | Whatever the reporter signs and the oracles say: a bond never costs less than it was lent at, bought at or officially worth at any moment of the thirty days before, and is never settled for more than its lowest value. | 256 |
+| `contracts/price/src/test/newest.rs` | `no_price_is_further_than_the_band_from_the_newest_reading` | Whatever the ages of the readings and however far the bond really moved between them, bonds are never bought for more than the newest reading plus the band, nor given for less than it minus the band. | 512 |
 | `contracts/price/src/test/property.rs` | `mint_price_fails_cleanly_or_is_at_most_the_accrual_price` | Whatever the oracles answer, the mint price is above zero and at most the accrual price, or the call fails with a known error. | 512 |
+| `contracts/price/src/test/property.rs` | `no_age_of_the_readings_lets_a_price_out_of_the_band` | Closeness to the official value is what protects, not freshness: with any age limit the bounds allow, and readings of any age, a price the contract gives is within the deviation limit of the accrual price, and so is the median behind it. | 512 |
 | `contracts/price/src/test/property.rs` | `accrual_grows_with_time_and_stays_under_an_assumed_yield` | The accrual price never falls as time passes, and stays under a value that grows at an assumed 0.0001150 a day, faster than the contract's 0.0000800. | 512 |
 | `contracts/price/src/test/property.rs` | `limit_stays_in_bounds_and_never_rises` | The mint limit never rises as the official value ages, and is either zero or between 80% and 90%. | 512 |
 | `contracts/price/src/test/property.rs` | `normalizing_cuts_or_refuses_and_never_panics` | Whatever price and number of decimals an oracle reports, the price in 7 decimals is the reported one with the rest cut, or is refused because it does not fit. | 512 |
@@ -359,6 +370,8 @@ Tests that check a statement on many random cases, instead of on examples. The t
 | `contracts/vault/src/test/property.rs` | `nobody_becomes_closable_in_three_thousand_sequences_without_a_price_change` | The same as `nobody_becomes_closable_while_the_price_does_not_change`, for longer. | 3,000 (`--long`) |
 | `contracts/vault/src/test/property.rs` | `invariants_hold_in_random_sequences` | After every call by users, issuer, admin and oracles, the six invariants of the vault hold and each result is the one an independent model predicts. | 500 |
 | `contracts/vault/src/test/property.rs` | `invariants_hold_in_ten_thousand_random_sequences` | The same as `invariants_hold_in_random_sequences`, for longer. | 10,000 (`--long`) |
+| `contracts/vault/src/test/report_limits.rs` | `no_sequence_of_reports_and_trades_takes_anything` | The reporter's key signs any values at any times, and its holder sells and redeems in between, also from a borrower. | 256 |
+| `contracts/vault/src/test/report_limits.rs` | `no_sequence_takes_anything_in_thirty_days_even_with_every_source` | The same thief, with every source under control as well: for thirty days, nothing they sell and redeem in any order brings a bond more than they had. | 256 |
 | `lib/potosi/__tests__/pricing.test.ts` | is never above a value that grows at the simulated yield, whatever the sources say | The mint price stays under a value that grows at the yield the simulation assumes, or the call fails with a known error. | 2,000 |
 | `lib/potosi/__tests__/pricing.test.ts` | never pays out more value than came in, for any amount | Selling and redeeming never pay out more value than they take, and no fee is negative. | 2,000 |
 | `lib/potosi/__tests__/world.test.ts` | holds after every step of 150 sequences of 60 random operations | After every operation the bonds held match the books, no bond or PTSI appears or is lost, and no loan passes its limit. | 150 |

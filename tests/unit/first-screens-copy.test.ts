@@ -64,6 +64,16 @@ describe("the words of the first screens", () => {
     expect(strings(COPY.en).map(names)).toEqual(strings(COPY.es).map(names));
   });
 
+  it("takes the rules of the contracts that are live, and types none of them", () => {
+    for (const path of [...FILES, "lib/potosi/limit-use.ts"]) expect(readFileSync(path, "utf8")).not.toContain("DEFAULT_PARAMS");
+    for (const locale of ["es", "en"] as const) {
+      const { wholeDays, ...common } = COPY[locale].common;
+      expect(strings({ ...COPY[locale], common }).filter((text) => text.includes(wholeDays.one))).toEqual([]);
+      const { enter, account, get } = COPY[locale];
+      for (const text of [enter.questions.risk.text, account.limit.states.calm, account.limit.states.near, account.limit.states.over, get.near]) expect(text).toContain("{delay}");
+    }
+  });
+
   it("would notice them", () => {
     expect("Dollars from the vault").toMatch(FORBIDDEN);
     expect("Bonos en la bóveda").toMatch(FORBIDDEN);

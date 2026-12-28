@@ -1,9 +1,10 @@
 /**
  * Copies the real bond's newest official value from Stellar mainnet to the
- * price contract on testnet, then refreshes the three test oracles around the
- * official value testnet holds.
+ * price contract on testnet, then refreshes the three test oracles: around the
+ * real value once the contracts of docs/release.md are deployed, and until then
+ * around the value testnet holds (followOf in scripts/lib/report-nav.ts).
  *
- * Usage: node scripts/report-nav.ts [--once | --every <minutes>] [--weekend | --simulated]
+ * Usage: node scripts/report-nav.ts [--once | --every <minutes>] [--weekend | --simulated | --recover]
  *        node scripts/report-nav.ts --check
  *
  *   --once             one round (default)
@@ -12,6 +13,10 @@
  *                      oracles are refreshed with the last official value
  *   --simulated        reports an INVENTED value instead: the last one plus a
  *                      made-up yield, dated now. For demos without mainnet
+ *   --recover          walks a false official value back towards the real one, as
+ *                      far as the contract accepts at a time (1% in 24 hours),
+ *                      dated now. After a stolen key or a mistake, once a new
+ *                      reporter is in force. The sources stay at the real value
  *   --check            sends nothing; exits 0 only if testnet's official value
  *                      is one that the real feed stored
  *
@@ -30,8 +35,9 @@ import "./lib/keeper-resolve.ts";
 import type { NavPoint, Reading, ReportRules, RoundPorts, Source } from "./lib/report-nav.ts";
 
 // After the hook above, which lets lib/potosi load.
-const { dollars, highestAllowed, isReal, mirrorRound, refreshSources, tooSoon } = await import("./lib/report-nav.ts");
+const { dollars, followOf, highestAllowed, isReal, mirrorRound, recoveryStep, refreshSources, tooSoon } = await import("./lib/report-nav.ts");
 const { latestValue, liveValues } = await import("./lib/accrual-source.ts");
+const { toNav } = await import("./lib/accrual.ts");
 const { readHistory } = await import("./lib/accrual-main.ts");
 
 const NETWORK = "testnet";
@@ -45,7 +51,7 @@ const REPORTER = "potosi-reporter";
 const SIMULATED_RATE_PER_DAY = 1_150n;
 const RATE_SCALE = 10_000_000n;
 const DAY = 86_400n;
-/** The price contract drops an oracle reading older than this. */
+/** The price contract on testnet drops an oracle reading older than this. */
 const ORACLE_MAX_AGE_MINUTES = 120;
 const CALL_TIMEOUT_MS = 180_000;
 
@@ -169,13 +175,13 @@ function portsOf(deployment: Deployment): RoundPorts {
   };
 }
 
-type Mode = "mirror" | "weekend" | "simulated";
+type Mode = "mirror" | "weekend" | "simulated" | "recover";
 
 async function round(mode: Mode): Promise<void> {
   const deployment = readDeployment();
   const ports = portsOf(deployment);
   if (mode === "mirror") {
-    const failure = await mirrorRound(ports, deployment.testOracles);
+    const failure = await mirrorRound(ports, deployment.testOracles, followOf(deployment));
     if (failure) throw new Error(failure);
     return;
   }
@@ -192,7 +198,18 @@ async function round(mode: Mode): Promise<void> {
   const rules = reportRules(deployment, last);
   if (tooSoon(now, last, now, rules)) {
     console.log(`Too soon after the last report: nothing reported. The value stays at ${last.nav}.`);
+    if (mode === "recover") return;
     await refreshSources(ports, deployment.testOracles, last.nav, now);
+    return;
+  }
+  if (mode === "recover") {
+    const real = await readMainnet();
+    if ("error" in real) throw new Error(`mainnet could not be read, so there is no value to walk back to: ${real.error}`);
+    const target = toNav(real.value);
+    const step = recoveryStep(target, now, rules);
+    const hash = reportNav(deployment, { nav: step, timestamp: now });
+    console.log(`RECOVERY: report_nav ${step} at ${now} (was ${last.nav}, the real value is ${target}) tx ${hash}`);
+    await refreshSources(ports, deployment.testOracles, target, now);
     return;
   }
   const nav = simulatedNav(rules, last, now);
@@ -222,21 +239,22 @@ async function main(): Promise<void> {
       every: { type: "string" },
       weekend: { type: "boolean" },
       simulated: { type: "boolean" },
+      recover: { type: "boolean" },
       check: { type: "boolean" },
     },
   });
   if (values.once && values.every !== undefined) {
     throw new Error("use either --once or --every, not both");
   }
-  if (values.weekend && values.simulated) {
-    throw new Error("use either --weekend or --simulated, not both");
+  if ([values.weekend, values.simulated, values.recover].filter(Boolean).length > 1) {
+    throw new Error("use only one of --weekend, --simulated and --recover");
   }
   if (values.check) {
     if (Object.keys(values).length > 1) throw new Error("use --check alone");
     await check();
     return;
   }
-  const mode = values.weekend ? "weekend" : values.simulated ? "simulated" : "mirror";
+  const mode = values.weekend ? "weekend" : values.simulated ? "simulated" : values.recover ? "recover" : "mirror";
 
   if (values.every === undefined) {
     await round(mode);

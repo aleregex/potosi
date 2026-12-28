@@ -14,7 +14,7 @@ vi.mock("./deployment", async (original) => {
   const actual = await original<typeof import("./deployment")>();
   // The recording names the vault and the oracles of its day, whatever is deployed now.
   const { default: recording } = await import("./recorded.fixture.json");
-  return { ...actual, TESTNET_DEPLOYMENT: { ...actual.TESTNET_DEPLOYMENT, vault: recording.vault, oracles: recording.oracles } };
+  return { ...actual, TESTNET_DEPLOYMENT: { ...actual.TESTNET_DEPLOYMENT, vault: recording.vault, oracles: recording.oracles, marketPrices: false } };
 });
 
 const AMOUNT = 20n * SCALE;
@@ -83,6 +83,29 @@ describe("reads", () => {
       maxLtvBps: 9000,
     });
     expect(price.oracles.map(({ name, status }) => `${name} ${status}`)).toEqual(["Reflector ok", "RedStone ok", "Chainlink ok"]);
+  });
+
+  /** docs/release.md: the contracts of the recording use the official value for both, whatever the market says. */
+  it("shows the sale and redemption prices of the contracts that are deployed", async () => {
+    const official = 10_850_078n;
+    network.views.redeem_price = encodeAmount(10_860_000n).toXdr("base64");
+    expect(await backend.client(null).price()).toMatchObject({ sellPrice: official, redeemPrice: official, redeemPriceError: null });
+    network.views.mint_price = { error: "HostError: Error(Contract, #6)" };
+    expect(await backend.client(null).price()).toMatchObject({ sellPrice: null, redeemPrice: official, redeemPriceError: null });
+  });
+
+  it("shows those of the release once the record has its mark", async () => {
+    const deployment = TESTNET_DEPLOYMENT as { marketPrices: boolean };
+    const before = deployment.marketPrices;
+    deployment.marketPrices = true;
+    try {
+      network.views.redeem_price = encodeAmount(10_860_000n).toXdr("base64");
+      expect(await backend.client(null).price()).toMatchObject({ sellPrice: 10_850_077n, redeemPrice: 10_860_000n, redeemPriceError: null });
+      network.views.redeem_price = { error: "HostError: Error(Contract, #6)" };
+      expect(await backend.client(null).price()).toMatchObject({ redeemPrice: null, redeemPriceError: "PriceDeviation" });
+    } finally {
+      deployment.marketPrices = before;
+    }
   });
 
   it("reads a whole screen in a handful of requests", async () => {

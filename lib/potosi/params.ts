@@ -25,7 +25,9 @@ export interface Params {
    * this share of its collateral value, whatever the age of the official price.
    */
   closeLtvBps: number;
-  /** Largest allowed gap between the accrual price and the oracle median. */
+  /** `close` also waits until this long after the debt was reported to be over the line. */
+  closeDelaySecs: number;
+  /** Largest allowed gap between the accrual price and the middle of the oracles, for new dollars and for redemptions. */
   maxDeviationBps: number;
   /**
    * Accrual per day, per unit of official value, with 7 decimals.
@@ -57,15 +59,22 @@ export const DEFAULT_PARAMS: Params = {
   redeemFeeBps: 10,
   redeemFromMinLtvBps: 8_000,
   closeLtvBps: 9_200,
+  closeDelaySecs: DAY,
   maxDeviationBps: 50,
   accrualRatePerDay: 800n, // 0.0000800 per day, about 2.92% a year
   accrualCapSecs: 7 * DAY,
-  oracleMaxAgeSecs: 2 * HOUR,
+  oracleMaxAgeSecs: 12 * HOUR, // docs/freshness.md
   oracleRangeBps: 500,
   minOracles: 2,
   maxNavJumpBps: 100,
   minReportGapSecs: HOUR,
 };
+
+/**
+ * What the contracts on testnet run today. They were deployed before the release
+ * in docs/release.md, which is where the difference goes away.
+ */
+export const LIVE_PARAMS: Params = { ...DEFAULT_PARAMS, oracleMaxAgeSecs: 2 * HOUR };
 
 /** Rate scale for `accrualRatePerDay`. */
 export const RATE_SCALE = SCALE;

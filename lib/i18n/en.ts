@@ -45,6 +45,8 @@ export const en: Copy = {
     },
   },
   common: {
+    /** How long a debt must stay over the line. */
+    wholeDays: { one: "a whole day", many: "{count} whole days" },
     loading: "Reading your account",
     working: "Working",
     stillWorking: "Still working",
@@ -105,7 +107,7 @@ export const en: Copy = {
       },
       risk: {
         title: "What can go wrong?",
-        text: "If your bonds lose a lot of value and your debt is over {line} of what they are worth for a whole day, part of them can be used to pay it.",
+        text: "If your bonds lose a lot of value and your debt is over {line} of what they are worth for {delay}, part of them can be used to pay it.",
         more: "Potosí sends no warnings: your account tells you how close you are. Once you owe more than {swap} of what they are worth, somebody else can already swap their dollars for some of your bonds: you lose no value, because your debt goes down by the same. Whoever issues the bonds can freeze them. And this is a test network: it can fail or start again from zero.",
       },
     },
@@ -250,9 +252,9 @@ export const en: Copy = {
       paused: "Your limit is paused",
       states: {
         none: "You owe nothing. You can withdraw your bonds whenever you want.",
-        calm: "You are fine. Only if your deposited bonds were worth less than {least} for a whole day could part of them be used to pay your debt.",
-        near: "You are at the edge of your limit. If your bonds lose {fall} of their value and stay there for a whole day, part of them can be used to pay your debt. Give something back to move away.",
-        over: "You owe too much for what your bonds are worth. If it stays like this a whole day, part of them can be used to pay your debt. Give dollars back to avoid it.",
+        calm: "You are fine. Only if your deposited bonds were worth less than {least} for {delay} could part of them be used to pay your debt.",
+        near: "You are at the edge of your limit. If your bonds lose {fall} of their value and stay there for {delay}, part of them can be used to pay your debt. Give something back to move away.",
+        over: "You owe too much for what your bonds are worth. If it stays like this {delay}, part of them can be used to pay your debt. Give dollars back to avoid it.",
         paused: "There is no fresh price right now, so no more can be taken out. You can still give back.",
       },
       what: "Your limit is the most you can owe: {share} of what your deposited bonds are worth.",
@@ -396,7 +398,7 @@ export const en: Copy = {
     above: "That is more than you can take out: up to {amount}.",
     review: "If you confirm",
     use: "You will use of your limit",
-    near: "You will be at the edge of your limit: if your bonds then lose {fall} of their value and stay there for a whole day, part of them can be used to pay your debt.",
+    near: "You will be at the edge of your limit: if your bonds then lose {fall} of their value and stay there for {delay}, part of them can be used to pay your debt.",
     owe: "You will owe",
     cost: "Interest and fees",
     oneStep: "For this, the {bonds} in your wallet are deposited too.",

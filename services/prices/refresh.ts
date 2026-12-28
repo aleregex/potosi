@@ -10,7 +10,7 @@
  * The limits below are counted in memory, by each server for itself.
  */
 import { REFRESH_AFTER_SECS } from "../../lib/potosi/price-refresh.ts";
-import { mirrorRound, type Reading, type RoundPorts, type Source } from "../../scripts/lib/report-nav.ts";
+import { mirrorRound, type Follow, type Reading, type RoundPorts, type Source } from "../../scripts/lib/report-nav.ts";
 import type { ChainState, PriceCall, PriceChain, Role } from "./chain.ts";
 
 /** Least time between two refreshes. A reading younger than this is never written again. */
@@ -23,7 +23,7 @@ export const RETRY_AFTER_SECS = 20;
 const QUIET_SECS = 5;
 /** How long a refresh goes on looking for a way through. The route is cut at 60 seconds. */
 const GIVE_UP_AFTER_SECS = 50;
-/** How long mainnet may take to answer. Without it the sources are refreshed around the value testnet has. */
+/** How long mainnet may take to answer. */
 const MAINNET_SECS = 10;
 const DAY_MS = 86_400_000;
 
@@ -39,6 +39,8 @@ export type Outcome =
 export interface RefresherOptions {
   chain: PriceChain;
   sources: Source[];
+  /** What the sources are set around: followOf the deployment record. */
+  follow: Follow;
   readMainnet: () => Promise<{ value: bigint; timestamp: number }>;
   log: (line: string) => void;
   /** Milliseconds, as Date.now. */
@@ -49,7 +51,7 @@ export interface RefresherOptions {
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Returns the one thing a caller can do: ask for prices that are not old. */
-export function priceRefresher({ chain, sources, readMainnet, log, now = Date.now, sleep = pause }: RefresherOptions): () => Promise<Outcome> {
+export function priceRefresher({ chain, sources, follow, readMainnet, log, now = Date.now, sleep = pause }: RefresherOptions): () => Promise<Outcome> {
   let running: Promise<Outcome> | null = null;
   /** Until then the readings cannot be old, so nothing is read. */
   let freshUntil = 0;
@@ -113,7 +115,7 @@ export function priceRefresher({ chain, sources, readMainnet, log, now = Date.no
         try {
           return await settle("reporter", call, ({ last }) => last.timestamp < timestamp);
         } catch (error) {
-          // The value testnet holds is still good, and the sources are refreshed around it.
+          // The sources are still refreshed.
           log(message(error));
           return null;
         }
@@ -125,7 +127,7 @@ export function priceRefresher({ chain, sources, readMainnet, log, now = Date.no
       },
       log,
     };
-    const problem = await mirrorRound(ports, sources);
+    const problem = await mirrorRound(ports, sources, follow);
     if (problem) log(problem);
     // The node that answers may be a ledger or two behind.
     for (let tries = 0; !isFresh(await chain.read()); tries += 1) {

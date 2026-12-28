@@ -5,6 +5,7 @@
  * network or sends anything: whoever runs a round brings the ways to do it.
  */
 import { HOUR } from "../../lib/potosi/params.ts";
+import { isNextRelease } from "../../lib/potosi/release.ts";
 import { recentValues, tooFarFrom, type ValueInForce } from "../../lib/potosi/pricing.ts";
 import { toNav } from "./accrual.ts";
 
@@ -72,14 +73,26 @@ export function highestAllowed(now: bigint, { maxJumpBps, recent }: ReportRules)
     .reduce((lowest, limit) => (limit < lowest ? limit : lowest));
 }
 
+/**
+ * The next step from a false value back to `nav`: `nav` itself, or as near to it
+ * as the contract accepts now. Values of a theft or a mistake have to be walked
+ * back, because no contract rule lets a report jump over the limit.
+ */
+export function recoveryStep(nav: bigint, now: bigint, rules: ReportRules): bigint {
+  const lowest = recentValues(rules.recent, Number(now))
+    .map((value) => value.nav - (value.nav * BigInt(rules.maxJumpBps)) / 10_000n)
+    .reduce((highest, limit) => (limit > highest ? limit : highest));
+  const highest = highestAllowed(now, rules);
+  return nav < lowest ? lowest : nav > highest ? highest : nav;
+}
+
 /** Why the round must end with an error, or null. `last` is what testnet held before it. */
 export function failureOf(decision: Decision, last: NavPoint, now: bigint): string | null {
   if (decision.kind === "too-large") {
     return (
       `the real value ${dollars(decision.point.nav, 7)} is more than ${decision.maxJumpBps} bps away from ` +
       `${dollars(decision.from, 7)}, a value testnet held in the last 24 hours. The contract rejects it, and steps in ` +
-      "between would be invented values, so nothing was reported. The admin has to raise max_nav_jump_bps first, and " +
-      "keep it raised for 24 hours"
+      "between would be invented values, so nothing was reported. If testnet holds a false value, --recover walks it back"
     );
   }
   if (decision.kind === "unreadable" && now - last.timestamp > ALARM_AGE_SECS) {
@@ -130,24 +143,44 @@ export async function refreshSources(ports: Pick<RoundPorts, "publish">, sources
   for (const source of sources) await ports.publish(source, sourcePrice(nav, source), timestamp);
 }
 
+/** What the stand-in sources are set around. */
+export type Follow = "real" | "testnet";
+
 /**
- * Copies the real value if it is newer, then refreshes the sources around the
- * value testnet holds. Returns why somebody has to look at it, or null.
+ * The contracts of docs/release.md get sources that can contradict them. The
+ * ones before it keep the round they were deployed with: they need a reading
+ * under 2 hours old, so a mainnet that does not answer, or a real value that
+ * they may not take yet, would stop every loan on the site.
  */
-export async function mirrorRound(ports: RoundPorts, sources: Source[]): Promise<string | null> {
+export const followOf = (record: object): Follow => (isNextRelease(record) ? "real" : "testnet");
+
+/**
+ * Copies the real value if it is newer, then refreshes the sources. Returns why
+ * somebody has to look at it, or null.
+ *
+ * With "real" the sources are set around the real value, whatever testnet holds:
+ * they are there to contradict a false official value, so they never repeat it,
+ * and without a mainnet reading they are left to get old. With "testnet" they
+ * are set around the value testnet holds after the round (docs/security.md#s-16).
+ */
+export async function mirrorRound(ports: RoundPorts, sources: Source[], follow: Follow): Promise<string | null> {
   const last = await ports.lastReport();
   const real = await ports.readMainnet();
   const now = await ports.ledgerTime();
   const decision = decide(real, last, now, await ports.reportRules(last));
-  let { nav } = last;
   if (decision.kind === "report") {
     const hash = await ports.report(decision.point);
-    nav = hash === null ? (await ports.lastReport()).nav : decision.point.nav;
-    ports.log(hash === null ? `another round reported first; testnet holds ${dollars(nav, 7)}` : describe(real, decision, last, now, hash));
+    ports.log(hash === null ? "another round reported first" : describe(real, decision, last, now, hash));
   } else {
     ports.log(describe(real, decision, last, now));
   }
-  await refreshSources(ports, sources, nav, now);
+  if (follow === "testnet") {
+    await refreshSources(ports, sources, (await ports.lastReport()).nav, now);
+  } else if ("error" in real || decision.kind === "unreadable") {
+    ports.log("the sources were not refreshed: there is no real value to set them around");
+  } else {
+    await refreshSources(ports, sources, toNav(real.value), now);
+  }
   return failureOf(decision, last, now);
 }
 

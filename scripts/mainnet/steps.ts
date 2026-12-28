@@ -10,8 +10,8 @@ export const ONE = 10_000_000n;
 
 /**
  * The price contract's parameters. The same as lib/potosi/params.ts except the
- * oracle age: the bond's official-value feed writes about every 12 hours, so
- * with the usual 2 hours it would be dropped most of the day.
+ * oracle age, one hour longer: the bond's official-value feed writes about every
+ * 12 hours, and an hour covers the writes that come late (docs/freshness.md).
  */
 export const PRICE_PARAMS = {
   ltv_fresh_bps: 9000,

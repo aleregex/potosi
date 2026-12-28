@@ -26,8 +26,7 @@ function SellContent({ account, snapshot }: { account: AccountSnapshot; snapshot
 
   const frozen = position.state === "frozen";
   const pausedError = price.maxLtvBps === 0 ? "StalePrice" : (price.mintPriceError ?? "NotEnoughOracles");
-  // A sale needs healthy data, like a mint, and is priced at the accrual price, like a redemption.
-  const sellPrice = price.maxLtvBps === 0 || price.mintPrice === null ? null : price.navAccrued;
+  const { sellPrice } = price;
   const example = sellPrice === null ? null : sellQuote(EXAMPLE_BONDS, sellPrice, DEFAULT_PARAMS);
 
   return (

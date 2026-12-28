@@ -8,7 +8,7 @@ import market from "../../docs/evidence/market-figure.json";
 import accounts from "../../docs/evidence/accounts.json";
 import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
-import { DEFAULT_PARAMS, formatShare } from "../../lib/potosi";
+import { LIVE_PARAMS, formatShare } from "../../lib/potosi";
 import { LIVE, failedOnTestnet, succeededOnTestnet } from "./mode";
 
 const EXPLORER = "https://stellar.expert/explorer/testnet";
@@ -38,8 +38,8 @@ for (const locale of ["es", "en"] as const) {
     const t = COPY[locale].enter;
     // The whole of each answer, what is behind "read more" included, with the figures of the contracts in place.
     const share = (bps: number) => formatShare(bps, locale);
-    const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = DEFAULT_PARAMS;
-    const figures = { sell: share(sellFeeBps), line: share(closeLtvBps) };
+    const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = LIVE_PARAMS;
+    const figures = { sell: share(sellFeeBps), line: share(closeLtvBps), delay: COPY[locale].common.wholeDays.one };
     const full = Object.entries(t.questions).flatMap(([id, { text, more }]) => [text, more].map((words) => fill(words, { ...figures, swap: share(id === "risk" ? redeemFromMinLtvBps : redeemFeeBps) })));
     for (const said of [t.title, t.lead, ...Object.values(t.questions).map(({ title }) => title), ...full, t.start, t.wallet, t.passkey, t.proof]) expect(text).toContain(said);
     // The example's two amounts: what 1,000 bonds are worth and what can be taken against them.

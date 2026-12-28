@@ -127,10 +127,15 @@ describe("repay and withdraw", () => {
     expect(world.ptsiSupply()).toBe(0n);
   });
 
-  it("rejects repaying more than is owed, more than the balance, and zero", () => {
+  it("takes what is owed when more is offered, and refuses more than the balance, zero, and any amount without a debt", () => {
     const world = aliceWithCollateral();
     world.execute("alice", { kind: "mint", user: "alice", amount: units(500) });
-    expectReject(() => world.execute("alice", { kind: "repay", user: "alice", amount: units(500) + 1n }), "RepayExceedsDebt");
+    const other = aliceWithCollateral();
+    other.execute("alice", { kind: "mint", user: "alice", amount: units(500) });
+    other.execute("alice", { kind: "repay", user: "alice", amount: units(500) + 1n });
+    expect(other.position("alice").debt).toBe(0n);
+    expect(other.balances("alice").ptsi).toBe(0n);
+    expectReject(() => other.execute("alice", { kind: "repay", user: "alice", amount: 1n }), "RepayExceedsDebt");
     expectReject(() => world.execute("alice", { kind: "repay", user: "alice", amount: 0n }), "InvalidAmount");
     world.execute("alice", { kind: "pay", user: "alice", to: "bob", amount: units(100) });
     world.execute("alice", { kind: "repay", user: "alice", amount: units(500) });
@@ -195,33 +200,34 @@ describe("rule 2: pay a third party in one step", () => {
 });
 
 describe("rule 2: sell the bond to the vault", () => {
-  it("pays the accrual price minus exactly 0.20%, and the bonds go to the reserve", () => {
+  it("pays the mint price minus exactly 0.20%, and the bonds go to the reserve", () => {
     const world = worldWithAlice();
     // One hour after the report the accrual price is 1.0850036; the oracle median is still 1.0850000.
     expect(world.price()).toMatchObject({ navAccrued: 10_850_036n, mintPrice: 10_850_000n });
     const receipt = world.execute("alice", { kind: "sell", user: "alice", bondAmount: units(1_000) });
     expect(receipt.effects).toMatchObject({
       bondDelta: -units(1_000),
-      ptsiDelta: 10_828_335_928n, // 1,085.0036 x 0.998
-      fee: 21_700_072n,
+      ptsiDelta: 10_828_300_000n, // 1,085 x 0.998
+      fee: 21_700_000n,
       feeAsset: "PTSI",
       debtDelta: 0n,
-      priceUsed: 10_850_036n,
+      priceUsed: 10_850_000n,
     });
     expect(world.reserve()).toBe(units(1_000));
     expect(world.health().bondsHeld).toBe(units(1_000));
   });
 
-  it("uses the same price as redemption, so selling and redeeming straight back always loses both fees", () => {
+  it("never pays more than a redemption charges, so selling and redeeming straight back always loses both fees", () => {
     for (const bonds of [units(1_000), units(1), 7n, 3n, 123_456_789n]) {
       const world = worldWithAlice();
       const sold = world.execute("alice", { kind: "sell", user: "alice", bondAmount: bonds });
-      expect(sold.effects.priceUsed).toBe(world.price().navAccrued);
+      expect(sold.effects.priceUsed).toBe(world.price().sellPrice);
       const got = sold.effects.ptsiDelta;
       let back = 0n;
       try {
         const redeemed = world.execute("alice", { kind: "redeem", caller: "alice", ptsiAmount: got });
-        expect(redeemed.effects.priceUsed).toBe(sold.effects.priceUsed);
+        expect(redeemed.effects.priceUsed).toBe(world.price().redeemPrice);
+        expect(redeemed.effects.priceUsed).toBeGreaterThanOrEqual(sold.effects.priceUsed as bigint);
         back = redeemed.effects.bondDelta;
       } catch (error) {
         expect((error as PotosiError).errorName).toBe("AmountTooSmall");
@@ -381,16 +387,42 @@ describe("rule 5: redemption", () => {
     expect(world.balances("alice").ptsi).toBeGreaterThan(units(5));
   });
 
-  it("keeps working when the data is stale and when the oracles disagree", () => {
+  it("keeps working when the official value is too old to issue dollars", () => {
     const world = worldWithAlice();
     world.execute("alice", { kind: "sell", user: "alice", bondAmount: units(1_000) });
     world.setReporterHalted(true);
     world.advance(100 * HOUR);
-    world.tamperOracle("Reflector", { failing: true });
-    world.tamperOracle("RedStone", { failing: true });
-    expect(world.price().mintPrice).toBeNull();
+    expect(world.price()).toMatchObject({ maxLtvBps: 0, sellPrice: null });
     const receipt = world.execute("alice", { kind: "redeem", caller: "alice", ptsiAmount: units(100) });
     expect(receipt.effects.bondDelta).toBeGreaterThan(0n);
+  });
+
+  it("gives no bonds when the oracles are silent or contradict the official value", () => {
+    const world = worldWithAlice();
+    world.execute("alice", { kind: "sell", user: "alice", bondAmount: units(1_000) });
+    const before = world.balances("alice");
+    const redeem = () => world.execute("alice", { kind: "redeem", caller: "alice", ptsiAmount: units(100) });
+    const high = (INITIAL_NAV * 102n) / 100n;
+    world.tamperOracle("Reflector", { price: high });
+    world.tamperOracle("RedStone", { price: high });
+    expect(world.price()).toMatchObject({ redeemPrice: null, redeemPriceError: "PriceDeviation" });
+    expectReject(redeem, "PriceDeviation");
+    world.tamperOracle("Reflector", { failing: true });
+    world.tamperOracle("RedStone", { failing: true });
+    expect(world.price()).toMatchObject({ redeemPrice: null, redeemPriceError: "NotEnoughOracles" });
+    expectReject(redeem, "NotEnoughOracles");
+    expect(world.balances("alice")).toEqual(before);
+  });
+
+  it("charges the higher of the official value and the market, and a sale pays the lower", () => {
+    const world = worldWithAlice();
+    world.execute("alice", { kind: "sell", user: "alice", bondAmount: units(1_000) });
+    const accrued = world.price().navAccrued;
+    const above = accrued + accrued / 250n; // 0.40%, inside the band
+    for (const name of ["Reflector", "RedStone", "Chainlink"]) world.tamperOracle(name, { price: above });
+    expect(world.price()).toMatchObject({ redeemPrice: above, sellPrice: accrued });
+    const receipt = world.execute("alice", { kind: "redeem", caller: "alice", ptsiAmount: units(100) });
+    expect(receipt.effects.priceUsed).toBe(above);
   });
 });
 

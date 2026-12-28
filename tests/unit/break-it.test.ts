@@ -27,7 +27,7 @@ import {
   maxLtvBps,
   scheduleTable,
 } from "@/scripts/lib/break-it-schedule";
-import { DEFAULT_PARAMS } from "@/lib/potosi/params";
+import { DEFAULT_PARAMS, LIVE_PARAMS } from "@/lib/potosi/params";
 import { classifyOracles, maxLtvBps as appMaxLtvBps, navAccrued } from "@/lib/potosi/pricing";
 
 describe("the expected limit", () => {
@@ -145,7 +145,7 @@ describe("the lying oracle", () => {
           [{ name: "a", price, timestamp }],
           now,
           nav,
-          DEFAULT_PARAMS,
+          LIVE_PARAMS,
         )[0].status;
         const one = { name: "a", price, decimals: 7, timestamp };
         expect(counted(one, nav, now, params)).toBe(found === "ok");

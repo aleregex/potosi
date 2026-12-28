@@ -2,7 +2,8 @@
 //!
 //! Between official values the price accrues at a rate below the real yield.
 //! It is checked against the median of several SEP-40 oracles, and the mint
-//! limit falls as the official value ages. See `docs/price.md`.
+//! limit falls as the official value ages. The admin changes the rules only
+//! after a delay and within fixed bounds. See `docs/price.md`.
 #![no_std]
 
 mod oracle;
@@ -15,8 +16,9 @@ mod test;
 use soroban_sdk::{contract, contractimpl, panic_with_error, vec, Address, Env, Vec};
 
 pub use types::{
-    Asset, DataKey, Error, NavPoint, NavReported, OraclesChanged, Params, ParamsChanged,
-    ReporterChanged, ValueInForce,
+    AdminCancelled, AdminChanged, AdminProposed, Asset, DataKey, DayRange, Error, NavPoint,
+    NavReported, Params, PendingAdmin, PendingRules, ReporterSuspended, Rules, RulesCancelled,
+    RulesProposed, ValueInForce,
 };
 
 /// Ledgers in a day, at about 5 seconds each.
@@ -45,20 +47,25 @@ impl PriceContract {
         timestamp: u64,
     ) {
         let point = NavPoint { nav, timestamp };
-        require(&env, pricing::params_valid(&params), Error::InvalidParams);
-        require(&env, oracle::list_valid(&oracles), Error::InvalidOracles);
+        let rules = Rules {
+            params,
+            reporter,
+            oracles,
+            asset,
+        };
+        require_valid(&env, &rules);
         let now = env.ledger().timestamp();
         require(&env, pricing::nav_valid(&point, now), Error::InvalidReport);
 
         let storage = env.storage().instance();
         storage.set(&DataKey::Admin, &admin);
-        storage.set(&DataKey::Reporter, &reporter);
-        storage.set(&DataKey::Params, &params);
-        storage.set(&DataKey::Oracles, &oracles);
-        storage.set(&DataKey::Asset, &asset);
+        storage.set(&DataKey::Rules, &rules);
         storage.set(&DataKey::Nav, &point);
         let recent = vec![&env, ValueInForce { nav, since: now }];
         storage.set(&DataKey::Recent, &recent);
+        let mut days = Vec::new(&env);
+        pricing::remember(&mut days, now, nav, nav);
+        storage.set(&DataKey::Days, &days);
     }
 
     // ---- Reporter ----
@@ -67,10 +74,13 @@ impl PriceContract {
     /// least `min_report_gap_secs` after the last one, and be within
     /// `max_nav_jump_bps` of every value in force during the last 24 hours.
     pub fn report_nav(env: Env, nav: i128, timestamp: u64) {
-        Self::reporter(env.clone()).require_auth();
+        let rules = rules(&env);
+        rules.reporter.require_auth();
+        let suspended = Self::reporter_suspended(env.clone());
+        require(&env, !suspended, Error::ReporterSuspended);
+        let params = &rules.params;
         let point = NavPoint { nav, timestamp };
         let last = Self::last_report(env.clone());
-        let params = Self::params(env.clone());
         let now = env.ledger().timestamp();
         let mut recent = Self::recent_values(env.clone());
         let since = recent.last_unchecked().since;
@@ -83,6 +93,13 @@ impl PriceContract {
         let near = pricing::nav_near_all(nav, &recent, params.max_nav_jump_bps);
         require(&env, near, Error::InvalidReport);
 
+        // The value that ends here grew until now, also after a silence longer
+        // than `accrual_cap_secs`: `exit_price` counted that, and goes on doing so.
+        let mut days = Self::daily_values(env.clone());
+        let grown = pricing::nav_grown(last.nav, now - last.timestamp, params);
+        pricing::remember(&mut days, now, nav.min(last.nav), nav.max(grown));
+        env.storage().instance().set(&DataKey::Days, &days);
+
         recent.push_back(ValueInForce { nav, since: now });
         env.storage().instance().set(&DataKey::Nav, &point);
         env.storage().instance().set(&DataKey::Recent, &recent);
@@ -94,26 +111,54 @@ impl PriceContract {
 
     /// Last official value plus conservative accrual.
     pub fn nav_accrued(env: Env) -> i128 {
-        let nav = Self::last_report(env.clone()).nav;
-        let elapsed = Self::staleness_secs(env.clone());
-        pricing::nav_accrued(nav, elapsed, &Self::params(env))
+        accrued(&env, &rules(&env))
     }
 
-    /// Median of the valid oracle readings.
+    /// Median of the valid oracle readings, the lower middle one when their
+    /// count is even.
     pub fn oracle_median(env: Env) -> i128 {
-        let accrued = Self::nav_accrued(env.clone());
-        median_near(&env, accrued)
+        read_market(&env).1.lower
     }
 
-    /// The lower of `nav_accrued` and `oracle_median`.
+    /// The lower of `nav_accrued` and `oracle_median`: what a bond is worth
+    /// when PTSI is issued for it. It fails when the oracles are too few, or
+    /// when their median or the newest of them contradicts the official value.
     pub fn mint_price(env: Env) -> i128 {
-        let accrued = Self::nav_accrued(env.clone());
-        let median = median_near(&env, accrued);
-        let max_deviation_bps = Self::params(env.clone()).max_deviation_bps;
-        match pricing::mint_price(accrued, median, max_deviation_bps) {
-            Some(price) => price,
-            None => panic_with_error!(&env, Error::PriceDeviation),
-        }
+        let (accrued, middle, max_deviation_bps) = agreed_market(&env);
+        let price = pricing::mint_price(accrued, middle.lower, max_deviation_bps);
+        near_or_fail(&env, price)
+    }
+
+    /// What a bond costs when it is paid with PTSI: the higher of the highest
+    /// official value of the last thirty days and the oracles' median, the upper
+    /// middle one when their count is even. Never below what `mint_price` was
+    /// at any moment of those days, so nobody gains by going in and out,
+    /// whatever the reporter and the oracles say. It fails when the oracles
+    /// are too few or contradict the official value, like `mint_price`, and does
+    /// not depend on how old that value is.
+    pub fn redeem_price(env: Env) -> i128 {
+        let (accrued, middle, max_deviation_bps) = agreed_market(&env);
+        let (_, highest) = remembered(&env, accrued);
+        let price = pricing::redeem_price(accrued, highest, middle.upper, max_deviation_bps);
+        near_or_fail(&env, price)
+    }
+
+    /// What a bond costs without asking the oracles: the highest official value
+    /// of the last thirty days, plus `max_deviation_bps`. It always answers, and
+    /// never less than `redeem_price`. Here the value in force grows for as
+    /// long as nobody reports, or a long silence would make bonds cheap.
+    pub fn exit_price(env: Env) -> i128 {
+        let rules = rules(&env);
+        let nav = Self::last_report(env.clone()).nav;
+        let grown = pricing::nav_grown(nav, Self::staleness_secs(env.clone()), &rules.params);
+        let (_, highest) = remembered(&env, grown);
+        pricing::exit_price(highest, rules.params.max_deviation_bps)
+    }
+
+    /// The lowest official value of the last thirty days: what a bond is worth
+    /// when it pays a debt without asking the oracles. It always answers.
+    pub fn floor_price(env: Env) -> i128 {
+        remembered(&env, Self::last_report(env.clone()).nav).0
     }
 
     /// Age of the last official value.
@@ -130,29 +175,101 @@ impl PriceContract {
 
     // ---- Admin ----
 
-    pub fn set_params(env: Env, params: Params) {
+    /// Proposes the whole set of rules, in place of any set still waiting.
+    /// They come into force by themselves `CHANGE_DELAY_SECS` from now, and
+    /// until then anybody can read them in `pending_rules`.
+    pub fn propose_rules(env: Env, rules: Rules) {
         Self::admin(env.clone()).require_auth();
-        require(&env, pricing::params_valid(&params), Error::InvalidParams);
-        env.storage().instance().set(&DataKey::Params, &params);
+        require_valid(&env, &rules);
+        let effective_at = env.ledger().timestamp() + pricing::CHANGE_DELAY_SECS;
+        let storage = env.storage().instance();
+        // Keeps a set that came into force before its place is taken, and what
+        // it did to a suspension.
+        if !Self::reporter_suspended(env.clone()) {
+            storage.remove(&DataKey::Suspended);
+        }
+        storage.set(&DataKey::Rules, &self::rules(&env));
+        let pending = PendingRules {
+            rules: rules.clone(),
+            effective_at,
+        };
+        storage.set(&DataKey::PendingRules, &pending);
         extend_ttl(&env);
-        ParamsChanged { params }.publish(&env);
+        RulesProposed {
+            rules,
+            effective_at,
+        }
+        .publish(&env);
     }
 
-    pub fn set_reporter(env: Env, reporter: Address) {
+    /// Drops the rules that are waiting. Those already in force stay.
+    pub fn cancel_rules(env: Env) {
         Self::admin(env.clone()).require_auth();
-        env.storage().instance().set(&DataKey::Reporter, &reporter);
+        let waiting = Self::pending_rules(env.clone()).is_some();
+        require(&env, waiting, Error::NothingPending);
+        env.storage().instance().remove(&DataKey::PendingRules);
         extend_ttl(&env);
-        ReporterChanged { reporter }.publish(&env);
+        RulesCancelled {}.publish(&env);
     }
 
-    /// Replaces the oracle list and the asset they are asked about.
-    pub fn set_oracles(env: Env, oracles: Vec<Address>, asset: Asset) {
+    /// Stops the reports at once, for a reporter key that may be stolen. It can
+    /// only take a power away, so it does not wait. The reporter comes back, or
+    /// another one takes over, with rules proposed from now on. Rules that were
+    /// already waiting only end it if they name another reporter.
+    pub fn suspend_reporter(env: Env) {
         Self::admin(env.clone()).require_auth();
-        require(&env, oracle::list_valid(&oracles), Error::InvalidOracles);
-        env.storage().instance().set(&DataKey::Oracles, &oracles);
-        env.storage().instance().set(&DataKey::Asset, &asset);
+        let now = env.ledger().timestamp();
+        env.storage().instance().set(&DataKey::Suspended, &now);
         extend_ttl(&env);
-        OraclesChanged { oracles, asset }.publish(&env);
+        ReporterSuspended {}.publish(&env);
+    }
+
+    /// Proposes another admin, in place of any other still waiting. Nothing
+    /// changes until they accept, `CHANGE_DELAY_SECS` from now at the soonest.
+    pub fn propose_admin(env: Env, admin: Address) {
+        Self::admin(env.clone()).require_auth();
+        let effective_at = env.ledger().timestamp() + pricing::CHANGE_DELAY_SECS;
+        let pending = PendingAdmin {
+            admin: admin.clone(),
+            effective_at,
+        };
+        env.storage()
+            .instance()
+            .set(&DataKey::PendingAdmin, &pending);
+        extend_ttl(&env);
+        AdminProposed {
+            admin,
+            effective_at,
+        }
+        .publish(&env);
+    }
+
+    /// The current admin takes the proposal back. Possible until it is accepted.
+    pub fn cancel_admin(env: Env) {
+        Self::admin(env.clone()).require_auth();
+        let waiting = Self::pending_admin(env.clone()).is_some();
+        require(&env, waiting, Error::NothingPending);
+        env.storage().instance().remove(&DataKey::PendingAdmin);
+        extend_ttl(&env);
+        AdminCancelled {}.publish(&env);
+    }
+
+    /// The proposed admin takes over. The signature proves the address works.
+    pub fn accept_admin(env: Env) {
+        let Some(pending) = Self::pending_admin(env.clone()) else {
+            panic_with_error!(&env, Error::NothingPending);
+        };
+        pending.admin.require_auth();
+        let now = env.ledger().timestamp();
+        require(&env, now >= pending.effective_at, Error::TooEarly);
+        let storage = env.storage().instance();
+        storage.set(&DataKey::Admin, &pending.admin);
+        storage.remove(&DataKey::PendingAdmin);
+        extend_ttl(&env);
+        AdminChanged {
+            admin: pending.admin,
+        }
+        .publish(&env);
     }
 
     // ---- Views. The constructor sets every key, so the reads cannot fail. ----
@@ -161,20 +278,46 @@ impl PriceContract {
         env.storage().instance().get(&DataKey::Admin).unwrap()
     }
 
+    pub fn pending_admin(env: Env) -> Option<PendingAdmin> {
+        env.storage().instance().get(&DataKey::PendingAdmin)
+    }
+
+    /// The rules that are waiting, and when they come into force. None once
+    /// they have.
+    pub fn pending_rules(env: Env) -> Option<PendingRules> {
+        let now = env.ledger().timestamp();
+        stored_pending(&env).filter(|pending| now < pending.effective_at)
+    }
+
     pub fn reporter(env: Env) -> Address {
-        env.storage().instance().get(&DataKey::Reporter).unwrap()
+        rules(&env).reporter
+    }
+
+    /// Whether the admin stopped the reports and no rules that end that have come
+    /// into force since (`suspend_reporter`).
+    pub fn reporter_suspended(env: Env) -> bool {
+        let Some(suspended) = env.storage().instance().get::<_, u64>(&DataKey::Suspended) else {
+            return false;
+        };
+        let now = env.ledger().timestamp();
+        !stored_pending(&env).is_some_and(|pending| {
+            // Then `Rules` still holds those of the reporter who was stopped.
+            let later = now >= pending.effective_at && pending.effective_at > suspended;
+            let proposed_after = pending.effective_at - pricing::CHANGE_DELAY_SECS >= suspended;
+            later && (proposed_after || pending.rules.reporter != stored_rules(&env).reporter)
+        })
     }
 
     pub fn params(env: Env) -> Params {
-        env.storage().instance().get(&DataKey::Params).unwrap()
+        rules(&env).params
     }
 
     pub fn oracles(env: Env) -> Vec<Address> {
-        env.storage().instance().get(&DataKey::Oracles).unwrap()
+        rules(&env).oracles
     }
 
     pub fn asset(env: Env) -> Asset {
-        env.storage().instance().get(&DataKey::Asset).unwrap()
+        rules(&env).asset
     }
 
     pub fn last_report(env: Env) -> NavPoint {
@@ -186,6 +329,12 @@ impl PriceContract {
     pub fn recent_values(env: Env) -> Vec<ValueInForce> {
         env.storage().instance().get(&DataKey::Recent).unwrap()
     }
+
+    /// The range of the official value on each day with a report, oldest
+    /// first, as of the last one. Those of over thirty days ago no longer count.
+    pub fn daily_values(env: Env) -> Vec<DayRange> {
+        env.storage().instance().get(&DataKey::Days).unwrap()
+    }
 }
 
 fn require(env: &Env, condition: bool, error: Error) {
@@ -194,13 +343,73 @@ fn require(env: &Env, condition: bool, error: Error) {
     }
 }
 
-fn median_near(env: &Env, accrued: i128) -> i128 {
-    let oracles = PriceContract::oracles(env.clone());
-    let asset = PriceContract::asset(env.clone());
-    let params = PriceContract::params(env.clone());
-    match oracle::median(env, &oracles, &asset, accrued, &params) {
-        Some(price) => price,
+fn require_valid(env: &Env, rules: &Rules) {
+    let Rules {
+        params, oracles, ..
+    } = rules;
+    require(env, pricing::params_valid(params), Error::InvalidParams);
+    let listed = oracle::list_valid(oracles, params.min_oracles);
+    require(env, listed, Error::InvalidOracles);
+}
+
+/// The rules in force at this moment.
+fn rules(env: &Env) -> Rules {
+    let now = env.ledger().timestamp();
+    match stored_pending(env) {
+        Some(pending) if now >= pending.effective_at => pending.rules,
+        _ => stored_rules(env),
+    }
+}
+
+/// The rules in force before those of `stored_pending`.
+fn stored_rules(env: &Env) -> Rules {
+    env.storage().instance().get(&DataKey::Rules).unwrap()
+}
+
+/// The last proposal that was not cancelled, in force or not.
+fn stored_pending(env: &Env) -> Option<PendingRules> {
+    env.storage().instance().get(&DataKey::PendingRules)
+}
+
+fn accrued(env: &Env, rules: &Rules) -> i128 {
+    let nav = PriceContract::last_report(env.clone()).nav;
+    let elapsed = PriceContract::staleness_secs(env.clone());
+    pricing::nav_accrued(nav, elapsed, &rules.params)
+}
+
+/// The lowest and the highest official value of the last thirty days. `accrued` is
+/// the one now. A new accrual rate applies back to the last report, so the value
+/// can have been higher under the old one: by 0.28% at most, less than going in
+/// and out of the vault costs.
+fn remembered(env: &Env, accrued: i128) -> (i128, i128) {
+    let days = PriceContract::daily_values(env.clone());
+    let nav = PriceContract::last_report(env.clone()).nav;
+    pricing::remembered(&days, env.ledger().timestamp(), nav, accrued)
+}
+
+/// The accrual price, the middle of the oracles, and how far apart they may be.
+fn read_market(env: &Env) -> (i128, oracle::Middle, u32) {
+    let rules = rules(env);
+    let accrued = accrued(env, &rules);
+    match oracle::middle(env, &rules, accrued) {
+        Some(middle) => (accrued, middle, rules.params.max_deviation_bps),
         None => panic_with_error!(env, Error::NotEnoughOracles),
+    }
+}
+
+/// The same, once the newest reading agrees with the official value. Without
+/// this, two sources that stopped before a fall would outvote the live one.
+fn agreed_market(env: &Env) -> (i128, oracle::Middle, u32) {
+    let (accrued, middle, max_deviation_bps) = read_market(env);
+    let agrees = pricing::within_bps(middle.newest, accrued, max_deviation_bps);
+    require(env, agrees, Error::PriceDeviation);
+    (accrued, middle, max_deviation_bps)
+}
+
+fn near_or_fail(env: &Env, price: Option<i128>) -> i128 {
+    match price {
+        Some(price) => price,
+        None => panic_with_error!(env, Error::PriceDeviation),
     }
 }
 

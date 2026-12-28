@@ -11,6 +11,7 @@ import { formatAmount } from "../../lib/potosi/units.ts";
 import { figures as accrualFigures } from "./accrual.ts";
 import { appRunProblems, countProblems } from "./app-tests.ts";
 import { recheckHistory } from "./accrual-main.ts";
+import { chosenShare, recheckFreshness } from "./freshness-main.ts";
 import { comparedProblems, FEBRUARY_FILE, type FebruaryRecord } from "./february-record.ts";
 import { stillShown } from "./account-owners.ts";
 import { differences, eventOfReply, madeACompleteLoan, recordProblems, recount } from "./judge-accounts.ts";
@@ -73,6 +74,13 @@ function priceRule(): string {
   demand(problems);
   const bps = (milli: string) => (Number(milli) / 1000).toFixed(3);
   return `${analysis.points.length} official values of USTRY; at most ${bps(worstSingleMilliBps)} basis points too high, ${bps(worstAnySilenceMilliBps)} after any silence`;
+}
+
+function freshness(): string {
+  const { freshness: found, problems } = recheckFreshness();
+  demand(problems);
+  const days = Math.floor((found.to - found.from) / 86_400);
+  return `next release, not deployed: over ${days} days of USTRY's two real price sources, its age limit of ${found.chosen! / 3600} hours keeps dollars available ${chosenShare(found)} of the time`;
 }
 
 function february(): string {
@@ -202,6 +210,7 @@ function testsNow(): string {
 const OFFLINE: Check[] = [
   { id: "loan", title: "recorded loan decodes and adds up", criteria: ["working product"], run: recordedLoan },
   { id: "price-rule", title: "price rule replayed on real history", criteria: ["innovation"], run: priceRule },
+  { id: "freshness", title: "age limit replayed on real sources", criteria: ["innovation"], run: freshness },
   { id: "february", title: "February replay refuses the three loans", criteria: ["innovation"], run: february },
   { id: "fingerprints", title: "compiled files equal recorded hashes", criteria: ["code quality"], run: fingerprints },
   { id: "market", title: "market figures equal their records", criteria: ["market fit"], run: marketFigures },

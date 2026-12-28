@@ -67,6 +67,8 @@ export const es = {
     },
   },
   common: {
+    /** How long a debt must stay over the line. */
+    wholeDays: { one: "un día entero", many: "{count} días enteros" },
     loading: "Leyendo tu cuenta",
     working: "Trabajando",
     stillWorking: "Sigue trabajando",
@@ -130,7 +132,7 @@ export const es = {
       },
       risk: {
         title: "¿Qué puede salir mal?",
-        text: "Si tus bonos pierden mucho valor y tu deuda pasa del {line} de lo que valen durante un día entero, se puede usar una parte para pagarla.",
+        text: "Si tus bonos pierden mucho valor y tu deuda pasa del {line} de lo que valen durante {delay}, se puede usar una parte para pagarla.",
         more: "Potosí no envía avisos: tu cuenta te dice qué tan cerca estás. Desde que debes más del {swap} de lo que valen, otra persona ya puede cambiar sus dólares por algunos de tus bonos: no pierdes valor, porque tu deuda baja lo mismo. Quien emite los bonos puede congelarlos. Y esto es una red de prueba: puede fallar o empezar de cero.",
       },
     },
@@ -278,9 +280,9 @@ export const es = {
       paused: "Tu límite está en pausa",
       states: {
         none: "No debes nada. Puedes retirar tus bonos cuando quieras.",
-        calm: "Vas bien. Solo si tus bonos guardados valieran menos de {least} durante un día entero se podría usar una parte para pagar tu deuda.",
-        near: "Estás al borde de tu límite. Si tus bonos pierden {fall} de su valor y siguen así un día entero, se podrá usar una parte para pagar tu deuda. Devuelve algo para alejarte.",
-        over: "Debes demasiado para lo que valen tus bonos. Si sigue así un día entero, se podrá usar una parte para pagar tu deuda. Devuelve dólares para evitarlo.",
+        calm: "Vas bien. Solo si tus bonos guardados valieran menos de {least} durante {delay} se podría usar una parte para pagar tu deuda.",
+        near: "Estás al borde de tu límite. Si tus bonos pierden {fall} de su valor y siguen así {delay}, se podrá usar una parte para pagar tu deuda. Devuelve algo para alejarte.",
+        over: "Debes demasiado para lo que valen tus bonos. Si sigue así {delay}, se podrá usar una parte para pagar tu deuda. Devuelve dólares para evitarlo.",
         paused: "Ahora no hay un precio al día, así que no se puede sacar más. Devolver sí se puede.",
       },
       /** Said where the dollars are explained. */
@@ -435,7 +437,7 @@ export const es = {
     above: "Es más de lo que puedes sacar: hasta {amount}.",
     review: "Si confirmas",
     use: "Usarás de tu límite",
-    near: "Quedarás al borde de tu límite: si después tus bonos pierden {fall} de su valor y siguen así un día entero, se podrá usar una parte para pagar tu deuda.",
+    near: "Quedarás al borde de tu límite: si después tus bonos pierden {fall} de su valor y siguen así {delay}, se podrá usar una parte para pagar tu deuda.",
     owe: "Deberás",
     cost: "Interés y comisión",
     oneStep: "Para esto también se guardan los {bonds} de tu billetera.",

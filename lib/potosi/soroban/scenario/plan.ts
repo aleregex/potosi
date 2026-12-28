@@ -7,7 +7,7 @@ import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import deployment from "../../../../deployments/testnet.json";
 import type { ScenarioContract } from "../../break-it-live";
 import type { Address } from "../../client";
-import { DEFAULT_PARAMS, type Params } from "../../params";
+import { LIVE_PARAMS, type Params } from "../../params";
 import { SCALE } from "../../units";
 import { encodeAddress, encodeAmount, encodeAsset } from "../codec";
 
@@ -101,7 +101,7 @@ export function encodeVaultConfig(params: Params): xdr.ScVal {
     redeem_from_min_ltv_bps: [params.redeemFromMinLtvBps, "u32"],
     close_ltv_bps: [params.closeLtvBps, "u32"],
     close_bonus_bps: [200, "u32"],
-    close_delay_secs: [86_400, "u64"],
+    close_delay_secs: [params.closeDelaySecs, "u64"],
   });
 }
 
@@ -130,7 +130,7 @@ export function constructorArgs(
       return [
         encodeAddress(owner),
         encodeAddress(owner),
-        encodePriceParams(DEFAULT_PARAMS),
+        encodePriceParams(LIVE_PARAMS),
         xdr.ScVal.scvVec(ORACLES.map((plan) => encodeAddress(need(contracts, plan.contract)))),
         encodeAsset(ASSET),
         encodeAmount(FIRST_NAV),
@@ -153,7 +153,7 @@ export function constructorArgs(
         encodeAddress(need(contracts, "bond")),
         encodeAddress(need(contracts, "ptsi")),
         encodeAddress(need(contracts, "price")),
-        encodeVaultConfig(DEFAULT_PARAMS),
+        encodeVaultConfig(LIVE_PARAMS),
       ];
     default:
       throw new Error(`no plan for ${contract}`);

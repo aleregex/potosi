@@ -6,7 +6,7 @@ import { COST_OF_DOLLARS, accountAfter, formatShare, formatWhole, getDollars, li
 import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
 import { AmountPaper, useHeld } from "./amount-paper";
-import { CENT, useFigures } from "./figures";
+import { CENT, useCloseDelay, useFigures } from "./figures";
 import { Instead, useHandOver } from "./instead";
 import { missingOf } from "./missing";
 import { Line, Screen, Title, Waiting } from "./parts";
@@ -46,6 +46,7 @@ export function GetPaper({ visit, hold }: { visit: Visit; hold: ReturnType<typeo
   const { client, account, statement, price } = visit;
   const send = useSend(visit);
   const t = copy.get;
+  const delay = useCloseDelay();
   const most = (statement.available / CENT) * CENT;
   const choices = quickChoices(most);
   const input = useAmount(choices[1] ?? choices[0] ?? null, most);
@@ -92,7 +93,7 @@ export function GetPaper({ visit, hold }: { visit: Visit; hold: ReturnType<typeo
       }
       note={
         <>
-          {state === "near" ? <span className="mb-1.5 block text-ink" data-testid="get-near">{fill(t.near, { fall: share(fall) })}</span> : null}
+          {state === "near" ? <span className="mb-1.5 block text-ink" data-testid="get-near">{fill(t.near, { fall: share(fall), delay })}</span> : null}
           <span data-testid="get-one-step">{depositing ? fill(t.oneStep, { bonds: bonds(statement.wallet) }) : t.already}</span>
         </>
       }

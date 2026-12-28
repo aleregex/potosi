@@ -4,8 +4,7 @@ use super::*;
 
 #[test]
 fn at_a_price_of_one_the_fee_is_a_tenth_of_a_percent() {
-    let s = Setup::new();
-    s.move_nav(10_000_000);
+    let s = Setup::with_official(10_000_000, START);
     s.fund_reserve(1_000 * UNIT);
     let caller = s.holder(150 * UNIT);
     let before = s.state(&caller);
@@ -71,9 +70,10 @@ fn needs_the_ptsi_in_the_wallet() {
     s.reject(Op::Redeem, &caller, UNIT, Error::InsufficientBalance);
 }
 
-/// Stale data, no oracles and a pause at the same time.
+/// An old official value and a pause do not stop it. Oracles that are silent do,
+/// because nothing says then that the value is right.
 #[test]
-fn is_always_available() {
+fn needs_oracles_but_neither_fresh_data_nor_an_open_vault() {
     let s = Setup::new();
     s.fund_reserve(1_000 * UNIT);
     let caller = s.holder(100 * UNIT);
@@ -81,6 +81,8 @@ fn is_always_available() {
     s.set_oracles(0);
     s.vault.pause();
     s.reject(Op::Sell, &caller, 1, Error::Paused);
+    s.reject(Op::Redeem, &caller, 100 * UNIT, Error::NotEnoughOracles);
+    s.set_oracles(NAV);
     let price = s.price.nav_accrued();
     s.accept(Op::Redeem, &caller, 100 * UNIT);
     let gross = 100 * UNIT * UNIT / price;
@@ -99,6 +101,37 @@ fn stops_while_the_caller_or_the_vault_is_frozen() {
     s.bond.unfreeze(&caller);
     s.bond.unfreeze(&s.vault.address);
     s.accept(Op::Redeem, &caller, UNIT);
+}
+
+/// The vault gives bonds at the higher of the official value and the market.
+#[test]
+fn the_higher_of_the_two_prices_is_charged() {
+    for (market, charged) in [(NAV - 50_000, NAV), (NAV + 50_000, NAV + 50_000)] {
+        let s = Setup::new();
+        s.fund_reserve(1_000 * UNIT);
+        let caller = s.holder(100 * UNIT);
+        s.set_oracles(market);
+        s.accept(Op::Redeem, &caller, 100 * UNIT);
+        let gross = 100 * UNIT * UNIT / charged;
+        let fee = (gross * 10 + 9_999) / 10_000;
+        assert_eq!(s.bond.balance(&caller), gross - fee);
+    }
+}
+
+/// 0.50% apart is accepted and one unit more is not, in both directions.
+#[test]
+fn stops_while_the_market_contradicts_the_official_value() {
+    let s = Setup::new();
+    s.fund_reserve(1_000 * UNIT);
+    let caller = s.holder(100 * UNIT);
+    for market in [NAV - 54_251, NAV + 54_251] {
+        s.set_oracles(market);
+        s.reject(Op::Redeem, &caller, UNIT, Error::PriceDeviation);
+    }
+    for market in [NAV - 54_250, NAV + 54_250] {
+        s.set_oracles(market);
+        s.accept(Op::Redeem, &caller, UNIT);
+    }
 }
 
 /// The reserve is worth more than the PTSI its sales issued, so redeeming all
@@ -131,6 +164,8 @@ fn the_first_failing_check_decides_the_error() {
     s.reject(Op::Redeem, &caller, over, Error::InsufficientBalance);
     let nobody = s.user(0);
     s.reject(Op::Redeem, &nobody, 1, Error::AmountTooSmall);
+    s.set_oracles(0);
+    s.reject(Op::Redeem, &nobody, 1, Error::NotEnoughOracles);
     s.bond.freeze(&nobody);
     s.reject(Op::Redeem, &nobody, 1, Error::PositionFrozen);
     s.bond.freeze(&s.vault.address);
@@ -138,23 +173,30 @@ fn the_first_failing_check_decides_the_error() {
     s.reject(Op::Redeem, &nobody, 0, Error::InvalidAmount);
 }
 
-/// Known limit (docs/security.md#s-5): accrual stops after 7 days without a
-/// report and redemptions go on. The bond is taken to grow at the average that
-/// USTRY had, 0.0000827 a day (docs/accrual.md).
+/// Finding S-5 (docs/security.md#s-5): accrual stops after 7 days without a
+/// report. With the same steps, 100 PTSI bought bonds worth 100.59 after 90
+/// days. Now the market has a say, and leaving without it costs more. The bond
+/// is taken to grow at the average that USTRY had, 0.0000827 a day
+/// (docs/accrual.md).
 #[test]
-fn after_a_long_silence_a_redemption_pays_too_many_bonds() {
+fn after_a_long_silence_a_redemption_does_not_pay_too_many_bonds() {
     let s = Setup::new();
     s.fund_reserve(1_000 * UNIT);
     let holder = s.holder(200 * UNIT);
-    let worth = |days: i128| {
-        s.at(days as u64 * DAY);
-        let before = s.bond.balance(&holder);
-        s.accept(Op::Redeem, &holder, 100 * UNIT);
-        let value = NAV + NAV * 827 * days / UNIT;
-        (s.bond.balance(&holder) - before) * value / UNIT
-    };
+    let value = |days: i128| NAV + NAV * 827 * days / UNIT;
+    let received =
+        |before: i128, days: i128| (s.bond.balance(&holder) - before) * value(days) / UNIT;
     // A week: the fee still covers the difference.
-    assert_eq!(worth(7), 999_018_863);
-    // 90 days: bonds worth 100.59 for 100 PTSI.
-    assert_eq!(worth(90), 1_005_872_216);
+    s.at(7 * DAY);
+    let before = s.bond.balance(&holder);
+    s.accept(Op::Redeem, &holder, 100 * UNIT);
+    assert_eq!(received(before, 7), 999_018_863);
+    // The market follows the bond, further from the official value than allowed.
+    s.at(90 * DAY);
+    s.set_oracles(value(90));
+    s.reject(Op::Redeem, &holder, 100 * UNIT, Error::PriceDeviation);
+    let before = s.bond.balance(&holder);
+    assert_eq!(s.exit(&holder, 100 * UNIT, None), Ok(()));
+    let worth = received(before, 90);
+    assert!(worth < 100 * UNIT && worth > 99 * UNIT, "{worth}");
 }

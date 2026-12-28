@@ -8,10 +8,11 @@ import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AccountsRecord } from "../../lib/potosi/accounts.ts";
-import { DEFAULT_PARAMS } from "../../lib/potosi/params.ts";
+import { LIVE_PARAMS } from "../../lib/potosi/params.ts";
 import { analyse, figures as accrualFigures } from "./accrual.ts";
 import { readHistory } from "./accrual-main.ts";
 import { builtFigures } from "./built.ts";
+import { freshnessFigures } from "./freshness-main.ts";
 import { parseClaims } from "./claims.ts";
 import type { MarketAssets } from "./market-assets.ts";
 import { marketFiguresText, type LendingTerms, type Quote } from "./market-page.ts";
@@ -154,13 +155,13 @@ export function collect(): Record<string, string> {
     "accrual-oldest": `${accrual.oldestHours} hours`,
     "accrual-lowest-limit": `${Number(accrual.lowestLimitBps) / 100}%`,
     "accrual-below-top": `${accrual.belowTopPercent}%`,
-    "accrual-readable": `${accrual.readablePercent}%`,
     "accrual-first": longDate(accrual.first),
     "accrual-last": longDate(accrual.last),
     contracts: contractTable(),
     ...marketFiguresText(assets, quotes, terms),
     ...sellingFigures(JSON.parse(read("docs/evidence/market-selling.json")) as SellingRecord),
     ...findingFigures(read("docs/security.md")),
+    ...freshnessFigures(),
     ...qualityFigures(mutation, coverage),
     ...builtFigures({
       deployed: JSON.parse(read("deployments/testnet.json")),
@@ -186,7 +187,7 @@ export function collect(): Record<string, string> {
     ...firstScreenFigures({
       loan: JSON.parse(read("docs/evidence/judge-loan.json")) as Loan,
       accounts: JSON.parse(read("docs/evidence/accounts.json")) as AccountsRecord,
-      params: DEFAULT_PARAMS,
+      params: LIVE_PARAMS,
       thirdParty: JSON.parse(read("docs/evidence/third-party.json")) as ThirdParty,
       judge,
       contractsTime: JSON.parse(read(CONTRACTS_TIME)) as ContractsTime,

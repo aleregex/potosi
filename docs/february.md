@@ -103,5 +103,6 @@ for any price above the official one by more than the allowed 0.5%, nothing is i
 - **The refusal rests on trusting the official value**, and for that day it comes from the issuer's page, not from the
   chain. Somebody who does not trust that page cannot check it any other way.
 - It relies on the official value being right. A wrong official value is a different attack. The report
-  limits slow it down ([S-1](security.md#s-1)) and do not stop it ([S-14](security.md#s-14)).
+  limits slow it down ([S-1](security.md#s-1)), and while the market contradicts it nothing is issued or, since the
+  [next release](release.md), redeemed ([S-14](security.md#s-14)).
 - Refusing has a cost: while the sources are that far off, nobody gets dollars, honest or not. Paying back still works.

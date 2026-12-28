@@ -3,7 +3,7 @@ import { Address, Networks, TransactionBuilder, rpc, humanizeEvents, scValToNati
 import { describe, expect, it } from "vitest";
 import type { Operation } from "../client";
 import { ErrorCode, PotosiError, type ErrorName } from "../errors";
-import { DEFAULT_PARAMS } from "../params";
+import { LIVE_PARAMS } from "../params";
 import { classifyOracles, maxLtvBps, mintPrice, navAccrued, oracleMedian } from "../pricing";
 import {
   applyEvent,
@@ -111,14 +111,14 @@ describe("structs, from replies recorded on testnet", () => {
     expect(totals.surplus).toBe(0n);
   });
 
-  it("price parameters are the documented defaults", () => {
+  it("price parameters are the documented ones of the contracts on testnet", () => {
     // The contract on testnet is older than the least time between reports.
-    const recorded = { ...DEFAULT_PARAMS, minReportGapSecs: 0 };
+    const recorded = { ...LIVE_PARAMS, minReportGapSecs: 0 };
     expect(readPriceParams(view("params:lowered-rate"))).toEqual(recorded);
     // The rest of the recording was made earlier the same day, before the accrual rate was lowered.
     expect(readPriceParams(view("params"))).toEqual({ ...recorded, accrualRatePerDay: 1_000n });
     const later = { ...(view("params:lowered-rate") as object), min_report_gap_secs: 3_600n };
-    expect(readPriceParams(later)).toEqual(DEFAULT_PARAMS);
+    expect(readPriceParams(later)).toEqual(LIVE_PARAMS);
   });
 
   it("oracle readings are brought to 7 decimals, rounding down", () => {

@@ -76,6 +76,10 @@ async function refusal<T>(read: Promise<T>): Promise<{ value: T; error: null } |
   }
 }
 
+/** The vault takes any other failure of the price contract for having no price. */
+const asVaultReads = (error: ErrorName | null) =>
+  error === null || error === "PriceDeviation" ? error : "NotEnoughOracles";
+
 /** The price contract's setup, read once and shared by every client of a network. */
 export class PriceSetupReader {
   private cached: { at: number; setup: Promise<PriceSetup> } | null = null;
@@ -177,13 +181,15 @@ export class SorobanClient extends BaseClient {
     const { params, asset, oracles } = await this.setup.read();
     const view = (method: string) => this.network.view(this.network.deployment.price, method);
     const askedFor = encodeAsset(asset);
-    const [report, stalenessSecs, accrued, ltvBps, median, mint, ...prices] = await Promise.all([
+    const { marketPrices } = this.network.deployment;
+    const [report, stalenessSecs, accrued, ltvBps, median, mint, redeem, ...prices] = await Promise.all([
       view("last_report").then(readReport),
       view("staleness_secs").then(readInteger),
       view("nav_accrued").then(readAmount),
       view("max_ltv_bps").then(readInteger),
       refusal(view("oracle_median").then(readAmount)),
       refusal(view("mint_price").then(readAmount)),
+      marketPrices ? refusal(view("redeem_price").then(readAmount)) : null,
       ...oracles.map(async ({ contractId, name, decimals }): Promise<OracleInput> => {
         const reply = await refusal(this.network.view(contractId, "lastprice", [askedFor]));
         const reading = readOraclePrice(reply.value, decimals);
@@ -199,8 +205,10 @@ export class SorobanClient extends BaseClient {
       oracles: classifyOracles(prices, now, accrued, params),
       oracleMedian: median.value,
       mintPrice: mint.value,
-      // The vault reads any other failure of the price contract the same way.
-      mintPriceError: mint.error === null || mint.error === "PriceDeviation" ? mint.error : "NotEnoughOracles",
+      mintPriceError: asVaultReads(mint.error),
+      sellPrice: mint.value === null || ltvBps === 0 ? null : marketPrices ? mint.value : accrued,
+      redeemPrice: redeem === null ? accrued : redeem.value,
+      redeemPriceError: asVaultReads(redeem?.error ?? null),
       stalenessSecs,
       maxLtvBps: ltvBps,
       accrual: { ratePerDay: params.accrualRatePerDay, capSecs: params.accrualCapSecs },

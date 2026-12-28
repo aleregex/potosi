@@ -8,7 +8,7 @@ import { fill } from "@/lib/i18n";
 import {
   BPS,
   COST_OF_DOLLARS,
-  DEFAULT_PARAMS,
+  LIVE_PARAMS,
   bondsFromFaucet,
   enterTwice,
   exampleStatement,
@@ -23,6 +23,7 @@ import {
 } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
+import { useCloseDelay } from "./figures";
 import { ButtonLink, Document, INLINE_LINK, Lead, Note, Screen, Title } from "./parts";
 import { PriceNotice } from "./price-refresh";
 
@@ -254,11 +255,12 @@ function Questions() {
   const { copy, locale } = useCopy();
   const t = copy.enter.questions;
   const share = (bps: number) => formatShare(bps, locale);
-  const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = DEFAULT_PARAMS;
+  const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = LIVE_PARAMS;
+  const delay = useCloseDelay();
   const answers = [
     { id: "yield", ...t.yield },
     { id: "cost", ...t.cost, more: fill(t.cost.more, { sell: share(sellFeeBps), swap: share(redeemFeeBps) }) },
-    { id: "risk", ...t.risk, text: fill(t.risk.text, { line: share(closeLtvBps) }), more: fill(t.risk.more, { swap: share(redeemFromMinLtvBps) }) },
+    { id: "risk", ...t.risk, text: fill(t.risk.text, { line: share(closeLtvBps), delay }), more: fill(t.risk.more, { swap: share(redeemFromMinLtvBps) }) },
   ];
   return (
     <section className="mt-3 flex flex-col gap-5" data-testid="questions">

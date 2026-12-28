@@ -133,21 +133,43 @@ fn the_values_kept_are_those_in_force_in_the_last_24_hours() {
     assert_eq!(client.recent_values(), Vec::from_array(&s.env, expected));
 }
 
-/// After a real jump the admin raises the limit. The value from before the
-/// jump still counts for 24 hours, so the limit has to stay raised that long.
+/// No key lets a jump in at once: the limit cannot be raised that far, nor
+/// without the delay. A real fall of 4% enters 1% a day, and until the official
+/// value meets the market nothing is priced.
 #[test]
-fn a_real_jump_needs_the_admin_for_24_hours() {
+fn a_real_jump_needs_days_whatever_the_admin_does() {
     let s = Setup::new();
     let client = s.client.mock_all_auths();
+    let market = 9_600_000;
     s.at(HOUR);
-    s.tune(|p| p.max_nav_jump_bps = 500);
-    client.report_nav(&9_600_000, &(START + HOUR));
-    s.tune(|p| p.max_nav_jump_bps = 100);
-    s.at(13 * HOUR);
-    let outcome = client.try_report_nav(&9_600_000, &(START + 13 * HOUR));
-    assert_rejected(outcome, Error::InvalidReport);
-    s.at(25 * HOUR);
-    client.report_nav(&9_600_000, &(START + 25 * HOUR));
+    let mut rules = s.rules();
+    rules.params.max_nav_jump_bps = 500;
+    assert_rejected(client.try_propose_rules(&rules), Error::InvalidParams);
+    rules.params.max_nav_jump_bps = 200;
+    client.propose_rules(&rules);
+    let mut days = 0;
+    while client.last_report().nav != market {
+        assert!(days < 5);
+        let now = days * DAY + 2 * HOUR;
+        s.at(now);
+        for oracle in &s.oracles {
+            oracle.set_price(&market, &(START + now));
+        }
+        let outcome = client.try_report_nav(&market, &(START + now));
+        if outcome.is_err() {
+            assert_rejected(outcome, Error::InvalidReport);
+            let next = step(client.last_report().nav, false).max(market);
+            client.report_nav(&next, &(START + now));
+        }
+        days += 1;
+        // Within the 0.50% that the official value may be from the market.
+        let accrued = client.nav_accrued();
+        let met = (accrued - market) * 10_000 <= accrued * 50;
+        assert_eq!(client.try_mint_price().is_ok(), met);
+        assert_eq!(client.try_redeem_price().is_ok(), met);
+    }
+    assert_eq!(days, 5);
+    assert_eq!(client.mint_price(), market);
 }
 
 proptest! {
@@ -248,12 +270,12 @@ fn the_real_history_passes_except_repeats_within_the_hour() {
     let env = new_env();
     env.ledger().set_timestamp(first.time);
     let who = Address::generate(&env);
-    let none = Vec::<Address>::new(&env);
+    let silent = Vec::from_array(&env, [silent_oracle(&env), silent_oracle(&env)]);
     let args = (
         &who,
         &who,
         default_params(),
-        none,
+        silent,
         asset(),
         first.nav,
         first.time,

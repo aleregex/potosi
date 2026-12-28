@@ -1,10 +1,9 @@
 //! One lying oracle next to two honest ones, at 9_990_000 and 10_020_000.
 //! Without the liar the lower of the two honest prices must come out.
 
-use super::oracles::{malformed_oracle::MalformedOracle, not_an_oracle::NotAnOracle, test_oracle};
+use super::oracles::{malformed_oracle::MalformedOracle, not_an_oracle::NotAnOracle};
 use super::*;
 use soroban_sdk::{map, vec, IntoVal, Val};
-use test_oracle::Mode;
 
 const LOW: i128 = 9_990_000;
 const HIGH: i128 = 10_020_000;
@@ -109,7 +108,7 @@ fn with_extra_oracle(extra: impl FnOnce(&Env) -> Address) -> Setup {
     let s = Setup::with_prices(&[LOW, HIGH]);
     let mut oracles = s.client.oracles();
     oracles.push_back(extra(&s.env));
-    s.client.mock_all_auths().set_oracles(&oracles, &asset());
+    s.force_rules(|rules| rules.oracles = oracles);
     s
 }
 
@@ -124,7 +123,7 @@ fn ignores_itself_as_an_oracle() {
     let s = Setup::with_prices(&[LOW, HIGH]);
     let mut oracles = s.client.oracles();
     oracles.push_back(s.client.address.clone());
-    s.client.mock_all_auths().set_oracles(&oracles, &asset());
+    s.force_rules(|rules| rules.oracles = oracles);
     assert_eq!(s.client.mint_price(), LOW);
 }
 
@@ -167,21 +166,25 @@ fn wasm_build_ignores_malformed_replies_and_panics() {
             let reply = malformed_replies(env)[i];
             env.register(MalformedOracle, (reply,))
         });
-        let mut oracles = s.client.oracles();
+        let malformed = s.client.oracles();
+        let mut panics = malformed.clone();
         let panicking = TestOracleClient::new(&s.env, &s.env.register(TestOracle, ()));
         panicking.set_mode(&Mode::PanicOnPrice);
-        oracles.push_back(panicking.address);
-        let args = (
-            &s.admin,
-            &s.reporter,
-            default_params(),
-            oracles,
-            asset(),
-            ONE,
-            START,
-        );
-        let address = s.env.register(potosi_test_wasm::price::WASM, args);
-        let client = PriceContractClient::new(&s.env, &address);
-        assert_eq!(client.mint_price(), LOW, "reply {i}");
+        panics.pop_back();
+        panics.push_back(panicking.address);
+        for oracles in [malformed, panics] {
+            let args = (
+                &s.admin,
+                &s.reporter,
+                default_params(),
+                oracles,
+                asset(),
+                ONE,
+                START,
+            );
+            let address = s.env.register(potosi_test_wasm::price::WASM, args);
+            let client = PriceContractClient::new(&s.env, &address);
+            assert_eq!(client.mint_price(), LOW, "reply {i}");
+        }
     }
 }

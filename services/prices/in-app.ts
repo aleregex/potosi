@@ -9,6 +9,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import deployment from "../../deployments/testnet.json";
 import { TESTNET_URLS } from "../../lib/potosi/soroban/deployment.ts";
 import { latestValue } from "../../scripts/lib/accrual-source.ts";
+import { followOf } from "../../scripts/lib/report-nav.ts";
 import { testnetPrices, type Role } from "./chain.ts";
 import { priceRefresher, type Outcome } from "./refresh.ts";
 
@@ -52,7 +53,7 @@ function load(): typeof refresh {
     const keys = { sources: keyOf("sources"), reporter: keyOf("reporter") };
     const sources = deployment.testOracles;
     const contracts = { price: deployment.price.contractId, sources: sources.map(({ contractId }) => contractId) };
-    refresh = priceRefresher({ chain: testnetPrices(TESTNET_URLS.rpc, contracts, keys), sources, readMainnet: latestValue, log });
+    refresh = priceRefresher({ chain: testnetPrices(TESTNET_URLS.rpc, contracts, keys), sources, follow: followOf(deployment), readMainnet: latestValue, log });
     return refresh;
   } catch (error) {
     log(`the refresh is off: ${error instanceof Error ? error.message : "unknown error"}`);

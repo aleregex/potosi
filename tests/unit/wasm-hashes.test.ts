@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { compare, CRATES, notReproduced, recordedHashes, renderRows } from "../../scripts/lib/wasm-hashes";
+import { crateSources } from "../../scripts/lib/coverage";
+import { compare, CRATES, DEPLOYED_FROM, nextHashes, NEXT_RELEASE, notReproduced, recordedHashes, renderRows, type NextRelease } from "../../scripts/lib/wasm-hashes";
 
 const read = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
 const recorded = recordedHashes(read("deployments/testnet.json"), read("docs/claims.json"));
@@ -33,6 +34,23 @@ describe("recorded Wasm hashes", () => {
       sha256: digit.repeat(64),
     });
     expect(() => recordedHashes(deployment, { claims: [claim("A", "1"), claim("B", "2")] })).toThrow("one hash");
+  });
+});
+
+describe("the release that is not deployed", () => {
+  const next = read(NEXT_RELEASE) as NextRelease;
+
+  it("was built from the sources as they are", () => {
+    for (const crate of CRATES) expect(next.contracts[crate].sources, `${crate}: run pnpm wasm:hashes --record-next`).toEqual(crateSources(process.cwd(), crate));
+  });
+
+  it("differs from testnet only in the contracts that testnet has from an earlier commit", () => {
+    const changed = nextHashes(next).filter(({ crate, sha256 }) => recorded.find((live) => live.crate === crate)!.sha256 !== sha256);
+    expect(changed.map(({ crate }) => crate)).toEqual(Object.keys(DEPLOYED_FROM));
+  });
+
+  it("is refused without a hash", () => {
+    expect(() => nextHashes({ ...next, contracts: {} })).toThrow("no recorded hash for bond");
   });
 });
 

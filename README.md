@@ -36,7 +36,7 @@ pnpm demo             # makes a loan on testnet, then serves the simulated app (
 pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 ```
 
-`pnpm judge` took <!-- figure:judge-time -->1.8 seconds<!-- /figure --> on <!-- figure:judge-date -->27 December 2026<!-- /figure --> and prints PASS or FAIL per check. `pnpm test:contracts`, with nothing compiled, took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), downloads apart. What each command checks: [JUDGE.md](JUDGE.md).
+`pnpm judge` took <!-- figure:judge-time -->1.9 seconds<!-- /figure --> on <!-- figure:judge-date -->28 December 2026<!-- /figure --> and prints PASS or FAIL per check. `pnpm test:contracts`, with nothing compiled, took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), downloads apart. What each command checks: [JUDGE.md](JUDGE.md).
 
 ## Where to look
 
@@ -45,7 +45,7 @@ pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 | Working product | The app and [its contracts on testnet](#contracts-on-testnet) | `pnpm judge --live`, `pnpm demo` |
 | Innovation | [A limit that falls as the price ages](#an-old-price), and a rule that refuses the pushed price of [February](docs/february.md) | `pnpm february --offline`, `pnpm accrual --offline` |
 | Market fit | [Three rings](docs/market.md), two measured on the network and one taken from a public page, what selling costs by size, the alternatives, what it earns and [the evidence against us](docs/market.md#the-evidence-against-us) | `pnpm market:assets --check` reads the network again |
-| Code quality | Of <!-- figure:mutants-viable -->508<!-- /figure --> small changes made to the price and vault contracts to break them, the tests caught <!-- figure:mutants-caught -->502<!-- /figure -->; of <!-- figure:mutants-pricing-viable -->174<!-- /figure --> made to the app's copy of the price rules, <!-- figure:mutants-pricing-caught -->163<!-- /figure --> ([each of the others](docs/verification.md#mutation-testing)) | `pnpm test`, `pnpm test:contracts` |
+| Code quality | Of <!-- figure:mutants-viable -->678<!-- /figure --> small changes made to the price and vault contracts to break them, the tests caught <!-- figure:mutants-caught -->671<!-- /figure -->; of <!-- figure:mutants-pricing-viable -->224<!-- /figure --> made to the app's copy of the price rules, <!-- figure:mutants-pricing-caught -->211<!-- /figure --> ([each of the others](docs/verification.md#mutation-testing)) | `pnpm test`, `pnpm test:contracts` |
 
 What each command covers: [JUDGE.md](JUDGE.md).
 
@@ -99,10 +99,10 @@ The numbers behind each arrow: [the rules](#the-rules).
 | One tap to dollars | A test makes the whole walk with real testnet transactions, checks that each one succeeded and that the bonds came back, and fails above <!-- figure:one-tap-limit -->90 seconds<!-- /figure --> | [The test](tests/e2e/one-tap.spec.ts), `pnpm test:e2e:testnet` |
 | Contracts on testnet | <!-- figure:built-contracts -->4<!-- /figure --> of ours: vault, PTSI, price and test bond. Also <!-- figure:built-price-sources -->3<!-- /figure --> stand-in price sources | [Addresses](#contracts-on-testnet) |
 | Attacks | <!-- figure:attacks-recorded -->5<!-- /figure --> recorded on testnet, all refused, and the replay of February. Anybody can run them on their own copy of the contracts | [Break It](https://potosi-lemon.vercel.app/break-it), `pnpm break-it` |
-| Evidence that checks itself | <!-- figure:judge-checks -->10<!-- /figure --> checks without a network, and <!-- figure:claims -->119<!-- /figure --> claims, most of them against testnet | `pnpm judge`, `pnpm proof` |
-| Tests | <!-- figure:tests-app -->1,689<!-- /figure --> of the app and <!-- figure:tests-contracts -->513<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->17<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
-| Mutation testing | Small faults put in the code on purpose, and caught by the tests: price contract <!-- figure:mutants-price -->173 of 174<!-- /figure -->, vault <!-- figure:mutants-vault -->329 of 334<!-- /figure -->, the app's copy of the price rules <!-- figure:mutants-pricing -->163 of 174<!-- /figure --> | [Each one left](docs/verification.md#mutation-testing), `pnpm mutants` |
-| Coverage | Tests run <!-- figure:coverage-lines -->98.7%<!-- /figure --> of the lines of the price and vault contracts, and <!-- figure:coverage-app -->83.9%<!-- /figure --> of the app's data layer | [By file](docs/verification.md#coverage), `pnpm coverage` |
+| Evidence that checks itself | <!-- figure:judge-checks -->11<!-- /figure --> checks without a network, and <!-- figure:claims -->119<!-- /figure --> claims, most of them against testnet | `pnpm judge`, `pnpm proof` |
+| Tests | <!-- figure:tests-app -->1,752<!-- /figure --> of the app and <!-- figure:tests-contracts -->588<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->24<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
+| Mutation testing | Small faults put in the code on purpose, and caught by the tests: price contract <!-- figure:mutants-price -->298 of 300<!-- /figure -->, vault <!-- figure:mutants-vault -->373 of 378<!-- /figure -->, the app's copy of the price rules <!-- figure:mutants-pricing -->211 of 224<!-- /figure --> | [Each one left](docs/verification.md#mutation-testing), `pnpm mutants` |
+| Coverage | Tests run <!-- figure:coverage-lines -->98.6%<!-- /figure --> of the lines of the price and vault contracts, and <!-- figure:coverage-app -->84.1%<!-- /figure --> of the app's data layer | [By file](docs/verification.md#coverage), `pnpm coverage` |
 | Reproducible builds | The source gives the <!-- figure:built-compiled -->5<!-- /figure --> compiled contracts that testnet runs, byte for byte, on a Mac with Apple silicon. On Linux the vault may differ | [How](docs/security.md#reproducible-builds), `pnpm wasm:hashes` |
 | A price rule tried on a real bond | Replayed over <!-- figure:accrual-updates -->643<!-- /figure --> official values of USTRY, a tokenized Treasury bond | [Method](docs/accrual.md), `pnpm accrual --offline` |
 | A market that is measured | One bond and one network read from mainnet, every network from a public page | [Three rings](docs/market.md), `pnpm market:assets --check` |
@@ -146,9 +146,9 @@ The numbers behind each arrow: [the rules](#the-rules).
 
 ## Limits today
 
-- **Testnet, and no audit.** Potosí runs on testnet, with a test bond and price sources that are [stand-ins of ours](docs/simulated.md#testnet), and nobody outside the project has audited it. We reviewed the contracts ourselves and keep what we found in public: <!-- figure:findings-open -->13<!-- /figure --> findings are open, <!-- figure:findings-levels -->2 high, 3 medium, 7 low and 1 informational<!-- /figure --> ([listed below](#open-findings), [in detail](docs/security.md#open-findings)).
-- **Two stolen keys can take bonds.** The price admin's key takes nearly every bond at once ([S-15](docs/security.md#s-15)), and the price reporter's key drains the vault's reserve and then takes from loans near the limit ([S-14](docs/security.md#s-14)); each is one key, no admin can be replaced, and on testnet one account is price admin, vault admin and the bond's issuer. The price admin can replace a stolen reporter, the [mainnet plan](docs/mainnet.md#keys) asks for two signatures of three, and the full fix needs a new release of the contracts, which cannot be upgraded.
-- **New dollars stop without two price readings under <!-- figure:reading-age -->2 hours<!-- /figure --> old.** Only two feeds publish the real bond's price, and the one with its official value was that recent <!-- figure:accrual-readable -->18.2%<!-- /figure --> of the time, so for the rest of it nobody could get dollars; on testnet the readings come from a price job of ours that has to keep running. For mainnet the plan is [a longer limit](docs/mainnet.md#prices), and only the other feed could contradict a wrong official value.
+- **Testnet, and no audit.** Potosí runs on testnet, with a test bond and price sources that are [stand-ins of ours](docs/simulated.md#testnet), and nobody outside the project has audited it. We reviewed the contracts ourselves and keep what we found in public: <!-- figure:findings-open -->20<!-- /figure --> findings are open on testnet, <!-- figure:findings-levels -->3 high, 6 medium, 10 low and 1 informational<!-- /figure -->; the source closes <!-- figure:findings-next -->8<!-- /figure --> of them ([listed below](#open-findings), [in detail](docs/security.md#open-findings)).
+- **Two stolen keys can take bonds.** On the contracts deployed today the price admin's key takes nearly every bond at once ([S-15](docs/security.md#s-15)), and the price reporter's key drains the vault's reserve and then takes from loans near the limit ([S-14](docs/security.md#s-14)); no admin can be replaced, and one account is price admin, vault admin and the bond's issuer. Both are closed in the source and [rehearsed on testnet with contracts of their own](docs/evidence/release-rehearsal.txt); the live ones keep them until [the steps of the release](docs/release.md) are carried out, and the [mainnet plan](docs/mainnet.md#keys) asks for two signatures of three.
+- **New dollars stop without two price readings under <!-- figure:reading-age -->2 hours<!-- /figure --> old.** Replayed on the only two feeds that publish the real bond's price, that limit would have left dollars available <!-- figure:freshness-now -->18.139%<!-- /figure --> of the time, and the <!-- figure:freshness-next-age -->12 hours<!-- /figure --> of the next release <!-- figure:freshness-next -->99.791%<!-- /figure --> ([the table](docs/freshness.md)). The live contracts keep the shorter one until [the release](docs/release.md) is carried out, and on testnet the readings come from a price job of ours that has to keep running. Only the other feed could contradict a wrong official value ([prices](docs/mainnet.md#prices)).
 - **The issuer can freeze the bonds or take them back**, and no code can prevent it. The vault then stops bonds from leaving until the loss is booked, and charges a frozen holder first, the reserve next and whoever leaves last after that ([freeze.md](docs/freeze.md)).
 - **Use so far.** Of the <!-- figure:accounts-total -->189<!-- /figure --> accounts that had used the vault on <!-- figure:accounts-date -->27 December 2026<!-- /figure -->, <!-- figure:accounts-not-ours -->0<!-- /figure --> are confirmed as somebody else's (<!-- figure:accounts-ours -->63<!-- /figure --> are ours and <!-- figure:accounts-cannot-tell -->126<!-- /figure --> cannot be told apart from our own test runs), and only test pools that we filled take PTSI. `pnpm judge --live` counts the accounts again ([how](docs/simulated.md#testnet)), and the vault itself exchanges PTSI for bonds, which would then have to be sold, less <!-- figure:fee-redeem -->0.10%<!-- /figure --> and while it has them ([the way back](docs/vault.md#redeeming-from-a-position)).
 
@@ -191,7 +191,7 @@ A bond earns a little every day, so between one official value and the next the 
 
 | Way out | What you give and get | Limit |
 |---|---|---|
-| Pay back | Your PTSI for your own locked bonds | It needs no price, and no pause stops it. Above <!-- figure:redeem-line -->80%<!-- /figure -->, somebody can make a repayment of the whole debt fail by paying a tiny part of it first; repaying a part still works ([S-12](docs/security.md#s-12)). Bonds do not leave while their issuer has frozen you or the vault |
+| Pay back | Your PTSI for your own locked bonds | It needs no price, and no pause stops it. On the contracts deployed today, above <!-- figure:redeem-line -->80%<!-- /figure -->, somebody can make a repayment of the whole debt fail by paying a tiny part of it first; repaying a part still works ([S-12](docs/security.md#s-12)). Bonds do not leave while their issuer has frozen you or the vault |
 | Swap at the vault | PTSI for bonds, without having a loan, at the accrual price less <!-- figure:fee-redeem -->0.10%<!-- /figure --> | The vault's reserve (bonds people sold to it), or [a loan above <!-- figure:redeem-line -->80%<!-- /figure -->](docs/vault.md#redeeming-from-a-position), must have the bonds |
 | The market | PTSI for test USDC in a pool on Soroswap, an exchange | A small pool of test tokens, [filled by us](docs/markets.md#what-this-shows-and-what-it-does-not) |
 
@@ -233,21 +233,29 @@ In the simulated app, the one in the pictures above, nothing leaves the browser.
 
 From our own review of the contracts, from the most severe. Each link says who could do it, what it costs them and the way out: [docs/security.md](docs/security.md#open-findings). <!-- figure:findings-table -->
 
-| | Severity | What can happen |
-|---|---|---|
-| [S-15](docs/security.md#s-15) | High; needs the price admin's key | Changing the price rules takes nearly every bond, a safe loan's collateral included, with no delay |
-| [S-14](docs/security.md#s-14) | Medium to high; needs the reporter's key | Moving the value down and back up, inside the limit, drains the reserve |
-| [S-2](docs/security.md#s-2) | Medium | An old clock closes a position without a new 24 hours |
-| [S-4](docs/security.md#s-4) | Medium; needs control of one source | One bad oracle can stop minting and closing |
-| [S-11](docs/security.md#s-11) | Medium; only with a Stellar asset as the bond | A frozen account can lift its own freeze |
-| [S-5](docs/security.md#s-5) | Low | If the reporter goes silent, redemptions pay too many bonds |
-| [S-6](docs/security.md#s-6) | Low | Bonds bought below the accrual price can be sold to the vault |
-| [S-7](docs/security.md#s-7) | Low | Exit-only refuses a top-up while the close clock runs |
-| [S-8](docs/security.md#s-8) | Low | A frozen position cannot be closed |
-| [S-9](docs/security.md#s-9) | Low | One party can fill the total cap |
-| [S-12](docs/security.md#s-12) | Low | A dust redemption just before a full repayment makes it fail |
-| [S-13](docs/security.md#s-13) | Low | A dust sale keeps the last unit of debt from being settled |
-| [S-10](docs/security.md#s-10) | Informational | Configuration that is accepted and should not be |
+| | Severity | What can happen | State |
+|---|---|---|---|
+| [S-15](docs/security.md#s-15) | High; needs the price admin's key | Changing the price rules takes nearly every bond, a safe loan's collateral included, with no delay | Closed in the source, open on testnet |
+| [S-16](docs/security.md#s-16) | High; needs the reporter's key | The app's own refresh makes the sources repeat a false official value | Closed in the source, open on testnet |
+| [S-17](docs/security.md#s-17) | High; never deployed | The first version of this release left holders of PTSI no way out during the delay | Closed before it was deployed |
+| [S-14](docs/security.md#s-14) | Medium to high; needs the reporter's key | Moving the value down and back up, inside the limit, drains the reserve | Closed in the source, open on testnet |
+| [S-2](docs/security.md#s-2) | Medium | An old clock closes a position without a new 24 hours | Open |
+| [S-4](docs/security.md#s-4) | Medium; needs control of one source | One bad oracle can stop minting and closing | Open |
+| [S-11](docs/security.md#s-11) | Medium; only with a Stellar asset as the bond | A frozen account can lift its own freeze | Open |
+| [S-18](docs/security.md#s-18) | Medium; needs an admin's key | Whoever copied an admin's key can undo its replacement | Open |
+| [S-20](docs/security.md#s-20) | Medium; not with three sources | A minority of the sources can become the market | Closed in the source, open on testnet |
+| [S-22](docs/security.md#s-22) | Medium; needs the reporter's key and most of the sources | Selling at a value raised for a moment gains, slowly | Open |
+| [S-5](docs/security.md#s-5) | Low | If the reporter goes silent, redemptions pay too many bonds | Closed in the source, open on testnet |
+| [S-6](docs/security.md#s-6) | Low | Bonds bought below the accrual price can be sold to the vault | Closed in the source, open on testnet |
+| [S-7](docs/security.md#s-7) | Low | Exit-only refuses a top-up while the close clock runs | Open |
+| [S-8](docs/security.md#s-8) | Low | A frozen position cannot be closed | Open |
+| [S-9](docs/security.md#s-9) | Low | One party can fill the total cap | Open |
+| [S-12](docs/security.md#s-12) | Low | A dust redemption just before a full repayment makes it fail | Closed in the source, open on testnet |
+| [S-13](docs/security.md#s-13) | Low | A dust sale keeps the last unit of debt from being settled | Open |
+| [S-19](docs/security.md#s-19) | Low; needs the reporter's key | `settle` follows a value that nothing checks | Closed in the source, open on testnet |
+| [S-21](docs/security.md#s-21) | Low; needs the reporter's key | Two short dips close a loan near the line | Open |
+| [S-23](docs/security.md#s-23) | Low; only with three or more sources | A slow source that writes last hides a fall until the live one writes | Open |
+| [S-10](docs/security.md#s-10) | Informational | Configuration that is accepted and should not be | Open |
 
 <!-- /figure -->
 
