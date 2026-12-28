@@ -231,8 +231,8 @@ pnpm mutants --jobs 2         # 4 at once if not given
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | `price` contract | cargo-mutants 27.1.0 | 183 | 9 | 173 | 1 | 0 | 12 min | 2026-12-27 |
 | `vault` contract | cargo-mutants 27.1.0 | 352 | 18 | 329 | 5 | 0 | 31 min | 2026-12-27 |
-| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 174 | 0 | 163 | 11 | 0 | 2 min | 2026-12-28 |
-| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 620 | 0 | 586 | 27 | 7 | 12 min | 2026-12-28 |
+| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 174 | 0 | 163 | 11 | 0 | 3 min | 2026-12-28 |
+| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 620 | 0 | 587 | 27 | 6 | 13 min | 2026-12-28 |
 
 <!-- /figure -->
 
@@ -265,7 +265,6 @@ What is left, each with its reason. The reasons are written by hand, and `pnpm j
 | `lib/potosi/pricing.ts:103` | `` replace > with >= in oracleMedian `` | Array.sort in V8, the engine of Node, only asks whether the answer is below zero, and this one is reached only when it is not. The order comes out the same. |
 | `lib/potosi/pricing.ts:110` | `` replace > with >= in mintPrice `` | When the two are equal, both ways of taking the distance give zero. |
 | `lib/potosi/pricing.ts:112` | `` replace < with <= in mintPrice `` | When the two are equal, either one is the same price. |
-| `lib/potosi/mock/world.ts:65` | `` replace / with * `` (timed out) | The moment is past the last one a Date can hold, so it has no weekday and the loop that looks for one does not end. |
 | `lib/potosi/mock/world.ts:437` | `` replace > with >= in limit `` | The limit is 0 there, so what can still be taken is 0 either way. |
 | `lib/potosi/mock/world.ts:444` | `` replace > with >= in limit `` | When both are equal the difference is 0, which is also the other answer. |
 | `lib/potosi/mock/world.ts:499` | `` replace condition kind === "interest" with true in lentState `` | The third argument is what a swap of XLM received, and only the swap reads it. |
