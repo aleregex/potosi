@@ -2,7 +2,8 @@
   "network": "testnet",
   "accounts": {
     "admin": "GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA",
-    "reporter": "GA6ZN5UFMQZLETN7DF5PUBMVGGRYC2CQ5LITP4RQCCOXU7DE4CZ6UBTK"
+    "reporter": "GA6ZN5UFMQZLETN7DF5PUBMVGGRYC2CQ5LITP4RQCCOXU7DE4CZ6UBTK",
+    "sources": "GAW5VB2HZFMQ6ELSYACNIWQ7U2K2PIMXGZQMKTU6FLX6HSCW6CS6VOJA"
   },
   "bond": {
     "contractId": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
@@ -13,24 +14,27 @@
     "wasmSha256": "2be3820b962d2e31c5b19d091cadbfb3604ebed234c7ddcd401106da18275d00",
     "asset": {
       "Other": "TBOND"
+    },
+    "transactions": {
+      "setOracles": "1e5d6be165f5587fc82159b422dd42bb23f73ff5b6c6d357447e792bb00d1bda"
     }
   },
   "testOracles": [
     {
       "standsFor": "Reflector",
-      "contractId": "CBBLZT76BDNJBG5F5VUFQGRD5TZFNA6UJOEIQ425Q73AORLCWSHW5DE3",
+      "contractId": "CBRO3B4VGH255VO5LXZZAX33QLSDGPTTICHKUZSZDQ3MFPLS47FT6LQZ",
       "decimals": 7,
       "spreadBps": -2
     },
     {
       "standsFor": "RedStone",
-      "contractId": "CBFG5FNLJKIR5ZTWHNJW72JH2TUCWT3Z274AM3WM74WE44NTNFQJFJYP",
+      "contractId": "CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM",
       "decimals": 8,
       "spreadBps": 0
     },
     {
       "standsFor": "Chainlink",
-      "contractId": "CDN3QL2A5FZC7NDYBCIG5Q7C7G2VYOXNON7TMEDW54CTR6WUG6SQQRJJ",
+      "contractId": "CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7",
       "decimals": 14,
       "spreadBps": 3
     }
@@ -237,6 +241,28 @@
   },
   "superseded": {
     "contracts": [
+      {
+        "testOracles": [
+          {
+            "standsFor": "Reflector",
+            "contractId": "CBBLZT76BDNJBG5F5VUFQGRD5TZFNA6UJOEIQ425Q73AORLCWSHW5DE3",
+            "decimals": 7,
+            "spreadBps": -2
+          },
+          {
+            "standsFor": "RedStone",
+            "contractId": "CBFG5FNLJKIR5ZTWHNJW72JH2TUCWT3Z274AM3WM74WE44NTNFQJFJYP",
+            "decimals": 8,
+            "spreadBps": 0
+          },
+          {
+            "standsFor": "Chainlink",
+            "contractId": "CDN3QL2A5FZC7NDYBCIG5Q7C7G2VYOXNON7TMEDW54CTR6WUG6SQQRJJ",
+            "decimals": 14,
+            "spreadBps": 3
+          }
+        ]
+      },
       {
         "ptsi": {
           "contractId": "CANZ7X3Z6V6I4EU4YXU4RQBJRHZFHQEB25PZKSSNUXAMSPVLAUKYYAWQ",
