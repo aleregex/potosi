@@ -39,6 +39,7 @@ const { problems, recordHandover, renameSources } = await import("./lib/handover
 
 const NETWORK = ["--network", "testnet"];
 const HORIZON = "https://horizon-testnet.stellar.org";
+const RPC = "https://soroban-testnet.stellar.org";
 const ISSUER = "potosi-issuer";
 const SOURCES = "potosi-sources";
 const TIMEOUT_MS = 180_000;
@@ -131,6 +132,18 @@ const { price, vault } = deployment;
 const asset = JSON.stringify(view(price.contractId, "asset"));
 const readingOf = (id: string) => view<LastPrice>(id, "lastprice", "--asset", asset);
 
+/** Asks Horizon, and the RPC server when Horizon fails: only a clear "not found" from one of them counts as missing. */
+async function exists(account: string): Promise<boolean> {
+  const horizon = await fetch(`${HORIZON}/accounts/${account}`, { signal: AbortSignal.timeout(30_000) }).catch(() => null);
+  if (horizon?.ok) return true;
+  if (horizon?.status === 404) return false;
+  const { rpc } = await import("@stellar/stellar-sdk");
+  return new rpc.Server(RPC).getAccount(account).then(() => true, (error: unknown) => {
+    if (/not found/i.test(String(error))) return false;
+    throw new Error(`testnet did not say whether ${account} exists: ${String(error)}`);
+  });
+}
+
 async function main(): Promise<void> {
   const newAdmin = values["new-admin"];
   if (newAdmin === undefined) throw new Error("usage: node scripts/handover-sources.ts --new-admin <G...> [--send]");
@@ -141,7 +154,7 @@ async function main(): Promise<void> {
   const valid = /^G[A-Z2-7]{55}$/.test(newAdmin);
   const found = problems({
     newAdmin,
-    funded: valid && (await fetch(`${HORIZON}/accounts/${newAdmin}`, { signal: AbortSignal.timeout(30_000) })).ok,
+    funded: valid && (await exists(newAdmin)),
     productAdmins: {
       price: view(price.contractId, "admin"),
       vault: view(vault.contractId, "admin"),
