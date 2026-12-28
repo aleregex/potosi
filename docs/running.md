@@ -150,6 +150,7 @@ pnpm x402:demo           # a price API paid per call in PTSI: 402, a paid call, 
 pnpm markets:demo        # push PTSI's price down in the pool and bring it back by redeeming
 pnpm blend:demo          # supply PTSI, borrow USDC, a refused over-borrow, repay, withdraw
 pnpm prices:rehearse     # the app refreshing old prices by itself, on contracts of its own (see below)
+pnpm desk:rehearse       # deploys a desk for contracts of its own, buys bonds with test USDC and tries every refusal (--dir <folder>)
 pnpm mainnet:rehearse    # the mainnet run's list with its own contracts (docs/mainnet.md)
 pnpm peg:check           # price of PTSI in the pool; exit 1 beyond 100 bps from 1 (--json)
 ```
@@ -241,6 +242,19 @@ pnpm prices:rehearse create --dir <folder outside the repository>   # --age 180 
 pnpm prices:rehearse run --dir <folder>                             # over two hours later: old prices, one visitor, dollars
 pnpm prices:rehearse run --dir <folder> --no-keys                   # what the visitor sees when it is off
 ```
+
+### The desk that sells test bonds
+
+`/buy` sells test bonds for test USDC at the official value ([what is simulated](simulated.md#testnet)). On testnet it stays hidden until somebody with the identity `potosi-issuer` deploys the desk. That takes the `stellar` CLI, rustup and an official value under 96 hours old:
+
+```bash
+pnpm desk:deploy             # checks everything and says what it would do. Sends nothing
+pnpm desk:deploy --send      # a test USDC, the desk and its 100,000 test bonds; records them in deployments/testnet.json
+```
+
+Then commit `deployments/testnet.json` and publish the app again. The fee sponsor accepts the desk's two calls from the same file. Nothing else that is deployed changes. If the command stops half way, nothing was recorded and it can be run again. When the bonds run out, the page says so: the issuer creates more in the desk's balance with the bond's `mint`. To take the desk away, delete the entry `desk` and publish. A new bond or price contract hides the old desk by itself: deploy another.
+
+`pnpm desk:rehearse --dir <folder outside the repository>` does it all on throwaway contracts, then buys as a visitor and tries every refusal. The recorded run: [evidence/desk-rehearsal.txt](evidence/desk-rehearsal.txt).
 
 ## Two of three signatures for the admin
 

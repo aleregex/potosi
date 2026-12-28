@@ -62,6 +62,8 @@ pnpm mainnet:rehearse # the same list on testnet with throwaway accounts (--reco
 pnpm readme:figures   # fill in the numbers of README.md from their sources (--check; --update runs the tests and counts them; --site after a deployment)
 pnpm readme:shots     # take the pictures of README.md again, from the simulated app; needs Chromium and ffmpeg (docs/img)
 pnpm prices:rehearse  # testnet: the app refreshes old prices by itself, on throwaway contracts (create, age, run; docs/running.md)
+pnpm desk:deploy      # testnet: the desk that sells test bonds for test USDC; only checks without --send, which needs potosi-issuer (docs/running.md)
+pnpm desk:rehearse    # the same on throwaway contracts, then a purchase and every refusal (--dir <folder>)
 pnpm cctp status      # USDC from Sepolia to Stellar testnet: status, send, resume (needs cast; docs/cctp.md)
 pnpm x402:api         # the paid price API and its facilitator on testnet (docs/x402.md)
 pnpm x402:call        # pay for one call of it (--identity <name> or --throwaway)

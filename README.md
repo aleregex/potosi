@@ -95,7 +95,7 @@ The numbers behind each arrow: [the rules](#the-rules).
 
 | Built | How much | See it |
 |---|---|---|
-| The app | <!-- figure:built-screens -->13<!-- /figure --> screens from the first tap to the refused request, in English and Spanish, and <!-- figure:built-advanced -->16<!-- /figure --> pages behind them | [The screens](docs/app.md#the-thirteen-screens), `pnpm dev` |
+| The app | <!-- figure:built-screens -->13<!-- /figure --> screens from the first tap to the refused request, in English and Spanish, and <!-- figure:built-advanced -->16<!-- /figure --> pages behind them | [The screens](docs/app.md#the-fourteen-screens), `pnpm dev` |
 | One tap to dollars | A test makes the whole walk with real testnet transactions, checks that each one succeeded and that the bonds came back, and fails above <!-- figure:one-tap-limit -->90 seconds<!-- /figure --> | [The test](tests/e2e/one-tap.spec.ts), `pnpm test:e2e:testnet` |
 | Contracts on testnet | <!-- figure:built-contracts -->4<!-- /figure --> of ours: vault, PTSI, price and test bond. Also <!-- figure:built-price-sources -->3<!-- /figure --> stand-in price sources | [Addresses](#contracts-on-testnet) |
 | Attacks | <!-- figure:attacks-recorded -->5<!-- /figure --> recorded on testnet, all refused, and the replay of February. Anybody can run them on their own copy of the contracts | [Break It](https://potosi-lemon.vercel.app/break-it), `pnpm break-it` |
