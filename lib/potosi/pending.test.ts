@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { MockClient } from "./mock/client";
+import { MockWorld } from "./mock/world";
+import { clearPending, landed, readPending, receiptOf, savePending, type Pending, type PendingKind } from "./pending";
+import { memoryStore } from "./storage";
+import { SCALE } from "./units";
+
+const ME = "visitor";
+const units = (whole: number) => BigInt(whole) * SCALE;
+const sent = (kind: PendingKind, amount: bigint, before: bigint): Pending => ({ account: ME, kind, amount, before, sentAt: 1_000 });
+
+describe("an operation without an answer", () => {
+  it("is kept for its own account until it is cleared", () => {
+    const storage = memoryStore();
+    expect(readPending(storage, ME)).toBeNull();
+    savePending(storage, sent("deposit", units(400), 0n));
+    expect(readPending(storage, ME)).toEqual(sent("deposit", units(400), 0n));
+    expect(readPending(storage, "somebody else")).toBeNull();
+    clearPending(storage);
+    expect(readPending(storage, ME)).toBeNull();
+  });
+
+  it("is ignored when what is stored is not one", () => {
+    const storage = memoryStore();
+    for (const text of ["", "null", "7", "{", `{"account":"${ME}","kind":"deposit"}`, `{"account":"${ME}","kind":"sell","amount":{"$":"big","v":"1"},"before":{"$":"big","v":"1"},"sentAt":1}`]) {
+      storage.setItem("potosi.pending", text);
+      expect(readPending(storage, ME), text).toBeNull();
+    }
+  });
+
+  it("does not stop the operation when the storage is full", () => {
+    const full = { ...memoryStore(), setItem: () => { throw new Error("QuotaExceededError"); } };
+    expect(() => savePending(full, sent("mint", 1n, 0n))).not.toThrow();
+  });
+
+  it("is found by the exact change it makes, and then its receipt", async () => {
+    const world = new MockWorld();
+    world.faucet(ME, units(1_000));
+    const client = new MockClient(world, ME);
+    const steps: Array<[PendingKind, bigint, bigint]> = [
+      ["deposit", units(1_000), 0n],
+      ["mint", units(300), 0n],
+      ["repay", units(100), units(300)],
+      ["withdraw", units(200), units(1_000)],
+    ];
+    for (const [kind, amount, before] of steps) {
+      const pending = sent(kind, amount, before);
+      expect(await landed(client, pending), `${kind} before`).toBe(false);
+      expect(await receiptOf(client, pending)).toBe("/account");
+      const { hash } = world.execute(ME, { kind, user: ME, amount });
+      expect(await landed(client, pending), `${kind} after`).toBe(true);
+      expect(await receiptOf(client, pending)).toBe(`/receipt/${hash}`);
+    }
+    expect(await landed(client, sent("deposit", units(799), 0n))).toBe(false);
+  });
+});

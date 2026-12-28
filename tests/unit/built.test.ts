@@ -29,8 +29,8 @@ describe("what is here, in numbers", () => {
 
   it("agrees with the pages of the app and the checks of pnpm judge", () => {
     const figures = collect();
-    // docs/app.md calls them the nine screens.
-    expect(figures["built-screens"]).toBe("9");
+    // docs/app.md calls them the thirteen screens.
+    expect(figures["built-screens"]).toBe("13");
     const offline = /const OFFLINE: Check\[\] = \[\n([\s\S]*?)\n\];/.exec(read("scripts/lib/judge-checks.ts"))![1];
     expect(figures["judge-checks"]).toBe(String(offline.match(/^ {2}\{ id: /gm)!.length));
   });

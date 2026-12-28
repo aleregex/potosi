@@ -5,6 +5,8 @@
  */
 import type { KeyValueStore } from "../store";
 
+export { browserStore } from "../../storage";
+
 export interface PasskeyRecord {
   credentialId: string;
   contractId: string;
@@ -50,15 +52,5 @@ export class PasskeyStore {
 
   forget(): void {
     this.storage.removeItem(this.key);
-  }
-}
-
-/** localStorage, so that the account is found again in a new tab. */
-export function browserStore(fallback: () => KeyValueStore): KeyValueStore {
-  try {
-    window.localStorage.getItem("potosi");
-    return window.localStorage;
-  } catch {
-    return fallback();
   }
 }

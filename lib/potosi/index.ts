@@ -14,10 +14,16 @@ export * from "./pricing";
 export * from "./pool";
 export * from "./units";
 export * from "./present";
+export * from "./amount";
+export * from "./withdrawable";
+export * from "./limit-use";
+export * from "./earned";
+export * from "./pace";
+export * from "./pending";
 export * from "./statement";
 export * from "./counter";
 export * from "./refusal-store";
-export { tabStore, type KeyValueStore } from "./storage";
+export { browserStore, memoryStore, tabStore, type KeyValueStore } from "./storage";
 export { MockClient } from "./mock/client";
 export {
   MockWorld,

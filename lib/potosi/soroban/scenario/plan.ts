@@ -101,7 +101,7 @@ export function encodeVaultConfig(params: Params): xdr.ScVal {
     redeem_from_min_ltv_bps: [params.redeemFromMinLtvBps, "u32"],
     close_ltv_bps: [params.closeLtvBps, "u32"],
     close_bonus_bps: [200, "u32"],
-    close_delay_secs: [86_400, "u64"],
+    close_delay_secs: [params.closeDelaySecs, "u64"],
   });
 }
 

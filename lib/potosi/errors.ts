@@ -109,7 +109,7 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   Unconfirmed: "The transaction was sent but testnet has not confirmed it yet. It may still go through.",
   TransactionRejected: "The network did not accept this. Nothing was changed.",
   PasskeyCancelled: "The passkey request was cancelled or timed out, or this device has no passkey for this site. Nothing was sent.",
-  PasskeyUnsupported: "This browser or address cannot use passkeys. A test account in this tab still works.",
+  PasskeyUnsupported: "This browser or address cannot use passkeys. A test account in this browser still works.",
   PasskeyAccountMissing: "No Potosí account was found for that passkey, or it could not be checked.",
   SponsorUnavailable: "The service that pays the network fee is not answering. Nothing was sent.",
   SponsorRefused: "The service that pays the network fee refused this. Nothing was sent.",

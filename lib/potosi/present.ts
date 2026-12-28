@@ -4,7 +4,7 @@
  */
 import type { Address } from "./client";
 import { DAY } from "./params";
-import { SCALE, formatAmount, formatBps, parseAmount } from "./units";
+import { DECIMALS, SCALE, formatAmount, formatBps } from "./units";
 
 export type Locale = "es" | "en";
 
@@ -25,6 +25,10 @@ export function formatCount(value: bigint, locale: Locale): string {
   return localize(formatAmount(value, { minDecimals: whole ? 0 : 2, maxDecimals: whole ? 0 : 2 }), locale);
 }
 
+/** The same with every decimal it has, for an amount that is about to move: nothing is cut. */
+export const formatExact = (value: bigint, locale: Locale): string =>
+  localize(formatAmount(value, { minDecimals: value % SCALE === 0n ? 0 : 2, maxDecimals: DECIMALS }), locale);
+
 /** The amount in whole dollars. */
 export const formatWhole = (value: bigint, locale: Locale) =>
   localize(formatAmount(value, { minDecimals: 0, maxDecimals: 0 }), locale);
@@ -32,23 +36,10 @@ export const formatWhole = (value: bigint, locale: Locale) =>
 /** Basis points as a percentage: 9000 is "90%". */
 export const formatShare = (bps: number, locale: Locale) => localize(formatBps(bps), locale);
 
-/** A growth per day, with 7 decimals, as the percentage it makes in a year, to one decimal. */
+/** A growth per day, with 7 decimals, as the percentage it makes in a year. Two decimals, so that it agrees with the sums beside it. */
 export function formatYearlyRate(ratePerDay: bigint, locale: Locale): string {
-  const tenths = (ratePerDay * 365n * 1_000n + SCALE / 2n) / SCALE;
-  return localize(`${tenths / 10n}.${tenths % 10n}%`, locale);
-}
-
-/**
- * Reads an amount the way people type it in either language: the last mark is
- * the decimal one when at most two digits follow it. null when it is no amount.
- */
-export function parseMoney(text: string): bigint | null {
-  const cleaned = text.replace(/[\s$]/g, "");
-  if (!/^\d[\d.,]*$/.test(cleaned)) return null;
-  const last = Math.max(cleaned.lastIndexOf("."), cleaned.lastIndexOf(","));
-  const isDecimal = last >= 0 && cleaned.length - last - 1 <= 2;
-  const whole = (isDecimal ? cleaned.slice(0, last) : cleaned).replace(/[.,]/g, "");
-  return parseAmount(isDecimal ? `${whole}.${cleaned.slice(last + 1).padEnd(1, "0")}` : whole);
+  const bps = (ratePerDay * 365n * 10_000n + SCALE / 2n) / SCALE;
+  return localize(`${bps / 100n}.${String(bps % 100n).padStart(2, "0")}%`, locale);
 }
 
 /** "sábado, 10:41", with the day of the month once the weekday alone could be another week's. */

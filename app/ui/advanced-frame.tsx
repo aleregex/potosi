@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { MODE_NOTE, resolveMode } from "@/lib/potosi";
 import { DemoClock } from "./demo-clock";
-import { Footer, Header } from "./frame";
+import { Footer, Header, TestMark } from "./frame";
 import { NETWORK_NOTE_ID, NetworkChip } from "./network-chip";
 import { PasskeyBar } from "./passkey-bar";
 import { ReadProblem } from "./read-problem";
@@ -36,7 +36,12 @@ export function AdvancedFrame({ children }: { children: ReactNode }) {
             {copy.header.back}
           </Link>
         </Header>
-        {translated ? null : (
+        {/* The chip says it on the pages in English. */}
+        {translated ? (
+          <p className="pt-2 text-[12px] text-muted">
+            <TestMark />
+          </p>
+        ) : (
           <div lang="en" className="flex min-h-11 items-center justify-between gap-3 border-b border-line py-1">
             <NetworkChip />
             <PasskeyBar />

@@ -55,7 +55,7 @@ const GIFT = moneyMap({ bond: FAUCET_AMOUNT, ptsi: 0n, collateral: 0n, debt: 0n 
 
 /** The first screen's accounts start empty, and these do not. */
 const APART =
-  "It is not the account that the first screen makes: that one starts with no bonds. If you already have one in this tab, these pages use it as it is.";
+  "It is not the account that the first screen makes: that one starts with no bonds. If you already have one, these pages use it as it is.";
 
 /** The two passkey buttons: make an account, or come back to one. */
 function PasskeyButtons() {
@@ -161,8 +161,8 @@ export function AccountGate({
           </p>
           <PasskeyButtons />
           <h3 className={`mt-6 ${SECTION} ${SECTION_TITLE}`}>Without one</h3>
-          <p className="mb-3 mt-0.5 text-sm text-muted">A throwaway account that lasts until you close this tab.</p>
-          <EnterDemoButton label="Use a test account in this tab" />
+          <p className="mb-3 mt-0.5 text-sm text-muted">A throwaway account, kept in this browser until you leave it.</p>
+          <EnterDemoButton label="Use a test account in this browser" />
         </section>
       </>
     );

@@ -19,3 +19,13 @@ export function tabStore(): KeyValueStore {
     return memoryStore();
   }
 }
+
+/** localStorage: still there in another tab and after this one is closed. */
+export function browserStore(fallback: () => KeyValueStore): KeyValueStore {
+  try {
+    window.localStorage.getItem("potosi");
+    return window.localStorage;
+  } catch {
+    return fallback();
+  }
+}

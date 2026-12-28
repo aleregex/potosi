@@ -54,14 +54,24 @@ describe("the words of the first screens", () => {
   });
 
   it.each(["es", "en"] as const)("%s names PTSI once on the first screens", (locale) => {
-    const { enter, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common } = COPY[locale];
-    const all = strings({ enter, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common });
+    const { enter, start, bonds, dollars, amount, pending, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common } = COPY[locale];
+    const all = strings({ enter, start, bonds, dollars, yield: COPY[locale].yield, amount, pending, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common });
     expect(all.join(" ").match(/PTSI/g)).toHaveLength(1);
   });
 
   it("asks both languages for the same figures", () => {
     const names = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
     expect(strings(COPY.en).map(names)).toEqual(strings(COPY.es).map(names));
+  });
+
+  it("takes the rules of the contracts that are live, and types none of them", () => {
+    for (const path of [...FILES, "lib/potosi/limit-use.ts"]) expect(readFileSync(path, "utf8")).not.toContain("DEFAULT_PARAMS");
+    for (const locale of ["es", "en"] as const) {
+      const { wholeDays, ...common } = COPY[locale].common;
+      expect(strings({ ...COPY[locale], common }).filter((text) => text.includes(wholeDays.one))).toEqual([]);
+      const { enter, account, get } = COPY[locale];
+      for (const text of [enter.questions.risk.text, account.limit.states.calm, account.limit.states.near, account.limit.states.over, get.near]) expect(text).toContain("{delay}");
+    }
   });
 
   it("would notice them", () => {

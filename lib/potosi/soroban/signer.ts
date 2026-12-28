@@ -1,6 +1,6 @@
 /**
  * How an account signs a call and gets it applied. Two kinds exist: the test
- * key kept in this tab (here), and a passkey smart account (./passkey).
+ * key kept in this browser (here), and a passkey smart account (./passkey).
  */
 import type { SorobanEvent } from "@stellar/stellar-sdk";
 import type { Address } from "../client";

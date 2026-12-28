@@ -97,5 +97,5 @@ export function PriceNotice() {
 /** Holds back a screen that needs a price until there is one. */
 export function PriceGate({ place, children }: { place: Place; children: ReactNode }) {
   const refresh = usePriceRefresh();
-  return refresh.missing ? <Screen place={place} back="/account" intro={<Message {...refresh} />} /> : children;
+  return refresh.missing ? <Screen place={place} back="room" intro={<Message {...refresh} />} /> : children;
 }

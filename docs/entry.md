@@ -27,7 +27,7 @@ The SDF's hosted relayer proxy for the kit answered too, but its [rules](https:/
 
 ## What was built
 
-On testnet the first screen offers a test account, the visitor's own wallet and **Enter with your fingerprint or face** ([the ways in](app.md#the-ways-in)). The account gate of the Advanced pages offers **Create an account with a passkey**, **Sign in with a passkey I already have** and **Use a test account in this tab** (as before). Simulated mode is unchanged.
+On testnet the first screen offers a test account, the visitor's own wallet and **Enter with your fingerprint or face** ([the ways in](app.md#the-ways-in)). The account gate of the Advanced pages offers **Create an account with a passkey**, **Sign in with a passkey I already have** and **Use a test account in this browser** (as before). Simulated mode is unchanged.
 
 1. The browser asks the sponsor whether it is there, so that no passkey is made that cannot get an account.
 2. Smart Account Kit creates the passkey and deploys an OpenZeppelin smart account with it as its only signer. The kit's shared deployer authorizes the deployment; its address derives from the credential id.

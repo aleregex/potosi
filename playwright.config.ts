@@ -16,6 +16,8 @@ if (IN_APP) process.env.E2E_SPONSOR_SECRET ??= Keypair.random().secret();
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  // Checks that the server is of this mode, whoever started it.
+  globalSetup: "./tests/e2e/global-setup.ts",
   // Real transactions take seconds each, and the public network limits how many requests one address makes.
   fullyParallel: !LIVE,
   workers: LIVE ? 1 : undefined,

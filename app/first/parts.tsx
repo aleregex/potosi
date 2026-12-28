@@ -4,9 +4,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { DESK_COLUMNS, Footer, Header, type Place } from "@/app/ui/frame";
+import { DESK_COLUMNS, Footer, Header, PLACE_PATH, TestMark, useCameFrom, type Place } from "@/app/ui/frame";
 import { BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
-import { Coin } from "./coin";
 
 /**
  * Tells the grid how tall the headline is. With that the headline and the
@@ -26,8 +25,7 @@ function measured(intro: HTMLElement | null) {
 
 /**
  * One of the first screens. On a phone and on a tablet it is one column:
- * `intro`, `children`, `outro` and, at the bottom of the first screenful,
- * `actions`. From `lg` on it is a desk: the words and the buttons at the left,
+ * `intro`, `children`, `outro` and, right under them, `actions`. From `lg` on it is a desk: the words and the buttons at the left,
  * the documents (`children`) at the right, a little larger as the window grows,
  * and the foot follows them instead of the bottom of the window. `more` is what
  * comes after the buttons on a phone and under the documents on a desk. The order of the page is the same
@@ -48,24 +46,22 @@ export function Screen({
   outro?: ReactNode;
   actions?: ReactNode;
   more?: ReactNode;
-  back?: string;
-  /** What the line in the header marks: an action, or the account. */
+  /** Where the link at the top leads. "room": to the room the visitor came from. */
+  back?: "room" | (string & {});
+  /** What the line in the header marks. */
   place?: Place;
   gap?: string;
 }) {
   const { copy } = useCopy();
   const { readProblem } = usePotosi();
+  const room = useCameFrom();
+  const target = back === "room" ? room : back;
+  const named = (["account", "bonds", "dollars"] as const).find((one) => PLACE_PATH[one] === target);
   return (
     <div className="mx-auto w-full max-w-[440px] leading-[1.3] lg:max-w-[1200px]">
       <div className={`flex min-h-svh flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
         <Header place={place}>
-          {back === undefined ? (
-            <span>{copy.header.note}</span>
-          ) : (
-            <Link href={back} className="-my-[9px] inline-flex min-h-11 items-center text-[13px] text-ink underline underline-offset-2 hover:text-positive">
-              {copy.header.back}
-            </Link>
-          )}
+          <TestMark />
         </Header>
         {readProblem === null ? null : (
           <p role="alert" data-testid="first-read-problem" className="border border-ink bg-surface px-3 py-2 text-[13px]">
@@ -76,6 +72,12 @@ export function Screen({
           className={`flex flex-1 flex-col ${DESK_COLUMNS} lg:min-h-[58vh] lg:flex-none ${more === undefined ? "lg:grid-rows-[var(--intro-height,auto)_1fr]" : "lg:grid-rows-[var(--intro-height,auto)_auto_1fr]"} lg:gap-y-0 lg:pt-(--desk-top) ${gap}`}
         >
           <div ref={measured} className="contents lg:col-start-1 lg:row-start-1 lg:row-end-[var(--intro-end,2)] lg:flex lg:flex-col lg:gap-5 lg:self-start desk:sticky desk:top-10">
+            {target === undefined ? null : (
+              <Link href={target} className="-my-3 inline-flex min-h-11 w-fit items-center gap-1.5 text-[15px] underline underline-offset-2 hover:text-positive" data-testid="back">
+                <span aria-hidden="true">←</span>
+                {named === undefined ? copy.header.back : copy.header.places[named]}
+              </Link>
+            )}
             {intro}
           </div>
           {children === undefined ? null : (
@@ -88,7 +90,7 @@ export function Screen({
               className={`contents lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col lg:gap-7 lg:self-start ${more === undefined ? "" : "lg:row-span-2"} desk:sticky desk:top-[calc(2.5rem+var(--intro-height,0px))] ${outro ? "lg:pt-5" : "lg:pt-7"}`}
             >
               {outro}
-              {actions === undefined ? null : <div className="mt-auto flex flex-col gap-2.5 lg:mt-0 lg:max-w-[360px]">
+              {actions === undefined ? null : <div className="mt-1 flex flex-col gap-2.5 lg:mt-0 lg:max-w-[360px]">
                   <OneProblem>{actions}</OneProblem>
                 </div>}
             </div>
@@ -109,6 +111,9 @@ export function Title({ children, large = false }: { children: ReactNode; large?
   return <h1 className={`text-wrap font-serif font-semibold leading-[1.15] lg:text-balance ${large ? "text-[30px] lg:text-[clamp(50px,3.3vw,62px)] lg:leading-[1.08] lg:tracking-[-0.01em]" : "text-[28px] lg:text-[clamp(38px,2.5vw,48px)] lg:leading-[1.12]"}`}>{children}</h1>;
 }
 
+/** The sentence under a title. */
+export const Lead = ({ children, testId, ...data }: { children: ReactNode; testId?: string; "data-lacks"?: string }) => <p data-testid={testId} {...data} className="text-[16px] leading-[1.45] text-muted lg:text-[clamp(17px,0.95vw,19px)] lg:text-pretty">{children}</p>;
+
 /** A sheet of paper. */
 export function Document({ children, gap = "gap-1.5", testId }: { children: ReactNode; gap?: string; testId?: string }) {
   return (
@@ -118,51 +123,11 @@ export function Document({ children, gap = "gap-1.5", testId }: { children: Reac
   );
 }
 
-/**
- * The certificate, with its double frame and, on a desk, its seal. As an
- * `example` a phone shows only what is under the line, without the paper.
- */
-export function Certificate({
-  corner,
-  value,
-  valueTestId,
-  example = false,
-  about,
-  children,
-}: {
-  corner: ReactNode;
-  value: ReactNode;
-  valueTestId: string;
-  example?: boolean;
-  /** A quiet sentence about the bonds, under what they are. */
-  about?: ReactNode;
-  children: ReactNode;
-}) {
-  const { copy } = useCopy();
-  const t = copy.account;
+/** The paper with the double frame of a certificate: what the visitor has. */
+export function Certificate({ children, testId = "certificate" }: { children: ReactNode; testId?: string }) {
   return (
-    <section data-testid="certificate" className={example ? "lg:rounded-form lg:border lg:border-ink lg:bg-surface lg:p-[3px]" : "rounded-form border border-ink bg-surface p-[3px]"}>
-      <div className={example ? "lg:relative lg:flex lg:flex-col lg:gap-1.5 lg:border lg:border-ink lg:px-5 lg:py-4" : "relative flex flex-col gap-1.5 border border-ink px-4 py-3 lg:px-5 lg:py-4"}>
-        <div className={example ? "hidden lg:contents" : "contents"}>
-          <div className="flex justify-between gap-3">
-            <Caps as="h2">{t.certificate}</Caps>
-            {corner}
-          </div>
-          <Coin legend={copy.enter.coin} className="absolute right-5 top-[45px] hidden size-[86px] lg:block" />
-          <p className="numeric text-[34px] font-medium leading-[1.15] lg:mt-3" data-testid={valueTestId}>
-            {value}
-          </p>
-          <p className={`text-[14px] text-muted ${about ? "" : "lg:mb-5"}`}>{t.bonds}</p>
-          {about ? (
-            // On a desk it stops short of the seal at the right.
-            <p className="text-[13px] leading-[1.4] text-muted lg:mb-3 lg:pr-28 lg:text-pretty" data-testid="bonds-from">
-              {about}
-            </p>
-          ) : null}
-          <Hairline className="my-1" />
-        </div>
-        {children}
-      </div>
+    <section data-testid={testId} className="rounded-form border border-ink bg-surface p-[3px]">
+      <div className="relative flex flex-col gap-1.5 border border-ink px-4 py-4 lg:px-5 lg:py-5">{children}</div>
     </section>
   );
 }
@@ -171,12 +136,12 @@ export function Caps({ children, as: Tag = "p" }: { children: ReactNode; as?: "p
   return <Tag className="caps">{children}</Tag>;
 }
 
-/** What something is, and its figure at the right. */
+/** What something is, and its figure at the right. The figure never breaks in two. */
 export function Line({ label, children, testId, size = "text-[15px]", figure = "font-medium" }: { label: string; children: ReactNode; testId?: string; size?: string; figure?: string }) {
   return (
     <div className={`flex items-baseline justify-between gap-3 ${size}`}>
       <span className="text-muted">{label}</span>
-      <span className={`numeric ${figure}`} data-testid={testId}>
+      <span className={`numeric whitespace-nowrap text-right ${figure}`} data-testid={testId}>
         {children}
       </span>
     </div>

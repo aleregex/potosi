@@ -23,7 +23,10 @@ import { SessionStore, memoryStore, tabStore, type KeyValueStore } from "./store
 const FAUCET_BONDS = 10_000n * SCALE;
 
 export interface TestnetOptions extends NetworkOptions {
+  /** What ends with the tab. */
   storage?: KeyValueStore;
+  /** Where the test account is kept. `storage` when only that one is given. */
+  accountStorage?: KeyValueStore;
   horizonUrl?: string;
   friendbotUrl?: string;
   /** null switches passkey accounts off. */
@@ -39,7 +42,7 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
   const horizonUrl = options.horizonUrl ?? TESTNET_URLS.horizon;
   const friendbotUrl = options.friendbotUrl ?? TESTNET_URLS.friendbot;
   const storage = options.storage ?? tabStore();
-  const session = new SessionStore(storage, vault);
+  const session = new SessionStore(storage, vault, options.accountStorage ?? options.storage ?? browserStore(memoryStore));
   const setup = new PriceSetupReader(network);
   const past = new EventHistory(network);
   const listeners = new Set<() => void>();

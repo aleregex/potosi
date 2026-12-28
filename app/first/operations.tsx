@@ -2,7 +2,7 @@
 
 import { useCopy } from "@/app/copy";
 import { fill, type Copy, type Locale } from "@/lib/i18n";
-import { formatCount, formatMoney, formatWhen, type Activity } from "@/lib/potosi";
+import { SCALE, formatCount, formatMoney, formatWhen, type Activity } from "@/lib/potosi";
 import { INLINE_LINK } from "./parts";
 
 const NAMED = ["faucet", "deposit", "mint", "repay", "withdraw", "pay", "sell", "redeem"] as const;
@@ -17,7 +17,7 @@ export function operationText({ kind }: Activity, words: Copy["operations"]): st
 
 function operationAmount({ kind, amount }: Activity, words: Copy["operations"], locale: Locale): string | null {
   if (amount === null || !isNamed(kind)) return null;
-  return IN_BONDS.includes(kind) ? fill(words.bonds, { count: formatCount(amount, locale) }) : formatMoney(amount, locale);
+  return IN_BONDS.includes(kind) ? fill(amount === SCALE ? words.bond : words.bonds, { count: formatCount(amount, locale) }) : formatMoney(amount, locale);
 }
 
 /** Operations with when they happened. A real one links to the transaction that made it. */

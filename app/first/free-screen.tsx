@@ -8,13 +8,13 @@ import { fill } from "@/lib/i18n";
 import { askTooMuch, formatMoney, formatWhole, freeBonds, saveRefusal, tabStore, tooMuch } from "@/lib/potosi";
 import { NETWORK_ACCOUNT } from "@/lib/potosi/accounts";
 import { ActionButton } from "./action-button";
-import { ButtonLink, Caps, Document, Line, Note, Screen, Title, Waiting } from "./parts";
+import { ButtonLink, Caps, Document, Lead, Line, Note, Screen, Title, Waiting } from "./parts";
 import { TellAuthor } from "./tell-author";
 import { useVisit } from "./use-statement";
 
 /**
- * Screen 5: nothing is owed and the bonds are back in the wallet, with an
- * invitation to ask for too much. While some are still kept it says that
+ * Screen 5, for the curious: nothing is owed and the bonds are back in the
+ * wallet, with an invitation to ask for too much. While some are still kept it says that
  * instead, and offers to free them.
  */
 export function FreeScreen() {
@@ -38,10 +38,11 @@ export function FreeScreen() {
     if (document.activeElement === document.body) document.querySelector<HTMLElement>("[data-testid=ask-too-much]")?.focus({ preventScroll: true });
   }, [kept]);
 
-  if (visit === null) return <Waiting place="withdraw" />;
+  if (visit === null) return <Waiting place="bonds" />;
   const t = copy.free;
   const { client, account, statement } = visit;
-  const asked = formatWhole(tooMuch(statement.available), locale);
+  const whole = (value: bigint) => `$${formatWhole(value, locale)}`;
+  const asked = whole(tooMuch(statement.available));
   const open = statement.available > 0n;
   // Only an account the test network knows: a simulated one is a label that nobody can check.
   const real = mode === "testnet" && NETWORK_ACCOUNT.test(account.address);
@@ -85,7 +86,7 @@ export function FreeScreen() {
   if (kept) {
     return (
       <Screen
-        place="withdraw"
+        place="bonds"
         intro={<Title>{t.keptTitle}</Title>}
         actions={
           <ActionButton key="release" testId="release" action={release}>
@@ -100,17 +101,14 @@ export function FreeScreen() {
 
   return (
     <Screen
-      place="withdraw"
-      intro={<Title>{t.title}</Title>}
-      outro={
-        <section className="mt-2 flex flex-col gap-2.5 border-t border-ink pt-4 lg:mt-0">
-          <h2 className="text-wrap font-serif text-[22px] font-semibold leading-[1.2] lg:text-balance lg:text-[clamp(24px,1.5vw,28px)]">{t.trapTitle}</h2>
-          <p className="text-[16px] leading-[1.45] text-muted lg:text-[clamp(16px,0.9vw,18px)]" data-testid="trap">
-            {open
-              ? fill(t.trap, { bonds: formatWhole(statement.value, locale), limit: formatWhole(statement.limit, locale), asked })
-              : copy.account.notNow.price}
-          </p>
-        </section>
+      place="bonds"
+      intro={
+        <>
+          <Title>{t.title}</Title>
+          <Lead testId="trap">
+          {open ? fill(t.trap, { bonds: whole(statement.value), limit: whole(statement.limit), asked }) : copy.account.notNow.price}
+          </Lead>
+        </>
       }
       actions={
         <>

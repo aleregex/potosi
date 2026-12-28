@@ -6,7 +6,7 @@ import { ErrorCode, PotosiError } from "./errors";
 import { MockClient } from "./mock/client";
 import { FAUCET_AMOUNT, MockWorld } from "./mock/world";
 import { DAY, HOUR } from "./params";
-import { TEST_BONDS_CAP, TEST_WALLET_BONDS, chartPoints, earnedWhileKept, pathOperations, quickChoices, situationOf, spanOf, statementOf, testBondsLeft, tooMuch, valueSeries } from "./statement";
+import { TEST_BONDS_CAP, TEST_WALLET_BONDS, accountAfter, chartPoints, earnedWhileKept, missingFor, pathOperations, quickChoices, situationOf, spanOf, statementOf, testBondsLeft, tooMuch, valueSeries } from "./statement";
 import { FAUCET_CAP } from "./soroban/scenario/plan";
 import { memoryStore } from "./storage";
 import { SCALE } from "./units";
@@ -34,6 +34,26 @@ describe("the visitor's statement", () => {
     const limit = await client.limit(ME);
     expect(before.limit).toBe(limit.maxDebt);
     expect(statement).toMatchObject({ owed: 300n * SCALE, available: limit.available, returnable: 300n * SCALE, bonds: TEST_WALLET_BONDS });
+  });
+
+  it("tells before each operation what the account will be after it", async () => {
+    const steps = [["deposit", 1_000], ["mint", 300], ["repay", 100], ["withdraw", 400]] as const;
+    for (const [kind, whole] of steps) {
+      const amount = BigInt(whole) * SCALE;
+      const account = { balances: await client.balances(ME), position: await client.position(ME) };
+      const told = accountAfter(account, kind, amount);
+      await client.submit({ kind, user: ME, amount });
+      expect(told).toEqual({ balances: await client.balances(ME), position: await client.position(ME) });
+    }
+  });
+
+  it("asks for dollars back before a withdrawal only when no bond can leave", async () => {
+    await getDollars(client, ME, 300n * SCALE);
+    const { statement } = await read();
+    expect(missingFor(statement, "active", 1n).withdraw).toBeNull();
+    expect(missingFor(statement, "active", 0n).withdraw).toBe("giveBack");
+    expect(missingFor({ ...statement, owed: 0n }, "active", 0n).withdraw).toBe("halted");
+    expect(missingFor({ ...statement, kept: 0n }, "active", 0n).withdraw).toBe("deposit");
   });
 
   it("names the situation of the account", async () => {

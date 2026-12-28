@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { LANG_COOKIE, isLocale } from "@/lib/i18n";
@@ -62,39 +62,63 @@ export function LanguageSwitch() {
 /** The two columns of the desk. The header stands on the same ones. */
 export const DESK_COLUMNS = "lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-[72px]";
 
-/** Which of the four actions a screen belongs to, or the account itself, which is none of them. */
-export type Place = AccountAction | "account";
+/** The rooms of the account, which the line at the top of a desk names. */
+export type Place = "account" | "bonds" | "dollars" | "yield";
 
-/** The address of each action. */
+export const PLACE_PATH: Record<Place, string> = { account: "/account", bonds: "/bonds", dollars: "/dollars", yield: "/yield" };
+const PLACES = Object.keys(PLACE_PATH) as Place[];
+
+/** The address of each action, and the room it belongs to. */
 export const ACTION_PATH: Record<AccountAction, string> = { deposit: "/deposit", withdraw: "/withdraw", get: "/get", giveBack: "/give-back" };
+export const ACTION_PLACE: Record<AccountAction, Place> = { deposit: "bonds", withdraw: "bonds", get: "dollars", giveBack: "dollars" };
 
-/** The four actions two by two, as the account shows them: the bonds kept here, and the dollars against them. */
-export const ACTION_GROUPS = [
-  { group: "bonds", actions: ["deposit", "withdraw"] },
-  { group: "dollars", actions: ["get", "giveBack"] },
-] as const satisfies ReadonlyArray<{ group: string; actions: readonly AccountAction[] }>;
+/** The room the visitor was in last, for the way back from what is opened there. Another page load starts from the account. */
+let room = PLACE_PATH.account;
+const roomListeners = new Set<() => void>();
 
-/** The four actions in words, with the one the visitor is in marked. Whoever has an account goes from one to another here. Only where there is room for it. */
+/** Notes that the visitor is in a room. Its screen stays mounted while another covers it, and this runs again when it comes back. */
+export function useRoom(place: "account" | "bonds" | "dollars"): void {
+  useEffect(() => {
+    room = PLACE_PATH[place];
+    for (const listener of roomListeners) listener();
+  }, [place]);
+}
+
+const listenToRoom = (listener: () => void) => {
+  roomListeners.add(listener);
+  return () => void roomListeners.delete(listener);
+};
+
+/** The address of the room the visitor came from: the account after opening a link. */
+export const useCameFrom = (): string => useSyncExternalStore(listenToRoom, () => room, () => PLACE_PATH.account);
+
+/** Says on every screen that no money here is real. Nothing where it is. */
+export function TestMark() {
+  const { copy } = useCopy();
+  const { mode } = usePotosi();
+  return mode === "mainnet" ? null : <span data-testid="test-mark">{copy.header.note[mode]}</span>;
+}
+
+/** The rooms in words, with the one the visitor is in marked. Only where there is room for it, and only with an account to open. */
 function PathLine({ place }: { place: Place }) {
   const { copy } = useCopy();
   const { account } = usePotosi();
+  if (account === null) return <span className="mr-auto" />;
   return (
-    <nav aria-label={copy.header.path} data-testid="path-line" className="mr-auto hidden items-center gap-3 whitespace-nowrap text-[13px] lg:flex xl:gap-4">
-      {ACTION_GROUPS.map(({ group, actions }) => (
-        <ul key={group} className="flex items-center gap-3 border-line not-first:border-l not-first:pl-3 xl:gap-4 xl:not-first:pl-4">
-          {actions.map((action) => (
-            <li key={action} aria-current={action === place ? "page" : undefined} className="aria-[current=page]:font-medium aria-[current=page]:text-ink">
-              {account === null || action === place ? (
-                copy.header.steps[action]
-              ) : (
-                <Link href={ACTION_PATH[action]} className="-my-3 inline-flex min-h-11 items-center underline-offset-2 hover:text-ink hover:underline">
-                  {copy.header.steps[action]}
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-      ))}
+    <nav aria-label={copy.header.path} data-testid="path-line" className="mr-auto hidden whitespace-nowrap text-[13px] lg:block">
+      <ul className="flex items-center gap-5">
+        {PLACES.map((one) => (
+          <li key={one}>
+            <Link
+              href={PLACE_PATH[one]}
+              aria-current={one === place ? "page" : undefined}
+              className="-my-3 inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline aria-[current=page]:font-medium aria-[current=page]:text-ink"
+            >
+              {copy.header.places[one]}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }
@@ -115,10 +139,42 @@ export function Header({ children, place }: { children?: ReactNode; place?: Plac
 
 const LINK = "inline-flex min-h-11 items-center underline underline-offset-4 hover:text-positive";
 
+/**
+ * The way out of an account. A test account ends with it, because its key is
+ * only here, so it says that and asks once more. A wallet or a passkey can
+ * come back, so it just leaves.
+ */
+function Leave() {
+  const { copy } = useCopy();
+  const { mode, testAccount, leave } = usePotosi();
+  const [asking, setAsking] = useState(false);
+  const t = copy.footer.leaving;
+  if (!asking) {
+    return (
+      <button type="button" className={LINK} data-testid="leave" onClick={() => (testAccount ? setAsking(true) : void leave())}>
+        {copy.footer.leave}
+      </button>
+    );
+  }
+  return (
+    <div role="group" aria-label={copy.footer.leave} data-testid="leaving" className="my-2 flex max-w-[440px] flex-col gap-1 border border-ink bg-surface px-3 py-2.5 leading-[1.45] text-ink">
+      <p>{mode === "mock" ? t.simulated : t.text}</p>
+      <p className="flex flex-wrap gap-x-5">
+        <button type="button" autoFocus className={LINK} data-testid="leave-stay" onClick={() => setAsking(false)}>
+          {t.stay}
+        </button>
+        <button type="button" className={LINK} data-testid="leave-confirm" onClick={() => void leave()}>
+          {t.confirm}
+        </button>
+      </p>
+    </div>
+  );
+}
+
 /** Everything that is not on the main path, under it. */
 export function Footer({ children }: { children?: ReactNode }) {
   const { copy } = useCopy();
-  const { account, leave } = usePotosi();
+  const { account } = usePotosi();
   return (
     <footer className="border-t border-line pt-1 text-[13px] text-muted">
       <nav aria-label={copy.footer.label}>
@@ -140,9 +196,7 @@ export function Footer({ children }: { children?: ReactNode }) {
           </li>
           {account === null ? null : (
             <li>
-              <button type="button" className={LINK} data-testid="leave" onClick={() => void leave()}>
-                {copy.footer.leave}
-              </button>
+              <Leave />
             </li>
           )}
         </ul>

@@ -7,7 +7,7 @@
  */
 import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import { expect, test, type Page } from "@playwright/test";
-import { FAUCET_AMOUNT, SCALE, TEST_WALLET_BONDS, formatMoney, formatShare, formatWhole, maxDebt, quickChoices, type Locale } from "../../lib/potosi";
+import { FAUCET_AMOUNT, SCALE, TEST_WALLET_BONDS, formatCount, formatMoney, formatWhole, maxDebt, quickChoices, readAmount, type Locale } from "../../lib/potosi";
 import { COPY } from "../../lib/i18n/load";
 import { fill } from "../../lib/i18n";
 import deployment from "../../deployments/testnet.json";
@@ -16,6 +16,9 @@ import { fits, tid } from "./nav";
 import { startSponsor, virtualAuthenticator, type RunningSponsor } from "./passkey-setup";
 
 const BROWSER: Record<Locale, string> = { es: "es-AR", en: "en-US" };
+
+/** Bonds as a screen counts them, with their unit. */
+const countOf = (amount: bigint, locale: Locale) => fill(COPY[locale].operations[amount === SCALE ? "bond" : "bonds"], { count: formatCount(amount, locale) });
 
 /** Reads the page's money back, in either language. */
 const dollars = (text: string | null) => BigInt((text ?? "").replace(/\D/g, "")) * (SCALE / 100n);
@@ -29,12 +32,23 @@ async function expectScreen(page: Page, path: RegExp | string, button: string) {
   expect(await solid.count()).toBeLessThanOrEqual(1);
 }
 
-/** The four actions of the account in the order of the screen, which are links in every state. */
-const ACTIONS = ["go-deposit", "go-withdraw", "go-get", "go-give-back"];
-const actionsOf = (page: Page) =>
-  tid(page, "account-actions")
+/** The headline of the screen in view. */
+const headline = (page: Page) => page.getByRole("heading", { level: 1 }).filter({ visible: true });
+
+/** The two lines of the account, which are links in every state and lead to all four actions. */
+const ROWS = ["row-bonds", "row-dollars"];
+const linksIn = (page: Page, id: string) =>
+  tid(page, id)
     .getByRole("link")
     .evaluateAll((links) => links.map((link) => (link as HTMLElement).dataset.testid));
+
+/** From the account to an action: the room it belongs to, and then the button in it. */
+const ROOM = { "go-deposit": "row-bonds", "go-withdraw": "row-bonds", "go-get": "row-dollars", "go-give-back": "row-dollars" } as const;
+async function open(page: Page, action: keyof typeof ROOM) {
+  await tid(page, ROOM[action]).click();
+  await expect(page).toHaveURL(/\/(bonds|dollars)$/);
+  await tid(page, action).click();
+}
 
 /** A reload keeps the visitor where they were. */
 async function reload(page: Page, button: string) {
@@ -61,27 +75,34 @@ const TEST_WALLET: Start = { bonds: TEST_WALLET_BONDS, worth: 1_085n * SCALE, mo
 const FULL: Start = { bonds: FAUCET_AMOUNT, worth: 108_500_300_000n, most: 97_650_000_000n };
 
 /**
- * The account of somebody who has just come in: no bonds, the four actions, all
- * of them open, and apart from them a button that gets test bonds. Returns the transaction that brought them.
+ * The account of somebody who has just come in. The first of the three steps
+ * can be skipped, and the account then has no bonds, its two lines, and one
+ * button, which gets test bonds. Returns the transaction that brought them.
  */
-async function getTestBonds(page: Page, locale: Locale, account: () => Promise<string>): Promise<string> {
+async function getTestBonds(page: Page, locale: Locale, account: () => Promise<string>, entered: "start" | "account" = "start"): Promise<string> {
   const copy = COPY[locale];
   await expect(tid(page, "get-bonds")).toBeVisible({ timeout: LIVE ? 180_000 : undefined });
+  if (entered === "start") {
+    await expectScreen(page, /\/start$/, "get-bonds");
+    await expect(tid(page, "start-step")).toHaveText(fill(copy.start.step, { step: 1, total: 3 }));
+    await tid(page, "start-skip").click();
+  }
   await expectScreen(page, /\/account$/, "get-bonds");
-  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(copy.account.emptyTitle);
+  await expect(headline(page)).toHaveText(copy.account.title);
   await expect(tid(page, "where-bonds-come-from")).toHaveText(copy.account.trial.test);
-  expect(await actionsOf(page)).toEqual(ACTIONS);
-  await expect(tid(page, "go-deposit")).toHaveClass(/bg-ink/);
-  for (const figure of ["wallet-bonds", "kept-bonds"]) await expect(tid(page, figure)).toHaveText("0");
+  expect(await linksIn(page, "rows")).toEqual(ROWS);
+  await expect(tid(page, "get-bonds")).toHaveClass(/bg-ink/);
+  await expect(tid(page, "row-bonds-figure")).toHaveText(countOf(0n, locale));
+  await expect(tid(page, "row-dollars-figure")).toHaveText(formatMoney(0n, locale));
   await expect(tid(page, "get-bonds")).toHaveText(fill(copy.account.trial.submit, { bonds: formatWhole(TEST_WALLET_BONDS, locale) }));
   await expect(tid(page, "value")).toHaveText(formatMoney(0n, locale));
   await reload(page, "get-bonds");
   expect(await bondsOf(page, LIVE ? await account() : null)).toEqual({ wallet: 0n, kept: 0n, owed: 0n });
   await tid(page, "get-bonds").click();
-  await expect(tid(page, "wallet-bonds")).toHaveText(formatWhole(TEST_WALLET_BONDS, locale), { timeout: LIVE ? 120_000 : undefined });
-  // The next thing to do is in ink, and the faucet still has bonds for this account.
+  await expect(tid(page, "row-bonds-figure")).toHaveText(countOf(TEST_WALLET_BONDS, locale), { timeout: LIVE ? 120_000 : undefined });
+  // The next thing to do is in ink, alone, and the faucet still has bonds for this account, one tap away.
   await expect(tid(page, "go-deposit")).toHaveClass(/bg-ink/);
-  await expect(tid(page, "get-bonds")).toBeVisible();
+  await expect(tid(page, "get-bonds")).toHaveCount(0);
   const received = tid(page, "operation");
   await expect(received).toHaveCount(1);
   const hash = (await received.getAttribute("data-hash"))!;
@@ -89,6 +110,10 @@ async function getTestBonds(page: Page, locale: Locale, account: () => Promise<s
     await expect(received.getByRole("link")).toHaveAttribute("href", `https://stellar.expert/explorer/testnet/tx/${hash}`);
     expect(await succeededOnTestnet(hash)).toBe(true);
   }
+  await tid(page, "row-bonds").click();
+  await expect(tid(page, "get-bonds")).toBeVisible();
+  await tid(page, "back").click();
+  await expect(page).toHaveURL(/\/account$/);
   return hash;
 }
 
@@ -103,18 +128,26 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   const taken = quickChoices(most)[1];
 
   // 1. The account: bonds and nothing taken yet, and the limit is the contracts' own.
-  await expectScreen(page, /\/account$/, "go-get");
-  await expect(tid(page, "owed")).toHaveText(money(0n));
+  await expectScreen(page, /\/account$/, "go-deposit");
+  await expect(tid(page, "row-dollars-figure")).toHaveText(money(0n));
   await expect(tid(page, "operation")).toHaveCount(1);
   await expect(tid(page, "operation")).toContainText(copy.operations.faucet);
+  if (!LIVE) await expect(tid(page, "value")).toHaveText(money(worth));
+  await reload(page, "go-deposit");
+  await tid(page, "go-yield").click();
+  await expect(page).toHaveURL(/\/yield$/);
   await expect(tid(page, "chart-caption")).toBeVisible();
+  await tid(page, "back").click();
+  await tid(page, "row-dollars").click();
+  await expectScreen(page, /\/dollars$/, "go-get");
+  await expect(tid(page, "owed")).toHaveText(money(0n));
+  await expect(tid(page, "held")).toHaveText(money(0n));
   if (LIVE) {
     await expect(async () => {
       const { mintPrice, maxLtvBps } = await chainTerms();
       await expect(tid(page, "available")).toHaveText(money(maxDebt(bonds, mintPrice, maxLtvBps)), { timeout: 1_000 });
     }).toPass({ timeout: 60_000 });
   } else {
-    await expect(tid(page, "value")).toHaveText(money(worth));
     await expect(tid(page, "available")).toHaveText(money(most));
   }
   await reload(page, "go-get");
@@ -122,13 +155,13 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
 
   // 2. How much.
   await expectScreen(page, /\/get$/, "get-submit");
-  await expect(tid(page, "get-receive")).toHaveText(money(taken));
+  await expect(tid(page, "get-owe")).toHaveText(money(taken));
   await reload(page, "get-submit");
   await tid(page, "get-submit").click();
 
   // 3. The receipt.
   await expectScreen(page, /\/receipt\/[\w-]+$/, "back-to-account");
-  await expect(tid(page, "receipt-amount")).toHaveText(money(taken));
+  await expect(tid(page, "receipt-amount")).toHaveText(`$${formatCount(taken, locale)}`);
   await expect(tid(page, "receipt-owed")).toHaveText(money(taken));
   const hash = page.url().split("/").pop()!;
   const account = LIVE ? await owner(hash) : null;
@@ -141,24 +174,37 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   }
   await reload(page, "back-to-account");
   await tid(page, "back-to-account").click();
-  await expect(tid(page, "owed")).toHaveText(money(taken));
+  await expect(tid(page, "row-dollars-figure")).toHaveText(money(taken));
+  await expect(tid(page, "row-dollars-text")).toContainText(money(taken));
   await expect(tid(page, "operation")).toHaveCount(3);
   await tid(page, "go-give-back").click();
 
   // 4. Give back.
   await expectScreen(page, /\/give-back$/, "give-back-submit");
-  await expect(tid(page, "give-back-owed")).toHaveText(money(taken));
+  await expect(tid(page, "give-back-amount-hint")).toContainText(money(taken));
+  await expect(tid(page, "give-back-left")).toHaveText(money(0n));
   await reload(page, "give-back-submit");
   await tid(page, "give-back-submit").click();
 
-  // 5. Free.
+  // 5. Nothing is owed, and the bonds are where they were: taking them out is the next step, not something that happened.
+  await expectScreen(page, /\/receipt\/[\w-]+$/, "receipt-withdraw");
+  await expect(headline(page)).toHaveText(copy.receipt.returnedAllTitle);
+  await expect(tid(page, "receipt-free")).toContainText(countOf(bonds, locale));
+  expect(await bondsOf(page, account)).toEqual({ wallet: 0n, kept: bonds, owed: 0n });
+  await reload(page, "receipt-withdraw");
+  await tid(page, "receipt-withdraw").click();
+  await expectScreen(page, /\/withdraw$/, "withdraw-submit");
+  await expect(tid(page, "withdraw-submit")).toHaveText(fill(copy.move.withdraw.submit, { bonds: countOf(bonds, locale) }));
+  await tid(page, "withdraw-submit").click();
+  await expectScreen(page, /\/receipt\/[\w-]+$/, "go-free");
+  await tid(page, "go-free").click();
   await expectScreen(page, /\/free$/, "ask-too-much");
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(copy.free.title);
   await expect(tid(page, "free-owed")).toHaveText(money(0n));
   // The line for whoever is not the author needs an account the network knows.
   await expect(tid(page, "tell-author")).toHaveCount(LIVE ? 1 : 0);
   if (LIVE) await expect(tid(page, "tell-sentence")).toContainText(account!);
-  // The headline is true: every bond is in the wallet again.
+  // Every bond is in the wallet again.
   expect(await bondsOf(page, account)).toEqual({ wallet: bonds, kept: 0n, owed: 0n });
   await reload(page, "ask-too-much");
   await tid(page, "ask-too-much").click();
@@ -219,11 +265,16 @@ for (const locale of ["es", "en"] as const) {
       await page.goto("/");
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.enter.title);
-      await expect(tid(page, "enter-rate")).toHaveText(locale === "es" ? /^\d+,\d%$/ : /^\d+\.\d%$/);
-      if (LIVE) await expect(tid(page, "enter-share")).toHaveText(formatShare((await chainTerms()).maxLtvBps, locale));
-      else await expect(tid(page, "enter-share")).toHaveText("90%");
-      await expect(tid(page, "enter-test")).toHaveText(copy.enter.test);
-      await expectScreen(page, /\/$/, way);
+      await expect(tid(page, "enter-rate")).toHaveText(locale === "es" ? /^Rinden \d+,\d\d% al año$/ : /^They earn \d+\.\d\d% a year$/);
+      if (LIVE) {
+        await expect(async () => {
+          const { mintPrice, maxLtvBps } = await chainTerms();
+          await expect(tid(page, "example-available")).toHaveText(formatMoney(maxDebt(1_000n * SCALE, mintPrice, maxLtvBps), locale), { timeout: 1_000 });
+        }).toPass({ timeout: 60_000 });
+      } else await expect(tid(page, "example-available")).toHaveText(formatMoney(TEST_WALLET.most, locale));
+      await expect(tid(page, "enter-test")).toHaveText(copy.enter.start);
+      await expectScreen(page, /\/$/, "enter-test");
+      if (LIVE) await tid(page, "enter-own").locator("summary").click();
       await tid(page, way).click();
       const received = await getTestBonds(page, locale, () => passkeyAccount(page));
       if (LIVE) expect(await sourceOf(received)).toBe(sponsor!.address);
@@ -234,7 +285,7 @@ for (const locale of ["es", "en"] as const) {
         return passkeyAccount(page);
       });
 
-      console.log(`${locale}: ${Math.round((Date.now() - started) / 1000)} s from the first page to the last, with seven reloads`);
+      console.log(`${locale}: ${Math.round((Date.now() - started) / 1000)} s from the first page to the last, with eight reloads`);
       expect(errors).toEqual([]);
     });
   });
@@ -249,18 +300,21 @@ for (const locale of ["es", "en"] as const) {
       const errors = errorsOf(page);
       const copy = COPY[locale];
       const LONG = { timeout: LIVE ? 120_000 : undefined };
-      const bonds = (count: number) => fill(copy.operations.bonds, { count });
+      const bonds = (count: number) => countOf(BigInt(count) * SCALE, locale);
       let account: string | null = null;
-      /** Where the four actions are, which has to be the same place on every visit of a desk. */
+      /** Where the two lines are, which has to be the same place on every visit of a desk. */
       const places: string[] = [];
-      const look = async (wallet: string, kept: string, owed: bigint, main: string) => {
-        await expect(tid(page, "wallet-bonds")).toHaveText(wallet, LONG);
-        await expect(tid(page, "kept-bonds")).toHaveText(kept);
-        await expect(tid(page, "owed")).toHaveText(formatMoney(owed, locale));
+      const look = async (wallet: number, kept: number, owed: bigint, main: string) => {
+        await expect(tid(page, "row-bonds-figure")).toHaveText(bonds(wallet + kept), LONG);
+        if (wallet > 0 && kept > 0) await expect(tid(page, "row-bonds-text")).toHaveText(fill(copy.account.bonds.both, { kept: bonds(kept), wallet: bonds(wallet) }));
+        // What was taken is still in the wallet, so the two are the same here.
+        await expect(tid(page, "row-dollars-figure")).toHaveText(formatMoney(owed, locale));
+        if (owed > 0n) await expect(tid(page, "row-dollars-text")).toContainText(formatMoney(owed, locale));
         await expectScreen(page, /\/account$/, main);
         await expect(tid(page, main)).toHaveClass(/bg-ink/);
-        expect(await actionsOf(page)).toEqual(ACTIONS);
-        places.push(JSON.stringify((await tid(page, "go-deposit").boundingBox())!.x));
+        expect(await linksIn(page, "rows")).toEqual(ROWS);
+        expect(await linksIn(page, "next")).toEqual([main]);
+        places.push(JSON.stringify((await tid(page, "row-bonds").boundingBox())!.x));
         expect(new Set(places).size).toBe(1);
       };
 
@@ -268,10 +322,13 @@ for (const locale of ["es", "en"] as const) {
       await tid(page, "enter-test").click();
       await expect(tid(page, "get-bonds")).toBeVisible(LONG);
       // The whole of it is in the first screenful, before anything is done.
-      await expect(tid(page, "account-actions")).toBeInViewport({ ratio: 1 });
+      await expect(tid(page, "get-bonds")).toBeInViewport({ ratio: 1 });
+      await tid(page, "start-skip").click();
+      await expect(page).toHaveURL(/\/account$/);
+      await expect(tid(page, "rows")).toBeInViewport({ ratio: 1 });
       await expect(tid(page, "get-bonds")).toBeInViewport({ ratio: 1 });
       await tid(page, "get-bonds").click();
-      await look(locale === "es" ? "1.000" : "1,000", "0", 0n, "go-deposit");
+      await look(1_000, 0, 0n, "go-deposit");
 
       await tid(page, "go-deposit").click();
       await expectScreen(page, /\/deposit$/, "deposit-submit");
@@ -286,32 +343,43 @@ for (const locale of ["es", "en"] as const) {
       }
       expect(await bondsOf(page, account)).toEqual({ wallet: 600n * SCALE, kept: 400n * SCALE, owed: 0n });
       await tid(page, "back-to-account").click();
-      await look("600", "400", 0n, "go-get");
+      await look(600, 400, 0n, "go-get");
 
-      await tid(page, "go-withdraw").click();
+      await open(page, "go-withdraw");
       await expectScreen(page, /\/withdraw$/, "withdraw-submit");
       await tid(page, "withdraw-amount").fill("150");
       await tid(page, "withdraw-submit").click();
       await expect(tid(page, "receipt-amount")).toHaveText(bonds(150), LONG);
       if (LIVE) expect(await succeededOnTestnet(page.url().split("/").pop()!)).toBe(true);
       await tid(page, "back-to-account").click();
-      await look("750", "250", 0n, "go-get");
+      await look(750, 250, 0n, "go-get");
 
       // The deposited bonds are enough for this, so the others stay in the wallet.
       await tid(page, "go-get").click();
       await tid(page, "get-amount").fill("100");
       await expect(tid(page, "get-one-step")).toHaveText(copy.get.already);
       await tid(page, "get-submit").click();
-      await expect(tid(page, "receipt-amount")).toHaveText(formatMoney(100n * SCALE, locale), LONG);
+      await expect(tid(page, "receipt-amount")).toHaveText("$100", LONG);
       expect(await bondsOf(page, account)).toEqual({ wallet: 750n * SCALE, kept: 250n * SCALE, owed: 100n * SCALE });
       await tid(page, "back-to-account").click();
-      await look("750", "250", 100n * SCALE, "go-give-back");
-      // The bonds wait for the dollars: withdrawing says how much, and leads there.
-      await tid(page, "go-withdraw").click();
-      await expectScreen(page, /\/withdraw$/, "instead-go-giveBack");
-      await expect(tid(page, "instead-withdraw")).toHaveText(fill(copy.instead.withdraw.giveBack.text, { owed: formatMoney(100n * SCALE, locale) }));
-      await tid(page, "instead-go-giveBack").click();
-      await expectScreen(page, /\/give-back$/, "give-back-submit");
+      await look(750, 250, 100n * SCALE, "go-give-back");
+      // Part of the bonds waits for the dollars, and the rest can go: the screen says how many, and the network agrees.
+      await open(page, "go-withdraw");
+      await expectScreen(page, /\/withdraw$/, "withdraw-submit");
+      await expect(tid(page, "withdraw-amount")).toHaveValue("");
+      await expect(tid(page, "withdraw-amount-hint")).toContainText(formatMoney(100n * SCALE, locale));
+      await tid(page, "withdraw-amount-max").click();
+      const read = readAmount(await tid(page, "withdraw-amount").inputValue(), locale);
+      const most = "amount" in read ? read.amount : 0n;
+      expect(most).toBeGreaterThan(0n);
+      await tid(page, "withdraw-submit").click();
+      await expect(tid(page, "receipt-amount")).toHaveText(countOf(most, locale), LONG);
+      const after = await bondsOf(page, account);
+      expect(after).toEqual({ wallet: 750n * SCALE + most, kept: 250n * SCALE - most, owed: 100n * SCALE });
+      if (LIVE) expect(await succeededOnTestnet(page.url().split("/").pop()!)).toBe(true);
+      // Now every bond that is left is needed: the same screen says so and leads to giving back.
+      await tid(page, "back-to-account").click();
+      await expect(tid(page, "limit")).toBeVisible();
       expect(errors).toEqual([]);
     });
   });
@@ -330,26 +398,27 @@ for (const locale of ["es", "en"] as const) {
       await tid(page, "enter-test").click();
       await expect(tid(page, "get-bonds")).toBeVisible();
 
+      // The rooms of an empty account offer only what can be done, so an old link is how these are met.
       const screens = [
-        { go: "go-deposit", path: /\/deposit$/, words: t.deposit.bonds, fix: "get-bonds", name: "deposit" },
-        { go: "go-withdraw", path: /\/withdraw$/, words: t.withdraw.deposit, fix: "instead-go-deposit", name: "withdraw" },
-        { go: "go-get", path: /\/get$/, words: t.get.deposit, fix: "get-bonds", name: "get" },
-        { go: "go-give-back", path: /\/give-back$/, words: t.giveBack.dollars, fix: "instead-go-deposit", name: "giveBack" },
+        { path: /\/deposit$/, address: "/deposit", words: t.deposit.bonds, fix: "get-bonds", name: "deposit" },
+        { path: /\/withdraw$/, address: "/withdraw", words: t.withdraw.deposit, fix: "instead-go-deposit", name: "withdraw" },
+        { path: /\/get$/, address: "/get", words: t.get.deposit, fix: "get-bonds", name: "get" },
+        { path: /\/give-back$/, address: "/give-back", words: t.giveBack.dollars, fix: "instead-go-deposit", name: "giveBack" },
       ];
-      for (const { go, path, words, fix, name } of screens) {
-        await tid(page, go).click();
+      for (const { address, path, words, fix, name } of screens) {
+        await page.goto(address);
         await expectScreen(page, path, fix);
         await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(words.title);
         await expect(tid(page, `instead-${name}`)).toHaveText(words.text);
         await expect(tid(page, fix)).toHaveClass(/bg-ink/);
         await expect(tid(page, fix)).toBeInViewport({ ratio: 1 });
         await reload(page, fix);
-        await page.locator("header").filter({ visible: true }).getByRole("link", { name: COPY[locale].header.back, exact: true }).click();
-        await expectScreen(page, /\/account$/, "go-deposit");
+        await tid(page, "back").click();
+        await expectScreen(page, /\/account$/, "get-bonds");
       }
 
       // Withdrawing leads to depositing, and there the test bonds open the form in the same place.
-      await tid(page, "go-withdraw").click();
+      await page.goto("/withdraw");
       await tid(page, "instead-go-deposit").click();
       await expect(tid(page, "instead-deposit")).toBeVisible();
       await tid(page, "get-bonds").click();
@@ -358,8 +427,9 @@ for (const locale of ["es", "en"] as const) {
       if (!isMobile) {
         // The line at the top marks this one and opens the others.
         const line = tid(page, "path-line");
-        await expect(line.locator("[aria-current=page]")).toHaveText(COPY[locale].header.steps.deposit);
-        await line.getByRole("link", { name: COPY[locale].header.steps.get, exact: true }).click();
+        await expect(line.locator("[aria-current=page]")).toHaveText(COPY[locale].header.places.bonds);
+        await line.getByRole("link", { name: COPY[locale].header.places.dollars, exact: true }).click();
+        await tid(page, "go-get").click();
         await expectScreen(page, /\/get$/, "get-submit");
       }
       expect(errors).toEqual([]);
@@ -369,13 +439,15 @@ for (const locale of ["es", "en"] as const) {
       test.skip(LIVE, "says nothing about the network");
       await page.goto("/");
       await tid(page, "enter-test").click();
-      await tid(page, "go-get").click();
+      await tid(page, "start-skip").click();
+      await expect(page).toHaveURL(/\/account$/);
+      await open(page, "go-get");
       // The account has the same button: this is the one of the next screen.
       await expect(tid(page, "instead-get")).toBeVisible();
       await tid(page, "get-bonds").click();
-      await expect(tid(page, "get-one-step")).toHaveText(COPY[locale].get.oneStep);
+      await expect(tid(page, "get-one-step")).toHaveText(fill(COPY[locale].get.oneStep, { bonds: countOf(TEST_WALLET_BONDS, locale) }));
       await tid(page, "get-submit").click();
-      await expect(tid(page, "receipt-amount")).toHaveText(formatMoney(300n * SCALE, locale));
+      await expect(tid(page, "receipt-amount")).toHaveText("$300");
       expect(await bondsOf(page, null)).toEqual({ wallet: 0n, kept: TEST_WALLET_BONDS, owed: 300n * SCALE });
     });
   });
@@ -390,7 +462,7 @@ test.describe("from Advanced", () => {
     await page.goto("/");
     await tid(page, "footer-advanced").click();
     await tid(page, "advanced-index").getByRole("link").first().click();
-    if (LIVE) await expect(tid(page, "enter-demo")).toHaveText("Use a test account in this tab");
+    if (LIVE) await expect(tid(page, "enter-demo")).toHaveText("Use a test account in this browser");
     await tid(page, "enter-demo").click();
     await expect(tid(page, "account-gate")).toHaveCount(0, { timeout: 120_000 });
     await page.goto("/account");
@@ -416,29 +488,39 @@ test("a wide window has the words at the left and the documents at the right, a 
   await page.goto("/");
 
   const lefts = new Set<number>();
+  /** On these the button acts on the figures of the document, so it is with them: inside, or right under them. */
+  const WITH_FIGURES = ["get-bonds", "deposit-submit", "get-submit", "withdraw-submit", "give-back-submit", "go-give-back"];
   const check = async (button: string) => {
     const { title, sheet, action } = await placed(page, button);
+    const together = WITH_FIGURES.includes(button);
+    if (together) {
+      expect(action.y).toBeGreaterThan(sheet.y);
+      expect(action.y - sheet.y - sheet.height).toBeLessThan(160);
+      expect(action.x).toBeGreaterThanOrEqual(sheet.x - 1);
+      expect(action.x + action.width).toBeLessThanOrEqual(sheet.x + sheet.width + 1);
+    }
     if (isMobile) {
       expect(sheet.y).toBeGreaterThanOrEqual(title.y + title.height);
+      if (together) return;
       expect(action.y).toBeGreaterThanOrEqual(sheet.y + sheet.height);
       expect(Math.abs(action.x - sheet.x)).toBeLessThan(1);
     } else {
       expect(sheet.x).toBeGreaterThan(title.x + title.width);
-      expect(sheet.x).toBeGreaterThan(action.x + action.width);
+      if (!together) expect(sheet.x).toBeGreaterThan(action.x + action.width);
       expect(sheet.y).toBeLessThan(action.y);
-      expect(action.y).toBeGreaterThanOrEqual(title.y + title.height);
+      if (!together) expect(action.y).toBeGreaterThanOrEqual(title.y + title.height);
       // The same grid on every screen: nothing jumps on the way.
       lefts.add(Math.round(sheet.x));
       expect(lefts.size).toBe(1);
     }
   };
 
-  for (const button of ["enter-test", "get-bonds", "go-get", "get-submit", "back-to-account"]) {
+  for (const button of ["enter-test", "get-bonds", "deposit-submit", "get-submit", "back-to-account", "go-give-back", "give-back-submit", "receipt-withdraw", "withdraw-submit"]) {
     await check(button);
     await tid(page, button).click();
   }
-  await tid(page, "go-give-back").click();
-  for (const button of ["give-back-submit", "ask-too-much"]) {
+  await tid(page, "go-free").click();
+  for (const button of ["ask-too-much"]) {
     await check(button);
     await tid(page, button).click();
   }
@@ -455,22 +537,16 @@ test("a wide window has the words at the left and the documents at the right, a 
   expect(action.y).toBeGreaterThanOrEqual(title.y + title.height);
 });
 
-test("a desk shows the certificate as an example and where the visitor is, and stays composed as it grows", async ({ page, isMobile }) => {
+test("the example has its figures at every width, and a desk stays composed as it grows", async ({ page, isMobile }) => {
   test.skip(LIVE, "says nothing about the network");
   await page.goto("/");
-  await expect(tid(page, "enter-rate")).toHaveText("2.9%");
-  if (isMobile) {
-    for (const id of ["example-mark", "example-value", "path-line"]) await expect(tid(page, id)).toHaveCount(0);
-    return;
-  }
-  await expect(tid(page, "example-mark")).toHaveText(COPY.en.enter.example);
+  await expect(tid(page, "enter-rate")).toHaveText("They earn 2.92% a year");
+  await expect(tid(page, "example-mark")).toHaveText(COPY.en.enter.example.mark);
   await expect(tid(page, "example-value")).toHaveText("$1,085.00");
   await expect(tid(page, "example-available")).toHaveText("$976.50");
-  // Nobody is in any of the four yet, and there is no account to open them with.
-  const { deposit, withdraw, get, giveBack } = COPY.en.header.steps;
-  await expect(tid(page, "path-line").getByRole("listitem")).toHaveText([deposit, withdraw, get, giveBack]);
-  await expect(tid(page, "path-line").getByRole("link")).toHaveCount(0);
-  await expect(tid(page, "path-line").locator("[aria-current]")).toHaveCount(0);
+  // There is no account yet, and so no rooms to name.
+  await expect(tid(page, "path-line")).toHaveCount(0);
+  if (isMobile) return;
 
   for (const [width, height] of [[1024, 768], [1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]) {
     await page.setViewportSize({ width, height });
@@ -511,28 +587,83 @@ test("the path works with the keyboard alone, and leaving ends the visit", async
   await expect(tid(page, "enter-rate")).not.toBeEmpty();
   await tid(page, "enter-test").focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/start$/);
   await tid(page, "get-bonds").focus();
   await page.keyboard.press("Enter");
-  await tid(page, "go-get").focus();
+  await tid(page, "deposit-submit").focus();
   await page.keyboard.press("Enter");
   await tid(page, "get-amount").focus();
+  await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("250");
-  await expect(tid(page, "get-receive")).toHaveText("$250.00");
+  await expect(tid(page, "get-owe")).toHaveText("$250.00");
   await tid(page, "get-submit").focus();
   const outline = await tid(page, "get-submit").evaluate((element) => getComputedStyle(element).outlineStyle);
   expect(outline).toBe("solid");
   await page.keyboard.press("Enter");
-  await expect(tid(page, "receipt-amount")).toHaveText("$250.00");
+  await expect(tid(page, "receipt-amount")).toHaveText("$250");
   await tid(page, "leave").click();
+  // The account ends with it, so it asks once more.
+  await expect(tid(page, "leaving")).toContainText(COPY.en.footer.leaving.simulated);
+  // It says that the account exists in this tab alone, and another one does not have it.
+  const other = await page.context().newPage();
+  await other.goto("/account");
+  await expect(other).toHaveURL(/\/$/);
+  await expect(tid(other, "enter-test")).toBeVisible();
+  await other.close();
+  await tid(page, "leave-confirm").click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/account");
   await expect(page).toHaveURL(/\/$/);
 });
 
+test("every screen says that the money is not real, and each form goes back to where it was opened", async ({ page, isMobile }) => {
+  test.skip(LIVE, "says nothing about the network");
+  if (isMobile) await page.setViewportSize({ width: 380, height: 800 });
+  const marked = async () => {
+    await expect(tid(page, "test-mark")).toHaveText(COPY.en.header.note.mock);
+    await expect(tid(page, "test-mark")).toBeInViewport({ ratio: 1 });
+    expect(await fits(page)).toBe(true);
+  };
+  await page.goto("/");
+  await marked();
+  await tid(page, "enter-test").click();
+  await tid(page, "get-bonds").click();
+  await tid(page, "deposit-submit").click();
+  await tid(page, "get-submit").click();
+  await expect(tid(page, "receipt-amount")).toBeVisible();
+  await marked();
+  await tid(page, "back-to-account").click();
+  const { places } = COPY.en.header;
+  for (const [room, forms] of [["bonds", ["go-withdraw"]], ["dollars", ["go-get", "go-give-back"]]] as const) {
+    await tid(page, `row-${room}`).click();
+    for (const form of forms) {
+      await tid(page, form).click();
+      await expect(tid(page, "back")).toContainText(places[room]);
+      await marked();
+      await tid(page, "back").click();
+      await expect(page).toHaveURL(new RegExp(`/${room}$`));
+      await marked();
+    }
+    await tid(page, "back").click();
+    await expect(page).toHaveURL(/\/account$/);
+  }
+  await tid(page, "go-give-back").click();
+  await expect(tid(page, "back")).toContainText(places.account);
+  // A link opens a form with no room behind it: the account is the way back.
+  await page.goto("/get");
+  await expect(tid(page, "back")).toContainText(places.account);
+  await tid(page, "back").click();
+  await expect(page).toHaveURL(/\/account$/);
+  for (const path of ["/yield", "/proof", "/accounts", "/about", "/builders", "/advanced", "/nothing-here"]) {
+    await page.goto(path);
+    await marked();
+  }
+});
+
 test("a visitor with no wallet extension is told so", async ({ page }) => {
   test.skip(!LIVE, "the simulation has nothing for a wallet to sign");
   await page.goto("/");
+  await tid(page, "enter-own").locator("summary").click();
   await tid(page, "enter-wallet").click();
   await expect(tid(page, "enter-wallet-problem")).toHaveText(`${COPY.en.errors.WalletMissing} ${COPY.en.enter.withoutWallet}`);
 });
@@ -573,15 +704,16 @@ test("a connected wallet signs every operation itself", async ({ page }) => {
   );
 
   await page.goto("/");
+  await tid(page, "enter-own").locator("summary").click();
   await tid(page, "enter-wallet").click();
   // Connecting signs nothing: the bonds are a request of their own.
   await expect(tid(page, "get-bonds")).toBeVisible({ timeout: 120_000 });
   expect(signed).toBe(0);
-  expect(await sourceOf(await getTestBonds(page, "en", async () => key.publicKey()))).toBe(key.publicKey());
-  await reload(page, "go-get");
-  await tid(page, "go-get").click();
+  expect(await sourceOf(await getTestBonds(page, "en", async () => key.publicKey(), "account"))).toBe(key.publicKey());
+  await reload(page, "go-deposit");
+  await open(page, "go-get");
   await tid(page, "get-submit").click();
-  await expect(tid(page, "receipt-amount")).toHaveText("$300.00", { timeout: 120_000 });
+  await expect(tid(page, "receipt-amount")).toHaveText("$300", { timeout: 120_000 });
   const hash = page.url().split("/").pop()!;
   expect(await succeededOnTestnet(hash)).toBe(true);
   expect(await sourceOf(hash)).toBe(key.publicKey());

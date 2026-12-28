@@ -25,6 +25,8 @@ export interface Params {
    * this share of its collateral value, whatever the age of the official price.
    */
   closeLtvBps: number;
+  /** `close` also waits until this long after the debt was reported to be over the line. */
+  closeDelaySecs: number;
   /** Largest allowed gap between the accrual price and the middle of the oracles, for new dollars and for redemptions. */
   maxDeviationBps: number;
   /**
@@ -57,6 +59,7 @@ export const DEFAULT_PARAMS: Params = {
   redeemFeeBps: 10,
   redeemFromMinLtvBps: 8_000,
   closeLtvBps: 9_200,
+  closeDelaySecs: DAY,
   maxDeviationBps: 50,
   accrualRatePerDay: 800n, // 0.0000800 per day, about 2.92% a year
   accrualCapSecs: 7 * DAY,

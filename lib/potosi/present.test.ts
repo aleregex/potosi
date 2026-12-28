@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS, DAY } from "./params";
-import { certificateNumber, formatCount, formatMoney, formatShare, formatWhen, formatWhole, formatYearlyRate, parseMoney } from "./present";
+import { certificateNumber, formatCount, formatExact, formatMoney, formatShare, formatWhen, formatWhole, formatYearlyRate } from "./present";
 import { SCALE } from "./units";
 
 describe("figures in two languages", () => {
@@ -18,21 +18,21 @@ describe("figures in two languages", () => {
     expect(formatWhole(976n * SCALE + 9_000_000n, "es")).toBe("976");
   });
 
-  it("writes shares and the yearly rate of the accrual rule", () => {
-    expect(formatShare(9_000, "es")).toBe("90%");
-    expect(formatYearlyRate(DEFAULT_PARAMS.accrualRatePerDay, "es")).toBe("2,9%");
-    expect(formatYearlyRate(DEFAULT_PARAMS.accrualRatePerDay, "en")).toBe("2.9%");
+  it("writes an amount that moves with every decimal it has", () => {
+    expect(formatExact(1_000n * SCALE, "es")).toBe("1.000");
+    expect(formatExact(300n * SCALE + SCALE / 2n, "es")).toBe("300,50");
+    expect(formatExact(4_873_271_889n, "es")).toBe("487,3271889");
+    expect(formatExact(1n, "en")).toBe("0.0000001");
   });
 
-  it.each([
-    ["300", 300n * SCALE],
-    ["$1.084,68", 10_846_800_000n],
-    ["1,084.68", 10_846_800_000n],
-    ["1.000", 1_000n * SCALE],
-    ["0,5", SCALE / 2n],
-  ])("reads %s", (text, amount) => expect(parseMoney(text)).toBe(amount));
-
-  it.each(["", "-5", "abc", "1e3"])("does not read %j as an amount", (text) => expect(parseMoney(text)).toBeNull());
+  it("writes shares and the yearly rate of the accrual rule", () => {
+    expect(formatShare(9_000, "es")).toBe("90%");
+    expect(formatYearlyRate(DEFAULT_PARAMS.accrualRatePerDay, "es")).toBe("2,92%");
+    expect(formatYearlyRate(DEFAULT_PARAMS.accrualRatePerDay, "en")).toBe("2.92%");
+    // 5.0005% a year: the zeros stay.
+    expect(formatYearlyRate(1_370n, "en")).toBe("5.00%");
+    expect(formatYearlyRate(14n, "en")).toBe("0.05%");
+  });
 
   it("names the weekday, and the date once it is not this week's", () => {
     const now = Date.UTC(2026, 11, 19, 12) / 1000;

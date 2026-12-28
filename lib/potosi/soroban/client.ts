@@ -22,6 +22,7 @@ import { DAY, type Params } from "../params";
 import { marketOf } from "../pool";
 import { classifyOracles, maxDebt, type OracleInput } from "../pricing";
 import { SCALE, mulDivFloor } from "../units";
+import { mostWithdrawable } from "../withdrawable";
 import {
   applyEvent,
   buildEffects,
@@ -133,7 +134,7 @@ export class SorobanClient extends BaseClient {
     private readonly session: SessionStore,
     readonly signer: Address,
     private readonly setup: PriceSetupReader = new PriceSetupReader(network),
-    /** Who can sign for an address. By default only the key kept in this tab. */
+    /** Who can sign for an address. By default only the keys kept in this browser. */
     private readonly signers: Signers = sessionKeySigners(network, session),
     /** What was already read of the contracts' past. Shared, like the setup. */
     private readonly past: EventHistory = new EventHistory(network),
@@ -224,6 +225,11 @@ export class SorobanClient extends BaseClient {
       collateralValue: mulDivFloor(position.collateral, info.mintPrice ?? info.navAccrued, SCALE),
       overLimit: position.debt > cap,
     };
+  }
+
+  async withdrawable(user: Address): Promise<bigint> {
+    const [position, info, health] = await Promise.all([this.position(user), this.price(), this.health()]);
+    return mostWithdrawable(position, info, health);
   }
 
   async agentOf(user: Address): Promise<AgentStatus | null> {

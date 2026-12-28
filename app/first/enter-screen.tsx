@@ -1,63 +1,89 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
-import { COST_OF_DOLLARS, bondsFromFaucet, enterTwice, exampleStatement, formatMoney, formatShare, formatYearlyRate, isPotosiError, type EntryProgress, type PriceInfo } from "@/lib/potosi";
+import {
+  BPS,
+  COST_OF_DOLLARS,
+  LIVE_PARAMS,
+  bondsFromFaucet,
+  enterTwice,
+  exampleStatement,
+  formatMoney,
+  formatShare,
+  formatWhole,
+  formatYearlyRate,
+  growthOver,
+  isPotosiError,
+  type EntryProgress,
+  type PriceInfo,
+} from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
-import { Certificate, INLINE_LINK, Note, Screen, Title } from "./parts";
+import { useCloseDelay } from "./figures";
+import { ButtonLink, Document, INLINE_LINK, Lead, Note, Screen, Title } from "./parts";
 import { PriceNotice } from "./price-refresh";
-import { useWide } from "./use-wide";
-import { ValueChart } from "./value-chart";
 
 /**
- * Screen 0: what this is, in one sentence, what the visitor will hold, and the
- * ways in. `price` is what the server read, for the example until the browser
- * has its own.
+ * Screen 0: what this is, what it does with a thousand bonds, and one button.
+ * `price` is what the server read, for the example until the browser has its
+ * own. Under them, the three things a person asks before trying.
  */
 export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
   const { copy } = useCopy();
-  const { mode, client, passkey } = usePotosi();
+  const { mode, account } = usePotosi();
   const t = copy.enter;
-  const why = mode === "mock" ? t.onlyTest : client !== null && passkey === null ? t.noPasskey : null;
+  const faucet = bondsFromFaucet(mode);
+  // Entering makes the account before the next screen is there, and the button stays until then.
+  const [entering, setEntering] = useState(false);
+  useLayoutEffect(() => () => setEntering(false), []);
 
   return (
     <Screen
       place="account"
-      gap="gap-[18px]"
       intro={
         <>
-          <Coin legend={t.coin} className="size-[76px] self-start lg:hidden" />
           <Title large>{t.title}</Title>
-          <ol className="flex flex-col gap-2.5 text-[15px] leading-[1.4] lg:mt-1 lg:max-w-[440px] lg:text-[clamp(17px,0.95vw,19px)]">
-            {t.steps.map((step, index) => (
-              <li key={step} className="flex gap-2.5">
-                <span aria-hidden="true" className="numeric text-muted">
-                  {index + 1}
-                </span>
-                {step}
-              </li>
-            ))}
-          </ol>
+          <Lead>{t.lead}</Lead>
         </>
       }
       actions={
         <>
           <PriceNotice />
-          {bondsFromFaucet(mode) ? <TestEntry /> : null}
-          {mode === "mock" ? <ShownEntries /> : <OwnEntries first={!bondsFromFaucet(mode)} />}
-          <p className="mt-1.5 text-center text-[12px] leading-[1.4] text-muted lg:text-pretty lg:text-left lg:text-[13px]" data-testid="enter-note">
-            {why === null ? null : <>{why} </>}
-            {mode === "mock" ? t.simulated : t.network}{" "}
-            <Link href="/proof" className={INLINE_LINK} data-testid="enter-proof">
-              {t.proof}
-            </Link>
+          {account !== null && !entering ? (
+            <ButtonLink href="/account" look="primary" testId="enter-resume">
+              {t.resume}
+            </ButtonLink>
+          ) : (
+            <>
+              {faucet ? <TestEntry onEntering={setEntering} /> : null}
+              {faucet ? (
+                <details
+                  className="text-[15px]"
+                  data-testid="enter-own"
+                  onToggle={(event) => {
+                    if (event.currentTarget.open) event.currentTarget.scrollIntoView?.({ block: "nearest" });
+                  }}
+                >
+                  <summary className={`mx-auto flex min-h-11 w-fit list-none items-center lg:mx-0 [&::-webkit-details-marker]:hidden ${INLINE_LINK}`}>{t.own}</summary>
+                  <div className="flex flex-col gap-2.5 pt-1.5">
+                    <OwnEntries first={false} onEntering={setEntering} />
+                  </div>
+                </details>
+              ) : (
+                <OwnEntries first onEntering={setEntering} />
+              )}
+            </>
+          )}
+          <p className="text-center text-[13px] leading-[1.4] text-muted lg:text-pretty lg:text-left" data-testid="enter-note">
+            {mode === "mock" ? t.simulated : t.network}
           </p>
         </>
       }
+      more={<Questions />}
     >
       <Example read={price} />
     </Screen>
@@ -70,7 +96,7 @@ const STEPS: readonly EntryProgress[] = ["creating", "confirming"];
  * The way in for whoever has nothing: one press, no wallet, no fingerprint and
  * no dialog. The line under the button tells what is happening meanwhile.
  */
-function TestEntry() {
+function TestEntry({ onEntering }: { onEntering: (entering: boolean) => void }) {
   const { copy } = useCopy();
   const { enterDemo } = usePotosi();
   const [progress, setProgress] = useState<EntryProgress | null>(null);
@@ -81,28 +107,44 @@ function TestEntry() {
         testId="enter-test"
         explain={(error, text) => (isPotosiError(error) && error.errorName === "NetworkUnavailable" ? t.testFailed : text)}
         action={async () => {
+          onEntering(true);
           try {
             await enterTwice((onStep) => enterDemo(0n, onStep), setProgress);
+          } catch (error) {
+            onEntering(false);
+            throw error;
           } finally {
             setProgress(null);
           }
-          return "/account";
+          return "/start";
         }}
       >
-        {t.test}
+        {t.start}
       </ActionButton>
-      <div aria-live="polite" data-testid="enter-progress" className="mb-1.5">
-        <Note>{progress === null ? t.testNote : fill(t.progress[progress], { step: STEPS.indexOf(progress) + 1, total: STEPS.length })}</Note>
+      <div aria-live="polite" data-testid="enter-progress">
+        <Note>{progress === null ? t.startNote : fill(t.progress[progress], { step: STEPS.indexOf(progress) + 1, total: STEPS.length })}</Note>
       </div>
     </>
   );
 }
 
-/** The visitor's own wallet and a passkey, for whoever has one or the other. */
-function OwnEntries({ first }: { first: boolean }) {
+/** The visitor's own wallet and a passkey. The simulation has nothing to sign, so there they are only shown. */
+function OwnEntries({ first, onEntering }: { first: boolean; onEntering: (entering: boolean) => void }) {
   const { copy } = useCopy();
-  const { wallet, passkey } = usePotosi();
+  const { mode, client, wallet, passkey } = usePotosi();
   const t = copy.enter;
+  const why = mode === "mock" ? t.onlyTest : client !== null && passkey === null ? t.noPasskey : null;
+
+  /** The buttons stay until the next screen is there, or come back when nobody got in. */
+  const entering = (enter: () => Promise<string>) => async () => {
+    onEntering(true);
+    try {
+      return await enter();
+    } catch (error) {
+      onEntering(false);
+      throw error;
+    }
+  };
 
   function explain(error: unknown, text: string): string {
     if (!isPotosiError(error)) return text;
@@ -118,99 +160,126 @@ function OwnEntries({ first }: { first: boolean }) {
         look={first ? "primary" : "outlined"}
         disabled={wallet === null}
         explain={explain}
-        action={async () => {
+        action={entering(async () => {
           await wallet!.connect();
           return "/account";
-        }}
+        })}
       >
         {t.wallet}
       </ActionButton>
-      <Note className="mb-1.5">{t.walletNote}</Note>
+      <Note>{t.walletNote}</Note>
       <ActionButton
         testId="enter-passkey"
         look="outlined"
         disabled={passkey === null}
-        action={async () => {
-          await (passkey!.known() ? passkey!.signIn() : passkey!.create());
-          return "/account";
-        }}
+        action={entering(async () => {
+          if (passkey!.known()) {
+            await passkey!.signIn();
+            return "/account";
+          }
+          await passkey!.create();
+          return "/start";
+        })}
       >
         {t.passkey}
       </ActionButton>
+      {why === null ? null : (
+        <Note>
+          <span data-testid="enter-why">{why}</span>
+        </Note>
+      )}
     </>
   );
 }
 
-/** In the simulation there is nothing to sign, so the other two are only shown. */
-function ShownEntries() {
-  const { copy } = useCopy();
-  const t = copy.enter;
-  // The sentence under them says that they do not work here: a desk shows only the sentence.
-  return [
-    { testId: "enter-wallet", text: t.wallet },
-    { testId: "enter-passkey", text: t.passkey },
-  ].map(({ testId, text }) => (
-    <div key={testId} className="lg:hidden">
-      <ActionButton testId={testId} look="outlined" disabled action={async () => {}}>
-        {text}
-      </ActionButton>
-    </div>
-  ));
-}
+/** A bar of the example: the ink part of a line that stands for all of the bonds' value. */
+const Bar = ({ share }: { share: number }) => (
+  <div aria-hidden="true" className="h-2.5 border border-ink">
+    <div className="h-full bg-ink" style={{ width: `${share}%` }} />
+  </div>
+);
 
-/**
- * What the visitor will hold. A desk shows the certificate, marked as an
- * example, and the three figures are its lines; a phone only the figures.
- */
+/** What a test account can do, drawn to scale: what the bonds are worth, and under it how much of that can be taken. */
 function Example({ read }: { read: PriceInfo | null }) {
   const { copy, locale } = useCopy();
   const { snapshot } = usePotosi();
-  const wide = useWide();
-  const t = copy.enter;
-  const price = snapshot?.price ?? read ?? undefined;
+  const t = copy.enter.example;
+  const price = snapshot?.price ?? read;
   const example = price && exampleStatement(price);
-  const figures = [
-    { testId: "enter-rate", label: t.yearly, line: t.exampleYield, value: price && formatYearlyRate(price.accrual.ratePerDay, locale), tone: "lg:text-positive" },
-    { testId: "enter-share", label: t.share, line: t.exampleAvailable, value: price && formatShare(price.maxLtvBps, locale), amount: example && formatMoney(example.available, locale) },
-    { testId: "enter-cost", label: t.cost, line: t.exampleCost, value: formatMoney(COST_OF_DOLLARS, locale, 0) },
+  const blank = "\u00a0";
+  const row = "flex items-baseline justify-between gap-3 text-[16px]";
+  return (
+    <Document gap="gap-2.5" testId="example">
+      <div className="flex items-center justify-between">
+        <p className="caps !text-ink" data-testid="example-mark">
+          {t.mark}
+        </p>
+        <Coin legend={copy.enter.coin} className="-my-1 size-11 lg:size-14" />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <p className={row}>
+          <span>{example ? fill(t.bonds, { count: formatWhole(example.bonds, locale) }) : blank}</span>
+          <span className="numeric text-[20px] font-medium" data-testid="example-value">
+            {example ? formatMoney(example.value, locale) : blank}
+          </span>
+        </p>
+        <Bar share={100} />
+      </div>
+      <p className={`${row} font-medium text-positive`}>
+        <span data-testid="enter-rate">{price ? fill(t.yearly, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) }) : blank}</span>
+        <span className="numeric" data-testid="example-year">
+          {example && price ? fill(t.yearlyAmount, { amount: formatMoney(growthOver(example.value, price.accrual, 365), locale) }) : blank}
+        </span>
+      </p>
+      <div className="flex flex-col gap-1.5">
+        <p className={row}>
+          <span>{t.take}</span>
+          <span className="numeric text-[20px] font-medium" data-testid="example-available">
+            {example && example.available > 0n ? formatMoney(example.available, locale) : blank}
+          </span>
+        </p>
+        <Bar share={price ? (price.maxLtvBps * 100) / Number(BPS) : 0} />
+      </div>
+      <p className={row}>
+        <span>{t.cost}</span>
+        <span className="numeric font-medium" data-testid="enter-cost">
+          {formatMoney(COST_OF_DOLLARS, locale, 0)}
+        </span>
+      </p>
+    </Document>
+  );
+}
+
+/** Three answers of a sentence or two, readable without a tap. What else is true about each is one tap away, and in the page from the start. */
+function Questions() {
+  const { copy, locale } = useCopy();
+  const t = copy.enter.questions;
+  const share = (bps: number) => formatShare(bps, locale);
+  const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = LIVE_PARAMS;
+  const delay = useCloseDelay();
+  const answers = [
+    { id: "yield", ...t.yield },
+    { id: "cost", ...t.cost, more: fill(t.cost.more, { sell: share(sellFeeBps), swap: share(redeemFeeBps) }) },
+    { id: "risk", ...t.risk, text: fill(t.risk.text, { line: share(closeLtvBps), delay }), more: fill(t.risk.more, { swap: share(redeemFromMinLtvBps) }) },
   ];
   return (
-    <Certificate
-      example
-      corner={
-        <span className="caps !text-ink" data-testid="example-mark">
-          {t.example}
-        </span>
-      }
-      value={example ? formatMoney(example.value, locale) : "\u00a0"}
-      valueTestId="example-value"
-    >
-      <dl className="grid grid-cols-3 gap-3 border-y border-ink py-3 lg:flex lg:flex-col lg:gap-2 lg:border-0 lg:py-1">
-        {figures.map(({ testId, label, line, value, amount, tone = "" }) => (
-          <div key={testId} className="flex flex-col-reverse justify-end lg:flex-row lg:items-baseline lg:justify-between lg:gap-3 lg:text-[15px]">
-            <dt className="text-[12px] leading-[1.3] text-muted lg:text-[15px]">
-              <span className="lg:hidden">{label}</span>
-              <span className="hidden lg:inline">{line}</span>
-            </dt>
-            <dd className={`numeric min-h-[29px] text-[22px] font-medium lg:min-h-0 lg:text-[15px] ${tone}`}>
-              {amount === undefined ? (
-                <span data-testid={testId}>{value}</span>
-              ) : (
-                <>
-                  <span className="hidden font-sans font-normal text-muted lg:inline">{t.upTo} </span>
-                  <span className="lg:font-normal lg:text-muted" data-testid={testId}>
-                    {value}
-                  </span>
-                  <span className="hidden lg:ml-4 lg:inline" data-testid="example-available">
-                    {amount}
-                  </span>
-                </>
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {wide && example ? <ValueChart bonds={example.bonds} /> : <div className="hidden h-[60px] lg:block" />}
-    </Certificate>
+    <section className="mt-3 flex flex-col gap-5" data-testid="questions">
+      {answers.map(({ id, title, text, more }) => (
+        <div key={id} className="flex flex-col gap-1 border-t border-ink pt-3" data-testid={`question-${id}`}>
+          <h2 className="font-serif text-[19px] font-semibold leading-[1.25]">{title}</h2>
+          <p className="text-[16px] leading-[1.5]">{text}</p>
+          <details data-testid={`more-${id}`}>
+            <summary className={`-my-1 flex min-h-11 w-fit cursor-pointer list-none items-center text-[15px] text-muted [&::-webkit-details-marker]:hidden ${INLINE_LINK}`}>
+              {copy.enter.more}
+              <span className="sr-only">: {title}</span>
+            </summary>
+            <p className="pb-1 text-[15px] leading-[1.5] text-muted">{more}</p>
+          </details>
+        </div>
+      ))}
+      <Link href="/proof" className={`w-fit text-[14px] ${INLINE_LINK}`} data-testid="enter-proof">
+        {copy.enter.proof}
+      </Link>
+    </section>
   );
 }
