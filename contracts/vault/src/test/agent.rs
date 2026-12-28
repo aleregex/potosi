@@ -130,8 +130,15 @@ fn both_follow_the_rules_of_deposit_and_repay() {
     t.accept(Job::Repay, UNIT);
     t.s.ptsi.transfer(&t.s.supplier, &t.user, &(499 * UNIT));
     t.s.vault.repay(&t.user, &(498 * UNIT));
-    t.reject(Job::Repay, UNIT + 1, Error::RepayExceedsDebt);
-    t.accept(Job::Repay, UNIT);
+    // More than is owed takes what is owed, and that is what the limit counts.
+    let before = t.s.vault.agent_of(&t.user).unwrap().repayments.used;
+    let ptsi = t.s.ptsi.balance(&t.user);
+    assert_eq!(t.run(Job::Repay, UNIT + 1), Ok(()));
+    assert_eq!(t.s.vault.position(&t.user).debt, 0);
+    assert_eq!(t.s.ptsi.balance(&t.user), ptsi - UNIT);
+    let after = t.s.vault.agent_of(&t.user).unwrap().repayments.used;
+    assert_eq!(after - before, UNIT);
+    t.reject(Job::Repay, 1, Error::RepayExceedsDebt);
 }
 
 /// Like `repay`, clearing the debt stops the clock of `close`.
@@ -258,9 +265,14 @@ fn the_largest_limits_do_not_overflow() {
     });
     for job in JOBS {
         t.accept(job, UNIT);
-        t.reject(job, i128::MAX, Error::AgentLimitExceeded);
+        if job == Job::Topup {
+            t.reject(job, i128::MAX, Error::AgentLimitExceeded);
+        }
         t.accept(job, UNIT);
     }
+    // Of a repayment only the debt counts, and it is within these limits.
+    assert_eq!(t.run(Job::Repay, i128::MAX), Ok(()));
+    assert_eq!(t.s.vault.position(&t.user).debt, 0);
 }
 
 // ---------- Expiry ----------

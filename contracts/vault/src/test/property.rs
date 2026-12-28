@@ -341,7 +341,8 @@ impl Model {
     }
 
     fn report(&mut self, nav: i128) {
-        let highest = self.accrued().max(nav);
+        // The growth of a silence counts whole here too.
+        let highest = self.grown(self.age()).max(nav);
         let day = self.now / DAY;
         self.reports.push((day, self.nav.min(nav), highest));
         (self.nav, self.nav_time) = (nav, self.now);
@@ -570,14 +571,15 @@ impl Model {
         if amount <= 0 {
             return refuse(Error::InvalidAmount);
         }
-        if amount > self.accounts[user].debt {
+        if self.accounts[user].debt == 0 {
             return refuse(Error::RepayExceedsDebt);
         }
         self.can_move(user)?;
         self.settled()?;
-        if amount > self.unpayable() {
+        if self.unpayable() <= 0 {
             return refuse(Error::PtsiExists);
         }
+        let amount = amount.min(self.largest_settlement(user));
         // The fewest bonds that sell for this much, at 99.8% of their value.
         let per_bond = self.lowest() * 998;
         let bonds = (amount * UNIT * 1_000 + per_bond - 1) / per_bond;
@@ -687,9 +689,10 @@ impl Model {
                 }
             }
             Op::Repay => {
-                if amount > next.debt {
+                if next.debt == 0 {
                     return refuse(Error::RepayExceedsDebt);
                 }
+                let amount = amount.min(next.debt);
                 if amount > next.ptsi {
                     return refuse(Error::InsufficientBalance);
                 }
@@ -917,7 +920,8 @@ fn run_sequence(steps: &[Step], reached: &Reached, yields: Yield) {
                 }
             }
             Step::Settle(user, size) => {
-                let amount = resolve(size, model.largest_settlement(*user));
+                let largest = model.largest_settlement(*user);
+                let amount = resolve(size, largest);
                 let expected = model.settle_debt(*user, amount);
                 let tokens = (s.ptsi.total_supply(), s.bond.balance(&s.vault.address));
                 let outcome = s.settle(&users[*user], amount);
@@ -930,6 +934,7 @@ fn run_sequence(steps: &[Step], reached: &Reached, yields: Yield) {
                     count(&reached.settled);
                     // 6. No debt is forgiven: the bonds given are worth more.
                     let (old, new) = (&before[*user], read(&s, &users[*user]));
+                    let amount = amount.min(largest);
                     assert_eq!(old.debt - new.debt, amount);
                     let given = old.collateral - new.collateral;
                     assert!(given * accrued > amount * UNIT);

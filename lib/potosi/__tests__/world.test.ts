@@ -487,7 +487,22 @@ describe("agent permissions", () => {
     world.advance(midnight - 1 - world.now());
     reject(world, job, 1n);
     world.advance(1);
+    // Only what is owed counts, so there has to be more debt than one day's limit.
+    world.execute("alice", { kind: "mint", user: "alice", amount: PER_OP });
     useUpTheDay(world, job);
+  });
+
+  it("counts what a repayment takes, not what it offers", () => {
+    const world = withAgent();
+    world.execute("alice", { kind: "repay", user: "alice", amount: units(490) });
+    run(world, "agent_repay", PER_OP + 1n);
+    expect(world.position("alice").debt).toBe(0n);
+    expectReject(() => run(world, "agent_repay", 1n), "RepayExceedsDebt");
+    world.execute("alice", { kind: "mint", user: "alice", amount: units(400) });
+    run(world, "agent_repay", PER_OP);
+    run(world, "agent_repay", PER_OP);
+    reject(world, "agent_repay", PER_DAY - 2n * PER_OP - units(10) + 1n);
+    run(world, "agent_repay", PER_DAY - 2n * PER_OP - units(10));
   });
 
   it("does not add up what was not used", () => {

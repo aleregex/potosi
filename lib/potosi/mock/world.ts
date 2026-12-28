@@ -50,6 +50,7 @@ import {
   highestOfficial,
   navAccrued,
   oracleMiddle,
+  requireNewestNear,
   recentValues,
   redeemPrice,
   redeemQuote,
@@ -852,6 +853,7 @@ function readPrice(state: State, params: Params): PriceInfo {
   try {
     const middle = oracleMiddle(oracles, params);
     info.oracleMedian = middle.lower;
+    requireNewestNear(accrued, oracles, state.now, params);
     [info.mintPrice, info.mintPriceError] = priceOrError(() => mintPrice(accrued, middle.lower, params));
     [info.redeemPrice, info.redeemPriceError] = priceOrError(() => redeemPrice(accrued, highestOfficial(state.reports, state.now, params), middle.upper, params));
   } catch (error) {
@@ -923,10 +925,17 @@ function doMint(state: State, params: Params, user: Address, to: Address, amount
   return price;
 }
 
-function doRepay(state: State, user: Address, amount: bigint): void {
-  requirePositive(amount);
+/** What a repayment of `amount` takes: the debt at most. Without debt it is refused later. */
+function upToDebt(state: State, user: Address, amount: bigint): bigint {
+  const { debt } = positionOf(state, user);
+  return debt > 0n && amount > debt ? debt : amount;
+}
+
+function doRepay(state: State, user: Address, asked: bigint): void {
+  requirePositive(asked);
   const position = positionOf(state, user);
-  if (amount > position.debt) throw new PotosiError("RepayExceedsDebt");
+  if (position.debt === 0n) throw new PotosiError("RepayExceedsDebt");
+  const amount = upToDebt(state, user, asked);
   debit(state.ptsi, user, amount);
   position.debt -= amount;
   state.ptsiSupply -= amount;
@@ -1187,7 +1196,7 @@ function applyOperation(state: State, signer: Address, operation: Operation, par
 
     case "agent_repay": {
       const grant = agentGrant(state, signer, operation.agent, operation.user);
-      spend(state, grant.limits, grant.repayments, operation.amount);
+      spend(state, grant.limits, grant.repayments, upToDebt(state, operation.user, operation.amount));
       doRepay(state, operation.user, operation.amount);
       break;
     }

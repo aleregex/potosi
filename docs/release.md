@@ -18,6 +18,8 @@ What changes, how holders move, how to switch the live site, and what stops the 
 | A stolen reporter key | Replaced at once | Its reports are stopped at once with `suspend_reporter`. A new reporter starts after five days |
 | Sources needed for a price | Any number the admin chooses | More than half of the list, two at least |
 | `sell` | At the official value | At the lower of the two, like `mint` |
+| Sources that disagree | The median decides, however old its readings are | The newest reading has to agree with the official value too, or there is no price |
+| Paying back more than is owed | Refused | Pays what is owed, and no more |
 | Age of a price reading | Up to 2 hours | [Up to 12 hours](freshness.md) |
 | Vault configuration | Fees up to 100%, any close delay | Fees up to 1%, a close delay of 1 to 7 days, other [bounds](parameters.md#bounds-no-key-can-pass) |
 
@@ -25,7 +27,7 @@ Of the default parameters, only `oracle_max_age_secs` changes, from 7,200 to 43,
 
 PTSI, the bond and the stand-in sources keep their code. PTSI's admin has one power, naming the vault once, so it has nothing to delay.
 
-It closes [S-14](security.md#s-14), [S-15](security.md#s-15) and [S-6](security.md#s-6), most of [S-10](security.md#s-10), and [S-16](security.md#s-16) and [S-19](security.md#s-19), found while it was reviewed. What a stolen key can still do is under each of them.
+It closes [S-14](security.md#s-14), [S-15](security.md#s-15), [S-5](security.md#s-5), [S-6](security.md#s-6) and [S-12](security.md#s-12), most of [S-10](security.md#s-10), and [S-16](security.md#s-16) and [S-19](security.md#s-19), found while it was reviewed. What a stolen key can still do is under each of them.
 
 **What it costs holders.**
 

@@ -59,6 +59,8 @@ At least `min_oracles` readings must remain. With an even count the lower of the
 
 **Mint price.** `min(accrued, median)`. Fails if `|accrued - median| * 10000 > accrued * max_deviation_bps`. Exactly at the limit passes.
 
+**The newest reading has to agree too.** `mint_price` and `redeem_price` also fail with `PriceDeviation` when the last reading written, whichever source it is from, is further than `max_deviation_bps` from the accrual price. A reading may be 12 hours old, so without this two sources that stopped before a fall would outvote the one that shows it. A time in the future or a price of zero is not a reading. Of several written at the same moment, one has to agree. The price of this is that any single source can stop both ([S-4](security.md#s-4)). `price/src/test/newest.rs`.
+
 **Redeem price.** `max(highest, upper)`. `highest` is the highest official value of the last thirty days, accrual included, and `upper` is the median, or the higher of the two middle values with an even count. It fails in the same way, by the distance between `upper` and the accrual price of the moment. It is never below any mint price of the last thirty days, and does not depend on the age of the official value.
 
 **Exit price.** `highest * (10^4 + max_deviation_bps) / 10^4`, rounded up. Here the accrual of the value in force has no cap in time, or after months without a report bonds would be cheap. The market can be at most that much above the official value when `redeem_price` answers, so this is never lower.
@@ -100,7 +102,7 @@ A report is accepted only if all of this holds:
 
 ## Thirty days of memory
 
-The contract keeps the lowest and the highest official value of each of the last ten UTC days, today apart, in at most 31 entries. Each report adds the value it brings, and what the one before it had grown to.
+The contract keeps the lowest and the highest official value of each of the last thirty UTC days, today apart, in at most 31 entries. Each report adds the value it brings, and what the one before it had grown to.
 
 - A bond is never given for less than the highest of them, and `settle` never takes one for more than the lowest. So moving the value away and back gains nothing in that time, even when the oracles follow it ([S-14](security.md#s-14)).
 - **Why thirty days.** A stolen reporter key can walk the value down 1% a day, and `exit` asks no source. Bonds stay at the old price while it is remembered. That covers a theft noticed within twelve days: five more to put a new reporter in force, and twelve to walk the value back. After that, or if nobody acts, `exit` gives too many bonds.
@@ -156,7 +158,7 @@ The oracle list holds from `min_oracles` to 10 deployed Wasm contracts, without 
 |---:|---|---|
 | 1 | `NotAuthorized` | Reserved. A missing signature is refused by the network itself with an authorization error. |
 | 5 | `StalePrice` | Reserved for callers that see a limit of 0. |
-| 6 | `PriceDeviation` | Accrual price and median are too far apart |
+| 6 | `PriceDeviation` | The accrual price is too far from the median, or from the newest reading |
 | 7 | `NotEnoughOracles` | Fewer valid readings than `min_oracles` |
 | 18 | `InvalidReport` | Value not positive or above 10^18, time in the future or not after the last one, or more than `max_nav_jump_bps` away from a value of the last 24 hours |
 | 19 | `ReportTooSoon` | Less than `min_report_gap_secs` after the last report, by its time or by its arrival |

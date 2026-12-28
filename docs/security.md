@@ -22,7 +22,7 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 |---|---|---|---|
 | **Holder** | PTSI above the limit; somebody else's collateral; a profit from rounding | The borrowing limit on every `mint`, `pay` and `withdraw`; the signature of the user on each; every division rounds against whoever is paid | A loss of the reserve when the bond really falls after a sale |
 | **Helper (agent)** | The user's bonds or PTSI | It can only call `agent_topup` and `agent_repay`, for the user who named it, within limits per operation, per day and in time. Neither pays anybody | A stolen key can lock the user's free bonds as collateral and spend their PTSI on their own debt, within the limits. A UTC day's limit can be used just before midnight and again just after |
-| **Anyone** | Bonds of a position, by `close` or `redeem_from`; a loss moved to somebody else, by `sync_freeze` | `close` needs the position over 92% now and a report at least 24 hours old. `redeem_from` needs an empty reserve and a target above 80%, and cancels debt of the same value. `sync_freeze` books a loss only on a holder the issuer has frozen | [S-2](#s-2), and any frozen holder can be made to pay for a clawback |
+| **Anyone** | Bonds of a position, by `close`, `redeem_from` or `exit`; a loss moved to somebody else, by `sync_freeze` | `close` needs the position over 92% now and a report at least 24 hours old. `redeem_from` needs an empty reserve and a target above 80%, and cancels debt of the same value. `exit` measures that 80% at the lowest official value of thirty days, so it reaches a loan a little under it. `sync_freeze` books a loss only on a holder the issuer has frozen | [S-2](#s-2), and any frozen holder can be made to pay for a clawback |
 | **Price reporter** | Cheap bonds, by reporting a low value | The value moves by at most 1% in 24 hours, with an hour between reports. Oracles more than 0.5% away stop everything that needs a price. Bonds are never given for less than the highest value of thirty days | No bonds for thirty days; then `exit` gets cheaper by 1% a day until somebody acts ([S-14](#s-14)). It can stop everything but `repay`, `exit` and withdrawing what owes nothing, until it is suspended and replaced; make `exit` dearer by up to 1% a day; and bring near closing a loan close to the line ([S-21](#s-21)) |
 | **Price admin** | Bonds, by naming its own reporter and sources | Every change waits five days in sight of everybody, and stays inside [bounds](parameters.md#bounds-no-key-can-pass) | Nothing in five days. [What it can do after them](#the-price-admins-key), if nobody cancels |
 | **Vault admin** | Bonds or PTSI | No function gives it either. It can pause issuance, allow exits only, write off a loss and release a position | It can choose a bad moment: a write-off before the frozen holder is synced charges everybody else |
@@ -33,7 +33,7 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 
 ### The price admin's key
 
-It can propose another reporter, other sources and other parameters, or another admin. Nothing it proposes has an effect for **five days**, a constant of the code. Each proposal is an event, and `pending_rules()` and `pending_admin()` show it with the moment it takes effect. The one thing it does at once is `suspend_reporter()`, which only takes a power away.
+It can propose another reporter, other sources and other parameters, or another admin. Nothing it proposes has an effect for **five days**, a constant of the code. **This protection rests on the admin being an account of several signatures:** whoever copied a single key can cancel or replace what its owner does, for as long as they like ([S-18](#s-18)). On testnet it is one key. Each proposal is an event, and `pending_rules()` and `pending_admin()` show it with the moment it takes effect. The one thing it does at once is `suspend_reporter()`, which only takes a power away.
 
 **In those five days it takes nothing**, with the reporter's key as well (`vault/src/test/report_limits.rs::a_stolen_price_admin_key_takes_nothing_and_borrowers_can_leave`). Everybody can leave to the last second and after it: borrowers with `repay` and `withdraw`, holders of PTSI with `exit` (`vault/src/test/report_limits.rs::whoever_holds_ptsi_can_leave_while_both_keys_are_stolen`).
 
@@ -42,7 +42,7 @@ It can propose another reporter, other sources and other parameters, or another 
 - **Down:** bonds are still never given for less than the highest value of thirty days, so the first gain comes thirty days later: at most 2% of what is turned over, less the fees, for a turn of thirty days (`vault/src/test/report_limits.rs::rules_nobody_stopped_give_the_thief_one_turn_in_thirty_days`). Whoever holds the value falling for longer gets bonds ever cheaper.
 - **Up:** the thief sells bonds or borrows at too high a value. From the sixth day of 2% a day a loan of 90% is worth more than its bonds. The vault admin's `pause()` or `set_exit_only(true)` stops it.
 
-**What a holder has to watch:** the events `rules_proposed` and `admin_proposed` of the price contract and `admin_proposed` of the vault, or the two getters. Look at the reporter and the addresses of the sources, not only at the numbers. A `nav_reported` more than 0.50% from the market means that `redeem` has stopped and `exit` is the way out.
+**What a holder has to watch:** the events `rules_proposed` and `admin_proposed` of the price contract and `admin_proposed` of the vault, or the two getters. Look at the reporter and the addresses of the sources, not only at the numbers. A `nav_reported` more than 0.50% from the market means that `redeem` has stopped and `exit` is the way out. **Nothing is emitted when rules come into force or a suspension ends:** it happens by the clock, without a call that could emit it. Take the date from `rules_proposed` or `pending_rules()`, and ask `params()`, `oracles()`, `reporter()` and `reporter_suspended()` for what holds now.
 
 ### Tests of the signatures
 
@@ -85,7 +85,7 @@ It can propose another reporter, other sources and other parameters, or another 
 
 **Redemption**
 
-- With an empty reserve and every position at 80% or below, PTSI cannot be redeemed, although the bonds exist.
+- With an empty reserve and every position at 80% or below (for `exit`, as it measures it), PTSI cannot be redeemed, although the bonds exist.
 - PTSI sent to a wrong address is lost.
 
 **The deployment**
@@ -135,7 +135,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-9](#s-9) | Low | One party can fill the total cap | open |
 | [S-10](#s-10) | Informational | Configuration that is accepted and should not be | open in one point; the rest closed in the source |
 | [S-11](#s-11) | Medium; only with a Stellar asset as the bond | A frozen account can lift its own freeze | open, tested and documented |
-| [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | open, tested |
+| [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | closed in the source |
 | [S-13](#s-13) | Low | A dust sale keeps the last unit of debt from being settled | open, tested |
 | [S-14](#s-14) | Medium to high; needs the reporter's key | Moving the value down and back up, inside the limit, drains the reserve | **closed in the source**, `0254e87`, `ce93ffd` and `26ab150` |
 | [S-15](#s-15) | High; needs the price admin's key | Changing the price rules takes nearly every bond, a safe loan's collateral included, with no delay | **closed in the source**, `6cf2fcf` and `d9418cd` |
@@ -199,7 +199,9 @@ What it costs: `settle` has no oracle check. Since this release it uses the lowe
 
 ### S-4
 
-**One bad oracle can stop minting and closing.** There are two ways, and only the second needs another source to be down.
+**One bad oracle can stop minting and closing.** There are three ways, and only the last needs another source to be down.
+
+**A source that is the last to write and is wrong does it too, in the source of the release.** There the newest reading has to be within 0.50% of the official value ([price.md](price.md#formulas)). Otherwise two old readings could hide a real fall behind them, and the vault would buy at the price from before it. So one source of any number that keeps writing a price too far away stops `mint`, `pay`, `sell`, `redeem`, `withdraw` with debt and `close`, and takes nothing: `price/src/test/newest.rs::two_old_readings_do_not_outvote_a_newer_one`.
 
 **A source that uses up the CPU budget does it with both others honest.** Running out of budget cannot be caught, so a call that reads such a source fails as a whole ([price.md](price.md#what-is-not-covered)): no `mint`, `pay`, `sell`, `withdraw` with debt or `close`. Whoever does it needs to change the code or the answers of one of the three sources.
 
@@ -212,7 +214,7 @@ What it costs: `settle` has no oracle check. Since this release it uses the lowe
 
 ### S-5
 
-**Closed in the source.** `redeem` now charges the market when that is higher, up to 0.50%. Past that, about 65 days of silence at the bond's average growth, it is refused, and `exit` asks for 0.50% over the last official value. There the accrual has no cap in time, so it stays above a bond that grows at the 2.99% a year of USTRY for years.
+**Closed in the source.** `redeem` now charges the market when that is higher, up to 0.50%. Past that, about 65 days of silence at the bond's average growth, it is refused, and `exit` asks for 0.50% over the last official value. There the accrual has no cap in time, and the report that ends the silence does not forget it (`price/src/test/memory.rs::the_first_report_after_a_long_silence_does_not_make_leaving_cheap`), so it stays above a bond that grows at the 2.99% a year of USTRY for years.
 
 **If the reporter goes silent, redemptions pay too many bonds.** Accrual stops after 7 days, and redemptions go on at that price. After 90 days, with a bond that kept growing at its average of 0.0000827 a day, 100 PTSI bought bonds worth 100.59. The difference comes out of the reserve, or of the position named in `redeem_from`. After the first 7 days there is none yet: they were worth 99.90, with the fee.
 
@@ -263,22 +265,21 @@ The vault could keep a stored freeze until the admin lifts it, but then every mi
 
 ### S-12
 
-**A dust redemption just before a full repayment makes it fail.** `repay(user, amount)` refuses more than the debt (`RepayExceedsDebt`). `redeem_from` lowers the debt of the position it names. So a redemption of a few millionths of a cent against that position, applied between the signature of a repayment of the whole debt and the repayment itself, makes the signed amount too large. `agent_repay` has the same check.
+**Closed in the source.** `repay` and `agent_repay` take the debt at most: asking for more pays what is owed, burns only that, and the agent's limit counts only that. `RepayExceedsDebt` is left for whoever owes nothing.
 
-- **Who:** anybody who holds a little PTSI, while the position is above 80% and the reserve holds less than the redemption takes. No pause stops `redeem_from`.
-- **Cost:** the network fee and the 0.1% redemption fee on an amount near zero; the PTSI comes back as bonds. It has to be done again for every attempt, and land ahead of it each time.
-- **Way out:** repay a part, enough to bring the position to 80% or below. `redeem_from` then refuses it, and the rest can be repaid. Repaying a little less than the whole debt also goes through.
-- **Proposed fix, for a next release:** cap the repayment at the debt, so that only what is owed is burned. The agent's limit would count what was burned.
-- `vault/src/test/redeem_from.rs::a_dust_redemption_makes_a_repayment_of_the_whole_debt_fail` shows it with 3 minimum units of PTSI, for `repay` and `agent_repay`, and the way out.
-- The vault screen says "More than what you owe." although the amount was the whole debt when it was signed.
+**A dust redemption just before a full repayment made it fail.** `repay(user, amount)` refused more than the debt. `redeem_from` lowers the debt of the position it names. So a redemption of a few millionths of a cent against that position, applied between the signature of a repayment of the whole debt and the repayment itself, made the signed amount too large.
+
+- **Who, on testnet:** anybody who holds a little PTSI, while the position is above 80% and the reserve holds less than the redemption takes. They pay the network fee each time, ahead of every attempt.
+- **Way out, on testnet:** repay a part, enough to bring the position to 80% or below. `redeem_from` then refuses it, and the rest can be repaid. With `exit`, which reaches a little lower, that would not have been enough.
+- **Test:** `vault/src/test/redeem_from.rs::a_dust_redemption_does_not_stop_a_repayment_of_the_whole_debt`, for both functions.
 
 ### S-13
 
-**A dust sale keeps the last unit of debt from being settled.** `settle` pays only debt that no PTSI in existence can repay. When there is no PTSI at all, somebody sells one minimum unit of bonds just before a `settle` of the whole debt, and it fails with `PtsiExists`. `settle(debt - 1)` still works. The last unit stays owed, and while it does, `withdraw` with all the bonds needs a price: if the data is too old (`StalePrice`), the whole collateral stays.
+**A dust sale keeps the last unit of debt from being settled.** `settle` pays only debt that no PTSI in existence can repay. When there is no PTSI at all, somebody sells one minimum unit of bonds just before a `settle` of the whole debt. In the source `settle` then settles the rest; on testnet it fails with `PtsiExists`, and `settle(debt - 1)` works. Either way the last unit stays owed, and while it does, `withdraw` with all the bonds needs a price: if the data is too old (`StalePrice`), the whole collateral stays.
 
 - **Who:** anybody with a bond, only when the PTSI supply is 0 or all of it is the borrower's, and while `sell` is open (no pause, no exit-only, a valid price).
 - **Cost:** one minimum unit of bonds, for which they get PTSI worth about the same, and the network fees. They have to keep that PTSI.
-- **Way out:** `settle(debt - 1)`, then, once the data is fresh, withdraw all but the few millionths that cover the last unit, or sell that much, repay with the PTSI and withdraw the rest. While the data stays old, only getting the unit from whoever holds it works.
+- **Way out:** `settle`, then, once the data is fresh, withdraw all but the few millionths that cover the last unit, or sell that much, repay with the PTSI and withdraw the rest. While the data stays old, only getting the unit from whoever holds it works.
 - **Proposed fix, for a next release:** let `settle` pay a remainder under a small minimum even while PTSI exists, and book it as a sale: the bonds it takes then back the PTSI that stays in circulation.
 - `vault/src/test/settle.rs::a_dust_sale_leaves_one_unit_of_debt_that_holds_the_collateral` shows it.
 
@@ -337,7 +338,7 @@ The same six rounds, now:
 
 **The first version of this release left holders of PTSI no way out during the delay. Closed in `ce93ffd`, before any deployment.** `redeem` had been made to need the market, so one report 1% away, or one source that uses up the budget, refused it for as long as the five days last. Whoever had no debt and only PTSI could not leave.
 
-`exit(caller, amount, target)` asks neither the sources nor anybody else. It charges the highest official value of thirty days plus the most the market may differ, 0.50%, so it is never cheaper than `redeem`. It needs a reserve, or a loan above 80% to redeem from: with neither, PTSI cannot be exchanged, as [before](#not-defended-and-accepted).
+`exit(caller, amount, target)` asks neither the sources nor anybody else. It charges the highest official value of thirty days plus the most the market may differ, 0.50%, so it is never cheaper than `redeem`. It needs a reserve, or a loan above 80%, measured at the lowest value of thirty days, to redeem from: with neither, PTSI cannot be exchanged, as [before](#not-defended-and-accepted).
 
 - `vault/src/test/report_limits.rs::whoever_holds_ptsi_can_leave_while_both_keys_are_stolen`
 - `vault/src/test/report_limits.rs::a_higher_value_does_not_leave_the_exit_without_loans`: a false rise does not close it.
@@ -475,6 +476,7 @@ Each test draws new random cases on every run and, when one fails, prints the sh
 | `vault/src/test/agent.rs::no_sequence_of_agent_calls_harms_the_user`: sequences of 25 steps | 200 | |
 | `bond/src/test.rs::balances_match_supply`: sequences of 1 to 59 operations | 64 | |
 | `price/src/test/property.rs`: five properties, 512 cases each | 2,560 | |
+| `price/src/test/newest.rs`: two to five readings of any age and value | 512 | |
 | `price/src/test/bounds.rs`: sets of parameters, up to 5 in a row | 512 | |
 | `price/src/test/delay.rs`: up to 29 calls by the admin, the next admin and the reporter | 256 | |
 | `price/src/test/memory.rs`: up to 39 reports, with any market | 256 | |
@@ -487,7 +489,7 @@ The last full run, `scripts/check-contracts.sh --long`:
 |---|---|
 | Date and commit | 2026-12-27, `93722b9` |
 | Random vault sequences | 13,900: 900 of every run and 13,000 long |
-| Other random cases | 3,840 in `price`, 512 in the vault's report tests, 64 in `bond` |
+| Other random cases | 4,352 in `price`, 512 in the vault's report tests, 64 in `bond` |
 | Failures | 0 |
 | Duration | Not timed on its own |
 

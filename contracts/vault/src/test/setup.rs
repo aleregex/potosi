@@ -359,7 +359,7 @@ impl Setup {
         self.set_oracles(nav);
     }
 
-    /// `move_nav`, eleven days ago and without accrual since: the values from
+    /// `move_nav`, thirty-one days ago and without accrual since: the values from
     /// before no longer count, and the whole vault works at `nav`.
     pub fn long_after_moving_to(&self, nav: i128) {
         self.move_nav(nav);

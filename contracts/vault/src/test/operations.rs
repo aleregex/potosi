@@ -189,8 +189,14 @@ fn repay_takes_the_whole_debt_and_not_one_unit_more() {
     let user = indebted(&s);
     // Extra PTSI, so the debt is what stops it.
     s.vault.pay(&s.position(1_000 * UNIT, 0), &user, &UNIT);
-    s.reject(Op::Repay, &user, DEBT + 1, Error::RepayExceedsDebt);
-    s.accept(Op::Repay, &user, DEBT);
+    let before = s.state(&user);
+    assert_eq!(s.run(Op::Repay, &user, DEBT + 1), Ok(()));
+    let mut expected = before.clone();
+    expected.position.debt = 0;
+    expected.totals.debt -= DEBT;
+    expected.user_ptsi -= DEBT;
+    expected.supply -= DEBT;
+    assert_eq!(s.state(&user), expected);
     s.reject(Op::Repay, &user, 1, Error::RepayExceedsDebt);
 }
 
@@ -328,7 +334,12 @@ fn the_first_failing_check_decides_the_error() {
     }
     s.reject(Op::Mint, &user, too_much, Error::Paused);
     s.reject(Op::Withdraw, &user, too_much, Error::InsufficientCollateral);
-    s.reject(Op::Repay, &user, too_much, Error::RepayExceedsDebt);
+    // A repayment asks for none of that, and takes the debt at most.
+    let debt = s.vault.position(&user).debt;
+    s.ptsi.transfer(&user, &s.supplier, &1);
+    s.reject(Op::Repay, &user, too_much, Error::InsufficientBalance);
+    s.ptsi.transfer(&s.supplier, &user, &1);
+    assert_eq!(s.vault.position(&user).debt, debt);
     s.vault.unpause();
     for op in [Op::Deposit, Op::Mint, Op::Pay] {
         s.reject(op, &user, too_much, Error::VaultFrozen);

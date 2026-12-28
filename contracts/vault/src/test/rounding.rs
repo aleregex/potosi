@@ -37,7 +37,6 @@ fn huge_amounts_are_rejected_with_a_code() {
         (Op::Deposit, Error::InsufficientBalance),
         (Op::Mint, Error::AboveLimit),
         (Op::Pay, Error::AboveLimit),
-        (Op::Repay, Error::RepayExceedsDebt),
         (Op::Withdraw, Error::InsufficientCollateral),
         // Their quotes come before the balance and do not fit in 128 bits.
         (Op::Sell, Error::MathOverflow),
@@ -48,6 +47,10 @@ fn huge_amounts_are_rejected_with_a_code() {
             s.reject(op, &user, amount, error);
         }
     }
+    // A repayment never takes more than the debt, so no amount is too large.
+    assert_eq!(s.run(Op::Repay, &user, i128::MAX), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, 0);
+    s.reject(Op::Repay, &user, i128::MAX, Error::RepayExceedsDebt);
 }
 
 /// Collateral so large that its value does not fit in 128 bits. It cannot

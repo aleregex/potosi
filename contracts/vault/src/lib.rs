@@ -139,9 +139,11 @@ impl Vault {
     }
 
     /// Burns the user's PTSI and lowers their debt. Never depends on the
-    /// price, on a pause or on a freeze.
+    /// price, on a pause or on a freeze. More than what is owed pays what is
+    /// owed, so nobody can make it fail by lowering the debt first.
     pub fn repay(env: Env, user: Address, amount: i128) -> Result<(), Error> {
         user.require_auth();
+        let amount = up_to_debt(&env, &user, amount);
         let debt = burn_debt(&env, &user, amount)?;
         Repaid { user, amount, debt }.publish(&env);
         Ok(())
@@ -152,12 +154,13 @@ impl Vault {
     /// value of the last thirty days as the price. Only for
     /// debt that no PTSI exists to repay, so it never replaces `repay`. It is
     /// the way out of such a debt, so it does not depend on the oracles, on the
-    /// age of the data or on a pause.
+    /// age of the data or on a pause. A larger amount settles all of that debt
+    /// that this position has.
     pub fn settle(env: Env, user: Address, amount: i128) -> Result<(), Error> {
         user.require_auth();
         require(amount > 0, Error::InvalidAmount)?;
         let mut position = storage::position(&env, &user);
-        require(amount <= position.debt, Error::RepayExceedsDebt)?;
+        require(position.debt > 0, Error::RepayExceedsDebt)?;
         let contracts = storage::contracts(&env);
         let bond = BondClient::new(&env, &contracts.bond);
         require_bonds_can_move(&env, &bond, &user, &position)?;
@@ -166,7 +169,8 @@ impl Vault {
         let mut totals = storage::totals(&env);
         // Total debt less the PTSI supply.
         let unpayable = sub(totals.surplus, totals.sold)?;
-        require(amount <= unpayable, Error::PtsiExists)?;
+        require(unpayable > 0, Error::PtsiExists)?;
+        let amount = amount.min(position.debt).min(unpayable);
         let price = floor_price(&env, &contracts.price);
         let bonds = bonds_to_raise(amount, price, storage::config(&env).sell_fee_bps)?;
         require(bonds <= position.collateral, Error::InsufficientCollateral)?;
@@ -419,9 +423,11 @@ impl Vault {
     }
 
     /// `repay` for the user, signed by their agent. Burns the user's PTSI
-    /// against the user's own debt, and never anything else.
+    /// against the user's own debt, and never anything else. The limits count
+    /// what is paid, which is never more than what is owed.
     pub fn agent_repay(env: Env, agent: Address, user: Address, amount: i128) -> Result<(), Error> {
         agent.require_auth();
+        let amount = up_to_debt(&env, &user, amount);
         agent::use_repayment(&env, &agent, &user, amount)?;
         let debt = burn_debt(&env, &user, amount)?;
         AgentRepaid {
@@ -582,6 +588,15 @@ fn add_collateral(env: &Env, user: &Address, amount: i128) -> Result<i128, Error
         clear_clock(env, user);
     }
     Ok(position.collateral)
+}
+
+/// What a repayment of `amount` takes: the debt at most. Without debt it stays
+/// as it is, and is refused.
+fn up_to_debt(env: &Env, user: &Address, amount: i128) -> i128 {
+    match storage::position(env, user).debt {
+        0 => amount,
+        debt => amount.min(debt),
+    }
 }
 
 /// A whole repayment, burning included. The caller has authorized it. Returns

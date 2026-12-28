@@ -141,7 +141,7 @@ One account is the admin of the three contracts, to save fees. Its signers can b
 
 1. **Stop new money: `set_exit_only --on true`**, 2 of 3. It refuses `deposit`, `mint`, `pay` and `sell`. `pause` is the lighter one: it stops only `mint`, `pay` and `sell`. Both were rehearsed.
 2. **Leave**, in this order: take the liquidity out of the pool, gather the PTSI, `repay`, `withdraw`, `redeem` what is left, sell the bonds. None of it needs the admin, and neither brake stops it. `redeem` needs both feeds to agree; the rest does not, once the loan is repaid. If debt remains that no PTSI can repay, `settle` pays it with locked bonds.
-3. **Reporter's key stolen**: `propose_rules` with another reporter, 2 of 3. The old key works for five more days. It cannot take bonds ([S-14](security.md#s-14)), but it can stop minting and redemptions by moving the value away from the market.
+3. **Reporter's key stolen**: call `suspend_reporter()` first, 2 of 3. It stops the stolen key at once. Then `propose_rules` with another reporter, who starts five days later. Until somebody suspends it, the stolen key cannot take bonds ([S-14](security.md#s-14)), but it can stop minting and redemptions by moving the value away from the market.
 4. **A feed lies or dies**: minting and redemptions stop by themselves. `propose_rules` replaces it in five days, if there is something to replace it with.
 5. **The issuer freezes the user**: only `repay` works. **Freezes the vault**: bonds cannot leave until it is unfrozen. **Takes bonds**: withdrawals stop until the loss is booked; `sync_freeze` on the frozen holder first, then `write_off_loss` ([freeze.md](freeze.md#what-the-operator-should-do-after-a-clawback)).
 6. **A bug in the vault**: exit-only and leave. The contracts cannot be upgraded.
@@ -150,7 +150,7 @@ One account is the admin of the three contracts, to save fees. Its signers can b
 
 ## Risks still open
 
-From [security.md](security.md), said for real money. S-1, S-3, S-6, S-14 and S-15 are fixed in the current source, which is what would be deployed.
+From [security.md](security.md), said for real money. S-1, S-3, S-6, S-12, S-14 and S-15 are fixed in the current source, which is what would be deployed.
 
 | Risk | In this run |
 |---|---|
@@ -163,8 +163,8 @@ From [security.md](security.md), said for real money. S-1, S-3, S-6, S-14 and S-
 | [S-9](security.md#s-9) one party fills the cap | Likely if somebody finds the contract: 15 PTSI is little. It would only block the run |
 | [S-10](security.md#s-10) bad settings accepted | Read every setting back after deploying |
 | [S-11](security.md#s-11) a frozen account can unfreeze itself, and leave a clawback for others to pay | Nothing: the owner is the only user |
-| [S-12](security.md#s-12) dust blocks a full repayment | Only with a position above 80%. Repay a part first |
-| [S-13](security.md#s-13) dust blocks a full `settle` | Only if debt remains that no PTSI can repay. With fresh data all but a few millionths can leave |
+| [S-12](security.md#s-12) dust blocks a full repayment | Fixed in this source: more than the debt pays the debt |
+| [S-13](security.md#s-13) dust blocks a full `settle` | Only if debt remains that no PTSI can repay. The settlement goes through, and with fresh data all but a few millionths can leave |
 | [S-14](security.md#s-14) a stolen reporter key | Fixed in this source: it takes no bonds. It can stop minting and redemptions for the rest of the run |
 | Reproducible build | The vault gives another hash on Linux. Upload from the machine that was tested |
 | Storage expires | An entry nobody touches for about 120 days is archived. Bringing it back costs a fee, not the money. Do not leave funds in |

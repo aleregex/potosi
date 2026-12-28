@@ -124,7 +124,7 @@ close:        seized = min(collateral, floor(debt * (10^4 + close_bonus_bps) * 1
 - **The reserve is not enough**: `reserve < gross`. Otherwise the answer is `ReserveSufficient`, and the caller must use `redeem`.
 - **The target is close to its limit**: its debt is above 80% of what its collateral is worth at `redeem_price` (exactly 80% is not enough). It must also have collateral and not be halted. Otherwise the answer is `TargetNotEligible`.
 
-The second rule protects whoever borrows with a margin: nobody can take the bonds of a position at 80% or below. A target that is reached loses bonds and debt of the same value, so it ends up safer. The amount taken cannot exceed its collateral or what its debt is worth (`NotEnoughBacking`). A caller may name their own position.
+The second rule protects whoever borrows with a margin: `redeem_from` cannot take the bonds of a position at 80% or below. `exit` measures the 80% at the lowest official value of thirty days, so it reaches a loan that is under the line by as much as the value rose in those days: about 0.25% of the value in an ordinary month, so a loan at 79.85% but not one at 79.75% (`vault/src/test/report_limits.rs::the_exit_reaches_a_loan_just_under_the_line_and_it_can_still_be_repaid`). After a reporter walked the value down it is as much as they walked it. A target that is reached loses bonds and debt of the same value, so it ends up safer. The amount taken cannot exceed its collateral or what its debt is worth (`NotEnoughBacking`). A caller may name their own position.
 
 The caller chooses the target, because a contract cannot search all positions. Larger redemptions take several calls.
 
@@ -230,6 +230,7 @@ The first check that fails decides the error. The signature always comes first.
 | 10 | `InsufficientBalance` | | `NotEnoughBacking` | |
 | 11 | `TotalCapExceeded` | | | |
 
+- `repay`, `agent_repay` and `settle` take more than is owed as an order to pay everything, and answer `RepayExceedsDebt` only when nothing is owed.
 - `settle`: `InvalidAmount`, `RepayExceedsDebt`, `VaultFrozen`, `PositionFrozen`, `UnbookedLoss`, `PtsiExists`, `InsufficientCollateral`.
 - In a redemption, `PositionFrozen` means that the bond issuer froze the caller.
 - `sell`, `redeem` and `redeem_from` answer `MathOverflow` before `InsufficientBalance` for amounts whose value does not fit in 128 bits.
@@ -275,7 +276,7 @@ What still works in each situation:
 | 8 | `PositionFrozen` | The user is frozen |
 | 9 | `VaultFrozen` | The vault is frozen |
 | 10 | `InsufficientCollateral` | More than was deposited |
-| 11 | `RepayExceedsDebt` | More than is owed |
+| 11 | `RepayExceedsDebt` | Nothing is owed. In the contracts on testnet, also more than is owed |
 | 12 | `NotEnoughBacking` | Not enough bonds in the reserve, or in the target, to redeem |
 | 13 | `AmountTooSmall` | Worth nothing after rounding |
 | 14 | `InvalidRecipient` | Paying the vault itself, or naming the vault or oneself as agent |

@@ -181,10 +181,20 @@ pub fn normalize(price: i128, decimals: u32) -> Option<i128> {
     }
 }
 
+/// Whether a normalized reading says a price at all: positive, and not dated
+/// in the future.
+pub fn is_price(price: i128, timestamp: u64, now: u64) -> bool {
+    price > 0 && timestamp <= now
+}
+
+/// Whether `price` is closer to `anchor` than `other`. All three are positive.
+pub fn nearer(price: i128, other: i128, anchor: i128) -> bool {
+    (price - anchor).abs() < (other - anchor).abs()
+}
+
 /// Whether a normalized reading may enter the median. `anchor` is the accrual price.
 pub fn reading_usable(price: i128, timestamp: u64, now: u64, anchor: i128, p: &Params) -> bool {
-    price > 0
-        && timestamp <= now
+    is_price(price, timestamp, now)
         && now - timestamp <= p.oracle_max_age_secs
         && within_bps(price, anchor, p.oracle_range_bps)
 }

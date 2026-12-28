@@ -93,9 +93,10 @@ impl PriceContract {
         let near = pricing::nav_near_all(nav, &recent, params.max_nav_jump_bps);
         require(&env, near, Error::InvalidReport);
 
-        // The value that ends here grew until now.
+        // The value that ends here grew until now, also after a silence longer
+        // than `accrual_cap_secs`: `exit_price` counted that, and goes on doing so.
         let mut days = Self::daily_values(env.clone());
-        let grown = accrued(&env, &rules);
+        let grown = pricing::nav_grown(last.nav, now - last.timestamp, params);
         pricing::remember(&mut days, now, nav.min(last.nav), nav.max(grown));
         env.storage().instance().set(&DataKey::Days, &days);
 
@@ -120,9 +121,10 @@ impl PriceContract {
     }
 
     /// The lower of `nav_accrued` and `oracle_median`: what a bond is worth
-    /// when PTSI is issued for it.
+    /// when PTSI is issued for it. It fails when the oracles are too few, or
+    /// when their median or the newest of them contradicts the official value.
     pub fn mint_price(env: Env) -> i128 {
-        let (accrued, middle, max_deviation_bps) = read_market(&env);
+        let (accrued, middle, max_deviation_bps) = agreed_market(&env);
         let price = pricing::mint_price(accrued, middle.lower, max_deviation_bps);
         near_or_fail(&env, price)
     }
@@ -132,10 +134,10 @@ impl PriceContract {
     /// middle one when their count is even. Never below what `mint_price` was
     /// at any moment of those days, so nobody gains by going in and out,
     /// whatever the reporter and the oracles say. It fails when the oracles
-    /// are too few or contradict the official value, and does not depend on how
-    /// old that value is.
+    /// are too few or contradict the official value, like `mint_price`, and does
+    /// not depend on how old that value is.
     pub fn redeem_price(env: Env) -> i128 {
-        let (accrued, middle, max_deviation_bps) = read_market(&env);
+        let (accrued, middle, max_deviation_bps) = agreed_market(&env);
         let (_, highest) = remembered(&env, accrued);
         let price = pricing::redeem_price(accrued, highest, middle.upper, max_deviation_bps);
         near_or_fail(&env, price)
@@ -393,6 +395,15 @@ fn read_market(env: &Env) -> (i128, oracle::Middle, u32) {
         Some(middle) => (accrued, middle, rules.params.max_deviation_bps),
         None => panic_with_error!(env, Error::NotEnoughOracles),
     }
+}
+
+/// The same, once the newest reading agrees with the official value. Without
+/// this, two sources that stopped before a fall would outvote the live one.
+fn agreed_market(env: &Env) -> (i128, oracle::Middle, u32) {
+    let (accrued, middle, max_deviation_bps) = read_market(env);
+    let agrees = pricing::within_bps(middle.newest, accrued, max_deviation_bps);
+    require(env, agrees, Error::PriceDeviation);
+    (accrued, middle, max_deviation_bps)
 }
 
 fn near_or_fail(env: &Env, price: Option<i128>) -> i128 {

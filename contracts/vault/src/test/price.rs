@@ -286,3 +286,46 @@ fn one_source_that_uses_up_the_budget_stops_closing() {
     let closed = catch_unwind(AssertUnwindSafe(|| s.close(&caller, &user)));
     assert!(closed.is_err(), "{closed:?}");
 }
+
+/// Two sources that stopped before a fall, and one that shows it. The two were
+/// the median, and the vault bought at the old price: 80, 288 and 1,088 basis
+/// points too much for falls of 1%, 3% and 10%.
+#[test]
+fn an_old_majority_does_not_hide_a_fall_from_the_vault() {
+    for fall_bps in [100, 300, 1_000] {
+        let s = Setup::new();
+        s.fund_reserve(100 * UNIT);
+        let user = s.position(1_000 * UNIT, 100 * UNIT);
+        let seller = s.user(UNIT);
+        s.oracles.iter().for_each(|oracle| oracle.stall());
+        s.at(11 * HOUR);
+        s.oracles[2].set_price(&(NAV - NAV * fall_bps / 10_000));
+        s.reject(Op::Sell, &seller, UNIT, Error::PriceDeviation);
+        for op in [Op::Mint, Op::Pay, Op::Redeem, Op::Withdraw] {
+            s.reject(op, &user, UNIT, Error::PriceDeviation);
+        }
+        s.reject_close(&seller, &user, Error::PriceDeviation);
+        // Giving back and leaving need no price.
+        s.accept(Op::Repay, &user, 100 * UNIT);
+        s.accept(Op::Withdraw, &user, 1_000 * UNIT);
+    }
+}
+
+/// The most the vault can still pay too much when one source is alive: the fall
+/// is just inside the band, so the old two set the price. 0.50%, less the fee.
+#[test]
+fn a_fall_inside_the_band_costs_the_vault_thirty_basis_points_at_most() {
+    let s = Setup::new();
+    // A little above what the value grows to, so the accrual price is paid.
+    s.set_oracles(NAV + NAV / 1_000);
+    s.oracles.iter().for_each(|oracle| oracle.stall());
+    s.at(11 * HOUR);
+    let accrued = s.price.nav_accrued();
+    let real = accrued - accrued * 50 / 10_000;
+    s.oracles[2].set_price(&real);
+    let seller = s.user(1_000 * UNIT);
+    s.accept(Op::Sell, &seller, 1_000 * UNIT);
+    let (paid, worth) = (s.ptsi.balance(&seller), 1_000 * real);
+    let too_much = (paid - worth) * 100_000 / worth;
+    assert!((300..=302).contains(&too_much), "{too_much}");
+}

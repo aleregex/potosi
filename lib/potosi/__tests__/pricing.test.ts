@@ -12,6 +12,7 @@ import {
   oracleMiddle,
   redeemPrice,
   redeemQuote,
+  requireNewestNear,
   sellQuote,
   type OracleInput,
 } from "../pricing";
@@ -293,5 +294,34 @@ describe("limits and fees, rounded in the vault's favor", () => {
       expect(redeemed.out * price).toBeLessThanOrEqual(amount * SCALE);
       expect(redeemed.fee).toBeGreaterThanOrEqual(0n);
     }
+  });
+});
+
+describe("the newest reading", () => {
+  const now = 100 * HOUR;
+  const at = (price: bigint | null, hoursAgo: number) => ({ name: `${price} ${hoursAgo}`, price, timestamp: now - hoursAgo * HOUR });
+  const check = (...readings: OracleInput[]) => () => requireNewestNear(SCALE, readings, now, P);
+
+  it("has to agree, however many older ones do", () => {
+    for (const price of [9_000_000n, 9_949_999n, 10_050_001n, 11_000_000n]) {
+      expectReject(check(at(SCALE, 11), at(SCALE, 11), at(price, 0)), "PriceDeviation");
+      expect(check(at(price, 11), at(SCALE, 0))).not.toThrow();
+    }
+    for (const price of [9_950_000n, 10_050_000n]) expect(check(at(SCALE, 11), at(price, 0))).not.toThrow();
+  });
+
+  it("may be any of those written at once, and never a failure, a zero or a time to come", () => {
+    expect(check(at(1n, 0), at(SCALE, 0), at(1n, 0))).not.toThrow();
+    expect(check(at(null, 0), at(0n, 0), at(1n, -1), at(SCALE, 3))).not.toThrow();
+  });
+});
+
+describe("the memory of the official value", () => {
+  it("keeps all that a value grew in a silence once a report ends it, and caps the one in force", () => {
+    const report = (day: number) => ({ nav: SCALE, timestamp: day * DAY, since: day * DAY });
+    const grown = (days: bigint) => SCALE + P.accrualRatePerDay * days;
+    expect(highestOfficial([report(0)], 365 * DAY, P)).toBe(grown(7n));
+    expect(highestOfficial([report(0), report(365)], 365 * DAY, P)).toBe(grown(365n));
+    expect(highestOfficial([report(0), report(365)], 396 * DAY, P)).toBe(grown(7n));
   });
 });

@@ -291,27 +291,28 @@ fn a_position_with_debt_and_no_collateral_is_no_target() {
     s.reject_from(&caller, 100 * UNIT, &target, Error::TargetNotEligible);
 }
 
-/// Known limit (docs/security.md#s-12): a repayment of the whole debt names an
+/// Finding S-12 (docs/security.md#s-12): a repayment of the whole debt names an
 /// amount, and any redemption from the position before it makes that too much.
+/// It used to be refused. Now what is owed is burned and nothing else.
 #[test]
-fn a_dust_redemption_makes_a_repayment_of_the_whole_debt_fail() {
-    let s = Setup::new();
-    let user = s.position(10 * UNIT, LIMIT_1000 / 100);
-    let agent = s.user(0);
-    assert_eq!(s.set_agent(&user, &agent, &LIMITS), Ok(()));
-    let somebody = s.holder(100);
-    let signed = s.vault.position(&user).debt;
-    assert_eq!(s.redeem_from(&somebody, DUST, &user), Ok(()));
-    assert_eq!(s.vault.position(&user).debt, signed - 2);
-    s.reject(Op::Repay, &user, signed, Error::RepayExceedsDebt);
-    let outcome = s.agent_repay(&agent, &user, signed);
-    assert_eq!(outcome, Err(Error::RepayExceedsDebt.into()));
-    // It works again on the new debt, for as long as the target is above 80%.
-    let signed = s.vault.position(&user).debt;
-    assert_eq!(s.redeem_from(&somebody, DUST, &user), Ok(()));
-    s.reject(Op::Repay, &user, signed, Error::RepayExceedsDebt);
-    // The way out: a part first.
-    s.accept(Op::Repay, &user, 2 * UNIT);
-    s.reject_from(&somebody, DUST, &user, Error::TargetNotEligible);
-    s.accept(Op::Repay, &user, s.vault.position(&user).debt);
+fn a_dust_redemption_does_not_stop_a_repayment_of_the_whole_debt() {
+    for by_agent in [false, true] {
+        let s = Setup::new();
+        let user = s.position(10 * UNIT, LIMIT_1000 / 100);
+        let agent = s.user(0);
+        assert_eq!(s.set_agent(&user, &agent, &LIMITS), Ok(()));
+        let somebody = s.holder(100);
+        let signed = s.vault.position(&user).debt;
+        assert_eq!(s.redeem_from(&somebody, DUST, &user), Ok(()));
+        assert_eq!(s.vault.position(&user).debt, signed - 2);
+        let outcome = if by_agent {
+            s.agent_repay(&agent, &user, signed)
+        } else {
+            s.run(Op::Repay, &user, signed)
+        };
+        assert_eq!(outcome, Ok(()));
+        assert_eq!(s.vault.position(&user).debt, 0);
+        assert_eq!(s.ptsi.balance(&user), 2);
+        s.accept(Op::Withdraw, &user, s.vault.position(&user).collateral);
+    }
 }

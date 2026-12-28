@@ -10,12 +10,12 @@
       }
     },
     "price": {
-      "wasmSha256": "848c20b53fc0ba1b34b7ebac09c5409934eb565892ebd60d8e85c9c1ce2a37cc",
-      "bytes": 26922,
+      "wasmSha256": "22c19ef3af92665c8ebd0d9c969d0def12151e53fc1ff20aa246cf4f093cb291",
+      "bytes": 27443,
       "sources": {
-        "contracts/price/src/lib.rs": "6b5f651891aa1738fcfe942219bf6b2aa9947a2ae9260aeb6fc93d89aef35678",
-        "contracts/price/src/oracle.rs": "0bce0afb4b02d0b07a801c905ced0c92054bc55fbce62a0c8dd7e5e1ac4303e9",
-        "contracts/price/src/pricing.rs": "95f2d70db373bc415ce77c0eec548d0b4237f182900a708d6b3adfe6ba138cc0",
+        "contracts/price/src/lib.rs": "7b30e7eace307ccfe6fe5c6929042faa940e8a2fbcc1d95658338bf3100e644f",
+        "contracts/price/src/oracle.rs": "136f8098edf3c4f0868be90e9db0506fd277e50e513cdfad99ac33f70f77cf20",
+        "contracts/price/src/pricing.rs": "3e1709b3570d2a6a624aee60f5b652e6e1b18711004a618964cf7ee1a80882c0",
         "contracts/price/src/types.rs": "44049dec6be9dd5a225b2f1d2f25834a94f6450334e902a71ceda09931fadbe6"
       }
     },
@@ -34,14 +34,14 @@
       }
     },
     "vault": {
-      "wasmSha256": "0d391a007c34ce609dd546b1cbc1727abde4317b15e7b011172cec766d5a6005",
-      "bytes": 47606,
+      "wasmSha256": "521c621fcc5580b0fb438aad0423ef131f077d3bb2fb16462a425524e04a3210",
+      "bytes": 48039,
       "sources": {
         "contracts/vault/src/admin.rs": "1d81799069f08665f611c262a00edfcbc1ea4e428033fc7d276c480d497249a9",
         "contracts/vault/src/agent.rs": "59602a4c80eb51cfbbe1ae7fea494039950a31a0ff442e63d9f955b6bee78710",
         "contracts/vault/src/external.rs": "65fa24d39afa8d5c91545979289d8db990df75bb84e7d7587b5906a16160fa49",
         "contracts/vault/src/freeze.rs": "1188882016b484af35c8e479dfec2cf5a60c74392973705f4415ec8b40b33189",
-        "contracts/vault/src/lib.rs": "f3dbc9e346e91a3748c2245bbbe82b990991f641c1ca6926d382a198d0c6c958",
+        "contracts/vault/src/lib.rs": "5581735e417a4e7340456fb03a83429b761f55acedd585b15be770ceee3d96a8",
         "contracts/vault/src/math.rs": "3d3b0bd663873046b00801d2db15fff1c5fbf91dcdc9c10a0e57eaf4b84d16f0",
         "contracts/vault/src/storage.rs": "2439f523d38c7098fd588eefda3d2ab5df515c4cca0063de0ee3ea1a52c777ab",
         "contracts/vault/src/types.rs": "290e93819829454b427872f00a9c8937975f34917a81aa956c100468adb543dd"

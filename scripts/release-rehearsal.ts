@@ -178,13 +178,27 @@ async function main(): Promise<void> {
   await send("borrower locks them", borrower, vault, "deposit", amounts(borrower, 1_000n * ONE));
   await send("borrower gets 500 PTSI", borrower, vault, "mint", amounts(borrower, 500n * ONE));
   await refused("borrower asks for 500 more", 4, borrower, vault, "mint", amounts(borrower, 500n * ONE));
-  await send("borrower pays the 500 back", borrower, vault, "repay", amounts(borrower, 500n * ONE));
+  await send("borrower offers 501 to pay it back, and only the 500 are taken", borrower, vault, "repay", amounts(borrower, 501n * ONE));
+  check((await position(borrower)).debt === 0n && (await balance(ptsi, borrower)) === 0n, "the repayment did not take the debt and nothing else");
   await send("borrower takes the 1000 bonds out", borrower, vault, "withdraw", amounts(borrower, 1_000n * ONE));
   check((await balance(bond, borrower)) === 1_000n * ONE, "the borrower did not get every bond back");
   await send("borrower locks them again", borrower, vault, "deposit", amounts(borrower, 1_000n * ONE));
   await send("borrower gets 900 PTSI, 82.9% of their value", borrower, vault, "mint", amounts(borrower, 900n * ONE));
   await send("holder takes 500 test bonds", seller, bond, "faucet", amounts(seller, 500n * ONE));
   await send("holder sells them to the vault, which leaves a reserve", seller, vault, "sell", amounts(seller, 500n * ONE));
+
+  title("One source shows a fall that the other two, older, do not");
+  const dissent = async (value: bigint) => {
+    const { name, decimals } = plan.ORACLES[2];
+    await send(`${name} stand-in says ${show(value)}, after the others`, admin, oracles[2], "set_price", [
+      encodeAmount(plan.oraclePrice(value, { decimals, spreadBps: 0 })),
+      plan.u64(await network.ledgerTime()),
+    ]);
+  };
+  await dissent((nav * 97n) / 100n);
+  say(`oracle_median ${await read(price, "oracle_median")}: the two older ones`);
+  await refused("holder sells one more bond at the old price", 6, seller, vault, "sell", amounts(seller, ONE));
+  await dissent(nav);
 
   title("S-15: the thief has the price admin's key");
   const own = [

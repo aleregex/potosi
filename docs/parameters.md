@@ -14,7 +14,7 @@ Values the mock (`lib/potosi/params.ts`) and the contracts share. Amounts and pr
 | Redemption fee | 0.10% | |
 | Max gap between accrual price and oracle median | 0.50% of the accrual price | Above it, no minting, no sales, no redemptions and no closing. The real market price was never more than 0.47% away ([freshness.md](freshness.md)). |
 | Accrual rate | 0.0000800 per day (about 2.92% a year), simple, rounded down | Below the 0.0000827 per day that a real bond, USTRY, grew on average from May to December 2026. The accrual price still ran ahead of its next official value in 82 of 643 updates, by at most 1.816 basis points, mostly after a repeated value or a fall ([accrual.md](accrual.md)). It was 0.0001000 until 2026-12-24, which was faster than that bond. |
-| Memory of the official value | 10 days | A bond is given at the highest of them and taken at the lowest ([price.md](price.md#thirty-days-of-memory)). Enough to notice a stolen reporter key within twelve days, replace it and walk the value back. A constant of the code. |
+| Memory of the official value | 30 days | A bond is given at the highest of them and taken at the lowest ([price.md](price.md#thirty-days-of-memory)). Enough to notice a stolen reporter key within twelve days, replace it and walk the value back. A constant of the code. |
 | Price of `exit` | 0.50% over the highest official value of thirty days | The most the market may be above the official value, so it is never cheaper than `redeem`. |
 | Accrual cap | 7 days | Accrual stops growing if the issuer goes silent. |
 | Oracle reading max age | 12 h | Older readings are dropped. It is the shortest of the limits compared that would have kept dollars available 99% of the time with the two real sources of USTRY: 99.791%, against 18.139% with 2 h, the value until this release ([freshness.md](freshness.md)). |
@@ -54,7 +54,7 @@ They are constants of the code. The constructor and every proposed change are ch
 | Vault, fixed at deployment | Accepted | Why |
 |---|---|---|
 | Fees, `sell_fee_bps` and `redeem_fee_bps` | up to 1% | A higher one would be a way to keep what people bring. |
-| Line of `redeem_from` | 80% to 100% | Whoever borrows 80% or less is never reached. |
+| Line of `redeem_from` | 80% to 100% | `redeem_from` never reaches whoever borrows 80% or less. `exit` can reach a loan a little under the line ([vault.md](vault.md#redeeming-from-a-position)). |
 | Close line, `close_ltv_bps` | from 90%, with room for the bonus | Not under the highest borrowing limit the price contract accepts. |
 | Close bonus | up to 5% | It is paid out of the bonds of whoever is closed. |
 | Close delay | 1 to 7 days | At least a day to react. At most a week, because a loan over the line can go on losing cover. |
@@ -66,7 +66,7 @@ Tests: `price/src/test/bounds.rs`, which draws random sets, and `vault/src/test/
 **Five days** pass between the announcement of a change of rules, reporter, sources or admin and its effect. It is a constant, `CHANGE_DELAY_SECS`.
 
 - **Four days to leave.** Leaving is one transaction, or two with a loan: `repay`, which needs no price, and `withdraw`. Whoever has only PTSI calls `exit`, which needs no price source either, but does need bonds in the reserve or a loan above 80%. The slow part is getting the dollars back when they were spent. Four days hold a long weekend, Friday evening to Tuesday, when a bank or an exchange may not deliver.
-- **One day to notice.** The change is an event, `rules_proposed` or `admin_proposed`, and `pending_rules()` and `pending_admin()` give it at any time. Whoever looks once a day sees it with four days left.
+- **One day to notice.** The change is an event, `rules_proposed` or `admin_proposed`, and `pending_rules()` and `pending_admin()` give it at any time. The moment it comes into force emits nothing, because nobody calls the contract then, so the date is in the proposal. Whoever looks once a day sees it with four days left.
 - **It also slows down whoever repairs something.** A stolen reporter key, or a source that broke, is replaced only after the same five days. A stolen key can at least be stopped at once, with `suspend_reporter()`.
 
 Some values are invented and are listed in [simulated.md](simulated.md): the starting official price, 1.0850000; the bond's yield, 0.0001150 per day; and the issuer's calendar, business days at 21:00 UTC. The mock uses all three. The yield is also used by contract tests, by the week in [price-week.md](price-week.md) and by `report-nav.ts --simulated`. It is faster than the accrual rate and than what USTRY did, so a test that uses it says nothing about a real bond: that is measured in [accrual.md](accrual.md).

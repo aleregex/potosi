@@ -14,6 +14,8 @@ export function renderFreshness(f: Freshness, points: number, capturedAt: string
   const at = (secs: number) => f.results.find(({ limitSecs }) => limitSecs === secs)!;
   const chosen = at(DEFAULT_PARAMS.oracleMaxAgeSecs);
   const before = at(LIVE_PARAMS.oracleMaxAgeSecs);
+  /** The most the vault pays too much for a bond while a source is alive: a fall as large as the band, less the fee of a sale. Rounded up. */
+  const bandLoss = Math.ceil(((1 - DEFAULT_PARAMS.sellFeeBps / 10_000) / (1 - DEFAULT_PARAMS.maxDeviationBps / 10_000) - 1) * 10_000);
   const next = f.results[f.results.indexOf(chosen) + 1];
   const row = (r: LimitResult) => {
     const name = `${r.limitSecs / HOUR} h`;
@@ -60,13 +62,13 @@ A longer limit does not let a pushed price in. Whatever its age, a reading only 
 
 What it can cost is time. If the bond really falls, a reading from before the fall still agrees with an official value from before the fall:
 
-- While the market source works, nothing changes. It writes every ${STEP / 60} minutes, and of two readings the lower one sets the price of new dollars, so the older one cannot hide the fall. A fall of more than ${DEFAULT_PARAMS.maxDeviationBps / 100}% stops new dollars and redemptions.
+- While the market source works, nothing changes. It writes every ${STEP / 60} minutes, and the newest reading has to agree with the official value, however many older ones do (\`price/src/test/newest.rs\`). So a fall of more than ${DEFAULT_PARAMS.maxDeviationBps / 100}% stops new dollars, sales and redemptions. With a smaller one the vault can still buy up to ${bandLoss} basis points too dear, the band less the fee: with two sources nothing, because the lower one counts, and with three when the other two are older.
 - If the market source stops just before the fall, its last reading counts for up to ${chosen.limitSecs / HOUR} hours instead of ${before.limitSecs / HOUR}. For that time the vault lends on, and buys at, a price that is too high by the whole fall. A loan is at most ${DEFAULT_PARAMS.ltvFreshBps / 100}% of the bonds' value, so it stays covered up to a fall of ${100 - DEFAULT_PARAMS.ltvFreshBps / 100}%. A sale to the vault has only its fee of ${DEFAULT_PARAMS.sellFeeBps / 100}% as a margin.
 - The official value moved by at most a few basis points from one value to the next ([accrual.md](accrual.md)).
 
 ## Limits of this page
 
-- **It is one bond and two sources.** With a third source one of them could fail without stopping anything.
+- **It is one bond and two sources.** A third could let one of them go silent without stopping anything. But a slow one, which writes about as seldom as the limit allows, adds nothing that the newest reading does not decide, and two slow ones outvote the live one inside the band. Add one only if it writes often.
 - **One of the two is the official value itself.** The reporter copies it from the same feed. So the market price is the only independent reading here, and two readings that agree are one market price that agrees with the issuer.
 - **It says how it was, not how it will be.** The feeds promise nothing about how often they write.
 - The testnet deployment does not read these feeds. It uses stand-ins ([simulated.md](simulated.md)).

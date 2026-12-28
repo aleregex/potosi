@@ -566,6 +566,59 @@ fn rules_nobody_stopped_give_the_thief_one_turn_in_thirty_days() {
     lower(DELAY + 32 * DAY, dip);
     s.accept(Op::Redeem, &thief, s.ptsi.balance(&thief));
     let gain = s.bond.balance(&thief) - half - 5_000 * UNIT;
-    // At most 2% of what is turned over, less the fees.
-    assert!(gain > 80 * UNIT && gain < 88 * UNIT, "{gain}");
+    // At most 2% of what is turned over, less the fees and what the low value
+    // grew in the month.
+    assert!(gain > 74 * UNIT && gain < 75 * UNIT, "{gain}");
+}
+
+/// `exit` counts what the bond grew in a silence. The first report after it used
+/// to forget that growth, and 500 PTSI took bonds worth 0.82% more after 180
+/// days, 2.34% after a year, and 1.38% if that report was 1% higher.
+#[test]
+fn the_first_report_after_a_long_silence_does_not_make_the_exit_cheap() {
+    for (days, step_bps) in [(90, 0), (180, 0), (365, 0), (365, 100)] {
+        let s = Setup::new();
+        s.fund_reserve(1_000 * UNIT);
+        let holder = s.holder(500 * UNIT);
+        // 0.0000827 a day, what USTRY grew on average (docs/accrual.md).
+        let real = NAV + NAV * 827 * i128::from(days) / UNIT;
+        s.at(days * DAY);
+        s.set_oracles(real);
+        s.price
+            .report_nav(&(NAV + NAV * step_bps / 10_000), &(START + days * DAY));
+        assert_eq!(s.exit(&holder, 500 * UNIT, None), Ok(()));
+        let worth = s.bond.balance(&holder) * real / UNIT;
+        assert!(worth < 499 * UNIT, "{days} days: {worth}");
+    }
+}
+
+/// `exit` measures a loan at the lowest value of thirty days, so it reaches a
+/// little under the line of `redeem_from`. The loan loses no value, and nobody
+/// can use that to stop its repayment.
+#[test]
+fn the_exit_reaches_a_loan_just_under_the_line_and_it_can_still_be_repaid() {
+    let s = Setup::new();
+    for day in 1..=29u64 {
+        s.at(day * DAY);
+        let nav = NAV + NAV * 827 * i128::from(day) / UNIT;
+        s.price.report_nav(&nav, &(START + day * DAY));
+        s.set_oracles(nav);
+    }
+    let price = s.price.mint_price();
+    let borrow = |bps: i128| s.position(1_000 * UNIT, 1_000 * price * bps / 10_000);
+    let (user, lower) = (borrow(7_985), borrow(7_975));
+    let somebody = s.holder(UNIT);
+    s.reject_from(&somebody, 3, &user, Error::TargetNotEligible);
+    s.reject_exit(&somebody, 3, Some(&lower), Error::TargetNotEligible);
+    let before = s.vault.position(&user);
+    assert_eq!(s.exit(&somebody, 3, Some(&user)), Ok(()));
+    let after = s.vault.position(&user);
+    let (bonds, debt) = (
+        before.collateral - after.collateral,
+        before.debt - after.debt,
+    );
+    assert!(debt > 0 && bonds * price / UNIT <= debt);
+    // What was signed before still pays everything.
+    assert_eq!(s.run(Op::Repay, &user, before.debt), Ok(()));
+    s.accept(Op::Withdraw, &user, after.collateral);
 }

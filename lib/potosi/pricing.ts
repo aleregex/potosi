@@ -37,6 +37,10 @@ export function navAccrued(nav: bigint, elapsedSecs: number, params: Params): bi
   return nav + mulDivFloor(nav, params.accrualRatePerDay * counted, RATE_SCALE * BigInt(DAY));
 }
 
+/** The same without the cap in time. */
+const navGrown = (nav: bigint, elapsedSecs: number, params: Params): bigint =>
+  navAccrued(nav, elapsedSecs, { ...params, accrualCapSecs: elapsedSecs });
+
 /** An official value and when it came into force, which is when its report arrived. */
 export interface ValueInForce {
   nav: bigint;
@@ -64,14 +68,16 @@ export const MEMORY_DAYS = 30;
 
 /**
  * The highest official value of the last thirty days, accrual included. `reports`
- * is oldest first. A value counts from the day it was replaced.
+ * is oldest first. A value counts from the day it was replaced, with all it grew
+ * until then, also in a silence longer than the accrual goes on for.
  */
 export function highestOfficial(reports: (ValueInForce & { timestamp: number })[], now: number, params: Params): bigint {
   const today = Math.floor(now / DAY);
   return reports.reduce((highest, { nav, timestamp }, i) => {
     const ended = reports[i + 1]?.since ?? now;
     if (today - Math.floor(ended / DAY) > MEMORY_DAYS) return highest;
-    const reached = navAccrued(nav, ended - timestamp, params);
+    const grow = i + 1 < reports.length ? navGrown : navAccrued;
+    const reached = grow(nav, ended - timestamp, params);
     return reached > highest ? reached : highest;
   }, 0n);
 }
@@ -125,9 +131,13 @@ export function oracleMiddle(readings: OracleReading[], params: Params): { lower
 /** The lower middle reading, which is the conservative side for minting. */
 export const oracleMedian = (readings: OracleReading[], params: Params): bigint => oracleMiddle(readings, params).lower;
 
-function requireNear(accrued: bigint, reading: bigint, params: Params): void {
+function near(accrued: bigint, reading: bigint, params: Params): boolean {
   const gap = accrued > reading ? accrued - reading : reading - accrued;
-  if (gap * BPS > accrued * BigInt(params.maxDeviationBps)) throw new PotosiError("PriceDeviation");
+  return gap * BPS <= accrued * BigInt(params.maxDeviationBps);
+}
+
+function requireNear(accrued: bigint, reading: bigint, params: Params): void {
+  if (!near(accrued, reading, params)) throw new PotosiError("PriceDeviation");
 }
 
 /** What a bond counts for when dollars are issued: the lower of accrual and median. Fails when they are too far apart. */
@@ -143,6 +153,18 @@ export function mintPrice(accrued: bigint, median: bigint, params: Params): bigi
 export function redeemPrice(accrued: bigint, highest: bigint, upper: bigint, params: Params): bigint {
   requireNear(accrued, upper, params);
   return highest > upper ? highest : upper;
+}
+
+/**
+ * The newest reading has to agree with the official value as well, or older ones
+ * would outvote the only source that shows a fall. Usable or not, but a price
+ * and not dated in the future. Of several written at once, one has to agree.
+ */
+export function requireNewestNear(accrued: bigint, readings: OracleInput[], now: number, params: Params): void {
+  const prices = readings.filter(({ price, timestamp }) => price !== null && price > 0n && timestamp <= now);
+  const newest = Math.max(...prices.map(({ timestamp }) => timestamp));
+  const last = prices.filter(({ timestamp }) => timestamp === newest);
+  if (!last.some(({ price }) => near(accrued, price!, params))) throw new PotosiError("PriceDeviation");
 }
 
 /** Largest debt a position may hold: collateral x price x limit, rounded down. */

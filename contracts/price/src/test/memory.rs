@@ -57,6 +57,27 @@ fn a_value_counts_from_the_day_it_ended() {
     }
 }
 
+/// `exit` counts the growth of a whole silence. The report that ends it must not
+/// make bonds cheaper than they were a second before, for thirty days.
+#[test]
+fn the_first_report_after_a_long_silence_does_not_make_leaving_cheap() {
+    for (days, bps) in [(8, 0), (180, 0), (365, 0), (365, 100), (365, -100)] {
+        let s = Setup::new();
+        s.at(days * DAY);
+        let before = s.client.exit_price();
+        // 0.0000800 a day, whole, and half a percent more, rounded up.
+        let grown = ONE + 800 * i128::from(days);
+        assert_eq!(before, (grown * 1_005 + 999) / 1_000);
+        report(&s, days * DAY, ONE + ONE * bps / 10_000);
+        assert_eq!(s.client.exit_price(), before, "{days} days, {bps} bps");
+        // By then the new value may have grown past it.
+        s.at((days + 30) * DAY);
+        assert!(s.client.exit_price() >= before);
+        follow(&s);
+        assert!(s.client.redeem_price() >= grown);
+    }
+}
+
 /// A value grows until the next report, and what it had grown to counts too.
 #[test]
 fn the_accrual_of_a_replaced_value_counts() {

@@ -127,10 +127,15 @@ describe("repay and withdraw", () => {
     expect(world.ptsiSupply()).toBe(0n);
   });
 
-  it("rejects repaying more than is owed, more than the balance, and zero", () => {
+  it("takes what is owed when more is offered, and refuses more than the balance, zero, and any amount without a debt", () => {
     const world = aliceWithCollateral();
     world.execute("alice", { kind: "mint", user: "alice", amount: units(500) });
-    expectReject(() => world.execute("alice", { kind: "repay", user: "alice", amount: units(500) + 1n }), "RepayExceedsDebt");
+    const other = aliceWithCollateral();
+    other.execute("alice", { kind: "mint", user: "alice", amount: units(500) });
+    other.execute("alice", { kind: "repay", user: "alice", amount: units(500) + 1n });
+    expect(other.position("alice").debt).toBe(0n);
+    expect(other.balances("alice").ptsi).toBe(0n);
+    expectReject(() => other.execute("alice", { kind: "repay", user: "alice", amount: 1n }), "RepayExceedsDebt");
     expectReject(() => world.execute("alice", { kind: "repay", user: "alice", amount: 0n }), "InvalidAmount");
     world.execute("alice", { kind: "pay", user: "alice", to: "bob", amount: units(100) });
     world.execute("alice", { kind: "repay", user: "alice", amount: units(500) });

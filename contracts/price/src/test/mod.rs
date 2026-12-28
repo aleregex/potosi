@@ -12,6 +12,7 @@ mod hostile;
 mod median;
 mod memory;
 mod mint_limit;
+mod newest;
 mod oracles;
 mod property;
 mod report;

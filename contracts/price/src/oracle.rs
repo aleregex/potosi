@@ -4,7 +4,7 @@ use soroban_sdk::{
     contractclient, symbol_short, Address, Env, Executable, Map, Symbol, TryFromVal, Val, Vec,
 };
 
-use crate::pricing::{normalize, reading_usable, MAX_ORACLES};
+use crate::pricing::{is_price, nearer, normalize, reading_usable, MAX_ORACLES};
 use crate::types::{Asset, Rules};
 
 /// The two SEP-40 functions this contract calls.
@@ -38,14 +38,25 @@ pub fn list_valid(oracles: &Vec<Address>, min_oracles: u32) -> bool {
 pub struct Middle {
     pub lower: i128,
     pub upper: i128,
+    /// The last reading written, usable or not. Of several written at the same
+    /// moment, the one nearest to the official value.
+    pub newest: i128,
 }
 
 /// None when fewer than `min_oracles` readings are usable.
 pub fn middle(env: &Env, rules: &Rules, anchor: i128) -> Option<Middle> {
     let now = env.ledger().timestamp();
     let mut sorted: Vec<i128> = Vec::new(env);
+    let mut newest: Option<(i128, u64)> = None;
     for oracle in rules.oracles.iter() {
         if let Some((price, timestamp)) = read(env, &oracle, &rules.asset) {
+            if is_price(price, timestamp, now)
+                && newest.is_none_or(|(other, at)| {
+                    timestamp > at || timestamp == at && nearer(price, other, anchor)
+                })
+            {
+                newest = Some((price, timestamp));
+            }
             if reading_usable(price, timestamp, now, anchor, &rules.params) {
                 insert_sorted(&mut sorted, price);
             }
@@ -57,6 +68,7 @@ pub fn middle(env: &Env, rules: &Rules, anchor: i128) -> Option<Middle> {
     Some(Middle {
         lower: sorted.get((sorted.len() - 1) / 2)?,
         upper: sorted.get(sorted.len() / 2)?,
+        newest: newest?.0,
     })
 }
 

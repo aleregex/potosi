@@ -88,8 +88,12 @@ fn the_exact_price_and_the_books() {
 fn only_what_no_ptsi_can_repay() {
     let (s, user) = last_borrower();
     s.ptsi.transfer(&user, &s.supplier, &1);
-    reject(&s, &user, MISSING + 1, Error::PtsiExists);
-    assert_eq!(s.settle(&user, MISSING), Ok(()));
+    // One unit more settles exactly that much.
+    let before = s.vault.position(&user);
+    assert_eq!(s.settle(&user, MISSING + 1), Ok(()));
+    let after = s.vault.position(&user);
+    assert_eq!(before.debt - after.debt, MISSING);
+    assert_eq!(before.collateral - after.collateral, PRICE_OF_MISSING);
     reject(&s, &user, 1, Error::PtsiExists);
 }
 
@@ -100,7 +104,9 @@ fn a_later_sale_takes_the_place_of_settling() {
     let seller = s.user(3 * UNIT);
     s.accept(Op::Sell, &seller, UNIT);
     let left = MISSING - s.ptsi.balance(&seller);
-    reject(&s, &user, left + 1, Error::PtsiExists);
+    let debt = s.vault.position(&user).debt;
+    assert_eq!(s.settle(&user, left + 1), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, debt - left);
     s.accept(Op::Sell, &seller, 2 * UNIT);
     reject(&s, &user, 1, Error::PtsiExists);
 }
@@ -111,8 +117,10 @@ fn an_ordinary_borrower_has_nothing_to_settle() {
     let user = s.position(1_000 * UNIT, 500 * UNIT);
     reject(&s, &user, 0, Error::InvalidAmount);
     reject(&s, &user, -1, Error::InvalidAmount);
-    reject(&s, &user, 500 * UNIT + 1, Error::RepayExceedsDebt);
+    reject(&s, &user, 500 * UNIT + 1, Error::PtsiExists);
     reject(&s, &user, 1, Error::PtsiExists);
+    let free = s.position(UNIT, 0);
+    reject(&s, &free, 1, Error::RepayExceedsDebt);
 }
 
 #[test]
@@ -161,8 +169,20 @@ fn settling_the_whole_debt_stops_the_clock() {
     assert_eq!(s.vault.over_limit_since(&user), None);
 }
 
+/// The debt of the position is the limit when others owe the rest.
+#[test]
+fn it_takes_no_more_than_the_debt_of_the_position() {
+    let (s, _) = last_borrower();
+    let user = s.position(2 * UNIT, UNIT);
+    let totals = s.vault.totals();
+    assert_eq!(s.settle(&user, 2 * UNIT), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, 0);
+    assert_eq!(s.vault.totals().surplus, totals.surplus - UNIT);
+}
+
 /// Known limit (docs/security.md#s-13): one unit of PTSI, issued by a sale of
-/// one unit of bond, is enough for the whole debt not to be settled.
+/// one unit of bond, is enough for the whole debt not to be settled. What was
+/// signed for all of it goes through, and that unit stays.
 #[test]
 fn a_dust_sale_leaves_one_unit_of_debt_that_holds_the_collateral() {
     let (s, user) = last_borrower();
@@ -172,8 +192,8 @@ fn a_dust_sale_leaves_one_unit_of_debt_that_holds_the_collateral() {
 
     let somebody = s.user(1);
     s.accept(Op::Sell, &somebody, 1);
-    reject(&s, &user, MISSING, Error::PtsiExists);
-    assert_eq!(s.settle(&user, MISSING - 1), Ok(()));
+    assert_eq!(s.settle(&user, MISSING), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, 1);
     reject(&s, &user, 1, Error::PtsiExists);
     // With old data, that unit keeps every bond in the vault.
     s.at(97 * HOUR);
