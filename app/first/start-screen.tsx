@@ -9,6 +9,7 @@ import { ActionButton } from "./action-button";
 import { useHeld } from "./amount-paper";
 import { CENT, useFigures } from "./figures";
 import { GetPaper } from "./get-screen";
+import { BuyLink } from "./buy-screen";
 import { Document, INLINE_LINK, Lead, Line, Note, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
 import { PriceNotice } from "./price-refresh";
@@ -141,6 +142,7 @@ function Receive({ visit: { statement }, head, onAsk }: StepProps & { onAsk: () 
           {bonds(statement.bonds)}
         </Line>
         {source.faucet ? <TestBondsButton statement={statement} look="primary" onAsk={onAsk} /> : null}
+        <BuyLink>{t.buy}</BuyLink>
       </Document>
     </Screen>
   );

@@ -5,9 +5,9 @@ import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
 import { SCALE, bondsFromFaucet, earningsAt, exampleStatement, formatMoney, formatYearlyRate, worthOf } from "@/lib/potosi";
 import { useEarning } from "./earning";
-import { CENT, useFigures } from "./figures";
+import { CENT, FINE, useFigures } from "./figures";
 import { Document, Hairline, Line, Screen, Title, Waiting } from "./parts";
-import { FINE, ValueChart } from "./value-chart";
+import { ValueChart } from "./value-chart";
 import { useVisit, type Visit } from "./use-statement";
 
 /** Why the value goes up: one bond over time, where that comes from, and what the bonds of this account earn. */

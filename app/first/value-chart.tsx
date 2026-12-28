@@ -5,13 +5,11 @@ import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import { SCALE, chartPoints, formatMoney, formatYearlyRate, growthOver, paceOf, spanOf, valueSeries } from "@/lib/potosi";
+import { FINE } from "./figures";
 
 const WIDTH = 320;
 const HEIGHT = 96;
 const DAYS = 30;
-
-/** What a day changes is far under a cent, so one bond is written with two decimals more. */
-export const FINE = 4;
 
 /** The value of one bond over the days the network can tell, up to thirty, and what it was then. */
 export function ValueChart() {

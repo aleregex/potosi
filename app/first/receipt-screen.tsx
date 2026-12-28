@@ -9,8 +9,9 @@ import { useFigures } from "./figures";
 import { ButtonLink, Caps, Document, Entries, Figure, Hairline, INLINE_LINK, Lead, Line, Screen, Stamp, Title, Waiting } from "./parts";
 import { useVisit } from "./use-statement";
 
-/** The four things an account can do, each with its receipt: where it belongs, and whether it reached the wallet or left it. */
+/** The things an account does on these screens, each with its receipt: where it belongs, and whether it reached the wallet or left it. */
 const SHOWN = {
+  buy: { place: "bonds", inBonds: true, toWallet: true, title: "boughtTitle", did: "bought" },
   deposit: { place: "bonds", inBonds: true, toWallet: false, title: "depositedTitle", did: "deposited" },
   mint: { place: "dollars", inBonds: false, toWallet: true, title: "title", did: "took" },
   repay: { place: "dollars", inBonds: false, toWallet: false, title: "returnedTitle", did: "returned" },
@@ -22,7 +23,7 @@ const isShown = (kind: string): kind is keyof typeof SHOWN => Object.hasOwn(SHOW
 export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> }) {
   const { hash } = use(params);
   const { copy, locale } = useCopy();
-  const { money, bonds, exactMoney, exactBonds } = useFigures();
+  const { money, bonds, exactMoney, exactBonds, usdc } = useFigures();
   const visit = useVisit();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
   if (visit === null || (operations.data === null && !operations.failed)) return <Waiting place="account" />;
@@ -60,7 +61,7 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
       place={place}
       intro={
         <>
-          <Title>{settled ? t.returnedAllTitle : fill(t[title], { amount })}</Title>
+          <Title>{settled ? t.returnedAllTitle : fill(t[title], { amount: operation.kind === "buy" ? bonds(operation.amount) : amount })}</Title>
           {operation.kind === "mint" ? <Lead>{t.yours}</Lead> : null}
           {settled && statement.kept > 0n ? <Lead testId="receipt-free">{fill(t.free, { bonds: bonds(statement.kept) })}</Lead> : null}
         </>
@@ -93,6 +94,7 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
         <Entries
           rows={[
             { label: t[did], value: <Figure>{amount}</Figure>, testId: "receipt-amount" },
+            ...(operation.kind === "buy" && operation.other !== null ? [{ label: t.paid, value: <Figure>{usdc(operation.other)}</Figure>, testId: "receipt-paid" }] : []),
             { label: toWallet ? t.to : t.from, value: t.wallet },
             { label: t.date, value: formatWhen(operation.time, operations.data!.now, locale), testId: "receipt-date" },
           ]}

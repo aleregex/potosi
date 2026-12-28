@@ -13,6 +13,10 @@ export function useFigures() {
     money: (value: bigint) => formatMoney(value, locale),
     /** An amount that moves, with no digit left out: "$300", "$0,0000001". */
     exactMoney: (value: bigint) => `$${formatExact(value, locale)}`,
+    /** What one bond is worth. */
+    fineMoney: (value: bigint) => formatMoney(value, locale, FINE),
+    /** The test USDC of the desk, with no digit left out. */
+    usdc: (value: bigint) => `${formatExact(value, locale)} ${copy.amount.usdc}`,
     bonds: (value: bigint) => counted(value, formatCount(value, locale)),
     exactBonds: (value: bigint) => counted(value, formatExact(value, locale)),
   };
@@ -25,6 +29,9 @@ export function useCloseDelay(): string {
   const days = Math.ceil(LIVE_PARAMS.closeDelaySecs / DAY);
   return days === 1 ? one : fill(many, { count: days });
 }
+
+/** What a day changes is far under a cent, so one bond is written with two decimals more. */
+export const FINE = 4;
 
 /** Under a cent a figure of money is not one that the screens show. */
 export const CENT = SCALE / 100n;
