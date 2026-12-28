@@ -74,6 +74,7 @@ for (const locale of ["es", "en"] as const) {
       await page.reload();
       await expect(tid(page, "receipt-paid")).toHaveText("400 USDC");
 
+      await expect(tid(page, "receipt-next")).toHaveText(t.receipt.next);
       await tid(page, "back-to-account").click();
       await expect(tid(page, "operation").first()).toHaveAttribute("data-kind", "buy");
       await tid(page, "row-bonds").click();
@@ -87,6 +88,23 @@ for (const locale of ["es", "en"] as const) {
       await expect(page).toHaveURL(/\/receipt\//);
       await expect(tid(page, "receipt-kept")).toHaveText(received);
       await stampIsClear(page);
+    });
+
+    test("bonds bought on the first step lead to the second one, and on to the dollars", async ({ page }) => {
+      const t = COPY[locale];
+      const step = (number: number) => fill(t.start.step, { step: number, total: t.start.steps.length });
+      await page.goto("/");
+      await tid(page, "enter-test").click();
+      await expect(tid(page, "start-step")).toHaveText(step(1));
+      await tid(page, "buy-bonds").click();
+      await tid(page, "get-usdc").click();
+      await tid(page, "buy-submit").click();
+      await tid(page, "receipt-next").click();
+      await expect(page).toHaveURL(/\/start$/);
+      await expect(tid(page, "start-step")).toHaveText(step(2));
+      await looksRight(page);
+      await tid(page, "deposit-submit").click();
+      await expect(tid(page, "start-step")).toHaveText(step(3));
     });
   });
 }

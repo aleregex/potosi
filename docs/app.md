@@ -28,7 +28,7 @@ They are made for a phone, and a tablet shows the same column, 440px at most, in
 | `/withdraw` | How many to take back. With a debt, how many it does not need | Withdraw N bonds | `withdrawable(user)`, `offeredToWithdraw`, `accountAfter` |
 | `/get` | How many dollars, what will be owed, how much of the limit that uses, and whether the bonds in the wallet are deposited too | Take out $N | `statementOf`, `quickChoices`, `accountAfter`, `limitUse` |
 | `/give-back` | How many dollars to give back, what stays owed, and how many bonds can go then | Give back $N | `statementOf`, `mostWithdrawable`, `earnedWhileKept` |
-| `/receipt/[hash]` | Proof of one operation, found again by its transaction | Go to your account; after the last dollar is given back, withdraw the bonds | `activityOf(account)`, `statementOf` |
+| `/receipt/[hash]` | Proof of one operation, found again by its transaction | Go to your account; after the last dollar is given back, withdraw the bonds; after buying the first bonds, the second step of `/start` | `activityOf(account)`, `statementOf` |
 | `/free` | For the curious, after withdrawing everything: an invitation to ask for too much. On testnet, a quiet line for whoever is not the author | Ask for too much | `statementOf`, `tooMuch` |
 | `/refused` | What was asked, the limit, what arrived, and links to go further | More ways to break it | `askTooMuch`, kept for the tab; `pathOperations` over `activityOf(account)` |
 

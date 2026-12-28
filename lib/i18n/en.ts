@@ -492,6 +492,7 @@ export const en: Copy = {
     yours: "The dollars are yours now: send them, swap them or pay with them. In your wallet they appear as PTSI, the digital dollar of Potosí. Whenever you want, you give them back here.",
     free: "Your {bonds} are still deposited and earning. Now you can withdraw them all.",
     withdraw: "Withdraw bonds",
+    next: "Next: deposit your bonds",
     trap: "What if somebody asks for too much? Try it",
     back: "Go to your account",
     missing: "We did not find this operation in your account.",

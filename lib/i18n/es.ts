@@ -536,6 +536,7 @@ export const es = {
     yours: "Los dólares ya son tuyos: envíalos, cámbialos o paga con ellos. En tu billetera aparecen como PTSI, el dólar digital de Potosí. Cuando quieras, los devuelves aquí.",
     free: "Tus {bonds} siguen guardados y rindiendo. Ya puedes retirarlos todos.",
     withdraw: "Retirar bonos",
+    next: "Seguir: guarda tus bonos",
     trap: "¿Y si alguien pide de más? Haz la prueba",
     back: "Ir a tu cuenta",
     missing: "No encontramos esta operación en tu cuenta.",
