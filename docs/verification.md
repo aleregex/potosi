@@ -233,7 +233,7 @@ pnpm mutants --jobs 2         # 4 at once if not given
 | `price` contract | cargo-mutants 27.1.0 | 329 | 29 | 298 | 2 | 0 | 64 min | 2026-12-28 |
 | `vault` contract | cargo-mutants 27.1.0 | 398 | 20 | 373 | 5 | 0 | 38 min | 2026-12-28 |
 | `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 224 | 0 | 211 | 13 | 0 | 2 min | 2026-12-28 |
-| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 633 | 0 | 598 | 29 | 6 | 11 min | 2026-12-28 |
+| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 633 | 0 | 598 | 29 | 6 | 10 min | 2026-12-28 |
 
 <!-- /figure -->
 
