@@ -55,6 +55,14 @@ fn of_several_written_at_once_one_has_to_agree() {
             assert_eq!(s.client.mint_price(), ONE);
             assert_eq!(s.client.redeem_price(), ONE);
         }
+        // Those that agree are near the official value, not exactly at it.
+        for honest in [ONE - 1_000, ONE + 1_000] {
+            let mut prices = [honest; 3];
+            prices[liar] = ONE / 2;
+            let s = Setup::with_prices(&prices);
+            assert_eq!(s.client.mint_price(), honest.min(ONE));
+            assert_eq!(s.client.redeem_price(), honest.max(ONE));
+        }
     }
     let s = two_old_and_one_new(ONE * 9 / 10);
     s.oracles[1].set_price(&(ONE * 9 / 10), &(START + 11 * HOUR));

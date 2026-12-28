@@ -377,3 +377,14 @@ describe("the simulated lending pool at its edges", () => {
     expect(changes.map(({ unit, delta }) => [unit, delta])).toEqual([["XLM", -units(50)], ["USDC", 10n]]);
   });
 });
+
+describe("one price without the other", () => {
+  it("refuses new dollars and still redeems when an older reading is low and the newest one agrees", () => {
+    const world = indebted();
+    world.tamperOracle("Chainlink", { failing: true });
+    world.tamperOracle("RedStone", { multiplierBps: 9_800, stalled: true });
+    world.advance(60);
+    expect(world.price()).toMatchObject({ mintPrice: null, mintPriceError: "PriceDeviation", sellPrice: null, redeemPriceError: null });
+    expect(world.price().redeemPrice).toBeGreaterThanOrEqual(INITIAL_NAV);
+  });
+});
