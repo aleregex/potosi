@@ -722,8 +722,8 @@ describe("screen 1, what the account says it has", () => {
       all,
       "Debes $976,50. No te queda nada por sacar.",
       "You owe $976.50. There is nothing left to take out.",
-      "Usas 100% de tu límite: Estás al borde de tu límite. Si tus bonos pierden 2% de su valor, se podrá usar una parte para pagar tu deuda. Devuelve algo para alejarte.",
-      "You are using 100% of your limit: You are at the edge of your limit. If your bonds lose 2% of their value, part of them can be used to pay your debt. Give something back to move away.",
+      "Usas 100% de tu límite: Estás al borde de tu límite. Si tus bonos pierden 2% de su valor y siguen así un día entero, se podrá usar una parte para pagar tu deuda. Devuelve algo para alejarte.",
+      "You are using 100% of your limit: You are at the edge of your limit. If your bonds lose 2% of their value and stay there for a whole day, part of them can be used to pay your debt. Give something back to move away.",
     ],
     ["nothing can be taken", oldPrice, "Ahora no se pueden sacar.", "They cannot be taken out right now.", null, null],
     [
@@ -752,6 +752,7 @@ describe("screen 1, what the account says it has", () => {
     all();
     show(<DollarsScreen />, "en");
     expect(await text("limit-text")).toContain("somebody else can already swap their dollars for some of your bonds");
+    expect(await text("limit-what")).toBe("Your limit is the most you can owe: 90% of what your deposited bonds are worth.");
   });
 });
 

@@ -122,7 +122,7 @@ export const es = {
       },
       cost: {
         title: "¿Qué me cuesta?",
-        text: "Los dólares que sacas no tienen interés ni comisión: devuelves lo mismo que sacaste. Potosí cobra solo si le vendes bonos ({sell}) o si le cambias dólares por bonos ({swap}). La red cobra aparte un costo muy pequeño por cada operación.",
+        text: "Los dólares que sacas no tienen interés ni comisión: devuelves lo mismo que sacaste. No te los presta otra persona: Potosí los crea contra tus bonos y los borra cuando los devuelves. Potosí cobra solo si le vendes bonos ({sell}) o si le cambias dólares por bonos ({swap}). La red cobra aparte un costo muy pequeño por cada operación.",
       },
       risk: {
         title: "¿Qué puede salir mal?",
@@ -147,8 +147,9 @@ export const es = {
       have: "Tus bonos",
       worth: "Valen",
       earn: "Rinden {rate} al año",
-      text: "Están en tu billetera, que es solo tuya. Guárdalos en Potosí para poder sacar dólares: siguen siendo tuyos y siguen rindiendo.",
+      text: "Están en tu billetera, una cuenta digital que solo tú manejas. Guárdalos en Potosí para poder sacar dólares: quedan como respaldo, siguen siendo tuyos y siguen rindiendo.",
       submit: "Guardar mis {bonds}",
+      free: "Guardar no cuesta nada, y puedes retirarlos cuando no debas nada.",
     },
     take: {
       title: "Ya están guardados. Ahora saca dólares.",
@@ -273,11 +274,13 @@ export const es = {
       states: {
         none: "No debes nada. Puedes retirar tus bonos cuando quieras.",
         calm: "Vas bien: tus bonos tendrían que perder más de {fall} de su valor para que se pudiera usar una parte en pagar tu deuda.",
-        near: "Estás al borde de tu límite. Si tus bonos pierden {fall} de su valor, se podrá usar una parte para pagar tu deuda. Devuelve algo para alejarte.",
+        near: "Estás al borde de tu límite. Si tus bonos pierden {fall} de su valor y siguen así un día entero, se podrá usar una parte para pagar tu deuda. Devuelve algo para alejarte.",
         over: "Debes demasiado para lo que valen tus bonos. Si sigue así un día entero, se podrá usar una parte para pagar tu deuda. Devuelve dólares para evitarlo.",
         paused: "Ahora no hay un precio al día, así que no se puede sacar más. Devolver sí se puede.",
       },
-      /** Said where the dollars are explained, from the same point as "near". */
+      /** Said where the dollars are explained. */
+      what: "Tu límite es lo más que puedes deber: el {share} de lo que valen tus bonos guardados.",
+      /** From the same point as "near". */
       swap: "Tan cerca del límite, otra persona ya puede cambiar sus dólares por algunos de tus bonos. No pierdes valor: tu deuda baja lo mismo.",
     },
     /** The four things an account can do. */
@@ -339,7 +342,7 @@ export const es = {
     chart: "Lo que vale un bono, de {from} a {to}.",
     noHistory: "La red todavía no guarda historia para comparar.",
     whyTitle: "De dónde sale",
-    why: "Cada bono es una parte de letras del Tesoro de Estados Unidos. El gobierno paga interés por ellas, y ese interés se suma al valor del bono. No recibes pagos aparte: tu bono vale un poco más cada día, a un ritmo de {rate} al año. No lo paga Potosí, y sigue igual cuando sacas dólares.",
+    why: "Cada bono es una parte de letras del Tesoro de Estados Unidos. El gobierno paga interés por ellas, y ese interés se suma al valor del bono. No recibes pagos aparte: tu bono vale un poco más cada día, a un ritmo de {rate} al año, que cambia con el interés que paga el gobierno. No lo paga Potosí, y sigue igual cuando sacas dólares.",
     mayFall: "No está garantizado: el valor de un bono también puede bajar.",
     test: "Aquí los bonos son de prueba y no valen dinero.",
     yoursTitle: "Lo que ganaste tú",
@@ -420,7 +423,7 @@ export const es = {
     above: "Es más de lo que puedes sacar: hasta {amount}.",
     review: "Si confirmas",
     use: "Usarás de tu límite",
-    near: "Quedarás al borde de tu límite: si después tus bonos pierden {fall} de su valor, se podrá usar una parte para pagar tu deuda.",
+    near: "Quedarás al borde de tu límite: si después tus bonos pierden {fall} de su valor y siguen así un día entero, se podrá usar una parte para pagar tu deuda.",
     owe: "Deberás",
     cost: "Interés y comisión",
     oneStep: "Para esto también se guardan los {bonds} de tu billetera.",
@@ -454,7 +457,7 @@ export const es = {
       kept: "Te quedan guardados",
       wallet: "Tendrás en tu billetera",
       then: "Podrás sacar hasta",
-      happens: "Vuelven a tu billetera, que es solo tuya, y siguen rindiendo. Retirar no cuesta nada. También puedes mover una parte de un bono.",
+      happens: "Vuelven a tu billetera y siguen rindiendo. Retirar no cuesta nada, y se puede retirar con decimales.",
       submit: "Retirar {bonds}",
       moved: "El precio acaba de cambiar y ahora puedes retirar un poco menos. No se movió nada.",
     },

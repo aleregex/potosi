@@ -6,7 +6,7 @@ import { formatShare, limitUse } from "@/lib/potosi";
 import type { Visit } from "./use-statement";
 
 /** How much of the limit is in use, and one sentence about what that means for the bonds. `explain` adds what else can happen near it. */
-export function LimitBar({ visit: { account, statement }, explain = false }: { visit: Visit; explain?: boolean }) {
+export function LimitBar({ visit: { account, statement, price }, explain = false }: { visit: Visit; explain?: boolean }) {
   const { copy, locale } = useCopy();
   const t = copy.account.limit;
   if (statement.kept === 0n && statement.owed === 0n) return null;
@@ -27,6 +27,11 @@ export function LimitBar({ visit: { account, statement }, explain = false }: { v
         {fill(t.states[state], { fall: share(fall) })}
         {explain && (state === "near" || state === "over") ? ` ${t.swap}` : ""}
       </p>
+      {explain && !paused && price.maxLtvBps > 0 ? (
+        <p className="text-[14px] leading-[1.4] text-muted lg:text-pretty" data-testid="limit-what">
+          {fill(t.what, { share: formatShare(price.maxLtvBps, locale) })}
+        </p>
+      ) : null}
     </section>
   );
 }

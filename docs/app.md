@@ -9,25 +9,34 @@ The web app never talks to a contract directly. Every screen goes through one in
 
 Mainnet cannot be selected: any other value means mock, and `mainnet` also prints a warning.
 
-## The nine screens
+## The thirteen screens
 
-The first path has nine screens, each with an address of its own. `/account` is its middle, the home of a savings account: the same four buttons in every state, none of them ever locked, and each one opens its screen. They are made for a phone, and a tablet shows the same column, 440px at most, in the middle. From 1024px on they are a desk of two columns, 1120px at most, under a header as wide as both: the words and the buttons at the left, which stay in view, and the documents at the right. The documents grow a little with the width of the window (`--paper-scale` in `app/globals.css`) and the space above them with its height. The foot follows the page instead of the bottom of the window. The header of a desk names the four actions in the order of the account, two by two, marks the one the visitor is in and links to the others once there is an account; the account itself and the first screen mark none, `/refused` has no such line, and a phone never shows it. The order of the page does not change with the width, so the keyboard goes headline, documents, buttons in both. `Screen` in `app/first/parts.tsx` holds the grid.
+The first path has thirteen screens, each with an address of its own. `/account` is its middle, the home of a savings account: what the bonds are worth and what they earn, two lines that open, and one button for the most useful next step. Every other action is one tap away, behind the line it belongs to. Nothing on the account is ever locked, and no screen has more than one solid button.
 
-| Address | What it shows | Where the figures come from |
-|---|---|---|
-| `/` | What Potosí does, in three steps, and the ways in. On a desk also the certificate a visitor gets, marked as an example; a phone shows only its three figures | Yearly rate: `price().accrual`. Share that can be taken: `price().maxLtvBps`. Cost: `COST_OF_DOLLARS`. The example: `exampleStatement`, what 1,000 bonds allow at the current price |
-| `/account` | The certificate with the yearly rate and four figures, there at zero too: bonds in the wallet, bonds deposited, dollars taken out, dollars that can still be taken. Under it four buttons in two groups: **What you keep here** (**Deposit bonds**, **Withdraw bonds**) and **Dollars without selling your bonds** (**Take out dollars**, **Give dollars back**). All four can be pressed in every state, and the most useful next one is in ink: depositing, for an empty account. Then, apart, where bonds come from, what the bonds earned today with their chart (only with bonds) and the account's operations | `balances`, `position` and `price()` through `statementOf`; `missingFor` and `nextAction` for the actions; `officialValues()` for the chart; `activityOf(account)` |
-| `/deposit` | How many bonds of the wallet to deposit, and what that means before confirming | `statementOf`, `worthOf` |
-| `/get` | An amount of dollars, never above the limit, and what it means before confirming, including whether the bonds in the wallet are deposited too | `statementOf`, `quickChoices` |
-| `/receipt/[hash]` | Proof of one operation (bonds in, dollars out, dollars back or bonds out), found again by its transaction | `activityOf(account)`, `statementOf` |
-| `/give-back` | What is owed, what the bonds earned while they were kept, all or a part to give back | `statementOf`, `earnedWhileKept` |
-| `/withdraw` | How many deposited bonds to take back to the wallet. Only while nothing is owed | `statementOf`, `worthOf` |
-| `/free` | Nothing is owed and the bonds are in the wallet, and an invitation to ask for too much; or that they are still kept, and a way to free them. On testnet, under the free bonds, a quiet line for whoever is not the author | `statementOf`, `tooMuch` |
-| `/refused` | What was asked, the limit, what arrived, and links to go further | `askTooMuch`, kept for the tab; `pathOperations` over `activityOf(account)`, which also counts them |
+They are made for a phone, and a tablet shows the same column, 440px at most, in the middle. From 1024px on they are a desk of two columns, 1120px at most, under a header as wide as both: the words at the left, which stay in view, and the documents at the right. A button that acts on figures (the amount screens, the steps and the account) is with them, right under what it is about to do; the others are under the words. The documents grow a little with the width of the window (`--paper-scale` in `app/globals.css`) and the space above them with its height. The foot follows the page instead of the bottom of the window. The header of a desk names the four rooms (**Your account**, **Your bonds**, **Your dollars**, **How it earns**) once there is an account, and marks the one the visitor is in; a phone never shows it. The order of the page does not change with the width. `Screen` in `app/first/parts.tsx` holds the grid.
+
+| Address | What it says | Its button | Where the figures come from |
+|---|---|---|---|
+| `/` | What Potosí does, one example drawn with real figures (worth, yearly yield, what can be taken, no interest), and three answers: where the yield comes from, what it costs, what can go wrong | Start with a test account. The other ways in open from one quiet line | `price()` through `exampleStatement` and `growthOver`; the fees and the line from `DEFAULT_PARAMS` |
+| `/start` | The first time, in three steps with their mark: get bonds, deposit them, take out dollars. Each says what just changed ("Before 0 bonds, now 1,000"). **Go to my account** skips it | The step | `takeTestBonds`, `deposit`, `getDollars` |
+| `/account` | What the bonds are worth, what they earned today and since they came, **Your bonds** and **Your dollars** as two lines with a figure and a sentence, how much of the limit is in use in words, and the operations | The next step: get test bonds, deposit, take out, or give back | `balances`, `position` and `price()` through `statementOf`; `nextAction`; `limitUse`; `earnedSinceArrival`; `activityOf(account)` |
+| `/bonds` | How many are deposited and how many in the wallet, and what all are worth. More test bonds, small | Deposit, while some are in the wallet; withdraw is beside it | `statementOf` |
+| `/dollars` | How many are in the wallet, what is owed and what can still be taken, with the limit | Give back with a debt, take out without one | `balances`, `statementOf`, `limitUse` |
+| `/yield` | What one bond is worth today and was worth 30 days ago, as a line; where that comes from; what this account earned | None | `officialValues()`, `valueSeries`, `earnedSinceArrival`, `growthOver` |
+| `/deposit` | How many bonds to deposit, and what the account will be after it | Deposit N bonds | `statementOf`, `accountAfter` |
+| `/withdraw` | How many to take back. With a debt, how many it does not need | Withdraw N bonds | `withdrawable(user)`, `offeredToWithdraw`, `accountAfter` |
+| `/get` | How many dollars, what will be owed, how much of the limit that uses, and whether the bonds in the wallet are deposited too | Take out $N | `statementOf`, `quickChoices`, `accountAfter`, `limitUse` |
+| `/give-back` | How many dollars to give back, what stays owed, and how many bonds can go then | Give back $N | `statementOf`, `mostWithdrawable`, `earnedWhileKept` |
+| `/receipt/[hash]` | Proof of one operation, found again by its transaction | Go to your account; after the last dollar is given back, withdraw the bonds | `activityOf(account)`, `statementOf` |
+| `/free` | For the curious, after withdrawing everything: an invitation to ask for too much. On testnet, a quiet line for whoever is not the author | Ask for too much | `statementOf`, `tooMuch` |
+| `/refused` | What was asked, the limit, what arrived, and links to go further | More attacks | `askTooMuch`, kept for the tab; `pathOperations` over `activityOf(account)` |
 
 The screens are in `app/first/`. None of them works out money: `lib/potosi/statement.ts` holds those rules, all pure, `counter.ts` the steps on the client, and `present.ts` how figures and dates are written in each language.
 
-- **Nobody arrives with bonds as a gift.** An account comes in with what it holds, usually nothing. Where a faucet gives the bonds (`bondsFromFaucet`: simulated and testnet), `/account` has a block apart from the four actions that asks for `TEST_WALLET_BONDS` (1,000) through `takeTestBonds` of the `Backend`: the bond's `faucet`, signed by the visitor. The block keeps its button, with or without bonds, while the account is under `TEST_BONDS_CAP` (10,000 in all), and then says that it has received them all. A press brings the wallet up to what it held plus 1,000, so trying again after a lost answer does not give them twice. The operations list shows each time, with its transaction. Without a faucet there is no button, and the block, shown only to an account with no bonds, says that bonds are bought. The certificate is the visitor's own at $0.00 and not a sample: the figures of a sample would look like money that is already there.
+- **One name per thing.** The table at the top of `lib/i18n/es.ts` has the words of both languages: bonds are deposited and withdrawn, dollars are taken out and given back. Bonds are counted in bonds and valued in dollars, and every figure says which.
+- **Nobody arrives with bonds as a gift.** An account comes in with what it holds, usually nothing. Where a faucet gives the bonds (`bondsFromFaucet`: simulated and testnet), `/start` and an account without bonds ask for `TEST_WALLET_BONDS` (1,000) through `takeTestBonds` of the `Backend`: the bond's `faucet`, signed by the visitor. Later the same button is a small one on `/bonds`, while the account is under `TEST_BONDS_CAP` (10,000 in all), and then the screen says that it has received them all. A press brings the wallet up to what it held plus 1,000, so trying again after a lost answer does not give them twice. Without a faucet there is no button, and the screen says that bonds are bought.
+- **Amounts are what was typed, or refused.** `readAmount` (`lib/potosi/amount.ts`) reads the field by the page's language: in Spanish the comma is the decimal mark and the dot the thousands mark, in English the other way round. More than 7 decimals, a mark out of place or anything that is not a number gets a sentence and a button that cannot be pressed. An amount over what there is gets the same: it is never lowered. **Max** fills in the most. A field starts with a sensible amount for the account as it is, or empty, and never with the one of an earlier operation.
+- **The way back from a receipt is not the form.** The receipt takes the place of the form in the browser's history.
 - **No action is a dead end.** `/deposit`, `/withdraw`, `/get` and `/give-back` with nothing to do show, in the same address, what is missing in a sentence, the account's figures and the way to change it as a button (`Instead` in `app/first/instead.tsx`, over `missingFor`). When the account changes, the form takes its place.
 
   | Pressed with nothing to do | It says | It offers |
@@ -35,7 +44,8 @@ The screens are in `app/first/`. None of them works out money: `lib/potosi/state
   | Deposit, no bonds in the wallet | You have no bonds in your wallet yet | 1,000 test bonds; without a faucet, that bonds are bought |
   | Deposit, all of them deposited | You have deposited all your bonds | Take out dollars, or more test bonds |
   | Withdraw, none deposited | You have no bonds deposited | Deposit bonds |
-  | Withdraw, with a debt | Your bonds are free once you owe nothing, and how much is owed | Give dollars back |
+  | Withdraw, every bond needed for the debt | You cannot withdraw bonds right now, and how much is owed | Give dollars back |
+  | Withdraw, stopped by the issuer | Bonds cannot be withdrawn right now | Check again |
   | Take out dollars, no bonds | Taking out dollars needs bonds | 1,000 test bonds, and then the form that deposits them and takes the dollars |
   | Take out dollars, at the limit | There is nothing left to take out | Give dollars back, or more test bonds |
   | Take out dollars, no price | Dollars cannot be taken out right now, and why | Check again |
@@ -44,13 +54,15 @@ The screens are in `app/first/`. None of them works out money: `lib/potosi/state
   | An account the issuer stopped | Whoever issues the bonds has stopped this account | Give dollars back, if any are owed, and check again |
 
 - **Depositing and taking out dollars** can be done apart, on `/deposit` and `/get`. On `/get`, when the deposited bonds are enough for the amount, the bonds in the wallet stay there and it is one operation, `mint`. When they are not, it is two: `deposit` of every bond in the wallet, then `mint` (`getDollars`). If the first went through and the second did not, trying again only does the second.
-- **Giving everything back is two operations** under one button: `repay`, then `withdraw` of every kept bond (`freeBonds`). If the second one fails, `/free` says that nothing is owed and the bonds are still kept, and offers to free them. Giving back a part is only `repay`, and returns to `/account`.
+- **Withdrawing with a debt.** The contract lets the bonds go that the debt does not need. `withdrawable(user)` says how many, with the rounding on the vault's side: that many pass, and one unit more is `AboveLimit`. The screen offers them in whole hundredths, a little under it, because on testnet the price moves between the reading and the transaction. If it moved too much, the screen says so and nothing moves.
+- **Giving everything back is one operation**, `repay`. The bonds stay deposited and keep earning: moving them is the visitor's decision, and the receipt offers it. The simulation and testnet do the same.
 - **The refused request is real, and so is the limit it meets.** With no bonds in the vault every amount is refused, which would prove nothing. So `askTooMuch` puts the bonds in, asks for a tenth more than the limit and takes them out again: on testnet two more transactions. The request itself is `mint` through `simulate`, as in the first attack of Break It: the deployed contract answers `AboveLimit` (4) and nothing is sent. "You got" is the wallet's balance after the request less the one before. Any other answer is shown as a failure, never as a refusal. **Skip to the end** opens the last screen without a request, and then it shows none.
-- **An answer that never came.** After `Unconfirmed`, trying again first looks at what is owed: if it already changed by the amount, nothing is sent twice.
-- **A line for people who are not the author.** Under `/free`, once nothing is owed and the bonds are back, `TellAuthor` (`app/first/tell-author.tsx`) shows a ready sentence with the visitor's account and a button that copies it. The visitor sends it by their own means: the app sends nothing and stores nothing, and nobody is listed in [evidence/testers.json](evidence/testers.json) without agreeing to it. It appears only on testnet, with an account the network knows; a simulated account is a label nobody can check, so there is no line at all.
-- **A reload loses nothing.** Each screen is built from the client. Without an account those that need one lead to `/`, and `/free` with a debt leads to `/account`.
-- **The chart** draws the official values the client can tell, joined with the accrual rule. The public testnet RPC keeps seven days of events, and the price contract may be newer than that, so the caption says the time that is really covered ("last 2 hours"). No point is made up. Its height stands for at least a month's growth, so a few hours do not look like a climb.
-- **"Earned today"** counts from 00:00 UTC at the rule in force. Under a cent it says so in words.
+- **An answer that never came.** After `Unconfirmed`, trying again first looks at the account: if it already changed by the amount, nothing is sent twice.
+- **A reload in the middle of an operation.** What is about to be sent is written down first (`lib/potosi/pending.ts`). A page that loads and finds it says **Your operation is on its way** instead of offering the form, looks for it, and opens its receipt. A transaction is valid for a minute, a wallet's for five: after that it can no longer happen, and the screen says so and gives the form back. The account says the same in one line.
+- **A line for people who are not the author.** Under `/free`, `TellAuthor` (`app/first/tell-author.tsx`) shows a ready sentence with the visitor's account and a button that copies it. The visitor sends it by their own means: the app sends nothing and stores nothing, and nobody is listed in [evidence/testers.json](evidence/testers.json) without agreeing to it. It appears only on testnet, with an account the network knows; a simulated account is a label nobody can check, so there is no line at all.
+- **A reload loses nothing.** Each screen is built from the client. Without an account those that need one lead to `/`, `/start` with a debt leads to `/account`, and so does `/free`.
+- **The chart** draws the official values the client can tell, joined with the accrual rule. The public testnet RPC keeps seven days of events, and the price contract may be newer than that, so the caption says the time that is really covered ("2 hours ago it was worth"). Without any, it says that there is nothing to compare with. No point is made up. Its height stands for at least a month's growth, so a few hours do not look like a climb.
+- **"Earned today"** counts from 00:00 UTC at the rule in force. Under a cent the account says what they earn in a day instead. **"Since you received your bonds"** counts each lot of bonds from the moment it came, at the official values of that time, and is shown only when the operations explain every bond the account has.
 
 `ActionButton` (`app/first/action-button.tsx`) is the only button that does something: it answers at once, says **Working**, after 15 seconds **Still working**, takes one press at a time, and turns a failure into one sentence and **Try again**. The error itself is never shown. The buttons of one screen share one place for it: a new press of any of them clears the sentence.
 
@@ -58,9 +70,11 @@ The screens are in `app/first/`. None of them works out money: `lib/potosi/state
 
 | Button | Simulated | Testnet |
 |---|---|---|
-| Try with a test account | The main button: a label in memory, with no bonds | The main button: a new testnet account whose key stays in the tab, with no bonds |
+| Start with a test account | The main button: a label in the tab, with no bonds | The main button: a new testnet account whose key stays in this browser, with no bonds |
 | My wallet | Off, and the screen says why | The visitor's own account in [Varial](https://docs.varialwallet.com/), called Freighter before |
 | Fingerprint or face | Off, and the screen says why | A [passkey account](entry.md) while the fee sponsor is on. Off otherwise, and the screen says so |
+
+The wallet and the fingerprint are behind one line, **I already have a wallet, or prefer my fingerprint**. A test account is kept between tabs and visits, and **Leave this account** asks once more before it is lost. It exists only on the test network: no mode keeps a mainnet key.
 
 The test account comes first because it is the only one that works for everybody: no wallet, no fingerprint reader, no dialog. `enterTwice` (`lib/potosi/entry.ts`) calls `enterDemo(0n)`, which asks Friendbot for the account and waits until the network shows it. The line under the button names each step, and the button says **Working** at once. When it fails it tries again once, with the same account, and only then says what failed. A press that comes before the app has loaded waits for it. The test accounts of the Advanced pages are made by the same code and take all the bonds the faucet gives.
 
@@ -79,11 +93,15 @@ The test account comes first because it is the only one that works for everybody
 
 ### Two languages
 
-All the text of the nine screens, `/proof`, their frame, the Advanced index, `/about` and `/builders` is in `lib/i18n/es.ts` and `lib/i18n/en.ts`. Every page exists once per language, under `app/[lang]/`. `proxy.ts` chooses for each request, from the switch in the header (the cookie `potosi.lang`) or else the browser's languages, and addresses stay the same. A link such as `/es/about` sets the language, and a request without that cookie gets the page there at once, without a redirect: the switch is a plain link to such an address, so a program that keeps no cookies can follow it. The pages in English only say so when the visitor's language is Spanish. `tests/unit/first-screens-copy.test.ts` fails if a screen writes text of its own, if a text holds a figure typed by hand, or if it uses a word of the machinery such as "vault" or "oracle".
+All the text of the thirteen screens, `/proof`, their frame, the Advanced index, `/about` and `/builders` is in `lib/i18n/es.ts` and `lib/i18n/en.ts`. Every page exists once per language, under `app/[lang]/`. `proxy.ts` chooses for each request, from the switch in the header (the cookie `potosi.lang`) or else the browser's languages, and addresses stay the same. A link such as `/es/about` sets the language, and a request without that cookie gets the page there at once, without a redirect: the switch is a plain link to such an address, so a program that keeps no cookies can follow it. The pages in English only say so when the visitor's language is Spanish. `tests/unit/first-screens-copy.test.ts` fails if a screen writes text of its own, if a text holds a figure typed by hand, or if it uses a word of the machinery such as "vault" or "oracle".
 
 ### Advanced
 
 Everything else is linked from `/advanced`, one link at the foot of every page: the overview (`/vault`), price, helper, pay, sell, swap, lending, the bridge, Break It, evidence, usage, how it works (`/how-it-works`) and the guided tour (`/demo`). Those pages are in English only, and the index says so. They use the same account. A test account or a passkey account made on one of them still starts with the faucet's full 10,000 test bonds, which their examples count on. An account that came in through the first screen and holds nothing gets a notice there with a link to `/account`.
+
+### Which mode a build is in
+
+The mode is written into the app when it is built, so `NEXT_PUBLIC_POTOSI_MODE` in front of `pnpm start` changes nothing: an old build, or a server left running, keeps the mode it was made in. Every page says its own in `<html data-potosi-mode>`. The end-to-end tests (`tests/e2e/global-setup.ts`) and `pnpm readme:shots` read it first and stop if it is not the one they were asked for.
 
 ## Conventions
 
@@ -118,6 +136,7 @@ interface PotosiClient {
   position(user): Promise<Position>    // collateral, debt, state
   balances(address): Promise<Balances> // bond and PTSI in the wallet
   price(): Promise<PriceInfo>          // official value, accrual, oracles, median, mint price, age, limit
+  withdrawable(user): Promise<bigint>  // the most bonds that can leave now, with whatever is owed
   limit(user): Promise<Limit>          // max debt, room left, collateral value, over-limit flag
   health(): Promise<Health>            // bonds expected, held, shortfall, unbooked, vault frozen
   marketPrice(): Promise<MarketPrice>  // the swap pool: reserves, price, distance from 1; or not available
@@ -138,7 +157,7 @@ interface PotosiClient {
 
 `Operation` is a tagged union, one variant per contract call a user or an agent can make (`{ kind: "mint", user, amount }` and so on). `Effects` lists the signed changes for the account the operation is about: wallet bonds, wallet PTSI, collateral, debt, fee and its asset, the price used and, for `pay`, the recipient and amount. `Receipt` adds the hash, the ledger time, `simulated` and an explorer link.
 
-Extend `BaseClient` and implement `simulate`, `submit`, the fourteen reads, `simulateLending`, `lend`, `mode`, `signer` and `as`. The named wrappers come for free.
+Extend `BaseClient` and implement `simulate`, `submit`, the fifteen reads, `simulateLending`, `lend`, `mode`, `signer` and `as`. The named wrappers come for free.
 
 ## What each call must do
 
@@ -256,9 +275,9 @@ Break It does not go through `PotosiClient`, which stands for the shared vault. 
 | `client.ts` | `SorobanClient` |
 | `event-history.ts` | The past of one account and of the official value, from events: read once, then only what is new |
 | `wallet.ts` | The visitor's own wallet extension as a signer |
-| `store.ts` | Test account and receipts, in the tab's `sessionStorage` |
+| `store.ts` | Test account, in `localStorage`; receipts and the helper's key, in the tab's `sessionStorage` |
 | `backend.ts` | Creates the test account (Friendbot, then the bond's faucet) and gives test bonds to any account that asks |
-| `signer.ts` | How an account signs a call and gets it applied; the tab's test key |
+| `signer.ts` | How an account signs a call and gets it applied; the browser's test key |
 | `passkey/` | Passkey accounts and their signer ([entry.md](entry.md)) |
 | `scenario/` | The visitor's own contracts for Break It: how they are created, and the attacks on them |
 
@@ -269,7 +288,7 @@ Break It does not go through `PotosiClient`, which stands for the shared vault. 
 - **A receipt exists only for a confirmed transaction.** A transaction is valid for 60 seconds. If it is not in a ledger by then it can never be applied, and the client says that nothing changed.
 - **Timeouts:** 15 seconds per request, with one retry for reads.
 - **Several nodes answer the public RPC.** After a transaction, a reply from a node that has not seen it yet is discarded and asked for again.
-- **Who signs.** The client signs with the tab's test account, with the signed-in [passkey account](entry.md), or with the connected wallet, whose owner has five minutes to approve. `sync_freeze` can be sent by any account. `agent_topup` and `agent_repay` need the tab's account to be the agent; the Helper screen can make a second key in the tab, name it and run it, and also takes the address of another program.
+- **Who signs.** The client signs with the browser's test account, with the signed-in [passkey account](entry.md), or with the connected wallet, whose owner has five minutes to approve. `sync_freeze` can be sent by any account. `agent_topup` and `agent_repay` need this browser's account to be the agent; the Helper screen can make a second key in the tab, name it and run it, and also takes the address of another program.
 - **The allowance** (`approveTopups`) is the one call that goes to the bond. The bond counts its expiry in ledgers, so the client turns the time into a last ledger at about 5 seconds each. The network refuses an expiry beyond the longest lifetime it allows. The agent's own `expiresAt` is exact.
 - **`health().unbooked`** is worked out from the three numbers the vault returns.
 - **Admin functions** (`write_off_loss`, `release_position`, `set_exit_only`) are not in the client. They are run from the command line.

@@ -181,7 +181,7 @@ function Keep({ visit, had, head, onAsk }: StepProps & { onAsk: () => void }) {
           {fill(t.submit, { bonds: exactBonds(statement.wallet) })}
         </ActionButton>
       </Document>
-      <Note>{copy.move.deposit.happens}</Note>
+      <Note>{t.free}</Note>
     </Screen>
   );
 }
