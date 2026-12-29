@@ -74,6 +74,21 @@ async function shoot(page: Page, name: string, sign: Locator, margin?: typeof MA
   await page.screenshot({ path, animations: "disabled", fullPage: true, clip: { x: x - margin.x, y: y - margin.y, width: width + 2 * margin.x, height: height + 2 * margin.y } });
 }
 
+/** The simulated clock goes on for some days, so that the bonds have a history of their own. */
+async function letDaysPass(page: Page): Promise<void> {
+  await tid(page, "footer-advanced").click();
+  await tid(page, "advanced-index").getByRole("link", { name: "Price", exact: true }).click();
+  for (const day of ["monday", "friday", "monday"]) {
+    await tid(page, `clock-${day}`).click();
+    await page.waitForTimeout(300);
+  }
+  await page.goBack();
+  await tid(page, "advanced-index").waitFor();
+  await page.goBack();
+  await tid(page, "growth-line").waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
 /** The whole walk, from the way in to the refused request, with a picture of each step. */
 async function walk(page: Page, url: string, prefix: string): Promise<void> {
   const step = (name: string, sign: string) => shoot(page, `${prefix}-${name}`, tid(page, sign));
@@ -94,7 +109,8 @@ async function walk(page: Page, url: string, prefix: string): Promise<void> {
   await tid(page, "get-submit").click();
   await step("5-receipt", "receipt-amount");
   await tid(page, "back-to-account").click();
-  await step("6-account", "go-give-back");
+  await letDaysPass(page);
+  await step("6-account", "growth-line");
   await tid(page, "go-give-back").click();
   await step("7-give-back", "give-back-submit");
   await tid(page, "give-back-submit").click();
