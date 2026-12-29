@@ -6,18 +6,23 @@ import type { Copy } from "@/lib/i18n";
 import { BuyScreen } from "./buy-screen";
 import { GetScreen } from "./get-screen";
 import { GiveBackScreen } from "./give-back-screen";
+import { HowSheet, MoreSheet } from "./more-sheet";
 import { MoveScreen } from "./move-screen";
 import { Receipt } from "./receipt-screen";
+import { SellSheet } from "./sell-sheet";
 import { Sheet, useSheet, type SheetState } from "./sheet";
 import { YieldScreen } from "./yield-screen";
 
-/** What the account opens over itself: the same screens that have an address of their own. */
+/** What the account opens over itself: the same screens that have an address of their own, and three that live only here. */
 const SHOWN: Record<string, { name: keyof Copy["meta"]; body: ReactNode }> = {
   "/buy": { name: "buy", body: <BuyScreen /> },
   "/deposit": { name: "deposit", body: <MoveScreen kind="deposit" /> },
   "/withdraw": { name: "withdraw", body: <MoveScreen kind="withdraw" /> },
   "/get": { name: "get", body: <GetScreen /> },
   "/give-back": { name: "giveBack", body: <GiveBackScreen /> },
+  "/sell": { name: "sell", body: <SellSheet /> },
+  "/more": { name: "more", body: <MoreSheet /> },
+  "/how": { name: "how", body: <HowSheet /> },
   "/yield": { name: "yield", body: <YieldScreen /> },
 };
 const RECEIPT = "/receipt/";

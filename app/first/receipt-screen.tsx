@@ -6,19 +6,21 @@ import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import { formatWhen } from "@/lib/potosi";
 import { useFigures } from "./figures";
+import { WITH_RECEIPT, hasReceipt } from "./operations";
 import { ButtonLink, Caps, Document, Entries, Figure, Hairline, Lead, Line, NetworkLink, Screen, Stamp, Title, Waiting } from "./parts";
 import { useInSheet } from "./sheet";
 import { useVisit } from "./use-statement";
 
 /** The things an account does on these screens, each with its receipt: what it counts, and whether it reached the wallet or left it. */
 const SHOWN = {
+  faucet: { inBonds: true, toWallet: true, title: "givenTitle", did: "given" },
+  sell: { inBonds: true, toWallet: false, title: "soldTitle", did: "sold" },
   buy: { inBonds: true, toWallet: true, title: "boughtTitle", did: "bought" },
   deposit: { inBonds: true, toWallet: false, title: "depositedTitle", did: "deposited" },
   mint: { inBonds: false, toWallet: true, title: "title", did: "took" },
   repay: { inBonds: false, toWallet: false, title: "returnedTitle", did: "returned" },
   withdraw: { inBonds: true, toWallet: true, title: "withdrawnTitle", did: "withdrawn" },
-} as const;
-const isShown = (kind: string): kind is keyof typeof SHOWN => Object.hasOwn(SHOWN, kind);
+} as const satisfies Record<(typeof WITH_RECEIPT)[number], object>;
 
 /** Characters of an amount that fit beside the stamp on a phone. Bonds that were bought come with up to seven decimals. */
 const ROOM_BY_STAMP = 14;
@@ -38,13 +40,13 @@ export function Receipt({ hash }: { hash: string }) {
   if (visit === null || (operations.data === null && !operations.failed)) return <Waiting />;
   const t = copy.receipt;
   const { statement } = visit;
-  const operation = operations.data?.items.find((item) => item.hash === hash && isShown(item.kind));
+  const operation = operations.data?.items.find((item) => item.hash === hash && hasReceipt(item.kind));
   const back = (look: "primary" | "outlined") => (
     <ButtonLink href="/account" look={look} testId="back-to-account">
       {inSheet ? t.done : t.back}
     </ButtonLink>
   );
-  if (operation === undefined || operation.amount === null || !isShown(operation.kind)) {
+  if (operation === undefined || operation.amount === null || !hasReceipt(operation.kind)) {
     return (
       <Screen
         intro={
@@ -65,20 +67,23 @@ export function Receipt({ hash }: { hash: string }) {
   const isLast = operations.data!.items[0] === operation;
   const settled = operation.kind === "repay" && isLast && statement.owed === 0n;
   const allBack = operation.kind === "withdraw" && isLast && statement.owed === 0n && statement.kept === 0n;
-  // Bought from none: depositing them comes next.
-  const firstBonds = operation.kind === "buy" && isLast && statement.owed === 0n && statement.kept === 0n && statement.wallet === operation.amount;
+  // A purchase deposits what it bought right after. When that did not happen the bonds are still in the wallet.
+  const waiting = operation.kind === "buy" && isLast && statement.wallet >= operation.amount;
+  const next = operations.data!.items[operations.data!.items.indexOf(operation) - 1];
+  const deposited = operation.kind === "buy" && next?.kind === "deposit" && next.amount === operation.amount;
   return (
     <Screen
       intro={
         <>
-          <Title>{settled ? t.returnedAllTitle : fill(t[title], { amount: operation.kind === "buy" ? bonds(operation.amount) : amount })}</Title>
+          <Title>{settled ? t.returnedAllTitle : fill(t[title], { amount: operation.kind === "buy" || operation.kind === "sell" ? bonds(operation.amount) : amount })}</Title>
           {operation.kind === "mint" ? <Lead>{t.yours}</Lead> : null}
+          {deposited ? <Lead testId="receipt-deposited">{t.earning}</Lead> : waiting ? <Lead testId="receipt-waiting">{t.notDeposited}</Lead> : null}
           {settled && statement.kept > 0n ? <Lead testId="receipt-free">{fill(t.free, { bonds: bonds(statement.kept) })}</Lead> : null}
         </>
       }
       actions={
         <>
-          {firstBonds ? (
+          {waiting ? (
             <ButtonLink href="/deposit" look="primary" testId="receipt-next">
               {t.next}
             </ButtonLink>
@@ -88,7 +93,7 @@ export function Receipt({ hash }: { hash: string }) {
               {t.withdraw}
             </ButtonLink>
           ) : null}
-          {back(firstBonds || (settled && statement.kept > 0n) ? "outlined" : "primary")}
+          {back(waiting || (settled && statement.kept > 0n) ? "outlined" : "primary")}
           {operation.explorerUrl === null ? null : (
             <NetworkLink href={operation.explorerUrl} testId="receipt-link">
               {t.see}
@@ -109,6 +114,7 @@ export function Receipt({ hash }: { hash: string }) {
           rows={[
             { label: t[did], value: <Figure>{amount}</Figure>, testId: "receipt-amount" },
             ...(operation.kind === "buy" && operation.other !== null ? [{ label: t.paid, value: <Figure>{usdc(operation.other)}</Figure>, testId: "receipt-paid" }] : []),
+            ...(operation.kind === "sell" && operation.other !== null ? [{ label: t.got, value: <Figure>{money(operation.other)}</Figure>, testId: "receipt-got" }] : []),
             { label: toWallet ? t.to : t.from, value: t.wallet },
             { label: t.date, value: formatWhen(operation.time, operations.data!.now, locale), testId: "receipt-date" },
           ]}
@@ -129,6 +135,9 @@ export function Receipt({ hash }: { hash: string }) {
         <Hairline />
         <Line label={t.owed} testId="receipt-owed">
           {money(statement.owed)}
+        </Line>
+        <Line label={t.inWallet} testId="receipt-dollars">
+          {money(visit.account.balances.ptsi)}
         </Line>
       </Document>
     </Screen>

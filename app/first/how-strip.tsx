@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
-import { OpenLine } from "./parts";
 
 const Icon = ({ children }: { children: ReactNode }) => (
   <svg viewBox="0 0 40 40" aria-hidden="true" className="size-10 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
@@ -11,7 +10,7 @@ const Icon = ({ children }: { children: ReactNode }) => (
 );
 
 /** A certificate with its seal. */
-export const BondIcon = () => (
+const BondIcon = () => (
   <Icon>
     <path d="M5 8h30v21H5z" className="fill-surface" />
     <path d="M10 14h13M10 19h8M10 24h5" />
@@ -29,7 +28,7 @@ const EarnIcon = () => (
 );
 
 /** Two coins. */
-export const DollarIcon = () => (
+const DollarIcon = () => (
   <Icon>
     <circle cx="25" cy="23" r="11" className="fill-silver" />
     <circle cx="16" cy="17" r="11" className="fill-surface" />
@@ -43,7 +42,7 @@ export function HowStrip({ across = true }: { across?: boolean }) {
   const { steps, yield: paid } = copy.account.strip;
   const icons = [<BondIcon key="bonds" />, <EarnIcon key="earn" />, <DollarIcon key="dollars" />];
   return (
-    <section data-testid="how-strip" aria-label={copy.account.strip.title} className="flex flex-col gap-3 rounded-form border border-line bg-surface px-4 py-3.5 lg:px-6 lg:py-5">
+    <section data-testid="how-strip" aria-label={copy.account.strip.title} className="flex flex-col gap-3 rounded-[20px] border border-line bg-surface px-4 py-3.5 lg:px-6 lg:py-5">
       <ol className={`grid gap-2.5 ${across ? "lg:grid-cols-3 lg:gap-8" : ""}`}>
         {steps.map(({ name, text }, index) => (
           <li key={name} className="flex items-center gap-3.5">
@@ -59,18 +58,5 @@ export function HowStrip({ across = true }: { across?: boolean }) {
       </ol>
       <p className="border-t border-line pt-2.5 text-[14px] leading-[1.4] text-positive">{paid}</p>
     </section>
-  );
-}
-
-/** The same behind one button, for whoever has seen it. */
-export function HowItWorks() {
-  const { copy } = useCopy();
-  return (
-    <details data-testid="how-it-works">
-      <OpenLine>{copy.account.strip.title}</OpenLine>
-      <div className="pt-2.5">
-        <HowStrip />
-      </div>
-    </details>
   );
 }

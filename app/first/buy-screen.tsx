@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { TEST_USDC, bondsFor, formatWhole, isPotosiError, leastBonds, mostToSpend, type Desk } from "@/lib/potosi";
+import { TEST_USDC, bondsFor, formatWhole, isPotosiError, leastBonds, mostToSpend, moveBonds, type Desk } from "@/lib/potosi";
 import { ActionButton, type BUTTON } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
 import { AmountPaper, useHeld } from "./amount-paper";
@@ -14,6 +14,7 @@ import { useFigures } from "./figures";
 import { useHandOver } from "./instead";
 import { ButtonLink, Document, Lead, Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
+import { StepLine } from "./step-line";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
@@ -128,6 +129,7 @@ function BuyForm({ visit, hold }: { visit: BuyVisit; hold: Hold }) {
   const { usdc, bonds, fineMoney } = useFigures();
   const { client, account, desk } = visit;
   const send = useSend(visit);
+  const [step, setStep] = useState<"buy" | "deposit" | null>(null);
   const t = copy.buy;
   const price = desk.price!;
   const most = mostToSpend(desk);
@@ -135,6 +137,26 @@ function BuyForm({ visit, hold }: { visit: BuyVisit; hold: Hold }) {
   const { amount } = input;
   const receives = bondsFor(amount, price);
   const limit = { usdc: usdc(most) };
+
+  /** Buys, and then deposits what was bought. The receipt of the purchase says whether the second one happened. */
+  async function buy(): Promise<string> {
+    let bought = 0n;
+    setStep("buy");
+    try {
+      const receipt = await send({ kind: "buy", amount, before: desk.usdc }, async () => {
+        const purchase = await client.buyBonds(account.address, amount, leastBonds(receives));
+        bought = purchase.bonds;
+        return purchase;
+      });
+      // An earlier purchase whose answer was lost is only looked up: its bonds wait in the wallet.
+      if (bought === 0n) return receipt;
+      setStep("deposit");
+      await send({ kind: "deposit", amount: bought }, () => moveBonds(client, account.address, "deposit", bought)).catch(() => {});
+      return receipt;
+    } finally {
+      setStep(null);
+    }
+  }
 
   return (
     <Screen
@@ -173,15 +195,18 @@ function BuyForm({ visit, hold }: { visit: BuyVisit; hold: Hold }) {
         }
         note={t.happens}
         action={
+          <>
+          <StepLine steps={["buy", "deposit"]} words={t.steps} at={step} />
           <ActionButton
             testId="buy-submit"
             replace
             disabled={receives === 0n}
             explain={(error, text) => (isPotosiError(error) && error.errorName === "StalePrice" ? t.notNow.stale : text)}
-            action={() => hold(() => send({ kind: "buy", amount, before: desk.usdc }, () => client.buyBonds(account.address, amount, leastBonds(receives))))}
+            action={() => hold(buy)}
           >
             {input.fault === "above" ? copy.amount.less : receives === 0n ? t.empty : fill(t.submit, { usdc: usdc(amount) })}
           </ActionButton>
+          </>
         }
       />
     </Screen>

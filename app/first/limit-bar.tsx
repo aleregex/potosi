@@ -9,8 +9,8 @@ import type { Visit } from "./use-statement";
 /** The part of the limit in use, drawn. The figure is beside it, in words. */
 export function Meter({ percent }: { percent: number }) {
   return (
-    <div aria-hidden="true" className="h-2.5 border border-ink bg-surface">
-      <div className="h-full bg-ink" style={{ width: `${percent}%` }} data-testid="used-bar" />
+    <div aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-line">
+      <div className="h-full rounded-full bg-ink" style={{ width: `${percent}%` }} data-testid="used-bar" />
     </div>
   );
 }

@@ -152,7 +152,7 @@ export function Sheet({ state, label, children }: { state: SheetState; label: st
       onClick={(event) => {
         if (pressedOutside.current && event.target === event.currentTarget) close();
       }}
-      className="sheet mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-[520px] overflow-y-auto overscroll-contain rounded-t-control border border-b-0 border-ink bg-surface p-0 leading-[1.3] text-ink sm:my-auto sm:rounded-control sm:border-b"
+      className="sheet mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-[520px] overflow-y-auto overscroll-contain rounded-t-[22px] border border-b-0 border-ink bg-surface p-0 leading-[1.3] text-ink sm:my-auto sm:rounded-[22px] sm:border-b"
     >
       {view === null ? null : (
         <SheetContext.Provider value={inside}>
@@ -162,7 +162,7 @@ export function Sheet({ state, label, children }: { state: SheetState; label: st
               data-testid="sheet-close"
               aria-label={copy.common.close}
               onClick={close}
-              className="absolute right-2.5 top-2.5 z-10 grid size-11 place-items-center rounded-control bg-surface hover:bg-desk"
+              className="absolute right-2.5 top-2.5 z-10 grid size-11 place-items-center rounded-full bg-surface hover:bg-desk"
             >
               <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
                 <path d="M3 3l10 10M13 3L3 13" />

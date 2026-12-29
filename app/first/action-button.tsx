@@ -25,10 +25,10 @@ export const BUTTON = {
 };
 
 /** One line over a screen about something that is happening, and what can be done about it. */
-export const BANNER = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-form border border-ink bg-surface px-3.5 py-2 text-[14px] leading-[1.4]";
-export const BANNER_BUTTON = "inline-flex min-h-11 items-center rounded-control border border-line px-3 text-[14px] font-medium hover:border-ink";
+export const BANNER = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-ink bg-surface px-3.5 py-2 text-[14px] leading-[1.4]";
+export const BANNER_BUTTON = "inline-flex min-h-11 items-center rounded-xl border border-line px-3 text-[14px] font-medium hover:border-ink";
 
-export const BUTTON_SHAPE = "flex w-full items-center justify-center gap-2.5 rounded-control text-center";
+export const BUTTON_SHAPE = "flex w-full items-center justify-center gap-2.5 rounded-2xl text-center";
 
 interface Problems {
   shown: { testId: string; text: string } | null;
