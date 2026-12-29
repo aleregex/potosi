@@ -29,7 +29,6 @@ export const en: Copy = {
     home: "Potosí home",
     language: "Español",
     languageLabel: "Read in Spanish",
-    path: "Your account",
     places: { account: "Your account", bonds: "Your bonds", dollars: "Your dollars" },
   },
   footer: {

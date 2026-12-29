@@ -6,13 +6,13 @@
 
 **https://potosi-lemon.vercel.app** opens a testnet account in one tap, with no wallet and with test money ([limits today](#limits-today)).
 
-![The walk through the app: the first screen, the three first steps (get test bonds, deposit them, take out dollars), the receipt, the account with dollars out, giving them back, and a request over the limit that is refused](docs/img/walk.gif)
+![The walk through the app: the first screen, the account with nothing, depositing bonds and taking out dollars in a sheet over it, the receipt, the account with dollars out, giving them back, and a request over the limit that is refused](docs/img/walk.gif)
 
 The simulated app on a desktop, one picture per step. Below, the same app on a phone. `pnpm readme:shots` takes these pictures again.
 
 | Three ways in | The account and its four actions | The receipt | Over the limit: refused |
 |---|---|---|---|
-| ![First screen on a phone: an example with what some bonds are worth, what they earn in a year and the dollars that can be taken out at no interest, one button to start with a test account, and three short answers](docs/img/phone-enter.png) | ![Account screen with dollars out: what the bonds are worth and earn, a line for the bonds and a line for the dollars with what is owed, how much of the limit is in use, and one button, give dollars back](docs/img/phone-account.png) | ![Receipt stamped delivered, with the dollars received, the bonds deposited and what is owed](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
+| ![First screen on a phone: an example with what some bonds are worth, what they earn in a year and the dollars that can be taken out at no interest, one button to start with a test account, and three short answers](docs/img/phone-enter.png) | ![Account screen with dollars out: what the bonds are worth and earn, a card for the bonds and a card for the dollars with what is owed, how much of the limit is in use, and one button, give dollars back](docs/img/phone-account.png) | ![Receipt stamped delivered, with the dollars received, the bonds deposited and what is owed](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
 
 ## Try it
 

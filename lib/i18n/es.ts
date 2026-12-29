@@ -52,7 +52,6 @@ export const es = {
     home: "Potosí, inicio",
     language: "English",
     languageLabel: "Ver en inglés",
-    path: "Tu cuenta",
     places: { account: "Tu cuenta", bonds: "Tus bonos", dollars: "Tus dólares" },
   },
   footer: {

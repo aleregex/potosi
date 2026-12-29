@@ -84,7 +84,7 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
       }
       more={
         <>
-          <HowStrip />
+          <HowStrip across={false} />
           <Questions />
         </>
       }
