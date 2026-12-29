@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { percentOf, shareOf } from "./share";
+import { percentOf, proposedAmount, shareOf } from "./share";
 import { SCALE } from "./units";
 
 const MOST = 9_765_000_000n;
@@ -21,6 +21,12 @@ describe("a share of the most there is", () => {
         if (most > 10n * SCALE) expect(percentOf(amount, most)).toBe(percent);
       }
     }
+  });
+
+  it("is proposed as a round amount, and never as more than half", () => {
+    const of = (most: bigint) => proposedAmount(most);
+    expect([of(MOST), of(97_650_000_000n), of(14_264_900_000n), of(30_010_000_000n), of(19_000_000n), of(0n)]).toEqual([300n * SCALE, 3_000n * SCALE, 7_132_400_000n, 1_000n * SCALE, 9_500_000n, 0n]);
+    for (let most = 1n; most < 10n ** 15n; most = most * 3n + 1n) expect(proposedAmount(most) * 2n).toBeLessThanOrEqual(most);
   });
 
   it("says 100 only for all of it and 0 only for nothing", () => {

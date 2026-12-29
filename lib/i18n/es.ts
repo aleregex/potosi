@@ -494,7 +494,7 @@ export const es = {
     above: "Es más de lo que puedes sacar: hasta {amount}.",
     review: "Si confirmas",
     use: "Usarás de tu límite",
-    near: "Quedarás al borde de tu límite: si tus bonos pierden {fall} durante {delay}, se podrá usar una parte para pagar tu deuda.",
+    near: "Al borde de tu límite: si tus bonos pierden {fall} durante {delay}, se podrá usar una parte para pagar tu deuda.",
     owe: "Deberás",
     cost: "Interés y comisión",
     oneStep: "También se guardan los {bonds} de tu billetera.",

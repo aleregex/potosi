@@ -446,7 +446,7 @@ export const en: Copy = {
     above: "That is more than you can take out: up to {amount}.",
     review: "If you confirm",
     use: "You will use of your limit",
-    near: "You will be at the edge of your limit: if your bonds lose {fall} for {delay}, part of them can be used to pay your debt.",
+    near: "At the edge of your limit: if your bonds lose {fall} for {delay}, part of them can be used to pay your debt.",
     owe: "You will owe",
     cost: "Interest and fees",
     oneStep: "The {bonds} in your wallet are deposited too.",
