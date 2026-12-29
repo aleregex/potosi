@@ -233,8 +233,8 @@ pnpm mutants --jobs 2         # 4 at once if not given
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | `price` contract | cargo-mutants 27.1.0 | 329 | 29 | 298 | 2 | 0 | 64 min | 2026-12-28 |
 | `vault` contract | cargo-mutants 27.1.0 | 398 | 20 | 373 | 5 | 0 | 38 min | 2026-12-28 |
-| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 224 | 0 | 211 | 13 | 0 | 2 min | 2026-12-28 |
-| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 662 | 0 | 627 | 29 | 6 | 12 min | 2026-12-28 |
+| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 224 | 0 | 211 | 13 | 0 | 2 min | 2026-12-29 |
+| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 662 | 0 | 627 | 29 | 6 | 11 min | 2026-12-29 |
 
 <!-- /figure -->
 
@@ -335,7 +335,7 @@ pnpm coverage --only app         # lib/potosi, with Vitest's V8 provider
 | `bond` contract | 99.3% (150 of 151) | 95.6% (22 of 23) | 99.6% (290 of 291) | not measured | 2026-12-28 |
 | `ptsi` contract | 97.8% (45 of 46) | 87.5% (7 of 8) | 99.0% (104 of 105) | not measured | 2026-12-28 |
 | `test-oracle` contract | 86.9% (20 of 23) | 57.1% (4 of 7) | 94.1% (48 of 51) | not measured | 2026-12-28 |
-| `lib/potosi` | 85.9% (2,630 of 3,061) | 85.1% (804 of 944) | not measured | 84.7% (1,992 of 2,351) | 2026-12-28 |
+| `lib/potosi` | 86.1% (2,683 of 3,116) | 85.1% (814 of 956) | not measured | 84.5% (2,038 of 2,409) | 2026-12-29 |
 
 <!-- /figure -->
 
