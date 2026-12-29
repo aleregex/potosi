@@ -23,6 +23,7 @@ export * from "./pace";
 export * from "./pending";
 export * from "./statement";
 export * from "./growth";
+export * from "./share";
 export * from "./selling";
 export * from "./counter";
 export * from "./refusal-store";

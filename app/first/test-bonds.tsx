@@ -20,6 +20,9 @@ export function useBondSource(operations: readonly Activity[] | null) {
   return { faucet, left, text: !faucet ? t.buy : left ? t.test : t.used };
 }
 
+/** The desk takes test USDC: only where the bonds are test ones too. */
+export const sellsHere = (client: { sellsBonds: boolean } | null, faucet: boolean) => faucet && client?.sellsBonds === true;
+
 /** Asks the faucet for a thousand test bonds. */
 export function TestBondsButton({ statement, look, onAsk, disabled }: { statement: Statement; look: keyof typeof BUTTON; onAsk?: () => void; disabled?: boolean }) {
   const { copy, locale } = useCopy();

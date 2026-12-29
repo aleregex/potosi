@@ -150,7 +150,7 @@ export function Document({ children, gap = "gap-1.5", testId, flat = false, hash
   const inSheet = useInSheet() !== null;
   if (flat && inSheet) {
     return (
-      <section data-testid={testId} className={`flex flex-col ${gap}`}>
+      <section data-testid={testId} data-hash={hash} className={`flex flex-col ${gap}`}>
         {children}
       </section>
     );
@@ -266,6 +266,22 @@ export function OpenLine({ children, className = "" }: { children: ReactNode; cl
         <path d="M2 4l4 4 4-4" />
       </svg>
     </summary>
+  );
+}
+
+/** What few people need, folded under one quiet word. */
+export function Details({ children }: { children: ReactNode }) {
+  const { copy } = useCopy();
+  return (
+    <details data-testid="details">
+      <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-control px-3 text-[14px] font-medium text-muted hover:text-ink [&::-webkit-details-marker]:hidden" data-testid="details-open">
+        {copy.amount.details}
+        <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3 shrink-0 motion-safe:transition-transform [[open]>summary>&]:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 4l4 4 4-4" />
+        </svg>
+      </summary>
+      <div className="flex flex-col gap-2.5 pt-1 text-[14px] leading-[1.45] text-muted">{children}</div>
+    </details>
   );
 }
 

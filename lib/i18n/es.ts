@@ -274,6 +274,17 @@ export const es = {
       yours: { days: "Ganaste en {count} días", day: "Ganaste en un día", hours: "Ganaste en {count} horas", hour: "Ganaste en una hora" },
       one: { days: "Un bono, últimos {count} días", day: "Un bono, último día", hours: "Un bono, últimas {count} horas", hour: "Un bono, última hora" },
       projection: "Proyección al ritmo de hoy, no garantizada",
+      loading: "Leyendo tu historia",
+      empty: "Aquí verás crecer tus bonos, día a día.",
+      fresh: "Tus bonos acaban de llegar. En una hora empiezas a verlos crecer.",
+      oneBond: "Un bono vale hoy {amount}.",
+      /** Reading one day of the line, and what the drawing says to a screen reader. */
+      pick: "Elige un día",
+      read: "{day}: {value}",
+      said: "{day}: {value}, {gained}",
+      chart: "Tus bonos, desde {from} hasta {to}: valen {value}, {gained} en ese tiempo.",
+      chartOne: "Un bono, desde {from} hasta {to}: vale {value}, {gained} en ese tiempo.",
+      chartAhead: "Proyección, desde {from} hasta {to}: tus bonos valdrían {value}, {gained}.",
       now: "Hoy",
       year: "En un año",
     },
@@ -408,6 +419,9 @@ export const es = {
   /** The field of every amount, and why something typed there is not one. */
   amount: {
     max: "Máximo",
+    /** What the bar under the field says to a screen reader. */
+    share: "{amount}, el {share} de lo que se puede",
+    details: "Detalles",
     less: "Escribe una cantidad menor",
     notANumber: "Escribe solo números.",
     tooManyDecimals: "Como máximo {count} decimales.",
@@ -444,6 +458,10 @@ export const es = {
   /** What the screen of an action says when there is nothing to do on it yet, over the button that changes that. */
   instead: {
     again: "Revisar otra vez",
+    /** Over a form that cannot be used yet, with one button. */
+    buyFirst: "Primero compra bonos",
+    backing: "Tus bonos respaldan los {owed} que debes.",
+    sendHere: "Envíalos a esta dirección:",
     address: "La dirección de esta billetera",
     stopped: {
       title: "Quien emite los bonos detuvo esta cuenta.",
@@ -472,20 +490,16 @@ export const es = {
   get: {
     title: "¿Cuántos dólares quieres sacar?",
     amount: "Cantidad en dólares",
-    choices: "Cantidades rápidas",
     upTo: "Puedes sacar hasta {amount}.",
-    /** While nothing is owed the share explains the figure. */
-    upToShare: "Puedes sacar hasta {amount}, el {share} de lo que valen tus bonos.",
     above: "Es más de lo que puedes sacar: hasta {amount}.",
     review: "Si confirmas",
     use: "Usarás de tu límite",
-    near: "Quedarás al borde de tu límite: si después tus bonos pierden {fall} de su valor y siguen así {delay}, se podrá usar una parte para pagar tu deuda.",
+    near: "Quedarás al borde de tu límite: si tus bonos pierden {fall} durante {delay}, se podrá usar una parte para pagar tu deuda.",
     owe: "Deberás",
     cost: "Interés y comisión",
-    oneStep: "Para esto también se guardan los {bonds} de tu billetera.",
+    oneStep: "También se guardan los {bonds} de tu billetera.",
     already: "Los devuelves cuando quieras, todo o una parte.",
-    due: "Fecha para devolver",
-    noDue: "Ninguna",
+    noDue: "sin fecha",
     /** What matters in place of a date: how far the bonds are from being used. */
     distance: "Lo que importa es tu límite: tus bonos tendrían que perder {fall} de su valor, y seguir así {delay}, para que se use una parte para pagar tu deuda.",
     submit: "Sacar {amount}",
@@ -504,7 +518,7 @@ export const es = {
       kept: "Tendrás guardados",
       wallet: "Te quedan en tu billetera",
       then: "Podrás sacar hasta",
-      happens: "Siguen siendo tuyos y siguen rindiendo. Guardar no cuesta nada.",
+      happens: "Siguen siendo tuyos y rindiendo. No cuesta nada.",
       submit: "Guardar {bonds}",
     },
     withdraw: {
@@ -517,7 +531,7 @@ export const es = {
       kept: "Te quedan guardados",
       wallet: "Tendrás en tu billetera",
       then: "Podrás sacar hasta",
-      happens: "Vuelven a tu billetera y siguen rindiendo. Retirar no cuesta nada, y se puede retirar con decimales.",
+      happens: "Siguen rindiendo en tu billetera. No cuesta nada.",
       submit: "Retirar {bonds}",
       held: "Los retiene tu deuda",
       free: "Para liberarlos, devuelve",
@@ -534,7 +548,7 @@ export const es = {
     fee: "Comisión ({share})",
     receive: "Recibes unos",
     value: "Te pagan por bono",
-    happens: "Los dólares llegan a tu billetera. El precio final es el del momento en que se confirma.",
+    happens: "El precio final es el del momento en que se confirma.",
     submit: "Vender {bonds}",
     empty: "Escribe una cantidad",
     steps: { withdraw: "Retirando…", sell: "Vendiendo…" },
@@ -551,6 +565,7 @@ export const es = {
   buy: {
     title: "Compra bonos con USDC.",
     text: "En la vida real te los vende quien los emite. Aquí los vende un puesto de prueba nuestro, al valor oficial del momento.",
+    noFee: "Un botón los compra y los guarda. El puesto no cobra comisión.",
     have: "Tienes",
     getUsdc: "Recibir {amount} USDC de prueba",
     usdcIs: "USDC es un dólar digital. Este es de prueba: lo creamos nosotros para esta demo y no vale dinero.",
@@ -562,7 +577,7 @@ export const es = {
     pay: "Pagas",
     receive: "Recibes",
     value: "Un bono vale hoy",
-    happens: "Un botón hace las dos cosas: compra los bonos y los guarda. Rinden desde ese momento. El puesto no cobra comisión.",
+    happens: "Quedan guardados y rinden desde ese momento.",
     steps: { buy: "Comprando…", deposit: "Guardando…" },
     submit: "Comprar con {usdc}",
     empty: "Escribe una cantidad",
@@ -620,8 +635,7 @@ export const es = {
   giveBack: {
     title: "¿Cuántos dólares quieres devolver?",
     amount: "Cantidad en dólares",
-    upTo: "Debes {owed} y tienes {held} en tu billetera. Devuelve todo o una parte.",
-    upToHeld: "Debes {owed} y tienes {held} en tu billetera.",
+    upTo: "Debes {owed} y tienes {held} en tu billetera.",
     above: "Es más de lo que debes: {amount}.",
     aboveHeld: "Es más de lo que tienes en tu billetera: {amount}.",
     review: "Si confirmas",

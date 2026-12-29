@@ -30,7 +30,7 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
   return <Receipt hash={use(params).hash} />;
 }
 
-/** The same in a sheet, right after the operation: there the way on closes it. */
+/** The same in a sheet, right after the operation: three lines at most, and the way on closes it. */
 export function Receipt({ hash }: { hash: string }) {
   const inSheet = useInSheet() !== null;
   const { copy, locale } = useCopy();
@@ -71,12 +71,24 @@ export function Receipt({ hash }: { hash: string }) {
   const waiting = operation.kind === "buy" && isLast && statement.wallet >= operation.amount;
   const next = operations.data!.items[operations.data!.items.indexOf(operation) - 1];
   const deposited = operation.kind === "buy" && next?.kind === "deposit" && next.amount === operation.amount;
+  // Of the account now, a receipt in the sheet says something only right after its operation.
+  const recent = isLast || (deposited && operations.data!.items[1] === operation);
+  const own = [
+    { label: t[did], value: amount, testId: "receipt-amount" },
+    ...(operation.kind === "buy" && operation.other !== null ? [{ label: t.paid, value: usdc(operation.other), testId: "receipt-paid" }] : []),
+    ...(operation.kind === "sell" && operation.other !== null ? [{ label: t.got, value: money(operation.other), testId: "receipt-got" }] : []),
+  ];
+  const date = { label: t.date, value: formatWhen(operation.time, operations.data!.now, locale), testId: "receipt-date" };
+  const kept = { label: t.kept, value: bonds(statement.kept), testId: "receipt-kept" };
+  const owed = { label: t.owed, value: money(statement.owed), testId: "receipt-owed" };
+  const dollars = { label: t.inWallet, value: money(visit.account.balances.ptsi), testId: "receipt-dollars" };
+  const short = [...own, ...(!recent ? [date] : operation.kind === "mint" ? [owed, dollars] : operation.kind === "repay" ? [owed, kept] : [kept])];
   return (
     <Screen
       intro={
         <>
           <Title>{settled ? t.returnedAllTitle : fill(t[title], { amount: operation.kind === "buy" || operation.kind === "sell" ? bonds(operation.amount) : amount })}</Title>
-          {operation.kind === "mint" ? <Lead>{t.yours}</Lead> : null}
+          {operation.kind === "mint" && !inSheet ? <Lead>{t.yours}</Lead> : null}
           {deposited ? <Lead testId="receipt-deposited">{t.earning}</Lead> : waiting ? <Lead testId="receipt-waiting">{t.notDeposited}</Lead> : null}
           {settled && statement.kept > 0n ? <Lead testId="receipt-free">{fill(t.free, { bonds: bonds(statement.kept) })}</Lead> : null}
         </>
@@ -107,39 +119,50 @@ export function Receipt({ hash }: { hash: string }) {
         </>
       }
     >
-      <Document gap="gap-2.5" testId="receipt" hash={hash}>
-        <Caps as="h2">{t.label}</Caps>
-        <Stamp tone="positive" low={amount.length > ROOM_BY_STAMP}>{toWallet ? t.delivered : t.received}</Stamp>
-        <Entries
-          rows={[
-            { label: t[did], value: <Figure>{amount}</Figure>, testId: "receipt-amount" },
-            ...(operation.kind === "buy" && operation.other !== null ? [{ label: t.paid, value: <Figure>{usdc(operation.other)}</Figure>, testId: "receipt-paid" }] : []),
-            ...(operation.kind === "sell" && operation.other !== null ? [{ label: t.got, value: <Figure>{money(operation.other)}</Figure>, testId: "receipt-got" }] : []),
-            { label: toWallet ? t.to : t.from, value: t.wallet },
-            { label: t.date, value: formatWhen(operation.time, operations.data!.now, locale), testId: "receipt-date" },
-          ]}
-        />
-        {operation.explorerUrl === null ? (
-          <>
-            <Hairline className="" />
-            <p className="text-[13px] text-muted">{t.simulated}</p>
-          </>
-        ) : null}
-      </Document>
-      <Document>
-        <Caps as="h2">{t.account}</Caps>
-        <Line label={t.kept} testId="receipt-kept">
-          {bonds(statement.kept)}
-        </Line>
-        {statement.keptValue === 0n ? null : <p className="text-[13px] text-positive">{t.keptNote}</p>}
-        <Hairline />
-        <Line label={t.owed} testId="receipt-owed">
-          {money(statement.owed)}
-        </Line>
-        <Line label={t.inWallet} testId="receipt-dollars">
-          {money(visit.account.balances.ptsi)}
-        </Line>
-      </Document>
+      {inSheet ? (
+        <Document gap="gap-2" testId="receipt" hash={hash} flat>
+          {short.map(({ label, value, testId }) => (
+            <Line key={testId} label={label} testId={testId}>
+              {value}
+            </Line>
+          ))}
+          {operation.explorerUrl === null ? <p className="text-[13px] text-muted">{t.simulated}</p> : null}
+        </Document>
+      ) : (
+        <>
+          <Document gap="gap-2.5" testId="receipt" hash={hash}>
+            <Caps as="h2">{t.label}</Caps>
+            <Stamp tone="positive" low={amount.length > ROOM_BY_STAMP}>{toWallet ? t.delivered : t.received}</Stamp>
+            <Entries
+              rows={[
+                ...own.map((row) => ({ ...row, value: <Figure>{row.value}</Figure> })),
+                { label: toWallet ? t.to : t.from, value: t.wallet },
+                date,
+              ]}
+            />
+            {operation.explorerUrl === null ? (
+              <>
+                <Hairline className="" />
+                <p className="text-[13px] text-muted">{t.simulated}</p>
+              </>
+            ) : null}
+          </Document>
+          <Document>
+            <Caps as="h2">{t.account}</Caps>
+            <Line label={kept.label} testId={kept.testId}>
+              {kept.value}
+            </Line>
+            {statement.keptValue === 0n ? null : <p className="text-[13px] text-positive">{t.keptNote}</p>}
+            <Hairline />
+            <Line label={owed.label} testId={owed.testId}>
+              {owed.value}
+            </Line>
+            <Line label={dollars.label} testId={dollars.testId}>
+              {dollars.value}
+            </Line>
+          </Document>
+        </>
+      )}
     </Screen>
   );
 }

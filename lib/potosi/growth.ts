@@ -13,10 +13,24 @@ import { SCALE, mulDivFloor } from "./units";
 export type Stretch = "week" | "month" | "all" | "ahead";
 
 export interface Growth {
-  /** "yours": the account's bonds. "one": one bond, while the account has no history to show. "projection": nothing of it has happened. */
-  of: "yours" | "one" | "projection";
+  /**
+   * "yours": the account's bonds. "new": they came less than an hour ago, so
+   * there is nothing to draw. "one": one bond, when the operations do not
+   * explain the account's. "projection": nothing of it has happened.
+   */
+  of: "yours" | "new" | "one" | "projection";
   /** Of "yours", what was gained since the start of the stretch. Of the others, what the bonds are worth. */
   series: SeriesPoint[];
+  gained: bigint;
+  /** What can be read on it: its first moment, each day (each month of a projection) and its last. */
+  readings: Reading[];
+}
+
+export interface Reading {
+  time: number;
+  /** What the bonds of that moment were worth. */
+  value: bigint;
+  /** Since the start of the stretch. */
   gained: bigint;
 }
 
@@ -69,6 +83,30 @@ function held(steps: readonly Holding[], history: ValueHistory, accrual: Accrual
   return { series, gained };
 }
 
+/** The first moment, every midnight (UTC) between, and the last one. */
+function moments(from: number, to: number): number[] {
+  const times = [from];
+  for (let day = (Math.floor(from / DAY) + 1) * DAY; day < to; day += DAY) times.push(day);
+  return [...times, to];
+}
+
+/** The same rule as `held`, asked for a day. */
+function readingsOf(steps: readonly Holding[], history: ValueHistory, accrual: Accrual, series: readonly SeriesPoint[]): Reading[] {
+  const [first, last] = [series[0], series[series.length - 1]];
+  const at = (time: number) => valueAt(history, accrual, time) ?? 0n;
+  return moments(first.time, last.time).map((time) => {
+    let [bonds, gained] = [0n, 0n];
+    steps.forEach((step, index) => {
+      if (step.since > time) return;
+      bonds = step.bonds;
+      const until = Math.min(time, steps[index + 1]?.since ?? time);
+      const since = Math.max(step.since, first.time);
+      if (until > since) gained += share(step.bonds, at(until) - at(since));
+    });
+    return { time, value: mulDivFloor(bonds, at(time), SCALE), gained: time === last.time ? last.value : gained };
+  });
+}
+
 /** What the bonds gained since the first ones came, also after a sale. null when the operations or the official values do not reach that far. */
 export function gainedInAll(operations: readonly Activity[], bonds: bigint, history: ValueHistory, accrual: Accrual): bigint | null {
   const steps = holdings(operations, bonds);
@@ -79,15 +117,33 @@ export function gainedInAll(operations: readonly Activity[], bonds: bigint, hist
 export function growthIn(stretch: Stretch, { operations, bonds, value }: Account, history: ValueHistory, accrual: Accrual): Growth {
   const { now, values } = history;
   if (stretch === "ahead") {
-    const gained = growthOver(value, accrual, 365);
-    return { of: "projection", series: [{ time: now, value }, { time: now + 365 * DAY, value: value + gained }], gained };
+    const readings = Array.from({ length: 13 }, (_, month) => {
+      const days = Math.round((month * 365) / 12);
+      const gained = growthOver(value, accrual, days);
+      return { time: now + days * DAY, value: value + gained, gained };
+    });
+    return { of: "projection", series: [readings[0], readings[12]].map(({ time, value: then }) => ({ time, value: then })), gained: readings[12].gained, readings };
   }
-  const start = values[0]?.since ?? now;
+  const nothing = { series: [], gained: 0n, readings: [] };
+  if (values.length === 0) return { of: "one", ...nothing };
+  const start = values[0].since;
   const from = Math.max(start, now - DAYS[stretch] * DAY);
   const steps = holdings(operations, bonds);
-  if (steps !== null && bonds > 0n && now - Math.max(steps[0].since, start) >= YOUNG_SECS) {
-    return { of: "yours", ...held(steps, history, accrual, from) };
+  if (steps !== null && bonds > 0n) {
+    if (now - Math.max(steps[0].since, start) < YOUNG_SECS) return { of: "new", ...nothing };
+    const mine = held(steps, history, accrual, from);
+    return { of: "yours", ...mine, readings: readingsOf(steps, history, accrual, mine.series) };
   }
-  const series = values.length === 0 ? [] : seriesBetween(history, accrual, SCALE, from, now);
-  return { of: "one", series, gained: series.length === 0 ? 0n : series[series.length - 1].value - series[0].value };
+  const series = seriesBetween(history, accrual, SCALE, from, now);
+  const [first, last] = [series[0], series[series.length - 1]];
+  const readings = readingsOf([{ since: first.time, bonds: SCALE }], history, accrual, series.map(({ time, value: then }) => ({ time, value: then - first.value })));
+  return { of: "one", series, gained: last.value - first.value, readings };
+}
+
+/** The stretches with something of their own to draw. One that is longer than the whole history would only repeat it. */
+export function stretchesOf(account: Account, history: ValueHistory, accrual: Accrual): Stretch[] {
+  const { series } = growthIn("all", account, history, accrual);
+  if (series.length === 0) return ["ahead"];
+  const span = series[series.length - 1].time - series[0].time;
+  return [...(["week", "month"] as const).filter((stretch) => span > DAYS[stretch] * DAY), "all", "ahead"];
 }

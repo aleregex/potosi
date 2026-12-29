@@ -20,6 +20,8 @@ export const BUTTON = {
   primary: "min-h-14 bg-ink px-4 text-[17px] font-semibold text-white hover:bg-ink-soft",
   outlined: "min-h-[50px] border border-ink bg-surface px-3 text-[15px] font-medium text-ink hover:bg-desk",
   quiet: "min-h-11 border border-line bg-surface px-3 text-[14px] font-medium text-ink hover:border-ink",
+  /** The main one of a form that cannot be sent yet: what can be pressed is the way there. */
+  off: "min-h-14 bg-line px-4 text-[17px] font-semibold text-muted",
   /** A solid one the size of the outlined ones beside it. */
   solid: "min-h-[50px] border border-ink bg-ink px-3 text-[15px] font-semibold text-white hover:bg-ink-soft",
 };
@@ -123,7 +125,7 @@ export function ActionButton({
         aria-busy={working || undefined}
         aria-describedby={problem === null ? undefined : `${testId}-problem`}
         onClick={() => void press()}
-        className={`${BUTTON_SHAPE} ${BUTTON[look]} aria-disabled:cursor-default ${disabled ? "opacity-60" : ""}`}
+        className={`${BUTTON_SHAPE} ${BUTTON[look]} aria-disabled:cursor-default ${disabled && look !== "off" ? "opacity-60" : ""}`}
       >
         {working ? (
           <>

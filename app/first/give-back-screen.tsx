@@ -3,39 +3,43 @@
 import { useCopy } from "@/app/copy";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { COST_OF_DOLLARS, accountAfter, earnedWhileKept, giveBack, mostWithdrawable, offeredToWithdraw, statementOf } from "@/lib/potosi";
+import { COST_OF_DOLLARS, accountAfter, earnedWhileKept, giveBack, mostWithdrawable, offeredToWithdraw, statementOf, type Missing } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
 import { AmountPaper, useHeld } from "./amount-paper";
 import { CENT, useFigures } from "./figures";
+import { FirstFor } from "./first";
 import { Instead, useHandOver } from "./instead";
 import { missingOf } from "./missing";
 import { Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
+import { useInSheet } from "./sheet";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
-/** Screen 4: dollars go back, all or part, and the bonds stay where they are. With nothing to give back, what to do instead. */
+/** Screen 4: dollars go back, all or part, and the bonds stay where they are. With nothing to give back, a sheet shows the form with what is missing, and the address says what to do instead. */
 export function GiveBackScreen() {
+  const inSheet = useInSheet() !== null;
   const { shown, sending, hold } = useHeld(useVisit());
   const lacks = shown === null || sending ? null : missingOf(shown).giveBack;
   useHandOver(lacks !== null, "give-back-submit");
   if (shown === null) return <Waiting />;
   return (
     <PendingGate visit={shown}>
-      {lacks === null ? <GiveBackForm visit={shown} hold={hold} /> : <Instead action="giveBack" lacks={lacks} visit={shown} />}
+      {lacks === null || inSheet ? <GiveBackForm key={lacks === null ? "ready" : "waiting"} visit={shown} hold={hold} lacks={lacks} /> : <Instead action="giveBack" lacks={lacks} visit={shown} />}
     </PendingGate>
   );
 }
 
-function GiveBackForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"] }) {
+function GiveBackForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; lacks: Missing | null }) {
   const { copy } = useCopy();
   const { money, exactMoney, bonds } = useFigures();
   const { client, account, statement, price } = visit;
   const send = useSend(visit);
   const t = copy.giveBack;
-  const most = statement.returnable;
-  const input = useAmount(most, most);
+  const off = lacks !== null;
+  const most = off ? 0n : statement.returnable;
+  const input = useAmount(off ? null : most, most);
   const { amount } = input;
   const short = most < statement.owed;
   const reading = useFollowing(async (reader, address) => {
@@ -50,14 +54,16 @@ function GiveBackForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof u
   return (
     <Screen back="room" intro={<Title>{t.title}</Title>}>
       <AmountPaper
+        first={off ? <FirstFor action="giveBack" lacks={lacks} visit={visit} /> : null}
         field={
           <AmountField
             id="give-back-amount"
             label={t.amount}
             unit="dollars"
             input={input}
-            hint={fill(short ? t.upToHeld : t.upTo, { owed: money(statement.owed), held: money(account.balances.ptsi) })}
+            hint={fill(t.upTo, { owed: money(statement.owed), held: money(account.balances.ptsi) })}
             above={fill(short ? t.aboveHeld : t.above, { amount: money(most) })}
+            off={off}
           />
         }
         lines={
@@ -75,14 +81,16 @@ function GiveBackForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof u
             )}
           </>
         }
-        note={
-          <span className="text-positive" data-testid="earned-kept">
-            {earned !== null && earned >= CENT ? fill(t.earned, { amount: money(earned) }) : t.earning}
-          </span>
+        help={
+          off ? null : (
+            <span className="text-positive" data-testid="earned-kept">
+              {earned !== null && earned >= CENT ? fill(t.earned, { amount: money(earned) }) : t.earning}
+            </span>
+          )
         }
         action={
-          <ActionButton testId="give-back-submit" replace disabled={amount === 0n} action={() => hold(() => send({ kind: "repay", amount }, () => giveBack(client, account.address, amount)))}>
-            {input.fault === "above" ? copy.amount.less : amount === 0n ? t.submitEmpty : fill(t.submit, { amount: exactMoney(amount) })}
+          <ActionButton testId="give-back-submit" replace look={off ? "off" : "primary"} disabled={off || amount === 0n} action={() => hold(() => send({ kind: "repay", amount }, () => giveBack(client, account.address, amount)))}>
+            {off ? copy.account.actions.giveBack : input.fault === "above" ? copy.amount.less : amount === 0n ? t.submitEmpty : fill(t.submit, { amount: exactMoney(amount) })}
           </ActionButton>
         }
       />
