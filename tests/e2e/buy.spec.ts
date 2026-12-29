@@ -8,7 +8,7 @@ import { COPY } from "../../lib/i18n/load";
 import { fill, type Locale } from "../../lib/i18n";
 import { SCALE, TEST_USDC, bondsFor, formatCount, formatWhole } from "../../lib/potosi";
 import { INITIAL_NAV } from "../../lib/potosi/mock/world";
-import { LIVE } from "./mode";
+import { LIVE, bondsOf } from "./mode";
 import { fits, receiptHash, solidOnes, tid } from "./nav";
 
 test.skip(LIVE, "The desk is not part of the testnet suite.");
@@ -36,15 +36,15 @@ for (const locale of ["es", "en"] as const) {
   test.describe(locale, () => {
     test.use({ locale: BROWSER[locale] });
 
-    test("somebody with no bonds buys some with test USDC and deposits them", async ({ page }) => {
+    test("somebody with no bonds buys some with test USDC, and one press also deposits them", async ({ page }) => {
       const t = COPY[locale];
       await page.goto("/");
       await tid(page, "enter-test").click();
       await expect(tid(page, "get-bonds")).toBeVisible();
-      await expect(tid(page, "buy-bonds")).toHaveText(t.bonds.buy);
+      await expect(tid(page, "main-buy")).toHaveText(t.bonds.buy);
       await looksRight(page);
 
-      await tid(page, "buy-bonds").click();
+      await tid(page, "main-buy").click();
       await expect(page.getByRole("dialog", { name: t.meta.buy })).toBeVisible();
       await expect(page).toHaveURL(/\/account$/);
       await expect(tid(page, "buy-who-sells")).toHaveText(t.buy.text);
@@ -67,6 +67,12 @@ for (const locale of ["es", "en"] as const) {
       await expect(tid(page, "receipt")).toHaveAttribute("data-hash", /^sim-buy-/);
       await expect(tid(page, "sheet-title")).toHaveText(fill(t.receipt.boughtTitle, { amount: received }));
       await expect(tid(page, "receipt-paid")).toHaveText("400 USDC");
+      // Both operations happened: every bond that was bought is deposited.
+      await expect(tid(page, "receipt-deposited")).toHaveText(t.receipt.earning);
+      await expect(tid(page, "receipt-kept")).toHaveText(received);
+      const after = await bondsOf(page, null);
+      expect(after).toMatchObject({ wallet: 0n, owed: 0n });
+      expect(formatCount(after.kept, locale)).toBe(received.split(" ")[0]);
       await stampIsClear(page);
       await looksRight(page);
       // The receipt has an address too, which a reload keeps: the account and what it did are still there.
@@ -74,40 +80,33 @@ for (const locale of ["es", "en"] as const) {
       await page.reload();
       await expect(tid(page, "receipt-paid")).toHaveText("400 USDC");
 
-      await expect(tid(page, "receipt-next")).toHaveText(t.receipt.next);
+      await expect(tid(page, "receipt-next")).toHaveCount(0);
       await tid(page, "back-to-account").click();
-      await expect(tid(page, "operation").first()).toHaveAttribute("data-kind", "buy");
+      await expect(tid(page, "operation").first()).toHaveAttribute("data-kind", "deposit");
+      await expect(tid(page, "operation").nth(1)).toHaveAttribute("data-kind", "buy");
       await expect(tid(page, "row-bonds-figure")).toHaveText(received);
-      await expect(tid(page, "buy-bonds")).toHaveText(t.bonds.buyMore);
+      await expect(tid(page, "main-buy")).toHaveText(t.account.buyMore);
       await looksRight(page);
       await page.goto("/bonds");
-      await expect(tid(page, "wallet-bonds")).toHaveText(received);
+      await expect(tid(page, "kept-bonds")).toHaveText(received);
       await expect(tid(page, "buy-bonds")).toHaveText(t.bonds.buy);
       await looksRight(page);
-
-      // They are bonds like any other: Potosí takes them.
-      await tid(page, "go-deposit").click();
-      await tid(page, "deposit-submit").click();
-      await expect(page).toHaveURL(/\/receipt\//);
-      await expect(tid(page, "receipt-kept")).toHaveText(received);
-      await stampIsClear(page);
     });
 
-    test("bonds bought with nothing before lead to the deposit, over the account and on the first step", async ({ page }) => {
+    test("bonds are bought from the round button and from the first step, and deposited both times", async ({ page }) => {
       const t = COPY[locale];
       await page.goto("/");
       await tid(page, "enter-test").click();
       await tid(page, "buy-bonds").click();
       await tid(page, "get-usdc").click();
       await tid(page, "buy-submit").click();
-      await tid(page, "receipt-next").click();
+      await expect(tid(page, "receipt-deposited")).toBeVisible();
       await expect(page).toHaveURL(/\/account$/);
       await looksRight(page);
       const all = (await tid(page, "row-bonds-figure").textContent())!;
-      await tid(page, "deposit-submit").click();
       await expect(tid(page, "receipt-kept")).toHaveText(all);
       await tid(page, "back-to-account").click();
-      await expect(tid(page, "go-get")).toHaveClass(/bg-ink/);
+      await expect(tid(page, "main-get")).toBeVisible();
 
       // Whoever is on the first of the three steps can buy as well.
       await tid(page, "leave").click();
@@ -119,9 +118,9 @@ for (const locale of ["es", "en"] as const) {
       await tid(page, "buy-bonds").click();
       await tid(page, "get-usdc").click();
       await tid(page, "buy-submit").click();
-      await tid(page, "receipt-next").click();
-      await expect(page).toHaveURL(/\/deposit$/);
-      await expect(tid(page, "deposit-submit")).toBeVisible();
+      await expect(page).toHaveURL(/\/receipt\//);
+      await expect(tid(page, "receipt-deposited")).toBeVisible();
+      expect(await bondsOf(page, null)).toMatchObject({ wallet: 0n, owed: 0n });
     });
   });
 }
@@ -130,7 +129,7 @@ test("the back link of the desk leads to the bonds it was opened from", async ({
   await page.goto("/");
   await tid(page, "enter-test").click();
   await tid(page, "get-bonds").click();
-  await expect(tid(page, "go-deposit")).toHaveClass(/bg-ink/);
+  await expect(tid(page, "main-get")).toBeVisible();
   await page.goto("/bonds");
   await tid(page, "buy-bonds").click();
   await expect(page).toHaveURL(/\/buy$/);

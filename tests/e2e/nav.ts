@@ -10,6 +10,12 @@ export async function goTo(page: Page, name: string): Promise<void> {
   await link.click();
 }
 
+/** Presses an action of the account that is behind its "More" button. */
+export async function pressMore(page: Page, id: "go-deposit" | "go-withdraw" | "go-yield" | "get-bonds"): Promise<void> {
+  await tid(page, "go-more").click();
+  await tid(page, "sheet").getByTestId(id).click();
+}
+
 /** The transaction of the receipt in view, which the account shows without an address of its own. */
 export async function receiptHash(page: Page): Promise<string> {
   await tid(page, "receipt").waitFor();

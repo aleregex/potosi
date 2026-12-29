@@ -8,7 +8,7 @@ import { SCALE, type Locale } from "../../lib/potosi";
 import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE, bondsOf } from "./mode";
-import { fits, receiptHash, solidOnes, tid } from "./nav";
+import { fits, pressMore, receiptHash, solidOnes, tid } from "./nav";
 
 test.skip(LIVE, "the same rules on testnet are in first-path.spec.ts");
 
@@ -21,7 +21,7 @@ async function withBonds(page: Page) {
   await tid(page, "enter-test").click();
   await expect(page).toHaveURL(/\/account$/);
   await tid(page, "get-bonds").click();
-  await expect(tid(page, "go-deposit")).not.toHaveAttribute("aria-disabled", "true");
+  await expect(tid(page, "main-get")).toBeVisible();
 }
 
 /** Types an amount on an action's own address and sends it. */
@@ -60,7 +60,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       }
       await expect(tid(page, "receipt-amount")).toHaveText("$300");
       await tid(page, "back-to-account").click();
-      for (const id of ["value", "earned-today", "earn-day", "owed"]) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
+      for (const id of ["value", "earned-today", "growth-line", "owed"]) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
       await expect(tid(page, "go-give-back")).toBeVisible();
       await expect(await solidOnes(page)).toHaveCount(1);
       expect(await bondsOf(page, null)).toEqual({ wallet: 0n, kept: units(1_000), owed: units(300) });
@@ -72,17 +72,17 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
     test(`a form never starts with the amount of another operation in ${locale}`, async ({ page }) => {
       await withBonds(page);
       const all = locale === "es" ? "1.000" : "1,000";
-      await tid(page, "go-deposit").click();
+      await pressMore(page, "go-deposit");
       await tid(page, "deposit-amount").fill("400");
       await tid(page, "deposit-submit").click();
       await tid(page, "back-to-account").click();
       await expect(tid(page, "row-bonds-text")).toContainText(count("600"));
-      await tid(page, "go-deposit").click();
+      await pressMore(page, "go-deposit");
       await expect(tid(page, "deposit-amount")).toHaveValue("600");
       // Neither does what was typed and not sent stay for the next visit.
       await tid(page, "deposit-amount").fill("7");
       await tid(page, "sheet-close").click();
-      await tid(page, "go-deposit").click();
+      await pressMore(page, "go-deposit");
       await expect(tid(page, "deposit-amount")).toHaveValue("600");
       // Nor on the address of the form.
       await page.goto("/bonds");
@@ -96,8 +96,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await expect(tid(page, "deposit-amount")).toHaveValue("600");
       await tid(page, "deposit-submit").click();
       await tid(page, "back-to-account").click();
-      await expect(tid(page, "go-withdraw")).not.toHaveAttribute("aria-disabled", "true");
-      await tid(page, "go-withdraw").click();
+      await pressMore(page, "go-withdraw");
       await expect(tid(page, "withdraw-amount")).toHaveValue(all);
 
       await send(page, "/get", "get", "150");
@@ -144,7 +143,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
           write.call(this, key, value);
         };
       });
-      await tid(page, "go-deposit").click();
+      await pressMore(page, "go-deposit");
       await tid(page, "deposit-amount").fill("400");
       await tid(page, "deposit-submit").click();
       await expect(tid(page, "receipt-amount")).toHaveText(count("400"));
@@ -177,8 +176,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await withBonds(page);
       await send(page, "/get", "get", "500");
       await tid(page, "back-to-account").click();
-      await expect(tid(page, "go-withdraw")).not.toHaveAttribute("aria-disabled", "true");
-      await tid(page, "go-withdraw").click();
+      await pressMore(page, "go-withdraw");
       const over = locale === "es" ? "487,97" : "487.97";
       const most = locale === "es" ? "487,96" : "487.96";
       await expect(tid(page, "withdraw-amount-hint")).toHaveText(fill(copy.move.withdraw.upToOwing, { bonds: count(most), owed: locale === "es" ? "$500,00" : "$500.00" }));

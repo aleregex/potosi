@@ -4,8 +4,9 @@
  * address and its place. The figures of each operation are in money.spec.ts.
  */
 import { expect, test } from "@playwright/test";
-import { LIVE } from "./mode";
-import { fits, solidOnes, tid } from "./nav";
+import { SCALE } from "../../lib/potosi";
+import { LIVE, bondsOf } from "./mode";
+import { fits, pressMore, solidOnes, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 
@@ -16,31 +17,28 @@ test.beforeEach(async ({ page, isMobile }) => {
   await expect(tid(page, "get-bonds")).toBeVisible();
 });
 
-test("an account with nothing says how it works, offers two ways to have bonds, and why the rest waits", async ({ page }) => {
+test("an account with nothing offers two ways to have bonds, says how it works in a press, and why the rest waits", async ({ page }) => {
   await expect(page).toHaveURL(/\/account$/);
-  await expect(tid(page, "how-strip").getByRole("listitem")).toHaveCount(3);
   await expect(tid(page, "get-bonds")).toHaveText("Get 1,000 test bonds");
-  await expect(tid(page, "buy-bonds")).toHaveText("Buy bonds with test USDC");
+  await expect(tid(page, "main-buy")).toHaveText("Buy bonds with test USDC");
   await expect(await solidOnes(page)).toHaveCount(1);
-  for (const id of ["go-deposit", "go-withdraw", "go-get", "go-give-back"]) {
+  for (const id of ["go-get", "go-give-back", "go-sell"]) {
     await expect(tid(page, id)).toHaveAttribute("aria-disabled", "true");
-    await expect(tid(page, `${id}-why`)).toBeVisible();
     await tid(page, id).click({ force: true });
+    await expect(tid(page, "why-not")).toBeInViewport({ ratio: 1 });
+    await expect(tid(page, "why-not")).toHaveText((await page.getByTestId(`${id}-why`).textContent())!);
     await expect(tid(page, "sheet")).toHaveCount(0);
   }
-  // Afterwards how it works is one press away.
-  await tid(page, "get-bonds").click();
-  await expect(tid(page, "how-strip")).toHaveCount(0);
-  await tid(page, "how-it-works").locator("summary").click();
-  await expect(tid(page, "how-strip")).toBeVisible();
+  await tid(page, "go-how").click();
+  await expect(tid(page, "how-strip").getByRole("listitem")).toHaveCount(3);
 });
 
 test("the sheet keeps the keyboard, closes with Esc and gives the focus back", async ({ page, isMobile }) => {
   await tid(page, "get-bonds").click();
-  await expect(tid(page, "go-deposit")).toHaveClass(/bg-ink/);
-  await tid(page, "go-deposit").scrollIntoViewIfNeeded();
+  await expect(tid(page, "main-get")).toBeVisible();
+  await tid(page, "go-sell").scrollIntoViewIfNeeded();
   const scrolled = await page.evaluate(() => window.scrollY);
-  await tid(page, "go-deposit").focus();
+  await tid(page, "go-sell").focus();
   await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
@@ -61,7 +59,7 @@ test("the sheet keeps the keyboard, closes with Esc and gives the focus back", a
   }
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
-  await expect(tid(page, "go-deposit")).toBeFocused();
+  await expect(tid(page, "go-sell")).toBeFocused();
   expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
   await expect(page).toHaveURL(/\/account$/);
 });
@@ -70,13 +68,14 @@ test("a whole loan happens without leaving the account, and a page left with a s
   const visited: string[] = [];
   page.on("framenavigated", (frame) => visited.push(new URL(frame.url()).pathname));
   await tid(page, "get-bonds").click();
-  await expect(tid(page, "go-deposit")).toHaveClass(/bg-ink/);
+  await expect(tid(page, "main-get")).toBeVisible();
   for (const [open, submit, done] of [
     ["go-deposit", "deposit-submit", "back-to-account"],
     ["go-get", "get-submit", "back-to-account"],
     ["go-give-back", "give-back-submit", "receipt-withdraw"],
   ]) {
-    await tid(page, open).click();
+    if (open === "go-deposit") await pressMore(page, open);
+    else await tid(page, open).click();
     await tid(page, submit).click();
     await expect(tid(page, "receipt")).toBeVisible();
     await expect(await solidOnes(page)).toHaveCount(1);
@@ -95,7 +94,7 @@ test("a whole loan happens without leaving the account, and a page left with a s
 
 test("no action of the first screens is underlined, and each is tall enough for a finger", async ({ page }) => {
   await tid(page, "get-bonds").click();
-  await expect(tid(page, "go-deposit")).toHaveClass(/bg-ink/);
+  await expect(tid(page, "main-get")).toBeVisible();
   const check = async (where: string) => {
     const wrong = await page.locator("main :is(a, button, summary), dialog[open] :is(a, button)").filter({ visible: true }).evaluateAll((all) =>
       all.filter((one) => getComputedStyle(one).textDecorationLine.includes("underline") || one.getBoundingClientRect().height < 43.5).map((one) => one.textContent),
@@ -103,7 +102,7 @@ test("no action of the first screens is underlined, and each is tall enough for 
     expect(wrong, where).toEqual([]);
   };
   await check("account");
-  for (const id of ["go-deposit", "go-get", "buy-bonds", "go-yield"]) {
+  for (const id of ["go-more", "go-get", "buy-bonds", "go-sell", "go-how"]) {
     await tid(page, id).click();
     await expect(tid(page, "sheet-title")).toBeVisible();
     await check(id);
@@ -114,4 +113,26 @@ test("no action of the first screens is underlined, and each is tall enough for 
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
     await check(path);
   }
+});
+
+test("the two commonest actions stay in reach of a thumb, and selling pays what it said", async ({ page, isMobile }) => {
+  await tid(page, "get-bonds").click();
+  for (const id of ["main-buy", "main-get"]) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
+  if (isMobile) {
+    await page.evaluate(() => window.scrollTo(0, 200));
+    for (const id of ["main-buy", "main-get"]) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
+  }
+  await pressMore(page, "go-deposit");
+  await tid(page, "deposit-submit").click();
+  await tid(page, "back-to-account").click();
+  await tid(page, "go-sell").click();
+  await tid(page, "sell-amount").fill("100");
+  const paid = (await tid(page, "sell-receive").textContent())!;
+  await tid(page, "sell-submit").click();
+  await expect(tid(page, "receipt-amount")).toHaveText("100 bonds");
+  await expect(tid(page, "receipt-got")).toHaveText(paid);
+  await expect(tid(page, "receipt-kept")).toHaveText("900 bonds");
+  await tid(page, "back-to-account").click();
+  await expect(tid(page, "row-dollars-figure")).toHaveText(paid);
+  expect(await bondsOf(page, null)).toMatchObject({ wallet: 0n, kept: 900n * SCALE, owed: 0n });
 });
