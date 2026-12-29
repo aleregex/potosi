@@ -36,7 +36,7 @@ pnpm demo             # makes a loan on testnet, then serves the simulated app (
 pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 ```
 
-`pnpm judge` took <!-- figure:judge-time -->1.9 seconds<!-- /figure --> on <!-- figure:judge-date -->29 December 2026<!-- /figure --> and prints PASS or FAIL per check. `pnpm test:contracts`, with nothing compiled, took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), downloads apart. What each command checks: [JUDGE.md](JUDGE.md).
+`pnpm judge` took <!-- figure:judge-time -->2.1 seconds<!-- /figure --> on <!-- figure:judge-date -->29 December 2026<!-- /figure --> and prints PASS or FAIL per check. `pnpm test:contracts`, with nothing compiled, took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), downloads apart. What each command checks: [JUDGE.md](JUDGE.md).
 
 ## Where to look
 
@@ -100,9 +100,9 @@ The numbers behind each arrow: [the rules](#the-rules).
 | Contracts on testnet | <!-- figure:built-contracts -->4<!-- /figure --> of ours: vault, PTSI, price and test bond. Also <!-- figure:built-price-sources -->3<!-- /figure --> stand-in price sources | [Addresses](#contracts-on-testnet) |
 | Attacks | <!-- figure:attacks-recorded -->5<!-- /figure --> recorded on testnet, all refused, and the replay of February. Anybody can run them on their own copy of the contracts | [Break It](https://potosi-lemon.vercel.app/break-it), `pnpm break-it` |
 | Evidence that checks itself | <!-- figure:judge-checks -->11<!-- /figure --> checks without a network, and <!-- figure:claims -->119<!-- /figure --> claims, most of them against testnet | `pnpm judge`, `pnpm proof` |
-| Tests | <!-- figure:tests-app -->1,983<!-- /figure --> of the app and <!-- figure:tests-contracts -->602<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->25<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
+| Tests | <!-- figure:tests-app -->2,020<!-- /figure --> of the app and <!-- figure:tests-contracts -->602<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->25<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
 | Mutation testing | Small faults put in the code on purpose, and caught by the tests: price contract <!-- figure:mutants-price -->298 of 300<!-- /figure -->, vault <!-- figure:mutants-vault -->373 of 378<!-- /figure -->, the app's copy of the price rules <!-- figure:mutants-pricing -->211 of 224<!-- /figure --> | [Each one left](docs/verification.md#mutation-testing), `pnpm mutants` |
-| Coverage | Tests run <!-- figure:coverage-lines -->98.6%<!-- /figure --> of the lines of the price and vault contracts, and <!-- figure:coverage-app -->86.1%<!-- /figure --> of the app's data layer | [By file](docs/verification.md#coverage), `pnpm coverage` |
+| Coverage | Tests run <!-- figure:coverage-lines -->98.6%<!-- /figure --> of the lines of the price and vault contracts, and <!-- figure:coverage-app -->86.2%<!-- /figure --> of the app's data layer | [By file](docs/verification.md#coverage), `pnpm coverage` |
 | Reproducible builds | The source gives the <!-- figure:built-compiled -->5<!-- /figure --> compiled contracts that testnet runs, byte for byte, on a Mac with Apple silicon. On Linux the vault may differ | [How](docs/security.md#reproducible-builds), `pnpm wasm:hashes` |
 | A price rule tried on a real bond | Replayed over <!-- figure:accrual-updates -->643<!-- /figure --> official values of USTRY, a tokenized Treasury bond | [Method](docs/accrual.md), `pnpm accrual --offline` |
 | A market that is measured | One bond and one network read from mainnet, every network from a public page | [Three rings](docs/market.md), `pnpm market:assets --check` |
