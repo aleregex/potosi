@@ -29,7 +29,7 @@ export function AmountPaper({ first, field, lines, action, help, details }: Pape
       </div>
       <div className="flex flex-col gap-2.5">
         <OneProblem>{action}</OneProblem>
-        {help ? <p className="text-center text-[14px] leading-[1.4] text-muted">{help}</p> : null}
+        {help ? <p className="text-balance text-center text-[14px] leading-[1.4] text-muted">{help}</p> : null}
         {details ? <Details>{details}</Details> : null}
       </div>
     </Document>

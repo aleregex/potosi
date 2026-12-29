@@ -262,8 +262,9 @@ describe("screen 1, account", () => {
     show(<AccountScreen />);
     expect(await text("not-now")).toContain("no se pueden sacar dólares");
     expect(await text("row-dollars-text")).toBe("Ahora no se pueden sacar.");
-    expect(screen.getByTestId("go-get").getAttribute("aria-disabled")).toBe("true");
-    expect(await text("go-get-why")).toBe("Ahora no se pueden sacar dólares.");
+    fireEvent.click(screen.getByTestId("go-get"));
+    expect(await text("first-text")).toBe("Ahora no se pueden sacar dólares.");
+    expect(screen.getByTestId("get-submit").getAttribute("aria-disabled")).toBe("true");
   });
 
   it("sends whoever has no account to the start", async () => {
@@ -298,8 +299,8 @@ describe("where the bonds come from", () => {
     en: "These are test bonds.",
   };
   const ONE_STEP = {
-    es: "Para esto también se guardan los 1.000 bonos de tu billetera.",
-    en: "For this, the 1,000 bonds in your wallet are deposited too.",
+    es: "También se guardan los 1.000 bonos de tu billetera.",
+    en: "The 1,000 bonds in your wallet are deposited too.",
   };
   const ALREADY = {
     es: "Los devuelves cuando quieras, todo o una parte.",
@@ -388,16 +389,23 @@ describe("screen 1, without bonds", () => {
   };
   const title = () => screen.getByRole("heading", { level: 1 }).textContent;
   const LOCALES = ["es", "en"] as const;
-  /** Every action is there, and each one that cannot be done says why. */
-  const allOff = (t: { off: Record<string, string> }) => {
+  const FORMS: Record<string, string> = { "go-sell": "sell", "go-get": "get", "go-give-back": "give-back" };
+  /** Every action opens its form, which says what is missing and cannot be sent. */
+  const allOff = async (t: { off: Record<string, string> }) => {
+    const sheet = screen.getByTestId<HTMLDialogElement>("sheet");
     for (const [id, why] of Object.entries(t.off)) {
       const button = screen.getByTestId(id);
-      expect(button.getAttribute("aria-disabled")).toBe("true");
-      expect(document.getElementById(button.getAttribute("aria-describedby")!)!.textContent).toBe(why);
+      expect(button.getAttribute("aria-disabled")).toBeNull();
       fireEvent.click(button);
-      // Pressing it says why, in sight.
-      expect(screen.getByTestId("why-not").textContent).toBe(why);
-      expect(screen.getByTestId<HTMLDialogElement>("sheet").open).toBe(false);
+      expect(sheet.open).toBe(true);
+      expect(await text("first-text")).toBe(why);
+      const submit = screen.getByTestId(`${FORMS[id]}-submit`);
+      expect(submit.getAttribute("aria-disabled")).toBe("true");
+      expect(screen.getByTestId<HTMLInputElement>(`${FORMS[id]}-amount`).disabled).toBe(true);
+      await act(async () => fireEvent.click(submit));
+      expect(submit.getAttribute("aria-busy")).toBeNull();
+      fireEvent.click(screen.getByTestId("sheet-close"));
+      expect(sheet.open).toBe(false);
     }
   };
 
@@ -410,13 +418,14 @@ describe("screen 1, without bonds", () => {
     expect(await text("value")).toBe(t.zero);
     expect([await text("row-dollars-text"), await text("row-dollars-figure")]).toEqual([t.row, t.zero]);
     expect(await text("main-buy")).toBe(t.desk);
-    // Nothing of its own to draw yet: one bond, and it says so.
-    expect((await screen.findByTestId("growth")).dataset.of).toBe("one");
+    // Nothing of its own to draw yet: a sentence, and nothing that looks like data.
+    expect(await screen.findByTestId("growth-empty")).toBeTruthy();
+    expect(screen.queryByTestId("growth-line")).toBeNull();
     // Two ways to have bonds can be pressed. Buying is the solid one.
     const live = within(screen.getByTestId("main-buttons")).getAllByRole("button").filter((button) => button.getAttribute("aria-disabled") !== "true");
     expect(live.map(({ dataset }) => dataset.testid)).toEqual(["main-buy", "get-bonds"]);
     expect(live.map(({ className }) => className.includes("bg-ink"))).toEqual([true, false]);
-    allOff(t);
+    await allOff(t);
     for (const id of ["earned-today", "bonds-from", "limit"]) expect(screen.queryByTestId(id)).toBeNull();
   });
 
@@ -427,7 +436,12 @@ describe("screen 1, without bonds", () => {
     expect(title()).toBe(t.title);
     expect(screen.queryByTestId("get-bonds")).toBeNull();
     expect(screen.queryByTestId("main-buy")).toBeNull();
-    allOff({ ...t, off: { ...t.off, "buy-bonds": t.buy } });
+    await allOff(t);
+    // Nobody sells them here: its button says where they come from.
+    fireEvent.click(screen.getByTestId("buy-bonds"));
+    expect(await text("buy-elsewhere")).toBe(t.buy);
+    expect(screen.queryByTestId("buy-submit")).toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
     expect(screen.getByRole("main").textContent).not.toMatch(/prueba|test/i);
   });
 
@@ -511,14 +525,10 @@ describe("screen 1, the step it offers and the four actions", () => {
       expect(within(screen.getByTestId("main-buttons")).getAllByRole("button").map(({ dataset }) => dataset.testid).join(" ")).toBe(main);
       expect(heavy.map(({ dataset }) => dataset.testid)).toEqual([main.split(" ")[0]]);
       expect(heavy[0].getAttribute("aria-disabled")).toBeNull();
-      // One that cannot be done stays, with its reason in sight.
+      // One that cannot be done yet can be pressed too.
       fireEvent.click(screen.getByTestId("go-more"));
       await screen.findByTestId("go-withdraw");
-      for (const id of ["buy-bonds", "go-sell", "go-deposit", "go-withdraw", "go-get", "go-give-back"]) {
-        const button = screen.getByTestId(id);
-        const why = button.getAttribute("aria-describedby");
-        if (button.getAttribute("aria-disabled") === "true") expect(document.getElementById(why!)!.textContent).toMatch(/\p{L}{2}/u);
-      }
+      for (const id of ["buy-bonds", "go-sell", "go-deposit", "go-withdraw", "go-get", "go-give-back"]) expect(screen.getByTestId(id).getAttribute("aria-disabled")).toBeNull();
       shown.unmount();
       const reachable: string[] = [];
       for (const room of [<BondsScreen key="bonds" />, <DollarsScreen key="dollars" />]) {
@@ -587,7 +597,7 @@ describe("screen 1, the step it offers and the four actions", () => {
     show(<GetScreen />, "en");
     expect(await text("get-amount-hint")).toContain("up to $976.50");
     expect(await text("get-cost")).toBe("$0.00");
-    expect(await text("get-due")).toBe("None");
+    expect(await text("get-due")).toBe("no due date");
     const { fall } = limitUse({ owed: 300n * SCALE, keptValue: 1_085n * SCALE }, { maxDebt: 9_765_000_000n });
     expect(await text("get-distance")).toContain(`lose ${fall}% of their value, and stay there for a whole day`);
     expect(await text("get-use")).toBe("31%");
@@ -617,7 +627,7 @@ describe("screen 1, the step it offers and the four actions", () => {
     cleanup();
     show(<GetScreen />, "en", "visitor-3");
     await userEvent.click(await screen.findByTestId("get-bonds"));
-    expect(await text("get-one-step")).toBe("For this, the 1,000 bonds in your wallet are deposited too.");
+    expect(await text("get-one-step")).toBe("The 1,000 bonds in your wallet are deposited too.");
   });
 
   it("offers no test bonds where there is no faucet, and says that they are bought", async () => {
@@ -774,9 +784,9 @@ describe("depositing and withdrawing on their own", () => {
     run("deposit", 400);
     show(<GetScreen />);
     fireEvent.change(await screen.findByTestId("get-amount"), { target: { value: "300" } });
-    expect(await text("get-one-step")).not.toContain("también se guardan");
+    expect(await text("get-one-step")).not.toContain("se guardan");
     fireEvent.change(screen.getByTestId("get-amount"), { target: { value: "500" } });
-    expect(await text("get-one-step")).toBe("Para esto también se guardan los 600 bonos de tu billetera.");
+    expect(await text("get-one-step")).toBe("También se guardan los 600 bonos de tu billetera.");
     fireEvent.change(screen.getByTestId("get-amount"), { target: { value: "300" } });
     await userEvent.click(screen.getByTestId("get-submit"));
     await waitFor(() => expect(router.replace).toHaveBeenCalled());
@@ -860,8 +870,8 @@ describe("screen 2, get", () => {
   it("refuses an amount over the limit, and does not lower it", async () => {
     show(<GetScreen />);
     await screen.findByTestId("get-amount");
-    expect(screen.getAllByTestId("get-choice").map(({ textContent }) => textContent)).toEqual(["100", "300", "500"]);
-    expect(await text("get-amount-hint")).toBe("Puedes sacar hasta $976,50, el 90% de lo que valen tus bonos.");
+    expect(await text("get-amount-hint")).toBe("Puedes sacar hasta $976,50.");
+    expect(await text("get-limit")).toBe("Tu límite es lo más que puedes deber: el 90% de lo que valen tus bonos guardados.");
     expect([await text("get-submit"), await text("get-owe"), await text("get-use"), await text("get-cost")]).toEqual(["Sacar $300", "$300,00", "31%", "$0,00"]);
     fireEvent.change(amount(), { target: { value: "5000" } });
     expect(amount().value).toBe("5000");
@@ -872,7 +882,7 @@ describe("screen 2, get", () => {
     expect(amount().value).toBe("976,50");
     expect(await text("get-owe")).toBe("$976,50");
     // Before it is sent, not after.
-    expect(await text("get-near")).toContain("Quedarás al borde de tu límite: si después tus bonos pierden 2%");
+    expect(await text("get-near")).toBe("Al borde de tu límite: si tus bonos pierden 2% durante un día entero, se podrá usar una parte para pagar tu deuda.");
     fireEvent.change(amount(), { target: { value: "" } });
     expect(screen.getByTestId("get-submit").getAttribute("aria-disabled")).toBe("true");
   });
@@ -970,7 +980,7 @@ describe("screen 4, give back", () => {
     show(<GiveBackScreen />);
     const button = await screen.findByTestId("give-back-submit");
     expect(button.textContent).toBe("Devolver $300");
-    expect(await text("give-back-amount-hint")).toBe("Debes $300,00 y tienes $300,00 en tu billetera. Devuelve todo o una parte.");
+    expect(await text("give-back-amount-hint")).toBe("Debes $300,00 y tienes $300,00 en tu billetera.");
     await waitFor(async () => expect(await text("give-back-release")).toBe("1.000 bonos"));
     await userEvent.click(button);
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/^\/receipt\/sim-/)));

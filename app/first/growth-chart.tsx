@@ -84,6 +84,7 @@ function Drawn({ visit, read }: { visit: Visit; read: NonNullable<Shown["earning
   const hours = drawn && readings[last].time - readings[0].time < DAY;
   const when = (time: number) => (hours ? formatHour(time, locale) : formatDay(time, locale));
   const signed = (value: bigint) => (value < 0n ? `−${figure(-value)}` : `+${figure(value)}`);
+  const drawing = ahead ? t.chartAhead : of === "one" ? t.chartOne : t.chart;
   const name = (at: number) => (ahead ? (at === last ? t.year : at === 0 ? t.now : when(readings[at].time)) : at === last ? t.now : when(readings[at].time));
 
   return (
@@ -103,7 +104,7 @@ function Drawn({ visit, read }: { visit: Visit; read: NonNullable<Shown["earning
           <Line
             growth={growth}
             least={growthOver(of === "one" ? SCALE : statement.value, price.accrual, 7)}
-            label={fill(ahead ? t.chartAhead : of === "one" ? t.chartOne : t.chart, { from: name(0), to: name(last), value: figure(readings[last].value), gained: signed(gained) })}
+            label={fill(drawing, { from: name(0), to: name(last), value: figure(readings[last].value), gained: signed(gained) })}
             reading={{
               label: t.pick,
               index,

@@ -2,7 +2,7 @@
 
 import { useCopy } from "@/app/copy";
 import { fill } from "@/lib/i18n";
-import { COST_OF_DOLLARS, accountAfter, formatShare, getDollars, limitUse, quickChoices, statementOf, type Missing } from "@/lib/potosi";
+import { COST_OF_DOLLARS, accountAfter, formatShare, getDollars, limitUse, proposedAmount, statementOf, type Missing } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
 import { AmountPaper, useHeld } from "./amount-paper";
@@ -54,8 +54,7 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
   const delay = useCloseDelay();
   const off = lacks !== null;
   const most = off ? 0n : (statement.available / CENT) * CENT;
-  const choices = quickChoices(most);
-  const input = useAmount(choices[1] ?? choices[0] ?? null, most);
+  const input = useAmount(off ? null : proposedAmount(most), most);
   const { amount } = input;
   // The bonds in the wallet stay there when the deposited ones are enough.
   const depositing = statement.wallet > 0n && amount > statement.ready;
@@ -90,7 +89,7 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
           <Line label={t.cost}>
             <span data-testid="get-cost">{money(COST_OF_DOLLARS)}</span>
             {" · "}
-            <span data-testid="get-due">{t.noDue}</span>
+            <span data-testid="get-due" className="font-sans">{t.noDue}</span>
           </Line>
           <Line label={t.use} testId="get-use">
             {state === "paused" ? "—" : share(percent)}

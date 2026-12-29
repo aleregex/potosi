@@ -6,7 +6,7 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { TEST_USDC, bondsFor, formatWhole, isPotosiError, leastBonds, mostToSpend, moveBonds, type Desk } from "@/lib/potosi";
+import { TEST_USDC, bondsFor, bondsFromFaucet, formatWhole, isPotosiError, leastBonds, mostToSpend, moveBonds, type Desk } from "@/lib/potosi";
 import { ActionButton, type BUTTON } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
 import { AmountPaper, useHeld } from "./amount-paper";
@@ -17,7 +17,7 @@ import { ButtonLink, Lead, Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
 import { useInSheet } from "./sheet";
 import { StepLine } from "./step-line";
-import { TestBondsButton, useBondSource } from "./test-bonds";
+import { TestBondsButton, sellsHere, useBondSource } from "./test-bonds";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
@@ -27,14 +27,14 @@ type Hold = ReturnType<typeof useHeld>["hold"];
 
 /** Test bonds for test USDC, from the desk that stands in for the issuer's. Where there is no desk nothing is said of it: the visit goes to the bonds. */
 export function BuyScreen() {
-  const { client } = usePotosi();
+  const { client, mode } = usePotosi();
   const router = useRouter();
   const inSheet = useInSheet() !== null;
   const visit = useVisit();
   const reading = useFollowing(async (reader, account) => (account === null ? null : reader.desk(account)));
   const desk = reading.data?.available ? reading.data : null;
   const { shown, hold } = useHeld<BuyVisit>(visit === null || desk === null ? null : { ...visit, desk });
-  const closed = client !== null && !client.sellsBonds;
+  const closed = client !== null && !sellsHere(client, bondsFromFaucet(mode));
   useEffect(() => {
     if (closed && !inSheet) router.replace("/bonds");
   }, [closed, inSheet, router]);
