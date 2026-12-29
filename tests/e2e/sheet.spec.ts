@@ -17,18 +17,36 @@ test.beforeEach(async ({ page, isMobile }) => {
   await expect(tid(page, "get-bonds")).toBeVisible();
 });
 
-test("an account with nothing offers two ways to have bonds, says how it works in a press, and why the rest waits", async ({ page }) => {
+test("an account with nothing offers two ways to have bonds, says how it works in a press, and shows every form with what is missing", async ({ page }) => {
   await expect(page).toHaveURL(/\/account$/);
   await expect(tid(page, "get-bonds")).toHaveText("Get 1,000 test bonds");
   await expect(tid(page, "main-buy")).toHaveText("Buy bonds with test USDC");
   await expect(await solidOnes(page)).toHaveCount(1);
-  for (const id of ["go-get", "go-give-back", "go-sell"]) {
-    await expect(tid(page, id)).toHaveAttribute("aria-disabled", "true");
-    await tid(page, id).click({ force: true });
-    await expect(tid(page, "why-not")).toBeInViewport({ ratio: 1 });
-    await expect(tid(page, "why-not")).toHaveText((await page.getByTestId(`${id}-why`).textContent())!);
-    await expect(tid(page, "sheet")).toHaveCount(0);
+  await expect(tid(page, "growth-empty")).toBeVisible();
+  await expect(tid(page, "growth-line")).toHaveCount(0);
+  for (const [id, form, why] of [
+    ["go-get", "get", "Taking out dollars needs bonds."],
+    ["go-give-back", "give-back", "You owe nothing."],
+    ["go-sell", "sell", "You have no bonds to sell yet."],
+  ]) {
+    await tid(page, id).click();
+    await expect(tid(page, "first-text")).toHaveText(why);
+    for (const part of ["first-go-buy", `${form}-amount`, `${form}-submit`]) await expect(tid(page, part)).toBeInViewport({ ratio: 1 });
+    await expect(await solidOnes(page)).toHaveCount(1);
+    await expect(tid(page, `${form}-amount`)).toBeDisabled();
+    await expect(tid(page, `${form}-submit`)).toHaveAttribute("aria-disabled", "true");
+    await tid(page, `${form}-submit`).click({ force: true });
+    await tid(page, `${form}-submit`).press("Enter");
+    await expect(tid(page, "receipt")).toHaveCount(0);
+    expect(await bondsOf(page, null)).toEqual({ wallet: 0n, kept: 0n, owed: 0n });
+    await tid(page, "sheet-close").click();
   }
+  await expect(tid(page, "operation")).toHaveCount(0);
+  // What is missing leads to buying, in the same sheet.
+  await tid(page, "go-get").click();
+  await tid(page, "first-go-buy").click();
+  await expect(tid(page, "get-usdc")).toBeVisible();
+  await tid(page, "sheet-close").click();
   await tid(page, "go-how").click();
   await expect(tid(page, "how-strip").getByRole("listitem")).toHaveCount(3);
 });
@@ -90,6 +108,36 @@ test("a whole loan happens without leaving the account, and a page left with a s
   await page.goBack();
   await expect(tid(page, "rows")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("the bar chooses an amount with the keyboard and with the pointer, and what is sent is what the field says", async ({ page }) => {
+  await tid(page, "get-bonds").click();
+  await tid(page, "main-get").click();
+  const [bar, field] = [tid(page, "get-amount-slider"), tid(page, "get-amount")];
+  await expect(field).toHaveValue("300");
+  await bar.focus();
+  await page.keyboard.press("End");
+  await expect(field).toHaveValue("976.50");
+  await expect(bar).toHaveAttribute("aria-valuetext", "$976.50, 100% of what is possible");
+  await expect(tid(page, "get-near")).toBeVisible();
+  await page.keyboard.press("Home");
+  await expect(field).toHaveValue("");
+  await expect(tid(page, "get-submit")).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(field).toHaveValue("19.53");
+  const box = (await bar.boundingBox())!;
+  await page.mouse.move(box.x + 14, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + 20, { steps: 5 });
+  await page.mouse.up();
+  await expect(bar).toHaveValue("50");
+  await expect(field).toHaveValue("488.25");
+  await expect(tid(page, "get-owe")).toHaveText("$488.25");
+  await expect(tid(page, "get-near")).toHaveCount(0);
+  await tid(page, "get-submit").click();
+  await expect(tid(page, "receipt-amount")).toHaveText("$488.25");
+  expect(await bondsOf(page, null)).toEqual({ wallet: 0n, kept: 1_000n * SCALE, owed: 4_882_500_000n });
 });
 
 test("no action of the first screens is underlined, and each is tall enough for a finger", async ({ page }) => {

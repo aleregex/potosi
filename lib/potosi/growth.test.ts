@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MockClient } from "./mock/client";
 import { MockWorld } from "./mock/world";
 import { earnedSinceArrival } from "./earned";
-import { gainedInAll, growthIn } from "./growth";
+import { gainedInAll, growthIn, stretchesOf } from "./growth";
 import { DAY } from "./params";
 import { growthOver, valueAt, worthOf } from "./statement";
 import { SCALE } from "./units";
@@ -53,21 +53,51 @@ describe("how the bonds of an account grew", () => {
     expect(gainedInAll(of.operations, of.bonds, history, accrual)).toBe(gained);
   });
 
-  it("speaks of one bond while the account is new, empty or not explained by its operations", async () => {
+  it("draws nothing for bonds that have just come, and one bond when the operations do not explain the account's", async () => {
     const fresh = await account((world) => world.faucet(ME, units(1_000)));
-    const empty = await account(() => {});
-    for (const { of, history, accrual } of [fresh, empty]) {
-      const growth = growthIn("month", of, history, accrual);
-      expect(growth.of).toBe("one");
-      expect(growth.series[growth.series.length - 1].value).toBe(valueAt(history, accrual, history.now));
-    }
+    expect(growthIn("all", fresh.of, fresh.history, fresh.accrual)).toEqual({ of: "new", series: [], gained: 0n, readings: [] });
+    expect(stretchesOf(fresh.of, fresh.history, fresh.accrual)).toEqual(["ahead"]);
     const { of, history, accrual } = await account((world) => {
       world.faucet(ME, units(1_000));
       world.advance(10 * DAY);
     });
     const unknown = { ...of, bonds: of.bonds + 1n };
-    expect(growthIn("all", unknown, history, accrual).of).toBe("one");
+    const growth = growthIn("all", unknown, history, accrual);
+    expect(growth.of).toBe("one");
+    expect(growth.series[growth.series.length - 1].value).toBe(valueAt(history, accrual, history.now));
+    expect(growth.readings[growth.readings.length - 1]).toEqual({ time: history.now, value: valueAt(history, accrual, history.now), gained: growth.gained });
     expect(gainedInAll(unknown.operations, unknown.bonds, history, accrual)).toBeNull();
+  });
+
+  it("can be read day by day, with what the bonds were worth and what they had gained", async () => {
+    const { of, history, accrual } = await account((world) => {
+      world.faucet(ME, units(1_000));
+      world.advance(5 * DAY);
+      world.execute(ME, { kind: "sell", user: ME, bondAmount: units(400) });
+      world.advance(5 * DAY);
+    });
+    const { series, gained, readings } = growthIn("all", of, history, accrual);
+    expect(readings).toHaveLength(12);
+    expect(readings[0]).toMatchObject({ time: series[0].time, gained: 0n });
+    expect(readings.slice(1, -1).every(({ time }) => time % DAY === 0)).toBe(true);
+    expect(readings[11]).toEqual({ time: history.now, value: of.value, gained });
+    // The sale is in what they were worth, and never in what they gained.
+    expect(readings[4].value).toBe((units(1_000) * valueAt(history, accrual, readings[4].time)!) / SCALE);
+    expect(readings[7].value).toBe((units(600) * valueAt(history, accrual, readings[7].time)!) / SCALE);
+    readings.slice(1).forEach((reading, index) => expect(reading.gained).toBeGreaterThanOrEqual(readings[index].gained));
+  });
+
+  it("offers a week or a month only when the history is longer", async () => {
+    const after = async (days: number) => {
+      const { of, history, accrual } = await account((world) => {
+        world.faucet(ME, units(1_000));
+        for (let day = 0; day < days; day += 1) world.advance(DAY);
+      });
+      return stretchesOf(of, history, accrual);
+    };
+    expect(await after(4)).toEqual(["all", "ahead"]);
+    expect(await after(10)).toEqual(["week", "all", "ahead"]);
+    expect(await after(40)).toEqual(["week", "month", "all", "ahead"]);
   });
 
   it("marks the year ahead as a projection of today's rate", async () => {
@@ -75,5 +105,7 @@ describe("how the bonds of an account grew", () => {
     const ahead = growthIn("ahead", of, history, accrual);
     expect(ahead).toMatchObject({ of: "projection", gained: growthOver(of.value, accrual, 365) });
     expect(ahead.series.map(({ value }) => value)).toEqual([of.value, of.value + ahead.gained]);
+    expect(ahead.readings).toHaveLength(13);
+    expect(ahead.readings[12]).toMatchObject({ value: of.value + ahead.gained, gained: ahead.gained });
   });
 });

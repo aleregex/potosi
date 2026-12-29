@@ -43,10 +43,14 @@ describe("buying bonds", () => {
   it("starts by giving the USDC, and then the form takes its place", async () => {
     show(<BuyScreen />);
     expect(await text("buy-usdc")).toBe("0 USDC");
-    expect(screen.queryByTestId("buy-submit")).toBeNull();
+    const submit = screen.getByTestId("buy-submit");
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByTestId<HTMLInputElement>("buy-amount").disabled).toBe(true);
+    fireEvent.click(submit);
+    expect(world.grantsTo(ME)).toEqual([]);
     expect(await text("get-usdc")).toBe("Recibir 1.000 USDC de prueba");
     await press("get-usdc");
-    await screen.findByTestId("buy-submit");
+    await waitFor(() => expect(screen.getByTestId("buy-submit").getAttribute("aria-disabled")).toBeNull());
     expect(world.desk(ME).usdc).toBe(TEST_USDC);
     expect(await text("usdc-source")).toContain("no vale dinero");
   });
@@ -162,12 +166,18 @@ describe("buying bonds", () => {
     world.setReporterHalted(true);
     world.advance(96 * HOUR);
     const { unmount } = show(<BuyScreen />);
-    expect((await screen.findByTestId("buy-not-now")).dataset.lacks).toBe("stale");
+    expect((await screen.findByTestId("first")).dataset.lacks).toBe("stale");
+    // No price is shown in the place of the one there is not.
+    expect(await text("buy-value")).toBe("—");
+    await press("buy-submit");
+    expect(world.grantsTo(ME)).toEqual([]);
     unmount();
     world = new MockWorld();
     vi.spyOn(MockClient.prototype, "desk").mockResolvedValue({ available: true, contract: "sim-desk", simulated: true, price: SCALE, stock: 0n, usdc: SCALE });
     show(<BuyScreen />);
-    expect((await screen.findByTestId("buy-not-now")).dataset.lacks).toBe("empty");
+    expect((await screen.findByTestId("first")).dataset.lacks).toBe("empty");
+    await press("buy-submit");
+    expect(world.grantsTo(ME)).toEqual([]);
   });
 
   it("opens with stock for everybody", () => expect(world.desk(ME).stock).toBe(DESK_STOCK));

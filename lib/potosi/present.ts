@@ -54,6 +54,13 @@ export function formatWhen(time: number, now: number, locale: Locale): string {
   }).format(time * 1000);
 }
 
+/** "9 dic", in the UTC day by which bonds are counted. */
+export const formatDay = (time: number, locale: Locale): string => new Intl.DateTimeFormat(locale, { timeZone: "UTC", day: "numeric", month: "short" }).format(time * 1000);
+
+/** "10:41 UTC", for moments of the same day. */
+export const formatHour = (time: number, locale: Locale): string =>
+  `${new Intl.DateTimeFormat(locale, { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(time * 1000)} UTC`;
+
 /** "27 de diciembre de 2026, 06:21 UTC": a moment that reads the same for everybody, on the server too. */
 export function formatMoment(time: number, locale: Locale): string {
   const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(time * 1000);

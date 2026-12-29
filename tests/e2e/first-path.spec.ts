@@ -7,7 +7,7 @@
  */
 import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import { expect, test, type Page } from "@playwright/test";
-import { FAUCET_AMOUNT, SCALE, TEST_WALLET_BONDS, formatCount, formatMoney, formatWhole, maxDebt, quickChoices, readAmount, type Locale } from "../../lib/potosi";
+import { FAUCET_AMOUNT, SCALE, TEST_WALLET_BONDS, formatCount, formatMoney, formatWhole, maxDebt, proposedAmount, readAmount, type Locale } from "../../lib/potosi";
 import { COPY } from "../../lib/i18n/load";
 import { fill } from "../../lib/i18n";
 import deployment from "../../deployments/testnet.json";
@@ -84,10 +84,14 @@ async function getTestBonds(page: Page, locale: Locale, account: () => Promise<s
   }
   await expectScreen(page, /\/account$/, "get-bonds");
   await expect(headline(page)).toHaveText(copy.account.title);
-  for (const action of ["go-get", "go-give-back", "go-sell"]) await expect(tid(page, action)).toHaveAttribute("aria-disabled", "true");
-  await tid(page, "go-more").click();
-  for (const action of ["go-deposit", "go-withdraw"]) await expect(tid(page, action)).toHaveAttribute("aria-disabled", "true");
-  await tid(page, "sheet-close").click();
+  // Every action opens, and with nothing in the account none can be sent.
+  for (const [action, form] of [["go-get", "get"], ["go-give-back", "give-back"], ["go-sell", "sell"], ["go-deposit", "deposit"], ["go-withdraw", "withdraw"]] as const) {
+    if (action === "go-deposit" || action === "go-withdraw") await pressMore(page, action);
+    else await tid(page, action).click();
+    await expect(tid(page, "first-text")).toHaveText(/\S/);
+    await expect(tid(page, `${form}-submit`)).toHaveAttribute("aria-disabled", "true");
+    await tid(page, "sheet-close").click();
+  }
   await expect(tid(page, "main-buy")).toHaveClass(/bg-ink/);
   await expect(tid(page, "row-dollars-figure")).toHaveText(formatMoney(0n, locale));
   await expect(tid(page, "get-bonds")).toHaveText(fill(copy.account.trial.submit, { bonds: formatWhole(TEST_WALLET_BONDS, locale) }));
@@ -125,7 +129,7 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   const copy = COPY[locale];
   const money = (value: bigint) => formatMoney(value, locale);
   // The amount the screen proposes: 300 of a test wallet's 1,000 bonds, 3,000 of 10,000.
-  const taken = quickChoices(most)[1];
+  const taken = proposedAmount(most);
 
   // 1. The account: bonds and nothing taken yet, and the limit is the contracts' own.
   await expectScreen(page, /\/account$/, "main-get");
@@ -326,8 +330,8 @@ for (const locale of ["es", "en"] as const) {
       await tid(page, "enter-test").click();
       await expect(tid(page, "get-bonds")).toBeVisible(LONG);
       await expect(page).toHaveURL(/\/account$/);
-      // Both ways to have bonds are in the first screenful, with the chart of what a bond does.
-      for (const id of LIVE ? ["get-bonds"] : ["value", "growth-line", "get-bonds", "main-buy"]) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
+      // Both ways to have bonds are in the first screenful, with what will be drawn there.
+      for (const id of LIVE ? ["get-bonds"] : ["value", "growth-empty", "get-bonds", "main-buy"]) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
       await tid(page, "get-bonds").click();
       await look(1_000, 0, 0n, "main-get");
 
@@ -356,6 +360,7 @@ for (const locale of ["es", "en"] as const) {
       // The deposited bonds are enough for this, so the others stay in the wallet.
       await open(page, "go-get", "get-submit");
       await tid(page, "get-amount").fill("100");
+      await tid(page, "details-open").click();
       await expect(tid(page, "get-one-step")).toHaveText(copy.get.already);
       await tid(page, "get-submit").click();
       await expect(tid(page, "receipt-amount")).toHaveText("$100", LONG);
@@ -395,7 +400,7 @@ for (const locale of ["es", "en"] as const) {
       await tid(page, "enter-test").click();
       await expect(tid(page, "get-bonds")).toBeVisible();
 
-      // The account says why each one cannot be done yet and opens none, so an old link is how these are met.
+      // The account shows each form with what is missing. These are what a link to one leads to.
       const screens = [
         { path: /\/deposit$/, address: "/deposit", words: t.deposit.bonds, fix: "get-bonds", name: "deposit" },
         { path: /\/withdraw$/, address: "/withdraw", words: t.withdraw.deposit, fix: "instead-go-deposit", name: "withdraw" },

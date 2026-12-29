@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { useRoom } from "@/app/ui/frame";
@@ -13,16 +13,14 @@ import { BANNER, BANNER_BUTTON, BUTTON, BUTTON_SHAPE, OneProblem } from "./actio
 import { useEarning, useEarningText } from "./earning";
 import { CENT, useFigures } from "./figures";
 import { GrowthChart } from "./growth-chart";
-import { reasonFor } from "./instead";
 import { LimitBar } from "./limit-bar";
 import { missingOf } from "./missing";
 import { Operations } from "./operations";
 import { INLINE_LINK, Page, Waiting } from "./parts";
 import { PendingLine } from "./pending";
 import { PriceNotice } from "./price-refresh";
-import { missingSale } from "./sell-sheet";
 import type { SheetState } from "./sheet";
-import { TestBondsButton, useBondSource } from "./test-bonds";
+import { TestBondsButton, sellsHere, useBondSource } from "./test-bonds";
 import { useVisit, type Visit } from "./use-statement";
 
 export const ACTION_TEST_ID: Record<AccountAction, string> = { deposit: "go-deposit", withdraw: "go-withdraw", get: "go-get", giveBack: "go-give-back" };
@@ -69,7 +67,7 @@ export function AccountScreen() {
           <Worth visit={visit} sheet={sheet} />
           {/* One column beside the chart where there is room. On a phone the wide buttons go last, at the bottom of the window. */}
           <div className="contents lg:flex lg:flex-col lg:gap-6 lg:pt-2">
-            <Actions visit={visit} sheet={sheet} operations={items} />
+            <Actions sheet={sheet} />
             <MainButtons visit={visit} sheet={sheet} operations={items} />
             <Dollars visit={visit} />
           </div>
@@ -203,76 +201,40 @@ const GLYPHS = {
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
 };
 
-interface Round {
-  name: keyof typeof GLYPHS;
-  testId: string;
-  path: string;
-  /** Why it cannot be done now, or null. */
-  why: string | null;
-}
+const ROUNDS: Array<{ name: keyof typeof GLYPHS; testId: string; path: string }> = [
+  { name: "buy", testId: "buy-bonds", path: "/buy" },
+  { name: "get", testId: "go-get", path: "/get" },
+  { name: "giveBack", testId: "go-give-back", path: "/give-back" },
+  { name: "sell", testId: "go-sell", path: "/sell" },
+  { name: "more", testId: "go-more", path: "/more" },
+];
 
-/** The actions in a row, a drawing and a word each. One that cannot be done now says why when it is pressed. */
-function Actions({ visit, sheet, operations }: { visit: Visit; sheet: SheetState; operations: readonly Activity[] | null }) {
+/** The actions in a row, a drawing and a word each. All of them open: what cannot be done yet is said there, over its form. */
+function Actions({ sheet }: { sheet: SheetState }) {
   const { copy } = useCopy();
-  const { client } = usePotosi();
-  const source = useBondSource(operations);
-  const id = useId();
-  const [asked, setAsked] = useState<string | null>(null);
-  const t = copy.account;
-  const missing = missingOf(visit);
-  const why = (action: AccountAction) => {
-    const lacks = missing[action];
-    // Dollars that are somewhere else can be sent back: the sheet has the address for it.
-    return lacks === null || lacks === "dollarsInWallet" ? null : reasonFor(copy.instead, action, lacks, visit.statement).title;
-  };
-  const noSale = missingSale(visit);
-  const rounds: Round[] = [
-    { name: "buy", testId: "buy-bonds", path: "/buy", why: missing.deposit === "stopped" ? why("deposit") : sellsHere(client, source.faucet) ? null : t.trial.buy },
-    { name: "get", testId: "go-get", path: "/get", why: why("get") },
-    { name: "giveBack", testId: "go-give-back", path: "/give-back", why: why("giveBack") },
-    { name: "sell", testId: "go-sell", path: "/sell", why: noSale === null ? null : copy.sell.cannot[noSale] },
-    { name: "more", testId: "go-more", path: "/more", why: null },
-  ];
-  const said = rounds.find(({ name }) => name === asked)?.why ?? null;
   return (
-    <section data-testid="rows" className="flex flex-col gap-3">
+    <section data-testid="rows">
       <ul className="grid grid-cols-5 gap-1">
-        {rounds.map(({ name, testId, path, why: reason }) => (
+        {ROUNDS.map(({ name, testId, path }) => (
           <li key={name}>
             <button
               type="button"
               data-testid={testId}
-              aria-haspopup={reason === null ? "dialog" : undefined}
-              aria-disabled={reason !== null || undefined}
-              aria-describedby={reason === null ? undefined : `${id}-${name}`}
-              onClick={(event) => {
-                setAsked(reason === null ? null : name);
-                if (reason === null) sheet.show(path, event.currentTarget);
-              }}
-              className="group flex w-full flex-col items-center gap-2 rounded-2xl pb-1 text-[14px] font-medium aria-disabled:cursor-default aria-disabled:text-muted"
+              aria-haspopup="dialog"
+              onClick={(event) => sheet.show(path, event.currentTarget)}
+              className="group flex w-full flex-col items-center gap-2 rounded-2xl pb-1 text-[14px] font-medium"
             >
-              <span className="grid size-[58px] place-items-center rounded-full border border-line bg-surface text-ink group-hover:border-ink group-aria-disabled:border-transparent group-aria-disabled:bg-line/50 group-aria-disabled:text-muted/70">
+              <span className="grid size-[58px] place-items-center rounded-full border border-line bg-surface text-ink group-hover:border-ink">
                 <Glyph>{GLYPHS[name]}</Glyph>
               </span>
-              {t.short[name]}
+              {copy.account.short[name]}
             </button>
-            {reason === null ? null : (
-              <span id={`${id}-${name}`} data-testid={`${testId}-why`} className="sr-only">
-                {reason}
-              </span>
-            )}
           </li>
         ))}
       </ul>
-      <p role="status" data-testid="why-not" className="rounded-2xl bg-line/40 px-4 py-2.5 text-center text-[14px] empty:hidden">
-        {said}
-      </p>
     </section>
   );
 }
-
-/** The desk takes test USDC: only where the bonds are test ones too. */
-const sellsHere = (client: { sellsBonds: boolean } | null, faucet: boolean) => faucet && client?.sellsBonds === true;
 
 /** The sentence for the dollars. */
 function dollarsText(statement: Statement): "noBonds" | "canTake" | "notNow" | "owing" | "owingFull" | "owingPaused" {

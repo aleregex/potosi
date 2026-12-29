@@ -120,7 +120,8 @@ describe("the sheet of the account", () => {
     await show();
     await open("buy-bonds");
     await userEvent.click(await inSheet().findByTestId("get-usdc"));
-    await userEvent.click(await inSheet().findByTestId("buy-submit"));
+    await waitFor(() => expect(inSheet().getByTestId("buy-submit").getAttribute("aria-disabled")).toBeNull());
+    await userEvent.click(inSheet().getByTestId("buy-submit"));
     expect(await text("receipt-paid")).toBe("1.000 USDC");
     // One press did both: what was bought is deposited, and the wallet keeps what it had.
     const bought = BigInt((await text("receipt-amount"))!.replace(/\D/g, ""));
@@ -216,8 +217,11 @@ describe("the sheet of the account", () => {
     });
     await show();
     await open("go-sell");
-    expect(sheet().open).toBe(false);
-    expect(await text("why-not")).toBe("Ahora no se puede vender: no hay un precio al día.");
+    expect(await text("first-text")).toBe("Ahora no se puede vender: no hay un precio al día.");
+    expect(await text("sell-value")).toBe("—");
+    await userEvent.click(inSheet().getByTestId("sell-submit"));
+    expect(world.balances(ME)).toEqual({ bond: 0n, ptsi: 500n * SCALE });
+    expect(world.position(ME)).toMatchObject({ collateral: 1_000n * SCALE, debt: 500n * SCALE });
   });
 
   it("opens the receipt of an operation over the account", async () => {
@@ -233,7 +237,7 @@ describe("the sheet of the account", () => {
     world.advance(10 * 24 * 3_600);
     await show();
     const growth = await screen.findByTestId("growth");
-    expect(growth.dataset).toMatchObject({ of: "yours", stretch: "month" });
+    expect(growth.dataset).toMatchObject({ of: "yours", stretch: "all" });
     await open("growth-all");
     expect(await text("growth-gained")).toBe(`+${(await text("earned-since"))!.replace(/^\+| ganados$/g, "")}`);
     await open("growth-ahead");
@@ -291,13 +295,170 @@ describe("the sheet of the account", () => {
     }
   });
 
-  it("says why an action cannot be done, and does not open it", async () => {
+  /** An account in a state in which the action cannot be done, what its sheet says, and where its one button leads. */
+  const NEW = "visitor-2";
+  const deposited = () => void world.execute(ME, { kind: "deposit", user: ME, amount: 1_000n * SCALE });
+  const allTaken = () => {
+    deposited();
+    world.execute(ME, { kind: "mint", user: ME, amount: 9_765_000_000n });
+  };
+  const oldPrice = () =>
+    vi.spyOn(MockClient.prototype, "price").mockImplementation(async function (this: MockClient) {
+      return { ...this.world.price(), mintPrice: null, sellPrice: null, mintPriceError: "StalePrice" as const, maxLtvBps: 0 };
+    });
+  const stopped = () => {
+    deposited();
+    world.issuerFreeze(ME);
+  };
+  it.each<[string, string, string, string, () => unknown, string, string]>([
+    ["nothing", "buy-bonds", "buy", NEW, () => {}, "Tienes 0 USDC.", "get-usdc"],
+    ["nothing", "go-get", "get", NEW, () => {}, "Para sacar dólares hacen falta bonos.", "first-go-buy"],
+    ["nothing", "go-give-back", "give-back", NEW, () => {}, "No debes nada.", "first-go-buy"],
+    ["nothing", "go-sell", "sell", NEW, () => {}, "Todavía no tienes bonos para vender.", "first-go-buy"],
+    ["nothing", "go-deposit", "deposit", NEW, () => {}, "Todavía no tienes bonos en tu billetera.", "first-go-buy"],
+    ["nothing", "go-withdraw", "withdraw", NEW, () => {}, "No tienes bonos guardados.", "first-go-buy"],
+    ["bonds in the wallet", "go-give-back", "give-back", ME, () => {}, "No debes nada.", "first-go-get"],
+    ["bonds in the wallet", "go-withdraw", "withdraw", ME, () => {}, "No tienes bonos guardados.", "first-go-deposit"],
+    ["every bond deposited", "go-deposit", "deposit", ME, deposited, "Ya guardaste todos tus bonos.", "first-go-get"],
+    ["every dollar out", "go-get", "get", ME, allTaken, "No te queda nada por sacar.", "first-go-giveBack"],
+    ["every dollar out", "go-withdraw", "withdraw", ME, allTaken, "Tus bonos respaldan los $976,50 que debes.", "first-go-giveBack"],
+    ["every dollar out", "go-sell", "sell", ME, allTaken, "Tus bonos respaldan lo que debes. Devuelve dólares para poder venderlos.", "first-go-giveBack"],
+    ["an old price", "go-get", "get", ME, oldPrice, "Ahora no se pueden sacar dólares.", "check-again"],
+    ["a stopped account", "go-deposit", "deposit", ME, stopped, "Quien emite los bonos detuvo esta cuenta.", "check-again"],
+    ["a stopped account", "buy-bonds", "buy", ME, stopped, "Quien emite los bonos detuvo esta cuenta.", "check-again"],
+  ])("with %s, %s opens the whole form, says what is missing, and sends nothing", async (_, id, form, account, prepare, why, way) => {
+    prepare();
+    const sent = [vi.spyOn(MockClient.prototype, "submit"), vi.spyOn(MockClient.prototype, "buyBonds"), vi.spyOn(MockWorld.prototype, "execute"), vi.spyOn(MockWorld.prototype, "buyBonds")];
+    const had = JSON.stringify([world.position(account), world.balances(account)], (_key, value) => (typeof value === "bigint" ? String(value) : value));
+    renderScreen(<AccountScreen />, { world, account, locale: "es" });
+    await screen.findByTestId("rows");
+    if (!IN_MORE.includes(id)) expect(screen.getByTestId(id).getAttribute("aria-disabled")).toBeNull();
+    await open(id);
+    expect(sheet().open).toBe(true);
+    expect((await inSheet().findByTestId("first-text")).textContent).toBe(why);
+    // One button that can be pressed looks like the main one, and it is the way there.
+    expect(inSheet().getAllByRole("button").filter(({ className }) => className.includes("bg-ink")).map(({ dataset }) => dataset.testid)).toEqual([way]);
+    const field = inSheet().getByTestId<HTMLInputElement>(`${form}-amount`);
+    const slider = inSheet().getByTestId<HTMLInputElement>(`${form}-amount-slider`);
+    const submit = inSheet().getByTestId(`${form}-submit`);
+    expect([field.disabled, slider.disabled, inSheet().getByTestId<HTMLButtonElement>(`${form}-amount-max`).disabled]).toEqual([true, true, true]);
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
+    // Not even when the browser is made to press, type and drag.
+    fireEvent.change(field, { target: { value: "1" } });
+    fireEvent.change(slider, { target: { value: "50" } });
+    await act(async () => fireEvent.click(submit));
+    fireEvent.keyDown(submit, { key: "Enter" });
+    await userEvent.click(submit);
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
+    for (const spy of sent) expect(spy).not.toHaveBeenCalled();
+    expect(JSON.stringify([world.position(account), world.balances(account)], (_key, value) => (typeof value === "bigint" ? String(value) : value))).toBe(had);
+  });
+
+  it("leads from what is missing to where it is, in the same sheet", async () => {
+    renderScreen(<AccountScreen />, { world, account: NEW, locale: "es" });
+    await screen.findByTestId("rows");
+    await open("go-get");
+    const way = await inSheet().findByTestId("first-go-buy");
+    expect(way.textContent).toBe("Primero compra bonos");
+    await userEvent.click(way);
+    await userEvent.click(await inSheet().findByTestId("get-usdc"));
+    await waitFor(() => expect(inSheet().getByTestId("buy-submit").getAttribute("aria-disabled")).toBeNull());
+    expect(inSheet().queryByTestId("first")).toBeNull();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("gives the address for dollars that are somewhere else", async () => {
+    deposited();
+    world.execute(ME, { kind: "pay", user: ME, to: "shop", amount: 300n * SCALE });
     await show();
-    const button = screen.getByTestId("go-give-back");
-    expect(button.getAttribute("aria-disabled")).toBe("true");
-    expect(document.getElementById(button.getAttribute("aria-describedby")!)!.textContent).toBe("No debes nada.");
-    await userEvent.click(button);
-    expect(await text("why-not")).toBe("No debes nada.");
-    expect(sheet().open).toBe(false);
+    await open("go-give-back");
+    expect(await text("first-text")).toBe("No tienes dólares en esta billetera.");
+    expect(await text("wallet-address")).toBe(ME);
+  });
+
+  it("chooses with the bar a share of what there is, which the field then says", async () => {
+    await show();
+    await open("go-get");
+    const slider = await inSheet().findByTestId<HTMLInputElement>("get-amount-slider");
+    const field = inSheet().getByTestId<HTMLInputElement>("get-amount");
+    // $300 of $976,50.
+    expect([field.value, slider.value]).toEqual(["300", "31"]);
+    expect(slider.getAttribute("aria-label")).toBe("Cantidad en dólares");
+    fireEvent.change(slider, { target: { value: "50" } });
+    expect([field.value, slider.value, slider.getAttribute("aria-valuetext")]).toEqual(["488,25", "50", "$488,25, el 50% de lo que se puede"]);
+    expect([await text("get-owe"), await text("get-submit"), await text("get-use")]).toEqual(["$488,25", "Sacar $488,25", "50%"]);
+    expect(inSheet().getByTestId("get-amount-track").dataset.near).toBeUndefined();
+    fireEvent.change(slider, { target: { value: "100" } });
+    expect([field.value, await text("get-use")]).toEqual(["976,50", "100%"]);
+    expect(inSheet().getByTestId("get-amount-track").dataset.near).toBe("true");
+    // What is typed moves the bar, and too much of it is refused as before.
+    fireEvent.change(field, { target: { value: "97,65" } });
+    expect(slider.value).toBe("10");
+    fireEvent.change(field, { target: { value: "977" } });
+    expect([slider.value, inSheet().getByTestId("get-submit").getAttribute("aria-disabled")]).toEqual(["100", "true"]);
+    fireEvent.change(slider, { target: { value: "0" } });
+    expect([field.value, await text("get-submit")]).toEqual(["", "Escribe una cantidad"]);
+    fireEvent.change(slider, { target: { value: "25" } });
+    await userEvent.click(inSheet().getByTestId("get-submit"));
+    expect(await text("receipt-amount")).toBe("$244,12");
+    expect(world.position(ME).debt).toBe(2_441_200_000n);
+  });
+
+  it("draws the part of the limit that is taken already before what can be added", async () => {
+    deposited();
+    world.execute(ME, { kind: "mint", user: ME, amount: 300n * SCALE });
+    await show();
+    await open("go-get");
+    expect((await inSheet().findByTestId("get-amount-before")).style.width).toBe("31%");
+    fireEvent.change(inSheet().getByTestId("get-amount-slider"), { target: { value: "100" } });
+    expect([await text("get-owe"), await text("get-use")]).toEqual(["$976,50", "100%"]);
+  });
+
+  it("proposes no more than half, whatever the limit is", async () => {
+    world.faucet(ME, 460n * SCALE);
+    await show();
+    await open("go-get");
+    expect((await inSheet().findByTestId<HTMLInputElement>("get-amount")).value).toBe("712,84");
+    expect(inSheet().queryByTestId("get-near")).toBeNull();
+  });
+
+  it("keeps every sheet to three lines and one short one, with the rest folded away", async () => {
+    world.usdcFaucet(ME, 1_000n * SCALE);
+    world.execute(ME, { kind: "deposit", user: ME, amount: 600n * SCALE });
+    world.execute(ME, { kind: "mint", user: ME, amount: 100n * SCALE });
+    await show();
+    for (const id of ["buy-bonds", "go-get", "go-give-back", "go-sell", "go-deposit", "go-withdraw"]) {
+      await open(id);
+      const lines = await inSheet().findByTestId("lines");
+      expect(lines.children.length).toBeLessThanOrEqual(3);
+      const said = [...sheet().querySelectorAll("p")].filter((one) => one.closest("details") === null && !one.classList.contains("sr-only") && one.textContent !== "" && !one.dataset.testid?.endsWith("-hint"));
+      expect(said.length).toBeLessThanOrEqual(1);
+      expect(said.map(({ textContent }) => textContent!.length).every((length) => length < 110)).toBe(true);
+      for (const details of sheet().querySelectorAll("details")) expect(details.open).toBe(false);
+      act(() => void escape());
+    }
+  });
+
+  it("keeps what matters about the test money in the details of buying", async () => {
+    world.usdcFaucet(ME, 1_000n * SCALE);
+    await show();
+    await open("buy-bonds");
+    const details = await inSheet().findByTestId("details");
+    expect(details.textContent).toContain("Aquí los vende un puesto de prueba nuestro");
+    expect(details.textContent).toContain("no vale dinero");
+    expect(within(details).getByTestId("get-usdc")).toBeTruthy();
+  });
+
+  it("gives receipts of three lines at most, and the date for an older operation", async () => {
+    world.execute(ME, { kind: "deposit", user: ME, amount: 400n * SCALE });
+    world.execute(ME, { kind: "mint", user: ME, amount: 100n * SCALE });
+    await show();
+    const [newest, older] = await screen.findAllByTestId("operation");
+    await userEvent.click(within(newest).getByRole("button"));
+    const lines = () => [...inSheet().getByTestId("receipt").querySelectorAll<HTMLElement>("[data-testid]")].map(({ dataset, textContent }) => [dataset.testid, textContent]);
+    expect(lines()).toEqual([["receipt-amount", "$100"], ["receipt-owed", "$100,00"], ["receipt-dollars", "$100,00"]]);
+    act(() => void escape());
+    await userEvent.click(within(older).getByRole("button"));
+    expect(lines().map(([id]) => id)).toEqual(["receipt-amount", "receipt-date"]);
   });
 });

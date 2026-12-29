@@ -14,7 +14,7 @@ import { TestBondsButton, useBondSource } from "./test-bonds";
 import type { Visit } from "./use-statement";
 
 /** What can be offered: another action, test bonds, or reading the account again. */
-type Offer = AccountAction | "testBonds" | "again";
+export type Offer = AccountAction | "testBonds" | "again";
 
 /** Why an action has nothing to do now, in a sentence and one more. */
 export function reasonFor(t: Copy["instead"], action: AccountAction, lacks: Missing, { owed }: Statement): { title: string; text: string } {
@@ -25,7 +25,7 @@ export function reasonFor(t: Copy["instead"], action: AccountAction, lacks: Miss
 }
 
 /** What helps, the most useful first. */
-function offersFor(action: AccountAction, lacks: Missing, { owed, kept, returnable }: Statement, missing: Record<AccountAction, Missing | null>): Offer[] {
+export function offersFor(action: AccountAction, lacks: Missing, { owed, kept, returnable }: Statement, missing: Record<AccountAction, Missing | null>): Offer[] {
   const back: Offer[] = owed > 0n && returnable > 0n ? ["giveBack"] : [];
   const get: Offer[] = missing.get === null ? ["get"] : [];
   const withdraw: Offer[] = missing.withdraw === null ? ["withdraw"] : [];

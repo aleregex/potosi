@@ -47,12 +47,14 @@ for (const locale of ["es", "en"] as const) {
       await tid(page, "main-buy").click();
       await expect(page.getByRole("dialog", { name: t.meta.buy })).toBeVisible();
       await expect(page).toHaveURL(/\/account$/);
+      await expect(tid(page, "buy-submit")).toHaveAttribute("aria-disabled", "true");
+      await tid(page, "details-open").click();
       await expect(tid(page, "buy-who-sells")).toHaveText(t.buy.text);
       await expect(tid(page, "get-usdc")).toHaveText(fill(t.buy.getUsdc, { amount: formatWhole(TEST_USDC, locale) }));
       await looksRight(page);
       await tid(page, "get-usdc").click();
 
-      await expect(tid(page, "buy-submit")).toBeVisible();
+      await expect(tid(page, "buy-submit")).not.toHaveAttribute("aria-disabled", "true");
       await looksRight(page);
       await tid(page, "buy-amount").fill("9999999");
       await expect(tid(page, "buy-amount-problem")).toBeVisible();
@@ -73,12 +75,12 @@ for (const locale of ["es", "en"] as const) {
       const after = await bondsOf(page, null);
       expect(after).toMatchObject({ wallet: 0n, owed: 0n });
       expect(formatCount(after.kept, locale)).toBe(received.split(" ")[0]);
-      await stampIsClear(page);
       await looksRight(page);
       // The receipt has an address too, which a reload keeps: the account and what it did are still there.
       await page.goto(`/receipt/${await receiptHash(page)}`);
       await page.reload();
       await expect(tid(page, "receipt-paid")).toHaveText("400 USDC");
+      await stampIsClear(page);
 
       await expect(tid(page, "receipt-next")).toHaveCount(0);
       await tid(page, "back-to-account").click();

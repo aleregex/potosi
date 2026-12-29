@@ -6,15 +6,18 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { TEST_USDC, bondsFor, formatWhole, isPotosiError, leastBonds, mostToSpend, moveBonds, type Desk } from "@/lib/potosi";
+import { TEST_USDC, bondsFor, bondsFromFaucet, formatWhole, isPotosiError, leastBonds, mostToSpend, moveBonds, type Desk } from "@/lib/potosi";
 import { ActionButton, type BUTTON } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
 import { AmountPaper, useHeld } from "./amount-paper";
 import { useFigures } from "./figures";
+import { First, Way } from "./first";
 import { useHandOver } from "./instead";
-import { ButtonLink, Document, Lead, Line, Screen, Title, Waiting } from "./parts";
+import { ButtonLink, Lead, Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
+import { useInSheet } from "./sheet";
 import { StepLine } from "./step-line";
+import { TestBondsButton, sellsHere, useBondSource } from "./test-bonds";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
@@ -24,59 +27,80 @@ type Hold = ReturnType<typeof useHeld>["hold"];
 
 /** Test bonds for test USDC, from the desk that stands in for the issuer's. Where there is no desk nothing is said of it: the visit goes to the bonds. */
 export function BuyScreen() {
-  const { client } = usePotosi();
+  const { client, mode } = usePotosi();
   const router = useRouter();
+  const inSheet = useInSheet() !== null;
   const visit = useVisit();
   const reading = useFollowing(async (reader, account) => (account === null ? null : reader.desk(account)));
   const desk = reading.data?.available ? reading.data : null;
   const { shown, hold } = useHeld<BuyVisit>(visit === null || desk === null ? null : { ...visit, desk });
-  const closed = client !== null && !client.sellsBonds;
+  const closed = client !== null && !sellsHere(client, bondsFromFaucet(mode));
   useEffect(() => {
-    if (closed) router.replace("/bonds");
-  }, [closed, router]);
-  const unable = shown === null ? null : shown.desk.price === null ? "stale" : shown.desk.stock === 0n ? "empty" : null;
-  useHandOver(shown?.desk.usdc === 0n, "buy-submit");
+    if (closed && !inSheet) router.replace("/bonds");
+  }, [closed, inSheet, router]);
+  const lacks = shown === null ? null : whyNot(shown);
+  useHandOver(lacks === "usdc", "buy-submit");
 
-  if (closed || shown === null) return <Waiting />;
+  if (closed) return inSheet ? <NoDesk /> : <Waiting />;
+  if (shown === null) return <Waiting />;
   return (
     <PendingGate visit={shown}>
-      {unable !== null ? <NotNow why={unable} /> : shown.desk.usdc === 0n ? <NoUsdc visit={shown} /> : <BuyForm visit={shown} hold={hold} />}
+      <BuyForm key={lacks === null ? "ready" : "waiting"} visit={shown} hold={hold} lacks={lacks} />
     </PendingGate>
   );
 }
 
-function Words() {
+type NoPurchase = "stopped" | "stale" | "empty" | "usdc";
+
+/** The issuer stopped the account, the official value is too old, the desk has sold everything, or there is no test USDC yet. */
+function whyNot({ account, desk }: BuyVisit): NoPurchase | null {
+  if (account.position.state !== "active") return "stopped";
+  if (desk.price === null) return "stale";
+  if (desk.stock === 0n) return "empty";
+  return desk.usdc === 0n ? "usdc" : null;
+}
+
+/** Where nobody sells bonds here, the round button says where they come from. */
+function NoDesk() {
   const { copy } = useCopy();
+  const visit = useVisit();
+  const source = useBondSource(null);
   return (
-    <>
-      <Title>{copy.buy.title}</Title>
-      <Lead testId="buy-who-sells">{copy.buy.text}</Lead>
-    </>
+    <Screen
+      intro={
+        <>
+          <Title>{copy.meta.buy}</Title>
+          <Lead testId="buy-elsewhere">{source.text}</Lead>
+        </>
+      }
+      actions={source.faucet && visit !== null ? <TestBondsButton statement={visit.statement} look="primary" /> : undefined}
+    />
   );
 }
 
-/** The official value is too old, or the desk has sold everything. */
-function NotNow({ why }: { why: "stale" | "empty" }) {
+/** What has to happen before anything can be bought, over the form. */
+function FirstToBuy({ lacks, visit }: { lacks: NoPurchase; visit: BuyVisit }) {
   const { copy } = useCopy();
-  const { settle } = usePotosi();
-  const t = copy.buy.notNow;
+  const { usdc } = useFigures();
+  const t = copy.buy;
+  if (lacks === "usdc") {
+    return (
+      <First
+        lacks={lacks}
+        text={
+          <>
+            {t.have} <span data-testid="buy-usdc">{usdc(visit.desk.usdc)}</span>.
+          </>
+        }
+      >
+        <TestUsdcButton visit={visit} look="primary" />
+      </First>
+    );
+  }
   return (
-    <Screen
-      back="room"
-      intro={
-        <>
-          <Title>{t.title}</Title>
-          <Lead testId="buy-not-now" data-lacks={why}>
-            {t[why]}
-          </Lead>
-        </>
-      }
-      actions={
-        <ActionButton testId="check-again" action={settle}>
-          {copy.instead.again}
-        </ActionButton>
-      }
-    />
+    <First lacks={lacks} text={lacks === "stopped" ? copy.instead.stopped.title : t.notNow[lacks]}>
+      <Way offers={["again"]} visit={visit} />
+    </First>
   );
 }
 
@@ -104,38 +128,19 @@ function TestUsdcButton({ visit, look }: { visit: BuyVisit; look: keyof typeof B
   );
 }
 
-function NoUsdc({ visit }: { visit: BuyVisit }) {
-  const { copy } = useCopy();
-  const { usdc, fineMoney } = useFigures();
-  const t = copy.buy;
-  return (
-    <Screen back="room" intro={<Words />}>
-      <Document gap="gap-3" flat>
-        <Line label={t.have} testId="buy-usdc">
-          {usdc(visit.desk.usdc)}
-        </Line>
-        <Line label={t.value} testId="buy-value">
-          {fineMoney(visit.desk.price!)}
-        </Line>
-        <TestUsdcButton visit={visit} look="primary" />
-        <p className="text-[14px] leading-[1.4] text-muted lg:text-pretty">{t.usdcIs}</p>
-      </Document>
-    </Screen>
-  );
-}
-
-function BuyForm({ visit, hold }: { visit: BuyVisit; hold: Hold }) {
+function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: NoPurchase | null }) {
   const { copy } = useCopy();
   const { usdc, bonds, fineMoney } = useFigures();
   const { client, account, desk } = visit;
   const send = useSend(visit);
   const [step, setStep] = useState<"buy" | "deposit" | null>(null);
   const t = copy.buy;
-  const price = desk.price!;
-  const most = mostToSpend(desk);
-  const input = useAmount(most, most);
+  const { price } = desk;
+  const off = lacks !== null;
+  const most = off ? 0n : mostToSpend(desk);
+  const input = useAmount(off ? null : most, most);
   const { amount } = input;
-  const receives = bondsFor(amount, price);
+  const receives = price === null ? 0n : bondsFor(amount, price);
   const limit = { usdc: usdc(most) };
 
   /** Buys, and then deposits what was bought. The receipt of the purchase says whether the second one happened. */
@@ -161,15 +166,10 @@ function BuyForm({ visit, hold }: { visit: BuyVisit; hold: Hold }) {
   return (
     <Screen
       back="room"
-      intro={<Words />}
-      more={
-        <section data-testid="usdc-source" className="mt-2 flex flex-col gap-2.5 border-t border-line pt-3 text-[14px] leading-[1.4] text-muted">
-          <p>{t.usdcIs}</p>
-          <TestUsdcButton visit={visit} look="quiet" />
-        </section>
-      }
+      intro={<Title>{t.title}</Title>}
     >
       <AmountPaper
+        first={off ? <FirstToBuy lacks={lacks} visit={visit} /> : null}
         field={
           <AmountField
             id="buy-amount"
@@ -178,6 +178,7 @@ function BuyForm({ visit, hold }: { visit: BuyVisit; hold: Hold }) {
             input={input}
             hint={fill(t.upTo, { usdc: usdc(desk.usdc) })}
             above={fill(most === desk.usdc ? t.above : t.aboveStock, limit)}
+            off={off}
           />
         }
         lines={
@@ -189,22 +190,33 @@ function BuyForm({ visit, hold }: { visit: BuyVisit; hold: Hold }) {
               {bonds(receives)}
             </Line>
             <Line label={t.value} testId="buy-value">
-              {fineMoney(price)}
+              {price === null ? "—" : fineMoney(price)}
             </Line>
           </>
         }
-        note={t.happens}
+        help={off ? null : t.happens}
+        details={
+          <>
+            <p data-testid="buy-who-sells">{t.text}</p>
+            <p>{t.noFee}</p>
+            <div data-testid="usdc-source" className="flex flex-col gap-2.5">
+              <p>{t.usdcIs}</p>
+              {off ? null : <TestUsdcButton visit={visit} look="quiet" />}
+            </div>
+          </>
+        }
         action={
           <>
           <StepLine steps={["buy", "deposit"]} words={t.steps} at={step} />
           <ActionButton
             testId="buy-submit"
             replace
-            disabled={receives === 0n}
+            look={off ? "off" : "primary"}
+            disabled={off || receives === 0n}
             explain={(error, text) => (isPotosiError(error) && error.errorName === "StalePrice" ? t.notNow.stale : text)}
             action={() => hold(buy)}
           >
-            {input.fault === "above" ? copy.amount.less : receives === 0n ? t.empty : fill(t.submit, { usdc: usdc(amount) })}
+            {off ? copy.meta.buy : input.fault === "above" ? copy.amount.less : receives === 0n ? t.empty : fill(t.submit, { usdc: usdc(amount) })}
           </ActionButton>
           </>
         }

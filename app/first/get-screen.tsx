@@ -2,105 +2,98 @@
 
 import { useCopy } from "@/app/copy";
 import { fill } from "@/lib/i18n";
-import { COST_OF_DOLLARS, accountAfter, formatShare, formatWhole, getDollars, limitUse, quickChoices, statementOf } from "@/lib/potosi";
+import { COST_OF_DOLLARS, accountAfter, formatShare, getDollars, limitUse, proposedAmount, statementOf, type Missing } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
 import { AmountPaper, useHeld } from "./amount-paper";
 import { CENT, useCloseDelay, useFigures } from "./figures";
+import { FirstFor } from "./first";
 import { Instead, useHandOver } from "./instead";
-import { Meter } from "./limit-bar";
 import { missingOf } from "./missing";
 import { Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
 import { PriceGate, PriceNotice } from "./price-refresh";
+import { useInSheet } from "./sheet";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
-/** Screen 2: how much, and what that means, before anything is sent. With nothing to take, what to do instead. */
+/**
+ * Screen 2: how much, and what that means, before anything is sent. With
+ * nothing to take, a sheet shows the same form with what is missing over it,
+ * and the address of its own says what to do instead.
+ */
 export function GetScreen() {
   const { copy } = useCopy();
+  const inSheet = useInSheet() !== null;
   const { shown, sending, hold } = useHeld(useVisit());
   const lacks = shown === null || sending ? null : missingOf(shown).get;
   useHandOver(lacks !== null, "get-submit");
   if (shown === null) return <Waiting />;
+  const form = (
+    <Screen back="room" intro={<Title>{copy.get.title}</Title>}>
+      <GetPaper key={lacks === null ? "ready" : "waiting"} visit={shown} hold={hold} lacks={lacks} />
+    </Screen>
+  );
+  if (lacks !== null && inSheet) return <PendingGate visit={shown}>{form}</PendingGate>;
   // New prices do not bring bonds: only what waits for a price waits here.
   if (lacks !== null && lacks !== "price") return <Instead action="get" lacks={lacks} visit={shown} />;
   return (
     <PendingGate visit={shown}>
-      <PriceGate>
-        {lacks === null ? (
-          <Screen back="room" intro={<Title>{copy.get.title}</Title>}>
-            <GetPaper visit={shown} hold={hold} />
-          </Screen>
-        ) : (
-          <Instead action="get" lacks={lacks} visit={shown} />
-        )}
-      </PriceGate>
+      <PriceGate>{lacks === null ? form : <Instead action="get" lacks={lacks} visit={shown} />}</PriceGate>
     </PendingGate>
   );
 }
 
 /** The form itself, which is also the last of the first three steps. */
-export function GetPaper({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"] }) {
+export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; lacks?: Missing | null }) {
   const { copy, locale } = useCopy();
   const { money, exactMoney, bonds } = useFigures();
   const { client, account, statement, price } = visit;
   const send = useSend(visit);
   const t = copy.get;
   const delay = useCloseDelay();
-  const most = (statement.available / CENT) * CENT;
-  const choices = quickChoices(most);
-  const input = useAmount(choices[1] ?? choices[0] ?? null, most);
-  const { amount, choose } = input;
+  const off = lacks !== null;
+  const most = off ? 0n : (statement.available / CENT) * CENT;
+  const input = useAmount(off ? null : proposedAmount(most), most);
+  const { amount } = input;
   // The bonds in the wallet stay there when the deposited ones are enough.
   const depositing = statement.wallet > 0n && amount > statement.ready;
   const after = statementOf(accountAfter(depositing ? accountAfter(account, "deposit", statement.wallet) : account, "mint", amount), price);
-  const { state, percent, fall } = limitUse(after, { maxDebt: after.owed + after.ready });
+  const use = (what: typeof after) => limitUse(what, { maxDebt: what.owed + what.ready });
+  const { state, percent, fall } = use(after);
+  const near = state === "near" || state === "over";
   const share = (whole: number) => formatShare(whole * 100, locale);
+  const oneStep = <span data-testid="get-one-step">{depositing ? fill(t.oneStep, { bonds: bonds(statement.wallet) }) : t.already}</span>;
 
   return (
     <AmountPaper
+      first={off ? <FirstFor action="get" lacks={lacks} visit={visit} /> : null}
       field={
-        <>
-          <AmountField id="get-amount" label={t.amount} unit="dollars" input={input} hint={fill(statement.owed === 0n ? t.upToShare : t.upTo, { amount: money(most), share: formatShare(price.maxLtvBps, locale) })} above={fill(t.above, { amount: money(most) })} />
-          <div role="group" aria-label={t.choices} className="grid grid-cols-3 gap-2">
-            {choices.slice(0, 3).map((choice) => (
-              <button
-                key={choice.toString()}
-                type="button"
-                data-testid="get-choice"
-                aria-pressed={choice === amount}
-                onClick={() => choose(choice)}
-                className="numeric h-11 rounded-control border border-line text-[15px] hover:bg-desk aria-pressed:border-ink aria-pressed:font-medium"
-              >
-                {formatWhole(choice, locale)}
-              </button>
-            ))}
-          </div>
-        </>
+        <AmountField
+          id="get-amount"
+          label={t.amount}
+          unit="dollars"
+          input={input}
+          hint={fill(t.upTo, { amount: money(most) })}
+          above={fill(t.above, { amount: money(most) })}
+          off={off}
+          // The bar is the limit: what is owed already takes its part of it.
+          track={{ before: statement.owed === 0n ? 0 : limitUse(statement, { maxDebt: statement.owed + statement.available }).percent, near }}
+        />
       }
       lines={
         <>
           <Line label={t.owe} testId="get-owe">
             {money(after.owed)}
           </Line>
-          <Line label={t.cost} testId="get-cost">
-            {money(COST_OF_DOLLARS)}
-          </Line>
-          <Line label={t.due} testId="get-due">
-            {t.noDue}
+          <Line label={t.cost}>
+            <span data-testid="get-cost">{money(COST_OF_DOLLARS)}</span>
+            {" · "}
+            <span data-testid="get-due" className="font-sans">{t.noDue}</span>
           </Line>
           <Line label={t.use} testId="get-use">
-            {share(percent)}
+            {state === "paused" ? "—" : share(percent)}
           </Line>
-          <Meter percent={percent} />
-        </>
-      }
-      note={
-        <>
-          {state === "near" ? <span className="mb-1.5 block text-ink" data-testid="get-near">{fill(t.near, { fall: share(fall), delay })}</span> : null}
-          {state === "calm" ? <span className="mb-1.5 block" data-testid="get-distance">{fill(t.distance, { fall: share(fall), delay })}</span> : null}
-          <span data-testid="get-one-step">{depositing ? fill(t.oneStep, { bonds: bonds(statement.wallet) }) : t.already}</span>
         </>
       }
       action={
@@ -109,11 +102,21 @@ export function GetPaper({ visit, hold }: { visit: Visit; hold: ReturnType<typeo
           <ActionButton
             testId="get-submit"
             replace
-            disabled={amount === 0n}
+            look={off ? "off" : "primary"}
+            disabled={off || amount === 0n}
             action={() => hold(() => send({ kind: "mint", amount }, () => getDollars(client, account.address, amount, depositing)))}
           >
-            {input.fault === "above" ? copy.amount.less : amount === 0n ? t.submitEmpty : fill(t.submit, { amount: exactMoney(amount) })}
+            {off ? copy.account.actions.get : input.fault === "above" ? copy.amount.less : amount === 0n ? t.submitEmpty : fill(t.submit, { amount: exactMoney(amount) })}
           </ActionButton>
+        </>
+      }
+      // What puts the bonds at stake comes first, then what else the press does.
+      help={off ? null : near ? <span className="text-ink" data-testid="get-near">{fill(t.near, { fall: share(fall), delay })}</span> : depositing ? oneStep : null}
+      details={
+        <>
+          {!off && depositing && !near ? null : <p>{oneStep}</p>}
+          {state === "calm" ? <p data-testid="get-distance">{fill(t.distance, { fall: share(fall), delay })}</p> : null}
+          {price.maxLtvBps > 0 ? <p data-testid="get-limit">{fill(copy.account.limit.what, { share: formatShare(price.maxLtvBps, locale) })}</p> : null}
         </>
       }
     />

@@ -2,23 +2,36 @@
 
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { OneProblem } from "./action-button";
-import { Document, Hairline } from "./parts";
+import { Details, Document } from "./parts";
 import type { Visit } from "./use-statement";
 
-/**
- * The one paper of every amount: the field, the lines that say what will
- * happen, and the button right under them.
- */
-export function AmountPaper({ field, lines, note, action }: { field: ReactNode; lines: ReactNode; note: ReactNode; action: ReactNode }) {
+interface Paper {
+  /** What has to happen first, while nothing can be done here. */
+  first?: ReactNode;
+  field: ReactNode;
+  /** What will happen: three lines at most. */
+  lines: ReactNode;
+  action: ReactNode;
+  /** One short line under the button. */
+  help?: ReactNode;
+  /** Everything else that is true, one press away. */
+  details?: ReactNode;
+}
+
+/** The one paper of every amount: the field, the lines that say what will happen, and the button right under them. */
+export function AmountPaper({ first, field, lines, action, help, details }: Paper) {
   return (
-    <Document gap="gap-3" flat>
+    <Document gap="gap-4" flat>
+      {first}
       {field}
-      <Hairline className="" />
-      <div className="flex flex-col gap-2" aria-live="polite">
+      <div className="flex flex-col gap-2" aria-live="polite" data-testid="lines">
         {lines}
       </div>
-      <OneProblem>{action}</OneProblem>
-      <p className="text-[14px] leading-[1.4] text-muted lg:text-pretty">{note}</p>
+      <div className="flex flex-col gap-2.5">
+        <OneProblem>{action}</OneProblem>
+        {help ? <p className="text-balance text-center text-[14px] leading-[1.4] text-muted">{help}</p> : null}
+        {details ? <Details>{details}</Details> : null}
+      </div>
     </Document>
   );
 }
