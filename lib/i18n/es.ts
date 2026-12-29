@@ -258,11 +258,17 @@ export const es = {
     since: "Ganaste {amount} desde que recibiste tus bonos.",
     how: "¿Cómo rinde?",
     /** Beside the value. */
-    position: { year: "Rinden al año", owed: "Debes", available: "Puedes sacar" },
-    /** The whole of it in three drawings. Their names are the ones of `start.steps`. */
+    position: { day: "Cada día", month: "Cada mes", year: "Cada año", owed: "Debes", available: "Puedes sacar" },
+    /** Before the first cent since the bonds came. */
+    starting: "Tus bonos ya rinden. Aquí verás lo que ganaste desde que los tienes.",
+    /** The whole of it in three drawings. */
     strip: {
       title: "Cómo funciona",
-      steps: ["Son letras del Tesoro de EE. UU. y rinden todos los días.", "Quedan como respaldo y siguen siendo tuyos.", "Los devuelves cuando quieras, sin interés."],
+      steps: [
+        { name: "Compra bonos", text: "Son letras del Tesoro de EE. UU." },
+        { name: "Míralos rendir", text: "Valen un poco más cada día." },
+        { name: "Saca dólares, si quieres", text: "Sin vender tus bonos, sin interés y sin fecha." },
+      ],
       yield: "El rendimiento lo paga el gobierno de EE. UU. Potosí no se queda con nada.",
     },
     none: "Todavía no tienes bonos. Cuando los tengas, rinden {rate} al año.",
@@ -279,6 +285,7 @@ export const es = {
       title: "Tus dólares",
       where: "en tu billetera",
       ticker: "PTSI",
+      offer: "¿Necesitas efectivo? Saca dólares sin vender.",
       noBonds: "Con bonos guardados podrás sacar dólares sin venderlos.",
       keepFirst: "Cuando guardes tus bonos, podrás sacar hasta {available}.",
       canTake: "Puedes sacar hasta {available}.",
@@ -460,6 +467,10 @@ export const es = {
     cost: "Interés y comisión",
     oneStep: "Para esto también se guardan los {bonds} de tu billetera.",
     already: "Los devuelves cuando quieras, todo o una parte.",
+    due: "Fecha para devolver",
+    noDue: "Ninguna",
+    /** What matters in place of a date: how far the bonds are from being used. */
+    distance: "Lo que importa es tu límite: tus bonos tendrían que perder {fall} de su valor, y seguir así {delay}, para que se use una parte para pagar tu deuda.",
     submit: "Sacar {amount}",
     submitEmpty: "Escribe una cantidad",
   },
@@ -491,6 +502,8 @@ export const es = {
       then: "Podrás sacar hasta",
       happens: "Vuelven a tu billetera y siguen rindiendo. Retirar no cuesta nada, y se puede retirar con decimales.",
       submit: "Retirar {bonds}",
+      held: "Los retiene tu deuda",
+      free: "Para liberarlos, devuelve",
       moved: "El precio acaba de cambiar y ahora puedes retirar un poco menos. No se movió nada.",
     },
   },

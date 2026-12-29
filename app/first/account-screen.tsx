@@ -7,7 +7,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { ACTION_PATH, useRoom } from "@/app/ui/frame";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { formatYearlyRate, growthOver, nextAction, situationOf, type AccountAction, type Activity, type Statement } from "@/lib/potosi";
+import { SCALE, earningsAt, formatYearlyRate, nextAction, situationOf, worthOf, type AccountAction, type Activity, type Statement } from "@/lib/potosi";
 import { AccountSheet, useAccountSheet } from "./account-sheet";
 import { BANNER, BANNER_BUTTON, BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
 import { useEarning, useEarningText } from "./earning";
@@ -23,6 +23,7 @@ import { PriceNotice } from "./price-refresh";
 import type { SheetState } from "./sheet";
 import { TestBondsButton, useBondSource } from "./test-bonds";
 import { useVisit, type Visit } from "./use-statement";
+import { ValueChart } from "./value-chart";
 
 export const ACTION_TEST_ID: Record<AccountAction, string> = { deposit: "go-deposit", withdraw: "go-withdraw", get: "go-get", giveBack: "go-give-back" };
 
@@ -109,6 +110,8 @@ function NotNow({ visit }: { visit: Visit }) {
   );
 }
 
+const STATS = "grid grid-cols-3 divide-x divide-line border-t border-line pt-2.5 lg:pt-4";
+
 function Stat({ label, testId, tone = "", children }: { label: string; testId: string; tone?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col justify-between gap-1 px-2.5 first:pl-0 last:pr-0 lg:px-7">
@@ -120,19 +123,22 @@ function Stat({ label, testId, tone = "", children }: { label: string; testId: s
   );
 }
 
-/** What the bonds are worth and earn, what is owed, what else can be taken, and how much of the limit is in use. */
+/** What the bonds are worth and what they earn, first. Then what is owed, what else can be taken, and how much of the limit is in use. */
 function Position({ visit, sheet, empty }: { visit: Visit; sheet: SheetState; empty: boolean }) {
   const { copy, locale } = useCopy();
-  const { money } = useFigures();
+  const { money, fineMoney } = useFigures();
   const earning = useEarning(visit);
   const earningText = useEarningText();
   const { statement, price } = visit;
   const t = copy.account;
+  const { day, month, year } = earningsAt(statement.value, price.accrual);
+  const some = statement.bonds > 0n;
+  const seen = earning.since !== null && earning.since >= CENT;
   return (
     <Certificate>
       <div className="flex flex-col gap-3 lg:gap-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
-          <div className="flex flex-col gap-1">
+        <div className="grid gap-3 lg:grid-cols-2 lg:gap-12">
+          <div className="flex flex-col gap-1 lg:justify-center lg:gap-1.5">
             <div className="-mr-1 flex items-center justify-between gap-3 lg:justify-start lg:gap-4">
               <h1 className="font-serif text-[18px] font-semibold leading-[1.2]">{t.title}</h1>
               {empty ? null : (
@@ -150,26 +156,52 @@ function Position({ visit, sheet, empty }: { visit: Visit; sheet: SheetState; em
             <p className="numeric text-[40px] font-medium leading-[1.1] lg:text-[52px]" data-testid="value">
               {money(statement.value)}
             </p>
-            {statement.bonds === 0n ? (
+            {some ? (
+              <p className="text-[17px] font-semibold text-positive lg:text-[19px]" data-testid="earned-today">
+                {earningText(visit, earning)}
+              </p>
+            ) : (
               <p className="text-[15px] leading-[1.4] text-muted" data-testid="no-bonds">
                 {fill(t.none, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}
               </p>
-            ) : (
-              <p className="text-[15px] font-medium text-positive" data-testid="earned-today">
-                {earningText(visit, earning)}
-              </p>
             )}
-            {statement.bonds > 0n && earning.since !== null && earning.since >= CENT && earning.since > earning.today ? (
-              <p className="text-[14px] text-positive" data-testid="earned-since">
+            {some && earning.since !== null && seen && earning.since > earning.today ? (
+              <p className="text-[15px] text-positive" data-testid="earned-since">
                 {fill(t.since, { amount: money(earning.since) })}
+              </p>
+            ) : some && earning.since !== null && !seen ? (
+              <p className="text-[14px] text-muted" data-testid="earning-started">
+                {t.starting}
               </p>
             ) : null}
           </div>
-          {empty ? null : (
-            <dl className="grid grid-cols-3 divide-x divide-line border-t border-line pt-2.5 lg:border-t-0 lg:pt-0">
-              <Stat label={t.position.year} testId="earn-year" tone="text-positive">
-                +{money(growthOver(statement.value, price.accrual, 365))}
-              </Stat>
+          {/* A phone has the chart in the sheet of how it earns. */}
+          {some ? (
+            <div className="hidden lg:block">
+              <p className="flex items-baseline justify-between text-[15px] text-muted">
+                {copy.yield.one}
+                <span className="numeric font-medium text-ink">{fineMoney(worthOf(SCALE, price))}</span>
+              </p>
+              <ValueChart />
+            </div>
+          ) : null}
+        </div>
+        {empty ? null : (
+          <div className={some ? "flex flex-col gap-3 lg:grid lg:grid-cols-[3fr_2fr] lg:gap-10" : ""}>
+            {some ? (
+              <dl className={STATS} data-testid="earnings">
+                <Stat label={t.position.day} testId="earn-day" tone="text-positive">
+                  +{fineMoney(day)}
+                </Stat>
+                <Stat label={t.position.month} testId="earn-month" tone="text-positive">
+                  +{money(month)}
+                </Stat>
+                <Stat label={t.position.year} testId="earn-year" tone="text-positive">
+                  +{money(year)}
+                </Stat>
+              </dl>
+            ) : null}
+            <dl className={`${STATS} !grid-cols-2`}>
               <Stat label={t.position.owed} testId="owed">
                 {money(statement.owed)}
               </Stat>
@@ -177,8 +209,8 @@ function Position({ visit, sheet, empty }: { visit: Visit; sheet: SheetState; em
                 {money(statement.available)}
               </Stat>
             </dl>
-          )}
-        </div>
+          </div>
+        )}
         {empty ? null : <LimitBar visit={visit} />}
       </div>
     </Certificate>
@@ -198,7 +230,7 @@ function dollarsText(statement: Statement): "noBonds" | "keepFirst" | "canTake" 
 }
 
 /** One of the two things an account holds: how much, where it is, and its buttons. */
-function Asset({ testId, icon, title, tag, figure, caption, text, children }: { testId: string; icon: ReactNode; title: string; tag?: string; figure: string; caption?: ReactNode; text: string; children: ReactNode }) {
+function Asset({ testId, icon, title, tag, figure, caption, offer, text, children }: { testId: string; icon: ReactNode; title: string; tag?: string; figure: string; caption?: ReactNode; offer?: string; text: string; children: ReactNode }) {
   return (
     <section data-testid={testId} className="flex flex-col gap-2 rounded-form border border-ink bg-surface px-4 py-3 lg:gap-3 lg:px-6 lg:py-5">
       <div className="flex items-center gap-3">
@@ -214,6 +246,11 @@ function Asset({ testId, icon, title, tag, figure, caption, text, children }: { 
           {caption === undefined ? null : <span className="block text-[13px] text-muted">{caption}</span>}
         </p>
       </div>
+      {offer === undefined ? null : (
+        <p className="text-[16px] font-medium leading-[1.3]" data-testid={`${testId}-offer`}>
+          {offer}
+        </p>
+      )}
       <p className="text-[14px] leading-[1.4] text-muted" data-testid={`${testId}-text`}>
         {text}
       </p>
@@ -297,18 +334,18 @@ function Assets({ visit, sheet, operations }: { visit: Visit; sheet: SheetState;
       >
         <OneProblem>
           <div className={`grid gap-2.5 ${!none && sells ? "grid-cols-2" : ""}`}>
-            {source.faucet ? <TestBondsButton statement={statement} look={none && source.left ? "solid" : "outlined"} disabled={!source.left} /> : null}
             {sells ? (
               <button
                 type="button"
                 data-testid="buy-bonds"
                 aria-haspopup="dialog"
                 onClick={(event) => sheet.show("/buy", event.currentTarget)}
-                className={`${BUTTON_SHAPE} ${none && !source.left ? BUTTON.solid : BUTTON.outlined}`}
+                className={`${BUTTON_SHAPE} ${none ? BUTTON.solid : BUTTON.outlined}`}
               >
                 {none ? copy.bonds.buy : copy.bonds.buyMore}
               </button>
             ) : null}
+            {source.faucet ? <TestBondsButton statement={statement} look={none && !sells ? "solid" : "outlined"} disabled={!source.left} /> : null}
           </div>
         </OneProblem>
         {none || !source.left ? (
@@ -325,6 +362,7 @@ function Assets({ visit, sheet, operations }: { visit: Visit; sheet: SheetState;
         tag={t.dollars.ticker}
         figure={money(account.balances.ptsi)}
         caption={t.dollars.where}
+        offer={statement.owed === 0n ? t.dollars.offer : undefined}
         text={fill(t.dollars[dollarsText(statement)], { owed: money(statement.owed), available: money(statement.available) })}
       >
         <Pair actions={["get", "giveBack"]} {...shared} />

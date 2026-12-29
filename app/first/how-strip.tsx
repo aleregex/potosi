@@ -20,12 +20,11 @@ export const BondIcon = () => (
   </Icon>
 );
 
-/** The certificate goes into a box. */
-const DepositIcon = () => (
+/** Taller every day, with an arrow over it. */
+const EarnIcon = () => (
   <Icon>
-    <path d="M6 20v14h28V20" className="fill-silver" />
-    <path d="M3 20h9l3 5h10l3-5h9" className="fill-surface" />
-    <path d="M20 4v12M15 11.5l5 5 5-5" />
+    <path d="M5 26h7v9H5zM16.5 21h7v14h-7zM28 15h7v20h-7z" className="fill-silver" />
+    <path d="M5 17L16 11.5l5 2L33 5M26.5 4.5L33 5l-2 6" />
   </Icon>
 );
 
@@ -38,20 +37,20 @@ export const DollarIcon = () => (
   </Icon>
 );
 
-/** What Potosí does, drawn: bonds, into Potosí, and dollars out. Under it, who pays the yield. `across`: side by side where the window is wide. */
+/** What Potosí does, drawn: bonds, what they earn, and dollars for whoever wants them. Under it, who pays the yield. `across`: side by side where the window is wide. */
 export function HowStrip({ across = true }: { across?: boolean }) {
   const { copy } = useCopy();
   const { steps, yield: paid } = copy.account.strip;
-  const icons = [<BondIcon key="bonds" />, <DepositIcon key="deposit" />, <DollarIcon key="dollars" />];
+  const icons = [<BondIcon key="bonds" />, <EarnIcon key="earn" />, <DollarIcon key="dollars" />];
   return (
     <section data-testid="how-strip" aria-label={copy.account.strip.title} className="flex flex-col gap-3 rounded-form border border-line bg-surface px-4 py-3.5 lg:px-6 lg:py-5">
       <ol className={`grid gap-2.5 ${across ? "lg:grid-cols-3 lg:gap-8" : ""}`}>
-        {steps.map((text, index) => (
-          <li key={text} className="flex items-center gap-3.5">
+        {steps.map(({ name, text }, index) => (
+          <li key={name} className="flex items-center gap-3.5">
             {icons[index]}
             <p className="text-[14px] leading-[1.35] text-muted">
               <span className="block text-[15px] font-semibold text-ink">
-                <span className="numeric font-medium">{index + 1}</span> {copy.start.steps[index]}
+                <span className="numeric font-medium">{index + 1}</span> {name}
               </span>
               {text}
             </p>

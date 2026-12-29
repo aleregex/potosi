@@ -70,7 +70,7 @@ const FULL: Start = { bonds: FAUCET_AMOUNT, worth: 108_500_300_000n, most: 97_65
 
 /**
  * The account of somebody who has just come in: no bonds, its two cards, how it
- * works, and one solid button, which gets test bonds. Whoever comes in through
+ * works, and one solid button, which buys bonds with test USDC. Test bonds are beside it. Whoever comes in through
  * the three steps can skip them. Returns the transaction that brought the bonds.
  */
 async function getTestBonds(page: Page, locale: Locale, account: () => Promise<string>, entered: "start" | "account"): Promise<string> {
@@ -86,7 +86,7 @@ async function getTestBonds(page: Page, locale: Locale, account: () => Promise<s
   await expect(tid(page, "where-bonds-come-from")).toHaveText(copy.account.trial.test);
   await expect(tid(page, "how-strip")).toBeVisible();
   for (const action of ACTIONS) await expect(tid(page, action)).toHaveAttribute("aria-disabled", "true");
-  await expect(tid(page, "get-bonds")).toHaveClass(/bg-ink/);
+  await expect(tid(page, "buy-bonds")).toHaveClass(/bg-ink/);
   await expect(tid(page, "row-bonds-figure")).toHaveText(countOf(0n, locale));
   await expect(tid(page, "row-dollars-figure")).toHaveText(formatMoney(0n, locale));
   await expect(tid(page, "get-bonds")).toHaveText(fill(copy.account.trial.submit, { bonds: formatWhole(TEST_WALLET_BONDS, locale) }));
@@ -129,7 +129,7 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   if (!LIVE) await expect(tid(page, "value")).toHaveText(money(worth));
   await reload(page, "go-deposit");
   await tid(page, "go-yield").click();
-  await expect(tid(page, "chart-caption")).toBeVisible();
+  await expect(tid(page, "sheet").getByTestId("chart-caption")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(tid(page, "sheet")).toHaveCount(0);
   await expect(tid(page, "go-yield")).toBeFocused();

@@ -8,6 +8,7 @@ import { AmountField, useAmount } from "./amount-field";
 import { AmountPaper, useHeld } from "./amount-paper";
 import { CENT, useCloseDelay, useFigures } from "./figures";
 import { Instead, useHandOver } from "./instead";
+import { Meter } from "./limit-bar";
 import { missingOf } from "./missing";
 import { Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
@@ -83,17 +84,22 @@ export function GetPaper({ visit, hold }: { visit: Visit; hold: ReturnType<typeo
           <Line label={t.owe} testId="get-owe">
             {money(after.owed)}
           </Line>
-          <Line label={t.use} testId="get-use">
-            {share(percent)}
-          </Line>
           <Line label={t.cost} testId="get-cost">
             {money(COST_OF_DOLLARS)}
           </Line>
+          <Line label={t.due} testId="get-due">
+            {t.noDue}
+          </Line>
+          <Line label={t.use} testId="get-use">
+            {share(percent)}
+          </Line>
+          <Meter percent={percent} />
         </>
       }
       note={
         <>
           {state === "near" ? <span className="mb-1.5 block text-ink" data-testid="get-near">{fill(t.near, { fall: share(fall), delay })}</span> : null}
+          {state === "calm" ? <span className="mb-1.5 block" data-testid="get-distance">{fill(t.distance, { fall: share(fall), delay })}</span> : null}
           <span data-testid="get-one-step">{depositing ? fill(t.oneStep, { bonds: bonds(statement.wallet) }) : t.already}</span>
         </>
       }

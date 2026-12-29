@@ -60,7 +60,8 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       }
       await expect(tid(page, "receipt-amount")).toHaveText("$300");
       await tid(page, "back-to-account").click();
-      await expect(tid(page, "go-give-back")).toBeInViewport({ ratio: 1 });
+      for (const id of ["value", "earned-today", "earn-day", "owed"]) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
+      await expect(tid(page, "go-give-back")).toBeVisible();
       await expect(await solidOnes(page)).toHaveCount(1);
       expect(await bondsOf(page, null)).toEqual({ wallet: 0n, kept: units(1_000), owed: units(300) });
       // Whoever comes back to the steps is past them.
