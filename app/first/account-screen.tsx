@@ -1,37 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { ACTION_PATH, PLACE_PATH, useRoom } from "@/app/ui/frame";
+import { ACTION_PATH, useRoom } from "@/app/ui/frame";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { bondsFromFaucet, formatYearlyRate, nextAction, situationOf, type AccountAction, type Statement } from "@/lib/potosi";
-import { OneProblem } from "./action-button";
+import { formatYearlyRate, growthOver, nextAction, situationOf, type AccountAction, type Activity, type Statement } from "@/lib/potosi";
+import { AccountSheet, useAccountSheet } from "./account-sheet";
+import { BANNER, BANNER_BUTTON, BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
 import { useEarning, useEarningText } from "./earning";
 import { CENT, useFigures } from "./figures";
+import { BondIcon, DollarIcon, HowItWorks, HowStrip } from "./how-strip";
+import { reasonFor } from "./instead";
 import { LimitBar } from "./limit-bar";
 import { missingOf } from "./missing";
 import { Operations } from "./operations";
-import { ButtonLink, Certificate, INLINE_LINK, Note, Screen, Waiting } from "./parts";
+import { Certificate, INLINE_LINK, Page, Waiting } from "./parts";
 import { PendingLine } from "./pending";
 import { PriceNotice } from "./price-refresh";
+import type { SheetState } from "./sheet";
 import { TestBondsButton, useBondSource } from "./test-bonds";
 import { useVisit, type Visit } from "./use-statement";
 
 export const ACTION_TEST_ID: Record<AccountAction, string> = { deposit: "go-deposit", withdraw: "go-withdraw", get: "go-get", giveBack: "go-give-back" };
 
-/** Screen 1, the home of the account: what there is, two lines that open, and the one step that is most useful now. */
+/** The one screen of an account: what there is, what can be done with it, and what was done. Every operation opens over it. */
 export function AccountScreen() {
   useRoom("account");
   const { copy } = useCopy();
   const visit = useVisit();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
+  const sheet = useAccountSheet();
   const t = copy.account;
   if (visit === null) {
     return (
-      <Waiting place="account">
+      <Waiting>
         <p className="text-[14px] leading-[1.45] text-muted" data-testid="account-about">
           {t.about}{" "}
           <Link href="/proof" className={INLINE_LINK}>
@@ -46,39 +51,78 @@ export function AccountScreen() {
       </Waiting>
     );
   }
+  const { statement } = visit;
+  const empty = statement.bonds === 0n && statement.owed === 0n;
   return (
-    <Screen
-      place="account"
-      intro={
-        <>
-          <Worth visit={visit} />
-          <PendingLine visit={visit} />
-        </>
-      }
-      more={
-        <section className="mt-2 flex flex-col gap-2" data-testid="operations">
-          <h2 className="text-[15px] font-medium">{t.operations}</h2>
-          {operations.data === null ? (
-            <p className="text-[14px] text-muted">{operations.failed ? t.noOperations : copy.common.loading}</p>
-          ) : operations.data.items.length === 0 ? (
-            <p className="text-[14px] text-muted">{t.noneYet}</p>
-          ) : (
-            <Operations items={operations.data.items} now={operations.data.now} />
-          )}
-        </section>
-      }
-    >
-      <Rows visit={visit} />
-      <LimitBar visit={visit} />
-      <Next visit={visit} operations={operations.data?.items ?? null} />
-    </Screen>
+    <>
+      <Page>
+        <main className="flex flex-1 flex-col gap-3 lg:flex-none lg:gap-5 lg:pt-4">
+          {empty ? <HowStrip /> : null}
+          <PriceNotice />
+          {sheet.away ? <Running sheet={sheet} /> : null}
+          {/* An open sheet looks for the operation itself. */}
+          {sheet.view === null ? <PendingLine visit={visit} /> : null}
+          <NotNow visit={visit} />
+          <Position visit={visit} sheet={sheet} empty={empty} />
+          <Assets visit={visit} sheet={sheet} operations={operations.data?.items ?? null} />
+          {empty ? null : <HowItWorks />}
+          <section className="mt-1 flex flex-col gap-2 rounded-form border border-line bg-surface px-4 py-3.5 lg:px-6 lg:py-5" data-testid="operations">
+            <h2 className="font-serif text-[18px] font-semibold">{t.operations}</h2>
+            {operations.data === null ? (
+              <p className="text-[14px] text-muted">{operations.failed ? t.noOperations : copy.common.loading}</p>
+            ) : operations.data.items.length === 0 ? (
+              <p className="text-[14px] text-muted">{t.noneYet}</p>
+            ) : (
+              <Operations items={operations.data.items} now={operations.data.now} />
+            )}
+          </section>
+        </main>
+      </Page>
+      <AccountSheet state={sheet} />
+    </>
   );
 }
 
-/** The value of the bonds, and beside it what they earn. */
-function Worth({ visit }: { visit: Visit }) {
+/** The operation goes on although its sheet was put away. */
+function Running({ sheet }: { sheet: SheetState }) {
+  const { copy } = useCopy();
+  return (
+    <div role="status" data-testid="running" className={BANNER}>
+      <p>{copy.pending.title}</p>
+      <button type="button" className={BANNER_BUTTON} data-testid="running-show" onClick={(event) => sheet.show("", event.currentTarget)}>
+        {copy.pending.show}
+      </button>
+    </div>
+  );
+}
+
+/** What stands in the way from outside the account. */
+function NotNow({ visit }: { visit: Visit }) {
+  const { copy } = useCopy();
+  const missing = missingOf(visit);
+  const t = copy.account.notNow;
+  const why = missing.deposit === "stopped" ? t.stopped : missing.get === "price" ? t.price : null;
+  return why === null ? null : (
+    <p className="rounded-form border border-ink bg-surface px-3.5 py-2.5 text-[14px] leading-[1.4]" data-testid="not-now">
+      {why}
+    </p>
+  );
+}
+
+function Stat({ label, testId, tone = "", children }: { label: string; testId: string; tone?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col justify-between gap-1 px-2.5 first:pl-0 last:pr-0 lg:px-7">
+      <dt className="text-[13px] leading-[1.25] text-muted lg:text-[14px]">{label}</dt>
+      <dd className={`numeric whitespace-nowrap text-[16px] font-medium lg:text-[24px] ${tone}`} data-testid={testId}>
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+/** What the bonds are worth and earn, what is owed, what else can be taken, and how much of the limit is in use. */
+function Position({ visit, sheet, empty }: { visit: Visit; sheet: SheetState; empty: boolean }) {
   const { copy, locale } = useCopy();
-  const { mode } = usePotosi();
   const { money } = useFigures();
   const earning = useEarning(visit);
   const earningText = useEarningText();
@@ -86,65 +130,58 @@ function Worth({ visit }: { visit: Visit }) {
   const t = copy.account;
   return (
     <Certificate>
-      <h1 className="font-serif text-[18px] font-semibold leading-[1.2]">{t.title}</h1>
-      <p className="numeric text-[40px] font-medium leading-[1.1] lg:text-[52px]" data-testid="value">
-        {money(statement.value)}
-      </p>
-      {statement.bonds === 0n ? (
-        <p className="text-[15px] leading-[1.4] text-muted" data-testid="no-bonds">
-          {fill(t.none, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}{" "}
-          <Link href={PLACE_PATH.yield} data-testid="go-yield" className={INLINE_LINK}>
-            {t.how}
-          </Link>
-        </p>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-x-3">
-            <p className="text-[15px] font-medium text-positive" data-testid="earned-today">
-              {earningText(visit, earning)}
+      <div className="flex flex-col gap-3 lg:gap-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+          <div className="flex flex-col gap-1">
+            <div className="-mr-1 flex items-center justify-between gap-3 lg:justify-start lg:gap-4">
+              <h1 className="font-serif text-[18px] font-semibold leading-[1.2]">{t.title}</h1>
+              {empty ? null : (
+                <button
+                  type="button"
+                  data-testid="go-yield"
+                  aria-haspopup="dialog"
+                  onClick={(event) => sheet.show("/yield", event.currentTarget)}
+                  className={`${BUTTON_SHAPE} ${BUTTON.quiet} -my-1.5 !w-fit shrink-0 whitespace-nowrap`}
+                >
+                  {t.how}
+                </button>
+              )}
+            </div>
+            <p className="numeric text-[40px] font-medium leading-[1.1] lg:text-[52px]" data-testid="value">
+              {money(statement.value)}
             </p>
-            <Link href={PLACE_PATH.yield} data-testid="go-yield" className={`-my-2 inline-flex min-h-11 items-center text-[14px] ${INLINE_LINK}`}>
-              {t.how}
-            </Link>
+            {statement.bonds === 0n ? (
+              <p className="text-[15px] leading-[1.4] text-muted" data-testid="no-bonds">
+                {fill(t.none, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}
+              </p>
+            ) : (
+              <p className="text-[15px] font-medium text-positive" data-testid="earned-today">
+                {earningText(visit, earning)}
+              </p>
+            )}
+            {statement.bonds > 0n && earning.since !== null && earning.since >= CENT && earning.since > earning.today ? (
+              <p className="text-[14px] text-positive" data-testid="earned-since">
+                {fill(t.since, { amount: money(earning.since) })}
+              </p>
+            ) : null}
           </div>
-          {earning.since !== null && earning.since >= CENT && earning.since > earning.today ? (
-            <p className="text-[14px] text-positive" data-testid="earned-since">
-              {fill(t.since, { amount: money(earning.since) })}
-            </p>
-          ) : null}
-          {bondsFromFaucet(mode) ? (
-            <p className="text-[13px] text-muted" data-testid="bonds-from">
-              {t.faucet}
-            </p>
-          ) : null}
-        </>
-      )}
+          {empty ? null : (
+            <dl className="grid grid-cols-3 divide-x divide-line border-t border-line pt-2.5 lg:border-t-0 lg:pt-0">
+              <Stat label={t.position.year} testId="earn-year" tone="text-positive">
+                +{money(growthOver(statement.value, price.accrual, 365))}
+              </Stat>
+              <Stat label={t.position.owed} testId="owed">
+                {money(statement.owed)}
+              </Stat>
+              <Stat label={t.position.available} testId="available">
+                {money(statement.available)}
+              </Stat>
+            </dl>
+          )}
+        </div>
+        {empty ? null : <LimitBar visit={visit} />}
+      </div>
     </Certificate>
-  );
-}
-
-/** A whole line that opens a screen: a name, a figure and a sentence. */
-function Row({ href, testId, title, figure, caption, children }: { href: string; testId: string; title: string; figure: string; caption?: string; children: ReactNode }) {
-  return (
-    <Link href={href} data-testid={testId} className="flex min-h-[84px] items-center gap-3 px-4 py-3.5 hover:bg-desk lg:px-5">
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex items-baseline justify-between gap-3">
-          <span className="font-serif text-[18px] font-semibold">{title}</span>
-          <span className="numeric whitespace-nowrap text-[17px] font-medium" data-testid={`${testId}-figure`}>
-            {figure}
-          </span>
-        </span>
-        <span className="flex items-baseline justify-between gap-4 text-[14px] leading-[1.4] text-muted">
-          <span data-testid={`${testId}-text`} className="lg:text-pretty">
-            {children}
-          </span>
-          {caption === undefined ? null : <span className="shrink-0 text-[13px]">{caption}</span>}
-        </span>
-      </span>
-      <span aria-hidden="true" className="text-[22px] leading-none text-muted">
-        ›
-      </span>
-    </Link>
   );
 }
 
@@ -160,55 +197,138 @@ function dollarsText(statement: Statement): "noBonds" | "keepFirst" | "canTake" 
   return situation === "canTake" && statement.kept === 0n ? "keepFirst" : situation;
 }
 
-function Rows({ visit }: { visit: Visit }) {
-  const { copy } = useCopy();
-  const { money, bonds } = useFigures();
-  const { statement, account } = visit;
-  const t = copy.account;
-  const say = dollarsText(statement);
+/** One of the two things an account holds: how much, where it is, and its buttons. */
+function Asset({ testId, icon, title, tag, figure, caption, text, children }: { testId: string; icon: ReactNode; title: string; tag?: string; figure: string; caption?: ReactNode; text: string; children: ReactNode }) {
   return (
-    <nav aria-label={copy.header.path} data-testid="rows" className="flex flex-col divide-y divide-line rounded-form border border-ink bg-surface">
-      <Row href={PLACE_PATH.bonds} testId="row-bonds" title={t.bonds.title} figure={bonds(statement.bonds)}>
-        {fill(t.bonds[bondsText(statement)], { kept: bonds(statement.kept), wallet: bonds(statement.wallet) })}
-      </Row>
-      <Row href={PLACE_PATH.dollars} testId="row-dollars" title={t.dollars.title} figure={money(account.balances.ptsi)} caption={t.dollars.where}>
-        {fill(t.dollars[say], { owed: money(statement.owed), available: money(statement.available) })}
-      </Row>
-    </nav>
+    <section data-testid={testId} className="flex flex-col gap-2 rounded-form border border-ink bg-surface px-4 py-3 lg:gap-3 lg:px-6 lg:py-5">
+      <div className="flex items-center gap-3">
+        {icon}
+        <h2 className="flex flex-wrap items-center gap-x-2 font-serif text-[19px] font-semibold leading-[1.2]">
+          {title}
+          {tag === undefined ? null : <span className="rounded-[3px] border border-line px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted">{tag}</span>}
+        </h2>
+        <p className="ml-auto text-right">
+          <span className="numeric whitespace-nowrap text-[20px] font-medium lg:text-[24px]" data-testid={`${testId}-figure`}>
+            {figure}
+          </span>
+          {caption === undefined ? null : <span className="block text-[13px] text-muted">{caption}</span>}
+        </p>
+      </div>
+      <p className="text-[14px] leading-[1.4] text-muted" data-testid={`${testId}-text`}>
+        {text}
+      </p>
+      <div className="mt-auto flex flex-col gap-2.5">{children}</div>
+    </section>
   );
 }
 
-/** The one button of the account: the most useful step in the state it is in. */
-function Next({ visit, operations }: { visit: Visit; operations: Parameters<typeof useBondSource>[0] }) {
+/** Two actions side by side. One that cannot be done now stays there, with the reason under it. */
+function Pair({ actions, main, visit, sheet }: { actions: readonly [AccountAction, AccountAction]; main: AccountAction | null; visit: Visit; sheet: SheetState }) {
   const { copy } = useCopy();
+  const id = useId();
+  const missing = missingOf(visit);
+  const reasons = actions.map((action) => {
+    const lacks = missing[action];
+    return lacks === null ? null : reasonFor(copy.instead, action, lacks, visit.statement).title;
+  });
+  // The same reason for both is said once, across both.
+  const same = reasons[0] !== null && reasons[0] === reasons[1];
+  return (
+    <div className="grid grid-cols-2 gap-x-2.5 gap-y-1.5">
+      {actions.map((action, index) => {
+        // Dollars that are somewhere else can be sent back: the sheet has the address for it.
+        const off = missing[action] !== null && missing[action] !== "dollarsInWallet";
+        return (
+          <button
+            key={action}
+            type="button"
+            data-testid={ACTION_TEST_ID[action]}
+            aria-haspopup="dialog"
+            aria-disabled={off || undefined}
+            aria-describedby={reasons[index] === null ? undefined : `${id}-${same ? 0 : index}`}
+            onClick={(event) => {
+              if (!off) sheet.show(ACTION_PATH[action], event.currentTarget);
+            }}
+            className={`${BUTTON_SHAPE} ${action === main ? BUTTON.solid : BUTTON.outlined} aria-disabled:cursor-default aria-disabled:border-line aria-disabled:bg-desk aria-disabled:text-muted`}
+          >
+            {copy.account.actions[action]}
+          </button>
+        );
+      })}
+      {reasons.map((reason, index) =>
+        reason === null || (same && index === 1) ? null : (
+          <p
+            key={actions[index]}
+            id={`${id}-${index}`}
+            data-testid={`${ACTION_TEST_ID[actions[index]]}-why`}
+            className={`text-[13px] leading-[1.35] text-muted ${same ? "col-span-2" : index === 0 ? "col-start-1" : "col-start-2"}`}
+          >
+            {reason}
+          </p>
+        ),
+      )}
+    </div>
+  );
+}
+
+function Assets({ visit, sheet, operations }: { visit: Visit; sheet: SheetState; operations: readonly Activity[] | null }) {
+  const { copy } = useCopy();
+  const { client } = usePotosi();
+  const { money, bonds } = useFigures();
   const source = useBondSource(operations);
-  const { statement } = visit;
+  const { statement, account } = visit;
   const t = copy.account;
   const missing = missingOf(visit);
-  const next = nextAction(statement, missing) ?? (statement.owed > 0n ? "giveBack" : null);
-  const notNow = missing.deposit === "stopped" ? t.notNow.stopped : missing.get === "price" ? t.notNow.price : null;
+  // The one solid button is the most useful step in the state the account is in.
+  const none = statement.bonds === 0n && statement.owed === 0n;
+  const main = none ? null : (nextAction(statement, missing) ?? (statement.owed > 0n ? "giveBack" : null));
+  // The desk takes test USDC: only where the bonds are test ones too.
+  const sells = source.faucet && client?.sellsBonds === true;
+  const shared = { visit, sheet, main };
   return (
-    <div className="flex flex-col gap-2.5 lg:max-w-[420px]" data-testid="next">
-      <OneProblem>
-        <PriceNotice />
-        {notNow === null ? null : (
-          <p className="text-[14px] leading-[1.4]" data-testid="not-now">
-            {notNow}
+    <div data-testid="rows" className="grid gap-3 lg:grid-cols-2 lg:gap-5">
+      <Asset
+        testId="row-bonds"
+        icon={<BondIcon />}
+        title={t.bonds.title}
+        figure={bonds(statement.bonds)}
+        caption={statement.bonds > 0n && source.faucet ? <span data-testid="bonds-from">{t.faucet}</span> : undefined}
+        text={fill(t.bonds[bondsText(statement)], { kept: bonds(statement.kept), wallet: bonds(statement.wallet) })}
+      >
+        <OneProblem>
+          <div className={`grid gap-2.5 ${!none && sells ? "grid-cols-2" : ""}`}>
+            {source.faucet ? <TestBondsButton statement={statement} look={none && source.left ? "solid" : "outlined"} disabled={!source.left} /> : null}
+            {sells ? (
+              <button
+                type="button"
+                data-testid="buy-bonds"
+                aria-haspopup="dialog"
+                onClick={(event) => sheet.show("/buy", event.currentTarget)}
+                className={`${BUTTON_SHAPE} ${none && !source.left ? BUTTON.solid : BUTTON.outlined}`}
+              >
+                {none ? copy.bonds.buy : copy.bonds.buyMore}
+              </button>
+            ) : null}
+          </div>
+        </OneProblem>
+        {none || !source.left ? (
+          <p className="text-[13px] leading-[1.35] text-muted" data-testid="where-bonds-come-from">
+            {source.text}
           </p>
-        )}
-        {statement.bonds === 0n && statement.owed === 0n ? (
-          <>
-            {source.left ? <TestBondsButton statement={statement} look="primary" /> : null}
-            <Note>
-              <span data-testid="where-bonds-come-from">{source.text}</span>
-            </Note>
-          </>
-        ) : next === null ? null : (
-          <ButtonLink href={ACTION_PATH[next]} look="primary" testId={ACTION_TEST_ID[next]}>
-            {t.actions[next]}
-          </ButtonLink>
-        )}
-      </OneProblem>
+        ) : null}
+        <Pair actions={["deposit", "withdraw"]} {...shared} />
+      </Asset>
+      <Asset
+        testId="row-dollars"
+        icon={<DollarIcon />}
+        title={t.dollars.title}
+        tag={t.dollars.ticker}
+        figure={money(account.balances.ptsi)}
+        caption={t.dollars.where}
+        text={fill(t.dollars[dollarsText(statement)], { owed: money(statement.owed), available: money(statement.available) })}
+      >
+        <Pair actions={["get", "giveBack"]} {...shared} />
+      </Asset>
     </div>
   );
 }

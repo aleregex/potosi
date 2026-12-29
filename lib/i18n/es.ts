@@ -53,7 +53,7 @@ export const es = {
     language: "English",
     languageLabel: "Ver en inglés",
     path: "Tu cuenta",
-    places: { account: "Tu cuenta", bonds: "Tus bonos", dollars: "Tus dólares", yield: "Cómo rinde" },
+    places: { account: "Tu cuenta", bonds: "Tus bonos", dollars: "Tus dólares" },
   },
   footer: {
     label: "Más de Potosí",
@@ -73,6 +73,7 @@ export const es = {
     /** How long a debt must stay over the line. */
     wholeDays: { one: "un día entero", many: "{count} días enteros" },
     loading: "Leyendo tu cuenta",
+    close: "Cerrar",
     working: "Trabajando",
     stillWorking: "Sigue trabajando",
     retry: "Intentar de nuevo",
@@ -102,7 +103,7 @@ export const es = {
       cost: "Interés por esos dólares",
     },
     start: "Empezar con una cuenta de prueba",
-    startNote: "Con dinero de prueba y sin registro. Son tres pasos.",
+    startNote: "Con dinero de prueba y sin registro.",
     resume: "Ir a mi cuenta",
     progress: {
       creating: "Paso {step} de {total}: creando tu cuenta en la red de prueba.",
@@ -150,7 +151,6 @@ export const es = {
     receive: {
       title: "Primero, recibe unos bonos.",
       text: "Un bono del Tesoro es un préstamo al gobierno de Estados Unidos, que paga interés. En la vida real los comprarías. Aquí te damos unos de prueba.",
-      buy: "o cómpralos con USDC de prueba",
       have: "Tienes",
     },
     keep: {
@@ -258,6 +258,14 @@ export const es = {
     rate: "{rate} anual",
     since: "Ganaste {amount} desde que recibiste tus bonos.",
     how: "¿Cómo rinde?",
+    /** Beside the value. */
+    position: { year: "Rinden al año", owed: "Debes", available: "Puedes sacar" },
+    /** The whole of it in three drawings. Their names are the ones of `start.steps`. */
+    strip: {
+      title: "Cómo funciona",
+      steps: ["Son letras del Tesoro de EE. UU. y rinden todos los días.", "Quedan como respaldo y siguen siendo tuyos.", "Los devuelves cuando quieras, sin interés."],
+      yield: "El rendimiento lo paga el gobierno de EE. UU. Potosí no se queda con nada.",
+    },
     none: "Todavía no tienes bonos. Cuando los tengas, rinden {rate} al año.",
     faucet: "Son bonos de prueba.",
     /** The two lines of the account, each with one sentence for its state. */
@@ -271,6 +279,7 @@ export const es = {
     dollars: {
       title: "Tus dólares",
       where: "en tu billetera",
+      ticker: "PTSI",
       noBonds: "Con bonos guardados podrás sacar dólares sin venderlos.",
       keepFirst: "Cuando guardes tus bonos, podrás sacar hasta {available}.",
       canTake: "Puedes sacar hasta {available}.",
@@ -330,6 +339,8 @@ export const es = {
     more: "Guardar más bonos",
     withdraw: "Retirar bonos",
     buy: "Comprar bonos con USDC de prueba",
+    /** The same in half the width, on the card of the bonds. */
+    buyMore: "Comprar con USDC de prueba",
   },
   /** The screen behind "Tus dólares". */
   dollars: {
@@ -391,6 +402,7 @@ export const es = {
     line: "En camino: {operation}.",
     lineGone: "No se hizo: {operation}.",
     dismiss: "Entendido",
+    show: "Ver",
   },
   operations: {
     faucet: "Recibiste bonos de prueba",
@@ -539,6 +551,8 @@ export const es = {
     next: "Seguir: guarda tus bonos",
     trap: "¿Y si alguien pide de más? Haz la prueba",
     back: "Ir a tu cuenta",
+    /** In place of "back", over the account. */
+    done: "Listo",
     missing: "No encontramos esta operación en tu cuenta.",
   },
   giveBack: {

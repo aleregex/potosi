@@ -11,7 +11,7 @@ import type { Visit } from "./use-statement";
  */
 export function AmountPaper({ field, lines, note, action }: { field: ReactNode; lines: ReactNode; note: ReactNode; action: ReactNode }) {
   return (
-    <Document gap="gap-3">
+    <Document gap="gap-3" flat>
       {field}
       <Hairline className="" />
       <div className="flex flex-col gap-2" aria-live="polite">

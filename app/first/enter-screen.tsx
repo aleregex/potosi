@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useLayoutEffect, useState } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
@@ -24,7 +23,8 @@ import {
 import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
 import { useCloseDelay } from "./figures";
-import { ButtonLink, Document, INLINE_LINK, Lead, Note, Screen, Title } from "./parts";
+import { HowStrip } from "./how-strip";
+import { ButtonLink, Document, Lead, Note, OpenLine, Screen, Title } from "./parts";
 import { PriceNotice } from "./price-refresh";
 
 /**
@@ -43,7 +43,6 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
 
   return (
     <Screen
-      place="account"
       intro={
         <>
           <Title large>{t.title}</Title>
@@ -68,7 +67,7 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
                     if (event.currentTarget.open) event.currentTarget.scrollIntoView?.({ block: "nearest" });
                   }}
                 >
-                  <summary className={`mx-auto flex min-h-11 w-fit list-none items-center lg:mx-0 [&::-webkit-details-marker]:hidden ${INLINE_LINK}`}>{t.own}</summary>
+                  <OpenLine className="!w-full justify-center">{t.own}</OpenLine>
                   <div className="flex flex-col gap-2.5 pt-1.5">
                     <OwnEntries first={false} onEntering={setEntering} />
                   </div>
@@ -83,7 +82,12 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
           </p>
         </>
       }
-      more={<Questions />}
+      more={
+        <>
+          <HowStrip />
+          <Questions />
+        </>
+      }
     >
       <Example read={price} />
     </Screen>
@@ -116,7 +120,7 @@ function TestEntry({ onEntering }: { onEntering: (entering: boolean) => void }) 
           } finally {
             setProgress(null);
           }
-          return "/start";
+          return "/account";
         }}
       >
         {t.start}
@@ -269,17 +273,17 @@ function Questions() {
           <h2 className="font-serif text-[19px] font-semibold leading-[1.25]">{title}</h2>
           <p className="text-[16px] leading-[1.5]">{text}</p>
           <details data-testid={`more-${id}`}>
-            <summary className={`-my-1 flex min-h-11 w-fit cursor-pointer list-none items-center text-[15px] text-muted [&::-webkit-details-marker]:hidden ${INLINE_LINK}`}>
+            <OpenLine className="mt-1.5">
               {copy.enter.more}
               <span className="sr-only">: {title}</span>
-            </summary>
-            <p className="pb-1 text-[15px] leading-[1.5] text-muted">{more}</p>
+            </OpenLine>
+            <p className="pb-1 pt-2.5 text-[15px] leading-[1.5] text-muted">{more}</p>
           </details>
         </div>
       ))}
-      <Link href="/proof" className={`w-fit text-[14px] ${INLINE_LINK}`} data-testid="enter-proof">
+      <ButtonLink href="/proof" look="outlined" testId="enter-proof">
         {copy.enter.proof}
-      </Link>
+      </ButtonLink>
     </section>
   );
 }

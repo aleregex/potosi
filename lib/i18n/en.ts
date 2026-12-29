@@ -30,7 +30,7 @@ export const en: Copy = {
     language: "Español",
     languageLabel: "Read in Spanish",
     path: "Your account",
-    places: { account: "Your account", bonds: "Your bonds", dollars: "Your dollars", yield: "How it earns" },
+    places: { account: "Your account", bonds: "Your bonds", dollars: "Your dollars" },
   },
   footer: {
     label: "More of Potosí",
@@ -49,6 +49,7 @@ export const en: Copy = {
     /** How long a debt must stay over the line. */
     wholeDays: { one: "a whole day", many: "{count} whole days" },
     loading: "Reading your account",
+    close: "Close",
     working: "Working",
     stillWorking: "Still working",
     retry: "Try again",
@@ -76,7 +77,7 @@ export const en: Copy = {
       cost: "Interest on those dollars",
     },
     start: "Start with a test account",
-    startNote: "With test money and no sign-up. It takes three steps.",
+    startNote: "With test money and no sign-up.",
     resume: "Go to my account",
     progress: {
       creating: "Step {step} of {total}: creating your account on the test network.",
@@ -122,7 +123,6 @@ export const en: Copy = {
     receive: {
       title: "First, get some bonds.",
       text: "A Treasury bond is a loan to the United States government, which pays interest. In real life you would buy them. Here we give you test ones.",
-      buy: "or buy them with test USDC",
       have: "You have",
     },
     keep: {
@@ -228,7 +228,13 @@ export const en: Copy = {
     perDay: "{rate} a year · about {amount} a day",
     rate: "{rate} a year",
     since: "You earned {amount} since you got your bonds.",
-    how: "How does it earn?",
+    how: "How it earns",
+    position: { year: "Earn per year", owed: "You owe", available: "Can take out" },
+    strip: {
+      title: "How it works",
+      steps: ["They are United States Treasury bills and earn every day.", "They stay as backing and are still yours.", "You give them back whenever you want, with no interest."],
+      yield: "The United States government pays the yield. Potosí keeps none of it.",
+    },
     none: "You have no bonds yet. Once you do, they earn {rate} a year.",
     faucet: "These are test bonds.",
     bonds: {
@@ -241,6 +247,7 @@ export const en: Copy = {
     dollars: {
       title: "Your dollars",
       where: "in your wallet",
+      ticker: "PTSI",
       noBonds: "With bonds deposited you can take out dollars without selling them.",
       keepFirst: "Once you deposit your bonds, you can take out up to {available}.",
       canTake: "You can take out up to {available}.",
@@ -295,6 +302,7 @@ export const en: Copy = {
     more: "Deposit more bonds",
     withdraw: "Withdraw bonds",
     buy: "Buy bonds with test USDC",
+    buyMore: "Buy with test USDC",
   },
   dollars: {
     title: "Your dollars",
@@ -352,6 +360,7 @@ export const en: Copy = {
     line: "On its way: {operation}.",
     lineGone: "It did not happen: {operation}.",
     dismiss: "Got it",
+    show: "See it",
   },
   operations: {
     faucet: "You received test bonds",
@@ -495,6 +504,7 @@ export const en: Copy = {
     next: "Next: deposit your bonds",
     trap: "What if somebody asks for too much? Try it",
     back: "Go to your account",
+    done: "Done",
     missing: "We did not find this operation in your account.",
   },
   giveBack: {

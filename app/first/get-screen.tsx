@@ -21,14 +21,14 @@ export function GetScreen() {
   const { shown, sending, hold } = useHeld(useVisit());
   const lacks = shown === null || sending ? null : missingOf(shown).get;
   useHandOver(lacks !== null, "get-submit");
-  if (shown === null) return <Waiting place="dollars" />;
+  if (shown === null) return <Waiting />;
   // New prices do not bring bonds: only what waits for a price waits here.
   if (lacks !== null && lacks !== "price") return <Instead action="get" lacks={lacks} visit={shown} />;
   return (
-    <PendingGate place="dollars" visit={shown}>
-      <PriceGate place="dollars">
+    <PendingGate visit={shown}>
+      <PriceGate>
         {lacks === null ? (
-          <Screen back="room" place="dollars" intro={<Title>{copy.get.title}</Title>}>
+          <Screen back="room" intro={<Title>{copy.get.title}</Title>}>
             <GetPaper visit={shown} hold={hold} />
           </Screen>
         ) : (

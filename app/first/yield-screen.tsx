@@ -13,7 +13,7 @@ import { useVisit, type Visit } from "./use-statement";
 /** Why the value goes up: one bond over time, where that comes from, and what the bonds of this account earn. */
 export function YieldScreen() {
   const visit = useVisit();
-  return visit === null ? <Waiting place="yield" /> : <Yield visit={visit} />;
+  return visit === null ? <Waiting /> : <Yield visit={visit} />;
 }
 
 function Yield({ visit }: { visit: Visit }) {
@@ -32,7 +32,6 @@ function Yield({ visit }: { visit: Visit }) {
   return (
     <Screen
       back="room"
-      place="yield"
       intro={
         <>
           <Title>{t.title}</Title>

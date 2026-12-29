@@ -16,7 +16,7 @@ export function LimitBar({ visit: { account, statement, price }, explain = false
   const share = (whole: number) => formatShare(whole * 100, locale);
   const paused = state === "paused";
   return (
-    <section data-testid="limit" data-state={state} className="flex flex-col gap-1.5 px-1">
+    <section data-testid="limit" data-state={state} className="flex flex-col gap-1.5">
       <h2 className="text-[15px] font-medium" data-testid="limit-share">
         {paused ? t.paused : fill(t.title, { percent: share(percent) })}
       </h2>

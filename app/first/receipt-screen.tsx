@@ -6,16 +6,17 @@ import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import { formatWhen } from "@/lib/potosi";
 import { useFigures } from "./figures";
-import { ButtonLink, Caps, Document, Entries, Figure, Hairline, INLINE_LINK, Lead, Line, Screen, Stamp, Title, Waiting } from "./parts";
+import { ButtonLink, Caps, Document, Entries, Figure, Hairline, Lead, Line, NetworkLink, Screen, Stamp, Title, Waiting } from "./parts";
+import { useInSheet } from "./sheet";
 import { useVisit } from "./use-statement";
 
-/** The things an account does on these screens, each with its receipt: where it belongs, and whether it reached the wallet or left it. */
+/** The things an account does on these screens, each with its receipt: what it counts, and whether it reached the wallet or left it. */
 const SHOWN = {
-  buy: { place: "bonds", inBonds: true, toWallet: true, title: "boughtTitle", did: "bought" },
-  deposit: { place: "bonds", inBonds: true, toWallet: false, title: "depositedTitle", did: "deposited" },
-  mint: { place: "dollars", inBonds: false, toWallet: true, title: "title", did: "took" },
-  repay: { place: "dollars", inBonds: false, toWallet: false, title: "returnedTitle", did: "returned" },
-  withdraw: { place: "bonds", inBonds: true, toWallet: true, title: "withdrawnTitle", did: "withdrawn" },
+  buy: { inBonds: true, toWallet: true, title: "boughtTitle", did: "bought" },
+  deposit: { inBonds: true, toWallet: false, title: "depositedTitle", did: "deposited" },
+  mint: { inBonds: false, toWallet: true, title: "title", did: "took" },
+  repay: { inBonds: false, toWallet: false, title: "returnedTitle", did: "returned" },
+  withdraw: { inBonds: true, toWallet: true, title: "withdrawnTitle", did: "withdrawn" },
 } as const;
 const isShown = (kind: string): kind is keyof typeof SHOWN => Object.hasOwn(SHOWN, kind);
 
@@ -24,18 +25,23 @@ const ROOM_BY_STAMP = 14;
 
 /** Screen 3: proof of one operation, found again by its transaction. */
 export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> }) {
-  const { hash } = use(params);
+  return <Receipt hash={use(params).hash} />;
+}
+
+/** The same in a sheet, right after the operation: there the way on closes it. */
+export function Receipt({ hash }: { hash: string }) {
+  const inSheet = useInSheet() !== null;
   const { copy, locale } = useCopy();
   const { money, bonds, exactMoney, exactBonds, usdc } = useFigures();
   const visit = useVisit();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
-  if (visit === null || (operations.data === null && !operations.failed)) return <Waiting place="account" />;
+  if (visit === null || (operations.data === null && !operations.failed)) return <Waiting />;
   const t = copy.receipt;
   const { statement } = visit;
   const operation = operations.data?.items.find((item) => item.hash === hash && isShown(item.kind));
-  const back = (
-    <ButtonLink href="/account" look="primary" testId="back-to-account">
-      {t.back}
+  const back = (look: "primary" | "outlined") => (
+    <ButtonLink href="/account" look={look} testId="back-to-account">
+      {inSheet ? t.done : t.back}
     </ButtonLink>
   );
   if (operation === undefined || operation.amount === null || !isShown(operation.kind)) {
@@ -49,21 +55,20 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
             </p>
           </>
         }
-        actions={back}
+        actions={back("primary")}
       />
     );
   }
-  const { place, inBonds, toWallet, title, did } = SHOWN[operation.kind];
+  const { inBonds, toWallet, title, did } = SHOWN[operation.kind];
   const amount = inBonds ? exactBonds(operation.amount) : exactMoney(operation.amount);
   // Of what is true of the account now, a receipt says only what its own operation did.
   const isLast = operations.data!.items[0] === operation;
   const settled = operation.kind === "repay" && isLast && statement.owed === 0n;
   const allBack = operation.kind === "withdraw" && isLast && statement.owed === 0n && statement.kept === 0n;
-  // Bought from none, as on the first step of /start: the second one, which deposits them, comes next.
+  // Bought from none: depositing them comes next.
   const firstBonds = operation.kind === "buy" && isLast && statement.owed === 0n && statement.kept === 0n && statement.wallet === operation.amount;
   return (
     <Screen
-      place={place}
       intro={
         <>
           <Title>{settled ? t.returnedAllTitle : fill(t[title], { amount: operation.kind === "buy" ? bonds(operation.amount) : amount })}</Title>
@@ -72,37 +77,32 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
         </>
       }
       actions={
-        firstBonds ? (
-          <>
-            <ButtonLink href="/start" look="primary" testId="receipt-next">
+        <>
+          {firstBonds ? (
+            <ButtonLink href="/deposit" look="primary" testId="receipt-next">
               {t.next}
             </ButtonLink>
-            <ButtonLink href="/account" look="link" testId="back-to-account">
-              {t.back}
-            </ButtonLink>
-          </>
-        ) : settled && statement.kept > 0n ? (
-          <>
+          ) : null}
+          {settled && statement.kept > 0n ? (
             <ButtonLink href="/withdraw" look="primary" testId="receipt-withdraw">
               {t.withdraw}
             </ButtonLink>
-            <ButtonLink href="/account" look="link" testId="back-to-account">
-              {t.back}
+          ) : null}
+          {back(firstBonds || (settled && statement.kept > 0n) ? "outlined" : "primary")}
+          {operation.explorerUrl === null ? null : (
+            <NetworkLink href={operation.explorerUrl} testId="receipt-link">
+              {t.see}
+            </NetworkLink>
+          )}
+          {allBack && statement.bonds > 0n ? (
+            <ButtonLink href="/free" look="quiet" testId="go-free">
+              {t.trap}
             </ButtonLink>
-          </>
-        ) : (
-          <>
-            {back}
-            {allBack && statement.bonds > 0n ? (
-              <ButtonLink href="/free" look="link" testId="go-free">
-                {t.trap}
-              </ButtonLink>
-            ) : null}
-          </>
-        )
+          ) : null}
+        </>
       }
     >
-      <Document gap="gap-2.5" testId="receipt">
+      <Document gap="gap-2.5" testId="receipt" hash={hash}>
         <Caps as="h2">{t.label}</Caps>
         <Stamp tone="positive" low={amount.length > ROOM_BY_STAMP}>{toWallet ? t.delivered : t.received}</Stamp>
         <Entries
@@ -113,14 +113,12 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
             { label: t.date, value: formatWhen(operation.time, operations.data!.now, locale), testId: "receipt-date" },
           ]}
         />
-        <Hairline className="" />
         {operation.explorerUrl === null ? (
-          <p className="text-[13px] text-muted">{t.simulated}</p>
-        ) : (
-          <a href={operation.explorerUrl} target="_blank" rel="noreferrer" className={`text-[13px] ${INLINE_LINK}`} data-testid="receipt-link">
-            {t.see}
-          </a>
-        )}
+          <>
+            <Hairline className="" />
+            <p className="text-[13px] text-muted">{t.simulated}</p>
+          </>
+        ) : null}
       </Document>
       <Document>
         <Caps as="h2">{t.account}</Caps>

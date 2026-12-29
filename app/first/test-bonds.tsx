@@ -21,7 +21,7 @@ export function useBondSource(operations: readonly Activity[] | null) {
 }
 
 /** Asks the faucet for a thousand test bonds. */
-export function TestBondsButton({ statement, look, onAsk }: { statement: Statement; look: keyof typeof BUTTON; onAsk?: () => void }) {
+export function TestBondsButton({ statement, look, onAsk, disabled }: { statement: Statement; look: keyof typeof BUTTON; onAsk?: () => void; disabled?: boolean }) {
   const { copy, locale } = useCopy();
   const { takeTestBonds } = usePotosi();
   // The faucet brings the wallet up to an amount. Trying again asks for the same one, so a lost answer gives nothing twice.
@@ -35,7 +35,7 @@ export function TestBondsButton({ statement, look, onAsk }: { statement: Stateme
   }
 
   return (
-    <ActionButton testId="get-bonds" look={look} action={take}>
+    <ActionButton testId="get-bonds" look={look} action={take} disabled={disabled}>
       {fill(copy.account.trial.submit, { bonds: formatWhole(TEST_WALLET_BONDS, locale) })}
     </ActionButton>
   );

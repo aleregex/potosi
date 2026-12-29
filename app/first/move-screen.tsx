@@ -22,9 +22,9 @@ export function MoveScreen({ kind }: { kind: Kind }) {
   const { shown, sending, hold } = useHeld(useVisit());
   const lacks = shown === null || sending ? null : missingOf(shown)[kind];
   useHandOver(lacks !== null, `${kind}-submit`);
-  if (shown === null) return <Waiting place="bonds" />;
+  if (shown === null) return <Waiting />;
   return (
-    <PendingGate place="bonds" visit={shown}>
+    <PendingGate visit={shown}>
       {lacks === null ? <MoveForm kind={kind} visit={shown} hold={hold} /> : <Instead action={kind} lacks={lacks} visit={shown} />}
     </PendingGate>
   );
@@ -46,7 +46,7 @@ function MoveForm({ kind, visit, hold }: { kind: Kind; visit: Visit; hold: Hold 
   const limits = { bonds: exactBonds(most), owed: money(statement.owed) };
 
   return (
-    <Screen back="room" place="bonds" intro={<Title>{words.title}</Title>}>
+    <Screen back="room" intro={<Title>{words.title}</Title>}>
       <AmountPaper
         field={
           <AmountField

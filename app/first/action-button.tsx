@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { createContext, startTransition, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import type { Copy } from "@/lib/i18n";
 import { isPotosiError } from "@/lib/potosi";
+import { useGo, useInSheet } from "./sheet";
 
 /** After this long the button says that it is still at it. */
 export const STILL_WORKING_MS = 15_000;
@@ -15,11 +15,18 @@ export function failureText(error: unknown, errors: Copy["errors"]): string {
   return (isPotosiError(error) && Object.hasOwn(known, error.errorName) && known[error.errorName]) || errors.unknown;
 }
 
+/** Every action looks like something to press: one solid per view, the others with a border. */
 export const BUTTON = {
   primary: "min-h-14 bg-ink px-4 text-[17px] font-semibold text-white hover:bg-ink-soft",
-  outlined: "min-h-[50px] border border-ink px-3 text-[15px] font-medium text-ink hover:bg-surface",
-  link: "min-h-11 px-3 text-[14px] text-ink underline underline-offset-2 hover:text-positive lg:justify-start lg:px-0",
+  outlined: "min-h-[50px] border border-ink bg-surface px-3 text-[15px] font-medium text-ink hover:bg-desk",
+  quiet: "min-h-11 border border-line bg-surface px-3 text-[14px] font-medium text-ink hover:border-ink",
+  /** A solid one the size of the outlined ones beside it. */
+  solid: "min-h-[50px] border border-ink bg-ink px-3 text-[15px] font-semibold text-white hover:bg-ink-soft",
 };
+
+/** One line over a screen about something that is happening, and what can be done about it. */
+export const BANNER = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-form border border-ink bg-surface px-3.5 py-2 text-[14px] leading-[1.4]";
+export const BANNER_BUTTON = "inline-flex min-h-11 items-center rounded-control border border-line px-3 text-[14px] font-medium hover:border-ink";
 
 export const BUTTON_SHAPE = "flex w-full items-center justify-center gap-2.5 rounded-control text-center";
 
@@ -68,7 +75,8 @@ export function ActionButton({
   replace?: boolean;
 }) {
   const { copy } = useCopy();
-  const router = useRouter();
+  const go = useGo();
+  const sheet = useInSheet();
   const [state, setState] = useState<"idle" | "working" | "slow">("idle");
   const own = useProblems();
   const problems = useContext(ProblemsContext) ?? own;
@@ -88,11 +96,12 @@ export function ActionButton({
     problems.show(null);
     const press = (problems.newest.current += 1);
     setState("working");
+    sheet?.working(true);
     try {
       const next = await action();
       // The button rests in the same moment the next screen appears.
       startTransition(() => {
-        if (typeof next === "string") router[replace ? "replace" : "push"](next);
+        if (typeof next === "string") go(next, replace);
         setState("idle");
       });
     } catch (error) {
@@ -100,6 +109,7 @@ export function ActionButton({
       setState("idle");
     } finally {
       running.current = false;
+      sheet?.working(false);
     }
   }
 

@@ -1,15 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import type { Place } from "@/app/ui/frame";
 import { fill } from "@/lib/i18n";
 import { PENDING_MS, landed, receiptOf, type Pending } from "@/lib/potosi";
-import { ActionButton } from "./action-button";
+import { ActionButton, BANNER, BANNER_BUTTON } from "./action-button";
 import { useFigures } from "./figures";
-import { ButtonLink, INLINE_LINK, Screen, Title } from "./parts";
+import { ButtonLink, Screen, Title } from "./parts";
+import { useGo } from "./sheet";
 import { useForget, usePending } from "./use-send";
 import type { Visit } from "./use-statement";
 
@@ -72,26 +71,25 @@ function useName(): (pending: Pending) => string {
  * that is what the screen says. Its receipt follows, or with `stay`, for bonds,
  * the same screen again, which goes on from there.
  */
-export function PendingGate({ place, visit, stay = false, children }: { place: Place; visit: Visit; stay?: boolean; children: ReactNode }) {
+export function PendingGate({ visit, stay = false, children }: { visit: Visit; stay?: boolean; children: ReactNode }) {
   const pending = usePending(visit.account.address);
-  return pending === null ? children : <OnItsWay pending={pending} place={place} visit={visit} stay={stay} />;
+  return pending === null ? children : <OnItsWay pending={pending} visit={visit} stay={stay} />;
 }
 
-function OnItsWay({ pending, place, visit, stay }: { pending: Pending; place: Place; visit: Visit; stay: boolean }) {
+function OnItsWay({ pending, visit, stay }: { pending: Pending; visit: Visit; stay: boolean }) {
   const { copy } = useCopy();
-  const router = useRouter();
+  const go = useGo();
   const forget = useForget();
   const name = useName();
   const t = copy.pending;
   const state = useWatch(pending, visit, (receipt) => {
-    if (!stay || pending.kind !== "deposit") router.replace(receipt);
+    if (!stay || pending.kind !== "deposit") go(receipt, true);
     forget();
   });
   const operation = name(pending);
   return (
     <Screen
       back="room"
-      place={place}
       intro={
         <div role="status" className="flex flex-col gap-3" data-testid="pending" data-state={state}>
           <Title>{state === "gone" ? t.goneTitle : t.title}</Title>
@@ -123,13 +121,13 @@ export function PendingLine({ visit }: { visit: Visit }) {
   const t = copy.pending;
   if (pending === null) return null;
   return (
-    <p role="status" data-testid="pending-line" data-state={state} className="border border-ink bg-surface px-3 py-2 text-[14px] leading-[1.4]">
-      {fill(state === "gone" ? t.lineGone : t.line, { operation: name(pending) })}{" "}
+    <div role="status" data-testid="pending-line" data-state={state} className={BANNER}>
+      <p>{fill(state === "gone" ? t.lineGone : t.line, { operation: name(pending) })} </p>
       {state === "gone" ? (
-        <button type="button" onClick={forget} className={`min-h-11 ${INLINE_LINK}`}>
+        <button type="button" onClick={forget} className={BANNER_BUTTON}>
           {t.dismiss}
         </button>
       ) : null}
-    </p>
+    </div>
   );
 }

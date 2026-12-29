@@ -20,9 +20,9 @@ export function GiveBackScreen() {
   const { shown, sending, hold } = useHeld(useVisit());
   const lacks = shown === null || sending ? null : missingOf(shown).giveBack;
   useHandOver(lacks !== null, "give-back-submit");
-  if (shown === null) return <Waiting place="dollars" />;
+  if (shown === null) return <Waiting />;
   return (
-    <PendingGate place="dollars" visit={shown}>
+    <PendingGate visit={shown}>
       {lacks === null ? <GiveBackForm visit={shown} hold={hold} /> : <Instead action="giveBack" lacks={lacks} visit={shown} />}
     </PendingGate>
   );
@@ -48,7 +48,7 @@ function GiveBackForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof u
   const earned = reading?.earned ?? null;
 
   return (
-    <Screen back="room" place="dollars" intro={<Title>{t.title}</Title>}>
+    <Screen back="room" intro={<Title>{t.title}</Title>}>
       <AmountPaper
         field={
           <AmountField

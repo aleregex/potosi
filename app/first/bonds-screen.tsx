@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useCopy } from "@/app/copy";
-import { ACTION_PATH, PLACE_PATH, useRoom } from "@/app/ui/frame";
+import { ACTION_PATH, useRoom } from "@/app/ui/frame";
 import { useFollowing } from "@/app/ui/use-reading";
 import { ACTION_TEST_ID } from "./account-screen";
 import { BuyLink } from "./buy-screen";
 import { useFigures } from "./figures";
-import { ButtonLink, Document, Hairline, INLINE_LINK, Line, Lead, Screen, Title, Waiting } from "./parts";
+import { ButtonLink, Document, Hairline, Line, Lead, Screen, Title, Waiting } from "./parts";
 import { TestBondsButton, useBondSource } from "./test-bonds";
 import { useVisit } from "./use-statement";
 
@@ -19,7 +18,7 @@ export function BondsScreen() {
   const visit = useVisit();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
   const source = useBondSource(operations.data?.items ?? null);
-  if (visit === null) return <Waiting place="bonds" />;
+  if (visit === null) return <Waiting />;
   const { statement } = visit;
   const t = copy.bonds;
   const none = statement.bonds === 0n;
@@ -28,7 +27,6 @@ export function BondsScreen() {
   return (
     <Screen
       back="/account"
-      place="bonds"
       intro={
         <>
           <Title>{t.title}</Title>
@@ -49,11 +47,11 @@ export function BondsScreen() {
         )
       }
       more={
-        <section data-testid="bond-source" className="mt-2 flex flex-col gap-0.5 border-t border-line pt-3 text-[14px] leading-[1.4] text-muted">
+        <section data-testid="bond-source" className="mt-2 flex flex-col gap-2.5 border-t border-line pt-3 text-[14px] leading-[1.4] text-muted">
           {none || !source.faucet ? null : <h2 className="font-medium text-ink">{copy.account.trial.title}</h2>}
           <p data-testid="where-bonds-come-from">{source.text}</p>
-          {source.left && !none ? <TestBondsButton statement={statement} look="link" /> : null}
-          <BuyLink>{t.buy}</BuyLink>
+          {source.left && !none ? <TestBondsButton statement={statement} look="quiet" /> : null}
+          <BuyLink />
         </section>
       }
     >
@@ -68,9 +66,9 @@ export function BondsScreen() {
         <Line label={t.worth} testId="bonds-worth">
           {money(statement.value)}
         </Line>
-        <Link href={PLACE_PATH.yield} className={`-my-1.5 inline-flex min-h-11 w-fit items-center text-[14px] ${INLINE_LINK}`}>
+        <ButtonLink href="/yield" look="quiet">
           {copy.account.how}
-        </Link>
+        </ButtonLink>
       </Document>
     </Screen>
   );

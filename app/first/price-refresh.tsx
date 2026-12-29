@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import type { Place } from "@/app/ui/frame";
 import { PRICE_REFRESH_PATH, RECORDED_LOAN_PATH, needsRefresh, oldestReading } from "@/lib/potosi/price-refresh";
-import { INLINE_LINK, Screen } from "./parts";
+import { BANNER, BANNER_BUTTON } from "./action-button";
+import { Screen } from "./parts";
 
 /** The route is cut at 60 seconds. */
 const LONGEST_MS = 65_000;
@@ -68,23 +68,23 @@ function Message({ state, missing, update }: Refresh) {
   if (state === "idle") return null;
   if (state === "updating") {
     return (
-      <p role="status" data-testid="prices-updating" className="flex items-center justify-center gap-2 text-[13px] text-muted lg:justify-start">
+      <p role="status" data-testid="prices-updating" className="flex items-center gap-2 rounded-form border border-line bg-surface px-3.5 py-2 text-[14px] text-muted">
         <span aria-hidden="true" className="size-3 animate-spin border-2 border-current border-t-transparent [border-radius:50%]" />
         {t.updating}
       </p>
     );
   }
   return (
-    <div role="alert" data-testid="prices-late" className="flex flex-col gap-1 border border-ink bg-surface px-3 py-2 text-[13px] leading-[1.4]">
+    <div role="alert" data-testid="prices-late" className={BANNER}>
       <p>{missing ? t.failed : t.late}</p>
-      <p className="flex flex-wrap gap-x-4">
-        <button type="button" data-testid="prices-retry" onClick={() => void update()} className={`min-h-11 ${INLINE_LINK}`}>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" data-testid="prices-retry" onClick={() => void update()} className={BANNER_BUTTON}>
           {copy.common.retry}
         </button>
-        <a href={RECORDED_LOAN_PATH} data-testid="prices-recorded" className={`inline-flex min-h-11 items-center ${INLINE_LINK}`}>
+        <a href={RECORDED_LOAN_PATH} data-testid="prices-recorded" className={BANNER_BUTTON}>
           {t.recorded}
         </a>
-      </p>
+      </div>
     </div>
   );
 }
@@ -95,7 +95,7 @@ export function PriceNotice() {
 }
 
 /** Holds back a screen that needs a price until there is one. */
-export function PriceGate({ place, children }: { place: Place; children: ReactNode }) {
+export function PriceGate({ children }: { children: ReactNode }) {
   const refresh = usePriceRefresh();
-  return refresh.missing ? <Screen place={place} back="room" intro={<Message {...refresh} />} /> : children;
+  return refresh.missing ? <Screen back="room" intro={<Message {...refresh} />} /> : children;
 }

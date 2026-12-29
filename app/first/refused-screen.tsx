@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { useCopy } from "@/app/copy";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import { ATTACKS, formatMoney, pathOperations, readRefusal, tabStore } from "@/lib/potosi";
 import { Operations } from "./operations";
-import { ButtonLink, Caps, Document, Entries, Figure, Hairline, INLINE_LINK, Screen, Stamp, Title, Waiting } from "./parts";
+import { ButtonLink, Caps, Document, Entries, Figure, Hairline, OpenLine, Screen, Stamp, Title, Waiting } from "./parts";
 import { useVisit, type Visit } from "./use-statement";
 
 /** Screen 6: the contract said no, and what the visit showed. */
@@ -67,9 +66,9 @@ function Refused({ visit }: { visit: Visit }) {
         </Document>
       )}
       {statement.kept > 0n && statement.owed === 0n ? (
-        <Link href="/withdraw" className={`w-fit text-[14px] ${INLINE_LINK}`} data-testid="go-free">
+        <ButtonLink href="/withdraw" look="outlined" testId="go-free">
           {copy.free.release}
-        </Link>
+        </ButtonLink>
       ) : null}
       <section className="flex flex-col gap-2">
         <Caps as="h2">{t.happened}</Caps>
@@ -85,10 +84,8 @@ function Refused({ visit }: { visit: Visit }) {
         </ol>
         {done.length < 2 ? null : (
           <details data-testid="path-operations">
-            <summary className={`w-fit list-none py-2 text-[14px] [&::-webkit-details-marker]:hidden ${INLINE_LINK}`}>
-              {fill(client.mode === "mock" ? t.seeSimulated : t.see, { count: done.length })}
-            </summary>
-            <div className="pt-1">
+            <OpenLine>{fill(client.mode === "mock" ? t.seeSimulated : t.see, { count: done.length })}</OpenLine>
+            <div className="pt-3">
               <Operations items={done} now={operations!.now} />
             </div>
           </details>

@@ -16,14 +16,13 @@ export function DollarsScreen() {
   const { copy } = useCopy();
   const { money } = useFigures();
   const visit = useVisit();
-  if (visit === null) return <Waiting place="dollars" />;
+  if (visit === null) return <Waiting />;
   const { statement, account } = visit;
   const t = copy.dollars;
   const first = missingOf(visit).giveBack === null ? "giveBack" : "get";
   return (
     <Screen
       back="/account"
-      place="dollars"
       intro={
         <>
           <Title>{t.title}</Title>

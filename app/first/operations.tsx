@@ -3,7 +3,6 @@
 import { useCopy } from "@/app/copy";
 import { fill, type Copy, type Locale } from "@/lib/i18n";
 import { SCALE, formatCount, formatMoney, formatWhen, type Activity } from "@/lib/potosi";
-import { INLINE_LINK } from "./parts";
 
 const NAMED = ["faucet", "buy", "deposit", "mint", "repay", "withdraw", "pay", "sell", "redeem"] as const;
 type Named = (typeof NAMED)[number];
@@ -33,8 +32,8 @@ export function Operations({ items, now }: { items: Activity[]; now: number }) {
               {item.explorerUrl === null ? (
                 text
               ) : (
-                <a href={item.explorerUrl} target="_blank" rel="noreferrer" className={INLINE_LINK}>
-                  {text}
+                <a href={item.explorerUrl} target="_blank" rel="noreferrer" className="hover:text-positive">
+                  {text} <span aria-hidden="true">↗</span>
                 </a>
               )}
               <span className="block text-[12px] text-muted">{formatWhen(item.time, now, locale)}</span>
