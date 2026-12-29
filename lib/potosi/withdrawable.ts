@@ -29,3 +29,9 @@ export function offeredToWithdraw(withdrawable: bigint, owed: bigint): bigint {
   const hundredth = SCALE / 100n;
   return owed === 0n ? withdrawable : (withdrawable / hundredth) * hundredth;
 }
+
+/** The deposited bonds that a debt keeps from leaving, by what the screens offer. Giving all of it back frees them. */
+export function heldByDebt(kept: bigint, withdrawable: bigint, owed: bigint): bigint {
+  const offered = offeredToWithdraw(withdrawable, owed);
+  return owed === 0n || offered >= kept ? 0n : kept - offered;
+}

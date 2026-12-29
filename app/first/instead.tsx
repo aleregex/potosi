@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { ACTION_PATH, ACTION_PLACE } from "@/app/ui/frame";
+import { ACTION_PATH } from "@/app/ui/frame";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill, type Copy } from "@/lib/i18n";
 import { formatMoney, type AccountAction, type Missing, type Statement } from "@/lib/potosi";
@@ -17,7 +17,7 @@ import type { Visit } from "./use-statement";
 type Offer = AccountAction | "testBonds" | "again";
 
 /** Why an action has nothing to do now, in a sentence and one more. */
-function reasonFor(t: Copy["instead"], action: AccountAction, lacks: Missing, { owed }: Statement): { title: string; text: string } {
+export function reasonFor(t: Copy["instead"], action: AccountAction, lacks: Missing, { owed }: Statement): { title: string; text: string } {
   if (lacks === "stopped") return t.stopped;
   if (lacks === "allTaken" && owed === 0n) return t.get.tooFew;
   const known: Partial<Record<Missing, { title: string; text: string }>> = t[action];
@@ -73,7 +73,6 @@ export function Instead({ action, lacks, visit }: { action: AccountAction; lacks
   return (
     <Screen
       back="room"
-      place={ACTION_PLACE[action]}
       intro={
         <>
           <Title>{title}</Title>

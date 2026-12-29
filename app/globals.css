@@ -129,6 +129,27 @@ body {
   }
 }
 
+/* A sheet comes up over the page, which stays where it was. */
+html:has(dialog.sheet[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+dialog.sheet {
+  transition: translate 180ms ease-out, opacity 180ms ease-out;
+
+  &::backdrop {
+    background: rgb(18 18 18 / 45%);
+  }
+
+  @starting-style {
+    &[open] {
+      translate: 0 24px;
+      opacity: 0;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

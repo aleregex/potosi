@@ -10,5 +10,23 @@ export async function goTo(page: Page, name: string): Promise<void> {
   await link.click();
 }
 
+/** Presses an action of the account that is behind its "More" button. */
+export async function pressMore(page: Page, id: "go-deposit" | "go-withdraw" | "go-yield" | "get-bonds"): Promise<void> {
+  await tid(page, "go-more").click();
+  await tid(page, "sheet").getByTestId(id).click();
+}
+
+/** The transaction of the receipt in view, which the account shows without an address of its own. */
+export async function receiptHash(page: Page): Promise<string> {
+  await tid(page, "receipt").waitFor();
+  return (await tid(page, "receipt").getAttribute("data-hash"))!;
+}
+
+/** The solid buttons that can be reached: those of the sheet when one is open, those of the page otherwise. */
+export async function solidOnes(page: Page) {
+  const sheet = tid(page, "sheet");
+  return ((await sheet.count()) > 0 ? sheet : page.locator("main")).locator(":is(a, button).bg-ink").filter({ visible: true });
+}
+
 /** Whether nothing is wider than the window. */
 export const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);

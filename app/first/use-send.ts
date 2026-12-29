@@ -67,7 +67,7 @@ export function useSend({ client, account, statement }: Visit): (what: Sent, act
         return receiptOf(client, earlier);
       }
     }
-    const before = what.kind === "buy" ? what.before : kind === "deposit" || kind === "withdraw" ? statement.kept : statement.owed;
+    const before = what.kind === "buy" ? what.before : kind === "deposit" || kind === "withdraw" ? statement.kept : kind === "sell" ? statement.bonds : statement.owed;
     live = Date.now();
     savePending(store, { account: account.address, kind, amount, before, sentAt: live });
     try {

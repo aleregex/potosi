@@ -53,10 +53,12 @@ describe("the words of the first screens", () => {
     expect(all.filter((text) => MONEY.test(text))).toEqual([]);
   });
 
-  it.each(["es", "en"] as const)("%s names PTSI once on the first screens", (locale) => {
+  it.each(["es", "en"] as const)("%s names PTSI twice on the first screens: beside the dollars of the account, and on their receipt", (locale) => {
     const { enter, start, bonds, dollars, amount, pending, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common } = COPY[locale];
     const all = strings({ enter, start, bonds, dollars, yield: COPY[locale].yield, amount, pending, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common });
-    expect(all.join(" ").match(/PTSI/g)).toHaveLength(1);
+    expect(all.join(" ").match(/PTSI/g)).toHaveLength(2);
+    expect(account.dollars.ticker).toBe("PTSI");
+    expect(strings(receipt).join(" ")).toContain("PTSI");
   });
 
   it("asks both languages for the same figures", () => {

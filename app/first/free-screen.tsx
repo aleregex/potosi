@@ -38,7 +38,7 @@ export function FreeScreen() {
     if (document.activeElement === document.body) document.querySelector<HTMLElement>("[data-testid=ask-too-much]")?.focus({ preventScroll: true });
   }, [kept]);
 
-  if (visit === null) return <Waiting place="bonds" />;
+  if (visit === null) return <Waiting />;
   const t = copy.free;
   const { client, account, statement } = visit;
   const whole = (value: bigint) => `$${formatWhole(value, locale)}`;
@@ -86,7 +86,6 @@ export function FreeScreen() {
   if (kept) {
     return (
       <Screen
-        place="bonds"
         intro={<Title>{t.keptTitle}</Title>}
         actions={
           <ActionButton key="release" testId="release" action={release}>
@@ -101,7 +100,6 @@ export function FreeScreen() {
 
   return (
     <Screen
-      place="bonds"
       intro={
         <>
           <Title>{t.title}</Title>
@@ -116,7 +114,7 @@ export function FreeScreen() {
             {fill(t.submit, { asked })}
           </ActionButton>
           {open ? <Note>{t.attempt}</Note> : null}
-          <ButtonLink href="/refused?skip" look="link" testId="skip">
+          <ButtonLink href="/refused?skip" look="quiet" testId="skip">
             {t.skip}
           </ButtonLink>
         </>

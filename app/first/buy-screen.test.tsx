@@ -89,7 +89,7 @@ describe("buying bonds", () => {
     expect(await text("receipt-amount")).toMatch(/^460,82\d+ bonos$/);
   });
 
-  it("leads to the second step after the first bonds, and to the account after more", async () => {
+  it("leads to depositing while the bonds wait in the wallet, and to the account once they are deposited", async () => {
     world.usdcFaucet(ME, TEST_USDC);
     const receiptOf = async (hash: string) => {
       const params = Promise.resolve({ hash });
@@ -107,11 +107,12 @@ describe("buying bonds", () => {
     const first = world.buyBonds(ME, ME, 100n * SCALE, 0n);
     const shown = await receiptOf(first.hash);
     const next = screen.getByTestId("receipt-next");
-    expect([next.textContent, next.getAttribute("href")]).toEqual(["Seguir: guarda tus bonos", "/start"]);
+    expect([next.textContent, next.getAttribute("href")]).toEqual(["Guardarlos", "/deposit"]);
     expect(screen.getByTestId("back-to-account").className).not.toContain("bg-ink");
     shown.unmount();
 
     const second = world.buyBonds(ME, ME, 100n * SCALE, 0n);
+    world.execute(ME, { kind: "deposit", user: ME, amount: world.balances(ME).bond });
     for (const { hash } of [first, second]) {
       const later = await receiptOf(hash);
       expect(screen.queryByTestId("receipt-next")).toBeNull();
@@ -185,10 +186,10 @@ describe("the ways to the desk", () => {
     return renderScreen(ui, { world, account: ME, backend, locale });
   };
 
-  it("are a quiet link on the first step and one on the bonds", async () => {
+  it("are a button on the first step and one on the bonds", async () => {
     const { unmount } = show(<StartScreen />);
     const link = await screen.findByTestId("buy-bonds");
-    expect(link.textContent).toBe("o cómpralos con USDC de prueba");
+    expect(link.textContent).toBe("Comprar bonos con USDC de prueba");
     expect(link.getAttribute("href")).toBe("/buy");
     // The free test bonds stay the main button of the step.
     expect(screen.getByTestId("get-bonds").className).toContain("bg-ink");

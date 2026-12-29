@@ -35,7 +35,7 @@ function LanguageLink({ path }: { path: string }) {
       hrefLang={other}
       aria-label={`${copy.header.language}: ${copy.header.languageLabel}`}
       data-testid="language"
-      className="-my-[9px] inline-flex min-h-11 items-center text-[13px] underline underline-offset-2 hover:text-positive"
+      className="-my-[9px] inline-flex min-h-11 items-center rounded-control px-2 text-[13px] font-medium text-ink hover:bg-line/40"
       // With the choice already kept, the link comes back to this same address, without the language in it (proxy.ts).
       onClick={(event) => {
         event.currentTarget.search = window.location.search;
@@ -59,25 +59,22 @@ export function LanguageSwitch() {
   );
 }
 
-/** The two columns of the desk. The header stands on the same ones. */
+/** The two columns of the desk. */
 export const DESK_COLUMNS = "lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-[72px]";
 
-/** The rooms of the account, which the line at the top of a desk names. */
-export type Place = "account" | "bonds" | "dollars" | "yield";
+/** The places a form can be opened from. */
+export const PLACE_PATH = { account: "/account", bonds: "/bonds", dollars: "/dollars" } as const;
+export type Place = keyof typeof PLACE_PATH;
 
-export const PLACE_PATH: Record<Place, string> = { account: "/account", bonds: "/bonds", dollars: "/dollars", yield: "/yield" };
-const PLACES = Object.keys(PLACE_PATH) as Place[];
-
-/** The address of each action, and the room it belongs to. */
+/** The address of each action. */
 export const ACTION_PATH: Record<AccountAction, string> = { deposit: "/deposit", withdraw: "/withdraw", get: "/get", giveBack: "/give-back" };
-export const ACTION_PLACE: Record<AccountAction, Place> = { deposit: "bonds", withdraw: "bonds", get: "dollars", giveBack: "dollars" };
 
 /** The room the visitor was in last, for the way back from what is opened there. Another page load starts from the account. */
-let room = PLACE_PATH.account;
+let room: string = PLACE_PATH.account;
 const roomListeners = new Set<() => void>();
 
 /** Notes that the visitor is in a room. Its screen stays mounted while another covers it, and this runs again when it comes back. */
-export function useRoom(place: "account" | "bonds" | "dollars"): void {
+export function useRoom(place: Place): void {
   useEffect(() => {
     room = PLACE_PATH[place];
     for (const listener of roomListeners) listener();
@@ -99,37 +96,12 @@ export function TestMark() {
   return mode === "mainnet" ? null : <span data-testid="test-mark">{copy.header.note[mode]}</span>;
 }
 
-/** The rooms in words, with the one the visitor is in marked. Only where there is room for it, and only with an account to open. */
-function PathLine({ place }: { place: Place }) {
-  const { copy } = useCopy();
-  const { account } = usePotosi();
-  if (account === null) return <span className="mr-auto" />;
-  return (
-    <nav aria-label={copy.header.path} data-testid="path-line" className="mr-auto hidden whitespace-nowrap text-[13px] lg:block">
-      <ul className="flex items-center gap-5">
-        {PLACES.map((one) => (
-          <li key={one}>
-            <Link
-              href={PLACE_PATH[one]}
-              aria-current={one === place ? "page" : undefined}
-              className="-my-3 inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline aria-[current=page]:font-medium aria-[current=page]:text-ink"
-            >
-              {copy.header.places[one]}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
 /** The one line at the top of every page: the brand, the language and what the page says at the right. */
-export function Header({ children, place }: { children?: ReactNode; place?: Place }) {
+export function Header({ children }: { children?: ReactNode }) {
   return (
-    <header className={`flex items-center justify-between gap-3 border-b border-ink pb-3.5 ${place === undefined ? "" : DESK_COLUMNS}`}>
+    <header className="flex items-center justify-between gap-3 border-b border-ink pb-3.5">
       <Brand />
       <div className="flex items-center gap-3.5 text-right text-[12px] text-muted">
-        {place === undefined ? null : <PathLine place={place} />}
         {children}
         <LanguageSwitch />
       </div>
@@ -137,7 +109,8 @@ export function Header({ children, place }: { children?: ReactNode; place?: Plac
   );
 }
 
-const LINK = "inline-flex min-h-11 items-center underline underline-offset-4 hover:text-positive";
+const LINK = "inline-flex min-h-11 items-center hover:text-ink";
+const CHOICE = "inline-flex min-h-11 items-center rounded-control border border-line px-3.5 font-medium hover:border-ink";
 
 /**
  * The way out of an account. A test account ends with it, because its key is
@@ -159,11 +132,11 @@ function Leave() {
   return (
     <div role="group" aria-label={copy.footer.leave} data-testid="leaving" className="my-2 flex max-w-[440px] flex-col gap-1 border border-ink bg-surface px-3 py-2.5 leading-[1.45] text-ink">
       <p>{mode === "mock" ? t.simulated : t.text}</p>
-      <p className="flex flex-wrap gap-x-5">
-        <button type="button" autoFocus className={LINK} data-testid="leave-stay" onClick={() => setAsking(false)}>
+      <p className="flex flex-wrap gap-2 pt-1">
+        <button type="button" autoFocus className={CHOICE} data-testid="leave-stay" onClick={() => setAsking(false)}>
           {t.stay}
         </button>
-        <button type="button" className={LINK} data-testid="leave-confirm" onClick={() => void leave()}>
+        <button type="button" className={CHOICE} data-testid="leave-confirm" onClick={() => void leave()}>
           {t.confirm}
         </button>
       </p>

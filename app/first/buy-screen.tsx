@@ -1,20 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { TEST_USDC, bondsFor, formatWhole, isPotosiError, leastBonds, mostToSpend, type Desk } from "@/lib/potosi";
+import { TEST_USDC, bondsFor, formatWhole, isPotosiError, leastBonds, mostToSpend, moveBonds, type Desk } from "@/lib/potosi";
 import { ActionButton, type BUTTON } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
 import { AmountPaper, useHeld } from "./amount-paper";
 import { useFigures } from "./figures";
 import { useHandOver } from "./instead";
-import { Document, INLINE_LINK, Lead, Line, Note, Screen, Title, Waiting } from "./parts";
+import { ButtonLink, Document, Lead, Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
+import { StepLine } from "./step-line";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
@@ -37,9 +37,9 @@ export function BuyScreen() {
   const unable = shown === null ? null : shown.desk.price === null ? "stale" : shown.desk.stock === 0n ? "empty" : null;
   useHandOver(shown?.desk.usdc === 0n, "buy-submit");
 
-  if (closed || shown === null) return <Waiting place="bonds" />;
+  if (closed || shown === null) return <Waiting />;
   return (
-    <PendingGate place="bonds" visit={shown}>
+    <PendingGate visit={shown}>
       {unable !== null ? <NotNow why={unable} /> : shown.desk.usdc === 0n ? <NoUsdc visit={shown} /> : <BuyForm visit={shown} hold={hold} />}
     </PendingGate>
   );
@@ -63,7 +63,6 @@ function NotNow({ why }: { why: "stale" | "empty" }) {
   return (
     <Screen
       back="room"
-      place="bonds"
       intro={
         <>
           <Title>{t.title}</Title>
@@ -110,8 +109,8 @@ function NoUsdc({ visit }: { visit: BuyVisit }) {
   const { usdc, fineMoney } = useFigures();
   const t = copy.buy;
   return (
-    <Screen back="room" place="bonds" intro={<Words />}>
-      <Document gap="gap-3">
+    <Screen back="room" intro={<Words />}>
+      <Document gap="gap-3" flat>
         <Line label={t.have} testId="buy-usdc">
           {usdc(visit.desk.usdc)}
         </Line>
@@ -130,6 +129,7 @@ function BuyForm({ visit, hold }: { visit: BuyVisit; hold: Hold }) {
   const { usdc, bonds, fineMoney } = useFigures();
   const { client, account, desk } = visit;
   const send = useSend(visit);
+  const [step, setStep] = useState<"buy" | "deposit" | null>(null);
   const t = copy.buy;
   const price = desk.price!;
   const most = mostToSpend(desk);
@@ -138,15 +138,34 @@ function BuyForm({ visit, hold }: { visit: BuyVisit; hold: Hold }) {
   const receives = bondsFor(amount, price);
   const limit = { usdc: usdc(most) };
 
+  /** Buys, and then deposits what was bought. The receipt of the purchase says whether the second one happened. */
+  async function buy(): Promise<string> {
+    let bought = 0n;
+    setStep("buy");
+    try {
+      const receipt = await send({ kind: "buy", amount, before: desk.usdc }, async () => {
+        const purchase = await client.buyBonds(account.address, amount, leastBonds(receives));
+        bought = purchase.bonds;
+        return purchase;
+      });
+      // An earlier purchase whose answer was lost is only looked up: its bonds wait in the wallet.
+      if (bought === 0n) return receipt;
+      setStep("deposit");
+      await send({ kind: "deposit", amount: bought }, () => moveBonds(client, account.address, "deposit", bought)).catch(() => {});
+      return receipt;
+    } finally {
+      setStep(null);
+    }
+  }
+
   return (
     <Screen
       back="room"
-      place="bonds"
       intro={<Words />}
       more={
-        <section data-testid="usdc-source" className="mt-2 flex flex-col gap-0.5 border-t border-line pt-3 text-[14px] leading-[1.4] text-muted">
+        <section data-testid="usdc-source" className="mt-2 flex flex-col gap-2.5 border-t border-line pt-3 text-[14px] leading-[1.4] text-muted">
           <p>{t.usdcIs}</p>
-          <TestUsdcButton visit={visit} look="link" />
+          <TestUsdcButton visit={visit} look="quiet" />
         </section>
       }
     >
@@ -176,30 +195,32 @@ function BuyForm({ visit, hold }: { visit: BuyVisit; hold: Hold }) {
         }
         note={t.happens}
         action={
+          <>
+          <StepLine steps={["buy", "deposit"]} words={t.steps} at={step} />
           <ActionButton
             testId="buy-submit"
             replace
             disabled={receives === 0n}
             explain={(error, text) => (isPotosiError(error) && error.errorName === "StalePrice" ? t.notNow.stale : text)}
-            action={() => hold(() => send({ kind: "buy", amount, before: desk.usdc }, () => client.buyBonds(account.address, amount, leastBonds(receives))))}
+            action={() => hold(buy)}
           >
             {input.fault === "above" ? copy.amount.less : receives === 0n ? t.empty : fill(t.submit, { usdc: usdc(amount) })}
           </ActionButton>
+          </>
         }
       />
     </Screen>
   );
 }
 
-/** The quiet way to the desk, in the words of the screen it is on. Nothing where there is no desk. */
-export function BuyLink({ children }: { children: string }) {
+/** The way to the desk. Nothing where there is no desk. */
+export function BuyLink() {
+  const { copy } = useCopy();
   const { client } = usePotosi();
   if (client?.sellsBonds !== true) return null;
   return (
-    <Note className="-my-1">
-      <Link href="/buy" data-testid="buy-bonds" className={`inline-flex min-h-11 items-center ${INLINE_LINK}`}>
-        {children}
-      </Link>
-    </Note>
+    <ButtonLink href="/buy" look="outlined" testId="buy-bonds">
+      {copy.bonds.buy}
+    </ButtonLink>
   );
 }

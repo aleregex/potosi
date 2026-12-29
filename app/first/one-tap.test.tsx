@@ -20,7 +20,7 @@ const WAYS = {
 };
 const PROGRESS = {
   es: {
-    idle: "Con dinero de prueba y sin registro. Son tres pasos.",
+    idle: "Con dinero de prueba y sin registro.",
     creating: "Paso 1 de 2: creando tu cuenta en la red de prueba.",
     confirming: "Paso 2 de 2: tu cuenta ya está creada. Esperamos a que la red la muestre.",
     retrying: "La red de prueba no pudo crear tu cuenta. Lo intentamos otra vez.",
@@ -28,7 +28,7 @@ const PROGRESS = {
     retry: "Intentar de nuevo",
   },
   en: {
-    idle: "With test money and no sign-up. It takes three steps.",
+    idle: "With test money and no sign-up.",
     creating: "Step 1 of 2: creating your account on the test network.",
     confirming: "Step 2 of 2: your account is created. Waiting for the network to show it.",
     retrying: "The test network could not create your account. Trying once more.",
@@ -91,7 +91,7 @@ describe.each(LOCALES)("the three ways in, in %s", (locale) => {
 describe.each(LOCALES)("one tap, in %s", (locale) => {
   const t = PROGRESS[locale];
 
-  it("tells each step and opens the first of the three", async () => {
+  it("tells each step and opens the account", async () => {
     const { tries, enter, line, button } = controlled(locale);
     expect(line()).toBe(t.idle);
     await userEvent.click(button());
@@ -100,7 +100,7 @@ describe.each(LOCALES)("one tap, in %s", (locale) => {
     act(() => tries[0].step("confirming"));
     expect(line()).toBe(t.confirming);
     await act(async () => tries[0].pass());
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/start"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
     expect(enter).toHaveBeenCalledTimes(1);
     expect(enter.mock.calls[0][0]).toBe(0n);
   });
@@ -114,7 +114,7 @@ describe.each(LOCALES)("one tap, in %s", (locale) => {
     await waitFor(() => expect(tries).toHaveLength(2), { timeout: 4_000 });
     expect(line()).toBe(t.retrying);
     await act(async () => tries[1].pass());
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/start"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
   });
 
   it("says what failed after the second try, and a new press starts again", async () => {
@@ -130,7 +130,7 @@ describe.each(LOCALES)("one tap, in %s", (locale) => {
     await userEvent.click(button());
     expect(screen.queryByRole("alert")).toBeNull();
     await act(async () => tries[2].pass());
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/start"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
   });
 });
 
@@ -145,5 +145,5 @@ it("does not lose a press that comes before the app has loaded", async () => {
     </CopyProvider>,
   );
   fireEvent.click(screen.getByTestId("enter-test"));
-  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/start"));
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
 });

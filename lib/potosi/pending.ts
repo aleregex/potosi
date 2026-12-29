@@ -8,21 +8,21 @@ import { bondsMoved, wentThrough } from "./counter";
 import { pack, unpack } from "./mock/persist";
 import type { KeyValueStore } from "./storage";
 
-export type PendingKind = "deposit" | "mint" | "repay" | "withdraw" | "buy";
+export type PendingKind = "deposit" | "mint" | "repay" | "withdraw" | "buy" | "sell";
 
 export interface Pending {
   account: Address;
   kind: PendingKind;
   /** The USDC to pay, for a purchase. */
   amount: bigint;
-  /** What was deposited, for bonds, owed, for dollars, or in the wallet, for USDC, before it was sent. */
+  /** What was deposited, for bonds, owed, for dollars, in the wallet, for USDC, or all the bonds, for a sale, before it was sent. */
   before: bigint;
   /** Unix milliseconds, on this browser's clock. */
   sentAt: number;
 }
 
 const KEY = "potosi.pending";
-const KINDS: readonly unknown[] = ["deposit", "mint", "repay", "withdraw", "buy"];
+const KINDS: readonly unknown[] = ["deposit", "mint", "repay", "withdraw", "buy", "sell"];
 
 /** After this long the network can no longer take it: transactions are signed for a minute, and a wallet's for five. */
 export const PENDING_MS = { testAccount: 75_000, wallet: 320_000 };
@@ -45,10 +45,14 @@ export function readPending(storage: KeyValueStore, account: Address): Pending |
 export const clearPending = (storage: KeyValueStore): void => storage.removeItem(KEY);
 
 /** Whether it did go through: each kind changes one figure by exactly its amount. */
-export async function landed(client: Pick<PotosiClient, "position" | "desk">, { account, kind, amount, before }: Pending): Promise<boolean> {
+export async function landed(client: Pick<PotosiClient, "position" | "desk" | "balances">, { account, kind, amount, before }: Pending): Promise<boolean> {
   if (kind === "buy") {
     const desk = await client.desk(account);
     return desk.available && desk.usdc === before - amount;
+  }
+  if (kind === "sell") {
+    const [{ collateral }, { bond }] = await Promise.all([client.position(account), client.balances(account)]);
+    return collateral + bond === before - amount;
   }
   const change = kind === "deposit" || kind === "mint" ? amount : -amount;
   return (kind === "deposit" || kind === "withdraw" ? bondsMoved : wentThrough)(client, account, before, change);

@@ -31,6 +31,9 @@ export const es = {
     buy: "Comprar bonos",
     withdraw: "Retirar bonos",
     get: "Sacar dólares",
+    sell: "Vender bonos",
+    more: "Más opciones",
+    how: "Cómo funciona",
     receipt: "Recibo",
     giveBack: "Devolver dólares",
     bonds: "Tus bonos",
@@ -52,8 +55,7 @@ export const es = {
     home: "Potosí, inicio",
     language: "English",
     languageLabel: "Ver en inglés",
-    path: "Tu cuenta",
-    places: { account: "Tu cuenta", bonds: "Tus bonos", dollars: "Tus dólares", yield: "Cómo rinde" },
+    places: { account: "Tu cuenta", bonds: "Tus bonos", dollars: "Tus dólares" },
   },
   footer: {
     label: "Más de Potosí",
@@ -73,6 +75,7 @@ export const es = {
     /** How long a debt must stay over the line. */
     wholeDays: { one: "un día entero", many: "{count} días enteros" },
     loading: "Leyendo tu cuenta",
+    close: "Cerrar",
     working: "Trabajando",
     stillWorking: "Sigue trabajando",
     retry: "Intentar de nuevo",
@@ -102,7 +105,7 @@ export const es = {
       cost: "Interés por esos dólares",
     },
     start: "Empezar con una cuenta de prueba",
-    startNote: "Con dinero de prueba y sin registro. Son tres pasos.",
+    startNote: "Con dinero de prueba y sin registro.",
     resume: "Ir a mi cuenta",
     progress: {
       creating: "Paso {step} de {total}: creando tu cuenta en la red de prueba.",
@@ -150,7 +153,6 @@ export const es = {
     receive: {
       title: "Primero, recibe unos bonos.",
       text: "Un bono del Tesoro es un préstamo al gobierno de Estados Unidos, que paga interés. En la vida real los comprarías. Aquí te damos unos de prueba.",
-      buy: "o cómpralos con USDC de prueba",
       have: "Tienes",
     },
     keep: {
@@ -256,8 +258,35 @@ export const es = {
     today: "+{amount} hoy · {rate} anual",
     perDay: "{rate} anual · unos {amount} al día",
     rate: "{rate} anual",
-    since: "Ganaste {amount} desde que recibiste tus bonos.",
+    since: "{amount} ganados",
     how: "¿Cómo rinde?",
+    /** Beside the value. */
+    owed: "Debes",
+    available: "Puedes sacar",
+    /** The row of round buttons, a word each, and the two wide ones under them. */
+    short: { buy: "Comprar", get: "Pedir", giveBack: "Devolver", sell: "Vender", more: "Más" },
+    buyMore: "Comprar más",
+    more: "Más opciones",
+    /** How the bonds grew. The year ahead is a projection and always says so. */
+    growth: {
+      ranges: { week: "1 sem", month: "1 mes", all: "Desde el inicio", ahead: "Próximo año" },
+      label: "Período",
+      yours: { days: "Ganaste en {count} días", day: "Ganaste en un día", hours: "Ganaste en {count} horas", hour: "Ganaste en una hora" },
+      one: { days: "Un bono, últimos {count} días", day: "Un bono, último día", hours: "Un bono, últimas {count} horas", hour: "Un bono, última hora" },
+      projection: "Proyección al ritmo de hoy, no garantizada",
+      now: "Hoy",
+      year: "En un año",
+    },
+    /** The whole of it in three drawings. */
+    strip: {
+      title: "Cómo funciona",
+      steps: [
+        { name: "Compra bonos", text: "Son letras del Tesoro de EE. UU." },
+        { name: "Míralos rendir", text: "Valen un poco más cada día." },
+        { name: "Saca dólares, si quieres", text: "Sin vender tus bonos, sin interés y sin fecha." },
+      ],
+      yield: "El rendimiento lo paga el gobierno de EE. UU. Potosí no se queda con nada.",
+    },
     none: "Todavía no tienes bonos. Cuando los tengas, rinden {rate} al año.",
     faucet: "Son bonos de prueba.",
     /** The two lines of the account, each with one sentence for its state. */
@@ -271,8 +300,11 @@ export const es = {
     dollars: {
       title: "Tus dólares",
       where: "en tu billetera",
+      ticker: "PTSI",
+      offer: "¿Necesitas efectivo? Saca dólares sin vender.",
+      taken: "Dólares que sacaste",
+      terms: "Sin interés y sin fecha para devolver.",
       noBonds: "Con bonos guardados podrás sacar dólares sin venderlos.",
-      keepFirst: "Cuando guardes tus bonos, podrás sacar hasta {available}.",
       canTake: "Puedes sacar hasta {available}.",
       notNow: "Ahora no se pueden sacar.",
       owing: "Debes {owed}. Puedes sacar hasta {available} más.",
@@ -330,6 +362,8 @@ export const es = {
     more: "Guardar más bonos",
     withdraw: "Retirar bonos",
     buy: "Comprar bonos con USDC de prueba",
+    /** The same in half the width, on the card of the bonds. */
+    buyMore: "Comprar con USDC de prueba",
   },
   /** The screen behind "Tus dólares". */
   dollars: {
@@ -391,6 +425,7 @@ export const es = {
     line: "En camino: {operation}.",
     lineGone: "No se hizo: {operation}.",
     dismiss: "Entendido",
+    show: "Ver",
   },
   operations: {
     faucet: "Recibiste bonos de prueba",
@@ -449,6 +484,10 @@ export const es = {
     cost: "Interés y comisión",
     oneStep: "Para esto también se guardan los {bonds} de tu billetera.",
     already: "Los devuelves cuando quieras, todo o una parte.",
+    due: "Fecha para devolver",
+    noDue: "Ninguna",
+    /** What matters in place of a date: how far the bonds are from being used. */
+    distance: "Lo que importa es tu límite: tus bonos tendrían que perder {fall} de su valor, y seguir así {delay}, para que se use una parte para pagar tu deuda.",
     submit: "Sacar {amount}",
     submitEmpty: "Escribe una cantidad",
   },
@@ -480,7 +519,32 @@ export const es = {
       then: "Podrás sacar hasta",
       happens: "Vuelven a tu billetera y siguen rindiendo. Retirar no cuesta nada, y se puede retirar con decimales.",
       submit: "Retirar {bonds}",
+      held: "Los retiene tu deuda",
+      free: "Para liberarlos, devuelve",
       moved: "El precio acaba de cambiar y ahora puedes retirar un poco menos. No se movió nada.",
+    },
+  },
+  /** Bonds back into dollars. */
+  sell: {
+    title: "¿Cuántos bonos quieres vender?",
+    amount: "Cantidad de bonos",
+    upTo: "Puedes vender hasta {bonds}.",
+    upToOwing: "Puedes vender hasta {bonds}. El resto respalda los {owed} que debes.",
+    above: "Es más de lo que puedes vender: hasta {bonds}.",
+    fee: "Comisión ({share})",
+    receive: "Recibes unos",
+    value: "Te pagan por bono",
+    happens: "Los dólares llegan a tu billetera. El precio final es el del momento en que se confirma.",
+    submit: "Vender {bonds}",
+    empty: "Escribe una cantidad",
+    steps: { withdraw: "Retirando…", sell: "Vendiendo…" },
+    halfway: "Tus bonos están en tu billetera, pero no se vendieron. Puedes intentarlo de nuevo.",
+    cannot: {
+      stopped: "Quien emite los bonos detuvo esta cuenta.",
+      bonds: "Todavía no tienes bonos para vender.",
+      price: "Ahora no se puede vender: no hay un precio al día.",
+      giveBack: "Tus bonos respaldan lo que debes. Devuelve dólares para poder venderlos.",
+      halted: "Ahora no se pueden retirar bonos para venderlos.",
     },
   },
   /** Test bonds for test USDC, before Potosí has anything to do with them. */
@@ -498,7 +562,8 @@ export const es = {
     pay: "Pagas",
     receive: "Recibes",
     value: "Un bono vale hoy",
-    happens: "Los bonos llegan a tu billetera y rinden desde ese momento. El puesto no cobra comisión.",
+    happens: "Un botón hace las dos cosas: compra los bonos y los guarda. Rinden desde ese momento. El puesto no cobra comisión.",
+    steps: { buy: "Comprando…", deposit: "Guardando…" },
     submit: "Comprar con {usdc}",
     empty: "Escribe una cantidad",
     notNow: {
@@ -514,12 +579,21 @@ export const es = {
     depositedTitle: "Listo. Guardaste {amount}.",
     withdrawnTitle: "Listo. Retiraste {amount}.",
     boughtTitle: "Listo. Compraste {amount}.",
+    soldTitle: "Listo. Vendiste {amount}.",
+    givenTitle: "Listo. Recibiste {amount} de prueba.",
     label: "Recibo",
     took: "Sacaste",
     returned: "Devolviste",
     deposited: "Guardaste",
     withdrawn: "Retiraste",
     bought: "Compraste",
+    sold: "Vendiste",
+    given: "Recibiste",
+    got: "Te pagaron",
+    inWallet: "Tienes en tu billetera",
+    /** A purchase deposits what it bought. When that did not happen the bonds wait in the wallet. */
+    earning: "Ya están guardados y rindiendo.",
+    notDeposited: "Están en tu billetera, rindiendo. Todavía no están guardados: guardarlos te deja sacar dólares.",
     paid: "Pagaste",
     to: "Llegó a",
     from: "Salió de",
@@ -536,9 +610,11 @@ export const es = {
     yours: "Los dólares ya son tuyos: envíalos, cámbialos o paga con ellos. En tu billetera aparecen como PTSI, el dólar digital de Potosí. Cuando quieras, los devuelves aquí.",
     free: "Tus {bonds} siguen guardados y rindiendo. Ya puedes retirarlos todos.",
     withdraw: "Retirar bonos",
-    next: "Seguir: guarda tus bonos",
+    next: "Guardarlos",
     trap: "¿Y si alguien pide de más? Haz la prueba",
     back: "Ir a tu cuenta",
+    /** In place of "back", over the account. */
+    done: "Listo",
     missing: "No encontramos esta operación en tu cuenta.",
   },
   giveBack: {

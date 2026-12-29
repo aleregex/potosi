@@ -22,7 +22,7 @@ describe("an operation without an answer", () => {
 
   it("is ignored when what is stored is not one", () => {
     const storage = memoryStore();
-    for (const text of ["", "null", "7", "{", `{"account":"${ME}","kind":"deposit"}`, `{"account":"${ME}","kind":"sell","amount":{"$":"big","v":"1"},"before":{"$":"big","v":"1"},"sentAt":1}`]) {
+    for (const text of ["", "null", "7", "{", `{"account":"${ME}","kind":"deposit"}`, `{"account":"${ME}","kind":"pay","amount":{"$":"big","v":"1"},"before":{"$":"big","v":"1"},"sentAt":1}`]) {
       storage.setItem("potosi.pending", text);
       expect(readPending(storage, ME), text).toBeNull();
     }
@@ -37,7 +37,7 @@ describe("an operation without an answer", () => {
     const world = new MockWorld();
     world.faucet(ME, units(1_000));
     const client = new MockClient(world, ME);
-    const steps: Array<[Exclude<PendingKind, "buy">, bigint, bigint]> = [
+    const steps: Array<[Exclude<PendingKind, "buy" | "sell">, bigint, bigint]> = [
       ["deposit", units(1_000), 0n],
       ["mint", units(300), 0n],
       ["repay", units(100), units(300)],
@@ -52,6 +52,20 @@ describe("an operation without an answer", () => {
       expect(await receiptOf(client, pending)).toBe(`/receipt/${hash}`);
     }
     expect(await landed(client, sent("deposit", units(799), 0n))).toBe(false);
+  });
+
+  it("finds a sale by all the bonds there were, wherever they are", async () => {
+    const world = new MockWorld();
+    world.faucet(ME, units(1_000));
+    world.execute(ME, { kind: "deposit", user: ME, amount: units(400) });
+    const client = new MockClient(world, ME);
+    const pending = sent("sell", units(100), units(1_000));
+    // Bonds that only moved to the wallet are not sold.
+    world.execute(ME, { kind: "withdraw", user: ME, amount: units(100) });
+    expect(await landed(client, pending)).toBe(false);
+    const { hash } = world.execute(ME, { kind: "sell", user: ME, bondAmount: units(100) });
+    expect(await landed(client, pending)).toBe(true);
+    expect(await receiptOf(client, pending)).toBe(`/receipt/${hash}`);
   });
 
   it("is found by the USDC that left the wallet, when it is a purchase", async () => {

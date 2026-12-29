@@ -87,7 +87,7 @@ export function AmountField({ id, label, unit, input, hint, above }: { id: strin
             {t[unit]}
           </span>
         ) : null}
-        <button type="button" data-testid={`${id}-max`} onClick={input.chooseMost} className="min-h-11 shrink-0 rounded-control px-2.5 text-[15px] font-medium underline underline-offset-4 hover:bg-desk">
+        <button type="button" data-testid={`${id}-max`} onClick={input.chooseMost} className="min-h-11 shrink-0 rounded-control border border-line px-3 text-[14px] font-medium hover:border-ink">
           {t.max}
         </button>
       </div>

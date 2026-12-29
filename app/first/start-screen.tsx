@@ -10,7 +10,7 @@ import { useHeld } from "./amount-paper";
 import { CENT, useFigures } from "./figures";
 import { GetPaper } from "./get-screen";
 import { BuyLink } from "./buy-screen";
-import { Document, INLINE_LINK, Lead, Line, Note, Screen, Title, Waiting } from "./parts";
+import { Document, Lead, Line, Note, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
 import { PriceNotice } from "./price-refresh";
 import { TestBondsButton, useBondSource } from "./test-bonds";
@@ -27,9 +27,9 @@ export function StartScreen() {
   const [taking, setTaking] = useState(false);
   useLayoutEffect(() => () => setTaking(false), []);
   const { shown, hold } = useHeld(useVisit(({ statement }) => (statement.owed > 0n && !taking ? "/account" : null)));
-  if (shown === null) return <Waiting place="account" />;
+  if (shown === null) return <Waiting />;
   return (
-    <PendingGate place="account" visit={shown} stay>
+    <PendingGate visit={shown} stay>
       <Steps
         visit={shown}
         holdLast={async (act) => {
@@ -80,11 +80,11 @@ function Head({ step, title, ref }: { step: Step; title: string; ref: React.Ref<
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-baseline justify-between text-[14px]">
+        <div className="flex items-center justify-between pb-2 text-[14px]">
           <p className="font-medium" data-testid="start-step">
             {fill(t.step, { step: step + 1, total: t.steps.length })}
           </p>
-          <Link href="/account" className={`-my-3 inline-flex min-h-11 items-center ${INLINE_LINK}`} data-testid="start-skip">
+          <Link href="/account" className="-my-3 inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-3 font-medium hover:border-ink" data-testid="start-skip">
             {t.skip}
           </Link>
         </div>
@@ -129,7 +129,6 @@ function Receive({ visit: { statement }, head, onAsk }: StepProps & { onAsk: () 
   const t = copy.start.receive;
   return (
     <Screen
-      place="account"
       intro={
         <>
           {head(t.title)}
@@ -142,7 +141,7 @@ function Receive({ visit: { statement }, head, onAsk }: StepProps & { onAsk: () 
           {bonds(statement.bonds)}
         </Line>
         {source.faucet ? <TestBondsButton statement={statement} look="primary" onAsk={onAsk} /> : null}
-        <BuyLink>{t.buy}</BuyLink>
+        <BuyLink />
       </Document>
     </Screen>
   );
@@ -156,7 +155,6 @@ function Keep({ visit, had, head, onAsk }: StepProps & { onAsk: () => void }) {
   const t = copy.start.keep;
   return (
     <Screen
-      place="account"
       intro={
         <>
           {head(fill(t.title, { bonds: bonds(statement.bonds) }))}
@@ -195,7 +193,6 @@ function Take({ visit, had, head, hold }: StepProps & { hold: ReturnType<typeof 
   const t = copy.start.take;
   return (
     <Screen
-      place="account"
       intro={
         <>
           {head(t.title)}
