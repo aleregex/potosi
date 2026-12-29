@@ -166,7 +166,11 @@ export interface SeriesPoint {
  */
 export function valueSeries(history: ValueHistory, accrual: Accrual, bonds: bigint, days: number): SeriesPoint[] {
   const { values, now } = history;
-  const start = Math.max(now - days * DAY, values[0].since);
+  return seriesBetween(history, accrual, bonds, Math.max(now - days * DAY, values[0].since), now);
+}
+
+/** The same between two moments, the first of them not before the history begins. */
+export function seriesBetween({ values }: Pick<ValueHistory, "values">, accrual: Accrual, bonds: bigint, start: number, end: number): SeriesPoint[] {
   const point = (time: number, reported: number): SeriesPoint => {
     const { nav, timestamp } = values[reported];
     return { time, value: worth(bonds, grown(nav, time - timestamp, accrual)) };
@@ -174,7 +178,7 @@ export function valueSeries(history: ValueHistory, accrual: Accrual, bonds: bigi
   const points: SeriesPoint[] = [];
   values.forEach(({ since, timestamp }, index) => {
     const from = Math.max(start, since);
-    const to = Math.min(now, values[index + 1]?.since ?? now);
+    const to = Math.min(end, values[index + 1]?.since ?? end);
     if (to < from || (to === from && index < values.length - 1)) return;
     points.push(point(from, index));
     // Growth stops after the cap, and the line has to bend there.
