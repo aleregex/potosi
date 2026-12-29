@@ -82,8 +82,12 @@ async function walk(page: Page, url: string, prefix: string): Promise<void> {
   await tid(page, "enter-test").click();
   await step("2-bonds", "get-bonds");
   await tid(page, "get-bonds").click();
+  // Every action opens over the account.
+  await tid(page, "go-deposit").and(page.locator(":not([aria-disabled=true])")).click();
   await step("3-deposit", "deposit-submit");
   await tid(page, "deposit-submit").click();
+  await tid(page, "back-to-account").click();
+  await tid(page, "go-get").click();
   await step("4-amount", "get-submit");
   await tid(page, "get-submit").click();
   await step("5-receipt", "receipt-amount");
