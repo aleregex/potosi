@@ -149,7 +149,7 @@ What ties the file to the network, without asking it:
 ## Break It on testnet
 
 ```bash
-pnpm break-it              # the five attacks, needs the potosi-issuer identity
+pnpm break-it              # five of Break It's six attacks (not February), needs the potosi-issuer identity
 pnpm break-it --no-admin   # the three that need no identity
 pnpm break-it --record     # all five, then save the run that the app shows when testnet fails
 ```

@@ -161,7 +161,7 @@ All need the `stellar` CLI and a fresh price. Each uses throwaway accounts and e
 
 ```bash
 pnpm path:testnet        # the vault path, the helper permission, a freeze, the close line
-pnpm break-it            # five attacks on the deployed contracts (--no-admin without potosi-issuer, --record saves the run)
+pnpm break-it            # five of Break It's six attacks on the deployed contracts (--no-admin without potosi-issuer, --record saves the run)
 pnpm record:loan         # save the last complete testnet loan for /proof (read only)
 pnpm keeper --demo       # the helper's rule (--user and --helper for a real grant)
 pnpm x402:demo           # a price API paid per call in PTSI: 402, a paid call, the refusals
@@ -369,7 +369,7 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 - [`docs/markets.md`](markets.md): the PTSI/USDC pool, the peg and the lending pool
 - [`docs/x402.md`](x402.md): the price API paid per call in PTSI
 - [`docs/cctp.md`](cctp.md): bringing test USDC from Ethereum Sepolia
-- [`docs/break-it.md`](break-it.md): the attacks, five live ones and the February replay
+- [`docs/break-it.md`](break-it.md): the six attacks, live on testnet and simulated
 - [`docs/verification.md`](verification.md): what each check covers and what CI runs
 - [`docs/evidence.md`](evidence.md): transactions on testnet
 - [`docs/market.md`](market.md): how the README's figure of USTRY on Stellar is measured
