@@ -123,3 +123,32 @@ describe("what to decide first", () => {
     expect(() => assertTestnet("testnet", Networks.PUBLIC)).toThrow(/testnet only/);
   });
 });
+
+describe("with two other people who keep their own keys", () => {
+  const theirs = { second: SECOND, third: THIRD };
+
+  it("adds their public keys only, and sends each a file to sign", () => {
+    checkNames({ ...names, theirs });
+    const [add, , , prove] = setupSteps({ ...names, theirs });
+    expect(add.commands).toBe(`stellar keys add potosi-admin-2 --public-key ${SECOND}\nstellar keys add potosi-admin-3 --public-key ${THIRD}`);
+    const run = prove.commands.split("\n").filter((line) => !line.startsWith("#")).join("\n");
+    // Here the admin alone signs: the second signature is made by the other person, on their computer.
+    expect(run.match(/--sign-with-key [\w-]+/g)).toEqual(["--sign-with-key potosi-issuer", "--sign-with-key potosi-issuer"]);
+    expect(prove.commands).not.toContain("keys generate");
+    expect(run.match(/stellar tx send --network testnet signed-potosi-admin-\d\.xdr/g)).toHaveLength(2);
+  });
+
+  it.each([
+    [{ second: SECOND, third: SECOND }, /two different keys/],
+    [{ second: SECOND, third: `S${"A".repeat(55)}` }, /not a public key/],
+  ])("refuses %j", (given, why) => expect(() => checkNames({ ...names, theirs: given })).toThrow(why));
+});
+
+it("undoes with another person's signature carried as a file", () => {
+  const [call, deploy, undo] = afterSteps({ ...names, theirs: { second: SECOND, third: THIRD } });
+  for (const { commands } of [call, deploy, undo]) {
+    const run = commands.split("\n").filter((line) => !line.startsWith("#")).join("\n");
+    expect(run.match(/--sign-with-key [\w-]+/g)).toEqual(["--sign-with-key potosi-issuer"]);
+    expect(run).toMatch(/stellar tx send --network testnet signed-\w+\.xdr$/);
+  }
+});
