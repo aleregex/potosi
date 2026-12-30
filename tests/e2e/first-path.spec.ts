@@ -597,6 +597,8 @@ test("the path works with the keyboard alone, and leaving ends the visit", async
   await tid(page, "get-bonds").focus();
   await page.keyboard.press("Enter");
   await expect(tid(page, "go-get")).not.toHaveAttribute("aria-disabled", "true");
+  // The dialog of the operation keeps the keyboard until it closes, a moment after the figures change.
+  await expect(tid(page, "progress")).toHaveCount(0);
   await tid(page, "main-get").focus();
   await page.keyboard.press("Enter");
   await tid(page, "get-amount").focus();

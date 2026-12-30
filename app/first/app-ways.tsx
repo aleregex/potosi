@@ -25,7 +25,7 @@ export function AppWays({ onEntering }: { onEntering: (entering: boolean) => voi
           if (event.currentTarget.open) event.currentTarget.scrollIntoView?.({ block: "nearest" });
         }}
       >
-        <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 px-3 text-small font-medium text-muted hover:text-ink lg:mx-0 lg:px-0 [&::-webkit-details-marker]:hidden">
+        <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 px-3 text-small font-medium text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
           <span>{t.own}</span>
           <Chevron />
         </summary>
@@ -72,7 +72,7 @@ export function TestEntry({ onEntering, quiet = false }: { onEntering: (entering
       </ActionButton>
       <div aria-live="polite" data-testid="enter-progress">
         {/* What the quiet one is, the page already says. */}
-        {quiet && progress === null ? null : <Note className={quiet ? "lg:!text-center" : ""}>{progress === null ? t.startNote : fill(t.progress[progress], { step: STEPS.indexOf(progress) + 1, total: STEPS.length })}</Note>}
+        {quiet && progress === null ? null : <Note className="lg:!text-center">{progress === null ? t.startNote : fill(t.progress[progress], { step: STEPS.indexOf(progress) + 1, total: STEPS.length })}</Note>}
       </div>
     </>
   );
