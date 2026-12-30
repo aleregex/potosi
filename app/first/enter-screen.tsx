@@ -7,12 +7,10 @@ import { fill } from "@/lib/i18n";
 import {
   BPS,
   COST_OF_DOLLARS,
-  LIVE_PARAMS,
   bondsFromFaucet,
   enterTwice,
   exampleStatement,
   formatMoney,
-  formatShare,
   formatWhole,
   formatYearlyRate,
   growthOver,
@@ -22,16 +20,16 @@ import {
 } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
-import { useCloseDelay } from "./figures";
 import { HeroPicture } from "./hero-picture";
-import { HowStrip } from "./how-strip";
 import { Block, ButtonLink, Document, Lead, Note, OpenLine, Screen, Title } from "./parts";
+import { Questions, Steps, TheName } from "./landing";
 import { PriceNotice } from "./price-refresh";
 
 /**
  * Screen 0: what this is, what it does with a thousand bonds, and one button.
  * `price` is what the server read, for the example until the browser has its
- * own. Under them, the three things a person asks before trying.
+ * own. Under them, over the whole width: how it works, the three things a
+ * person asks before trying, and where the name comes from.
  */
 export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
   const { copy } = useCopy();
@@ -83,11 +81,12 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
           </p>
         </>
       }
-      more={
-        <div className="flex flex-col gap-4 max-lg:order-2 lg:contents">
-          <HowStrip across={false} />
+      after={
+        <>
+          <Steps />
           <Questions />
-        </div>
+          <TheName />
+        </>
       }
     >
       <HeroPicture />
@@ -255,39 +254,5 @@ function Example({ read }: { read: PriceInfo | null }) {
         </span>
       </p>
     </Document>
-  );
-}
-
-/** Three answers of a sentence or two, readable without a tap. What else is true about each is one tap away, and in the page from the start. */
-function Questions() {
-  const { copy, locale } = useCopy();
-  const t = copy.enter.questions;
-  const share = (bps: number) => formatShare(bps, locale);
-  const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = LIVE_PARAMS;
-  const delay = useCloseDelay();
-  const answers = [
-    { id: "yield", ...t.yield },
-    { id: "cost", ...t.cost, more: fill(t.cost.more, { sell: share(sellFeeBps), swap: share(redeemFeeBps) }) },
-    { id: "risk", ...t.risk, text: fill(t.risk.text, { line: share(closeLtvBps), delay }), more: fill(t.risk.more, { swap: share(redeemFromMinLtvBps) }) },
-  ];
-  return (
-    <section className="mt-3 flex flex-col gap-5" data-testid="questions">
-      {answers.map(({ id, title, text, more }) => (
-        <div key={id} className="flex flex-col gap-1 border-t border-edge pt-3" data-testid={`question-${id}`}>
-          <h2 className="font-serif text-head font-semibold leading-[1.25]">{title}</h2>
-          <p className="text-body leading-[1.5]">{text}</p>
-          <details data-testid={`more-${id}`}>
-            <OpenLine className="mt-1.5">
-              {copy.enter.more}
-              <span className="sr-only">: {title}</span>
-            </OpenLine>
-            <p className="pb-1 pt-2.5 text-body leading-[1.5] text-muted">{more}</p>
-          </details>
-        </div>
-      ))}
-      <ButtonLink href="/proof" look="outlined" testId="enter-proof">
-        {copy.enter.proof}
-      </ButtonLink>
-    </section>
   );
 }

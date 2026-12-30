@@ -82,6 +82,21 @@ export const en: Copy = {
   enter: {
     coin: "Potosí · Vale un Potosí · ",
     picture: "The Cerro Rico of Potosí over the colonial town, with a silver coin above it",
+    /** What is drawn beside each text further down. */
+    pictures: {
+      buy: "One hand offers three silver coins and another a certificate with the Cerro Rico on it",
+      earn: "An hourglass and three stacks of coins, each one taller, in front of a certificate",
+      borrow: "A certificate kept in an open chest and, beside it, a hand holding dollar bills",
+      yield: "A building with columns and the flag of the United States, with a certificate and coins in front",
+      cost: "Two equal stacks of coins on either side of an account book, with an arrow from one to the other",
+      risk: "A tilted balance: the coins weigh more than the certificate",
+      mint: "A hammer over a coin die and silver coins, one with the mark of Potosí",
+    },
+    name: {
+      title: "Why it is called Potosí",
+      text: "Potosí is the city in Bolivia where the piece of eight was struck, the silver coin that travelled across the Americas, Europe and Asia. We take our name from it, and we do not hide its other side: that silver had an enormous human cost.",
+      more: "About the name",
+    },
     title: "Your Treasury bonds earn. Take out dollars without selling them.",
     lead: "Potosí lends you dollars and your bonds stay as backing. They are still yours, and you give the dollars back whenever you want.",
     example: {

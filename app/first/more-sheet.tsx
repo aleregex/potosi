@@ -79,7 +79,7 @@ export function HowSheet() {
         </ButtonLink>
       }
     >
-      <HowStrip across={false} />
+      <HowStrip />
     </Screen>
   );
 }

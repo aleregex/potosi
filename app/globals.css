@@ -269,6 +269,24 @@ html {
   scroll-padding-bottom: var(--bar);
 }
 
+/* A drawing settles into its place as it enters the window. Where the browser cannot do that by itself, it is simply there. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0.15;
+    transform: translateY(24px);
+  }
+}
+
 /* A sheet comes up over the page, which stays where it was. */
 html:has(dialog.sheet[open]) {
   overflow: hidden;

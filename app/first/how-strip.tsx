@@ -36,14 +36,14 @@ const DollarIcon = () => (
   </Icon>
 );
 
-/** What Potosí does, drawn: bonds, what they earn, and dollars for whoever wants them. Under it, who pays the yield. `across`: side by side where the window is wide. */
-export function HowStrip({ across = true }: { across?: boolean }) {
+/** What Potosí does, drawn: bonds, what they earn, and dollars for whoever wants them. Under it, who pays the yield. */
+export function HowStrip() {
   const { copy } = useCopy();
   const { steps, yield: paid } = copy.account.strip;
   const icons = [<BondIcon key="bonds" />, <EarnIcon key="earn" />, <DollarIcon key="dollars" />];
   return (
     <section data-testid="how-strip" aria-label={copy.account.strip.title} className="flex flex-col gap-3 border border-edge bg-surface px-4 py-3.5 lg:px-6 lg:py-5">
-      <ol className={`grid gap-2.5 ${across ? "lg:grid-cols-3 lg:gap-8" : ""}`}>
+      <ol className="grid gap-2.5">
         {steps.map(({ name, text }, index) => (
           <li key={name} className="flex items-center gap-3.5">
             {icons[index]}

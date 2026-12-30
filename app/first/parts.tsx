@@ -32,6 +32,8 @@ interface Parts {
   outro?: ReactNode;
   actions?: ReactNode;
   more?: ReactNode;
+  /** Sections under all of it, over the whole width of the page. Only on a page of its own. */
+  after?: ReactNode;
   /** Where the button at the top leads. "room": to the room the visitor came from. */
   back?: "room" | (string & {});
   gap?: string;
@@ -87,10 +89,11 @@ export function Page({ children, gap = "gap-4" }: { children: ReactNode; gap?: s
  * `intro`, `children`, `outro` and, right under them, `actions`. From `lg` on it is a desk: the words and the buttons at the left,
  * the documents (`children`) at the right, a little larger as the window grows,
  * and the foot follows them instead of the bottom of the window. `more` is what
- * comes after the buttons on a phone and under the documents on a desk. The order of the page is the same
+ * comes after the buttons on a phone and under the documents on a desk, and `after`
+ * goes under both columns. The order of the page is the same
  * in both, so the keyboard goes headline, documents, buttons.
  */
-function DeskScreen({ intro, children, outro, actions, more, back, gap = "gap-4" }: Parts) {
+function DeskScreen({ intro, children, outro, actions, more, after, back, gap = "gap-4" }: Parts) {
   const { copy } = useCopy();
   const room = useCameFrom();
   const target = back === "room" ? room : back;
@@ -127,6 +130,7 @@ function DeskScreen({ intro, children, outro, actions, more, back, gap = "gap-4"
         {more === undefined ? null : (
           <div className="contents lg:col-start-2 lg:row-start-3 lg:flex lg:flex-col lg:gap-5 lg:self-start lg:pt-5 lg:[zoom:var(--paper-scale)]">{more}</div>
         )}
+        {after === undefined ? null : <div className="mt-6 flex flex-col gap-9 max-lg:order-2 lg:col-span-2 lg:row-start-3 lg:mt-16 lg:gap-16">{after}</div>}
       </main>
     </Page>
   );

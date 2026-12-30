@@ -82,6 +82,21 @@ export const pt: Copy = {
   enter: {
     coin: "Potosí · Vale un Potosí · ",
     picture: "O Cerro Rico de Potosí sobre a vila colonial, com uma moeda de prata acima",
+    /** What is drawn beside each text further down. */
+    pictures: {
+      buy: "Uma mão oferece três moedas de prata e outra, um certificado com o Cerro Rico",
+      earn: "Uma ampulheta e três pilhas de moedas, cada uma mais alta, diante de um certificado",
+      borrow: "Um certificado guardado em um baú aberto e, ao lado, uma mão com notas de dólar",
+      yield: "Um prédio com colunas e a bandeira dos Estados Unidos, com um certificado e moedas na frente",
+      cost: "Duas pilhas iguais de moedas aos lados de um livro de contas, com uma seta de uma para a outra",
+      risk: "Uma balança inclinada: as moedas pesam mais que o certificado",
+      mint: "Um martelo sobre um cunho e moedas de prata, uma com a marca do Potosí",
+    },
+    name: {
+      title: "Por que se chama Potosí",
+      text: "Potosí é a cidade da Bolívia onde se cunhou o real de a ocho, a moeda de prata que circulou pelas Américas, pela Europa e pela Ásia. Dela tiramos o nome, e não escondemos o seu outro lado: essa prata teve um custo humano enorme.",
+      more: "Sobre o nome",
+    },
     title: "Seus títulos do Tesouro rendem. Saque dólares sem vendê-los.",
     lead: "O Potosí empresta dólares a você e seus títulos ficam como garantia. Eles continuam sendo seus, e você devolve os dólares quando quiser.",
     example: {
