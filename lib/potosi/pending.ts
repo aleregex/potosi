@@ -8,21 +8,21 @@ import { bondsMoved, wentThrough } from "./counter";
 import { pack, unpack } from "./mock/persist";
 import type { KeyValueStore } from "./storage";
 
-export type PendingKind = "deposit" | "mint" | "repay" | "withdraw" | "buy" | "sell";
+export type PendingKind = "deposit" | "mint" | "repay" | "withdraw" | "buy" | "sell" | "exit";
 
 export interface Pending {
   account: Address;
   kind: PendingKind;
   /** The USDC to pay, for a purchase. */
   amount: bigint;
-  /** What was deposited, for bonds, owed, for dollars, in the wallet, for USDC, or all the bonds, for a sale, before it was sent. */
+  /** What was deposited, for bonds, owed, for dollars, in the wallet, for USDC and for the dollars of an exit, or all the bonds, for a sale, before it was sent. */
   before: bigint;
   /** Unix milliseconds, on this browser's clock. */
   sentAt: number;
 }
 
 const KEY = "potosi.pending";
-const KINDS: readonly unknown[] = ["deposit", "mint", "repay", "withdraw", "buy", "sell"];
+const KINDS: readonly unknown[] = ["deposit", "mint", "repay", "withdraw", "buy", "sell", "exit"];
 
 /** After this long the network can no longer take it: transactions are signed for a minute, and a wallet's for five. */
 export const PENDING_MS = { testAccount: 75_000, wallet: 320_000 };
@@ -54,6 +54,7 @@ export async function landed(client: Pick<PotosiClient, "position" | "desk" | "b
     const [{ collateral }, { bond }] = await Promise.all([client.position(account), client.balances(account)]);
     return collateral + bond === before - amount;
   }
+  if (kind === "exit") return (await client.balances(account)).ptsi === before - amount;
   const change = kind === "deposit" || kind === "mint" ? amount : -amount;
   return (kind === "deposit" || kind === "withdraw" ? bondsMoved : wentThrough)(client, account, before, change);
 }
@@ -61,6 +62,8 @@ export async function landed(client: Pick<PotosiClient, "position" | "desk" | "b
 /** Where the receipt of an operation that went through is, or the account while the network has not listed it. */
 export async function receiptOf(client: Pick<PotosiClient, "activityOf">, { account, kind, amount }: Pending): Promise<string> {
   const { items } = await client.activityOf(account);
-  const found = items.find((item) => item.kind === kind && (kind === "buy" ? item.other : item.amount) === amount);
+  // The vault lists an exit as the redemption it is.
+  const listed = kind === "exit" ? "redeem" : kind;
+  const found = items.find((item) => item.kind === listed && (kind === "buy" ? item.other : item.amount) === amount);
   return found === undefined ? "/account" : `/receipt/${found.hash}`;
 }

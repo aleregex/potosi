@@ -18,6 +18,7 @@ import {
   type ValueHistory,
 } from "../client";
 import { PotosiError, isPotosiError, type ErrorName } from "../errors";
+import type { ExitTerms } from "../exiting";
 import type { Lending, LendingAction, LendingChange, LendingReceipt } from "../lending";
 import { DAY, type Params } from "../params";
 import { marketOf } from "../pool";
@@ -167,6 +168,20 @@ export class SorobanClient extends BaseClient {
 
   async health(): Promise<Health> {
     return readHealth(await this.vault("health"));
+  }
+
+  /** Each part is read by itself, so that nothing about the price sources can stop it. */
+  async exitTerms(): Promise<ExitTerms> {
+    const { price, vault, marketPrices } = this.network.deployment;
+    const ask = (method: string) => refusal(this.network.view(price, method).then(readAmount));
+    const [{ params }, exit, redeem, { reserve }] = await Promise.all([
+      this.setup.read(),
+      // The contracts before the release have neither of the two.
+      marketPrices ? ask("exit_price") : null,
+      marketPrices ? ask("redeem_price") : null,
+      this.network.view(vault, "totals").then(readTotals),
+    ]);
+    return { price: exit?.value ?? null, normalPrice: redeem?.value ?? null, maxExtraBps: params.maxDeviationBps, reserve };
   }
 
   /** Soroswap's pair, read with its own views: docs/markets.md. */

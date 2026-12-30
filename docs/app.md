@@ -17,13 +17,15 @@ The first path has fourteen screens, each with an address of its own, and a visi
 
 1. One large figure, what the bonds are worth today, and in green what they earned: so far, today, and the rate of a year. With nothing, $0.00 and a sentence with what bonds earn.
 2. **How the bonds grew** (`GrowthChart` in `app/first/growth-chart.tsx`, over `growthIn` in `lib/potosi/growth.ts`), for a week, a month or since the first bonds came. The line is what was gained, from the official values and the account's own operations: bonds that were bought or sold never count as gained. It has the dates of its first and last day, a point for today, and any day can be read on it with a finger, a mouse or the arrow keys: what the bonds were worth and what they had gained. A range that is longer than the history is off (`stretchesOf`), and the caption says the time that is really covered. Nothing is drawn that did not happen: while the history is read there is a grey block, an account without bonds has a sentence and what one bond is worth, and so do bonds that came less than an hour ago. **Next year** is a projection at today's rate, dashed, and says that it is one.
-3. A row of round buttons: **Buy**, **Dollars**, **Give back**, **Sell** and **More**. All of them open. When the action cannot be done yet, the sheet shows its whole form with nothing in it to press, and over it one line that says what is missing and one button that leads there (`app/first/first.tsx`, over `missingFor` and `missingToSell`). **More** has depositing, withdrawing to the wallet, test bonds and how the bonds earn.
+3. A row of round buttons: **Buy**, **Dollars**, **Give back**, **Sell** and **More**. All of them open. When the action cannot be done yet, the sheet shows its whole form with nothing in it to press, and over it one line that says what is missing and one button that leads there (`app/first/first.tsx`, over `missingFor` and `missingToSell`). **More** has depositing, withdrawing to the wallet, test bonds, how the bonds earn and the emergency exit.
 4. The dollars, in one card. While nothing is owed it is an offer in a line; then what is owed, how much more can be taken, how much of the limit is in use, and that there is no interest and no due date.
 5. The operations. Each opens its receipt.
 
 The two commonest things to do are wide buttons, which stay at the bottom of the window on a phone: buying and test bonds for an account with nothing, buying more and taking out dollars afterwards. **How it works** opens three drawings and who pays the yield (`app/first/how-strip.tsx`).
 
 Two actions take two operations, sent one after the other behind one button, which shows both steps. **Buying** pays the desk and then deposits what was bought. If the second one fails, the receipt says that the bonds are in the wallet and offers to deposit them. **Selling** (`lib/potosi/selling.ts`) first withdraws what the wallet lacks, because the vault buys from the wallet, and only bonds that no debt holds. It shows the price, the fee and what is received before the press.
+
+**Emergency exit** (`app/first/exit-sheet.tsx`, over `lib/potosi/exiting.ts`) swaps dollars for bonds with the vault's `exit`, which asks no price source. It shows what is given, what is received and how many bonds fewer that is than with `redeem`, or that the normal swap is closed. The share it may cost on top is `max_deviation_bps`, read from the price contract. The most it offers is what the reserve can pay. Before anything is typed the contract is asked with a dry run, and when it refuses, the sheet says why and the form is off: no dollars, no bonds in the reserve, an account the issuer stopped, or bonds that cannot leave the vault. It never names a `target`, so with an empty reserve it is closed. `exit` takes no minimum, so what is received is settled when it is applied. The fee sponsor does not list `exit`, so it refuses one from a passkey account.
 
 **Every action opens over the account**, in a sheet: from the bottom on a phone, in the middle on a desk. It holds the form, then what is happening, then the receipt: up to three lines, **See it on the network** and **Done**. Every form is the same paper (`app/first/amount-paper.tsx`): the amount, at most three lines about what will happen, the button and one short line. The rest is folded under **Details**. The amount is typed, or chosen on a bar that goes from nothing to the most there is, with marks at 25%, 50% and 75% (`app/first/share-slider.tsx`, over `shareOf` and `percentOf` in `lib/potosi/share.ts`, which never propose more than that share). To take out dollars the bar is the limit: what is owed already is drawn before it, up to half of its width, and it turns red where `limitUse` says that the limit is near. What it shows are the same components that the addresses below show: `Screen`, `Title`, `ButtonLink` and `ActionButton` know from a context that a sheet holds them (`app/first/sheet.tsx`, `app/first/account-sheet.tsx`). It is the browser's own `<dialog>`, so the keyboard stays inside, Esc closes it and the focus goes back to the button that opened it. Closed while an operation runs, it is only put away: the account says that the operation is on its way, any action leads back to it, and it returns with the result.
 
@@ -145,6 +147,7 @@ interface PotosiClient {
   pay(user, to, amount)          sell(user, bondAmount)
   redeem(caller, ptsiAmount)     syncFreeze(user)
   redeemFrom(caller, ptsiAmount, target)
+  exit(caller, ptsiAmount, target?)        // without a target, from the reserve
   setAgent(user, agent, limits)  revokeAgent(user)
   approveTopups(user, amount, expiresAt)   // a call on the bond
   agentTopup(agent, user, amount)
@@ -157,6 +160,7 @@ interface PotosiClient {
   withdrawable(user): Promise<bigint>  // the most bonds that can leave now, with whatever is owed
   limit(user): Promise<Limit>          // max debt, room left, collateral value, over-limit flag
   health(): Promise<Health>            // bonds expected, held, shortfall, unbooked, vault frozen
+  exitTerms(): Promise<ExitTerms>      // what `exit` and `redeem` charge now, and the bonds in the reserve
   marketPrice(): Promise<MarketPrice>  // the swap pool: reserves, price, distance from 1; or not available
   agentOf(user): Promise<AgentStatus | null> // helper, limits, used today, bond allowance left
   history(): Promise<Receipt[]>        // operations applied, oldest first
@@ -181,7 +185,7 @@ interface PotosiClient {
 
 `Operation` is a tagged union, one variant per contract call a user or an agent can make (`{ kind: "mint", user, amount }` and so on). `Effects` lists the signed changes for the account the operation is about: wallet bonds, wallet PTSI, collateral, debt, fee and its asset, the price used and, for `pay`, the recipient and amount. `Receipt` adds the hash, the ledger time, `simulated` and an explorer link.
 
-Extend `BaseClient` and implement `simulate`, `submit`, the fifteen reads, `simulateLending`, `lend`, the four members of the desk, `mode`, `signer` and `as`. The named wrappers come for free.
+Extend `BaseClient` and implement `simulate`, `submit`, the sixteen reads, `simulateLending`, `lend`, the four members of the desk, `mode`, `signer` and `as`. The named wrappers come for free.
 
 ## What each call must do
 
@@ -195,6 +199,7 @@ Extend `BaseClient` and implement `simulate`, `submit`, the fifteen reads, `simu
 | `sell` | user | Wallet bonds go to the reserve; pays `floor(bonds x mint_price x 99.80%)` PTSI. Needs the same healthy data as a mint | `InvalidAmount`, `ExitOnly`, `VaultFrozen`, `PositionFrozen`, `UnbookedLoss`, `StalePrice`, price errors, `AmountTooSmall`, `InsufficientBalance` |
 | `redeem` | caller | Burns PTSI; pays bonds worth the same at the redeem price, less 0.10% kept in the reserve. Paid from the reserve only | `InvalidAmount`, `VaultFrozen`, `PositionFrozen`, `UnbookedLoss`, price errors, `AmountTooSmall`, `InsufficientBalance`, `NotEnoughBacking` (reserve too small), `VaultShort` |
 | `redeem_from` | caller | Same quote. Only when the reserve cannot cover the amount: the reserve is used first and the rest comes out of `target`, whose debt falls by the same value. `target` must owe more than 80% of its collateral's value at the same price | as `redeem`, plus `ReserveSufficient` (307), `TargetNotEligible` (305) |
+| `exit` | caller | `redeem` without a target, `redeem_from` with one, at a price that needs no source: `ceil(highest official value of thirty days x (1 + max_deviation))`. The 80% of a target is measured at the lowest official value of those days | as either of the two, without the price errors |
 | `syncFreeze` | anyone | Stores what the issuer's flags say. Missing bonds come out of the position only if the issuer has that user frozen; the rest stays unbooked | none |
 | `setAgent` | user | Names one agent with a limit per operation, a limit per UTC day and the last second it can act. Replaces any earlier one | `InvalidRecipient`, `InvalidAmount` |
 | `revokeAgent` | user | Ends the permission. Without an agent it does nothing | none |

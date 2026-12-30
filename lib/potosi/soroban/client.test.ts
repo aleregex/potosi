@@ -1,12 +1,12 @@
 // @vitest-environment node
-import { nativeToScVal } from "@stellar/stellar-sdk";
+import { nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Backend } from "../backend";
 import type { Operation, PotosiClient } from "../client";
 import { PotosiError } from "../errors";
 import { SCALE } from "../units";
 import { testnetBackend, type TestnetOptions } from "./backend";
-import { encodeAddress, encodeAmount } from "./codec";
+import { encodeAddress, encodeAmount, readTotals } from "./codec";
 import { TESTNET_DEPLOYMENT } from "./deployment";
 import { NOT_FOUND, fastOptions, recorded, stubNetwork } from "./testing";
 
@@ -103,6 +103,26 @@ describe("reads", () => {
       expect(await backend.client(null).price()).toMatchObject({ sellPrice: 10_850_077n, redeemPrice: 10_860_000n, redeemPriceError: null });
       network.views.redeem_price = { error: "HostError: Error(Contract, #6)" };
       expect(await backend.client(null).price()).toMatchObject({ redeemPrice: null, redeemPriceError: "PriceDeviation" });
+    } finally {
+      deployment.marketPrices = before;
+    }
+  });
+
+  it("reads what an exit charges also when the price sources fail, and finds none in the older contracts", async () => {
+    const deployment = TESTNET_DEPLOYMENT as { marketPrices: boolean };
+    const before = deployment.marketPrices;
+    network.views.exit_price = encodeAmount(10_904_287n).toXdr("base64");
+    network.views.redeem_price = encodeAmount(10_860_000n).toXdr("base64");
+    const client = backend.client(null);
+    expect(await client.exitTerms()).toMatchObject({ price: null, normalPrice: null });
+    deployment.marketPrices = true;
+    try {
+      const terms = await client.exitTerms();
+      expect(terms).toMatchObject({ price: 10_904_287n, normalPrice: 10_860_000n, maxExtraBps: 50 });
+      expect(terms.reserve).toBe(readTotals(scValToNative(xdr.ScVal.fromXdr(recorded.views.totals, "base64"))).reserve);
+      network.views.redeem_price = { error: "HostError: Error(Contract, #7)" };
+      network.views.mint_price = { error: "HostError: Error(Contract, #7)" };
+      expect(await client.exitTerms()).toMatchObject({ price: 10_904_287n, normalPrice: null });
     } finally {
       deployment.marketPrices = before;
     }

@@ -37,7 +37,7 @@ describe("an operation without an answer", () => {
     const world = new MockWorld();
     world.faucet(ME, units(1_000));
     const client = new MockClient(world, ME);
-    const steps: Array<[Exclude<PendingKind, "buy" | "sell">, bigint, bigint]> = [
+    const steps: Array<[Exclude<PendingKind, "buy" | "sell" | "exit">, bigint, bigint]> = [
       ["deposit", units(1_000), 0n],
       ["mint", units(300), 0n],
       ["repay", units(100), units(300)],
@@ -64,6 +64,22 @@ describe("an operation without an answer", () => {
     world.execute(ME, { kind: "withdraw", user: ME, amount: units(100) });
     expect(await landed(client, pending)).toBe(false);
     const { hash } = world.execute(ME, { kind: "sell", user: ME, bondAmount: units(100) });
+    expect(await landed(client, pending)).toBe(true);
+    expect(await receiptOf(client, pending)).toBe(`/receipt/${hash}`);
+  });
+
+  it("finds an exit by the dollars that left the wallet, and its receipt among the swaps", async () => {
+    const world = new MockWorld();
+    world.faucet(ME, units(1_000));
+    world.execute(ME, { kind: "deposit", user: ME, amount: units(1_000) });
+    world.execute(ME, { kind: "mint", user: ME, amount: units(300) });
+    const client = new MockClient(world, ME);
+    const pending = sent("exit", units(100), units(300));
+    const storage = memoryStore();
+    savePending(storage, pending);
+    expect(readPending(storage, ME)).toEqual(pending);
+    expect(await landed(client, pending)).toBe(false);
+    const { hash } = await client.exit(ME, units(100));
     expect(await landed(client, pending)).toBe(true);
     expect(await receiptOf(client, pending)).toBe(`/receipt/${hash}`);
   });

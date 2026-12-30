@@ -18,6 +18,7 @@ import {
 import type { Bridge } from "../bridge";
 import type { Desk, Purchase } from "../desk";
 import { PotosiError } from "../errors";
+import type { ExitTerms } from "../exiting";
 import type { Lending, LendingAction, LendingChange, LendingReceipt } from "../lending";
 import { mostWithdrawable } from "../withdrawable";
 import { DESK_ADDRESS, MockWorld } from "./world";
@@ -71,6 +72,10 @@ export class MockClient extends BaseClient {
 
   async health(): Promise<Health> {
     return this.world.health();
+  }
+
+  async exitTerms(): Promise<ExitTerms> {
+    return this.world.exitTerms();
   }
 
   async marketPrice(): Promise<MarketPrice> {

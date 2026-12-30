@@ -62,6 +62,7 @@ function useName(): (pending: Pending) => string {
   return ({ kind, amount }) => {
     if (kind === "deposit" || kind === "withdraw") return fill(copy.move[kind].submit, { bonds: exactBonds(amount) });
     if (kind === "sell") return fill(copy.sell.submit, { bonds: exactBonds(amount) });
+    if (kind === "exit") return fill(copy.exit.submit, { amount: exactMoney(amount) });
     if (kind === "buy") return fill(copy.buy.submit, { usdc: usdc(amount) });
     return fill(kind === "mint" ? copy.get.submit : copy.giveBack.submit, { amount: exactMoney(amount) });
   };

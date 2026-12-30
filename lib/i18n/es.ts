@@ -18,6 +18,7 @@
  * | what the bonds earn                 | rendir, rendimiento, ganaste | earn, yield, earned        |
  * | what is outside Potosí              | tu billetera                 | your wallet                |
  * | bonds for USDC, before Potosí       | comprar                      | buy                        |
+ * | dollars for bonds, at Potosí        | cambiar                      | swap                       |
  * | who sells them on this demo         | el puesto                    | the desk                   |
  * | what is typed in a field            | cantidad                     | amount                     |
  *
@@ -32,6 +33,7 @@ export const es = {
     withdraw: "Retirar bonos",
     get: "Sacar dólares",
     sell: "Vender bonos",
+    exit: "Salida de emergencia",
     more: "Más opciones",
     how: "Cómo funciona",
     receipt: "Recibo",
@@ -561,6 +563,30 @@ export const es = {
       halted: "Ahora no se pueden retirar bonos para venderlos.",
     },
   },
+  /** Dollars for bonds without asking any price source. */
+  exit: {
+    title: "Salida de emergencia",
+    amount: "Cantidad en dólares",
+    upTo: "Tienes {amount} en tu billetera.",
+    upToBonds: "Ahora hay bonos para cambiar hasta {amount}.",
+    above: "Es más de lo que se puede cambiar ahora: hasta {amount}.",
+    give: "Entregas",
+    receive: "Recibes unos",
+    extra: "Costo extra",
+    closed: "el cambio normal está cerrado",
+    why: "Funciona aunque fallen las fuentes de precio. Cuesta hasta {share} más.",
+    how: "Tus dólares se cambian por bonos al valor oficial más alto de los últimos {days} días más {share}. De los bonos se descuenta una comisión de {fee}. La cantidad final es la del momento en que se confirma.",
+    normal: "Mientras las fuentes de precio funcionan, el cambio normal, en Avanzado, te da más bonos.",
+    owing: "Si debes dólares, devolverlos no cuesta nada y no depende de ningún precio.",
+    submit: "Cambiar {amount} por bonos",
+    empty: "Escribe una cantidad",
+    cannot: {
+      stopped: "Quien emite los bonos detuvo esta cuenta.",
+      dollars: "No tienes dólares para cambiar.",
+      empty: "Potosí no tiene bonos para cambiar ahora.",
+      halted: "Ahora no pueden salir bonos de Potosí.",
+    },
+  },
   /** Test bonds for test USDC, before Potosí has anything to do with them. */
   buy: {
     title: "Compra bonos con USDC.",
@@ -595,6 +621,7 @@ export const es = {
     withdrawnTitle: "Listo. Retiraste {amount}.",
     boughtTitle: "Listo. Compraste {amount}.",
     soldTitle: "Listo. Vendiste {amount}.",
+    swappedTitle: "Listo. Cambiaste {amount} por bonos.",
     givenTitle: "Listo. Recibiste {amount} de prueba.",
     label: "Recibo",
     took: "Sacaste",
@@ -603,6 +630,7 @@ export const es = {
     withdrawn: "Retiraste",
     bought: "Compraste",
     sold: "Vendiste",
+    swapped: "Entregaste",
     given: "Recibiste",
     got: "Te pagaron",
     inWallet: "Tienes en tu billetera",
@@ -694,6 +722,7 @@ export const es = {
     InvalidAmount: "La cantidad tiene que ser mayor que cero.",
     AmountTooSmall: "Esa cantidad es demasiado pequeña.",
     RepayExceedsDebt: "Eso es más de lo que debes.",
+    NotEnoughBacking: "Potosí no tiene bonos suficientes para esa cantidad ahora.",
     StalePrice: "El precio oficial es demasiado viejo, así que ahora no se pueden sacar dólares. Devolver sí se puede.",
     PriceDeviation: "Las fuentes de precio no coinciden, así que ahora no se pueden sacar dólares. Devolver sí se puede.",
     NotEnoughOracles: "Faltan fuentes de precio, así que ahora no se pueden sacar dólares. Devolver sí se puede.",

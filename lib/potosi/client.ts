@@ -10,6 +10,7 @@ import type { Bridge } from "./bridge";
 import type { Desk, Purchase } from "./desk";
 import type { Lending, LendingAction, LendingChange, LendingReceipt } from "./lending";
 import type { ErrorName } from "./errors";
+import type { ExitTerms } from "./exiting";
 import type { OracleReading } from "./pricing";
 
 export type Address = string;
@@ -153,6 +154,8 @@ export type Operation =
   | { kind: "sell"; user: Address; bondAmount: bigint }
   | { kind: "redeem"; caller: Address; ptsiAmount: bigint }
   | { kind: "redeem_from"; caller: Address; ptsiAmount: bigint; target: Address }
+  /** `redeem`, or `redeem_from` with a target, without asking the price sources. */
+  | { kind: "exit"; caller: Address; ptsiAmount: bigint; target: Address | null }
   | { kind: "sync_freeze"; user: Address }
   | { kind: "set_agent"; user: Address; agent: Address; limits: AgentLimits }
   | { kind: "revoke_agent"; user: Address }
@@ -216,6 +219,8 @@ export interface PotosiClient {
   redeem(caller: Address, ptsiAmount: bigint): Promise<Receipt>;
   /** Redeems what the reserve cannot cover against `target`, a position with debt above 80% of its collateral value. */
   redeemFrom(caller: Address, ptsiAmount: bigint, target: Address): Promise<Receipt>;
+  /** The way out that no price source, reporter or price admin can stop. Without a `target` it is paid from the reserve alone. */
+  exit(caller: Address, ptsiAmount: bigint, target?: Address | null): Promise<Receipt>;
   syncFreeze(user: Address): Promise<Receipt>;
   /** Replaces any earlier agent and starts its counters from zero. */
   setAgent(user: Address, agent: Address, limits: AgentLimits): Promise<Receipt>;
@@ -235,6 +240,8 @@ export interface PotosiClient {
   /** The most bonds `user` can take back to the wallet right now: all of them without a debt, else those the debt does not need. */
   withdrawable(user: Address): Promise<bigint>;
   health(): Promise<Health>;
+  /** What `exit` charges now, beside what `redeem` does, and the bonds there are to pay with. */
+  exitTerms(): Promise<ExitTerms>;
   /** Read from the pool. It moves no money and needs no signature. */
   marketPrice(): Promise<MarketPrice>;
   /** null when the user has no helper. An expired one is still returned. */
@@ -281,6 +288,7 @@ export abstract class BaseClient implements PotosiClient {
   abstract limit(user: Address): Promise<Limit>;
   abstract withdrawable(user: Address): Promise<bigint>;
   abstract health(): Promise<Health>;
+  abstract exitTerms(): Promise<ExitTerms>;
   abstract marketPrice(): Promise<MarketPrice>;
   abstract agentOf(user: Address): Promise<AgentStatus | null>;
   abstract history(): Promise<Receipt[]>;
@@ -320,6 +328,9 @@ export abstract class BaseClient implements PotosiClient {
   }
   redeemFrom(caller: Address, ptsiAmount: bigint, target: Address) {
     return this.submit({ kind: "redeem_from", caller, ptsiAmount, target });
+  }
+  exit(caller: Address, ptsiAmount: bigint, target: Address | null = null) {
+    return this.submit({ kind: "exit", caller, ptsiAmount, target });
   }
   syncFreeze(user: Address) {
     return this.submit({ kind: "sync_freeze", user });

@@ -110,6 +110,13 @@ export function encodeOperation(operation: Operation, approval?: Approval): Cont
         encodeAmount(operation.ptsiAmount),
         encodeAddress(operation.target),
       ]);
+    case "exit":
+      return call("exit", operation.caller, operation.target === null ? "redeemed" : "redeemed_from", [
+        encodeAddress(operation.caller),
+        encodeAmount(operation.ptsiAmount),
+        // An `Option<Address>`: nothing is void.
+        operation.target === null ? nativeToScVal(null) : encodeAddress(operation.target),
+      ]);
     case "sync_freeze":
       // The one event that moves the user's money. Without a loss to book there is none.
       return call("sync_freeze", null, "loss_booked", [encodeAddress(operation.user)]);
@@ -486,9 +493,10 @@ export function applyEvent(
       return { after, fee: big("fee"), feeAsset: "PTSI", priceUsed: big("price") };
     case "redeem":
     case "redeem_from":
+    case "exit":
       balances.ptsi -= amount;
       balances.bond += big("bonds");
-      if (operation.kind === "redeem_from" && operation.target === operation.caller) {
+      if (operation.kind !== "redeem" && operation.target === operation.caller) {
         position.collateral -= big("collateral_taken");
         position.debt -= big("debt_lowered");
       }

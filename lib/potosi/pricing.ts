@@ -66,20 +66,41 @@ export function tooFarFrom(nav: bigint, values: ValueInForce[], maxJumpBps: numb
 /** For how many days a value that was in force still counts against whoever takes bonds out. */
 export const MEMORY_DAYS = 30;
 
+type Report = ValueInForce & { timestamp: number };
+
+/** The official values of the last thirty days, each with when it ended. A value counts from the day it was replaced. */
+function rememberedValues(reports: Report[], now: number): { nav: bigint; ended: number; timestamp: number; inForce: boolean }[] {
+  const today = Math.floor(now / DAY);
+  return reports
+    .map(({ nav, timestamp }, i) => ({ nav, timestamp, ended: reports[i + 1]?.since ?? now, inForce: i + 1 === reports.length }))
+    .filter(({ ended }) => today - Math.floor(ended / DAY) <= MEMORY_DAYS);
+}
+
+const highestOf = (values: bigint[]): bigint => values.reduce((highest, value) => (value > highest ? value : highest), 0n);
+
 /**
  * The highest official value of the last thirty days, accrual included. `reports`
  * is oldest first. A value counts from the day it was replaced, with all it grew
  * until then, also in a silence longer than the accrual goes on for.
  */
-export function highestOfficial(reports: (ValueInForce & { timestamp: number })[], now: number, params: Params): bigint {
-  const today = Math.floor(now / DAY);
-  return reports.reduce((highest, { nav, timestamp }, i) => {
-    const ended = reports[i + 1]?.since ?? now;
-    if (today - Math.floor(ended / DAY) > MEMORY_DAYS) return highest;
-    const grow = i + 1 < reports.length ? navGrown : navAccrued;
-    const reached = grow(nav, ended - timestamp, params);
-    return reached > highest ? reached : highest;
-  }, 0n);
+export function highestOfficial(reports: Report[], now: number, params: Params): bigint {
+  return highestOf(rememberedValues(reports, now).map(({ nav, timestamp, ended, inForce }) => (inForce ? navAccrued : navGrown)(nav, ended - timestamp, params)));
+}
+
+/**
+ * What a bond costs in PTSI when no price source is asked: the highest official
+ * value of the last thirty days plus the largest gap the market may have,
+ * rounded up. Here the value in force grows for as long as nobody reports, so
+ * it is never below `redeemPrice`. It always answers.
+ */
+export function exitPrice(reports: Report[], now: number, params: Params): bigint {
+  const highest = highestOf(rememberedValues(reports, now).map(({ nav, timestamp, ended }) => navGrown(nav, ended - timestamp, params)));
+  return mulDivCeil(highest, BPS + BigInt(params.maxDeviationBps), BPS);
+}
+
+/** The lowest official value of the last thirty days, with no accrual. `exit` measures a target's debt with it. */
+export function floorPrice(reports: Report[], now: number): bigint {
+  return rememberedValues(reports, now).reduce((lowest, { nav }) => (nav < lowest ? nav : lowest), reports[reports.length - 1].nav);
 }
 
 export type OracleStatus = "ok" | "stale" | "out_of_range" | "failed";

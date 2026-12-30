@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MockClient, MockWorld, PotosiError, SCALE, TEST_WALLET_BONDS, formatMoney, saleOf, type Operation } from "@/lib/potosi";
+import { MockClient, MockWorld, ORACLE_NAMES, PotosiError, SCALE, TEST_WALLET_BONDS, VAULT_ADDRESS, formatMoney, saleOf, type Operation } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
 
@@ -28,7 +28,7 @@ const show = async () => {
   await screen.findByTestId("rows");
   return shown;
 };
-const IN_MORE = ["go-deposit", "go-withdraw", "go-yield"];
+const IN_MORE = ["go-deposit", "go-withdraw", "go-yield", "go-exit"];
 /** Presses an action, which may be behind the button of the rest. */
 const open = async (id: string) => {
   if (!sheet().open && IN_MORE.includes(id)) await userEvent.click(screen.getByTestId("go-more"));
@@ -222,6 +222,73 @@ describe("the sheet of the account", () => {
     await userEvent.click(inSheet().getByTestId("sell-submit"));
     expect(world.balances(ME)).toEqual({ bond: 0n, ptsi: 500n * SCALE });
     expect(world.position(ME)).toMatchObject({ collateral: 1_000n * SCALE, debt: 500n * SCALE });
+  });
+
+  /** An account with 1.000 bonds deposited and $300 in the wallet. */
+  const withDollars = () => {
+    world.execute(ME, { kind: "deposit", user: ME, amount: 1_000n * SCALE });
+    world.execute(ME, { kind: "mint", user: ME, amount: 300n * SCALE });
+  };
+  const failSources = () => ORACLE_NAMES.forEach((name) => world.tamperOracle(name, { failing: true }));
+
+  it("leaves in an emergency: what is given, received and lost before, and the same bonds after", async () => {
+    withDollars();
+    await show();
+    await open("go-exit");
+    expect((await inSheet().findByTestId("sheet-title")).textContent).toBe("Salida de emergencia");
+    expect(sheet().textContent).toContain("Funciona aunque fallen las fuentes de precio. Cuesta hasta 0,5% más.");
+    expect(inSheet().getByTestId("exit-submit").getAttribute("aria-disabled")).toBe("true");
+    fireEvent.change(inSheet().getByTestId("exit-amount"), { target: { value: "100" } });
+    // By hand, from the official value of 1.0850000 an hour old: see exiting.test.ts.
+    expect([await text("exit-give"), await text("exit-receive"), await text("exit-extra")]).toEqual(["$100,00", "91,61 bonos", "0,45 bonos"]);
+    await userEvent.click(inSheet().getByTestId("exit-submit"));
+    expect(await text("receipt-amount")).toBe("$100");
+    expect(await text("receipt-got")).toBe("91,61 bonos");
+    expect(await text("receipt-dollars")).toBe("$200,00");
+    expect(world.balances(ME)).toEqual({ bond: 916_153_435n, ptsi: 200n * SCALE });
+    expect(world.position(ME)).toMatchObject({ collateral: 1_000n * SCALE, debt: 300n * SCALE });
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("leaves with everything while no price source answers", async () => {
+    withDollars();
+    failSources();
+    await show();
+    await open("go-exit");
+    await userEvent.click(await inSheet().findByTestId("exit-amount-max"));
+    expect(inSheet().getByTestId<HTMLInputElement>("exit-amount").value).toBe("300");
+    expect(await text("exit-extra")).toBe("el cambio normal está cerrado");
+    await userEvent.click(inSheet().getByTestId("exit-submit"));
+    expect(await text("receipt-amount")).toBe("$300");
+    expect(world.balances(ME).ptsi).toBe(0n);
+  });
+
+  it.each<[string, () => unknown, string, string]>([
+    ["no dollars", () => {}, "No tienes dólares para cambiar.", "first-go-get"],
+    ["a frozen wallet", () => (withDollars(), world.issuerFreeze(ME)), "Quien emite los bonos detuvo esta cuenta.", "check-again"],
+    ["a frozen vault", () => (withDollars(), world.issuerFreeze(VAULT_ADDRESS)), "Ahora no pueden salir bonos de Potosí.", "check-again"],
+    [
+      "nothing to pay with",
+      () => {
+        world = new MockWorld({ seed: false });
+        world.faucet(ME, TEST_WALLET_BONDS);
+        withDollars();
+      },
+      "Potosí no tiene bonos para cambiar ahora.",
+      "check-again",
+    ],
+  ])("with %s the emergency exit opens, says why, and sends nothing", async (_, prepare, why, way) => {
+    prepare();
+    const sent = vi.spyOn(MockClient.prototype, "submit");
+    await show();
+    await open("go-exit");
+    expect(await text("first-text")).toBe(why);
+    expect(inSheet().getAllByRole("button").filter(({ className }) => className.includes("bg-ink")).map(({ dataset }) => dataset.testid)).toEqual([way]);
+    expect(inSheet().getByTestId<HTMLInputElement>("exit-amount").disabled).toBe(true);
+    const submit = inSheet().getByTestId("exit-submit");
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(submit);
+    expect(sent).not.toHaveBeenCalled();
   });
 
   it("opens the receipt of an operation over the account", async () => {
@@ -427,7 +494,7 @@ describe("the sheet of the account", () => {
     world.execute(ME, { kind: "deposit", user: ME, amount: 600n * SCALE });
     world.execute(ME, { kind: "mint", user: ME, amount: 100n * SCALE });
     await show();
-    for (const id of ["buy-bonds", "go-get", "go-give-back", "go-sell", "go-deposit", "go-withdraw"]) {
+    for (const id of ["buy-bonds", "go-get", "go-give-back", "go-sell", "go-deposit", "go-withdraw", "go-exit"]) {
       await open(id);
       const lines = await inSheet().findByTestId("lines");
       expect(lines.children.length).toBeLessThanOrEqual(3);

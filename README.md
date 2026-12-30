@@ -36,7 +36,7 @@ pnpm demo             # a testnet loan (stellar CLI, network), then the simulate
 pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 ```
 
-`pnpm judge` took <!-- figure:judge-time -->2.0 seconds<!-- /figure --> on <!-- figure:judge-date -->30 December 2026<!-- /figure --> and prints PASS or FAIL per check. `pnpm test:contracts`, with nothing compiled, took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), not counting downloads. What each command checks: [JUDGE.md](JUDGE.md).
+`pnpm judge` took <!-- figure:judge-time -->2.1 seconds<!-- /figure --> on <!-- figure:judge-date -->30 December 2026<!-- /figure --> and prints PASS or FAIL per check. `pnpm test:contracts`, with nothing compiled, took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), not counting downloads. What each command checks: [JUDGE.md](JUDGE.md).
 
 ## Where to look
 
@@ -45,7 +45,7 @@ pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 | Working product | The app and [its contracts on testnet](#contracts-on-testnet) | `pnpm judge --live`, `pnpm demo` |
 | Innovation | [A limit that falls as the price ages](#an-old-price), and a rule that refuses the pushed price of [February](docs/february.md) | `pnpm february --offline`, `pnpm accrual --offline` (the small daily amount added between two official values) |
 | Market fit | [Three rings](docs/market.md), two measured on the network and one taken from a public page, what selling costs by size, the alternatives, what it earns and [the evidence against us](docs/market.md#the-evidence-against-us) | `pnpm market:assets --check` reads the network again |
-| Code quality | Of <!-- figure:mutants-viable -->678<!-- /figure --> small changes made to the price and vault contracts to break them, the tests caught <!-- figure:mutants-caught -->671<!-- /figure -->; of <!-- figure:mutants-pricing-viable -->224<!-- /figure --> made to the app's copy of the price rules, <!-- figure:mutants-pricing-caught -->211<!-- /figure --> ([each of the others](docs/verification.md#mutation-testing)) | `pnpm test`, `pnpm test:contracts` |
+| Code quality | Of <!-- figure:mutants-viable -->678<!-- /figure --> small changes made to the price and vault contracts to break them, the tests caught <!-- figure:mutants-caught -->671<!-- /figure -->; of <!-- figure:mutants-pricing-viable -->237<!-- /figure --> made to the app's copy of the price rules, <!-- figure:mutants-pricing-caught -->223<!-- /figure --> ([each of the others](docs/verification.md#mutation-testing)) | `pnpm test`, `pnpm test:contracts` |
 
 What each command covers: [JUDGE.md](JUDGE.md).
 
@@ -100,9 +100,9 @@ The numbers behind each arrow: [the rules](#the-rules).
 | Contracts on testnet | <!-- figure:built-contracts -->4<!-- /figure --> of ours: vault, PTSI, price and test bond. Also <!-- figure:built-price-sources -->3<!-- /figure --> stand-in price sources, and a desk that sells the test bond for test USDC | [Addresses](#contracts-on-testnet) |
 | Attacks | <!-- figure:attacks-recorded -->5<!-- /figure --> recorded on testnet, all refused, and the replay of February. Anybody can run them on their own copy of the contracts | [Break It](https://potosi-lemon.vercel.app/break-it), `pnpm break-it` |
 | Evidence that checks itself | <!-- figure:judge-checks -->11<!-- /figure --> checks without a network, and <!-- figure:claims -->126<!-- /figure --> claims, most of them against testnet | `pnpm judge`, `pnpm proof` |
-| Tests | <!-- figure:tests-app -->2,025<!-- /figure --> of the app and <!-- figure:tests-contracts -->602<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->25<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
-| Mutation testing | Small faults put in the code on purpose, and caught by the tests: price contract <!-- figure:mutants-price -->298 of 300<!-- /figure -->, vault <!-- figure:mutants-vault -->373 of 378<!-- /figure -->, the app's copy of the price rules <!-- figure:mutants-pricing -->211 of 224<!-- /figure --> | [Each one left](docs/verification.md#mutation-testing), `pnpm mutants` |
-| Coverage | Tests run <!-- figure:coverage-lines -->98.6%<!-- /figure --> of the lines of the price and vault contracts, and <!-- figure:coverage-app -->86.2%<!-- /figure --> of the app's data layer | [By file](docs/verification.md#coverage), `pnpm coverage` |
+| Tests | <!-- figure:tests-app -->2,048<!-- /figure --> of the app and <!-- figure:tests-contracts -->602<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->26<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
+| Mutation testing | Small faults put in the code on purpose, and caught by the tests: price contract <!-- figure:mutants-price -->298 of 300<!-- /figure -->, vault <!-- figure:mutants-vault -->373 of 378<!-- /figure -->, the app's copy of the price rules <!-- figure:mutants-pricing -->223 of 237<!-- /figure --> | [Each one left](docs/verification.md#mutation-testing), `pnpm mutants` |
+| Coverage | Tests run <!-- figure:coverage-lines -->98.6%<!-- /figure --> of the lines of the price and vault contracts, and <!-- figure:coverage-app -->86.3%<!-- /figure --> of the app's data layer | [By file](docs/verification.md#coverage), `pnpm coverage` |
 | Reproducible builds | The source gives the <!-- figure:built-compiled -->5<!-- /figure --> compiled contracts that testnet runs, byte for byte, on a Mac with Apple silicon. On Linux the vault may differ | [How](docs/security.md#reproducible-builds), `pnpm wasm:hashes` |
 | A price rule tried on a real bond | Replayed over <!-- figure:accrual-updates -->643<!-- /figure --> official values of USTRY, a tokenized Treasury bond | [Method](docs/accrual.md), `pnpm accrual --offline` |
 | A market that is measured | One bond and one network read from mainnet, every network from a public page | [Three rings](docs/market.md), `pnpm market:assets --check` |
@@ -194,7 +194,7 @@ A bond earns a little every day, so between one official value and the next the 
 | Way out | What you give and get | Limit |
 |---|---|---|
 | Pay back | Your PTSI for your own locked bonds | It needs no price, and no pause stops it. Bonds do not leave while their issuer has frozen you or the vault |
-| Swap at the vault | PTSI for bonds, without having a loan, less <!-- figure:fee-redeem -->0.10%<!-- /figure -->. A bond counts at the highest of its official values of thirty days and the market. When the price sources fail or disagree this stops, and `exit` takes its place for a little more, [without a button in the app yet](docs/release.md#what-changed) | The vault's reserve (bonds people sold to it), or [a loan above <!-- figure:redeem-line -->80%<!-- /figure -->](docs/vault.md#redeeming-from-a-position), must have the bonds |
+| Swap at the vault | PTSI for bonds, without having a loan, less <!-- figure:fee-redeem -->0.10%<!-- /figure -->. A bond counts at the highest of its official values of thirty days and the market. When the price sources fail or disagree this stops, and `exit` takes its place for a little more: **Emergency exit**, under **More** in the account | The vault's reserve (bonds people sold to it), or [a loan above <!-- figure:redeem-line -->80%<!-- /figure -->](docs/vault.md#redeeming-from-a-position), must have the bonds |
 | The market | PTSI for test USDC in a pool on Soroswap, an exchange | A small pool of test tokens, [filled by us](docs/markets.md#what-this-shows-and-what-it-does-not) |
 
 ### What the rules leave open
@@ -222,7 +222,7 @@ In the simulated app, the one in the pictures above, nothing leaves the browser.
 ## What is not finished
 
 - **Closing a loan over the <!-- figure:close-line -->92%<!-- /figure --> line** has contract tests, and has run on testnet only [on separate contracts, with a delay of a minute instead of a day](docs/security.md#shown-on-testnet). The app does not simulate it.
-- **Leaving without a price.** `exit` gives bonds for PTSI when the price sources fail. The contract has it and the app has no button for it: it is called [from the command line](docs/release.md#what-changed).
+- **Leaving without a price, for some.** The app's emergency exit pays from the vault's reserve only: taking the bonds of a loan when the reserve is empty is called [from the command line](docs/release.md#what-changed). The fee sponsor does not pay for `exit` yet, so an account made with a passkey cannot use it.
 - **A real weekend.** Break It uses the age the price has at that moment. [The weekend case](docs/break-it.md#live-on-testnet) is only in the contract tests.
 - **New dollars depend on prices we write ourselves.** The three sources on testnet are stand-ins, refreshed by the published site when a visitor finds them over an hour old, with a key that can do nothing else. It has done so with every local process stopped, and the whole path then passed against it ([the record](docs/evidence/live-site-run.json), [what keeps testnet alive](docs/running.md#what-keeps-testnet-alive)). With no visitor for <!-- figure:reading-age -->12 hours<!-- /figure -->, the next one waits for the refresh.
 - **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet only [from the command line](docs/simulated.md#the-helper-on-testnet).

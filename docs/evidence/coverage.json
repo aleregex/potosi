@@ -490,24 +490,24 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2026-12-30T11:46:53.865Z",
+    "date": "2026-12-30T16:35:22.912Z",
     "seconds": 53,
     "totals": {
       "lines": {
-        "total": 3160,
-        "covered": 2724
+        "total": 3197,
+        "covered": 2760
       },
       "functions": {
-        "total": 973,
-        "covered": 829
+        "total": 994,
+        "covered": 850
       },
       "branches": {
-        "total": 2438,
-        "covered": 2066
+        "total": 2481,
+        "covered": 2105
       },
       "statements": {
-        "total": 3846,
-        "covered": 3271
+        "total": 3896,
+        "covered": 3320
       }
     },
     "files": {
@@ -535,20 +535,20 @@
       "lib/potosi/activity.ts": {
         "totals": {
           "lines": {
-            "total": 68,
-            "covered": 43
+            "total": 69,
+            "covered": 44
           },
           "functions": {
             "total": 8,
             "covered": 8
           },
           "branches": {
-            "total": 94,
-            "covered": 59
+            "total": 97,
+            "covered": 61
           },
           "statements": {
-            "total": 78,
-            "covered": 53
+            "total": 79,
+            "covered": 54
           }
         },
         "missedLines": [
@@ -572,11 +572,11 @@
           189,
           191,
           237,
-          240,
-          242,
-          244,
-          246,
-          249
+          243,
+          245,
+          247,
+          249,
+          252
         ]
       },
       "lib/potosi/amount.ts": {
@@ -735,24 +735,24 @@
       "lib/potosi/client.ts": {
         "totals": {
           "lines": {
-            "total": 14,
-            "covered": 13
+            "total": 15,
+            "covered": 14
           },
           "functions": {
-            "total": 14,
-            "covered": 13
+            "total": 15,
+            "covered": 14
           },
           "branches": {
-            "total": 0,
-            "covered": 0
+            "total": 1,
+            "covered": 1
           },
           "statements": {
-            "total": 14,
-            "covered": 13
+            "total": 15,
+            "covered": 14
           }
         },
         "missedLines": [
-          322
+          330
         ]
       },
       "lib/potosi/close-line.ts": {
@@ -821,7 +821,7 @@
       "lib/potosi/describe.ts": {
         "totals": {
           "lines": {
-            "total": 35,
+            "total": 36,
             "covered": 31
           },
           "functions": {
@@ -829,19 +829,20 @@
             "covered": 9
           },
           "branches": {
-            "total": 40,
+            "total": 43,
             "covered": 35
           },
           "statements": {
-            "total": 45,
+            "total": 46,
             "covered": 40
           }
         },
         "missedLines": [
-          75,
-          79,
-          81,
-          83
+          76,
+          78,
+          82,
+          84,
+          86
         ]
       },
       "lib/potosi/desk.ts": {
@@ -924,6 +925,27 @@
           "statements": {
             "total": 7,
             "covered": 7
+          }
+        },
+        "missedLines": []
+      },
+      "lib/potosi/exiting.ts": {
+        "totals": {
+          "lines": {
+            "total": 17,
+            "covered": 17
+          },
+          "functions": {
+            "total": 5,
+            "covered": 5
+          },
+          "branches": {
+            "total": 17,
+            "covered": 17
+          },
+          "statements": {
+            "total": 23,
+            "covered": 23
           }
         },
         "missedLines": []
@@ -1085,20 +1107,20 @@
       "lib/potosi/mock/client.ts": {
         "totals": {
           "lines": {
-            "total": 41,
-            "covered": 41
+            "total": 42,
+            "covered": 42
           },
           "functions": {
-            "total": 32,
-            "covered": 32
+            "total": 33,
+            "covered": 33
           },
           "branches": {
             "total": 16,
             "covered": 14
           },
           "statements": {
-            "total": 46,
-            "covered": 46
+            "total": 47,
+            "covered": 47
           }
         },
         "missedLines": []
@@ -1127,24 +1149,24 @@
       "lib/potosi/mock/world.ts": {
         "totals": {
           "lines": {
-            "total": 506,
-            "covered": 505
+            "total": 513,
+            "covered": 512
           },
           "functions": {
-            "total": 95,
-            "covered": 94
+            "total": 98,
+            "covered": 97
           },
           "branches": {
-            "total": 353,
-            "covered": 348
+            "total": 354,
+            "covered": 349
           },
           "statements": {
-            "total": 581,
-            "covered": 578
+            "total": 589,
+            "covered": 586
           }
         },
         "missedLines": [
-          634
+          646
         ]
       },
       "lib/potosi/money-map.ts": {
@@ -1213,20 +1235,20 @@
       "lib/potosi/pending.ts": {
         "totals": {
           "lines": {
-            "total": 21,
-            "covered": 21
+            "total": 23,
+            "covered": 23
           },
           "functions": {
             "total": 6,
             "covered": 6
           },
           "branches": {
-            "total": 33,
-            "covered": 33
+            "total": 37,
+            "covered": 37
           },
           "statements": {
-            "total": 24,
-            "covered": 24
+            "total": 27,
+            "covered": 27
           }
         },
         "missedLines": []
@@ -1299,20 +1321,20 @@
       "lib/potosi/pricing.ts": {
         "totals": {
           "lines": {
-            "total": 58,
-            "covered": 58
+            "total": 60,
+            "covered": 60
           },
           "functions": {
-            "total": 29,
-            "covered": 29
+            "total": 38,
+            "covered": 38
           },
           "branches": {
             "total": 53,
             "covered": 53
           },
           "statements": {
-            "total": 74,
-            "covered": 74
+            "total": 80,
+            "covered": 80
           }
         },
         "missedLines": []
@@ -1504,68 +1526,68 @@
       "lib/potosi/soroban/client.ts": {
         "totals": {
           "lines": {
-            "total": 152,
-            "covered": 126
+            "total": 156,
+            "covered": 130
           },
           "functions": {
-            "total": 54,
-            "covered": 39
+            "total": 56,
+            "covered": 41
           },
           "branches": {
-            "total": 112,
-            "covered": 80
+            "total": 120,
+            "covered": 88
           },
           "statements": {
-            "total": 173,
-            "covered": 140
+            "total": 178,
+            "covered": 145
           }
         },
         "missedLines": [
-          77,
-          98,
-          148,
-          238,
-          239,
-          240,
-          241,
-          246,
-          247,
-          248,
-          309,
-          310,
-          315,
-          316,
-          320,
-          321,
-          326,
+          78,
+          99,
+          149,
+          253,
+          254,
+          255,
+          256,
+          261,
+          262,
+          263,
+          324,
+          325,
+          330,
+          331,
+          335,
           336,
-          340,
-          344,
-          366,
-          367,
-          368,
-          369,
-          373,
-          377
+          341,
+          351,
+          355,
+          359,
+          381,
+          382,
+          383,
+          384,
+          388,
+          392
         ]
       },
       "lib/potosi/soroban/codec.ts": {
         "totals": {
           "lines": {
-            "total": 171,
-            "covered": 170
+            "total": 172,
+            "covered": 171
           },
           "functions": {
             "total": 52,
             "covered": 52
           },
           "branches": {
-            "total": 175,
-            "covered": 166
+            "total": 181,
+            "covered": 172
           },
           "statements": {
-            "total": 208,
-            "covered": 202
+            "total": 209,
+            "covered": 203
           }
         },
         "missedLines": [
@@ -2557,7 +2579,7 @@
     },
     "sources": {
       "lib/potosi/accounts.ts": "649615706f9b6f4ee62c3e722dfa454e15fa9480f8d9f3f0119b069b14e34765",
-      "lib/potosi/activity.ts": "342fe8ac346ac0b4fe703f01e9b0085c30474c5b00a65b4367f9109365653e94",
+      "lib/potosi/activity.ts": "60cf85bc3841303130612fb21ed9b03897b656920842c065aabef75e446a24ac",
       "lib/potosi/amount.ts": "0e783a073abcfc4ab6f0d54036a23a6e0ca6dd88fbaa2929e6f4587055dce835",
       "lib/potosi/backend.ts": "22ed58023a4eedaddd24bf742784f9464e7546529b46e14c5cd98b278e1ed65b",
       "lib/potosi/break-it-live.ts": "5a437539002beff7157552d9f433706fcbf0c3d9f10b0a4ac5c23407b3c578e1",
@@ -2565,33 +2587,34 @@
       "lib/potosi/break-it-rules.ts": "115a2a2d30372bb264e25b650a9430226d1136a72878ec7629ba541aa2b08da0",
       "lib/potosi/break-it.ts": "726d71b8b4c4fe8eb238c570dd5086f4bbe30cfe7617a0a7ce0e1b5db4e31e95",
       "lib/potosi/bridge.ts": "9103b9e4d24e01ffed9d4fbd77bd00b6cc61b716371a11b8cf3f950dfd932928",
-      "lib/potosi/client.ts": "5bfe57c87369cfe28f8fd3547a53048235dc0004f746c3e53981dc4d03216526",
+      "lib/potosi/client.ts": "93187646cf033537f6973efd5410e8a22f4d59e73bd5d1f40b67ba91532e4eab",
       "lib/potosi/close-line.ts": "ec60cf462d4c8310afb8c46e62b16572a39d2eb59580b3f7b9df4c7897201e11",
       "lib/potosi/config.ts": "acf5e76d34f37c6b969a734a1e23ae6a0fcba55e6da8100f9fdc301b9b429ddb",
       "lib/potosi/counter.ts": "c601194acf92e8816403e0bd8f42b583ae3f2ac212b9634e7d4f5a8237232c42",
-      "lib/potosi/describe.ts": "ce896b97737c9f11dc7ee754acd79869375eaf6860fbb7ca1f526f5523583476",
+      "lib/potosi/describe.ts": "30268f2ad8bb5e9cd03a806aa618efab2e8c055dd8a6c79919803b9026372ff1",
       "lib/potosi/desk.ts": "ddca132a06d67258d45245cbc7ef9684b1cd1663c6012cb3a9bef05f5c17bc6a",
       "lib/potosi/earned.ts": "a9014413248be245104878c3970858a94c5d1f43a5dc43ff347840b981b1b148",
       "lib/potosi/entry.ts": "7023a521648bdf0c36951c81010a1e554de7e3f77d24a218fb8724a371c2a861",
       "lib/potosi/errors.ts": "beff7ef1d8bd5a5d2318c835e420abf604a6891dc13297b445701f3a38558d63",
+      "lib/potosi/exiting.ts": "22f1190aa2abee4d37e30a58f9aaf73b2a2a196582eb88f8db1c97ac3ac53cb7",
       "lib/potosi/february.ts": "334003ec5ceccfa51d27e5179454826fdfb125eea367cea5adf4abb7eb450cae",
       "lib/potosi/growth.ts": "5bff04d3dc73c8bd6614ffdc1e6f7ba2055bc2001e5ad6f28d14516d3fdaec80",
-      "lib/potosi/index.ts": "c711855bc4c3df2bb97a57d24adc37b43e1c360eaea402c61c82d2f4b831fd15",
+      "lib/potosi/index.ts": "5cc830d0c93f3b592d45e6b822256011a7d03fb829cd1ccd8a891422feba9f67",
       "lib/potosi/keeper.ts": "e4dc8c7b2b22fbedb9b8e1ab5f15f85d92ed84724ddd0394f7169f7a138ae665",
       "lib/potosi/lending.ts": "424c7027ddad1e96b9640e65ec14cb6d16c6e7505ec9531406e4d89689091cf8",
       "lib/potosi/limit-use.ts": "25cf496f8845a3a9f3f074f64a814967c078cb2fe2e31d6bd79b2d68fbd1f6d4",
       "lib/potosi/loan.ts": "f5425318a332b86456ac65c33a37a87d6787aac91c9be2be78c0714f05fa83ba",
-      "lib/potosi/mock/client.ts": "8a26b1a49a9884df9edc8f05867781fdab876b5422d3ca9fbf70dcdf40e762e3",
+      "lib/potosi/mock/client.ts": "a3ddd9b6d090cd97ea1780ce71d49a843ed3f12a4697daeba42966922f9eca74",
       "lib/potosi/mock/persist.ts": "5b4bb5889db51f3ed6a6c82da936bf36e4dd01970359bd04683822eb1f8bc951",
-      "lib/potosi/mock/world.ts": "c7c3d9125938e50f1774de73995a69bc1a963942da950d6f7da0edb508e32388",
+      "lib/potosi/mock/world.ts": "533e3ec5e87784d5d4804c80059b7843b3c0fa7c2a7fc1e64ec50314626d43e1",
       "lib/potosi/money-map.ts": "9df4cde002359bce33c1be8952af764754d27f4c8d7db6e2b8e9a4ccc53bc391",
       "lib/potosi/pace.ts": "8859a9cb5a7080af6c8347c42b3557137a545054ca909fd04bf4ae2b764046ad",
       "lib/potosi/params.ts": "963594c3a02e5b6c097290a8a6fc353f4752f13b86d539da084127a2e9785c4b",
-      "lib/potosi/pending.ts": "b284f43b157b904634eed58aae8ed330e08f187bc484ccede67075a71c2ba61c",
+      "lib/potosi/pending.ts": "66a27800f705c76b18ec2fada75037d7b2e79874d4fae78e61df676b34b2fd6c",
       "lib/potosi/pool.ts": "6c2cc480f7a5c0c87db49d702b9d553c8ba26d091ea74c101fae4d6f46f4d00f",
       "lib/potosi/present.ts": "e7baf040d5ad07b56ca5cc9b970ad818f93d4d16cafbdc3881c50410fced9be4",
       "lib/potosi/price-refresh.ts": "7c0bbd041b752a2ee532a86c432ebf40198da951a50320be8a73d4a816902857",
-      "lib/potosi/pricing.ts": "36cdd2e9aa99330284dc5badeba7b36321d0c3d9c60e56b84adfeecc684adafa",
+      "lib/potosi/pricing.ts": "79bd66b4c46c8728d3eb6051b9740c7b5bdb58d3692d51c12da7f3c1deb357e7",
       "lib/potosi/refusal-store.ts": "fcfdee495445c62569e779bf7f48660bfc38d491bb2209dad9f4e1e171a3395d",
       "lib/potosi/release.ts": "b314ae5fe7d25aeee8abac785e0e9e440bf8674123e5950e3d1b8027d97e764a",
       "lib/potosi/sample-story.ts": "3c779254385163d1fcd45cdf2cfad7356095a366cd1848c2c36d7c5da9fd236c",
@@ -2599,8 +2622,8 @@
       "lib/potosi/share.ts": "474a7acc4fea32048edb20b7814486bd0168f72be239e9944323daa807f71a6a",
       "lib/potosi/soroban/account-events.ts": "e9129da8c60484892e85fbce05e0cbc7975c6005473765a3388097298ca8b419",
       "lib/potosi/soroban/backend.ts": "dda39fc51d996847a935529ed73d434cd47fd352147906b665a066b85b3b2ee3",
-      "lib/potosi/soroban/client.ts": "724c4acdbd82a833806b880e0ad8d17387dca2bbc14bed97cedba1bd0f857764",
-      "lib/potosi/soroban/codec.ts": "d127f23a414d5914dbe424d678ce7b8a5bd9856eefcc4cc4d14485944ecf8f2e",
+      "lib/potosi/soroban/client.ts": "a098cd11ed7550323de1aa90a2047fe1e75440d79a9f88f49c8ecb847ccc4ac5",
+      "lib/potosi/soroban/codec.ts": "32ee3ae5279b7d7d702e0f4c903a8d7a784b7f2a9119335439fdf31b9d2355ba",
       "lib/potosi/soroban/deployment.ts": "48f7456295b0df51ea088cd83c8b33d74ee7578d0e47cc24d554fc575a20176b",
       "lib/potosi/soroban/desk.ts": "59fe755951b0ee153e63efd02fa57a4a29c6e048306ae71f391ea4758475a6d4",
       "lib/potosi/soroban/event-history.ts": "0bbe67fe9bf4d9d6e9daf6b8dd7839258778fa33d9bebb9de602e7a24290783f",
@@ -2648,7 +2671,7 @@
       "app/first/price.test.tsx": "6acc1e5833acbeca42834c44738d61e785bc34ed9af77ba532859004d598c12e",
       "app/first/proof-page.test.tsx": "2558bc5101e019086d72adc8920f265da7226cb6aa6ae8870dc7e36b77415978",
       "app/first/screens.test.tsx": "571637e28b407ce148ee12fe553b2b0bae4cf7d3db41bb9701a65b1fd3b1d6b4",
-      "app/first/sheet.test.tsx": "e6295dd93be800c075d0e7bc63ce330f1d1486e2318508a1fa90ba37b4aa15eb",
+      "app/first/sheet.test.tsx": "3d1ca5caf6da308a6ff95b521dbcb1d4e17595e468e8673abc34d1b23b00b8d7",
       "app/first/tell-author.test.tsx": "73325b973aa0b16745c8ad261fa8b2deafa2b17f166ec1f158e3966c0a8b94a4",
       "app/how-it-works/how-it-works-screen.test.tsx": "a1fe62ec2d78eb3e150f4f54746d65c7b5aa73ecb920bf0508834e5320f0b74e",
       "app/how-it-works/market-fact.test.tsx": "194816c051e661bf052a99b61f062c3a1cf3c8b09c22a812f8512660777acbc1",
@@ -2678,7 +2701,7 @@
       "lib/potosi/__tests__/lending.test.ts": "b1f2cace113f45f157de44de4c25a77adefc57f267acea8d73c61ddc9efa595e",
       "lib/potosi/__tests__/money-map.test.ts": "dd12d1b4f07cfbc1afa18650d1d4a40c607912eaa2d100d89b4b6238495ad41d",
       "lib/potosi/__tests__/pool.test.ts": "a94022c97a1fd3bfb76c53a748bf9033c8c7a4a92bbdb90eb0d99485143b8149",
-      "lib/potosi/__tests__/pricing.test.ts": "dcc682de397c6c86a30985034a36091269a76bbc3d3207e90f422516b8f90928",
+      "lib/potosi/__tests__/pricing.test.ts": "f8699220fed9d75307e085851db6d1de276b81eb8f259fbe51ddc1c277306036",
       "lib/potosi/__tests__/units.test.ts": "62e9f6da3acce434b6a848d0fe5e99e7bb70d8f6f19d60fe90d7540998b3adbe",
       "lib/potosi/__tests__/vault.test.ts": "59876189885c4414b6142e48269e761ca353329c1bfddd27ba439669b51fd054",
       "lib/potosi/__tests__/week.test.ts": "ebb6d802b6de07f5f6e4a7e73753418236f11592fa9d8b07680958085fc5f04a",
@@ -2688,17 +2711,18 @@
       "lib/potosi/amount.test.ts": "52bbbbd788c19e479e26ff508ea6bb28f76f3d8fbc2dec2339bacd8748269511",
       "lib/potosi/desk.test.ts": "25685db92aa3898e20b5e962e7afc1a6b2b11b098db3749b4e9322769fb8a140",
       "lib/potosi/earned.test.ts": "99c80167eb8cd84490179df5b434e240549ac7625357626d7698f5668c8e8324",
+      "lib/potosi/exiting.test.ts": "f3f232eaa1f0c516a7cfe0407f9743dad209cd456fecbeb8a86a5648d55ec122",
       "lib/potosi/growth.test.ts": "542b59d1a1e1acc9c194882151ccb3bb4742c05421c1b52bf89eb6e385ec1ecc",
       "lib/potosi/limit-use.test.ts": "1fe5bb450fb245252b26189d342c47e8bf7ce64027dd8f92c6514478464bacb2",
       "lib/potosi/loan.test.ts": "a18a3717684a887096c1b1308bae92b3e01c518aed0537c3eb5f1dd27e5d9023",
       "lib/potosi/pace.test.ts": "bd8ce02f7b1ef30cae4689d052b8e1e258e23ec01c9aae4fada2d6c1fd4f5049",
-      "lib/potosi/pending.test.ts": "477ed2fe9b05cf3023fe599e5813e804fee87a28f1260dd75fa4bd35d9382154",
+      "lib/potosi/pending.test.ts": "58f813f15203a5a26765310d1b2bc5ab35d37c9819bd11988f58c0aefcc1b6ff",
       "lib/potosi/present.test.ts": "7d3883c9d9a64663d7509830b7660553eb2539f3a0c93e5389812a092e6c803b",
       "lib/potosi/selling.test.ts": "cc62410cc024e1641b99fdaef158e9748643b4d4ec9a4392e7751012f111dc53",
       "lib/potosi/share.test.ts": "ac4ad9d800a12c117b456163346516f1e5f8bf45326084fac0b6f5d4076fcdca",
       "lib/potosi/soroban/client.agent.test.ts": "44dd94692a78f4ef8bb050c648faf64a1441c33c7e3b8a74f2d7a00c93f3c57c",
-      "lib/potosi/soroban/client.test.ts": "8782ebcd1517033d510c6e77418cba76af3aa6f97694f31ec99172e082eedf5a",
-      "lib/potosi/soroban/codec.test.ts": "01ab4ac0aae2b231aa917e2fa536122f483157dbbcc8615bf0d6f670e148df83",
+      "lib/potosi/soroban/client.test.ts": "2facbac084d33d5d920478aa3c77ec5f74d69ae1f3cd78e404f345375e08da7c",
+      "lib/potosi/soroban/codec.test.ts": "d180416b69dfce46655c05fc3c1355476172af1d55e8bf6c089337103079e6f0",
       "lib/potosi/soroban/desk.test.ts": "e7c2a6a13a8eb85596c4c2ba1569693b0ddff7ebe0e4a686aac8a2704cb2a782",
       "lib/potosi/soroban/events.test.ts": "18f7e80c450df7535fab81b8a65157bb7bf1077d483397b0e69e5cc3acc9b594",
       "lib/potosi/soroban/network.test.ts": "aa489486057209e4077a26482a4fdab59af5f97862891ab38d6a9b6ac6d16d28",
@@ -2783,7 +2807,7 @@
       "app/first/price.test.tsx": 6,
       "app/first/proof-page.test.tsx": 14,
       "app/first/screens.test.tsx": 116,
-      "app/first/sheet.test.tsx": 43,
+      "app/first/sheet.test.tsx": 49,
       "app/first/tell-author.test.tsx": 6,
       "app/how-it-works/how-it-works-screen.test.tsx": 1,
       "app/how-it-works/market-fact.test.tsx": 3,
@@ -2811,7 +2835,7 @@
       "lib/potosi/__tests__/lending.test.ts": 13,
       "lib/potosi/__tests__/money-map.test.ts": 12,
       "lib/potosi/__tests__/pool.test.ts": 16,
-      "lib/potosi/__tests__/pricing.test.ts": 63,
+      "lib/potosi/__tests__/pricing.test.ts": 66,
       "lib/potosi/__tests__/units.test.ts": 6,
       "lib/potosi/__tests__/vault.test.ts": 40,
       "lib/potosi/__tests__/week.test.ts": 6,
@@ -2821,17 +2845,18 @@
       "lib/potosi/amount.test.ts": 51,
       "lib/potosi/desk.test.ts": 23,
       "lib/potosi/earned.test.ts": 2,
+      "lib/potosi/exiting.test.ts": 10,
       "lib/potosi/growth.test.ts": 6,
       "lib/potosi/limit-use.test.ts": 6,
       "lib/potosi/loan.test.ts": 9,
       "lib/potosi/pace.test.ts": 5,
-      "lib/potosi/pending.test.ts": 6,
+      "lib/potosi/pending.test.ts": 7,
       "lib/potosi/present.test.ts": 6,
       "lib/potosi/selling.test.ts": 3,
       "lib/potosi/share.test.ts": 4,
       "lib/potosi/soroban/client.agent.test.ts": 10,
-      "lib/potosi/soroban/client.test.ts": 28,
-      "lib/potosi/soroban/codec.test.ts": 102,
+      "lib/potosi/soroban/client.test.ts": 29,
+      "lib/potosi/soroban/codec.test.ts": 103,
       "lib/potosi/soroban/desk.test.ts": 7,
       "lib/potosi/soroban/events.test.ts": 10,
       "lib/potosi/soroban/network.test.ts": 3,
@@ -2865,7 +2890,7 @@
       "tests/unit/deployments.test.ts": 6,
       "tests/unit/february-source.test.ts": 5,
       "tests/unit/findings.test.ts": 2,
-      "tests/unit/first-screens-copy.test.ts": 61,
+      "tests/unit/first-screens-copy.test.ts": 62,
       "tests/unit/freshness.test.ts": 9,
       "tests/unit/issuer-rules.test.ts": 34,
       "tests/unit/judge-net.test.ts": 15,

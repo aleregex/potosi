@@ -26,6 +26,7 @@ import type {
 } from "../client";
 import { TEST_USDC_CAP, deskQuote, type DeskTerms, type Purchase } from "../desk";
 import { PotosiError, isPotosiError, type ErrorName } from "../errors";
+import type { ExitTerms } from "../exiting";
 import {
   INTEREST_XLM,
   borrowLimit,
@@ -45,6 +46,8 @@ import { marketOf, type Reserves } from "../pool";
 import { DAY, DEFAULT_PARAMS, HOUR, RATE_SCALE, type Params } from "../params";
 import {
   classifyOracles,
+  exitPrice,
+  floorPrice,
   maxDebt,
   maxLtvBps,
   mintPrice,
@@ -470,6 +473,15 @@ export class MockWorld {
       shortfall: this.state.shortfall,
       unbooked: unbookedLoss(this.state),
       frozen: this.state.bondFrozen.has(VAULT_ADDRESS),
+    };
+  }
+
+  exitTerms(): ExitTerms {
+    return {
+      price: exitPrice(this.state.reports, this.state.now, this.params),
+      normalPrice: this.price().redeemPrice,
+      maxExtraBps: this.params.maxDeviationBps,
+      reserve: this.state.reserve,
     };
   }
 
@@ -1010,9 +1022,27 @@ function doWithdraw(state: State, params: Params, user: Address, amount: bigint)
   return priceUsed;
 }
 
+/** What a redemption charges for a bond, and the price the threshold of its target is measured at. */
+interface RedemptionPrices {
+  price: bigint;
+  targetPrice: bigint;
+}
+
+/** `redeem`: the higher of the official value and the market. It needs price sources that agree with that value, and nothing else about its age. */
+function redeemPrices(state: State, params: Params): RedemptionPrices {
+  const { redeemPrice: price, redeemPriceError } = readPrice(state, params);
+  if (price === null) throw new PotosiError(redeemPriceError ?? "NotEnoughOracles");
+  return { price, targetPrice: price };
+}
+
+/** `exit`: no source is asked. At its higher price a false official value would leave nobody to redeem from, so the threshold has the lowest one. */
+const exitPrices = ({ reports, now }: State, params: Params): RedemptionPrices => ({
+  price: exitPrice(reports, now, params),
+  targetPrice: floorPrice(reports, now),
+});
+
 /**
- * Redemption at the higher of the official value and the market. It needs price
- * sources that agree with that value, and nothing else about its age.
+ * PTSI for bonds, at the prices of `pricesOf`.
  * Without a `target` it is paid from the reserve alone. With one, the part
  * the reserve cannot cover comes out of that position, lowering its debt by
  * the same value.
@@ -1024,13 +1054,13 @@ function doRedeem(
   ptsiAmount: bigint,
   target: Address | null,
   detail: Detail,
+  pricesOf: (state: State, params: Params) => RedemptionPrices,
 ): void {
   requirePositive(ptsiAmount);
   requireVaultOpen(state);
   if (state.bondFrozen.has(caller)) throw new PotosiError("PositionFrozen");
   requireNoUnbookedLoss(state);
-  const { redeemPrice: price, redeemPriceError } = readPrice(state, params);
-  if (price === null) throw new PotosiError(redeemPriceError ?? "NotEnoughOracles");
+  const { price, targetPrice } = pricesOf(state, params);
   const { gross, out, fee } = redeemQuote(ptsiAmount, price, params);
   if (out <= 0n) throw new PotosiError("AmountTooSmall");
   if ((state.ptsi.get(caller) ?? 0n) < ptsiAmount) throw new PotosiError("InsufficientBalance");
@@ -1048,7 +1078,7 @@ function doRedeem(
       position.collateral > 0n &&
       !isHalted(state, target) &&
       // Debt strictly above the threshold share of the collateral's value.
-      position.debt * SCALE * BPS > position.collateral * price * BigInt(params.redeemFromMinLtvBps);
+      position.debt * SCALE * BPS > position.collateral * targetPrice * BigInt(params.redeemFromMinLtvBps);
     if (!eligible) throw new PotosiError("TargetNotEligible");
     // Never more bonds than the position holds, nor than its debt is worth (rounded down).
     if (rest > position.collateral || rest > mulDivFloor(position.debt, SCALE, price)) {
@@ -1191,12 +1221,17 @@ function applyOperation(state: State, signer: Address, operation: Operation, par
 
     case "redeem":
       requireAuth(signer, operation.caller);
-      doRedeem(state, params, operation.caller, operation.ptsiAmount, null, detail);
+      doRedeem(state, params, operation.caller, operation.ptsiAmount, null, detail, redeemPrices);
       break;
 
     case "redeem_from":
       requireAuth(signer, operation.caller);
-      doRedeem(state, params, operation.caller, operation.ptsiAmount, operation.target, detail);
+      doRedeem(state, params, operation.caller, operation.ptsiAmount, operation.target, detail, redeemPrices);
+      break;
+
+    case "exit":
+      requireAuth(signer, operation.caller);
+      doRedeem(state, params, operation.caller, operation.ptsiAmount, operation.target, detail, exitPrices);
       break;
 
     case "sync_freeze":
