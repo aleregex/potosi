@@ -418,9 +418,9 @@ The app's cases come from fixed seeds and are the same on each run. The contract
 
 **GitHub runs it.** The repository is public, and the workflows are `ci.yml`, on a push to `main`, on pull requests, nightly and by hand, and [`reporter.yml`](../.github/workflows/reporter.yml), which refreshes testnet's prices, every hour and by hand. What the [list of runs](https://github.com/aleregex/potosi/actions) showed on 2026-12-30:
 
-- `CI` on a push to `main` [passed](https://github.com/aleregex/potosi/actions/runs/52794975809): the secret scan, the app on Node 22 and 24, and the end-to-end tests. Its Contracts job ran none of the contract checks, because no contract had changed, and said "contracts did not change: skipping".
-- The last run in which the contract checks themselves ran and passed was [on 2026-12-24](https://github.com/aleregex/potosi/actions/runs/51662600191). The contracts have changed since, so no run on GitHub speaks for the current ones.
-- `Price reporter`, started by hand, [passed](https://github.com/aleregex/potosi/actions/runs/52789846685). No scheduled run of it, and no nightly run, had passed.
+- `CI` on a push to `main` [passed](https://github.com/aleregex/potosi/actions/runs/52806242997) with every job: the secret scan, the app on Node 22 and 24, the end-to-end tests, and the Contracts job, which ran the contract tests in a clean clone and then `scripts/check-contracts.sh`. That push changed the workflow file, which is one of the things that make the Contracts job run; on a push that changes no contract it says "contracts did not change: skipping".
+- The long contract tests, started by hand, [passed](https://github.com/aleregex/potosi/actions/runs/52801621046). No nightly run of them had happened yet.
+- `Price reporter`, started by hand, [passed](https://github.com/aleregex/potosi/actions/runs/52789846685). No scheduled run of it had passed.
 
 Before that day the repository was private with no Actions minutes left, and jobs ended in seconds without starting: a red mark from then says nothing about the code. The results in the tables of this page and in [evidence/](evidence/) are from runs on a developer's computer, each with its date.
 
@@ -440,7 +440,7 @@ A red job does not block a merge by itself. To enforce it, the jobs have to be s
 
 ## Not covered yet
 
-- No run of the contract checks or of the long tests on GitHub has passed on the current contracts ([above](#what-ci-runs)). The last full run of the long tests was by hand, on 2026-12-28 ([security.md](security.md#fuzzing)).
+- The contract checks and the long tests have each passed once on GitHub on the current contracts, on 2026-12-30 ([above](#what-ci-runs)). No nightly run of the long tests has happened yet, so nothing says they pass night after night.
 - There is no fuzzing across the whole system. Property tests run inside single crates.
 - CI checks nothing against testnet or a deployed contract; `pnpm proof`, `pnpm break-it`, `pnpm keeper --demo`, `pnpm x402:demo`, `pnpm peg:check`, `pnpm markets:demo`, `pnpm blend:demo` and `pnpm cctp` are run by hand.
 - The secret scan reads the current tracked files, not the git history, and only knows the formats listed above.
