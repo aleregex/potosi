@@ -17,7 +17,7 @@ The simulated app on a desktop, one picture per step. Below, the same app on a p
 ## Who it is for
 
 - **Somebody who holds tokenized Treasury bonds and needs dollars without selling them** ([how it works](docs/vault.md#how-it-works), [the alternatives](docs/market.md#what-a-holder-who-needs-dollars-can-do)).
-- **A wallet or app developer who wants to offer that**, with [one button](examples/spend-without-selling.tsx) and a copy of [`lib/potosi`](lib/potosi), which is not a published package ([the wallet's side](docs/market.md#who-adopts-it)).
+- **A wallet or app developer who wants to offer that**, with [one button](examples/spend-without-selling.tsx) and the client of [`lib/potosi`](lib/potosi), installed from a tarball that `pnpm client:pack` builds; it is not on the npm registry yet ([the wallet's side](docs/market.md#who-adopts-it)).
 
 Outside use so far, on testnet: of the {{accounts-total}} accounts that had used the vault on {{accounts-date}}, {{accounts-not-ours}} are confirmed as somebody else's, and {{testers-named}} ([how they are counted](docs/simulated.md#testnet)).
 

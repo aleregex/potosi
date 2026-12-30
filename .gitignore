@@ -56,3 +56,6 @@ target/
 
 # local keys of the testnet scripts (market maker)
 .potosi
+
+# the client package that pnpm client:pack builds
+/dist-client/

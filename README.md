@@ -17,7 +17,7 @@ The simulated app on a desktop, one picture per step. Below, the same app on a p
 ## Who it is for
 
 - **Somebody who holds tokenized Treasury bonds and needs dollars without selling them** ([how it works](docs/vault.md#how-it-works), [the alternatives](docs/market.md#what-a-holder-who-needs-dollars-can-do)).
-- **A wallet or app developer who wants to offer that**, with [one button](examples/spend-without-selling.tsx) and a copy of [`lib/potosi`](lib/potosi), which is not a published package ([the wallet's side](docs/market.md#who-adopts-it)).
+- **A wallet or app developer who wants to offer that**, with [one button](examples/spend-without-selling.tsx) and the client of [`lib/potosi`](lib/potosi), installed from a tarball that `pnpm client:pack` builds; it is not on the npm registry yet ([the wallet's side](docs/market.md#who-adopts-it)).
 
 Outside use so far, on testnet: of the 159 accounts that had used the vault on 30 December 2026, 0 are confirmed as somebody else's, and no tester is named yet ([how they are counted](docs/simulated.md#testnet)).
 
@@ -43,7 +43,7 @@ pnpm demo             # a testnet loan (stellar CLI, network), then the simulate
 pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 ```
 
-`pnpm judge` prints PASS or FAIL for each of its 14 checks. It took 2.0 seconds on 30 December 2026. `pnpm proof` asks about 126 claims. At the last count 2,135 tests of the app and 602 of the contracts passed (`pnpm test`; `pnpm test:contracts`, which took 4 minutes with nothing compiled on an Apple M4 Pro, 12 cores, downloads apart). Of 678 small faults put in the price and vault contracts on purpose, the tests caught 671 ([each of the others](docs/verification.md#mutation-testing)). What each command checks, and what a PASS means: [JUDGE.md](JUDGE.md).
+`pnpm judge` prints PASS or FAIL for each of its 15 checks. It took 2.1 seconds on 30 December 2026. `pnpm proof` asks about 126 claims. At the last count 2,171 tests of the app and 602 of the contracts passed (`pnpm test`; `pnpm test:contracts`, which took 4 minutes with nothing compiled on an Apple M4 Pro, 12 cores, downloads apart). Of 678 small faults put in the price and vault contracts on purpose, the tests caught 671 ([each of the others](docs/verification.md#mutation-testing)). What each command checks, and what a PASS means: [JUDGE.md](JUDGE.md).
 
 ## What is different here
 
