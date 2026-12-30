@@ -18,6 +18,7 @@ import { differences, eventOfReply, madeACompleteLoan, recordProblems, recount }
 import { answerProblems, checkClaims, NoAnswer, parseClaims, type Answers, type Claim, type Observation } from "./claims.ts";
 import { checkLoan, comparableMeta, LOAN_FILE, type LoanFile } from "./judge-loan.ts";
 import { describeNow, whyNoLoan, type Now } from "./judge-now.ts";
+import { OWNER_RUNS, ownerRunsLive } from "./judge-owner-runs.ts";
 import { siteUrl } from "./live-site.ts";
 import { addressExists, argumentValue, contractCode, contractCodeHash, horizonTransaction, horizonUrl, request, rpcCall, rpcTransaction, simulate, twice } from "./judge-net.ts";
 import { line, type CheckResult, type Criterion, type Report } from "./judge-report.ts";
@@ -219,6 +220,9 @@ const OFFLINE: Check[] = [
   { id: "claims", title: "claims have a supporting answer", criteria: ["working product", "code quality"], run: claimsFile },
   { id: "accounts", title: "recorded accounts add up", criteria: ["working product"], run: recordedAccounts },
   { id: "mutants", title: "mutant and coverage records are current", criteria: ["code quality"], run: mutantsAndCoverage },
+  { id: "admin-signers", title: "admin signers record", criteria: OWNER_RUNS.admin.criteria, run: OWNER_RUNS.admin.offline },
+  { id: "paid", title: "PTSI paid as a dollar record", criteria: OWNER_RUNS.paid.criteria, run: OWNER_RUNS.paid.offline },
+  { id: "real-runs", title: "real wallet and passkey records", criteria: OWNER_RUNS.real.criteria, run: OWNER_RUNS.real.offline },
 ];
 
 const TESTS: Check = { id: "tests-now", title: "the app's tests pass now", criteria: ["code quality"], run: testsNow };
@@ -443,6 +447,7 @@ const LIVE: Check[] = [
   { id: "readme-live", title: "README links exist on testnet", criteria: ["working product"], run: () => linkedOnNetwork(read("README.md")) },
   { id: "accounts-live", title: "accounts agree with the network", criteria: ["working product"], run: accountsOnNetwork },
   { id: "proof-page", title: "live proof page links exist", criteria: ["working product"], run: proofPage },
+  ...ownerRunsLive(),
 ];
 
 /** Why the network cannot be asked, or null when both services answer. */

@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { answerProblems, answerTo, parseClaims, type Answers, type Claim, type Result } from "../../scripts/lib/claims";
+import { ownerRunsLive } from "../../scripts/lib/judge-owner-runs";
 import { checkLoan, comparableMeta, digestOf, type LoanFile } from "../../scripts/lib/judge-loan";
 import { appTestFiles, appTests, measuredFiles, writtenRustTests, writtenTests } from "../../scripts/lib/app-tests";
 import { NOT_RUN, ONLY_APP_TESTS, render, type Report } from "../../scripts/lib/judge-report";
@@ -391,7 +392,7 @@ describe("--live", () => {
     expect(code).toBe(1);
     expect(stdout).toContain("The problem is the network, not Potosí: ");
     expect(stdout).toMatch(/^PASS {2}recorded loan /m);
-    expect(stdout.match(/^FAIL .*not compared, the network did not answer/gm)).toHaveLength(7);
+    expect(stdout.match(/^FAIL .*not compared, the network did not answer/gm)).toHaveLength(7 + ownerRunsLive().length);
   }, SLOW);
 
   it("accepts a network that returns the recorded loan, and does not blame it for a missing page", async () => {
