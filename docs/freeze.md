@@ -107,7 +107,7 @@ It does not make the bond accept transfers. If the issuer already requires autho
 - Can: decide when a loss is written off, and so when exits open again; reopen a position after the issuer unfreezes the user; pause issuance; switch the exit-only mode.
 - Cannot: take bonds or PTSI, choose who pays, charge a position that the issuer has not frozen, stop `repay`, or reopen a position the issuer keeps frozen.
 - Can make a mistake: writing off before syncing the frozen holder saves the holder and charges everybody else. Whoever watches can prevent it, because `sync_freeze` needs no permission.
-- **Is needed.** If a loss is larger than what the frozen holder has, or nobody was frozen, exits stay closed until the admin writes it off or the bonds come back. If the admin key is lost, that can be forever: the admin cannot be replaced.
+- **Is needed.** If a loss is larger than what the frozen holder has, or nobody was frozen, exits stay closed until the admin writes it off or the bonds come back. If the admin key is lost, that can be forever: only the admin can propose another ([security.md](security.md#not-defended-and-accepted)).
 
 **The issuer and the rest**
 

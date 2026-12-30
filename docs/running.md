@@ -192,16 +192,18 @@ The source of truth is [`deployments/testnet.json`](../deployments/testnet.json)
 | Contract | ID |
 |---|---|
 | Bond (test Treasury bond, TBOND) | `CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI` |
-| Price | `CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX` |
-| PTSI | `CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN` |
-| Vault | `CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT` |
-| Stand-in oracle for Reflector | `CBRO3B4VGH255VO5LXZZAX33QLSDGPTTICHKUZSZDQ3MFPLS47FT6LQZ` |
-| Stand-in oracle for RedStone | `CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM` |
-| Stand-in oracle for Chainlink | `CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7` |
-| PTSI/USDC pair on Soroswap | `CA4N5VGZIKYUHTKQNWIQ53QMPKKMONKX4NINDHGDE2YCAFNX2ZJSKIOO` |
-| Lending pool on Blend v2 | `CA7BH4WW6SLWOBQIONR5BL2NZCCAPBYECM3MDFKMRXSOPLLFZUSK73DM` |
+| Price | `CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C` |
+| PTSI | `CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK` |
+| Vault | `CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK` |
+| Stand-in oracle for Reflector | `CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7LE` |
+| Stand-in oracle for RedStone | `CATPSDYHRS7ZPTIALRLOFOC44UVNEAAG5THXSJHFCSZASRVRE5SMGM3D` |
+| Stand-in oracle for Chainlink | `CDFYBQYEWD3PTMY33D2JEUSL3SOYL3ROSEKXLMSV2K567A3I2RBDHDHM` |
+| Desk that sells test bonds | `CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND` |
+| The desk's test USDC (TUSDC, ours) | `CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW` |
+| PTSI/USDC pair on Soroswap | `CBBYXCCO5TQR6JWXM6FRTWCEE6J5WDI3A2PVMRD6RQL2SDGO5WZC7MKK` |
+| Lending pool on Blend v2 | `CCEW2UZNNXYIZXQIEN2YYJVBULIYQWRJW3UUGVMNB4B3JM7EVTGT5PPK` |
 
-Each runs the Wasm that the current source builds (`pnpm wasm:hashes`). The earlier ones are listed under `superseded` in `deployments/testnet.json`.
+The bond, the price contract, PTSI, the vault and the stand-in oracles run the Wasm that the current source builds (`pnpm wasm:hashes`); `pnpm proof` compares the hash of the desk and its USDC too. The pools are Soroswap's and Blend's. The contracts before these are in [release.md](release.md#the-contracts-before).
 
 The rules in short: borrow up to 90% of the bonds' value while the official price is under 12 hours old, falling to 80% at 72 hours and to nothing after 96; an account can be closed by anyone only if its debt stays above 92% of its bonds' value for more than 24 hours after being reported. All parameters and why: [`docs/parameters.md`](parameters.md), [`docs/vault.md`](vault.md).
 
@@ -254,7 +256,7 @@ pnpm prices:rehearse run --dir <folder> --no-keys                   # what the v
 
 ### The desk that sells test bonds
 
-`/buy` sells test bonds for test USDC at the official value ([what is simulated](simulated.md#testnet)). On testnet it stays hidden until somebody with the identity `potosi-issuer` deploys the desk. That takes the `stellar` CLI, rustup and an official value under 96 hours old:
+`/buy` sells test bonds for test USDC at the official value ([what is simulated](simulated.md#testnet)). On testnet the app offers it because `deployments/testnet.json` names a desk, deployed on 2026-12-30. Deploying another takes the identity `potosi-issuer`, the `stellar` CLI, rustup and an official value under 96 hours old:
 
 ```bash
 pnpm desk:deploy             # checks everything and says what it would do. Sends nothing

@@ -13,7 +13,7 @@ Figures were read on 2026-12-27. They move: run `pnpm mainnet:plan` again before
 1. **There are two price feeds, and only one is independent.** [Details](#prices). A run needs both to answer, and a wrong official value has only one feed to contradict it.
 2. **Who may hold the bond.** The issuer's terms exclude US persons, and its services exclude residents of more countries. [Details](#the-bond). Whoever signs has to be allowed, and whether a contract may hold the bond for others is a question for the issuer and a lawyer.
 3. **The contracts are unaudited.**
-4. **The fix for two stolen keys is not on testnet yet.** In the contracts deployed there the price admin's key takes nearly every bond ([S-15](security.md#s-15)) and the reporter's drains the reserve ([S-14](security.md#s-14)). The current source, which is what this run would deploy, closes both ([release.md](release.md)). Nobody outside the project has reviewed that fix.
+4. **The fix for two stolen keys is new.** With the contracts before it, the price admin's key took nearly every bond ([S-15](security.md#s-15)) and the reporter's drained the reserve ([S-14](security.md#s-14)). The current source, which is what this run would deploy, closes both, and testnet runs it only since 2026-12-30 ([release.md](release.md)). Nobody outside the project has reviewed that fix.
 
 The vault that can hold the real bond, which asks it `authorized` ([security.md](security.md#whose-freeze-counts)), is deployed on testnet and was rehearsed with a classic asset as the bond on 2026-12-27. Nothing is on mainnet.
 

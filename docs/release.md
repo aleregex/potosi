@@ -1,12 +1,12 @@
-# The next release: `delays-and-bounds`
+# The release `delays-and-bounds`
 
-What changes, how holders move, how to switch the live site, and what stops the switch.
+What changed, how holders of the old vault leave, how the live site is switched, and what stops a switch.
 
-**It is not deployed.** The live site runs the contracts in [`deployments/testnet.json`](../deployments/testnet.json). The current source builds the ones in [`deployments/next-release.json`](../deployments/next-release.json). `pnpm wasm:hashes` checks both, the first from the commit it was built from.
+**It is deployed**, on Stellar testnet, since 2026-12-30: the price contract with its sources, PTSI, the vault and the [desk](simulated.md#testnet) that sells test bonds. Their addresses are in [`deployments/testnet.json`](../deployments/testnet.json), and their transactions in [evidence.md](evidence.md#the-release-of-30-december). `pnpm wasm:hashes` checks that the current source builds them. A copy of the app uses the contracts of the file it was built with, so the live site changes when it is [published again](#switching-the-live-site).
 
-## What changes
+## What changed
 
-| | On testnet now | This release |
+| | Before | This release |
 |---|---|---|
 | Changing the parameters, the reporter or the sources | At once | [Five days](parameters.md#the-delay) after it is announced on chain. It can be cancelled |
 | What a change may set | Almost anything | Only values inside [bounds in the code](parameters.md#bounds-no-key-can-pass) |
@@ -23,7 +23,7 @@ What changes, how holders move, how to switch the live site, and what stops the 
 | Age of a price reading | Up to 2 hours | [Up to 12 hours](freshness.md) |
 | Vault configuration | Fees up to 100%, any close delay | Fees up to 1%, a close delay of 1 to 7 days, other [bounds](parameters.md#bounds-no-key-can-pass) |
 
-Of the default parameters, only `oracle_max_age_secs` changes, from 7,200 to 43,200. `repay` and `withdraw` without debt are as they were: they need no price source, and neither does `settle`.
+Of the default parameters, only `oracle_max_age_secs` changed, from 7,200 to 43,200. `repay` and `withdraw` without debt are as they were: they need no price source, and neither does `settle`.
 
 PTSI, the bond and the stand-in sources keep their code. PTSI's admin has one power, naming the vault once, so it has nothing to delay.
 
@@ -37,35 +37,48 @@ It closes [S-14](security.md#s-14), [S-15](security.md#s-15), [S-5](security.md#
 
 ## Rehearsed
 
-`pnpm release:rehearse` deploys the release on testnet with accounts made for the run, does a loan, shows one source disagreeing with two older ones, and tries both attacks. The recorded run, with every transaction: [evidence/release-rehearsal.txt](evidence/release-rehearsal.txt). The delay is a constant, so a change that comes into force after five days is shown by the contract tests, not on the network.
+`pnpm release:rehearse` deploys the release on testnet with accounts made for the run, does a loan, shows one source disagreeing with two older ones, and tries both attacks. The recorded run, of 2026-12-28, with every transaction: [evidence/release-rehearsal.txt](evidence/release-rehearsal.txt). The delay is a constant, so a change that comes into force after five days is shown by the contract tests, not on the network.
 
 ## For holders of the old vault
 
-Nothing is moved for anybody. The old contracts cannot be upgraded or stopped from working, and go on as they are.
+Nothing was moved for anybody. The old contracts cannot be upgraded or stopped from working, and go on as they are, at [these addresses](#the-contracts-before).
 
 1. Repay what you owe in PTSI (`repay`), and take your bonds out (`withdraw`).
-2. Redeem the PTSI you have left for bonds (`redeem`), while the old price sources are kept fresh or not: the old vault redeems at the official value.
+2. Redeem the PTSI you have left for bonds (`redeem`), while the old vault's reserve has them. It asks no price source: the old vault redeems at the official value, which nobody updates any more.
 3. Lock the bonds in the new vault.
 
-The app shows one set of contracts, the new one after the switch. Until then it is the way out of the old one, so holders are told before. Afterwards the old vault is reached with the `stellar` CLI, at the address kept under `superseded` in `deployments/testnet.json`.
+The app shows one set of contracts, so once the site is published with the new ones, the old vault is reached with the `stellar` CLI. Taking bonds out while something is still owed needs fresh sources, and nobody refreshes the old ones: repay in full first.
 
 Old PTSI and new PTSI are different tokens. The old one does not repay debt in the new vault.
 
+## The contracts before
+
+| Contract | ID |
+|---|---|
+| Vault | [`CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT`](https://stellar.expert/explorer/testnet/contract/CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT) |
+| PTSI | [`CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN`](https://stellar.expert/explorer/testnet/contract/CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN) |
+| Price | [`CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX`](https://stellar.expert/explorer/testnet/contract/CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX) |
+| Reflector stand-in | [`CBRO3B4VGH255VO5LXZZAX33QLSDGPTTICHKUZSZDQ3MFPLS47FT6LQZ`](https://stellar.expert/explorer/testnet/contract/CBRO3B4VGH255VO5LXZZAX33QLSDGPTTICHKUZSZDQ3MFPLS47FT6LQZ) |
+| RedStone stand-in | [`CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM`](https://stellar.expert/explorer/testnet/contract/CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM) |
+| Chainlink stand-in | [`CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7`](https://stellar.expert/explorer/testnet/contract/CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7) |
+
+The vault and PTSI are also under `superseded` in `deployments/testnet.json`. The bond is the same for both sets.
+
 ## Switching the live site
 
-For the owner: it needs the identities `potosi-issuer`, `potosi-reporter` and `potosi-sources`. Do it in one sitting. The site keeps the old contracts until step 8.
+For the owner: it needs the identities `potosi-issuer`, `potosi-reporter` and `potosi-sources`. Do it in one sitting. The site keeps the old contracts until step 8. Steps 3 to 6 were done on 2026-12-30. The list stays for the next release, which has to say in `DEPLOYED_FROM` (`scripts/lib/wasm-hashes.ts`) from which commit the deployed contracts were built.
 
 1. **Check the source.** On a clean checkout of the merged branch: `pnpm verify`, `scripts/check-contracts.sh --long`, `pnpm wasm:hashes`.
 2. **Tell the holders** of the old vault, and give them time to leave. `pnpm record:accounts` lists who used it.
 3. **Deploy the price contract and its sources:** `scripts/deploy-price.sh --fresh --sources`. The sources then belong to `potosi-sources`, whose key the site holds. Moving them later takes five days.
-4. **Deploy PTSI and the vault:** `scripts/deploy-vault.sh --fresh`. It records `"release": "delays-and-bounds"`, which makes the app show the new prices.
-5. **Compare the hashes.** `price`, `ptsi` and `vault` in `deployments/testnet.json` must be those of `deployments/next-release.json`.
+4. **Deploy PTSI and the vault:** `scripts/deploy-vault.sh --fresh`, and the desk for the new price contract with `pnpm desk:deploy --send`. The first records `"release": "delays-and-bounds"`, which makes the app show the new prices.
+5. **Compare the hashes.** `pnpm wasm:hashes` must reproduce the ones now in `deployments/testnet.json`.
 6. **Bring the repository in line:**
-   - `lib/potosi/params.ts`: `LIVE_PARAMS` becomes `DEFAULT_PARAMS`.
-   - `scripts/lib/wasm-hashes.ts`: empty `DEPLOYED_FROM`, and delete `deployments/next-release.json`.
+   - `lib/potosi/params.ts`: `LIVE_PARAMS` is `DEFAULT_PARAMS`.
+   - `scripts/lib/wasm-hashes.ts`: `DEPLOYED_FROM` is empty.
    - `docs/claims.json`: the new addresses and hashes.
    - `docs/security.md` and the notes at the top of `price.md`, `vault.md` and `parameters.md`: deployed.
-   - Remove `scripts/set-price-params.sh`, `scripts/handover-sources.ts` and `scripts/security-demo.ts`. They need functions the new contracts do not have, and refuse to run.
+   - Scripts that need functions the new contracts do not have: removed.
 7. **Fill the records**, in this order:
 
    ```bash
@@ -74,7 +87,8 @@ For the owner: it needs the identities `potosi-issuer`, `potosi-reporter` and `p
    pnpm record:wasm                    # the code testnet runs
    pnpm record:judge-loan
    pnpm record:loan
-   pnpm record:accounts
+   pnpm record:accounts --deploy 5f7a3822eac2efb127d0edfdb26a4e56729934b27a1dd3ae10074bed3b109649   # the vault's deployment
+   pnpm break-it --record              # the attacks on the new contracts
    pnpm proof --record
    pnpm accrual --offline              # says which page has to be written again
    pnpm readme:figures --update
@@ -91,7 +105,7 @@ To go back, publish the site from the commit before step 8. The old contracts ha
 
 Any one of these:
 
-- A failure in step 1, or a hash in step 5 that differs.
+- A failure in step 1, or a hash in step 5 that is not reproduced.
 - An open finding of high severity in [security.md](security.md#open-findings) that this release is meant to close.
 - A holder of the old vault, not the owner's own test account, who has not left or said that they know.
 - An admin that is a single key, if anybody but the owner is to use the vault: [S-18](security.md#s-18).

@@ -41,7 +41,7 @@ Listed in `deployments/testnet.json` under `markets.soroswap`.
 | Router | `CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD` | [soroswap/core `public/testnet.contracts.json`](https://github.com/soroswap/core/blob/main/public/testnet.contracts.json) |
 | Factory | `CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY` | the same file |
 | Test USDC | `CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F` | [soroswap/core `public/tokens.json`](https://github.com/soroswap/core/blob/main/public/tokens.json), and the [faucet's](https://github.com/soroswap/faucet) token list |
-| PTSI/USDC pair | `CA4N5VGZIKYUHTKQNWIQ53QMPKKMONKX4NINDHGDE2YCAFNX2ZJSKIOO` | the factory's `get_pair` |
+| PTSI/USDC pair | `CBBYXCCO5TQR6JWXM6FRTWCEE6J5WDI3A2PVMRD6RQL2SDGO5WZC7MKK` | the factory's `get_pair` |
 
 Checked on testnet (protocol 30) on 24 December 2026:
 
@@ -91,6 +91,8 @@ Nothing is left locked in the old vault for this account. It keeps 1.1140812 old
 
 On 27 December 2026 the vault that asks its bond `authorized` was deployed, with a new test bond and PTSI, and the setup created a new pair and a new lending pool. The position and the liquidity in the ones before, the pair `CDD2U4PI…VPWL` and the Blend pool `CCOBT2BE…6LCG`, were left where they are.
 
+On 30 December 2026 the same happened with the vault of [the release](release.md): a new pair and a new lending pool, the ones on this page. The ones before, the pair `CA4N5VGZ…KIOO` and the Blend pool `CA7BH4WW…73DM`, were left where they are. **The demo runs below were made with those**, on 27 December 2026.
+
 ## Why the price returns to 1
 
 `redeem` burns PTSI and pays bonds from the vault's reserve, worth 1 per PTSI at the official value less the 0.1% redemption fee ([vault.md](vault.md)). When PTSI is cheap in the pool, buying it there and redeeming it pays, and the buying raises the price. It stops paying when the next PTSI costs, with the pool's 0.3% fee, what its bonds are worth: at a pool price of about 0.996. So this mechanism brings the price back to about 40 bps under 1, not to 1.
@@ -126,11 +128,11 @@ Not shown:
 
 ## Lending on Blend
 
-A Blend v2 pool holds PTSI and Blend's test USDC. Either can be supplied, used as collateral and borrowed. It was set up and used with real testnet transactions on 27 December 2026.
+A Blend v2 pool holds PTSI and Blend's test USDC. Either can be supplied, used as collateral and borrowed. It was set up with real testnet transactions on 30 December 2026, for the present PTSI. The demo ran on the pool before it, with the same settings, on 27 December.
 
 | | |
 |---|---|
-| Pool | `CA7BH4WW6SLWOBQIONR5BL2NZCCAPBYECM3MDFKMRXSOPLLFZUSK73DM`, "Potosi PTSI-USDC test" |
+| Pool | `CCEW2UZNNXYIZXQIEN2YYJVBULIYQWRJW3UUGVMNB4B3JM7EVTGT5PPK`, "Potosi PTSI-USDC test" |
 | Admin | the market-maker account |
 | Status | 0, active: it lends |
 | Liquidity supplied at the start | 200 PTSI and 500 USDC, both the market maker's |
@@ -157,16 +159,16 @@ A pool's oracle cannot be changed: a real price feed needs a new pool.
 
 ### The backstop, and how it was met
 
-A Blend pool lends only once its backstop holds enough BLND:USDC LP tokens: `BLND^4 * USDC >= 100,000^5`, in whole tokens, over what the tokens are a share of. At the ratio of that day this is **20,893 LP tokens**. The market maker deposited **22,121** (a share of 176,649 BLND and 13,665 USDC).
+A Blend pool lends only once its backstop holds enough BLND:USDC LP tokens: `BLND^4 * USDC >= 100,000^5`, in whole tokens, over what the tokens are a share of. At the ratio of that day this is **20,893 LP tokens**. That was measured for the pool of 27 December, where the market maker deposited **22,121** (a share of 176,649 BLND and 13,665 USDC). In the present one it deposited **22,063**.
 
 [Blend's faucet](https://github.com/blend-capital/blend-ui/blob/main/src/contexts/wallet.tsx) pays an account once: 5,000 BLND and 1,000 USDC, about 831 LP tokens. So the setup claimed **from many throwaway accounts, which the project owner authorized**: each was created for one claim, passed the BLND and USDC to the market maker and was dropped.
 
 | | |
 |---|---|
 | Claims for this pool | 27, one after another with a pause between, none refused |
-| Claims in all, with the earlier pools | 81. The setup makes at most 40 for one pool |
+| Claims in all, with the earlier pools | 108. The setup makes at most 40 for one pool |
 | Collected for this pool | 135,000 BLND and 27,000 test USDC |
-| Where it went | 22,121 LP tokens in the backstop, 500 USDC lent to the pool |
+| Where it went | 22,063 LP tokens in the backstop, 500 USDC lent to the pool |
 
 The setup asks once per account and stops at the first refusal or error, with no second try. These are valueless test tokens on a shared service that is not ours; do not rerun it to claim more without need.
 

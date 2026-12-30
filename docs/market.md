@@ -6,23 +6,23 @@ Potosí runs on testnet, over a test bond. None of the companies named here take
 
 | Ring | Dollars | Read on |
 |---|---:|---|
-| 1. USTRY, the bond whose value Potosí's testnet copies | <!-- figure:market-total -->$12.1 million<!-- /figure --> | <!-- figure:market-date -->27 December 2026<!-- /figure --> |
-| 2. Tokenized US Treasury funds and notes on Stellar, <!-- figure:assets-count -->11<!-- /figure --> of them, USTRY included, whose address we could confirm | <!-- figure:assets-total -->$606.6 million<!-- /figure --> | <!-- figure:assets-date -->27 December 2026<!-- /figure --> |
-| 3. The same kind of asset on every network, not measured by us | <!-- figure:networks-total -->$15.45 billion<!-- /figure --> | <!-- figure:networks-date -->26 December 2026<!-- /figure --> |
+| 1. USTRY, the bond whose value Potosí's testnet copies | <!-- figure:market-total -->$12.1 million<!-- /figure --> | <!-- figure:market-date -->30 December 2026<!-- /figure --> |
+| 2. Tokenized US Treasury funds and notes on Stellar, <!-- figure:assets-count -->11<!-- /figure --> of them, USTRY included, whose address we could confirm | <!-- figure:assets-total -->$608.4 million<!-- /figure --> | <!-- figure:assets-date -->30 December 2026<!-- /figure --> |
+| 3. The same kind of asset on every network, not measured by us | <!-- figure:networks-total -->$15.64 billion<!-- /figure --> | <!-- figure:networks-date -->29 December 2026<!-- /figure --> |
 
 ## Ring 1: USTRY
 
 | | Dollars |
 |---|---:|
-| All USTRY on Stellar | <!-- figure:market-total-exact -->12,117,753<!-- /figure --> |
-| In swap pools | <!-- figure:market-swap-exact -->1,149,630<!-- /figure --> |
-| In lending pools | <!-- figure:market-lending-exact -->1,932<!-- /figure --> |
-| In the largest single account | <!-- figure:market-largest-exact -->10,361,125<!-- /figure --> |
-| In the second-largest account | <!-- figure:market-second-exact -->566,760<!-- /figure --> |
-| In every other account together, <!-- figure:market-others-count -->280<!-- /figure --> of them | <!-- figure:market-others-exact -->35,139<!-- /figure --> |
-| Anywhere else: other contracts and claimable balances | <!-- figure:market-elsewhere-exact -->3,164<!-- /figure --> |
+| All USTRY on Stellar | <!-- figure:market-total-exact -->12,120,802<!-- /figure --> |
+| In swap pools | <!-- figure:market-swap-exact -->1,149,521<!-- /figure --> |
+| In lending pools | <!-- figure:market-lending-exact -->1,946<!-- /figure --> |
+| In the largest single account | <!-- figure:market-largest-exact -->10,363,732<!-- /figure --> |
+| In the second-largest account | <!-- figure:market-second-exact -->566,776<!-- /figure --> |
+| In every other account together, <!-- figure:market-others-count -->280<!-- /figure --> of them | <!-- figure:market-others-exact -->35,627<!-- /figure --> |
+| Anywhere else: other contracts and claimable balances | <!-- figure:market-elsewhere-exact -->3,196<!-- /figure --> |
 
-**One account holds <!-- figure:market-largest-share -->86%<!-- /figure --> of it.** So the bonds that many separate people could bring to Potosí today are a small part of the total. Leave out that account, the pools and the other contracts, and <!-- figure:market-reachable -->$601,899<!-- /figure --> is left. Leave out the second-largest account too, and it is <!-- figure:market-small -->$35,139<!-- /figure -->. We do not know that any of it would come. `pnpm market:figure` reads only this ring, and asks for the balance of every account that can hold the bond.
+**One account holds <!-- figure:market-largest-share -->86%<!-- /figure --> of it.** So the bonds that many separate people could bring to Potosí today are a small part of the total. Leave out that account, the pools and the other contracts, and <!-- figure:market-reachable -->$602,403<!-- /figure --> is left. Leave out the second-largest account too, and it is <!-- figure:market-small -->$35,627<!-- /figure -->. We do not know that any of it would come. `pnpm market:figure` reads only this ring, and asks for the balance of every account that can hold the bond.
 
 ### Selling instead
 
@@ -63,30 +63,30 @@ So the limit is about the same, and what the borrower receives there is better t
 
 ## Ring 2: the same network
 
-Read on <!-- figure:assets-date -->27 December 2026<!-- /figure -->. <!-- figure:assets-count -->11<!-- /figure --> assets add up to **$<!-- figure:assets-total-exact -->606,561,457<!-- /figure -->**, and lending pools hold <!-- figure:assets-lending -->$1,939<!-- /figure --> of it. <!-- figure:assets-left-out-count -->5<!-- /figure --> more tokens were seen and [not counted](#not-confirmed-and-not-counted): <!-- figure:assets-left-out -->BENJI, gBENJI, sgBENJI, grBENJI and SWEEP<!-- /figure -->. <!-- figure:networks-name -->RWA.xyz<!-- /figure -->, with its own list, gives <!-- figure:networks-stellar -->$1.85 billion<!-- /figure --> for the network. By what the vault, as it is written today, could do with them:
+Read on <!-- figure:assets-date -->30 December 2026<!-- /figure -->. <!-- figure:assets-count -->11<!-- /figure --> assets add up to **$<!-- figure:assets-total-exact -->608,356,323<!-- /figure -->**, and lending pools hold <!-- figure:assets-lending -->$1,953<!-- /figure --> of it. <!-- figure:assets-left-out-count -->5<!-- /figure --> more tokens were seen and [not counted](#not-confirmed-and-not-counted): <!-- figure:assets-left-out -->BENJI, gBENJI, sgBENJI, grBENJI and SWEEP<!-- /figure -->. <!-- figure:networks-name -->RWA.xyz<!-- /figure -->, with its own list, gives <!-- figure:networks-stellar -->$1.76 billion<!-- /figure --> for the network. By what the vault, as it is written today, could do with them:
 
 | | Dollars |
 |---|---:|
-| The vault can hold it as it is | <!-- figure:assets-as-is -->$556.1 million<!-- /figure --> |
+| The vault can hold it as it is | <!-- figure:assets-as-is -->$557.3 million<!-- /figure --> |
 | The issuer must approve the vault's address first | <!-- figure:assets-approval -->$7.8 million<!-- /figure --> |
-| Not possible | <!-- figure:assets-not-possible -->$42.6 million<!-- /figure --> |
+| Not possible | <!-- figure:assets-not-possible -->$43.3 million<!-- /figure --> |
 
 <!-- figure:assets-table -->
 
 | Asset | Dollars on Stellar | Approval required | Can freeze | Can take back | Price a contract can read | In lending pools | Could the vault hold it? |
 |---|---:|---|---|---|---|---:|---|
-| [USDY](https://stellar.expert/explorer/public/asset/USDY-GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6), Ondo US Dollar Yield | 544,004,602 | no | yes | yes | RedStone, 1.1582 | 7 | **The vault can hold it as it is**: a Stellar asset that anybody can hold, with the functions the vault calls |
-| [USTBL](https://stellar.expert/explorer/public/contract/CARUUX2FZNPH6DGJOEUFSIUQWYHNL5AVDV7PMVSHWL7OBYIBFC76F4TO), Spiko T-Bills Dollar | 37,483,733 | yes | yes | yes | no | 0 | **Not possible**: it has 5 decimals and the vault takes 7; its contract has no `transfer_from` or `authorized` |
-| [USTRY](https://stellar.expert/explorer/public/asset/USTRY-GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC), Etherfuse USTRY | 12,117,753 | no | yes | yes | RedStone, 1.0850; Reflector, 1.0835 (market) | 1,932 | **The vault can hold it as it is**: a Stellar asset that anybody can hold, with the functions the vault calls |
-| [deJTRSY](https://stellar.expert/explorer/public/contract/CBI7UCH5KGSVQRO5H4SUCZUTZABCITZLRHQQZTWL2TK4RZ72TAR6IHRV), Wrapped JTRSY (not in the total) | 7,909,893 | no | yes | no | RedStone, 1.0459 | 23 | **Not possible**: it has 18 decimals and the vault takes 7; its contract has no `authorized` |
+| [USDY](https://stellar.expert/explorer/public/asset/USDY-GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6), Ondo US Dollar Yield | 545,188,083 | no | yes | yes | RedStone, 1.1585 | 7 | **The vault can hold it as it is**: a Stellar asset that anybody can hold, with the functions the vault calls |
+| [USTBL](https://stellar.expert/explorer/public/contract/CARUUX2FZNPH6DGJOEUFSIUQWYHNL5AVDV7PMVSHWL7OBYIBFC76F4TO), Spiko T-Bills Dollar | 38,171,223 | yes | yes | yes | no | 0 | **Not possible**: it has 5 decimals and the vault takes 7; its contract has no `transfer_from` or `authorized` |
+| [USTRY](https://stellar.expert/explorer/public/asset/USTRY-GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC), Etherfuse USTRY | 12,120,802 | no | yes | yes | RedStone, 1.0852; Reflector, 1.0837 (market) | 1,946 | **The vault can hold it as it is**: a Stellar asset that anybody can hold, with the functions the vault calls |
+| [deJTRSY](https://stellar.expert/explorer/public/contract/CBI7UCH5KGSVQRO5H4SUCZUTZABCITZLRHQQZTWL2TK4RZ72TAR6IHRV), Wrapped JTRSY (not in the total) | 7,910,782 | no | yes | no | RedStone, 1.0460 | 23 | **Not possible**: it has 18 decimals and the vault takes 7; its contract has no `authorized` |
 | [JTRSY](https://stellar.expert/explorer/public/contract/CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O), Janus Henderson Anemoy Treasury Fund | 5,116,083 | yes | yes | yes | no | 0 | **Not possible**: it has 18 decimals and the vault takes 7; its contract has no `authorized` |
-| [FLTT](https://stellar.expert/explorer/public/asset/FLTT-GBTZKH3RNKW46XEZNCGZEBAGJISKDZKQXKSQ2N5G5SFX36TLWKKR6QJ6), WisdomTree Floating Rate Treasury Digital Fund | 1,872,784 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
-| [WTGX](https://stellar.expert/explorer/public/asset/WTGX-GDMBNMFJ3TRFLASJ6UGETFME3PJPNKPU24C7KFDBEBPQFG2CI6UC3JG6), WisdomTree Government Money Market Digital Fund | 1,432,257 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
-| [WTSY](https://stellar.expert/explorer/public/asset/WTSY-GB3ZUC7FGDEEBXY3BDEJWMPNGBFA66YRI4QQT6PBO3ZT6F33S7RL36VF), WisdomTree Short-Term Treasury Digital Fund | 1,009,848 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
-| [WTTS](https://stellar.expert/explorer/public/asset/WTTS-GBBV5CF7UPA2PYRPA632URLB55BWML7X4H33ZRCDWMTULOXDGPHJR5VI), WisdomTree 3-7 Year Treasury Digital Fund | 960,860 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
-| [TIPS](https://stellar.expert/explorer/public/asset/TIPS-GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD), WisdomTree TIPS Digital Fund | 916,111 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
-| [WTST](https://stellar.expert/explorer/public/asset/WTST-GDEBI5X7J4IDXCSVV3KPFZIHQRCBVF3DAZMS5H7KYOBK45T6XYGDE77P), WisdomTree 7-10 Year Treasury Digital Fund | 906,769 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
-| [WTLG](https://stellar.expert/explorer/public/asset/WTLG-GAK7PE7DD4ZRJQN3VBCQFBKFV53JGUM2SQATQAKLFK6MVONPGNYK34XH), WisdomTree Long Term Treasury Digital Fund | 740,657 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+| [FLTT](https://stellar.expert/explorer/public/asset/FLTT-GBTZKH3RNKW46XEZNCGZEBAGJISKDZKQXKSQ2N5G5SFX36TLWKKR6QJ6), WisdomTree Floating Rate Treasury Digital Fund | 1,854,242 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+| [WTGX](https://stellar.expert/explorer/public/asset/WTGX-GDMBNMFJ3TRFLASJ6UGETFME3PJPNKPU24C7KFDBEBPQFG2CI6UC3JG6), WisdomTree Government Money Market Digital Fund | 1,401,947 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+| [WTSY](https://stellar.expert/explorer/public/asset/WTSY-GB3ZUC7FGDEEBXY3BDEJWMPNGBFA66YRI4QQT6PBO3ZT6F33S7RL36VF), WisdomTree Short-Term Treasury Digital Fund | 999,648 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+| [WTTS](https://stellar.expert/explorer/public/asset/WTTS-GBBV5CF7UPA2PYRPA632URLB55BWML7X4H33ZRCDWMTULOXDGPHJR5VI), WisdomTree 3-7 Year Treasury Digital Fund | 955,835 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+| [TIPS](https://stellar.expert/explorer/public/asset/TIPS-GAJ4KSYLVBJKQ4UBPKJJXPYWVIRZWVTIYRMHBXTHGCDS4XJXXYEUALVD), WisdomTree TIPS Digital Fund | 912,058 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+| [WTST](https://stellar.expert/explorer/public/asset/WTST-GDEBI5X7J4IDXCSVV3KPFZIHQRCBVF3DAZMS5H7KYOBK45T6XYGDE77P), WisdomTree 7-10 Year Treasury Digital Fund | 901,759 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
+| [WTLG](https://stellar.expert/explorer/public/asset/WTLG-GAK7PE7DD4ZRJQN3VBCQFBKFV53JGUM2SQATQAKLFK6MVONPGNYK34XH), WisdomTree Long Term Treasury Digital Fund | 734,643 | yes | yes | yes | no | 0 | **The issuer must approve the vault's address first**: the issuer approves every holder, and the vault would be one |
 
 <!-- /figure -->
 
@@ -103,10 +103,10 @@ An asset is counted only when a page of its own issuer, or of the company that r
 
 | Token | Company | Tokens seen | Why it is not confirmed | Page tried |
 |---|---|---:|---|---|
-| [BENJI](https://stellar.expert/explorer/public/asset/BENJI-GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5) | Franklin Templeton | 1,069,062,606 | the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen | <https://www.franklintempleton.com/.well-known/stellar.toml>, 27 December 2026 |
-| [gBENJI](https://stellar.expert/explorer/public/asset/gBENJI-GD5J73EKK5IYL5XS3FBTHHX7CZIYRP7QXDL57XFWGC2WVYWT326OBXRP) | Franklin Templeton | 51,595,505 | the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen | <https://www.franklintempleton.com/.well-known/stellar.toml>, 27 December 2026 |
-| [sgBENJI](https://stellar.expert/explorer/public/asset/sgBENJI-GAGICV3VBJSKKH5H5MQQIUTUP462YVHC23KUHZY6FJERRJFBDIVZBM5C) | Franklin Templeton | 35,734,965 | the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen | <https://www.franklintempleton.com/.well-known/stellar.toml>, 27 December 2026 |
-| [grBENJI](https://stellar.expert/explorer/public/asset/grBENJI-GA3ZBL3LBRKOF7CZ6MCA7JLPHWQCGYCCGKH4GVWNEDZOXW4IPXFGN2FQ) | Franklin Templeton | 2,083,937 | the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen | <https://www.franklintempleton.com/.well-known/stellar.toml>, 27 December 2026 |
+| [BENJI](https://stellar.expert/explorer/public/asset/BENJI-GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5) | Franklin Templeton | 1,045,994,061 | the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen | <https://www.franklintempleton.com/.well-known/stellar.toml>, 27 December 2026 |
+| [gBENJI](https://stellar.expert/explorer/public/asset/gBENJI-GD5J73EKK5IYL5XS3FBTHHX7CZIYRP7QXDL57XFWGC2WVYWT326OBXRP) | Franklin Templeton | 51,612,891 | the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen | <https://www.franklintempleton.com/.well-known/stellar.toml>, 27 December 2026 |
+| [sgBENJI](https://stellar.expert/explorer/public/asset/sgBENJI-GAGICV3VBJSKKH5H5MQQIUTUP462YVHC23KUHZY6FJERRJFBDIVZBM5C) | Franklin Templeton | 33,742,166 | the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen | <https://www.franklintempleton.com/.well-known/stellar.toml>, 27 December 2026 |
+| [grBENJI](https://stellar.expert/explorer/public/asset/grBENJI-GA3ZBL3LBRKOF7CZ6MCA7JLPHWQCGYCCGKH4GVWNEDZOXW4IPXFGN2FQ) | Franklin Templeton | 2,084,629 | the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen | <https://www.franklintempleton.com/.well-known/stellar.toml>, 27 December 2026 |
 | [SWEEP](https://stellar.expert/explorer/public/contract/CB6PIAMD6VPZEI7CMS4PMN6RL5LBTRNAO2ICB7SFXATKKIETOWFZILW3) | Galaxy and State Street | 73,848,181 | the fund's own page gives no Stellar address | <https://am.galaxy.com/galaxy-state-street-sweep-fund/>, 27 December 2026 |
 
 <!-- /figure -->
@@ -115,7 +115,7 @@ Together they may be larger than everything counted above. Opening the page trie
 
 ## Ring 3: every network
 
-<!-- figure:networks-source -->[RWA.xyz](https://app.rwa.xyz/treasuries.md)<!-- /figure --> says: <!-- figure:networks-text -->"Total Value (distributed assets) was $15.45B on 2026-12-26."<!-- /figure --> We did not measure it. The page was read by the same command, and the sentence is stored in [`evidence/market-assets.json`](evidence/market-assets.json). It may count some assets that ring 2 leaves out.
+<!-- figure:networks-source -->[RWA.xyz](https://app.rwa.xyz/treasuries.md)<!-- /figure --> says: <!-- figure:networks-text -->"Total Value (distributed assets) was $15.64B on 2026-12-29."<!-- /figure --> We did not measure it. The page was read by the same command, and the sentence is stored in [`evidence/market-assets.json`](evidence/market-assets.json). It may count some assets that ring 2 leaves out.
 
 **Potosí does not bring bonds from other networks.** An issuer mints its bond on each network it chooses, so ring 3 becomes reachable only where an issuer comes to Stellar, or where the contracts are written again for another network. What crosses networks is the dollars ([cctp.md](cctp.md)), and today those are USDC, not PTSI.
 
@@ -156,11 +156,11 @@ The same arithmetic on the rings, for one turn a year. It is a size, not a forec
 
 | Bonds | Dollars of bonds | One turn a year, 100% of them set aside | One turn a year, 1% of them set aside |
 |---|---:|---:|---:|
-| Ring 1 without its two largest accounts, pools and contracts | $35,139 | $84 | $0 |
-| Ring 1 without its largest account, pools and contracts | $601,899 | $1,444 | $13 |
-| Ring 1: USTRY, all of it | $12,117,753 | $29,082 | $289 |
-| Ring 2, only what the vault can hold as it is | $556,122,355 | $1,334,692 | $13,345 |
-| Ring 2, all of it | $606,561,457 | $1,455,747 | $14,556 |
+| Ring 1 without its two largest accounts, pools and contracts | $35,627 | $85 | $0 |
+| Ring 1 without its largest account, pools and contracts | $602,403 | $1,444 | $13 |
+| Ring 1: USTRY, all of it | $12,120,802 | $29,089 | $289 |
+| Ring 2, only what the vault can hold as it is | $557,308,885 | $1,337,541 | $13,374 |
+| Ring 2, all of it | $608,356,323 | $1,460,055 | $14,599 |
 
 <!-- /figure -->
 
@@ -254,18 +254,18 @@ Where each address and price came from:
 
 | Asset | Issuer or company | Address confirmed on | Read | Dollars per token | Price from | Price of |
 |---|---|---|---|---:|---|---|
-| USDY | Ondo | [ondo.finance](https://ondo.finance/.well-known/stellar.toml) | 27 December 2026 | 1.158223 | RedStone's feed on Stellar | 27 December 2026 |
-| USTBL | Spiko | [public-api.spiko.io](https://public-api.spiko.io/v0/share-classes/) | 27 December 2026 | 1.107415 | [public-api.spiko.io](https://public-api.spiko.io/v0/net-asset-values/USTBL/latest) | 23 December 2026 |
-| USTRY | Etherfuse | [etherfuse.com](https://etherfuse.com/.well-known/stellar.toml) | 27 December 2026 | 1.084950 | RedStone's feed on Stellar | 27 December 2026 |
-| deJTRSY | Open Market Foundation, listed by Centrifuge | [centrifuge.io](https://centrifuge.io/.well-known/stellar.toml) | 27 December 2026 | 1.045932 | RedStone's feed on Stellar | 27 December 2026 |
-| JTRSY | Centrifuge | [centrifuge.io](https://centrifuge.io/.well-known/stellar.toml) | 27 December 2026 | 1.125133 | [api.centrifuge.io](https://api.centrifuge.io) | 11 December 2026 |
-| FLTT | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 1.010000 | [app.rwa.xyz](https://app.rwa.xyz/assets/FLTTX.md) | 27 December 2026 |
-| WTGX | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 1.000000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTGXX.md) | 27 December 2026 |
-| WTSY | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 0.990000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTSYX.md) | 27 December 2026 |
-| WTTS | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 9.560000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTTSX.md) | 27 December 2026 |
-| TIPS | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 9.040000 | [app.rwa.xyz](https://app.rwa.xyz/assets/TIPSX.md) | 27 December 2026 |
-| WTST | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 9.050000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTSTX.md) | 27 December 2026 |
-| WTLG | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 27 December 2026 | 7.390000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTLGX.md) | 27 December 2026 |
+| USDY | Ondo | [ondo.finance](https://ondo.finance/.well-known/stellar.toml) | 30 December 2026 | 1.158523 | RedStone's feed on Stellar | 29 December 2026 |
+| USTBL | Spiko | [public-api.spiko.io](https://public-api.spiko.io/v0/share-classes/) | 30 December 2026 | 1.108148 | [public-api.spiko.io](https://public-api.spiko.io/v0/net-asset-values/USTBL/latest) | 29 December 2026 |
+| USTRY | Etherfuse | [etherfuse.com](https://etherfuse.com/.well-known/stellar.toml) | 30 December 2026 | 1.085223 | RedStone's feed on Stellar | 29 December 2026 |
+| deJTRSY | Open Market Foundation, listed by Centrifuge | [centrifuge.io](https://centrifuge.io/.well-known/stellar.toml) | 30 December 2026 | 1.046050 | RedStone's feed on Stellar | 29 December 2026 |
+| JTRSY | Centrifuge | [centrifuge.io](https://centrifuge.io/.well-known/stellar.toml) | 30 December 2026 | 1.125133 | [api.centrifuge.io](https://api.centrifuge.io) | 11 December 2026 |
+| FLTT | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 30 December 2026 | 1.000000 | [app.rwa.xyz](https://app.rwa.xyz/assets/FLTTX.md) | 30 December 2026 |
+| WTGX | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 30 December 2026 | 1.000000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTGXX.md) | 30 December 2026 |
+| WTSY | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 30 December 2026 | 0.980000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTSYX.md) | 30 December 2026 |
+| WTTS | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 30 December 2026 | 9.510000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTTSX.md) | 30 December 2026 |
+| TIPS | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 30 December 2026 | 9.000000 | [app.rwa.xyz](https://app.rwa.xyz/assets/TIPSX.md) | 30 December 2026 |
+| WTST | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 30 December 2026 | 9.000000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTSTX.md) | 30 December 2026 |
+| WTLG | WisdomTree | [stellar.wisdomtree.com](https://stellar.wisdomtree.com/.well-known/stellar.toml) | 30 December 2026 | 7.330000 | [app.rwa.xyz](https://app.rwa.xyz/assets/WTLGX.md) | 30 December 2026 |
 
 <!-- /figure -->
 

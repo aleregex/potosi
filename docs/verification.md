@@ -53,7 +53,7 @@ pnpm demo --mode testnet   # build with NEXT_PUBLIC_POTOSI_MODE=testnet (default
 3. **Testnet path.** [`scripts/run-path.ts`](../scripts/run-path.ts) against the contracts in `deployments/testnet.json`, with an explorer link per transaction. The CLI gets an empty temporary config directory: its accounts are new, funded by Friendbot and deleted with the directory, and your own identities are not used.
 4. **App.** The production server, on port 3000 or the next free one.
 
-The testnet path is skipped, with the reason, when something it needs is missing. The test oracle readings expire after 2 hours and only the project's price reporter (`scripts/report-nav.ts`) can refresh them, so the path runs only while that reporter has run recently.
+The testnet path is skipped, with the reason, when something it needs is missing. The test oracle readings expire after 12 hours and only two keys of the project can refresh them, from a job or from the site ([running.md](running.md#what-keeps-testnet-alive)), so the path runs only while one of them has done so.
 
 The exit status is 0 when the app answered and the testnet path ran, or was left out with `--no-testnet`. It is 1 when a testnet step or the app failed, and also when the testnet path was skipped for a reason nobody asked for, such as Friendbot not funding an account. It is 2 for wrong arguments. `--fresh` is not implemented: new contracts need the admin identities and the deploy scripts. `POTOSI_RPC_URL` replaces the RPC address the preflight probes, to rehearse an outage; the transactions always use the CLI's testnet network.
 
@@ -105,7 +105,7 @@ pnpm judge --json   # results as JSON; works with the others too
 |---|---|---|
 | Recorded loan decodes and adds up | `docs/evidence/judge-loan.json` | The six signed transactions decode to the loan the README describes, on the contracts of `deployments/testnet.json` ([below](#the-recorded-loan)) |
 | Price rule replayed on real history | `docs/evidence/accrual-history.json` | The rule, run again over every value, gives the gaps of `README.md`, `docs/accrual.md` and its chart |
-| Age limit replayed on real sources | `docs/evidence/market-readings.json`, `docs/evidence/accrual-history.json` | The table of `docs/freshness.md`, computed again from 65,121 readings, is the one shown, and the default limit of the next release is the shortest that reaches 99% |
+| Age limit replayed on real sources | `docs/evidence/market-readings.json`, `docs/evidence/accrual-history.json` | The table of `docs/freshness.md`, computed again from 65,121 readings, is the one shown, and the limit testnet uses is the shortest that reaches 99% |
 | February replay refuses the three loans | `docs/evidence/february-2026.json` | `replayFebruary()`, the code the app runs, gives the recorded figures, and the file is the one whose numbers `pnpm february` last found at their sources, by its SHA-256. It does not ask the sources again: `pnpm february` does, and any edit of the file fails until then |
 | Compiled files equal recorded hashes | `deployments/wasm/*.wasm` | Each file has the SHA-256 of `deployments/testnet.json` (for the stand-in oracles, of `docs/claims.json`). It says nothing about the source: `pnpm wasm:hashes` does |
 | Market figures and README figures equal their records | The files each figure comes from, `docs/evidence/coverage.json`, `docs/evidence/test-counts.json` and every test file | Every figure between markers in `README.md`, `JUDGE.md`, `docs/market.md`, `docs/february.md` and this page is what its source gives. For the README's, also that the counts of tests are true: no test file of the app and no file of `lib/potosi` changed since the app's tests last passed, each file has as many passed tests as it has written, and the count shown is the sum of those; for the contracts, it is that of the tests written in their sources. It runs no test |
@@ -121,7 +121,7 @@ With `--live`, over HTTPS and still without the `stellar` CLI:
 | Check | Passes when |
 |---|---|
 | Recorded loan equals the network's | Horizon returns the recorded envelopes, results and ledgers. While the RPC has the transactions, about 7 days, the metadata agrees too, apart from the order of the ledger entries changed and the time each node took, which differ between nodes |
-| A loan is possible now | The price contract gives a price and a limit above zero, and the vault is not paused, exit-only, frozen, short of bonds or full. All of it by simulation. It fails when fewer than two of the price sources were refreshed in the last 2 hours, and names their ages |
+| A loan is possible now | The price contract gives a price and a limit above zero, and the vault is not paused, exit-only, frozen, short of bonds or full. All of it by simulation. It fails when fewer than two of the price sources were refreshed in the last 12 hours, and names their ages |
 | Deployed code equals the files | Each deployed contract runs the recorded hash, and the code under it is the committed file, byte for byte |
 | Network claims hold now | Every `tx`, `wasm` and `view` claim holds now. `command` claims start local programs, so only `pnpm proof` runs them |
 | Accounts agree with the network | The vault's events the RPC still has agree with the record, and two separate counts of them agree |

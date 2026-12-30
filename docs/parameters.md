@@ -2,7 +2,7 @@
 
 Values the mock (`lib/potosi/params.ts`) and the contracts share. Amounts and prices use 7 decimals.
 
-> This page describes the source in this repository, the release `delays-and-bounds`. The contracts on testnet are the ones before it, until the steps of [release.md](release.md) are carried out: it lists every difference.
+> This page describes the release `delays-and-bounds`, which testnet runs since 2026-12-30. [release.md](release.md) lists every difference with the contracts before it.
 
 | Parameter | Value | Why |
 |---|---|---|
@@ -17,7 +17,7 @@ Values the mock (`lib/potosi/params.ts`) and the contracts share. Amounts and pr
 | Memory of the official value | 30 days | A bond is given at the highest of them and taken at the lowest ([price.md](price.md#thirty-days-of-memory)). Enough to notice a stolen reporter key within twelve days, replace it and walk the value back. A constant of the code. |
 | Price of `exit` | 0.50% over the highest official value of thirty days | The most the market may be above the official value, so it is never cheaper than `redeem`. |
 | Accrual cap | 7 days | Accrual stops growing if the issuer goes silent. |
-| Oracle reading max age | 12 h | Older readings are dropped. It is the shortest of the limits compared that would have kept dollars available 99% of the time with the two real sources of USTRY: 99.791%, against 18.139% with 2 h, the value until this release ([freshness.md](freshness.md)). |
+| Oracle reading max age | 12 h | Older readings are dropped. It is the shortest of the limits compared that would have kept dollars available 99% of the time with the two real sources of USTRY: 99.791%, against 18.139% with 2 h, the value until 2026-12-30 ([freshness.md](freshness.md)). |
 | Oracle range | 5% around the accrual price | Readings outside are dropped before the median. |
 | Minimum valid oracles | 2 | Fewer and there is no median, so no minting. |
 | Median with an even count | The lower of the two middle values for issuing PTSI, the higher for redeeming it | The conservative side of each. |
@@ -28,7 +28,7 @@ Values the mock (`lib/potosi/params.ts`) and the contracts share. Amounts and pr
 
 - **Selling to the vault** is priced like minting, at the lower of the accrual price and the oracles, under the same checks, because it issues PTSI.
 - **Redemption** is paid from the reserve. When the reserve cannot cover an amount, `redeem_from` lets the caller name a position, which must owe more than 80% of its collateral's value (`redeem_from_min_ltv_bps = 8000`). A contract cannot search every position for the least covered one, so the caller names it and the contract checks it.
-- **Redemption** is priced at the higher of the oracles and the official value, the highest of thirty days, and refused when they disagree by more than 0.50% or too few answer. Before this release it used the accrual price alone and was always available, which let whoever held the reporter's key move that price and drain the reserve ([S-14](security.md#s-14)). Giving dollars back (`repay`), taking out bonds that owe nothing, `settle` and `exit` need no oracle.
+- **Redemption** is priced at the higher of the oracles and the official value, the highest of thirty days, and refused when they disagree by more than 0.50% or too few answer. Until 2026-12-30 it used the accrual price alone and was always available, which let whoever held the reporter's key move that price and drain the reserve ([S-14](security.md#s-14)). Giving dollars back (`repay`), taking out bonds that owe nothing, `settle` and `exit` need no oracle.
 - **Withdrawing** with debt outstanding needs a valid price and limit; with no debt it always works.
 - **Repaying more than is owed** is rejected rather than trimmed.
 - **A frozen position** cannot deposit, mint, pay, sell or withdraw. It can repay.

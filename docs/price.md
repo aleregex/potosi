@@ -1,6 +1,6 @@
 # Price contract
 
-> This page describes the source in this repository, the release `delays-and-bounds`. The contracts on testnet are the ones before it, until the steps of [release.md](release.md) are carried out: it lists every difference.
+> This page describes the release `delays-and-bounds`, which testnet runs since 2026-12-30. [release.md](release.md) lists every difference with the contracts before it.
 
 `contracts/price` computes the price at which PTSI can be minted against a tokenized Treasury bond, and how much can be minted.
 
@@ -212,14 +212,12 @@ decimals to 7, then does one of these on testnet and logs it on one line:
 | More than `max_nav_jump_bps` away from testnet's value, or from one of the last 24 hours | Reports nothing and fails. The contract refuses the step, and going there in smaller ones would publish values that never existed. The admin decides |
 | Could not be read | Reports nothing. Fails only if testnet's value is over 72 hours old: one missed read costs nothing, because the feed writes about every 12 hours and the next round tries again. At 72 hours the mint limit is at its lowest and there is a day left before minting pauses |
 
-Then it sets the three stand-in oracles. On the contracts deployed today it does
-so around the value testnet holds after the round, also when the real one could
-not be read, so that loans go on. From [the next release](release.md) on it does
-so around the **real** value, because sources that repeat a false report confirm
-it ([S-16](security.md#s-16)), and leaves them as they are when the real value
-could not be read. The mark in `deployments/testnet.json` decides which.
-Their readings expire after 2 hours on the contracts deployed today, so
-`--every` only accepts less than 120 minutes. A failed round stops the script
+Then it sets the three stand-in oracles around the **real** value, because
+sources that repeat a false report confirm it ([S-16](security.md#s-16)), and
+leaves them as they are when the real value could not be read. For contracts
+without the mark `"release"` in `deployments/testnet.json` it still sets them
+around the value testnet holds. Their readings expire after 12 hours, so
+`--every` only accepts less than 720 minutes. A failed round stops the script
 with a non-zero exit code.
 
 - **Accrual** counts from the feed's time, not from when the report arrived, so
@@ -243,15 +241,15 @@ It is harmless.
 
 ### The deployed Wasm
 
-The contract on testnet runs the Wasm `2be3820b…5d00`, which commit `b718d8e`
-builds with Rust 1.99.1 and `stellar` CLI 26.1.0 (`pnpm wasm:hashes`). The current
-source is the next release ([release.md](release.md)). `pnpm
+The contract on testnet runs the Wasm `0f6948f3…041e`, which the current source
+builds with Rust 1.99.1 and `stellar` CLI 26.1.0 (`pnpm wasm:hashes`). `pnpm
 proof` checks that the deployed hash is the recorded one (`price-wasm`).
 
 The first price contract, `CC7XWBQG…`, ran commit
-`3d6ac20`, without the report limits. A vault cannot be pointed at another price
-contract, so replacing it took a new price contract, PTSI, vault and pools. It is
-listed under `superseded` in `deployments/testnet.json`.
+`3d6ac20`, without the report limits. It is listed under `superseded` in
+`deployments/testnet.json`. The second, `CAMZWJNX…`, ran commit `b718d8e`, without
+the delay and the memory: [release.md](release.md#the-contracts-before). A vault cannot be pointed at another price
+contract, so replacing one takes a new price contract, PTSI, vault and pools.
 
 ### Real feeds checked (December 2026)
 

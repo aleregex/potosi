@@ -85,6 +85,7 @@ function contractTable(): string {
     price: Deployed;
     ptsi: Deployed;
     vault: Deployed;
+    desk: Deployed & { usdc: Deployed };
     markets: { soroswap: { pair: string }; blend: { pool: string } };
   };
   const rows: [string, string][] = [
@@ -92,6 +93,8 @@ function contractTable(): string {
     ["PTSI: the dollars", deployed.ptsi.contractId],
     ["Price: official value, accrual, limits", deployed.price.contractId],
     ["Bond: our test bond, TBOND", deployed.bond.contractId],
+    ["Desk: a stand-in for the bond's issuer, sells TBOND for test USDC", deployed.desk.contractId],
+    ["The desk's test USDC, TUSDC: a token of ours, not Circle's", deployed.desk.usdc.contractId],
     ["PTSI/USDC pool on Soroswap", deployed.markets.soroswap.pair],
     ["PTSI and USDC lending pool on Blend", deployed.markets.blend.pool],
   ];

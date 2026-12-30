@@ -110,7 +110,7 @@ The last lines on success, copied from runs on 2026-12-24 (macOS arm64, Node 24.
 | `pnpm proof` | `stellar` CLI, network | `N of N claims passed`, with both numbers equal. The claims are in `docs/claims.json` |
 | `pnpm demo --check --no-testnet` | | The summary below |
 | `pnpm accrual --offline` | | `any length at most 2.254 bps` and `OK` |
-| `pnpm break-it --no-admin` | `stellar` CLI, network, oracle readings under 2 hours old | The summary below |
+| `pnpm break-it --no-admin` | `stellar` CLI, network, oracle readings under 12 hours old | The summary below |
 | `pnpm rehearse` | Node 22 and 24 under nvm; optional: rustup, `stellar` CLI, network | `rehearse: N passed, 0 failed; report in …/docs/evidence/clean-clone.md`. It rewrites that file; `--out <file>` writes elsewhere |
 | `pnpm wasm:hashes` | rustup, `stellar` CLI 26.1.0, macOS on arm64 | `All 5 recorded Wasm hashes were reproduced.` The hashes are [listed here](docs/security.md#reproducible-builds). On Linux it exits 1 and names `vault` |
 
