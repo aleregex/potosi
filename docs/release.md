@@ -91,10 +91,13 @@ For the owner: it needs the identities `potosi-issuer`, `potosi-reporter` and `p
    pnpm break-it --record              # the attacks on the new contracts
    pnpm proof --record
    pnpm accrual --offline              # says which page has to be written again
+   pnpm coverage --only app            # needs every test of the app to pass, so after the records
    pnpm readme:figures --update
    pnpm verify
    pnpm judge --live
    ```
+
+   The loan's transactions and date are also typed in [evidence.md](evidence.md#the-loan-that-pnpm-judge-decodes), `verification.md` and `simulated.md`: write the new ones there after `record:judge-loan`. The app does not build before `record:loan` and `record:accounts` name the new vault.
 
 8. **Publish** the site with the new `deployments/testnet.json`. Its two price keys stay the same: `POTOSI_SOURCES_SECRET` of `potosi-sources` and `POTOSI_REPORTER_SECRET` of `potosi-reporter`.
 9. **One tap, five times**, on the live site and with a new browser profile each time: the account opens, dollars arrive, they are paid back and the bonds come out. Then `pnpm readme:figures --site` and `pnpm judge --live` again.
