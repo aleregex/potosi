@@ -45,6 +45,15 @@ What Stellar's own exchange quoted for USTRY on <!-- figure:selling-day -->Sunda
 
 `pnpm market:figure --selling` asks again and records the answer. It is a quote: nothing is sold.
 
+### What a holder who needs dollars can do
+
+| | What you get | What becomes of the bond |
+|---|---|---|
+| Sell it on Stellar's exchange | <!-- figure:selling-usdc -->108,398<!-- /figure --> USDC for <!-- figure:selling-bonds -->100,000<!-- /figure --> USTRY, also on a weekend, and <!-- figure:selling-most-usdc -->272,338<!-- /figure --> for <!-- figure:selling-most-bonds -->500,000<!-- /figure --> ([while there is enough liquidity](https://support.etherfuse.com/articles/7757063545-+how-on-chain-purchases-and-redemptions-work)) | It is gone, and so is what it would have earned |
+| Redeem it with the issuer | Bank money, [on business days](https://etherfuse.com/products/stablebonds). Approved customers can also do it at once, by [the report quoted below](#the-reasons-the-report-gives) | The same |
+| Borrow in a lending pool | USDC that lenders put in, up to <!-- figure:terms-max -->~90%<!-- /figure --> of what the bonds are worth in the one that takes USTRY, with interest ([the two compared](#the-lending-market-that-exists)) | It comes back when you repay. The loan can be closed when the bonds are worth under <!-- figure:terms-liquidates -->111%<!-- /figure --> of the debt |
+| Potosí, on testnet | PTSI, up to <!-- figure:limit-fresh -->90%<!-- /figure --> of what the bonds are worth, with no interest and no lender to put dollars in first. The vault exchanges PTSI for bonds, less <!-- figure:fee-redeem -->0.10%<!-- /figure -->; in a market, after the pool's own fee too, that brings its price back to about <!-- figure:ptsi-floor -->0.996<!-- /figure --> dollars ([why](markets.md#why-the-price-returns-to-1)) | It keeps earning and comes back when you repay. The loan can be closed when the debt is above <!-- figure:close-line -->92%<!-- /figure --> of the bonds, a day after somebody reports it |
+
 ### The lending market that exists
 
 One lending market took USTRY as collateral when the report quoted [below](#why-now) was written. Its row there, beside Potosí:

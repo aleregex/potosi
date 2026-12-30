@@ -20,7 +20,7 @@ Commands to run in a clone, in this order.
 - That the tests pass, or catch what the record says. It runs no test, no build, no contract and no mutant: it checks the records of their last runs. It fails when a measured source, a test of the app or a file of `lib/potosi` changed since `pnpm mutants` and `pnpm coverage` last ran, until they run again. `pnpm judge --tests` also runs the app's tests.
 - That the figures of the market are still true. It compares them with what was recorded; `pnpm market:assets --check` reads them again. Neither says anything about demand: a PASS beside market fit means that figures equal records, and [the evidence against us](docs/market.md#the-evidence-against-us) stands.
 
-**`pnpm judge --live`** then compares the recorded loan and the contracts' code with testnet, byte for byte, and asks the network again for every claim that HTTPS alone can answer. It asks the contracts, by simulation and with no key, whether somebody could get dollars **now**: this fails when the price sources are stale, and names their ages. It counts the accounts again, looks up the three transactions of each named tester and, on GitHub, the issue where they agreed ([what that proves](docs/evidence.md#named-testers)), and looks up the addresses and transactions linked from the README and from the live site's `/proof` page. It does not make a new loan. Its last lines look like this, without the time it took; `N` stands for the number of checks:
+**`pnpm judge --live`** then compares the recorded loan and the contracts' code with testnet, byte for byte, and asks the network again for every claim that HTTPS alone can answer. It asks the contracts, by simulation and with no key, whether somebody could get dollars **now**: this fails when the price sources are stale, and names their ages. It counts the accounts again, looks up the three transactions of each named tester and, on GitHub, the issue where they agreed ([what that proves](docs/evidence.md#named-testers)), and looks up the addresses and transactions linked from the README, from the list of contracts in [docs/running.md](docs/running.md#what-is-deployed-on-testnet) and from the live site's `/proof` page. It does not make a new loan. Its last lines look like this, without the time it took; `N` stands for the number of checks:
 
 ```text
 N of N checks passed
@@ -46,5 +46,14 @@ web app     started, checked and stopped
 ```
 
 **`pnpm proof`** checks each of the <!-- figure:claims -->126<!-- /figure --> claims of [docs/claims.json](docs/claims.json), also those that read mainnet or a public page. It does not check statements that are not in that file.
+
+## Where to look
+
+| | What is there | What checks its evidence |
+|---|---|---|
+| Working product | The app and [its contracts on testnet](docs/running.md#what-is-deployed-on-testnet) | `pnpm judge --live`, `pnpm demo` |
+| Innovation | [A limit that falls as the price ages](docs/vault.md#when-the-price-gets-old), and a rule that refuses the pushed price of [February](docs/february.md) | `pnpm february --offline`, `pnpm accrual --offline` (the small daily amount added between two official values) |
+| Market fit | [Three rings](docs/market.md), two measured on the network and one taken from a public page, what selling costs by size, the alternatives, what it earns and [the evidence against us](docs/market.md#the-evidence-against-us) | `pnpm market:assets --check` reads the network again |
+| Code quality | Of <!-- figure:mutants-viable -->678<!-- /figure --> small changes made to the price and vault contracts to break them, the tests caught <!-- figure:mutants-caught -->671<!-- /figure -->; of <!-- figure:mutants-pricing-viable -->237<!-- /figure --> made to the app's copy of the price rules, <!-- figure:mutants-pricing-caught -->223<!-- /figure --> ([each of the others](docs/verification.md#mutation-testing)) | `pnpm test`, `pnpm test:contracts` |
 
 What each check reads and when it passes: [docs/verification.md](docs/verification.md#the-offline-check). What is simulated or recorded: [docs/simulated.md](docs/simulated.md).
