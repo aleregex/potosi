@@ -21,7 +21,8 @@ import {
 import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
 import { HeroPicture } from "./hero-picture";
-import { Block, ButtonLink, Document, Lead, Note, OpenLine, Screen, Title } from "./parts";
+import { Chevron } from "@/app/ui/icons";
+import { Block, ButtonLink, Document, Lead, Note, Screen, Title } from "./parts";
 import { Questions, Steps, TheName } from "./landing";
 import { PriceNotice } from "./price-refresh";
 
@@ -66,8 +67,12 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
                     if (event.currentTarget.open) event.currentTarget.scrollIntoView?.({ block: "nearest" });
                   }}
                 >
-                  <OpenLine className="!w-full justify-center">{t.own}</OpenLine>
-                  <div className="flex flex-col gap-2.5 pt-1.5">
+                  <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 px-3 text-small font-medium text-muted hover:text-ink lg:mx-0 lg:px-0 [&::-webkit-details-marker]:hidden">
+                    <span>{t.own}</span>
+                    <Chevron />
+                  </summary>
+                  <div className="flex flex-col gap-2.5 border border-edge bg-surface p-4" data-testid="enter-own-ways">
+                    <p className="font-serif text-lead font-semibold">{t.ownTitle}</p>
                     <OwnEntries first={false} onEntering={setEntering} />
                   </div>
                 </details>

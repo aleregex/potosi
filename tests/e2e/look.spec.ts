@@ -94,3 +94,27 @@ test("the drawings of the first screen are named, are asked for late, and none i
   }
   expect(await fits(page)).toBe(true);
 });
+
+test("scrolling the first screen never puts its sections over the words and buttons above them", async ({ page }) => {
+  // A wide and tall window is where the words used to stay in place while the page moved under them.
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.goto("/");
+  const bottom = (id: string) => tid(page, id).evaluate((element) => element.getBoundingClientRect().bottom);
+  const top = () => tid(page, "how-strip").evaluate((element) => element.getBoundingClientRect().top);
+  for (const down of [0, 300, 600, 900]) {
+    await page.evaluate((y) => window.scrollTo(0, y), down);
+    expect(await bottom("enter-note")).toBeLessThanOrEqual(await top());
+    expect(await bottom("example")).toBeLessThanOrEqual(await top());
+  }
+});
+
+test("one button starts, and the other ways in open under one quiet line", async ({ page }) => {
+  await page.goto("/");
+  const own = tid(page, "enter-own");
+  await expect(tid(page, "enter-wallet")).toBeHidden();
+  await expect(own.locator("summary")).toHaveText(t.enter.own);
+  await own.locator("summary").click();
+  await expect(tid(page, "enter-own-ways")).toContainText(t.enter.ownTitle);
+  await expect(tid(page, "enter-wallet")).toBeVisible();
+  await expect(tid(page, "enter-passkey")).toBeVisible();
+});
