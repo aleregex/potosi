@@ -62,7 +62,8 @@ jobs:
         node: [24]
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # The tests take three minutes. Installing the browser's system packages has taken eighteen on a slow day.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
