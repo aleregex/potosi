@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
+import { StrKey, xdr } from "@stellar/stellar-sdk";
 import { ACCOUNT_EVENTS, countAccounts, mergeEvents, oursOf, parseTesters, type AccountsRecord, type VaultEvent } from "../../lib/potosi/accounts.ts";
 import { replayFebruary } from "../../lib/potosi/february.ts";
 import { formatAmount } from "../../lib/potosi/units.ts";
@@ -19,7 +19,7 @@ import { answerProblems, checkClaims, NoAnswer, parseClaims, type Answers, type 
 import { checkLoan, comparableMeta, LOAN_FILE, type LoanFile } from "./judge-loan.ts";
 import { describeNow, whyNoLoan, type Now } from "./judge-now.ts";
 import { siteUrl } from "./live-site.ts";
-import { addressExists, contractCode, contractCodeHash, horizonTransaction, horizonUrl, request, rpcCall, rpcTransaction, simulate, twice } from "./judge-net.ts";
+import { addressExists, argumentValue, contractCode, contractCodeHash, horizonTransaction, horizonUrl, request, rpcCall, rpcTransaction, simulate, twice } from "./judge-net.ts";
 import { line, type CheckResult, type Criterion, type Report } from "./judge-report.ts";
 import { COVERAGE_FILE, coverageProblems, percent, type CoverageRecord } from "./coverage.ts";
 import { MUTATION_FILE, mutationProblems, SUITES, viable, type MutationRecord } from "./mutation.ts";
@@ -269,10 +269,7 @@ async function codeOnNetwork(): Promise<string> {
 
 /** The call a claim describes. */
 async function call({ contractId, function: name, args, expected }: Extract<Claim, { kind: "view" }>, source: string): Promise<unknown> {
-  const values = Object.entries(args).map(([argument, value]) => {
-    if (!StrKey.isValidEd25519PublicKey(value) && !StrKey.isValidContract(value)) throw new Error(`${argument}: only addresses can be passed`);
-    return new Address(value).toScVal();
-  });
+  const values = Object.entries(args).map(([argument, value]) => argumentValue(argument, value));
   const value = await simulate(contractId, name, source, values);
   // A variant of a Rust enum arrives as a list, its name and its content. The CLI knows the type and prints {name: content}.
   const variant = typeof expected === "object" && expected !== null && !Array.isArray(expected) && Object.keys(expected).length === 1;
