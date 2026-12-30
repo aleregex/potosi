@@ -9,7 +9,7 @@ const old: SiteState = { oneTap: false, proof: false, accounts: true, attacks: "
 describe("the published site", () => {
   it("is described by what its pages answer", async () => {
     const pages: Record<string, { status: number; text: string }> = {
-      "/": { status: 200, text: "Try with a test account" },
+      "/": { status: 200, text: "Start with a test account" },
       "/proof": { status: 404, text: "" },
       "/accounts": { status: 200, text: "" },
       "/break-it": { status: 200, text: "Try five attacks and see" },

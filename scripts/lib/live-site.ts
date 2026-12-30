@@ -40,7 +40,7 @@ export function siteUrl(claimsFile: string): string {
 export async function siteState(get: (path: string) => Promise<Page>): Promise<SiteState> {
   const [home, proof, accounts, breakIt] = [await get("/"), await get("/proof"), await get("/accounts"), await get("/break-it")];
   return {
-    oneTap: home.status === 200 && home.text.includes("Try with a test account"),
+    oneTap: home.status === 200 && home.text.includes("Start with a test account"),
     proof: proof.status === 200,
     accounts: accounts.status === 200,
     attacks: (breakIt.status === 200 && /\bTry (\w+) attacks\b/.exec(breakIt.text)?.[1]) || "no",

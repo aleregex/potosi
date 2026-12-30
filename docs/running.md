@@ -36,7 +36,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:3000 and press **Try with a test account** (**Probar con una cuenta de prueba** if your browser is in Spanish). This is the simulated mode: an in-memory model of the contracts that follows the real rules. A test account is created for you. It starts with no bonds: press **Get 1,000 test bonds** (**Recibir 1.000 bonos de prueba**) to go on.
+Open http://localhost:3000 and press **Start with a test account** (**Empezar con una cuenta de prueba** if your browser is in Spanish). This is the simulated mode: an in-memory model of the contracts that follows the real rules. A test account is created for you. It starts with no bonds: press **Get 1,000 test bonds** (**Recibir 1.000 bonos de prueba**) to go on.
 
 To check that a fresh clone works from start to finish, `pnpm rehearse` runs these commands in a temporary clone; the recorded run in [docs/evidence/clean-clone.md](evidence/clean-clone.md) is of one commit and says which: it speaks for that commit and not for later ones.
 
@@ -108,7 +108,7 @@ Getting dollars on testnet needs a fresh price: an official value less than 96 h
 
 ## Test the published site
 
-The one-tap test (from **Try with a test account** to the refused attempt, in both languages at phone and desktop widths) can run against a deployed site. Nothing is built or served on your machine: only the browser and the test run there, and the site pays its own fees. It creates throwaway testnet accounts through the site.
+The one-tap test (from **Start with a test account** to the refused attempt, in both languages at phone and desktop widths) can run against a deployed site. Nothing is built or served on your machine: only the browser and the test run there, and the site pays its own fees. It creates throwaway testnet accounts through the site.
 
 ```bash
 E2E_SITE=https://potosi-lemon.vercel.app pnpm test:e2e:site
@@ -339,7 +339,7 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 | The app shows the wrong mode | The mode is read at build or start. Change `.env` (or the host's variable), then restart `pnpm dev` or rebuild |
 | The fingerprint entry is off on the first screen | Not on testnet mode, or no sponsor: set `POTOSI_SPONSOR_SECRET` and start again (`/api/sponsor/health` should answer 200) |
 | "The service that pays the network cost is not answering" | `NEXT_PUBLIC_POTOSI_SPONSOR_URL` names a sponsor that is not running. Remove it to use the app's own, or start `pnpm sponsor` |
-| **Try with a test account** says that the account could not be created | Friendbot, the testnet service that creates accounts, did not answer twice in a row. Press **Try again**: it goes on with the same account |
+| **Start with a test account** says that the account could not be created | Friendbot, the testnet service that creates accounts, did not answer twice in a row. Press **Try again**: it goes on with the same account |
 | `pnpm blend:demo` fails on a stale price | Run `pnpm markets:setup` first |
 | `pnpm test:e2e` cannot find a browser | `pnpm exec playwright install chromium` |
 | A testnet command says `stellar` is missing | Install the `stellar` CLI |
