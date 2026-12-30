@@ -8,6 +8,7 @@ import { resolveMode } from "@/lib/potosi/config";
 import { loanFrom, type Loan } from "@/lib/potosi/loan";
 import { TESTNET_DEPLOYMENT } from "@/lib/potosi/soroban/deployment";
 import { readLastLoan } from "@/lib/potosi/soroban/last-loan";
+import { notTooOld, readingLife } from "./reading";
 
 /** The step of the recorded attacks that the page tells: its words in lib/i18n describe this one. */
 const REFUSED = { attack: "thieving-agent", step: "the agent withdraws 1 bond of the owner" };
@@ -46,12 +47,20 @@ export async function loanToShow(read = readLastLoan): Promise<Shown> {
   }
 }
 
-/** The same, read at most every two minutes however many visitors there are, and never older than ten. A failure is tried again sooner. */
-export async function cachedLoan(): Promise<Shown> {
-  "use cache";
+/** Shared by the visitors: in the cache of the host, which every server instance reads. */
+async function keptLoan(): Promise<Shown> {
+  "use cache: remote";
   const shown = await loanToShow();
-  cacheLife({ stale: 30, revalidate: shown.recorded === "unread" ? 30 : 120, expire: 600 });
+  cacheLife(readingLife(shown.recorded));
   return shown;
+}
+
+/**
+ * The same, read at most every two minutes however many visitors there are, and never older than ten.
+ * For a page that is made when it is asked for: one made ahead would keep what it read.
+ */
+export async function cachedLoan(): Promise<Shown> {
+  return notTooOld(await keptLoan(), loanToShow);
 }
 
 /** The refused attempt that left a transaction. null when the record is of other contracts. */
