@@ -194,7 +194,7 @@ A bond earns a little every day, so between one official value and the next the 
 | Way out | What you give and get | Limit |
 |---|---|---|
 | Pay back | Your PTSI for your own locked bonds | It needs no price, and no pause stops it. Bonds do not leave while their issuer has frozen you or the vault |
-| Swap at the vault | PTSI for bonds, without having a loan, less <!-- figure:fee-redeem -->0.10%<!-- /figure -->. A bond counts at the highest of its official values of thirty days and the market. When the price sources fail or disagree this stops, and `exit` takes its place for a little more, [without a button in the app yet](docs/release.md#what-changed) | The vault's reserve (bonds people sold to it), or [a loan above <!-- figure:redeem-line -->80%<!-- /figure -->](docs/vault.md#redeeming-from-a-position), must have the bonds |
+| Swap at the vault | PTSI for bonds, without having a loan, less <!-- figure:fee-redeem -->0.10%<!-- /figure -->. A bond counts at the highest of its official values of thirty days and the market. When the price sources fail or disagree this stops, and `exit` takes its place for a little more: **Emergency exit**, under **More** in the account | The vault's reserve (bonds people sold to it), or [a loan above <!-- figure:redeem-line -->80%<!-- /figure -->](docs/vault.md#redeeming-from-a-position), must have the bonds |
 | The market | PTSI for test USDC in a pool on Soroswap, an exchange | A small pool of test tokens, [filled by us](docs/markets.md#what-this-shows-and-what-it-does-not) |
 
 ### What the rules leave open
@@ -222,7 +222,7 @@ In the simulated app, the one in the pictures above, nothing leaves the browser.
 ## What is not finished
 
 - **Closing a loan over the <!-- figure:close-line -->92%<!-- /figure --> line** has contract tests, and has run on testnet only [on separate contracts, with a delay of a minute instead of a day](docs/security.md#shown-on-testnet). The app does not simulate it.
-- **Leaving without a price.** `exit` gives bonds for PTSI when the price sources fail. The contract has it and the app has no button for it: it is called [from the command line](docs/release.md#what-changed).
+- **Leaving without a price, for some.** The app's emergency exit pays from the vault's reserve only: taking the bonds of a loan when the reserve is empty is called [from the command line](docs/release.md#what-changed). The fee sponsor does not pay for `exit` yet, so an account made with a passkey cannot use it.
 - **A real weekend.** Break It uses the age the price has at that moment. [The weekend case](docs/break-it.md#live-on-testnet) is only in the contract tests.
 - **New dollars depend on prices we write ourselves.** The three sources on testnet are stand-ins, refreshed by the published site when a visitor finds them over an hour old, with a key that can do nothing else. It has done so with every local process stopped, and the whole path then passed against it ([the record](docs/evidence/live-site-run.json), [what keeps testnet alive](docs/running.md#what-keeps-testnet-alive)). With no visitor for <!-- figure:reading-age -->12 hours<!-- /figure -->, the next one waits for the refresh.
 - **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet only [from the command line](docs/simulated.md#the-helper-on-testnet).
