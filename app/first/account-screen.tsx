@@ -308,7 +308,7 @@ function Others({ visit, sheet, names }: { visit: Visit; sheet: SheetState; name
               data-testid={ACTIONS[name].testId}
               aria-haspopup="dialog"
               onClick={(event) => sheet.show(ACTIONS[name].path, event.currentTarget)}
-              className="flex h-full min-h-[72px] w-full flex-col items-center justify-center gap-1.5 px-1 py-2.5 text-center text-small font-medium leading-tight outline-offset-[-4px] hover:bg-desk"
+              className="flex h-full min-h-[72px] w-full flex-col items-center gap-1.5 px-1 py-3 text-center text-small font-medium leading-tight outline-offset-[-4px] hover:bg-desk"
             >
               <Glyph name={name} />
               {short[name]}
