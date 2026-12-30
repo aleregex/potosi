@@ -143,8 +143,9 @@ test("on testnet the recorded run is shown when the setup fails, with a link to 
   }
 
   await expect(shown.getByTestId("recorded-oracle-row").filter({ hasText: "Dropped" })).toHaveCount(1);
+  // The release refuses a price while one source lies, so the record has a price before and none during.
   await expect(shown.getByTestId("recorded-price")).toHaveText(
-    /^Price used for getting dollars: (\$\d+\.\d{7}) before, \1 during the lie \(unchanged\)\.$/,
+    /^Price used for getting dollars: \$\d+\.\d{7} before\. During the lie the contract gave no price, so nobody could get dollars\.$/,
   );
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
