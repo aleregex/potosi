@@ -41,6 +41,54 @@ export interface WalletAccess {
   onAsk?(listener: (asking: boolean) => void): () => void;
 }
 
+/** How somebody signed in through Pollar. */
+export type PollarWay = "google" | "wallet" | "passkey";
+
+/** Who is signed in through Pollar. Google and a passkey have a wallet that Pollar manages; `wallet` is the visitor's own. */
+export interface PollarSession {
+  address: Address;
+  way: PollarWay;
+}
+
+/** What to sign in with. `create` makes a new passkey, which is always a new account. */
+export type PollarSignIn = { way: "google" } | { way: "wallet"; id: string } | { way: "passkey"; create: boolean };
+
+/** What is happening while somebody signs in. */
+export type PollarStep = "opening" | "google" | "wallet" | "signature" | "passkey" | "entering" | "creating";
+
+/** A wallet of the visitor's that this browser can open. `icon` is the address of a picture, or empty. */
+export interface PollarWallet {
+  id: string;
+  name: string;
+  icon: string;
+}
+
+/** A signature that waits for the person's yes, because the app's settings at Pollar ask for one. */
+export interface PollarQuestion {
+  /** Saying yes opens the device's own question for the passkey. */
+  passkey: boolean;
+  yes(): void;
+  no(): void;
+}
+
+/** Signing in through Pollar, a service. Its code loads when it is first needed. */
+export interface PollarAccess {
+  /** Loads the service's code, so that a press can open Google's window at once. */
+  load(): Promise<void>;
+  wallets(): Promise<PollarWallet[]>;
+  signIn(what: PollarSignIn, onStep?: (step: PollarStep) => void): Promise<Address>;
+  /** Gives up the sign-in that is under way, which then fails with `SignInCancelled`. */
+  cancel(): void;
+  signOut(): Promise<void>;
+  current(): PollarSession | null;
+  /** Calls back when the visitor's own wallet is asked to sign, with true, and when it has answered. */
+  onAsk(listener: (asking: boolean) => void): () => void;
+  /** Calls back with the question to put to the person, and with null once there is none. */
+  onQuestion(listener: (question: PollarQuestion | null) => void): () => void;
+  /** Calls back when the session ended somewhere else: `current` is then null. */
+  onEnd(listener: () => void): () => void;
+}
+
 /** A second throwaway key kept in this tab, which the visitor can name as their helper. */
 export interface HelperKey {
   /** The key this tab already made, funded and ready. */
@@ -65,6 +113,8 @@ export interface Backend {
   readonly passkey: PasskeyAccess | null;
   /** null in the simulation, where there is nothing for a wallet to sign. */
   readonly wallet: WalletAccess | null;
+  /** null where nobody signs in through Pollar: without its key, and in the simulation. */
+  readonly pollar: PollarAccess | null;
   /** null in the simulation, where a helper is only a label and the page runs it. */
   readonly helperKey: HelperKey | null;
   /** The visitor's own contracts for Break It. null where they cannot exist. */
@@ -127,6 +177,7 @@ export function mockBackend(given?: MockWorld, storage?: KeyValueStore): Backend
     },
     passkey: null,
     wallet: null,
+    pollar: null,
     helperKey: null,
     breakIt: null,
     restore: () => account,

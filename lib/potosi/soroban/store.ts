@@ -1,5 +1,6 @@
 /** What the browser remembers: the test account, and for the tab the receipts of the visit. */
 import { Keypair } from "@stellar/stellar-sdk";
+import type { PollarSession } from "../backend";
 import type { Address, Receipt } from "../client";
 import type { KeyValueStore } from "../storage";
 import type { Purchase } from "../desk";
@@ -21,6 +22,7 @@ export class SessionStore {
   private readonly historyKey: string;
   private readonly helperKey: string;
   private readonly walletKey: string;
+  private readonly pollarKey: string;
   private readonly purchasesKey: string;
   private receipts: Receipt[] | null = null;
 
@@ -35,6 +37,7 @@ export class SessionStore {
     this.purchasesKey = `potosi.testnet.purchases.${vault}`;
     this.helperKey = `potosi.testnet.helper.${vault}`;
     this.walletKey = `potosi.testnet.wallet.${vault}`;
+    this.pollarKey = `potosi.testnet.pollar.${vault}`;
   }
 
   /** `ready` is false while the account is still being funded. */
@@ -110,8 +113,28 @@ export class SessionStore {
     else this.storage.setItem(this.walletKey, address);
   }
 
+  /**
+   * Who signed in through Pollar, and how. Only the address and the way: the
+   * session itself is Pollar's to keep. It lasts as long as that one, so that a
+   * reload opens the account at once.
+   */
+  pollar(): PollarSession | null {
+    try {
+      const { address, way } = JSON.parse(this.accountStorage.getItem(this.pollarKey) ?? "null") as PollarSession;
+      return typeof address === "string" && ["google", "wallet", "passkey"].includes(way) ? { address, way } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  savePollar(session: PollarSession | null): void {
+    if (session === null) this.accountStorage.removeItem(this.pollarKey);
+    else this.accountStorage.setItem(this.pollarKey, JSON.stringify(session));
+  }
+
   clear(): void {
     this.saveWallet(null);
+    this.savePollar(null);
     this.accountStorage.removeItem(this.accountKey);
     this.storage.removeItem(this.accountKey);
     this.storage.removeItem(this.helperKey);

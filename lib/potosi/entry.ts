@@ -1,5 +1,17 @@
-/** Making the visitor's test account, told step by step and tried twice. */
-import type { Address } from "./client";
+/** The ways in: which ones there are, and making the visitor's test account, told step by step and tried twice. */
+import type { Address, Mode } from "./client";
+
+/** What every key of a Pollar test app starts with. The network of a key is in its name. */
+const POLLAR_TEST_KEY = "pub_testnet_";
+
+/**
+ * The one setting of the way in. With a publishable key of a Pollar test app,
+ * on testnet, visitors sign in through Pollar. null means the app's own ways
+ * in: without the key, in the simulation, and for a key of any other network.
+ */
+export function pollarKey(mode: Mode, value: string | undefined = process.env.NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY): string | null {
+  return mode === "testnet" && value?.startsWith(POLLAR_TEST_KEY) ? value : null;
+}
 
 /** What is happening while a test account is made. */
 export type EntryStep = "creating" | "confirming";

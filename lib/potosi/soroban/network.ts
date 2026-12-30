@@ -56,6 +56,8 @@ export interface TransactionSigner {
   validSecs: number;
   /** Adds its signature to the transaction, or throws. */
   sign(transaction: Transaction): Promise<void>;
+  /** Sends what it just signed and returns its hash, where the signer does that itself. Without it the network sends it. */
+  submit?(transaction: Transaction): Promise<string>;
 }
 
 const signerOf = (signer: Keypair | TransactionSigner): TransactionSigner =>
@@ -427,7 +429,7 @@ export class SorobanNetwork {
 
     const transaction = rpc.assembleTransaction(draft, simulation).build();
     await signer.sign(transaction);
-    const hash = await this.send(transaction);
+    const hash = await (signer.submit?.(transaction) ?? this.send(transaction));
     // A transaction that was applied used its sequence number, even if it failed.
     return this.confirm(hash, maxTime, () => this.sequences.set(address, BigInt(transaction.sequence)));
   }
@@ -444,7 +446,7 @@ export class SorobanNetwork {
       .setTimebounds(0, maxTime)
       .build();
     await signer.sign(transaction);
-    const hash = await this.send(transaction);
+    const hash = await (signer.submit?.(transaction) ?? this.send(transaction));
     return this.confirm(hash, maxTime, () => this.sequences.set(address, BigInt(transaction.sequence)));
   }
 
