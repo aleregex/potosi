@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { LANG_COOKIE, LOCALES, LOCALE_NAME, isLocale } from "@/lib/i18n";
+import { LANG_COOKIE, LOCALES, LOCALE_NAME, isLocale, type Locale } from "@/lib/i18n";
 import type { AccountAction } from "@/lib/potosi";
 import { Logo } from "./logo";
 import { NetworkSwitch } from "./network-bar";
@@ -26,7 +26,7 @@ function plainPath(pathname: string | null): string {
   return isLocale(first) ? `/${rest.join("/")}` : (pathname ?? "/");
 }
 
-function LanguageMenu({ path }: { path: string }) {
+function LanguageMenu() {
   const { copy, locale } = useCopy();
   const menu = useRef<HTMLDetailsElement>(null);
 
@@ -70,31 +70,10 @@ function LanguageMenu({ path }: { path: string }) {
       <ul className="absolute right-0 top-[calc(100%+6px)] z-30 min-w-[176px] rounded-[14px] border border-ink bg-surface p-1 text-left shadow-[0_8px_24px_rgb(18_18_18/0.12)]">
         {LOCALES.map((code) => (
           <li key={code}>
-            <a
-              href={path === "/" ? `/${code}` : `/${code}${path}`}
-              lang={code}
-              hrefLang={code}
-              aria-current={code === locale ? "true" : undefined}
-              data-testid={`language-${code}`}
-              className={`flex min-h-11 items-center justify-between gap-3 rounded-[10px] px-3 text-[15px] text-ink hover:bg-desk ${code === locale ? "font-semibold" : ""}`}
-              // With the choice already kept, the link comes back to this same address, without the language in it (proxy.ts).
-              onClick={(event) => {
-                if (code === locale) {
-                  event.preventDefault();
-                  if (menu.current) menu.current.open = false;
-                  return;
-                }
-                event.currentTarget.search = window.location.search;
-                document.cookie = `${LANG_COOKIE}=${code}; path=/; max-age=31536000; samesite=lax`;
-              }}
-            >
-              <span>{LOCALE_NAME[code]}</span>
-              {code === locale ? (
-                <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M2 6.5l2.75 2.75L10 3.5" />
-                </svg>
-              ) : null}
-            </a>
+            {/* A page whose address is not known when the app is built has it only when it is asked for. Each link waits by itself: something this small arrives in its place, with no script to move it. */}
+            <Suspense fallback={<LanguageChoice code={code} path="/" />}>
+              <LanguageChoiceHere code={code} />
+            </Suspense>
           </li>
         ))}
       </ul>
@@ -102,16 +81,38 @@ function LanguageMenu({ path }: { path: string }) {
   );
 }
 
-const LanguageHere = () => <LanguageMenu path={plainPath(usePathname())} />;
-
-/** Loads the page in another language: its texts come from the server. Each choice is a link, which works without scripts and without cookies. */
-export function LanguageSwitch() {
+/** One language of the menu: a link, which works without scripts and without cookies. Its look is `.language-choice` in globals.css, to keep it short. */
+function LanguageChoice({ code, path }: { code: Locale; path: string }) {
+  const { locale } = useCopy();
   return (
-    // A page whose address is not known when the app is built has it only when it is asked for.
-    <Suspense fallback={<LanguageMenu path="/" />}>
-      <LanguageHere />
-    </Suspense>
+    <a
+      href={path === "/" ? `/${code}` : `/${code}${path}`}
+      lang={code}
+      hrefLang={code}
+      aria-current={code === locale ? "true" : undefined}
+      data-testid={`language-${code}`}
+      className="language-choice"
+      // With the choice already kept, the link comes back to this same address, without the language in it (proxy.ts).
+      onClick={(event) => {
+        if (code === locale) {
+          event.preventDefault();
+          event.currentTarget.closest("details")?.removeAttribute("open");
+          return;
+        }
+        event.currentTarget.search = window.location.search;
+        document.cookie = `${LANG_COOKIE}=${code}; path=/; max-age=31536000; samesite=lax`;
+      }}
+    >
+      {LOCALE_NAME[code]}
+    </a>
   );
+}
+
+const LanguageChoiceHere = ({ code }: { code: Locale }) => <LanguageChoice code={code} path={plainPath(usePathname())} />;
+
+/** The menu of languages. Choosing one loads the page in it: its texts come from the server. */
+export function LanguageSwitch() {
+  return <LanguageMenu />;
 }
 
 /** The two columns of the desk. */
