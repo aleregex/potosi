@@ -93,6 +93,13 @@ describe.each(["es", "en"] as const)("the page in %s", (locale) => {
     expect(screen.queryByTestId("accounts-tester")).toBeNull();
   });
 
+  it("links to the issue where a tester agreed", async () => {
+    await show([{ name: "a-fixture", date: "2027-01-01", account: NAMED, agreedToBeNamed: true, agreedIn: "https://github.com/aleregex/potosi/issues/7" }]);
+    const entry = within(screen.getByTestId("accounts-tester"));
+    expect(entry.getByText("a-fixture")).toBeTruthy();
+    expect(entry.getByTestId("accounts-agreed").getAttribute("href")).toBe("https://github.com/aleregex/potosi/issues/7");
+  });
+
   it("shows a tester's own words, and counts their account as not ours", async () => {
     await show([{ name: "A fixture", said: "Words of a fixture.", date: "2027-01-01", account: NAMED, agreedToBeNamed: true }]);
     const entry = within(screen.getByTestId("accounts-tester"));

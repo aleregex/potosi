@@ -212,6 +212,7 @@ export const en: Copy = {
     gaveBackHow: "A loan is given back when a repayment leaves the account owing nothing.",
     testers: "Named testers",
     testersHow: "A person appears here only after agreeing to be named, and only with an account that made a complete loan.",
+    agreedIn: "Where they agreed, on GitHub",
     noTesters: "No tester has been named yet.",
     limits: "What the network cannot tell",
     limitsText: [
