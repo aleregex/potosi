@@ -22,8 +22,8 @@ describe("selling the bond instead", () => {
   it("is written with its day, because the issuer is closed on some", () => {
     const figures = sellingFigures(record);
     expect(figures).toMatchObject({ "selling-day": "Sunday, 27 December 2026", "selling-bonds": "100,000", "selling-usdc": "109,890", "selling-cost": "0.10%", "selling-most-bonds": "500,000", "selling-most-usdc": "275,000" });
-    expect(figures["selling-sizes"]).toContain("| Sold at once | 1,000 USTRY | 100,000 USTRY | 250,000 USTRY | 500,000 USTRY |");
-    expect(figures["selling-sizes"]).toContain("| 0.09% | 0.10% | 5.45% | 50.00% |");
+    // Each size with what it costs, from the smallest.
+    expect([...figures["selling-table"].matchAll(/^\| ([\d,]+) \|.* ([\d.]+%) \|$/gm)].map(([, size, cost]) => [size, cost])).toEqual([["1,000", "0.09%"], ["100,000", "0.10%"], ["250,000", "5.45%"], ["500,000", "50.00%"]]);
     expect(figures["selling-table"]).toContain("| 500,000 | 550,000.00 | 275,000.00 | 50.00% |");
   });
 

@@ -8,10 +8,10 @@ describe("the open findings", () => {
   it("are listed from the worst, without the fixed ones", () => {
     const figures = findingFigures(page);
     expect(figures).toMatchObject({ "findings-open": "5", "findings-next": "2", "findings-levels": "3 high and 2 low" });
-    expect(figures["findings-table"].match(/\[S-\d\]/g)).toEqual(["[S-4]", "[S-5]", "[S-7]", "[S-2]", "[S-1]", "[S-6]"]);
-    expect(figures["findings-table"]).toContain("| [S-2](docs/security.md#s-2) | Medium to high; needs a key | What 2 does | Open |");
-    expect(figures["findings-table"]).toContain("| What 5 does | Closed in the source, open on testnet |");
-    expect(figures["findings-table"]).toContain("| What 7 does | Closed before it was deployed |");
+    expect([...figures["findings-links"].match(/\[S-\d\]/g)!].sort()).toEqual(["[S-1]", "[S-2]", "[S-4]", "[S-5]", "[S-6]", "[S-7]"]);
+    expect(figures["findings-links"]).toMatch(/^\[S-4\]\(docs\/security\.md#s-4\), \[S-2\]\(docs\/security\.md#s-2\), \[S-1\]\(docs\/security\.md#s-1\);/);
+    expect(figures["findings-links"]).toContain("; closed in the source and open on testnet, [S-5](docs/security.md#s-5), [S-6](docs/security.md#s-6);");
+    expect(figures["findings-links"]).toMatch(/; closed before it was deployed, \[S-7\]\(docs\/security\.md#s-7\)$/);
   });
 
   it("are refused when the table does not say what is needed", () => {

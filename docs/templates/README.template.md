@@ -1,0 +1,110 @@
+# Potosí
+
+[![CI](https://github.com/aleregex/potosi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aleregex/potosi/actions/workflows/ci.yml)
+
+**Potosí puts tokenized Treasury bonds to work on Stellar. You deposit your bonds and take out digital dollars (PTSI, our own token) against them, without selling them and without interest. You give the dollars back and withdraw your bonds, which never stopped earning.**
+
+**https://potosi-lemon.vercel.app** opens an account on testnet, Stellar's test network, in one tap, with no wallet and with test money ([limits today](#limits-today)).
+
+![The walk through the app: the first screen, the account with nothing, depositing bonds and taking out dollars in a sheet over it, the receipt, the account with dollars out, giving them back, and a request over the limit that is refused](docs/img/walk.gif)
+
+The simulated app on a desktop, one picture per step. Below, the same app on a phone (`pnpm readme:shots` takes them).
+
+| Three ways in | The account, on one screen | The receipt | Over the limit: refused |
+|---|---|---|---|
+| ![First screen on a phone: an example with what some bonds are worth, what they earn in a year and the dollars that can be taken out at no interest](docs/img/phone-enter.png) | ![Account screen with dollars out: what the bonds are worth and earn, how they grew, what is owed, and the actions](docs/img/phone-account.png) | ![Receipt over the account, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
+
+## Who it is for
+
+- **Somebody who holds tokenized Treasury bonds and needs dollars without selling them** ([how it works](docs/vault.md#how-it-works), [the alternatives](docs/market.md#what-a-holder-who-needs-dollars-can-do)).
+- **A wallet or app developer who wants to offer that**, with [one button](examples/spend-without-selling.tsx) and the client of [`lib/potosi`](lib/potosi), installed from a tarball that `pnpm client:pack` builds; it is not on the npm registry yet ([the wallet's side](docs/market.md#who-adopts-it)).
+
+Outside use so far, on testnet: of the {{accounts-total}} accounts that had used the vault on {{accounts-date}}, {{accounts-not-ours}} are confirmed as somebody else's, and {{testers-named}} ([how they are counted](docs/simulated.md#testnet)).
+
+## Try it
+
+Press **Start with a test account** on **https://potosi-lemon.vercel.app**: it opens a real testnet account, with nothing to install ([the ways in](docs/app.md#the-ways-in)). {{site-state}} On your computer, `pnpm dev` opens the simulated app, with no keys ([how to run](#how-to-run)).
+
+- **A loan recorded on {{loan-date}}:** {{loan-links}}. In the same loan, {{loan-refused}}, which our script sent on purpose: the site asks by simulation and sends nothing when refused ([why](docs/simulated.md)).
+- **The last loan on testnet** has a page of text that needs no scripts, [`/proof`](https://potosi-lemon.vercel.app/proof): {{site-proof}}.
+- **Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts and attacks it, live. This repository's version has {{break-it-attacks}} [attacks](docs/break-it.md); {{site-attacks}}.
+
+![The page of the last complete loan, marked as recorded: bonds set aside, dollars received, dollars given back and bonds free, each with its transaction](docs/img/desktop-proof.png)
+
+The `/proof` page, here with a loan recorded on testnet ([where the loan comes from](docs/app.md#the-page-that-needs-no-browser)).
+
+## Check it
+
+```bash
+pnpm install          # Node 22 or 24, and pnpm
+pnpm judge            # the recorded evidence, with no network, wallet or key
+pnpm judge --live     # the same, then against testnet
+pnpm demo             # a testnet loan (stellar CLI, network), then the simulated app (--mode testnet: the real one)
+pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
+```
+
+`pnpm judge` prints PASS or FAIL for each of its {{judge-checks}} checks. It took {{judge-time}} on {{judge-date}}. `pnpm proof` asks about {{claims}} claims. At the last count {{tests-app}} tests of the app and {{tests-contracts}} of the contracts passed (`pnpm test`; `pnpm test:contracts`, which took {{contracts-time}} with nothing compiled on an {{contracts-machine}}, downloads apart). Of {{mutants-viable}} small faults put in the price and vault contracts on purpose, the tests caught {{mutants-caught}} ([each of the others](docs/verification.md#mutation-testing)). What each command checks, and what a PASS means: [JUDGE.md](JUDGE.md).
+
+## What is different here
+
+- **The share you can take out falls as the price gets old**, from {{limit-fresh}} of the bonds' value to {{limit-aged}}, and after {{pause-age}} no new dollars are issued ([the rule](docs/vault.md#when-the-price-gets-old)).
+- **A pushed price lends nothing.** On {{february-date}} one small trade moved the market price of USTRY, a tokenized Treasury bond, from {{february-price-before}} to {{february-price-pushed}}, and a lending pool on Stellar lent {{february-lent}} against {{february-worth}} of bonds. Our contracts, given the same bonds, price and requests, refuse all three loans ([the replay](docs/february.md), [its limits](docs/february.md#what-it-does-not-show), `pnpm february --offline`).
+- **The rule between two official values was tried on a real bond.** Replayed over {{accrual-updates}} values of USTRY, the small amount we add each day left the price at most {{accrual-worst}} basis points too high, and {{accrual-worst-silence}} after any silence in those months. That amount was chosen on that same history ([method and limits](docs/accrual.md)).
+- **No lender has to put dollars in first, and there is no interest** ([the two compared](docs/market.md#the-lending-market-that-exists)).
+
+![Table of three loans: a lender that believes the market price grants all three, and Potosí refuses all three](docs/img/desktop-february.png)
+
+The three loans of that day under two rules, on [Break It](docs/break-it.md). The lender in the picture is a model that believes the pushed price.
+
+## What works on testnet today
+
+| | What there is | See it |
+|---|---|---|
+| The whole loan | {{built-screens}} screens in English and Spanish. A test walks from one tap to the bonds back with real transactions, and fails above {{one-tap-limit}} | [The screens](docs/app.md#the-fourteen-screens), [the test](tests/e2e/one-tap.spec.ts) |
+| Contracts | {{built-contracts}} of ours: vault, PTSI, price and test bond. Also {{built-price-sources}} stand-in price sources and a desk that sells test bonds | [Addresses](docs/running.md#what-is-deployed-on-testnet) |
+| Attacks | {{attacks-recorded}} recorded, all refused | `pnpm break-it` |
+| PTSI in other protocols | A swap pool on Soroswap and a lending pool on Blend, with our own liquidity | [Markets](docs/markets.md) |
+| Around it | Passkey accounts whose fees we pay, a helper with a narrow key, an API paid per call | [Entry](docs/entry.md), [helper](docs/agent.md), [API](docs/x402.md) |
+
+On testnet the contracts and transactions are real. The bond is a test token that nothing backs, the price sources are ours, and the dollars can be sent and swapped, not spent in a shop ([every stand-in](docs/simulated.md)). The rest of what is built, with its numbers: [the full table](docs/verification.md#what-is-built-and-what-checks-it).
+
+## The evidence against
+
+When a public report looked, lenders had put {{terms-supplied}} into the lending market that takes USTRY and {{terms-borrowed}} was borrowed, and on {{market-date}} the lending contracts we checked held {{market-lending}} of USTRY ([all the evidence against](docs/market.md#the-evidence-against-us), with [the size of the market](docs/market.md) and [what Potosí earns](docs/market.md#what-it-earns), which is nothing on a loan that is opened and paid back).
+
+## Limits today
+
+- **Testnet, and no audit.** Nobody outside the project has audited it. From our own review {{findings-open}} findings are open, {{findings-levels}} ([in detail](docs/security.md#open-findings)): {{findings-links}}. Testnet has all the open ones but [S-11](docs/security.md#s-11), which needs a Stellar asset as the bond.
+- **One key is still the admin** of the price and the vault, and the bond's issuer. Its changes to the price rules wait five days on chain, inside bounds ([S-15](docs/security.md#s-15)), and the price reporter's key can no longer drain the reserve ([S-14](docs/security.md#s-14), [rehearsed](docs/evidence/release-rehearsal.txt)); [the contracts before](docs/release.md) have both faults. Whoever copies the admin's key can cancel its replacement for ever ([S-18](docs/security.md#s-18)). The [mainnet plan](docs/mainnet.md#keys) asks for two signatures of three.
+- **New dollars stop without two price readings under {{reading-age}} old.** On the only two feeds of the real bond's price, that would have left dollars available {{freshness-now}} of the time, against {{freshness-before}} with the {{freshness-before-age}} of the contracts before ([the table](docs/freshness.md)). On testnet we write the readings ourselves. Only one of the two feeds could contradict a wrong official value ([prices](docs/mainnet.md#prices)).
+- **The issuer can freeze the bonds or take them back**, and no code can prevent it. The loss falls on a frozen holder first, the reserve next and whoever leaves last after that ([freeze.md](docs/freeze.md)).
+- **Use so far.** Of the {{accounts-total}} accounts on {{accounts-date}}, {{accounts-ours}} are ours, {{accounts-cannot-tell}} cannot be told apart from our own test runs, {{accounts-not-ours}} are confirmed as somebody else's, and {{testers-named}} ([how](docs/simulated.md#testnet)). The only pools that take PTSI are test pools that we filled. The vault also swaps PTSI for bonds, less {{fee-redeem}} and only while it has bonds to give.
+
+## What is not finished
+
+- **Closing a loan** above {{close-line}} of its bonds' value ran on testnet only [on separate contracts, with a delay of a minute instead of a day](docs/security.md#shown-on-testnet).
+- **No run with a real wallet extension or a real passkey is recorded**: both were tested with stand-ins. A lost passkey loses the account ([entry](docs/entry.md#not-done)).
+- **One dollar for several bonds** needs a new release: a vault holds one bond ([the design](docs/several-bonds.md)).
+- **Who may hold the bond** through a contract is an open question for its issuer and a lawyer ([mainnet.md](docs/mainnet.md#the-bond)).
+- **There is no mainnet deployment**, only [a plan](docs/mainnet.md), whose {{mainnet-steps}} steps were rehearsed on testnet.
+
+More: [the full list](docs/running.md#what-is-not-finished), and [what the contracts do not defend against](docs/security.md#not-defended-and-accepted).
+
+## How to run
+
+Needs Node 22 or 24, and pnpm in the version that `packageManager` in `package.json` names.
+
+```bash
+pnpm install
+pnpm dev                                   # the simulated app at http://localhost:3000: no keys, no wallet
+NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev   # the same app, with real testnet transactions
+pnpm test                                  # the app's tests
+```
+
+On testnet, new dollars need price readings under {{reading-age}} old: if they are older, the app refuses until somebody with the price keys refreshes them ([what keeps testnet alive](docs/running.md#what-keeps-testnet-alive)). Settings go in `.env` ([`.env.example`](.env.example)). Every command, setting and fix: [docs/running.md](docs/running.md).
+
+## Licence
+
+Ours, under the [Apache License](LICENSE); the first commit is from {{first-commit}} (`git log --reverse`). Not ours, used unmodified: {{third-party-packages}}; on testnet, the contracts of {{third-party-contracts}}. The fonts are IBM Plex, by IBM, under the [SIL Open Font License](app/fonts/OFL.txt), copied from Fontsource into `app/fonts`.
+
+This page is generated: `pnpm readme:figures` writes it from [its template](docs/templates/README.template.md) and the recorded evidence. Change the template, not this file.

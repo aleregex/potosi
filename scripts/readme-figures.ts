@@ -1,13 +1,16 @@
 /**
- * Writes the figures of README.md, JUDGE.md and three pages of docs/ from
- * their sources, so that no number there is typed by hand. A figure stands between
- * `<!-- figure:name -->` and `<!-- /figure -->`.
+ * Writes README.md from docs/templates/README.template.md, and the figures of
+ * JUDGE.md and four pages of docs/, from their sources, so that no number there is
+ * typed by hand. In the template a figure is `{{name}}`, and README.md gets the
+ * number alone. In the other pages it stands between `<!-- figure:name -->` and
+ * `<!-- /figure -->`.
  *
  * Usage: pnpm readme:figures [--check | --update | --site | --time-contracts]
  *
- *   (nothing)  fill the figures in
- *   --check    change nothing; fail if a figure is out of date, a relative link
- *              is broken or tests were added or removed since they were counted
+ *   (nothing)  write README.md and fill the figures in
+ *   --check    change nothing; fail if README.md is not, byte for byte, what the
+ *              template and the records give, a figure is out of date, a relative
+ *              link is broken or tests were added or removed since they were counted
  *   --update   first run the app's and the contracts' tests and record how many
  *              passed in docs/evidence/test-counts.json; needs cargo. Then time
  *              pnpm judge and count its checks, for docs/evidence/judge-run.json
@@ -32,7 +35,7 @@ import type { ContractsTime, JudgeRun } from "./lib/first-screen.ts";
 import type { Counts } from "./lib/readme-pages.ts";
 
 // After the hook above, which lets lib/potosi load.
-const { allBrokenLinks, collect, CONTRACTS_TIME, COUNTS, declared, filled, JUDGE_RUN, miscounted, PAGES, read, ROOT, SITE } = await import("./lib/readme-pages.ts");
+const { allBrokenLinks, collect, CONTRACTS_TIME, COUNTS, declared, filled, JUDGE_RUN, miscounted, PAGES, read, README, readmeDifference, ROOT, SITE } = await import("./lib/readme-pages.ts");
 
 function run(program: string, args: string[], show: boolean): string {
   const result = spawnSync(program, args, {
@@ -113,16 +116,17 @@ async function main(): Promise<number> {
   }
 
   const figures = collect();
-  const problems = allBrokenLinks();
-  for (const path of PAGES) {
+  const problems: string[] = [];
+  for (const path of [README, ...PAGES]) {
     const page = filled(path, figures);
     if (page === read(path)) continue;
-    if (values.check) problems.push(`${path}: a figure is out of date. Run pnpm readme:figures`);
+    if (values.check) problems.push((path === README && readmeDifference(figures)) || `${path}: a figure is out of date. Run pnpm readme:figures`);
     else writeFileSync(join(ROOT, path), page);
   }
-  problems.push(...miscounted());
+  // After writing, so that the links are those of the pages as they are now.
+  problems.push(...allBrokenLinks(), ...miscounted());
   for (const problem of problems) console.error(`MISMATCH ${problem}`);
-  if (problems.length === 0) console.log(`OK: ${PAGES.join(", ")} match their sources, and every relative link resolves`);
+  if (problems.length === 0) console.log(`OK: ${[README, ...PAGES].join(", ")} match their sources, and every relative link resolves`);
   return problems.length === 0 ? 0 : 1;
 }
 

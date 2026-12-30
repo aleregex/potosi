@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "incremental": false,
+    "rootDir": ".",
+    "rewriteRelativeImportExtensions": true,
+    "plugins": []
+  },
+  "include": [],
+  "files": [
+    "lib/potosi/index.ts",
+    "lib/potosi/soroban/index.ts",
+    "lib/potosi/soroban/client.ts",
+    "lib/potosi/soroban/network.ts",
+    "lib/potosi/soroban/signer.ts",
+    "lib/potosi/soroban/store.ts"
+  ]
+}

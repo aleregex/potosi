@@ -45,6 +45,15 @@ What Stellar's own exchange quoted for USTRY on <!-- figure:selling-day -->Sunda
 
 `pnpm market:figure --selling` asks again and records the answer. It is a quote: nothing is sold.
 
+### What a holder who needs dollars can do
+
+| | What you get | What becomes of the bond |
+|---|---|---|
+| Sell it on Stellar's exchange | <!-- figure:selling-usdc -->108,398<!-- /figure --> USDC for <!-- figure:selling-bonds -->100,000<!-- /figure --> USTRY, also on a weekend, and <!-- figure:selling-most-usdc -->272,338<!-- /figure --> for <!-- figure:selling-most-bonds -->500,000<!-- /figure --> ([while there is enough liquidity](https://support.etherfuse.com/articles/7757063545-+how-on-chain-purchases-and-redemptions-work)) | It is gone, and so is what it would have earned |
+| Redeem it with the issuer | Bank money, [on business days](https://etherfuse.com/products/stablebonds). Approved customers can also do it at once, by [the report quoted below](#the-reasons-the-report-gives) | The same |
+| Borrow in a lending pool | USDC that lenders put in, up to <!-- figure:terms-max -->~90%<!-- /figure --> of what the bonds are worth in the one that takes USTRY, with interest ([the two compared](#the-lending-market-that-exists)) | It comes back when you repay. The loan can be closed when the bonds are worth under <!-- figure:terms-liquidates -->111%<!-- /figure --> of the debt |
+| Potosí, on testnet | PTSI, up to <!-- figure:limit-fresh -->90%<!-- /figure --> of what the bonds are worth, with no interest and no lender to put dollars in first. The vault exchanges PTSI for bonds, less <!-- figure:fee-redeem -->0.10%<!-- /figure -->; in a market, after the pool's own fee too, that brings its price back to about <!-- figure:ptsi-floor -->0.996<!-- /figure --> dollars ([why](markets.md#why-the-price-returns-to-1)) | It keeps earning and comes back when you repay. The loan can be closed when the debt is above <!-- figure:close-line -->92%<!-- /figure --> of the bonds, a day after somebody reports it |
+
 ### The lending market that exists
 
 One lending market took USTRY as collateral when the report quoted [below](#why-now) was written. Its row there, beside Potosí:
@@ -196,7 +205,9 @@ export function SpendWithoutSelling({ client, to, bonds, dollars }: Props) {
 
 <!-- /figure -->
 
-It is [`examples/spend-without-selling.tsx`](../examples/spend-without-selling.tsx). `pnpm test` runs it against the simulated client, and `pnpm test:snippet` sends its two transactions to testnet from a new account ([one such payment](https://stellar.expert/explorer/testnet/tx/943fbe6083b1388efbdeeff1ff4ab3dfc5bf6affb198e9d48b2ca0f934cb210e), 27 December 2026). The client is the app's own ([`lib/potosi`](../lib/potosi)). It is not a published package: today a wallet would copy that folder, and give the client its own way to sign.
+It is [`examples/spend-without-selling.tsx`](../examples/spend-without-selling.tsx). `pnpm test` runs it against the simulated client, and `pnpm test:snippet` sends its two transactions to testnet from a new account ([one such payment](https://stellar.expert/explorer/testnet/tx/943fbe6083b1388efbdeeff1ff4ab3dfc5bf6affb198e9d48b2ca0f934cb210e), 27 December 2026). The client is the app's own ([`lib/potosi`](../lib/potosi)).
+
+**It is not on the npm registry yet.** `pnpm client:pack` builds it into a tarball that installs as `@aleregex/potosi-client`, and a wallet that installs it imports from that name where the button above has `@/lib/potosi`, and gives the client its own way to sign ([the package's page](../scripts/client-package/README.md)). `pnpm client:check` installs the tarball in an empty project, type-checks the button against it and runs a whole loan on the simulation; with `--testnet` it also reads the deployed vault. Who builds on it: [evidence/builders.json](evidence/builders.json), a list that is empty until somebody does ([what an entry shows](evidence.md#builders)).
 
 **An issuer.** Nothing changes in the token. What the vault asks of it:
 
