@@ -34,14 +34,14 @@ importers:
         specifier: ^1.66.1
         version: 1.66.1
       '@pollar/core':
-        specifier: 0.12.0
-        version: 0.12.0
+        specifier: 0.12.1-rc.46
+        version: 0.12.1-rc.46
       '@pollar/react':
-        specifier: 0.12.0
-        version: 0.12.0(@pollar/core@0.12.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.12.1-rc.46
+        version: 0.12.1-rc.46(@pollar/core@0.12.1-rc.46)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@pollar/stellar-wallets-kit-adapter':
-        specifier: 0.12.0
-        version: 0.12.0(@creit.tech/stellar-wallets-kit@2.8.0(@types/react@19.3.4)(bufferutil@4.3.0)(near-api-js@5.1.1)(react@19.3.1)(tslib@2.9.1)(typescript@5.9.3)(utf-8-validate@6.2.0)(zod@4.6.7))(@pollar/core@0.12.0)
+        specifier: 0.12.1-rc.46
+        version: 0.12.1-rc.46(@creit.tech/stellar-wallets-kit@2.8.0(@types/react@19.3.4)(bufferutil@4.3.0)(near-api-js@5.1.1)(react@19.3.1)(tslib@2.9.1)(typescript@5.9.3)(utf-8-validate@6.2.0)(zod@4.6.7))(@pollar/core@0.12.1-rc.46)
       '@tailwindcss/turbopack':
         specifier: 4.3.3
         version: 4.3.3
@@ -798,13 +798,14 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@pollar/core@0.12.0':
-    resolution: {integrity: sha512-qCxvWksi49El6Cu50HEkA1WwAN9TfNwSALRbAHzNVKpceeVckVHJyWXX17v6ZGyjpb/l29phGjPHFTNniB/dTg==}
+  '@pollar/core@0.12.1-rc.46':
+    resolution: {integrity: sha512-Kv1HJnuBoRKSfWBYOYX8Pm99DEABbarfV8Ub4A6ZV4SaHVTIemFYZnxlDY9YfBcCOVjRG0fG0+/cacCQL52PKg==}
     engines: {node: '>=20'}
     peerDependencies:
       expo-secure-store: '>=12'
       react-native: '>=0.72'
       react-native-keychain: '>=8'
+      react-native-passkey: '>=3'
     peerDependenciesMeta:
       expo-secure-store:
         optional: true
@@ -812,21 +813,23 @@ packages:
         optional: true
       react-native-keychain:
         optional: true
+      react-native-passkey:
+        optional: true
 
-  '@pollar/react@0.12.0':
-    resolution: {integrity: sha512-Ao+CovKzWwG9yiLlnGBI5nAF0vbXXDF7o2yhBJGy6rE8lXC1EDKLfSRUQx2fS/6mNdJdm7hw3ahZ2sW6mOwUCQ==}
+  '@pollar/react@0.12.1-rc.46':
+    resolution: {integrity: sha512-w6eyOOR4Uhp0nnnx2r7s+pIHf998b0b8u6Uv6dGcVp4AsmkGYDkoPKUxrGg1TuPeZlHuVJ9zqG1jDojIZWPffg==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@pollar/core': ^0.12.0
+      '@pollar/core': ^0.12.1 || ^0.12.1-rc.46
       react: '>=18'
       react-dom: '>=18'
 
-  '@pollar/stellar-wallets-kit-adapter@0.12.0':
-    resolution: {integrity: sha512-opfu8X4//ZXvD1rwlRY2ewdt7YT5SqBS5ik/S8m5reQDNUMT/9P1WOzxzarr3Kpuc1d19c2WODMgmdasHF65Gg==}
+  '@pollar/stellar-wallets-kit-adapter@0.12.1-rc.46':
+    resolution: {integrity: sha512-p6QoPgJAEG4hPFz/H+VMMPAvlztaxg3i+B2G+HE5VRHa8dIYP+DJvdTh7H0aPGjXJ90Mo4FbU4R4hCAdsGxtDg==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@creit.tech/stellar-wallets-kit': ^2.0.0
-      '@pollar/core': ^0.11.2 || ^0.12.0
+      '@creit.tech/stellar-wallets-kit': ^2.2.0
+      '@pollar/core': ^0.12.1 || ^0.12.1-rc.46
 
   '@preact/signals-core@1.15.0':
     resolution: {integrity: sha512-iYhZ8rLdxFjzrBhQol4fKeSgYUJzjVEqeYeIJdT6EbcFSOpbMtA6org/SdJ2mBxVqvRJVdRD67SH+kKGpNTlMg==}
@@ -3717,9 +3720,6 @@ packages:
     resolution: {integrity: sha512-LaDq8WI96p84Ep/TLtUevOKqrf5SNG1F/tGWIqNvWXpJVUoxED4BFYEs0aPxqDGTkHhp8flRhVzIEiO7F9GOPA==}
     engines: {node: '>=22'}
 
-  qr.js@0.0.0:
-    resolution: {integrity: sha512-c4iYnWb+k2E+vYpRimHqSu575b1/wKl4XFeJGpFmrJQz5I88v9aY2czh7s0w36srfCM1sXgC/xpoJz5dJfq+OQ==}
-
   qrcode@1.5.3:
     resolution: {integrity: sha512-puyri6ApkEHYiVl4CFzo1tDkAZ+ATcnbJrJ6RiBM1Fhctdn/ix9MTE3hRph33omisEbC/2fcfemsseiKgBPKZg==}
     engines: {node: '>=10.13.0'}
@@ -5404,27 +5404,25 @@ snapshots:
     dependencies:
       playwright: 1.66.1
 
-  '@pollar/core@0.12.0':
+  '@pollar/core@0.12.1-rc.46':
     dependencies:
       '@noble/ciphers': 1.3.0
       '@noble/curves': 1.9.8
       '@noble/hashes': 1.8.2
-      '@stellar/freighter-api': 6.0.0
       '@turnkey/crypto': 2.13.3
       openapi-fetch: 0.17.0
 
-  '@pollar/react@0.12.0(@pollar/core@0.12.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@pollar/react@0.12.1-rc.46(@pollar/core@0.12.1-rc.46)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@pollar/core': 0.12.0
+      '@pollar/core': 0.12.1-rc.46
       '@simplewebauthn/browser': 13.3.0
-      qr.js: 0.0.0
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@pollar/stellar-wallets-kit-adapter@0.12.0(@creit.tech/stellar-wallets-kit@2.8.0(@types/react@19.3.4)(bufferutil@4.3.0)(near-api-js@5.1.1)(react@19.3.1)(tslib@2.9.1)(typescript@5.9.3)(utf-8-validate@6.2.0)(zod@4.6.7))(@pollar/core@0.12.0)':
+  '@pollar/stellar-wallets-kit-adapter@0.12.1-rc.46(@creit.tech/stellar-wallets-kit@2.8.0(@types/react@19.3.4)(bufferutil@4.3.0)(near-api-js@5.1.1)(react@19.3.1)(tslib@2.9.1)(typescript@5.9.3)(utf-8-validate@6.2.0)(zod@4.6.7))(@pollar/core@0.12.1-rc.46)':
     dependencies:
       '@creit.tech/stellar-wallets-kit': 2.8.0(@types/react@19.3.4)(bufferutil@4.3.0)(near-api-js@5.1.1)(react@19.3.1)(tslib@2.9.1)(typescript@5.9.3)(utf-8-validate@6.2.0)(zod@4.6.7)
-      '@pollar/core': 0.12.0
+      '@pollar/core': 0.12.1-rc.46
 
   '@preact/signals-core@1.15.0': {}
 
@@ -9311,8 +9309,6 @@ snapshots:
   qified@0.13.4:
     dependencies:
       hookified: 3.3.1
-
-  qr.js@0.0.0: {}
 
   qrcode@1.5.3:
     dependencies:
