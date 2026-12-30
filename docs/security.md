@@ -2,7 +2,7 @@
 
 What can go wrong in Potosí, what stops it, what does not, and how to check each statement. It runs on Stellar testnet with a test bond that holds no value. **Nobody outside the project has audited the contracts.**
 
-> **Two versions.** The source here is the release `delays-and-bounds`, which closes the findings rated high. **Testnet still runs the version before it**, until the steps of [release.md](release.md) are carried out, and every finding marked "closed in the source" is open there.
+> Testnet runs what this page describes, the release `delays-and-bounds`, since 2026-12-30. The contracts before it still exist, and keep the findings marked "deployed on 2026-12-30": [release.md](release.md#for-holders-of-the-old-vault) says how to leave them.
 
 - [Who can do what](#who-can-do-what)
 - [Not defended, and accepted](#not-defended-and-accepted)
@@ -115,7 +115,7 @@ The route itself takes no input. Somebody who calls it all day makes it refresh 
 
 ## Open findings
 
-From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`, and more on 2026-12-27 that added S-12 to S-15. S-1 and S-3 were fixed in the source and, the same day, deployed to testnet. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. **The contracts on testnet have every other finding of this list**, S-11 excepted: their bond is not a Stellar asset. "Tested" means that a test in this repository shows it, named under the finding.
+From a review of the vault and price contracts on 2026-12-24, at commit `ffdde7d`, and more on 2026-12-27 that added S-12 to S-15. S-1 and S-3 were deployed to testnet on 2026-12-24. S-11 was found on 2026-12-26, reading how a Stellar asset stores a freeze. S-16 to S-23 were found while the release was reviewed. **The contracts on testnet have every finding marked open**, S-11 excepted: their bond is not a Stellar asset. "Tested" means that a test in this repository shows it, named under the finding.
 
 The review found no error in the arithmetic, the direction of rounding or the order of external calls, and no function without the signature it should ask for.
 
@@ -124,23 +124,23 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-1](#s-1) | High; needs the reporter's or price admin's key | Quick reports lower the value without limit, and redemptions follow it | fixed and deployed |
 | [S-2](#s-2) | Medium | An old clock closes a position without a new 24 hours | open, tested and documented |
 | [S-3](#s-3) | Medium | With issuance stopped, the last borrower cannot get the PTSI to repay | fixed and deployed |
-| [S-4](#s-4) | Medium; needs control of one source | One bad oracle can stop minting and closing | open, tested. In the source `exit` works meanwhile |
-| [S-5](#s-5) | Low | If the reporter goes silent, redemptions pay too many bonds | open on testnet, closed in the source |
-| [S-6](#s-6) | Low | Bonds bought below the accrual price can be sold to the vault | open on testnet, closed in the source |
+| [S-4](#s-4) | Medium; needs control of one source | One bad oracle can stop minting and closing | open, tested. `exit` works meanwhile |
+| [S-5](#s-5) | Low | If the reporter goes silent, redemptions pay too many bonds | fixed, deployed on 2026-12-30 |
+| [S-6](#s-6) | Low | Bonds bought below the accrual price can be sold to the vault | fixed, deployed on 2026-12-30 |
 | [S-7](#s-7) | Low | Exit-only refuses a top-up while the close clock runs | open, tested |
 | [S-8](#s-8) | Low | A frozen position cannot be closed | open, documented |
 | [S-9](#s-9) | Low | One party can fill the total cap | open |
-| [S-10](#s-10) | Informational | Configuration that is accepted and should not be | open in one point; the rest closed in the source |
+| [S-10](#s-10) | Informational | Configuration that is accepted and should not be | open in one point; the rest fixed, deployed on 2026-12-30 |
 | [S-11](#s-11) | Medium; only with a Stellar asset as the bond | A frozen account can lift its own freeze | open, tested and documented |
-| [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | closed in the source |
+| [S-12](#s-12) | Low | A dust redemption just before a full repayment makes it fail | fixed, deployed on 2026-12-30 |
 | [S-13](#s-13) | Low | A dust sale keeps the last unit of debt from being settled | open, tested |
-| [S-14](#s-14) | Medium to high; needs the reporter's key | Moving the value down and back up, inside the limit, drains the reserve | **closed in the source**, `0254e87`, `ce93ffd` and `26ab150` |
-| [S-15](#s-15) | High; needs the price admin's key | Changing the price rules takes nearly every bond, a safe loan's collateral included, with no delay | **closed in the source**, `6cf2fcf` and `d9418cd` |
-| [S-16](#s-16) | High; needs the reporter's key | The app's own refresh makes the sources repeat a false official value | closed in the source, `d2c9c48` |
+| [S-14](#s-14) | Medium to high; needs the reporter's key | Moving the value down and back up, inside the limit, drains the reserve | fixed in `0254e87`, `ce93ffd` and `26ab150`, deployed on 2026-12-30 |
+| [S-15](#s-15) | High; needs the price admin's key | Changing the price rules takes nearly every bond, a safe loan's collateral included, with no delay | fixed in `6cf2fcf` and `d9418cd`, deployed on 2026-12-30 |
+| [S-16](#s-16) | High; needs the reporter's key | The app's own refresh makes the sources repeat a false official value | fixed in `d2c9c48`, in use since 2026-12-30 |
 | [S-17](#s-17) | High; never deployed | The first version of this release left holders of PTSI no way out during the delay | closed before it was deployed, `ce93ffd` and `5d6ac67` |
 | [S-18](#s-18) | Medium; needs an admin's key | Whoever copied an admin's key can undo its replacement | open |
-| [S-19](#s-19) | Low; needs the reporter's key | `settle` follows a value that nothing checks | closed in the source, `ce93ffd` |
-| [S-20](#s-20) | Medium; not with three sources | A minority of the sources can become the market | closed in the source, `0254e87` |
+| [S-19](#s-19) | Low; needs the reporter's key | `settle` follows a value that nothing checks | fixed in `ce93ffd`, deployed on 2026-12-30 |
+| [S-20](#s-20) | Medium; not with three sources | A minority of the sources can become the market | fixed in `0254e87`, deployed on 2026-12-30 |
 | [S-21](#s-21) | Low; needs the reporter's key | Two short dips close a loan near the line | open |
 | [S-22](#s-22) | Medium; needs the reporter's key and most of the sources | Selling at a value raised for a moment gains, slowly | open |
 | [S-23](#s-23) | Low; only with three or more sources | A slow source that writes last hides a fall until the live one writes | open, tested |
@@ -164,7 +164,7 @@ In the test the thief ended with 1,499 of the 1,500 bonds for 16.16 PTSI.
 - `price/src/test/report_limits.rs::no_sequence_of_reports_moves_more_than_the_limit_in_24_hours`: random reports.
 - `price/src/test/report_limits.rs::the_real_history_passes_except_repeats_within_the_hour`: the real bond's history.
 
-**Upwards.** Many steps up gave the thief nothing directly: `mint`, `pay`, `sell`, `withdraw` with debt and `close` compare with the oracles and stop at 0.5%. But nothing protected whoever redeems. At a value twice the real one, `redeem` paid half the bonds, and the rest stayed in the reserve. In this release it is refused (`vault/src/test/report_limits.rs::a_value_doubled_does_not_halve_what_a_redemption_pays`). So the limit applies both ways.
+**Upwards.** Many steps up gave the thief nothing directly: `mint`, `pay`, `sell`, `withdraw` with debt and `close` compare with the oracles and stop at 0.5%. But nothing protected whoever redeems. At a value twice the real one, `redeem` paid half the bonds, and the rest stayed in the reserve. Now it is refused (`vault/src/test/report_limits.rs::a_value_doubled_does_not_halve_what_a_redemption_pays`). So the limit applies both ways.
 
 **What is left.** The limit says how far the value may be from the others of the day, not how often it may turn around. One fall of 1% is worth at most 1% of what is redeemed, but the thief can bring the value back up an hour later, sell, and start again: about 0.7% of their capital every two hours, out of the reserve. That was a finding of its own, [S-14](#s-14). A key that only goes down can take the value 9.6% lower in 10 days, unless the price admin suspends it.
 
@@ -189,7 +189,7 @@ Two other rules were considered and rejected:
 - **Cancelling the debt against `surplus` for nothing.** It breaks no invariant, but it forgives a debt: the bonds that paid for that `surplus` came out of the reserve.
 - **Allowing it only when nobody else holds PTSI.** One unit sent to a lost address would block it for good. The amount that exists cannot be manipulated that way.
 
-What it costs: `settle` has no oracle check. Since this release it uses the lowest official value of thirty days ([S-19](#s-19)). If the bond is worth less than that, the reserve takes the difference, on `surplus - sold` at most.
+What it costs: `settle` has no oracle check. It uses the lowest official value of thirty days ([S-19](#s-19)). If the bond is worth less than that, the reserve takes the difference, on `surplus - sold` at most.
 
 - `vault/src/test/settle.rs::the_last_borrower_can_leave_while_issuance_is_stopped`: the steps above, in full.
 - `vault/src/test/settle.rs::only_what_no_ptsi_can_repay` and `vault/src/test/settle.rs::the_exact_price_and_the_books`: the limit and the price.
@@ -199,30 +199,30 @@ What it costs: `settle` has no oracle check. Since this release it uses the lowe
 
 **One bad oracle can stop minting and closing.** There are three ways, and only the last needs another source to be down.
 
-**A source that is the last to write and is wrong does it too, in the source of the release.** There the newest reading has to be within 0.50% of the official value ([price.md](price.md#formulas)). Otherwise two old readings could hide a real fall behind them, and the vault would buy at the price from before it. So one source of any number that keeps writing a price too far away stops `mint`, `pay`, `sell`, `redeem`, `withdraw` with debt and `close`, and takes nothing: `price/src/test/newest.rs::two_old_readings_do_not_outvote_a_newer_one`.
+**A source that is the last to write and is wrong does it too.** The newest reading has to be within 0.50% of the official value ([price.md](price.md#formulas)). Otherwise two old readings could hide a real fall behind them, and the vault would buy at the price from before it. So one source of any number that keeps writing a price too far away stops `mint`, `pay`, `sell`, `redeem`, `withdraw` with debt and `close`, and takes nothing: `price/src/test/newest.rs::two_old_readings_do_not_outvote_a_newer_one`.
 
 **A source that uses up the CPU budget does it with both others honest.** Running out of budget cannot be caught, so a call that reads such a source fails as a whole ([price.md](price.md#what-is-not-covered)): no `mint`, `pay`, `sell`, `withdraw` with debt or `close`. Whoever does it needs to change the code or the answers of one of the three sources.
 
-**With one feed down, a low price is enough.** With three readings, one that lies is not the median. With two, the lower one is used. If one feed is silent and another reports 4% low, inside the 5% range, `mint_price()` fails with `PriceDeviation`: no `mint`, `pay`, `sell`, `withdraw` with debt or `close`. By reporting up to 0.5% low it lowers the price by as much instead. It cannot raise it. A redemption takes the higher reading, so one that reports 4% high stops `redeem` in the same way, and not on testnet's contracts, where `redeem` asks no source.
+**With one feed down, a low price is enough.** With three readings, one that lies is not the median. With two, the lower one is used. If one feed is silent and another reports 4% low, inside the 5% range, `mint_price()` fails with `PriceDeviation`: no `mint`, `pay`, `sell`, `withdraw` with debt or `close`. By reporting up to 0.5% low it lowers the price by as much instead. It cannot raise it. A redemption takes the higher reading, so one that reports 4% high stops `redeem` in the same way.
 
 - **Why medium.** It takes no bonds and gives nobody a profit, and paying back and leaving stay possible. But one source is enough, it costs nothing to keep up, and it stops closing too: while it lasts, a loan that a falling bond leaves short cannot be closed, and that loss can fall on the holders of PTSI. It ends only when the price admin acts.
 - **Tests:** `vault/src/test/price.rs::one_source_that_uses_up_the_budget_stops_what_needs_a_price`, in which `repay` and `exit` work and so does withdrawing afterwards; `vault/src/test/price.rs::one_source_that_uses_up_the_budget_stops_closing`; and `vault/src/test/price.rs::with_one_source_silent_a_low_one_stops_what_needs_a_price`, for the low price.
-- **Way out:** `repay` needs no price, and neither does withdrawing once nothing is owed. `redeem` now reads the sources too, so it stops with the rest, and `exit` takes its place. The price admin replaces the source with `propose_rules`, in force after five days. On testnet, with `set_oracles`, at once.
+- **Way out:** `repay` needs no price, and neither does withdrawing once nothing is owed. `redeem` reads the sources too, so it stops with the rest, and `exit` takes its place. The price admin replaces the source with `propose_rules`, in force after five days.
 - **Proposed fix, for a next release:** the price contract cannot limit what a call it makes may use. Have each source's reading recorded by a transaction of its own, and compute the price from the stored readings, so that a source that fails only loses its own.
 
 ### S-5
 
-**Closed in the source.** `redeem` now charges the market when that is higher, up to 0.50%. Past that, about 65 days of silence at the bond's average growth, it is refused, and `exit` asks for 0.50% over the last official value. There the accrual has no cap in time, and the report that ends the silence does not forget it (`price/src/test/memory.rs::the_first_report_after_a_long_silence_does_not_make_leaving_cheap`), so it stays above a bond that grows at the 2.99% a year of USTRY for years.
+**Fixed, and deployed to testnet on 2026-12-30.** `redeem` now charges the market when that is higher, up to 0.50%. Past that, about 65 days of silence at the bond's average growth, it is refused, and `exit` asks for 0.50% over the last official value. There the accrual has no cap in time, and the report that ends the silence does not forget it (`price/src/test/memory.rs::the_first_report_after_a_long_silence_does_not_make_leaving_cheap`), so it stays above a bond that grows at the 2.99% a year of USTRY for years.
 
-**If the reporter goes silent, redemptions pay too many bonds.** Accrual stops after 7 days, and redemptions go on at that price. After 90 days, with a bond that kept growing at its average of 0.0000827 a day, 100 PTSI bought bonds worth 100.59. The difference comes out of the reserve, or of the position named in `redeem_from`. After the first 7 days there is none yet: they were worth 99.90, with the fee.
+**If the reporter went silent, redemptions paid too many bonds.** Accrual stops after 7 days, and redemptions went on at that price. After 90 days, with a bond that kept growing at its average of 0.0000827 a day, 100 PTSI bought bonds worth 100.59. The difference came out of the reserve, or of the position named in `redeem_from`. After the first 7 days there was none yet: they were worth 99.90, with the fee.
 
 - **Test:** `vault/src/test/redeem.rs::after_a_long_silence_a_redemption_does_not_pay_too_many_bonds`.
 
 ### S-6
 
-**Closed in the source, `d9418cd`:** `sell` pays 99.8% of the mint price, the lower of the two. `vault/src/test/sell.rs` has the cases.
+**Fixed in `d9418cd`, and deployed to testnet on 2026-12-30:** `sell` pays 99.8% of the mint price, the lower of the two. `vault/src/test/sell.rs` has the cases.
 
-**Bonds bought below the accrual price can be sold to the vault.** `sell` pays 99.8% of the accrual price while the oracle median may be up to 0.5% lower. Somebody who buys at that median gains up to about 0.3% per round, until the total cap. The reserve takes the loss if the median was right.
+**Bonds bought below the accrual price could be sold to the vault.** `sell` paid 99.8% of the accrual price while the oracle median could be up to 0.5% lower. Somebody who bought at that median gained up to about 0.3% per round, until the total cap. The reserve took the loss if the median was right.
 
 ### S-7
 
@@ -240,14 +240,14 @@ What it costs: `settle` has no oracle check. Since this release it uses the lowe
 
 ### S-10
 
-**Closed in the source**, but for the third point: the constructors and every proposal are checked against [bounds](parameters.md#bounds-no-key-can-pass) (`price/src/test/bounds.rs`, `vault/src/test/views.rs`).
+**Fixed, and deployed to testnet on 2026-12-30**, but for the third point: the constructors and every proposal are checked against [bounds](parameters.md#bounds-no-key-can-pass) (`price/src/test/bounds.rs`, `vault/src/test/views.rs`).
 
-**Configuration that is accepted and should not be.** None of these is set on testnet.
+**Configuration that is accepted and should not be.** None of these was ever set on testnet.
 
-- The vault accepts any `close_delay_secs`, zero included, and fees of up to 100%.
-- `set_oracles` accepts fewer oracles than `min_oracles`, which leaves no price.
+- The vault accepted any `close_delay_secs`, zero included, and fees of up to 100%.
+- `set_oracles` accepted fewer oracles than `min_oracles`, which left no price.
 - **Still so:** a new accrual rate applies to the time since the last report, not from the change on. The bounds keep the step under 0.28%, less than the fees of going in and out.
-- A wrong official value can only be corrected by later reports, 1% in 24 hours, unless the admin raises `max_nav_jump_bps` for a day.
+- A wrong official value can only be corrected by later reports, 1% in 24 hours, or 2% if the admin proposed that five days before.
 
 ### S-11
 
@@ -263,17 +263,17 @@ The vault could keep a stored freeze until the admin lifts it, but then every mi
 
 ### S-12
 
-**Closed in the source.** `repay` and `agent_repay` take the debt at most: asking for more pays what is owed, burns only that, and the agent's limit counts only that. `RepayExceedsDebt` is left for whoever owes nothing.
+**Fixed, and deployed to testnet on 2026-12-30.** `repay` and `agent_repay` take the debt at most: asking for more pays what is owed, burns only that, and the agent's limit counts only that. `RepayExceedsDebt` is left for whoever owes nothing.
 
 **A dust redemption just before a full repayment made it fail.** `repay(user, amount)` refused more than the debt. `redeem_from` lowers the debt of the position it names. So a redemption of a few millionths of a cent against that position, applied between the signature of a repayment of the whole debt and the repayment itself, made the signed amount too large.
 
-- **Who, on testnet:** anybody who holds a little PTSI, while the position is above 80% and the reserve holds less than the redemption takes. They pay the network fee each time, ahead of every attempt.
-- **Way out, on testnet:** repay a part, enough to bring the position to 80% or below. `redeem_from` then refuses it, and the rest can be repaid. With `exit`, which reaches a little lower, that would not have been enough.
+- **Who, in the contracts before:** anybody who holds a little PTSI, while the position is above 80% and the reserve holds less than the redemption takes. They pay the network fee each time, ahead of every attempt.
+- **Way out of those:** repay a part, enough to bring the position to 80% or below. `redeem_from` then refuses it, and the rest can be repaid.
 - **Test:** `vault/src/test/redeem_from.rs::a_dust_redemption_does_not_stop_a_repayment_of_the_whole_debt`, for both functions.
 
 ### S-13
 
-**A dust sale keeps the last unit of debt from being settled.** `settle` pays only debt that no PTSI in existence can repay. When there is no PTSI at all, somebody sells one minimum unit of bonds just before a `settle` of the whole debt. In the source `settle` then settles the rest; on testnet it fails with `PtsiExists`, and `settle(debt - 1)` works. Either way the last unit stays owed, and while it does, `withdraw` with all the bonds needs a price: if the data is too old (`StalePrice`), the whole collateral stays.
+**A dust sale keeps the last unit of debt from being settled.** `settle` pays only debt that no PTSI in existence can repay. When there is no PTSI at all, somebody sells one minimum unit of bonds just before a `settle` of the whole debt. `settle` then settles the rest, and the last unit stays owed. In the contracts before, it failed with `PtsiExists`, and only `settle(debt - 1)` worked. The last unit matters: while it is owed, `withdraw` with all the bonds needs a price: if the data is too old (`StalePrice`), the whole collateral stays.
 
 - **Who:** anybody with a bond, only when the PTSI supply is 0 or all of it is the borrower's, and while `sell` is open (no pause, no exit-only, a valid price).
 - **Cost:** one minimum unit of bonds, for which they get PTSI worth about the same, and the network fees. They have to keep that PTSI.
@@ -283,7 +283,7 @@ The vault could keep a stored freeze until the admin lifts it, but then every mi
 
 ### S-14
 
-**A stolen reporter key drained the reserve by moving the value down and back up. Closed in the source, in `6cf2fcf`, `d9418cd`, `0254e87`, `ce93ffd` and `26ab150`. Still open on testnet.** There, `sell` needs the oracles to agree with the official value and `redeem` asks nobody: it pays at the official value alone. No value is ever more than 1% away from another of the last 24 hours, so every report is accepted.
+**A stolen reporter key drained the reserve by moving the value down and back up. Fixed in `6cf2fcf`, `d9418cd`, `0254e87`, `ce93ffd` and `26ab150`, and deployed to testnet on 2026-12-30.** In the contracts before, `sell` needs the oracles to agree with the official value and `redeem` asks nobody: it pays at the official value alone. No value is ever more than 1% away from another of the last 24 hours, so every report is accepted.
 
 1. The value is the true one and the oracles agree. The thief sells bonds to the vault.
 2. An hour after the last report, the thief reports the value divided by 1.01, and redeems all the PTSI. Each dollar now buys 1% more bonds.
@@ -315,20 +315,21 @@ The same six rounds, now:
 
 ### S-15
 
-**A stolen price admin's key took nearly everything. Closed in the source, in `6cf2fcf` and `d9418cd`. Still open on testnet.** There, `set_params` lifts the limit on reports, `set_reporter` names the thief, one `report_nav` makes a bond worth 0.0001 dollars, and redemptions pay out at that value. In the test the thief took 1,498.9995 of 1,500 bonds for 0.15005 PTSI, 1,000 of them the collateral of somebody who owed 9% of their value.
+**A stolen price admin's key took nearly everything. Fixed in `6cf2fcf` and `d9418cd`, and deployed to testnet on 2026-12-30.** In the contracts before, `set_params` lifts the limit on reports, `set_reporter` names the thief, one `report_nav` makes a bond worth 0.0001 dollars, and redemptions pay out at that value. In the test the thief took 1,498.9995 of 1,500 bonds for 0.15005 PTSI, 1,000 of them the collateral of somebody who owed 9% of their value.
 
 **The fix:** a delay of five days, bounds in the code, and an admin that can be replaced. What the key can still do is [above](#the-price-admins-key).
 
 - `vault/src/test/report_limits.rs::a_stolen_price_admin_key_takes_nothing_and_borrowers_can_leave`: the same steps.
 - `price/src/test/delay.rs::no_sequence_of_calls_changes_a_rule_before_the_delay` and `price/src/test/bounds.rs::no_value_outside_a_bound_is_ever_in_force`: random calls and random sets.
-- **On testnet** the same account is the vault's admin and the bond's issuer. Until the release is deployed, what helps is to make that account need several signatures. Its signers can be changed, although the account cannot. The [mainnet plan](mainnet.md#keys) asks for 2 of 3.
+- **On testnet** the same account, with one key, is the price admin, the vault's admin and the bond's issuer. The delay gives time to see what a thief proposes, not a way to be rid of the thief: [S-18](#s-18). The [mainnet plan](mainnet.md#keys) asks for 2 of 3.
 
 ### S-16
 
-**The app's own refresh made the sources repeat a false official value. Closed in the source, `d2c9c48`, from the next release on.** The stand-in sources are refreshed by a visit to the site or by a job. Both set them around the value the price contract held. So a thief with only the reporter's key reported a false value, waited for a visitor, and the "independent" sources agreed with it. With a redemption that only compares with the sources, S-14 took the same 425.7 bonds.
+**The app's own refresh made the sources repeat a false official value. Fixed in `d2c9c48`, and in use on testnet since 2026-12-30.** The stand-in sources are refreshed by a visit to the site or by a job. Both used to set them around the value the price contract held. So a thief with only the reporter's key reported a false value, waited for a visitor, and the "independent" sources agreed with it. With a redemption that only compares with the sources, S-14 took the same 425.7 bonds.
 
-- With the contracts of the release, the sources follow the real feed on mainnet. When it cannot be read they are left to get old, which stops new dollars instead of confirming a value nobody checked (`tests/unit/price-round.test.ts`).
-- **On testnet the refresh still works as before**, on purpose. The contracts there need a reading under 2 hours old, so a mainnet that does not answer, or a real value that may not be reported yet, would stop every loan on the site. The mark in the deployment record decides (`followOf` in `scripts/lib/report-nav.ts`), and the deploy script of the release writes it.
+- The sources now follow the real feed on mainnet. When it cannot be read they are left to get old, which stops new dollars instead of confirming a value nobody checked (`tests/unit/price-round.test.ts`).
+- The mark `"release"` in the deployment record decides it (`followOf` in `scripts/lib/report-nav.ts`), and the deploy script writes the mark. The published site follows the real feed from the moment it is published with that record.
+- **They are still not independent.** One key of ours writes the three of them, from the same feed the official value is copied from.
 - The memory of thirty days holds even when the sources lie ([S-14](#s-14)).
 - The options `--weekend` and `--simulated` of `scripts/report-nav.ts`, for demos by hand, still use the value testnet holds.
 
@@ -352,11 +353,11 @@ The same six rounds, now:
 
 ### S-19
 
-**`settle` followed a value that nothing checked. Closed in the source, `ce93ffd`.** It pays a debt with bonds at the official value, without oracles. With the value 1% up, it took 1% fewer bonds, again and again while there was such a debt (`surplus - sold`). It now uses the lowest value of thirty days, which costs an honest borrower about 0.1%: `vault/src/test/report_limits.rs::a_higher_value_does_not_make_settling_cheaper`.
+**`settle` followed a value that nothing checked. Fixed in `ce93ffd`, and deployed to testnet on 2026-12-30.** It paid a debt with bonds at the official value, without oracles. With the value 1% up, it took 1% fewer bonds, again and again while there was such a debt (`surplus - sold`). It now uses the lowest value of thirty days, which costs an honest borrower about 0.1%: `vault/src/test/report_limits.rs::a_higher_value_does_not_make_settling_cheaper`.
 
 ### S-20
 
-**A minority of the sources could become the market. Closed in `0254e87`. It never applied to three sources with two needed.** Readings are dropped by their distance from the reporter's value. With five sources and two needed, a false value walked away until the honest three were out of range, and the two dishonest ones were the market, in four days. More than half of the sources must now answer: `price/src/test/admin.rs::a_price_needs_more_than_half_of_the_oracles`.
+**A minority of the sources could become the market. Fixed in `0254e87`, and deployed to testnet on 2026-12-30. It never applied to three sources with two needed.** Readings are dropped by their distance from the reporter's value. With five sources and two needed, a false value walked away until the honest three were out of range, and the two dishonest ones were the market, in four days. More than half of the sources must now answer: `price/src/test/admin.rs::a_price_needs_more_than_half_of_the_oracles`.
 
 ### S-21
 
@@ -377,7 +378,7 @@ The same six rounds, now:
 - **Who:** anybody with bonds who is watching. No key is needed, but they cannot choose when the slow source writes.
 - **Cost:** the reserve bears it, up to the total cap. A sale is paid 0.80%, 2.88% or 10.88% too much after a fall of 1%, 3% or 10%, until the live source writes again. The one measured writes every 5 minutes.
 - **Not with two sources and a minimum of two,** which is the [mainnet plan](mainnet.md): there the lower reading sets the price, or one is too far away and there are too few.
-- **On testnet** the contracts look at no newest reading at all, so an old majority hides a fall until its readings are 2 hours old. The three sources there are stand-ins, written together.
+- **On testnet** the list has three sources, so this applies. They are stand-ins of ours, written one after the other by the same job.
 - **Not fixed:** asking every reading of the last minutes to agree would close it, and would let one wrong source stop issuance a little more often ([S-4](#s-4)).
 - **Test:** `vault/src/test/price.rs::a_slow_source_that_writes_last_hides_a_fall_until_the_live_one_writes`.
 
