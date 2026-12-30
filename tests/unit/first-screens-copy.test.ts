@@ -46,14 +46,14 @@ describe("the words of the first screens", () => {
     expect(visibleStrings(path).filter((text) => MONEY.test(text) || FORBIDDEN.test(text))).toEqual([]);
   });
 
-  it.each(["es", "en"] as const)("%s has no machinery and no figure written by hand", (locale) => {
+  it.each(["es", "en", "pt"] as const)("%s has no machinery and no figure written by hand", (locale) => {
     const all = strings(COPY[locale]);
     expect(all.length).toBeGreaterThan(150);
     expect(all.filter((text) => FORBIDDEN.test(text))).toEqual([]);
     expect(all.filter((text) => MONEY.test(text))).toEqual([]);
   });
 
-  it.each(["es", "en"] as const)("%s names PTSI twice on the first screens: beside the dollars of the account, and on their receipt", (locale) => {
+  it.each(["es", "en", "pt"] as const)("%s names PTSI twice on the first screens: beside the dollars of the account, and on their receipt", (locale) => {
     const { enter, start, bonds, dollars, amount, pending, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common } = COPY[locale];
     const all = strings({ enter, start, bonds, dollars, yield: COPY[locale].yield, amount, pending, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common });
     expect(all.join(" ").match(/PTSI/g)).toHaveLength(2);
@@ -61,14 +61,15 @@ describe("the words of the first screens", () => {
     expect(strings(receipt).join(" ")).toContain("PTSI");
   });
 
-  it("asks both languages for the same figures", () => {
+  it("asks every language for the same figures", () => {
     const names = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
     expect(strings(COPY.en).map(names)).toEqual(strings(COPY.es).map(names));
+    expect(strings(COPY.pt).map(names)).toEqual(strings(COPY.es).map(names));
   });
 
   it("takes the rules of the contracts that are live, and types none of them", () => {
     for (const path of [...FILES, "lib/potosi/limit-use.ts"]) expect(readFileSync(path, "utf8")).not.toContain("DEFAULT_PARAMS");
-    for (const locale of ["es", "en"] as const) {
+    for (const locale of ["es", "en", "pt"] as const) {
       const { wholeDays, ...common } = COPY[locale].common;
       expect(strings({ ...COPY[locale], common }).filter((text) => text.includes(wholeDays.one))).toEqual([]);
       const { enter, account, get } = COPY[locale];
@@ -88,7 +89,8 @@ describe("the language", () => {
   it.each([
     [undefined, "es-AR,es;q=0.9,en;q=0.8", "es"],
     [undefined, "en-US,en;q=0.9,es;q=0.8", "en"],
-    [undefined, "pt-BR,es;q=0.6,en;q=0.7", "en"],
+    [undefined, "pt-BR,es;q=0.6,en;q=0.7", "pt"],
+    [undefined, "pt-BR,pt;q=0.9,en;q=0.8", "pt"],
     [undefined, "de", "en"],
     [undefined, null, "en"],
     ["es", "en-US", "es"],

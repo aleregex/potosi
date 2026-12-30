@@ -219,7 +219,8 @@ describe("screen 1, account", () => {
     expect(await text("row-bonds-figure")).toBe("1.000 bonos");
     expect(await text("row-dollars-figure")).toBe("$0,00");
     expect(await text("row-dollars-text")).toBe("Puedes sacar hasta $976,50.");
-    expect(await text("row-dollars-offer")).toBe("¿Necesitas efectivo? Saca dólares sin vender.");
+    expect(await text("row-dollars-offer")).toBe("Dólares sin vender tus bonos");
+    expect(await text("row-dollars-about")).toContain("90%");
     // Nothing deposited and nothing owed: there is no limit in use to speak of.
     expect(screen.queryByTestId("limit")).toBeNull();
     await waitFor(() => expect(screen.getByTestId("operations").textContent).toContain("Recibiste bonos de prueba"));
@@ -357,7 +358,7 @@ describe("screen 1, without bonds", () => {
     es: {
       title: "Tus bonos valen",
       none: "Todavía no tienes bonos. Cuando los tengas, rinden 2,92% al año.",
-      row: "Con bonos guardados podrás sacar dólares sin venderlos.",
+      row: "Todavía no puedes sacar: primero compra bonos.",
       off: { "go-sell": "Todavía no tienes bonos para vender.", "go-get": "Para sacar dólares hacen falta bonos.", "go-give-back": "No debes nada." },
       desk: "Comprar bonos con USDC de prueba",
       test: "En la red real comprarías bonos con dólares. Aquí puedes recibir unos de prueba.",
@@ -373,7 +374,7 @@ describe("screen 1, without bonds", () => {
     en: {
       title: "Your bonds are worth",
       none: "You have no bonds yet. Once you do, they earn 2.92% a year.",
-      row: "With bonds deposited you can take out dollars without selling them.",
+      row: "You cannot take out yet: buy bonds first.",
       off: { "go-sell": "You have no bonds to sell yet.", "go-get": "Taking out dollars needs bonds.", "go-give-back": "You owe nothing." },
       desk: "Buy bonds with test USDC",
       test: "On the real network you would buy bonds with dollars. Here you can get test ones.",

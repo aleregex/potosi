@@ -7,7 +7,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { useRoom } from "@/app/ui/frame";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { bondsFromFaucet, formatYearlyRate, situationOf, type AccountAction, type Activity, type Statement } from "@/lib/potosi";
+import { bondsFromFaucet, formatShare, formatYearlyRate, situationOf, type AccountAction, type Activity, type Statement } from "@/lib/potosi";
 import { AccountSheet, useAccountSheet } from "./account-sheet";
 import { BANNER, BANNER_BUTTON, BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
 import { useEarning, useEarningText } from "./earning";
@@ -76,7 +76,7 @@ export function AccountScreen() {
             {operations.data === null ? (
               <p className="text-[15px] text-muted">{operations.failed ? t.noOperations : copy.common.loading}</p>
             ) : operations.data.items.length === 0 ? (
-              <p className="text-[15px] text-muted">{t.noneYet}</p>
+              <p className="text-[14px] leading-[1.45] text-muted">{t.noneYet}</p>
             ) : (
               <Operations items={operations.data.items} now={operations.data.now} open={({ hash }, from) => sheet.show(`/receipt/${hash}`, from)} />
             )}
@@ -242,41 +242,32 @@ function dollarsText(statement: Statement): "noBonds" | "canTake" | "notNow" | "
   return situation === "blocked" ? "notNow" : situation;
 }
 
-/** The optional part: dollars without selling. One offer while nothing is owed; then what is owed, and how far the limit is. */
+/** The optional part: dollars without selling. What it is for while nothing is owed; then what is owed, and how far the limit is. */
 function Dollars({ visit }: { visit: Visit }) {
-  const { copy } = useCopy();
+  const { copy, locale } = useCopy();
   const { money } = useFigures();
-  const { statement, account } = visit;
+  const { statement, account, price } = visit;
   const t = copy.account;
   const owing = statement.owed > 0n;
   const situation = dollarsText(statement);
   const text = fill(t.dollars[situation], { owed: money(statement.owed), available: money(statement.available) });
   return (
     <section data-testid="row-dollars" className={`${CARD} flex flex-col gap-3`}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="text-[16px] font-semibold leading-[1.3]" data-testid={owing ? undefined : "row-dollars-offer"}>
-            {owing ? t.dollars.taken : t.dollars.offer}
-          </h2>
-          {/* While more can be taken, the two figures below say it all. */}
-          {situation === "owing" ? null : (
-            <p className="text-[14px] leading-[1.4] text-muted" data-testid="row-dollars-text">
-              {text}
-            </p>
-          )}
-        </div>
-        <p className="shrink-0 text-right">
-          <span className="numeric whitespace-nowrap text-[17px] font-medium" data-testid="row-dollars-figure">
-            {money(account.balances.ptsi)}
-          </span>
-          <span className="block text-[13px] text-muted">
-            <abbr title={t.dollars.title} className="no-underline">
-              {t.dollars.ticker}
-            </abbr>{" "}
-            {t.dollars.where}
-          </span>
+      <h2 className="text-[17px] font-semibold leading-[1.3]" data-testid={owing ? undefined : "row-dollars-offer"}>
+        {owing ? t.dollars.taken : t.dollars.offer}
+      </h2>
+      {/* Without a price to lend at there is no share to name. */}
+      {!owing && price.maxLtvBps > 0 ? (
+        <p className="text-[14px] leading-[1.45] text-muted" data-testid="row-dollars-about">
+          {fill(t.dollars.about, { share: formatShare(price.maxLtvBps, locale) })}
         </p>
-      </div>
+      ) : null}
+      {/* While more can be taken, the two figures below say it all. */}
+      {situation === "owing" ? null : (
+        <p className="flex rounded-[12px] bg-desk px-3 py-2 text-[14px] font-medium leading-[1.4] text-ink" data-testid="row-dollars-text">
+          {text}
+        </p>
+      )}
       {owing ? (
         <>
           <dl className="grid grid-cols-2 gap-3">
@@ -295,6 +286,20 @@ function Dollars({ visit }: { visit: Visit }) {
           </p>
         </>
       ) : null}
+      <div className="flex items-center justify-between gap-4 border-t border-line pt-3">
+        <div className="flex flex-col gap-0.5">
+          <p className="text-[14px] leading-[1.4] text-ink">{t.dollars.held}</p>
+          <p className="text-[13px] leading-[1.4] text-muted">
+            <abbr title={t.dollars.title} className="no-underline">
+              {t.dollars.ticker}
+            </abbr>{" "}
+            {t.dollars.where}
+          </p>
+        </div>
+        <p className="numeric shrink-0 whitespace-nowrap text-[17px] font-medium" data-testid="row-dollars-figure">
+          {money(account.balances.ptsi)}
+        </p>
+      </div>
     </section>
   );
 }
