@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
@@ -21,6 +22,12 @@ export function ProfileScreen() {
   const { client, account } = usePotosi();
   const sheet = useSheet(shows, "/profile");
   const t = copy.profile;
+  // The profile is an account's: without one the visitor goes back to the first screen.
+  const router = useRouter();
+  const nobody = client !== null && account === null;
+  useEffect(() => {
+    if (nobody) router.replace("/");
+  }, [router, nobody]);
   return (
     <>
       <Page leaves={false}>

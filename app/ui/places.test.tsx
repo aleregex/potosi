@@ -20,7 +20,8 @@ describe("the bar of places", () => {
     expect(links().map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Account", "/account"], ["Earnings", "/yield"], ["Profile", "/profile"]]);
     shown.unmount();
     renderScreen(<PlaceBar />, { account: null });
-    expect(links().map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Home", "/"], ["Profile", "/profile"]]);
+    // Without an account there are no places to go to.
+    expect(screen.queryByTestId("place-bar")).toBeNull();
   });
 
   it.each([
@@ -54,6 +55,6 @@ describe("the bar of places", () => {
   it("marks no place of an account for a visitor without one", () => {
     path.now = "/account";
     renderScreen(<PlaceBar />, { account: null });
-    expect(here()).toEqual([]);
+    expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull();
   });
 });

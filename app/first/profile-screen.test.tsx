@@ -4,9 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderScreen, TEST_ACCOUNT } from "@/tests/render";
 import { ProfileScreen } from "./profile-screen";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/profile", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+const router = { push: vi.fn(), replace: vi.fn() };
+vi.mock("next/navigation", () => ({ usePathname: () => "/profile", useRouter: () => router }));
 
 beforeEach(() => {
+  router.replace.mockClear();
   delete document.documentElement.dataset.theme;
   window.localStorage.clear();
 });
@@ -49,10 +51,9 @@ describe("the profile", () => {
     expect(screen.getByTestId("leave-confirm")).toBeTruthy();
   });
 
-  it("without an account keeps the settings and leads to the start", async () => {
+  it("without an account sends the visitor back to the first screen", async () => {
     renderScreen(<ProfileScreen />, { account: null });
-    expect((await screen.findByTestId("profile-enter")).getAttribute("href")).toBe("/");
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
     expect(screen.queryByTestId("leave")).toBeNull();
-    expect(screen.getByTestId("theme-light")).toBeTruthy();
   });
 });

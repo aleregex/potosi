@@ -22,9 +22,9 @@ const YIELD: Place = { name: "yield", icon: "yield", href: "/yield", pages: ["yi
 /** Who is here, and the way to everything the other places do not claim: the proof, the tools and the pages to read. */
 const PROFILE: Place = { name: "profile", icon: "profile", href: "/profile", pages: [] };
 
-/** The places there are. Without an account there is nothing to show of one. */
+/** The places there are. They are an account's: a visitor without one has only the first screen, so there are none. */
 function usePlaces(): Place[] {
-  return usePotosi().account === null ? [HOME, PROFILE] : [ACCOUNT, YIELD, PROFILE];
+  return usePotosi().account === null ? [] : [ACCOUNT, YIELD, PROFILE];
 }
 
 /** The place a page belongs to. The start belongs to none while there is an account, nor an account's page while there is none. */
@@ -62,6 +62,7 @@ const WaitingLink = (props: { place: Place; places: readonly Place[] }) => (
 export function PlaceBar() {
   const { copy } = useCopy();
   const places = usePlaces();
+  if (places.length === 0) return null;
   return (
     <nav aria-label={copy.header.menu} data-testid="place-bar" className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-5 pb-[calc(12px+env(safe-area-inset-bottom))] lg:hidden">
       <ul className="pointer-events-auto mx-auto grid max-w-[400px] auto-cols-fr grid-flow-col divide-x divide-line border border-edge bg-surface">
@@ -83,6 +84,7 @@ export function PlaceBar() {
 export function PlaceLinks() {
   const { copy } = useCopy();
   const places = usePlaces();
+  if (places.length === 0) return null;
   return (
     <nav aria-label={copy.header.menu} data-testid="place-links" className="mr-auto hidden pl-8 lg:block">
       <ul className="flex gap-7">

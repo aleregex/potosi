@@ -122,6 +122,8 @@ export function Receipt({ hash }: { hash: string }) {
               {t.see}
             </NetworkLink>
           )}
+          {/* Under the button, where it is read last: it is true, and it is not the news. */}
+          {operation.explorerUrl === null && inSheet ? <p className="text-center text-caps text-muted">{t.simulated}</p> : null}
           {allBack && statement.bonds > 0n ? (
             <ButtonLink href="/free" look="quiet" testId="go-free">
               {t.trap}
@@ -133,7 +135,8 @@ export function Receipt({ hash }: { hash: string }) {
       <Document gap="gap-3" testId="receipt" hash={hash} flat>
         <div className={inSheet ? "text-center" : "flex items-end justify-between gap-3"}>
           <p className="min-w-0">
-            <span className="block text-small text-muted">{t[did]}</span>
+            {/* In a sheet the headline has just said it. */}
+            <span className={inSheet ? "sr-only" : "block text-small text-muted"}>{t[did]}</span>
             <span className="numeric block break-words text-[34px] font-semibold leading-[1.15] tracking-[-0.02em]" data-testid="receipt-amount" title={whole === amount ? undefined : whole}>
               {amount}
             </span>
@@ -147,7 +150,7 @@ export function Receipt({ hash }: { hash: string }) {
             </Line>
           ))}
         </div>
-        {operation.explorerUrl === null ? <p className={`text-note text-muted ${inSheet ? "text-center" : ""}`}>{t.simulated}</p> : null}
+        {operation.explorerUrl === null && !inSheet ? <p className="text-note text-muted">{t.simulated}</p> : null}
       </Document>
       {inSheet ? null : (
         <Folds>
