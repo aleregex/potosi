@@ -80,15 +80,15 @@ function Head({ step, title, ref }: { step: Step; title: string; ref: React.Ref<
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between pb-2 text-[14px]">
+        <div className="flex items-center justify-between pb-2 text-small">
           <p className="font-medium" data-testid="start-step">
             {fill(t.step, { step: step + 1, total: t.steps.length })}
           </p>
-          <Link href="/account" className="-my-3 inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-3 font-medium hover:border-ink" data-testid="start-skip">
+          <Link href="/account" className="-my-3 inline-flex min-h-11 items-center border border-edge bg-surface px-3 font-medium hover:bg-desk" data-testid="start-skip">
             {t.skip}
           </Link>
         </div>
-        <ol className="grid grid-cols-3 gap-1.5 text-[13px]">
+        <ol className="grid grid-cols-3 gap-1.5 text-note">
           {t.steps.map((name, index) => (
             <li key={name} aria-current={index === step ? "step" : undefined} className={`flex flex-col gap-1 border-t-4 pt-1.5 ${index <= step ? "border-ink" : "border-line text-muted"} ${index === step ? "font-medium" : ""}`}>
               {name}
@@ -109,13 +109,13 @@ function Change({ from, to, label, testId }: { from: string | null; to: string; 
   return (
     <div className="flex items-end justify-between gap-3" data-testid={testId}>
       {from === null ? null : (
-        <p className="text-[15px] text-muted">
-          <span className="block text-[14px]">{copy.start.before}</span>
+        <p className="text-body text-muted">
+          <span className="block text-small">{copy.start.before}</span>
           <span className="numeric whitespace-nowrap">{from}</span>
         </p>
       )}
       <p className={from === null ? "" : "text-right"}>
-        <span className="block text-[14px] text-muted">{from === null ? label : copy.start.now}</span>
+        <span className="block text-small text-muted">{from === null ? label : copy.start.now}</span>
         <span className="numeric whitespace-nowrap text-[28px] font-medium leading-[1.15]">{to}</span>
       </p>
     </div>
@@ -198,7 +198,7 @@ function Take({ visit, had, head, hold }: StepProps & { hold: ReturnType<typeof 
           {head(t.title)}
           <Lead>{t.text}</Lead>
           {had === null ? null : (
-            <p className="text-[15px]" data-testid="start-change">
+            <p className="text-body" data-testid="start-change">
               {t.kept}: <span className="numeric text-muted">{bonds(had)}</span> → <span className="numeric font-medium">{bonds(statement.kept)}</span>
             </p>
           )}
@@ -208,7 +208,7 @@ function Take({ visit, had, head, hold }: StepProps & { hold: ReturnType<typeof 
       {statement.available < CENT ? (
         <>
           <PriceNotice />
-          <p className="text-[15px]" data-testid="not-now">
+          <p className="text-body" data-testid="not-now">
             {copy.account.notNow.price}
           </p>
         </>

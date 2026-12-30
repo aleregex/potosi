@@ -51,7 +51,7 @@ export function BridgeScreen() {
         <h1 className="display max-w-[30ch] text-pretty text-[26px] lg:text-[34px]" data-testid="bridge-headline">
           {formatAmount(RECORDED_TRANSFER.amount)} USDC came from Ethereum to Stellar testnet in the one transfer we have run.
         </h1>
-        <p className="mt-2 max-w-2xl text-[15px] text-muted">
+        <p className="mt-2 max-w-2xl text-body text-muted">
           With Circle&apos;s transfer protocol (CCTP), USDC is destroyed on Ethereum Sepolia and, once Circle signs for it, the same amount
           is issued on Stellar testnet. It is run from the command line with an Ethereum test key: this screen starts no transfer and asks
           for no key.
@@ -81,14 +81,14 @@ export function BridgeScreen() {
         </h2>
         {account === null ? (
           <div className="mt-2" data-testid="bridge-gate">
-            <p className="mb-3 text-sm text-muted">With a test account you see what it holds of each.</p>
+            <p className="mb-3 text-small text-muted">With a test account you see what it holds of each.</p>
             <EnterDemoButton />
           </div>
         ) : data?.own ? (
           <Own own={data.own} simulated={data.simulated} />
         ) : failed ? null : (
           <div data-testid="bridge-loading">
-            <p className="my-2 text-sm text-muted" role="status">
+            <p className="my-2 text-small text-muted" role="status">
               Reading your balances…
             </p>
             <Skeleton className="h-40" />
@@ -100,7 +100,7 @@ export function BridgeScreen() {
         <h2 id="transfer-heading" className={SECTION_TITLE}>
           The recorded transfer
         </h2>
-        <p className="mt-0.5 text-sm text-muted">A real transfer between the two test networks, on {RECORDED_TRANSFER.date}.</p>
+        <p className="mt-0.5 text-small text-muted">A real transfer between the two test networks, on {RECORDED_TRANSFER.date}.</p>
         <dl className="mt-2">
           <Row label="Amount" value={`${formatAmount(RECORDED_TRANSFER.amount)} USDC`} />
           <Row label="Sent from Ethereum Sepolia" value={<Proof href={RECORDED_TRANSFER.burnUrl} hash={RECORDED_TRANSFER.burnTx} testId="bridge-burn" />} />

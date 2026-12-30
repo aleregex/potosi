@@ -2,6 +2,7 @@
 
 import { createContext, startTransition, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
+import { Working } from "@/app/ui/icons";
 import type { Copy } from "@/lib/i18n";
 import { isPotosiError } from "@/lib/potosi";
 import { useGo, useInSheet } from "./sheet";
@@ -17,20 +18,22 @@ export function failureText(error: unknown, errors: Copy["errors"]): string {
 
 /** Every action looks like something to press: one solid per view, the others with a border. */
 export const BUTTON = {
-  primary: "min-h-14 bg-ink px-4 text-[17px] font-semibold text-white hover:bg-ink-soft",
-  outlined: "min-h-[50px] border border-ink bg-surface px-3 text-[15px] font-medium text-ink hover:bg-desk",
-  quiet: "min-h-11 border border-line bg-surface px-3 text-[14px] font-medium text-ink hover:border-ink",
+  primary: "min-h-14 bg-ink px-4 text-lead font-semibold text-paper hover:bg-ink-soft",
+  outlined: "min-h-[50px] border border-edge bg-surface px-3 text-body font-medium text-ink hover:bg-desk",
+  quiet: "min-h-11 border border-edge bg-surface px-3 text-small font-medium text-ink hover:bg-desk",
   /** The main one of a form that cannot be sent yet: what can be pressed is the way there. */
-  off: "min-h-14 bg-line px-4 text-[17px] font-semibold text-muted",
+  off: "min-h-14 bg-line px-4 text-lead font-semibold text-muted",
+  /** A row of a list of actions: a drawing, the name, and under it what it is for. */
+  row: "min-h-[60px] !justify-start bg-surface px-3.5 py-2 !text-left text-body font-medium text-ink outline-offset-[-3px] hover:bg-desk",
   /** A solid one the size of the outlined ones beside it. */
-  solid: "min-h-[50px] border border-ink bg-ink px-3 text-[15px] font-semibold text-white hover:bg-ink-soft",
+  solid: "min-h-[50px] border border-edge bg-ink px-3 text-body font-semibold text-paper hover:bg-ink-soft",
 };
 
 /** One line over a screen about something that is happening, and what can be done about it. */
-export const BANNER = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-ink bg-surface px-3.5 py-2 text-[14px] leading-[1.4]";
-export const BANNER_BUTTON = "inline-flex min-h-11 items-center rounded-xl border border-line px-3 text-[14px] font-medium hover:border-ink";
+export const BANNER = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border border-edge bg-surface px-3.5 py-2 text-small leading-[1.4]";
+export const BANNER_BUTTON = "inline-flex min-h-11 items-center border border-edge px-3 text-small font-medium hover:bg-desk";
 
-export const BUTTON_SHAPE = "flex w-full items-center justify-center gap-2.5 rounded-2xl text-center";
+export const BUTTON_SHAPE = "flex w-full items-center justify-center gap-2.5 text-center";
 
 interface Problems {
   shown: { testId: string; text: string } | null;
@@ -129,7 +132,7 @@ export function ActionButton({
       >
         {working ? (
           <>
-            <span aria-hidden="true" className="size-3.5 animate-spin border-2 border-current border-t-transparent [border-radius:50%]" />
+            <Working />
             {state === "slow" ? copy.common.stillWorking : copy.common.working}
           </>
         ) : problem === null ? (
@@ -142,7 +145,7 @@ export function ActionButton({
         {state === "slow" ? copy.common.stillWorking : working ? copy.common.working : ""}
       </p>
       {problem === null ? null : (
-        <p id={`${testId}-problem`} role="alert" data-testid={`${testId}-problem`} className="text-center text-[13px] leading-[1.4] lg:text-left">
+        <p id={`${testId}-problem`} role="alert" data-testid={`${testId}-problem`} className="text-center text-note leading-[1.4] lg:text-left">
           {problem}
         </p>
       )}

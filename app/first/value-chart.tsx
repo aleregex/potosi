@@ -18,7 +18,7 @@ export function ValueChart() {
   const { data, failed } = useFollowing((client) => client.officialValues());
   const t = copy.yield;
   const none = (
-    <p className="text-[14px] text-muted" data-testid="chart-caption">
+    <p className="text-small text-muted" data-testid="chart-caption">
       {t.noHistory}
     </p>
   );
@@ -43,10 +43,10 @@ export function ValueChart() {
         <polyline points={line.join(" ")} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
         <path d={`M0 ${HEIGHT - 0.5}H${WIDTH}`} className="stroke-line" />
       </svg>
-      <figcaption className="mt-2 text-[15px]">
+      <figcaption className="mt-2 text-body">
         <span data-testid="chart-caption">{fill(words, { count: span.count, amount: money(first) })}</span>
         {pace === null ? null : (
-          <span className="mt-1 block text-[14px] leading-[1.4] text-muted" data-testid="chart-pace">
+          <span className="mt-1 block text-small leading-[1.4] text-muted" data-testid="chart-pace">
             {fill(paceWords, { count: span.count, pace: pace > 0n ? yearly(pace) : "", rate: yearly(snapshot.price.accrual.ratePerDay) })}
           </span>
         )}

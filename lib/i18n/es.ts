@@ -63,12 +63,18 @@ export const es = {
       mock: "Simulación",
       testnet: "Testnet",
       mainnet: "Mainnet",
-      soon: "Mainnet todavía no está disponible. Todo lo que ves aquí sigue siendo dinero de prueba.",
+      soon: "Mainnet todavía no está disponible: sigues con dinero de prueba.",
     },
     places: { account: "Tu cuenta", bonds: "Tus bonos", dollars: "Tus dólares" },
+    /** The name of the button that turns the page dark. */
+    dark: "Modo oscuro",
+    /** The bar of places: the name of the bar, and one word for each. */
+    menu: "Secciones",
+    nav: { home: "Inicio", account: "Cuenta", yield: "Rendimiento", proof: "Prueba", more: "Más" },
   },
   footer: {
     label: "Más de Potosí",
+    line: "Dólares contra tus bonos del Tesoro, sin venderlos.",
     advanced: "Avanzado",
     breakIt: "Intenta romperlo",
     about: "Sobre el nombre",
@@ -276,29 +282,37 @@ export const es = {
     owed: "Debes",
     available: "Puedes sacar",
     /** The row of round buttons, a word each, and the two wide ones under them. */
-    short: { buy: "Comprar", get: "Pedir", giveBack: "Devolver", sell: "Vender", more: "Más" },
-    buyMore: "Comprar más",
+    short: { buy: "Comprar", get: "Sacar", giveBack: "Devolver", sell: "Vender", more: "Más" },
+    /** In "More", what each action is for. */
+    hints: { deposit: "Quedan como respaldo para sacar dólares.", withdraw: "Vuelven a tu billetera.", yield: "Cuánto ganas y de dónde sale.", exit: "Si fallan los precios. Cuesta un poco más." },
+    /** Under an action that cannot be done yet. It opens all the same, and says there what is missing. */
+    lacks: { bonds: "Faltan bonos", debt: "No debes nada", later: "Ahora no" },
+    /** The end of the list of operations, which starts with the last few. */
+    list: { all: "Ver las {count}", less: "Ver menos" },
+    buyMore: "Comprar bonos",
     more: "Más opciones",
     /** How the bonds grew. The year ahead is a projection and always says so. */
     growth: {
-      ranges: { week: "1 sem", month: "1 mes", all: "Desde el inicio", ahead: "Próximo año" },
+      title: "Lo que rinden",
+      units: { day: "Por día", month: "Por mes", year: "Por año" },
       label: "Período",
-      yours: { days: "Ganaste en {count} días", day: "Ganaste en un día", hours: "Ganaste en {count} horas", hour: "Ganaste en una hora" },
-      one: { days: "Un bono, últimos {count} días", day: "Un bono, último día", hours: "Un bono, últimas {count} horas", hour: "Un bono, última hora" },
-      projection: "Proyección al ritmo de hoy, no garantizada",
       loading: "Leyendo tu historia",
       empty: "Aquí verás crecer tus bonos, día a día.",
       fresh: "Tus bonos acaban de llegar. En una hora empiezas a verlos crecer.",
       oneBond: "Un bono vale hoy {amount}.",
-      /** Reading one day of the line, and what the drawing says to a screen reader. */
-      pick: "Elige un día",
-      read: "{day}: {value}",
-      said: "{day}: {value}, {gained}",
-      chart: "Tus bonos, desde {from} hasta {to}: valen {value}, {gained} en ese tiempo.",
-      chartOne: "Un bono, desde {from} hasta {to}: vale {value}, {gained} en ese tiempo.",
-      chartAhead: "Proyección, desde {from} hasta {to}: tus bonos valdrían {value}, {gained}.",
-      now: "Hoy",
-      year: "En un año",
+      /** The one bar that is read, and what the drawing says to a screen reader. */
+      pick: "Elige una barra",
+      now: { day: "Hoy", month: "Este mes", year: "Este año" },
+      soFar: "{when}, hasta ahora",
+      past: "{when}",
+      ahead: "{when}, esperado",
+      whole: "esperado al cerrar: {amount}",
+      said: "{caption}: {amount}",
+      chart: "Lo que rinden tus bonos, en barras. {read}.",
+      chartOne: "Lo que rinde un bono, en barras. {read}.",
+      one: "Las barras son de un solo bono.",
+      earned: "Ganado",
+      expected: "Esperado al ritmo de hoy, no garantizado",
     },
     /** The whole of it in three drawings. */
     strip: {
@@ -419,7 +433,7 @@ export const es = {
     chart: "Lo que vale un bono, de {from} a {to}.",
     noHistory: "La red todavía no guarda historia para comparar.",
     whyTitle: "De dónde sale",
-    why: "Cada bono es una parte de letras del Tesoro de Estados Unidos. El gobierno paga interés por ellas, y ese interés se suma al valor del bono. No recibes pagos aparte: tu bono vale un poco más cada día, a un ritmo de {rate} al año, que cambia con el interés que paga el gobierno. No lo paga Potosí, y sigue igual cuando sacas dólares.",
+    why: "Cada bono es una parte de letras del Tesoro de Estados Unidos. El interés que paga el gobierno se suma al valor del bono: vale un poco más cada día, a un ritmo de {rate} al año que puede cambiar. No lo paga Potosí, y sigue igual cuando sacas dólares.",
     mayFall: "No está garantizado: el valor de un bono también puede bajar.",
     test: "Aquí los bonos son de prueba y no valen dinero.",
     yoursTitle: "Lo que ganas tú",

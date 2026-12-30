@@ -3,13 +3,14 @@
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { ACTION_PATH } from "@/app/ui/frame";
+import { Glyph, Next, type IconName } from "@/app/ui/icons";
 import { useFollowing } from "@/app/ui/use-reading";
 import { HowStrip } from "./how-strip";
 import { ButtonLink, Screen, Title, Waiting } from "./parts";
 import { TestBondsButton, useBondSource } from "./test-bonds";
 import { useVisit } from "./use-statement";
 
-/** What is done less often: moving bonds between the wallet and Potosí, test bonds, how the bonds earn, and the way out when prices fail. */
+/** What is done less often, by how often it is: test bonds, moving bonds between the wallet and Potosí, how the bonds earn, and the way out when prices fail. */
 export function MoreSheet() {
   const { copy } = useCopy();
   const { client } = usePotosi();
@@ -19,31 +20,50 @@ export function MoreSheet() {
   if (visit === null || client === null) return <Waiting />;
   // An account with nothing has this button on the screen itself.
   const empty = visit.statement.bonds === 0n && visit.statement.owed === 0n;
+  const hints = copy.account.hints;
   return (
     <Screen
       intro={<Title>{copy.account.more}</Title>}
       actions={
         <>
-          {(["deposit", "withdraw"] as const).map((action) => (
-            <ButtonLink key={action} href={ACTION_PATH[action]} look="outlined" testId={`go-${action}`}>
-              {copy.account.actions[action]}
+          <div className="divide-y divide-line border border-edge">
+            {empty || !source.faucet ? null : (
+              <TestBondsButton statement={visit.statement} look="row" disabled={!source.left}>
+                {(name) => <Choice icon="bonds" name={name} hint={source.text} />}
+              </TestBondsButton>
+            )}
+            {(["deposit", "withdraw"] as const).map((action) => (
+              <ButtonLink key={action} href={ACTION_PATH[action]} look="row" testId={`go-${action}`}>
+                <Choice icon={action} name={copy.account.actions[action]} hint={hints[action]} leads />
+              </ButtonLink>
+            ))}
+            <ButtonLink href="/yield" look="row" testId="go-yield">
+              <Choice icon="yield" name={copy.account.how} hint={hints.yield} leads />
             </ButtonLink>
-          ))}
-          {empty || !source.faucet ? null : (
-            <>
-              <TestBondsButton statement={visit.statement} look="outlined" disabled={!source.left} />
-              {source.left ? null : <p className="text-center text-[13px] text-muted">{source.text}</p>}
-            </>
-          )}
-          <ButtonLink href="/yield" look="outlined" testId="go-yield">
-            {copy.account.how}
-          </ButtonLink>
-          <ButtonLink href="/exit" look="quiet" testId="go-exit">
-            {copy.exit.title}
-          </ButtonLink>
+          </div>
+          {/* The last resort stands apart: a dashed box, with no colour of alarm. */}
+          <div className="mt-1.5 border border-dashed border-edge">
+            <ButtonLink href="/exit" look="row" testId="go-exit">
+              <Choice icon="exit" name={copy.exit.title} hint={hints.exit} leads />
+            </ButtonLink>
+          </div>
         </>
       }
     />
+  );
+}
+
+/** One row: a drawing, what it does and when it is for. */
+function Choice({ icon, name, hint, leads = false }: { icon: IconName; name: string; hint: string; leads?: boolean }) {
+  return (
+    <>
+      <Glyph name={icon} className="size-6" />
+      <span className="min-w-0 flex-1 leading-[1.3]">
+        {name}
+        <span className="block text-note font-normal text-muted">{hint}</span>
+      </span>
+      {leads ? <Next className="text-muted" /> : null}
+    </>
   );
 }
 

@@ -28,7 +28,7 @@ function OracleTable({ id, evidence }: { id: AttackId; evidence: OracleEvidence 
       </p>
       <table className="mt-2 w-full text-left">
         <thead>
-          <tr className="text-[13px] text-muted">
+          <tr className="text-note text-muted">
             <th className="py-1 font-medium">Price source</th>
             <th className="py-1 text-right font-medium">Reported</th>
             <th className="py-1 pl-3 font-medium">Used?</th>
@@ -36,14 +36,14 @@ function OracleTable({ id, evidence }: { id: AttackId; evidence: OracleEvidence 
         </thead>
         <tbody>
           {evidence.readings.map((reading) => (
-            <tr key={reading.name} className="border-t border-line/70" data-testid={`attack-${id}-oracle`}>
+            <tr key={reading.name} className="border-t border-line" data-testid={`attack-${id}-oracle`}>
               <td className="py-1.5 font-medium">{reading.name}</td>
               <td className={`numeric py-1.5 text-right ${reading.counted ? "" : "text-danger line-through"}`}>
                 {price7(reading.price)}
               </td>
               <td className="py-1.5 pl-3">
                 <Badge tone={reading.counted ? "positive" : "danger"}>{reading.counted ? "Counted" : "Dropped"}</Badge>
-                {reading.reason === null ? null : <span className="ml-2 text-[13px] text-muted">{reading.reason}</span>}
+                {reading.reason === null ? null : <span className="ml-2 text-note text-muted">{reading.reason}</span>}
               </td>
             </tr>
           ))}
@@ -60,8 +60,8 @@ function OracleTable({ id, evidence }: { id: AttackId; evidence: OracleEvidence 
 
 function Result({ outcome }: { outcome: AttackOutcome }) {
   return (
-    <div className="mt-4 space-y-2.5 border-l-[5px] border-muted pl-4 text-sm" role="status">
-      <p className="text-[13px] text-muted">Simulated run, no network</p>
+    <div className="mt-4 space-y-2.5 border-l-[5px] border-muted pl-4 text-small" role="status">
+      <p className="text-note text-muted">Simulated run, no network</p>
       {outcome.oracles === null ? null : <OracleTable id={outcome.id} evidence={outcome.oracles} />}
       {outcome.oracles === null ? null : (
         <p className="text-muted">Then the attacker asked for what the doubled price would have allowed:</p>
@@ -108,7 +108,7 @@ function Simulation() {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
-        <p className="max-w-[52ch] text-[15px] text-muted">
+        <p className="max-w-[52ch] text-body text-muted">
           One click each. Every run starts from its own fresh simulated world, so you can try them in any order and as
           often as you like.
         </p>
@@ -126,7 +126,7 @@ function Simulation() {
               <div className="gap-6 sm:flex sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <h2 className={SECTION_TITLE}>{attack.title}</h2>
-                  <p className="mt-0.5 max-w-prose text-[15px] text-muted">{attack.intent}</p>
+                  <p className="mt-0.5 max-w-prose text-body text-muted">{attack.intent}</p>
                 </div>
                 <Button variant={outcome ? "secondary" : "primary"} className="mt-3 shrink-0 sm:mt-0 sm:w-40" data-testid={`attack-${attack.id}`} onClick={() => run(attack)}>
                   {outcome ? "Try again" : "Try this attack"}

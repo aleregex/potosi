@@ -23,21 +23,21 @@ export function HowItWorksScreen() {
           <h1 className="display-wide text-pretty text-[32px] sm:text-[40px] lg:text-[52px]">
             {MARKET.headline}
           </h1>
-          <p className="mt-3 max-w-[60ch] text-sm text-muted" data-testid="market-source">
+          <p className="mt-3 max-w-[60ch] text-small text-muted" data-testid="market-source">
             {MARKET.source}{" "}
             <a className="underline underline-offset-2" href={`${repository}/blob/main/docs/market.md`} target="_blank" rel="noreferrer">
               How it is measured
             </a>
             .
           </p>
-          <p className="mt-5 max-w-[52ch] text-base text-muted lg:text-[17px]">
+          <p className="mt-5 max-w-[52ch] text-[16px] text-muted lg:text-lead">
             Potosí lets you deposit a tokenized Treasury bond (a US government bond held as a digital token), get dollars against it and spend them at any hour, while
             the bond keeps earning.
           </p>
           <div className="mt-6">
             <HomeActions />
           </div>
-          <p className="mt-3 text-sm text-muted">Nothing to install. A test account is created for you.</p>
+          <p className="mt-3 text-small text-muted">Nothing to install. A test account is created for you.</p>
         </div>
         <StoryLoop />
       </section>
@@ -54,8 +54,8 @@ export function HowItWorksScreen() {
           {STEPS.map((step) => (
             <li key={step.title} data-testid="home-step">
               <span aria-hidden="true" className={`block h-2 ${step.mark}`} />
-              <h3 className="display mt-3 text-lg">{step.title}</h3>
-              <p className="mt-1 max-w-[38ch] text-[15px] text-muted sm:pr-6">{step.text}</p>
+              <h3 className="display mt-3 text-lead">{step.title}</h3>
+              <p className="mt-1 max-w-[38ch] text-body text-muted sm:pr-6">{step.text}</p>
             </li>
           ))}
         </ol>

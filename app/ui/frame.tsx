@@ -8,14 +8,16 @@ import { usePotosi } from "@/app/potosi-provider";
 import { LANG_COOKIE, LOCALES, LOCALE_NAME, isLocale, type Locale } from "@/lib/i18n";
 import type { AccountAction } from "@/lib/potosi";
 import { Logo } from "./logo";
-import { NetworkSwitch } from "./network-bar";
+import { Chevron, Globe } from "./icons";
+import { PlaceLinks } from "./places";
+import { ThemeSwitch } from "./theme";
 
 export function Brand() {
   const { copy } = useCopy();
   return (
     <Link href="/" aria-label={copy.header.home} className="-my-[9px] inline-flex min-h-11 items-center gap-2.5">
       <Logo className="h-[26px] w-[20.4px]" />
-      <span className="font-serif text-[20px] font-semibold leading-none">Potosí</span>
+      <span className="font-serif text-head font-semibold leading-none">Potosí</span>
     </Link>
   );
 }
@@ -53,21 +55,15 @@ function LanguageMenu() {
       <summary
         aria-label={`${copy.header.language}: ${LOCALE_NAME[locale]}`}
         data-testid="language"
-        className="-my-[7px] inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 align-top text-[13px] font-medium text-ink hover:border-ink [&::-webkit-details-marker]:hidden"
+        className="flex h-11 cursor-pointer list-none items-center gap-1.5 border border-edge bg-surface px-3 text-note font-medium text-ink hover:bg-desk [&::-webkit-details-marker]:hidden"
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.25">
-          <circle cx="8" cy="8" r="6.25" />
-          <ellipse cx="8" cy="8" rx="2.75" ry="6.25" />
-          <path d="M1.75 8h12.5" />
-        </svg>
-        {/* On a phone the code, where the name has no room. */}
-        <span className="uppercase sm:hidden">{locale}</span>
-        <span className="max-sm:hidden">{LOCALE_NAME[locale]}</span>
-        <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3 shrink-0 motion-safe:transition-transform [[open]>summary>&]:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M2 4l4 4 4-4" />
-        </svg>
+        <Globe />
+        {/* The code, where the name has no room. */}
+        <span className="uppercase xl:hidden">{locale}</span>
+        <span className="max-xl:hidden">{LOCALE_NAME[locale]}</span>
+        <Chevron />
       </summary>
-      <ul className="absolute right-0 top-[calc(100%+6px)] z-30 min-w-[176px] rounded-[14px] border border-ink bg-surface p-1 text-left shadow-[0_8px_24px_rgb(18_18_18/0.12)]">
+      <ul className="absolute right-0 top-[calc(100%-1px)] z-30 min-w-[176px] border border-edge bg-surface text-left">
         {LOCALES.map((code) => (
           <li key={code}>
             {/* A page whose address is not known when the app is built has it only when it is asked for. Each link waits by itself: something this small arrives in its place, with no script to move it. */}
@@ -145,22 +141,23 @@ const listenToRoom = (listener: () => void) => {
 /** The address of the room the visitor came from: the account after opening a link. */
 export const useCameFrom = (): string => useSyncExternalStore(listenToRoom, () => room, () => PLACE_PATH.account);
 
-/** The one line at the top of every page: the brand, what the page says, the network and the language. Beside a link of the page the switch waits for a wider window. */
+/** The one line at the top of every page: the brand, the places where the window is wide, what the page says, the light and the language. */
 export function Header({ children }: { children?: ReactNode }) {
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-ink pb-3.5">
+    <header className="flex items-center justify-between gap-3 border-b border-edge pb-3.5">
       <Brand />
-      <div className="flex items-center gap-2 text-right text-[12px] text-muted sm:gap-3.5">
+      <PlaceLinks />
+      <div className="flex items-center gap-2 text-right text-note text-muted">
         {children}
-        <NetworkSwitch className={children === undefined ? "" : "max-sm:hidden"} />
+        <ThemeSwitch />
         <LanguageSwitch />
       </div>
     </header>
   );
 }
 
-const LINK = "inline-flex min-h-11 items-center hover:text-ink";
-const CHOICE = "inline-flex min-h-11 items-center rounded-control border border-line px-3.5 font-medium hover:border-ink";
+const LINK = "inline-flex min-h-11 items-center text-small font-medium text-ink hover:text-muted";
+const CHOICE = "inline-flex min-h-11 items-center border border-edge px-3.5 font-medium hover:bg-desk";
 
 /**
  * The way out of an account. A test account ends with it, because its key is
@@ -180,7 +177,7 @@ function Leave() {
     );
   }
   return (
-    <div role="group" aria-label={copy.footer.leave} data-testid="leaving" className="my-2 flex max-w-[440px] flex-col gap-1 border border-ink bg-surface px-3 py-2.5 leading-[1.45] text-ink">
+    <div role="group" aria-label={copy.footer.leave} data-testid="leaving" className="my-2 flex max-w-[440px] flex-col gap-1 border border-edge bg-surface px-3 py-2.5 leading-[1.45] text-ink">
       <p>{mode === "mock" ? t.simulated : t.text}</p>
       <p className="flex flex-wrap gap-2 pt-1">
         <button type="button" autoFocus className={CHOICE} data-testid="leave-stay" onClick={() => setAsking(false)}>
@@ -194,37 +191,47 @@ function Leave() {
   );
 }
 
-/** Everything that is not on the main path, under it. */
-export function Footer({ children }: { children?: ReactNode }) {
+/** The foot of every page: the brand on a ground of ink, what Potosí does in one line, and everything that is not on the main path. */
+export function Footer({ children, width = "max-w-[1200px] lg:px-10" }: { children?: ReactNode; width?: string }) {
   const { copy } = useCopy();
   const { account } = usePotosi();
   return (
-    <footer className="border-t border-line pt-1 text-[13px] text-muted">
-      <nav aria-label={copy.footer.label}>
-        <ul className="flex flex-wrap gap-x-5">
-          <li>
-            <Link href="/advanced" className={LINK} data-testid="footer-advanced">
-              {copy.footer.advanced}
-            </Link>
-          </li>
-          <li>
-            <Link href="/break-it" className={LINK} data-testid="footer-break-it">
-              {copy.footer.breakIt}
-            </Link>
-          </li>
-          <li>
-            <Link href="/about" className={LINK} data-testid="footer-about">
-              {copy.footer.about}
-            </Link>
-          </li>
-          {account === null ? null : (
-            <li>
-              <Leave />
-            </li>
-          )}
-        </ul>
-      </nav>
-      {children}
+    <footer className="night relative overflow-hidden border-t border-edge pb-(--bar)">
+      <Logo className="pointer-events-none absolute -right-8 -top-10 h-[340px] w-[267px] text-ink opacity-[0.07] sm:right-6 lg:right-16" />
+      <div className={`relative mx-auto w-full px-5 py-8 lg:py-12 ${width}`}>
+        <div className="flex items-center gap-3.5">
+          <Logo className="h-11 w-[34.6px]" />
+          <span className="font-serif text-[34px] font-semibold leading-none">Potosí</span>
+        </div>
+        <p className="mt-4 max-w-[320px] font-serif text-lead font-semibold leading-snug lg:max-w-[420px] lg:text-head">{copy.footer.line}</p>
+        <div className="mt-6 border-t border-line pt-2 text-note text-muted">
+          <nav aria-label={copy.footer.label}>
+            <ul className="flex flex-wrap gap-x-6">
+              <li>
+                <Link href="/advanced" className={LINK} data-testid="footer-advanced">
+                  {copy.footer.advanced}
+                </Link>
+              </li>
+              <li>
+                <Link href="/break-it" className={LINK} data-testid="footer-break-it">
+                  {copy.footer.breakIt}
+                </Link>
+              </li>
+              <li>
+                <Link href="/about" className={LINK} data-testid="footer-about">
+                  {copy.footer.about}
+                </Link>
+              </li>
+              {account === null ? null : (
+                <li>
+                  <Leave />
+                </li>
+              )}
+            </ul>
+          </nav>
+          {children}
+        </div>
+      </div>
     </footer>
   );
 }

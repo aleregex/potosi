@@ -158,8 +158,8 @@ export function ActionForm({ prepare, ...props }: FormProps & { prepare: (amount
   return (
     <div data-testid={`${id}-panel`} className={wide ? "gap-x-10 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : ""}>
       <div>
-        <h3 className="display text-xl">{title}</h3>
-        <p className="mt-1 max-w-prose text-sm text-muted">{description}</p>
+        <h3 className="display text-head">{title}</h3>
+        <p className="mt-1 max-w-prose text-small text-muted">{description}</p>
       </div>
 
       {step.name === "edit" ? (
@@ -172,7 +172,7 @@ export function ActionForm({ prepare, ...props }: FormProps & { prepare: (amount
         >
           {children}
           <div>
-            <label htmlFor={inputId} className="text-sm font-medium">
+            <label htmlFor={inputId} className="text-small font-medium">
               Amount ({unit})
             </label>
             <input
@@ -192,7 +192,7 @@ export function ActionForm({ prepare, ...props }: FormProps & { prepare: (amount
               <button
                 type="button"
                 data-testid={`${id}-max`}
-                className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-accent underline decoration-muted decoration-2 underline-offset-4 hover:decoration-accent lg:min-h-8"
+                className="mt-1 inline-flex min-h-11 items-center text-small font-semibold text-accent underline decoration-muted decoration-2 underline-offset-4 hover:decoration-accent lg:min-h-8"
                 onClick={() => setText(toInputValue(max))}
               >
                 {maxLabel ?? "Max"}:&nbsp;<span className="numeric">{formatAmount(max)}</span>
@@ -212,14 +212,14 @@ export function ActionForm({ prepare, ...props }: FormProps & { prepare: (amount
 
       {step.name === "review" ? (
         <div className={`max-w-lg space-y-3 ${wide ? "mt-4 md:mt-0" : "mt-4"}`} data-testid={`${id}-preview`}>
-          <p className="text-sm font-medium">This is what will happen:</p>
+          <p className="text-small font-medium">This is what will happen:</p>
           <dl>
             {step.review.lines.map((line) => (
               <Row key={line.label} label={line.label} value={line.value} />
             ))}
           </dl>
-          {step.review.note ? <div className="text-sm">{step.review.note}</div> : null}
-          <p className="code break-all text-[13px] text-muted">{step.review.call}</p>
+          {step.review.note ? <div className="text-small">{step.review.note}</div> : null}
+          <p className="code break-all text-note text-muted">{step.review.call}</p>
           <div className="flex flex-wrap gap-2">
             <Button pending={busy} disabled={busy} onClick={() => void confirm(step.review)} data-testid={`${id}-confirm`}>
               {busy && live ? "Sending…" : confirmLabel}
@@ -229,7 +229,7 @@ export function ActionForm({ prepare, ...props }: FormProps & { prepare: (amount
             </Button>
           </div>
           {busy && live ? (
-            <p className="text-sm text-muted" role="status" data-testid={`${id}-pending`}>
+            <p className="text-small text-muted" role="status" data-testid={`${id}-pending`}>
               {passkey?.active ? "Confirm with your passkey when your device asks. " : ""}Sending the transaction to Stellar testnet and
               waiting until it is confirmed. This takes a few seconds.
             </p>

@@ -6,6 +6,7 @@ import { PotosiProvider } from "@/app/potosi-provider";
 import { resolveMode } from "@/lib/potosi";
 import { LOCALES, isLocale } from "@/lib/i18n";
 import { COPY } from "@/lib/i18n/load";
+import { THEME_SCRIPT } from "@/app/ui/theme-script";
 import "../globals.css";
 
 // IBM Plex from the files in app/fonts (latin, SIL OFL: app/fonts/OFL.txt), so the build needs no network.
@@ -43,7 +44,11 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   return (
-    <html lang={lang} data-potosi-mode={resolveMode()} className={`${plexSerif.variable} ${plexSans.variable} ${plexMono.variable}`}>
+    <html lang={lang} data-potosi-mode={resolveMode()} className={`${plexSerif.variable} ${plexSans.variable} ${plexMono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* The light chosen before, set before anything is painted. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <CopyProvider locale={lang} copy={COPY[lang]}>
           <PotosiProvider>{children}</PotosiProvider>

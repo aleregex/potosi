@@ -26,10 +26,10 @@ export function ReadProblem() {
 /** Placeholder of a screen that has nothing to show yet. Steps aside when the reading failed. */
 export function Loading({ children }: { children: ReactNode }) {
   const { readProblem } = usePotosi();
-  if (readProblem !== null) return <p className="text-sm text-muted">Nothing to show until the network answers.</p>;
+  if (readProblem !== null) return <p className="text-small text-muted">Nothing to show until the network answers.</p>;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted" role="status">
+      <p className="text-small text-muted" role="status">
         {children}
       </p>
       <Skeleton className="h-9 max-w-xl" />

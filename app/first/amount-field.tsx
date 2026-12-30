@@ -84,7 +84,7 @@ export function AmountField({ id, label, unit, input, hint, above, off = false, 
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <div className={`flex min-h-[64px] items-center gap-2 rounded-control border bg-field pl-3.5 pr-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink ${edge}`}>
+      <div className={`flex min-h-[64px] items-center gap-2 border bg-field pl-3.5 pr-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink ${edge}`}>
         {unit === "dollars" ? (
           <span aria-hidden="true" className="numeric text-[28px] font-medium text-muted">
             $
@@ -105,16 +105,16 @@ export function AmountField({ id, label, unit, input, hint, above, off = false, 
           className="numeric w-0 min-w-0 flex-1 border-0 bg-transparent text-[28px] font-medium leading-[1.1] !outline-none placeholder:text-muted/60"
         />
         {unit !== "dollars" ? (
-          <span aria-hidden="true" className="text-[15px] text-muted">
+          <span aria-hidden="true" className="text-body text-muted">
             {t[unit]}
           </span>
         ) : null}
-        <button type="button" data-testid={`${id}-max`} disabled={off} onClick={() => input.share(100)} className="min-h-11 shrink-0 rounded-control border border-line px-3 text-[14px] font-medium hover:border-ink disabled:border-line disabled:text-muted">
+        <button type="button" data-testid={`${id}-max`} disabled={off} onClick={() => input.share(100)} className="min-h-11 shrink-0 border border-edge px-3 text-small font-medium hover:bg-desk disabled:border-line disabled:text-muted">
           {t.max}
         </button>
       </div>
       {off ? null : (
-        <p id={said} aria-live="polite" className={`text-[14px] leading-[1.4] ${problem === null ? "text-muted" : "text-danger"}`} data-testid={problem === null ? `${id}-hint` : `${id}-problem`}>
+        <p id={said} aria-live="polite" className={`text-small leading-[1.4] ${problem === null ? "text-muted" : "text-danger"}`} data-testid={problem === null ? `${id}-hint` : `${id}-problem`}>
           {problem ?? hint}
         </p>
       )}

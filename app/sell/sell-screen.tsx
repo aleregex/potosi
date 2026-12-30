@@ -71,7 +71,7 @@ function SellContent({ account, snapshot }: { account: AccountSnapshot; snapshot
           </div>
           <section data-testid="sell-fee" className={SECTION}>
             <h2 className={SECTION_TITLE}>Fee {formatBps(DEFAULT_PARAMS.sellFeeBps)}</h2>
-            <p className="mt-1 text-sm">
+            <p className="mt-1 text-small">
               {sellPrice === null ? (
                 "The price per bond is not available right now."
               ) : (
@@ -82,7 +82,7 @@ function SellContent({ account, snapshot }: { account: AccountSnapshot; snapshot
               )}
             </p>
             {example === null ? null : (
-              <p className="mt-2 text-sm text-muted" data-testid="sell-example">
+              <p className="mt-2 text-small text-muted" data-testid="sell-example">
                 Example: selling{" "}
                 <span className="numeric">
                   {formatAmount(EXAMPLE_BONDS)} {BOND_SYMBOL}

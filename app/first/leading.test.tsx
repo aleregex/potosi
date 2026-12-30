@@ -165,8 +165,8 @@ describe("the way back", () => {
   };
 
   it.each([
-    ["es", "←Tus bonos", "←Tus dólares", "←Tu cuenta"],
-    ["en", "←Your bonds", "←Your dollars", "←Your account"],
+    ["es", "Tus bonos", "Tus dólares", "Tu cuenta"],
+    ["en", "Your bonds", "Your dollars", "Your account"],
   ] as const)("leads in %s to the room the visitor came from", async (locale, bonds, dollars, account) => {
     world.faucet(ME, TEST_WALLET_BONDS);
     run("deposit", 500);

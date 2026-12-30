@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
@@ -24,7 +24,7 @@ export function useBondSource(operations: readonly Activity[] | null) {
 export const sellsHere = (client: { sellsBonds: boolean } | null, faucet: boolean) => faucet && client?.sellsBonds === true;
 
 /** Asks the faucet for a thousand test bonds. */
-export function TestBondsButton({ statement, look, onAsk, disabled }: { statement: Statement; look: keyof typeof BUTTON; onAsk?: () => void; disabled?: boolean }) {
+export function TestBondsButton({ statement, look, onAsk, disabled, children }: { statement: Statement; look: keyof typeof BUTTON; onAsk?: () => void; disabled?: boolean; children?: (name: string) => ReactNode }) {
   const { copy, locale } = useCopy();
   const { takeTestBonds } = usePotosi();
   // The faucet brings the wallet up to an amount. Trying again asks for the same one, so a lost answer gives nothing twice.
@@ -37,9 +37,10 @@ export function TestBondsButton({ statement, look, onAsk, disabled }: { statemen
     upTo.current = null;
   }
 
+  const name = fill(copy.account.trial.submit, { bonds: formatWhole(TEST_WALLET_BONDS, locale) });
   return (
     <ActionButton testId="get-bonds" look={look} action={take} disabled={disabled}>
-      {fill(copy.account.trial.submit, { bonds: formatWhole(TEST_WALLET_BONDS, locale) })}
+      {children === undefined ? name : children(name)}
     </ActionButton>
   );
 }

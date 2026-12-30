@@ -13,10 +13,10 @@ export function BuildersPage({ t }: { t: Copy["builders"] }) {
   return (
     <article className="flex flex-col gap-4">
       <h1 className="font-serif text-[28px] font-semibold leading-[1.15]">{t.title}</h1>
-      <p className="text-[16px] leading-[1.5]">{t.lead}</p>
-      <section className="rounded-form border border-ink bg-surface px-4 py-3.5">
+      <p className="text-body leading-[1.5]">{t.lead}</p>
+      <section className="border border-edge bg-surface px-4 py-3.5">
         <h2 className="caps">{t.calls}</h2>
-        <ol className="mt-2 flex flex-col gap-3 text-[15px] leading-[1.4]">
+        <ol className="mt-2 flex flex-col gap-3 text-body leading-[1.4]">
           {t.steps.map((step, index) => (
             <li key={step}>
               {step}
@@ -37,8 +37,8 @@ export function BuildersPage({ t }: { t: Copy["builders"] }) {
           </div>
         ))}
       </dl>
-      <p className="text-[14px] leading-[1.45] text-muted">{t.note}</p>
-      <Link href="/evidence" className="w-fit text-[14px] underline underline-offset-4 hover:text-positive">
+      <p className="text-small leading-[1.45] text-muted">{t.note}</p>
+      <Link href="/evidence" className="w-fit text-small underline underline-offset-4 hover:text-positive">
         {t.evidence}
       </Link>
     </article>

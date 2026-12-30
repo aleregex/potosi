@@ -8,8 +8,8 @@ export function StepLine<Step extends string>({ steps, words, at }: { steps: rea
       {at === null ? null : (
         <ol className="grid grid-flow-col gap-2" data-testid="steps" data-at={at}>
           {steps.map((step, index) => (
-            <li key={step} data-state={index < current ? "done" : index === current ? "now" : "next"} className="flex flex-col gap-1.5 text-[14px] text-muted data-[state=now]:font-medium data-[state=now]:text-ink">
-              <span aria-hidden="true" className={`h-1.5 rounded-full ${index < current ? "bg-ink" : index === current ? "bg-ink motion-safe:animate-pulse" : "bg-line"}`} />
+            <li key={step} data-state={index < current ? "done" : index === current ? "now" : "next"} className="flex flex-col gap-1.5 text-small text-muted data-[state=now]:font-medium data-[state=now]:text-ink">
+              <span aria-hidden="true" className={`h-1.5 ${index < current ? "bg-ink" : index === current ? "bg-ink motion-safe:animate-pulse" : "bg-line"}`} />
               <span>
                 {words[step]}
                 {index < current ? <span aria-hidden="true"> ✓</span> : null}

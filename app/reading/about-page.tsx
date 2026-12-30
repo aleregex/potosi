@@ -16,13 +16,13 @@ export function AboutPage({ t }: { t: Copy["about"] }) {
     <article className="flex flex-col gap-4">
       <h1 className="font-serif text-[28px] font-semibold leading-[1.15]">{t.title}</h1>
       {t.paragraphs.map((paragraph) => (
-        <p key={paragraph} className="text-[16px] leading-[1.55]">
+        <p key={paragraph} className="text-body leading-[1.55]">
           {paragraph}
         </p>
       ))}
       <section className="border-t border-ink pt-3">
         <h2 className="caps">{t.sources}</h2>
-        <ul className="mt-1 text-[14px]">
+        <ul className="mt-1 text-small">
           {SOURCES.map(({ title, href }) => (
             <li key={href}>
               <a href={href} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center underline underline-offset-4 hover:text-positive">

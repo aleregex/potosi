@@ -14,7 +14,7 @@ const title = (id: AttackId) => ATTACKS.find((attack) => attack.id === id)?.titl
 export function RecordedSummary({ record }: { record: BreakItRecord }) {
   const [day, time] = new Date(record.recordedAt).toISOString().split("T");
   return (
-    <section className={`text-sm ${SECTION}`} data-testid="recorded-summary" aria-labelledby="recorded-summary-title">
+    <section className={`text-small ${SECTION}`} data-testid="recorded-summary" aria-labelledby="recorded-summary-title">
       <h2 id="recorded-summary-title" className={SECTION_TITLE}>
         What happened the last time we recorded it
       </h2>
@@ -40,7 +40,7 @@ export function RecordedSummary({ record }: { record: BreakItRecord }) {
                     ) : (
                       <>
                         {step.kind === "failed-tx" ? `failed on testnet, ${step.errorName}` : "went through"}, <TransactionLink hash={step.hash} />{" "}
-                        <a className={`text-[13px] ${LINK}`} href={transactionJsonUrl(step.hash)} target="_blank" rel="noreferrer">
+                        <a className={`text-note ${LINK}`} href={transactionJsonUrl(step.hash)} target="_blank" rel="noreferrer">
                           as data (JSON)
                         </a>
                       </>

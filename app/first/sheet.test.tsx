@@ -304,12 +304,13 @@ describe("the sheet of the account", () => {
     world.advance(10 * 24 * 3_600);
     await show();
     const growth = await screen.findByTestId("growth");
-    expect(growth.dataset).toMatchObject({ of: "yours", stretch: "all" });
-    await open("growth-all");
-    expect(await text("growth-gained")).toBe(`+${(await text("earned-since"))!.replace(/^\+| ganados$/g, "")}`);
-    await open("growth-ahead");
-    expect(screen.getByTestId("growth").dataset.of).toBe("projection");
-    expect(await text("growth-caption")).toBe("Proyección al ritmo de hoy, no garantizada");
+    expect(growth.dataset).toMatchObject({ of: "yours", known: "all", unit: "day" });
+    await open("growth-by-month");
+    expect(screen.getByTestId("growth").dataset.unit).toBe("month");
+    expect(await text("growth-caption")).toBe("Este mes, hasta ahora");
+    fireEvent.change(screen.getByTestId("growth-day"), { target: { value: "8" } });
+    expect(await text("growth-caption")).toMatch(/, esperado$/);
+    expect(await text("growth-legend")).toContain("Esperado al ritmo de hoy, no garantizado");
   });
 
   it("can be put away while an operation runs, says so, and comes back with the result", async () => {

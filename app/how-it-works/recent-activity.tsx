@@ -24,7 +24,7 @@ export function RecentActivity() {
           Refresh
         </Button>
       </div>
-      <p className="mt-1 text-sm text-muted">
+      <p className="mt-1 text-small text-muted">
         {simulated
           ? "What the simulated vault did in this tab. Nothing here is on a network."
           : "What the vault did, for everybody who used it, read from Stellar testnet now."}
@@ -41,7 +41,7 @@ export function RecentActivity() {
             <ActivitySkeleton rows={4} />
           )
         ) : data.items.length === 0 ? (
-          <p className="text-sm text-muted" data-testid="activity-empty">
+          <p className="text-small text-muted" data-testid="activity-empty">
             {simulated ? "No activity yet. What you do in the demo shows up here." : "No activity in the last days."}
           </p>
         ) : (

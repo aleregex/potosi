@@ -2,13 +2,13 @@ import { activityText, shortAddress, timeAgo, type Activity } from "@/lib/potosi
 import { Skeleton } from "./primitives";
 
 const CELL = "px-3 py-2 align-top sm:px-4";
-const HEAD = `${CELL} text-left text-[13px] font-normal text-muted`;
+const HEAD = `${CELL} text-left text-note font-normal text-muted`;
 
 /** The vault's events, newest first. On a phone the account moves under what happened. */
 export function ActivityTable({ items, now }: { items: Activity[]; now: number }) {
   return (
-    <div className="overflow-hidden rounded-form border border-silver bg-surface">
-      <table className="w-full table-fixed text-sm">
+    <div className="overflow-hidden border border-edge bg-surface">
+      <table className="w-full table-fixed text-small">
         <thead>
           <tr className="border-b border-line">
             <th scope="col" className={HEAD}>
@@ -29,7 +29,7 @@ export function ActivityTable({ items, now }: { items: Activity[]; now: number }
           {items.map((item) => {
             const account = item.account === null ? "Whole vault" : shortAddress(item.account);
             return (
-              <tr key={item.id} data-testid="activity-row" data-hash={item.hash} className="border-b border-line/70 last:border-b-0">
+              <tr key={item.id} data-testid="activity-row" data-hash={item.hash} className="border-b border-line last:border-b-0">
                 <td className={CELL}>
                   <span className="numeric font-medium">{activityText(item)}</span>
                   <span className="code mt-0.5 block text-muted sm:hidden">{account}</span>

@@ -31,7 +31,7 @@ export function FebruaryPanel({ live = false, refusals }: { live?: boolean; refu
       </p>
       <table className="w-full text-left">
         <thead>
-          <tr className="align-bottom text-[13px] text-muted">
+          <tr className="align-bottom text-note text-muted">
             <th className="py-1 font-medium">{text.loan}</th>
             <th className="py-1 pl-3 text-right font-medium">{text.believer}</th>
             <th className="py-1 pl-3 text-right font-medium">Potosí</th>
@@ -39,7 +39,7 @@ export function FebruaryPanel({ live = false, refusals }: { live?: boolean; refu
         </thead>
         <tbody>
           {replay.loans.map((loan, index) => (
-            <tr key={index} className="border-t border-line/70" data-testid="february-loan">
+            <tr key={index} className="border-t border-line" data-testid="february-loan">
               <td className="numeric py-1.5">{index + 1}</td>
               <td className="numeric py-1.5 pl-3 text-right">{money(loan.naive)}</td>
               <td className="py-1.5 pl-3 text-right">{(answers[index] ?? null) === null ? text.notRefused : text.refused}</td>

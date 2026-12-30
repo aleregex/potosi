@@ -82,7 +82,7 @@ function Header({ pool }: { pool: Available | null }) {
           </>
         )}
       </h1>
-      <p className="mt-2 max-w-2xl text-[15px] text-muted">
+      <p className="mt-2 max-w-2xl text-body text-muted">
         {pool?.simulated
           ? "A simulated lending pool: supply PTSI and borrow a test USDC against it. Nothing here is on a network, and no interest is added."
           : "A test pool on Blend, on Stellar testnet: supply PTSI and borrow Blend's test USDC against it. The pool is told that each is worth 1 dollar. That is assumed, not measured."}
@@ -152,7 +152,7 @@ function Interest({ user }: { user: string }) {
 
   return (
     <div className="mt-4 max-w-lg space-y-3 border-t border-line pt-4" data-testid="lend-interest">
-      <p className="text-sm">
+      <p className="text-small">
         Interest is added all the time, so paying all of it takes a little more USDC than you borrowed. Your test account can swap{" "}
         {formatAmount(INTEREST_XLM)} of its test XLM for some on Soroswap.
       </p>
@@ -209,8 +209,8 @@ function Actions({ user, account }: { user: string; account: LendingAccount }) {
             aria-selected={action === name}
             data-testid={`lend-tab-${name}`}
             onClick={() => setAction(name)}
-            className={`min-h-12 rounded-control border border-accent px-2 text-[15px] font-semibold ${
-              action === name ? "bg-accent text-white" : "text-accent hover:bg-desk"
+            className={`min-h-12 border border-edge px-2 text-body font-semibold ${
+              action === name ? "bg-accent text-paper" : "text-accent hover:bg-desk"
             }`}
           >
             {LABELS[name]}
@@ -258,7 +258,7 @@ export function LendScreen() {
       ) : null}
       {data === null && !failed ? (
         <div data-testid="lend-loading">
-          <p className="mb-2 text-sm text-muted" role="status">
+          <p className="mb-2 text-small text-muted" role="status">
             Reading the pool…
           </p>
           <Skeleton className="h-40" />
@@ -296,7 +296,7 @@ export function LendScreen() {
               <div className="space-y-6">
                 {yours.ptsiWallet === 0n && yours.supplied === 0n && yours.owed === 0n ? (
                   <div data-testid="lend-empty">
-                    <p className="text-[15px]">You have no PTSI yet, and the pool takes nothing else from you.</p>
+                    <p className="text-body">You have no PTSI yet, and the pool takes nothing else from you.</p>
                     <Link href="/vault" className={TEXT_LINK}>
                       Get dollars on the Overview first
                     </Link>
