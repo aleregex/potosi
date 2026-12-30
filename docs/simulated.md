@@ -15,7 +15,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Official price | Starts at 1.0850000 and grows 0.0001150 per day; "published" on business days at 21:00 UTC. The 45 days before the demo opens, which the chart on the account screen draws, are **invented**: the same rate and calendar worked backwards from the first value. |
 | Oracles (Reflector, RedStone, Chainlink) | Three simulated feeds that repeat the official price with spreads of -0.02%, 0 and +0.03%. No real oracle is read. |
 | Time | The demo clock. It starts on Friday 18 December 2026, 22:00 UTC and only moves when the visitor moves it. The dates on receipts are of that clock. |
-| The swap pool on the dashboard | **Simulated.** Two numbers in memory, 500 PTSI and 500 USDC, so it reads 1.0000. It is not on Soroswap or any network, nothing can be swapped in it and no action in the demo moves it. |
+| The swap pool on the Overview page (`/vault`) | **Simulated.** Two numbers in memory, 500 PTSI and 500 USDC, so it reads 1.0000. It is not on Soroswap or any network, nothing can be swapped in it and no action in the demo moves it. |
 | The lending pool on the Lending screen | **Simulated.** Numbers in memory: the testnet pool's factors, prices of 1, 200 PTSI and 500 USDC supplied at the start, and no interest. It is not on Blend or any network. Its USDC exists only there. |
 | The balances on Dollars from Ethereum | Simulated: zero, apart from what was borrowed from the simulated pool. The recorded transfer shown beside them is the real testnet one. |
 | Other positions (`desk-alpha`, `desk-beta`, `market-maker`) | Created at start so redemption and isolation have something to act on. |
@@ -40,7 +40,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | USDC brought with CCTP | Circle's test USDC, moved by Circle's testnet contracts and sandbox attestations ([cctp.md](cctp.md)). Nothing of it is simulated. One transfer of ours has run; the app shows it on `/bridge` and does not use it. It is not the USDC of either pool. |
 | USDC in the pool | Soroswap's test token, free from their faucet. It is not Circle's USDC and has no value. |
 | The PTSI/USDC pool | Real Soroswap testnet contracts, not ours. All its liquidity is our market-maker account's, 500 of each at the start. |
-| The rate on My vault | Read live from that pool. It is a price in the test USDC, not in dollars anybody can receive. |
+| The rate on the Overview page | Read live from that pool. It is a price in the test USDC, not in dollars anybody can receive. |
 | The arbitrage | Done by `pnpm markets:demo` itself. No bot or third party watches the price. |
 | The PTSI and USDC lending pool | Real Blend v2 testnet contracts, not ours; the pool was created by Blend's factory with our market-maker account as admin. Its backstop and all its starting liquidity are that account's ([markets.md](markets.md#lending-on-blend)). |
 | The lending pool's prices | **Assumed, not measured:** our own stand-in oracle says PTSI and USDC are each worth 1. It goes stale for the pool after a day unless `pnpm markets:setup` renews it. |

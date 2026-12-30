@@ -2,7 +2,7 @@
 
 The manual: requirements, modes, settings, every command, what is deployed and what to do when something fails. What Potosí is and why is in the [README](../README.md).
 
-Potosí issues a digital dollar (symbol `PTSI`) against tokenized Treasury bonds on Stellar. Someone who holds a tokenized bond locks it in a vault, gets PTSI for up to 90% of its value and spends it at any hour, while the bond keeps earning. Paying the PTSI back unlocks the bond.
+Potosí issues a digital dollar (symbol `PTSI`) against tokenized Treasury bonds on Stellar. Someone who holds a tokenized bond deposits it in a vault, gets PTSI for up to 90% of its value and spends it at any hour, while the bond keeps earning. Paying the PTSI back frees the bond, to be withdrawn.
 
 Everything here runs on Stellar **testnet** or in a simulation. No script sends anything to mainnet, which is only read, and no token has value.
 
@@ -320,7 +320,7 @@ No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `
 | Bond, price, PTSI and vault contracts | Deployed on testnet with a test bond and stand-in oracles. The helper permission, a freeze with a clawback and the exit-only mode were [run there](evidence.md) |
 | Break It | Live in the simulation. On testnet the screen shows a recorded run with its transaction hashes; `pnpm break-it` runs the attacks for real |
 | Helper (`/agent`) | Turns the permission on and off and shows its limits. In the simulation **Check now** runs a [fixed rule](agent.md#the-helpers-rule) once. On testnet `pnpm keeper` runs it from the command line; the screen does not |
-| Passkey accounts | Create, lock, get dollars, sign out and in, with a fee sponsor. Tested with a virtual authenticator only. No backup passkey: losing it loses the account |
+| Passkey accounts | Create, deposit, get dollars, sign out and in, with a fee sponsor. Tested with a virtual authenticator only. No backup passkey: losing it loses the account |
 | Swap market | A PTSI/USDC pool on Soroswap's testnet contracts with a test USDC. [Markets](markets.md) |
 | Lending market | A Blend v2 pool with [assumed prices](markets.md#the-assumed-prices). The Lending screen uses it |
 | USDC from Ethereum | One real transfer over CCTP from Sepolia, command line only. That USDC is not used by anything else here yet |

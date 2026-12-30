@@ -10,9 +10,9 @@
 
 The simulated app on a desktop, one picture per step. Below, the same app on a phone. `pnpm readme:shots` takes these pictures again.
 
-| Three ways in | The account and its four actions | The receipt | Over the limit: refused |
+| Three ways in | The account, on one screen | The receipt | Over the limit: refused |
 |---|---|---|---|
-| ![First screen on a phone: an example with what some bonds are worth, what they earn in a year and the dollars that can be taken out at no interest, one button to start with a test account, and three short answers](docs/img/phone-enter.png) | ![Account screen with dollars out: what the bonds are worth and earn, a line of how they grew with its dates, round buttons to buy, take out dollars, give back and sell, a card with what is owed, and two wide buttons, buy more and take out dollars](docs/img/phone-account.png) | ![Receipt over the account, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
+| ![First screen on a phone: an example with what some bonds are worth, what they earn in a year and the dollars that can be taken out at no interest, one button to start with a test account, and three short answers](docs/img/phone-enter.png) | ![Account screen with dollars out: what the bonds are worth and earn, a line of how they grew with its dates, the round buttons Buy, Dollars, Give back, Sell and More, a card with what is owed, and two wide buttons, buy more and take out dollars](docs/img/phone-account.png) | ![Receipt over the account, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
 
 ## Try it
 
