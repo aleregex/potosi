@@ -5,8 +5,8 @@
  * Usage: pnpm judge [--live] [--tests] [--json]
  *
  *   --live   then compare the evidence with Stellar testnet over HTTPS, and
- *            check the addresses and transactions linked from README.md and from
- *            the live site's /proof page
+ *            check the addresses and transactions linked from README.md,
+ *            docs/running.md and the live site's /proof page
  *   --tests  also run the app's tests (pnpm test) and compare how many pass with
  *            the recorded count; without it no test is run, only the record of
  *            the last run is held against the files

@@ -15,6 +15,56 @@ So a position is only closed because its bonds are worth less, never because tim
 
 All amounts and prices have 7 decimals. The rules, the integers and the rejections are those of `lib/potosi/mock/world.ts`, except where [Differences from the mock](#differences-from-the-mock) says otherwise.
 
+## How it works
+
+```mermaid
+flowchart LR
+  holder["Holder"] -->|"bonds"| vault["Vault: keeps the bonds, which go on earning"]
+  vault -->|"PTSI, the dollars"| holder
+  official["Official value of the bond, copied by our reporter"] --> price["Price contract: price and limit"]
+  price -->|"how much can be taken out"| vault
+  sources["Market price sources"] --> check{"Close to the official value?"}
+  check -->|"yes, at least two"| price
+  check -->|"no: a pushed price"| dropped["Reading dropped. Fewer than two left: no new dollars"]
+```
+
+```mermaid
+sequenceDiagram
+  actor Holder
+  participant Vault
+  participant Price as Price contract
+  Holder->>Vault: Deposit bonds
+  Holder->>Vault: Take out dollars
+  Vault->>Price: What is the price, and the limit?
+  Price-->>Vault: Both, or a refusal
+  Vault-->>Holder: PTSI, up to the limit
+  Note over Holder,Vault: The bonds keep earning. PTSI can be sent at any hour.
+  Holder->>Vault: Give the dollars back (needs no price)
+  Holder->>Vault: Withdraw the bonds
+```
+
+The numbers behind each arrow are below.
+
+### The rules for a holder
+
+- **Deposit.** Your bonds go into the vault, and what they earn stays yours.
+- **Take out dollars.** PTSI for up to 90% of what the bonds are worth, down to 80% as their official value [gets old](#when-the-price-gets-old), on any day when at least two price sources read in the last 12 hours agree with the bond's official value and that value is at most 96 hours old. The contracts charge no interest or fee for this.
+- **Spend, and give back.** Send PTSI at any hour. Pay it back to unlock the bonds.
+
+**Keep your debt a little under 80% of your bonds and no other user can take your bonds** while their official price holds. The margin is there because `exit`, the swap that needs no price source, measures the 80% at the lowest official value of thirty days ([how much](#redeeming-from-a-position)). The rule does not cover the issuer, who can freeze or take bonds and so leave others with [a loss](security.md#not-defended-and-accepted). Nor does it cover whoever has the price reporter's key: they can lower the official price a little each day until somebody stops them ([S-21](security.md#s-21)). If the bonds lose value, the same debt can pass 80%. Above it, somebody redeeming PTSI may take some of them when the vault's own reserve runs out, and your debt falls by the same value.
+
+### When the price gets old
+
+A bond's official price can go silent, over a weekend for example. As it ages, the limit for new dollars falls from 90% to 80%, and once it is 96 hours old no new dollars are issued. That is the age of the issuer's official price. Separately, new dollars need readings under 12 hours old from at least two market price sources (oracles), close to the official price. An old price alone never makes a loan closable. A loan can be closed only when it is above 92% of what its bonds are worth, and still is a day after somebody reports it; a report from an earlier time over the line can count ([S-2](security.md#s-2)). [The numbers and why](parameters.md).
+
+### Three ways out
+
+| Way out | What you give and get | Limit |
+|---|---|---|
+| Pay back | Your PTSI for your own locked bonds | It needs no price, and no pause stops it. Bonds do not leave while their issuer has frozen you or the vault |
+| Swap at the vault | PTSI for bonds, without having a loan, less 0.10%. A bond counts at the highest of its official values of thirty days and the market. When the price sources fail or disagree this stops, and `exit` takes its place for a little more: **Emergency exit**, under **More** in the account | The vault's reserve (bonds people sold to it), or [a loan above 80%](#redeeming-from-a-position), must have the bonds |
+| The market | PTSI for test USDC in a pool on Soroswap, an exchange | A small pool of test tokens, [filled by us](markets.md#what-this-shows-and-what-it-does-not) |
+
 ## PTSI
 
 A SEP-41 token named "Potosi Dollar", symbol "PTSI", 7 decimals, built on OpenZeppelin `stellar-tokens` with its total supply extension.

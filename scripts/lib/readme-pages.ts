@@ -1,6 +1,7 @@
 /**
- * What the front page should say and whether it does: each figure worked out
- * from its source file, every relative link, and whether tests were added since
+ * What the front page should say and whether it does. README.md is written whole
+ * from TEMPLATE; the pages in PAGES keep their figures between markers. Here is
+ * each figure worked out from its source file, every relative link, and whether tests were added since
  * they were counted. Used by `pnpm readme:figures` and `pnpm judge`. No network.
  */
 import { spawnSync } from "node:child_process";
@@ -26,11 +27,15 @@ import { MUTATION_FILE, type MutationRecord } from "./mutation.ts";
 import { propertyTable, rustProperties, typescriptProperties, type PropertyTest } from "./property-tests.ts";
 import { qualityFigures } from "./quality-page.ts";
 import { TESTERS_FILE } from "./testers.ts";
-import { anchors, declaredTests, fill, grouped, longDate, millions, relativeLinks } from "./readme.ts";
+import { anchors, declaredTests, fill, firstDifference, grouped, longDate, millions, relativeLinks, render, shownFigures, type Shown } from "./readme.ts";
 
 export const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-export const PAGES = ["README.md", "JUDGE.md", "docs/market.md", "docs/february.md", "docs/verification.md"];
-const LINKED = [...PAGES, "docs/running.md", "docs/several-bonds.md"];
+export const README = "README.md";
+/** README.md with a name such as {{claims}} where each figure goes. Its links are those of README.md, from the root. */
+export const TEMPLATE = "docs/templates/README.template.md";
+/** The pages with figures between markers. */
+export const PAGES = ["JUDGE.md", "docs/market.md", "docs/february.md", "docs/verification.md", "docs/running.md"];
+const LINKED = [README, ...PAGES, "docs/several-bonds.md", "docs/vault.md"];
 const SNIPPET = "examples/spend-without-selling.tsx";
 export const COUNTS = "docs/evidence/test-counts.json";
 export const JUDGE_RUN = "docs/evidence/judge-run.json";
@@ -219,12 +224,33 @@ export const allBrokenLinks = () => LINKED.flatMap(brokenLinks);
 /** How many relative links `path` has. */
 export const linkCount = (path: string) => relativeLinks(read(path)).length;
 
+/** The figures, with the date of the first commit as README.md has it when git cannot tell: without the full history it is left as it is. */
+function withFirstCommit(figures: Record<string, string>): Record<string, string> {
+  if (Object.hasOwn(figures, "first-commit")) return figures;
+  const before = /([^{}\n]{1,40})\{\{first-commit\}\}/.exec(read(TEMPLATE))?.[1];
+  const page = read(README);
+  const at = before === undefined ? -1 : page.indexOf(before);
+  const kept = at < 0 ? undefined : /^\d{1,2} [A-Z][a-z]+ \d{4}/.exec(page.slice(at + before!.length))?.[0];
+  if (kept === undefined) throw new Error("the date of the first commit needs the full git history: README.md does not have it either");
+  return { ...figures, "first-commit": kept };
+}
+
 /** The page as its sources would have it. */
-export function filled(path: string, figures: Record<string, string>): string {
+export const filled = (path: string, figures: Record<string, string>): string =>
+  path === README ? render(read(TEMPLATE), withFirstCommit(figures)) : fill(read(path), figures);
+
+/** Every figure of a page: what it shows, and what its source gives. */
+export function figuresOn(path: string, figures: Record<string, string>): Shown[] {
   const page = read(path);
-  // Without the full history the date of the first commit is left as it is.
-  const kept = /<!-- figure:first-commit -->(.*?)<!--/.exec(page)?.[1] ?? "";
-  return fill(page, { "first-commit": kept, ...figures });
+  if (path === README) return shownFigures(read(TEMPLATE), page, withFirstCommit(figures));
+  const right = filled(path, figures);
+  return [...page.matchAll(/<!-- figure:([a-z-]+) -->/g)].map(([, name]) => ({ name, shown: shown(page, name), right: shown(right, name) }));
+}
+
+/** Why README.md is not what the template and the records give, or null when it is, byte for byte. */
+export function readmeDifference(figures: Record<string, string>): string | null {
+  const found = firstDifference(read(README), filled(README, figures));
+  return found && `${README}: ${found}. Change ${TEMPLATE} and not ${README}, then run pnpm readme:figures`;
 }
 
 /** What stands in `page` for the figure `name`. */

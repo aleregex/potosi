@@ -476,6 +476,40 @@ keeps and counts them again. `pnpm judge` checks that its totals are those of it
 events; with `--live` it also asks the network, reads the transaction of each decision again, counts the events apart from the
 page's code and checks each named tester again.
 
+### Builders
+
+[evidence/builders.json](evidence/builders.json) lists public repositories that
+build on the client package. It is empty until somebody does. Each entry:
+
+| Field | What it holds |
+|---|---|
+| `name` | Name or handle, as stated |
+| `repository` | The https address of a public git repository |
+| `date` | The day it was added, `YYYY-MM-DD` |
+| `built` | What they built, as stated ("not stated" when nobody said) |
+| `relation` | Their relation to the author, as stated |
+| `commit` | The commit that was read |
+| `manifest` | At that commit, the `package.json` that lists `@aleregex/potosi-client` |
+| `file` | At that commit, a source file that imports it |
+
+`pnpm builders:add` writes it ([how](running.md#adding-a-builder)). `pnpm judge`
+checks the shape of the list, and with `--live`, or with `pnpm builders:add
+--check`, reads each repository again with git and no account: it still opens,
+the recorded files at the recorded commit still list and import the package, and
+so does some file of its default branch today.
+
+What an entry shows: a repository that anybody can read, under another name than
+the owner of this one, lists the package and has a line that imports it. What it
+does not show:
+
+- **That somebody else wrote it.** A second account of the author passes. The
+  relation is written as it was stated, and nobody checked it.
+- **That it works, is deployed or has a user.** Nothing is installed or run.
+- **That the package it imports is ours.** Before it is published, the name can be
+  installed from a tarball, or point anywhere.
+- Where the repository belongs to the author on a host or under a name the check
+  does not know, that it is not the author's.
+
 ### Named testers
 
 [evidence/testers.json](evidence/testers.json) is a list, empty until somebody

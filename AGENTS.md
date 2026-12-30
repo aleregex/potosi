@@ -29,7 +29,7 @@ Potosí issues a digital dollar (PTSI) against tokenized Treasury bonds on Stell
 | `contracts/` | Soroban contracts: `bond`, `price`, `ptsi`, `vault`, and two stand-ins for testnet: `test-oracle` (a price feed) and `desk` (sells test bonds for test USDC). |
 | `services/`, `scripts/` | Off-chain services (`services/sponsor`, the fee sponsor; `services/prices`, the app's own price refresh) and command-line tools. |
 | `tests/e2e/` | Playwright end-to-end tests. `tests/render.tsx` is the component-test helper. |
-| `docs/` | Public documentation. `docs/running.md` is the manual; numbers in `README.md` are generated, never typed. |
+| `docs/` | Public documentation. `docs/running.md` is the manual; `README.md` is generated from `docs/templates/README.template.md`: change the template, never `README.md`, and never type a number. |
 
 ### Commands (pnpm only)
 
@@ -61,7 +61,7 @@ pnpm market:assets    # every tokenized Treasury found on Stellar mainnet, and a
 pnpm test:snippet     # the wallet button of docs/market.md, with real testnet transactions
 pnpm mainnet:plan     # what a small mainnet run would cost, step by step; read only, cannot sign (docs/mainnet.md)
 pnpm mainnet:rehearse # the same list on testnet with throwaway accounts (--record saves it)
-pnpm readme:figures   # fill in the numbers of README.md from their sources (--check; --update runs the tests and counts them; --site after a deployment)
+pnpm readme:figures   # write README.md from its template in docs/templates, with the numbers of the records (--check; --update runs the tests and counts them; --site after a deployment)
 pnpm readme:shots     # take the pictures of README.md again, from the simulated app; needs Chromium and ffmpeg (docs/img)
 pnpm prices:rehearse  # testnet: the app refreshes old prices by itself, on throwaway contracts (create, age, run; docs/running.md)
 pnpm desk:deploy      # testnet: the desk that sells test bonds for test USDC; only checks without --send, which needs potosi-issuer (docs/running.md)
@@ -74,6 +74,9 @@ pnpm markets:setup    # the PTSI/USDC pool on Soroswap and the Blend lending poo
 pnpm peg:check        # price of PTSI in that pool; exit 1 above 100 bps from 1 (--json)
 pnpm markets:demo     # testnet: a price drop and the arbitrage that undoes it (docs/markets.md)
 pnpm blend:demo       # testnet: supply, borrow, a refused over-borrow, repay, withdraw on Blend
+pnpm client:pack      # build the npm tarball of lib/potosi into dist-client/; publishes nothing (docs/running.md)
+pnpm client:check     # install that tarball in an empty project and use it (--testnet also reads the vault)
+pnpm builders:add --repo <url> --name <n>  # record a public repository that imports the package (--check; docs/running.md)
 pnpm break-it         # five of the six Break It attacks as real testnet transactions, all but the February replay (--no-admin without potosi-issuer)
 pnpm record:loan      # save the last complete testnet loan, which /proof shows when testnet does not answer; read only
 pnpm keeper --demo    # the helper's rule on testnet (--user, --helper for a real grant)

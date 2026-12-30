@@ -18,10 +18,11 @@ const STATUS: [RegExp, State][] = [
   [/^fixed\b/, "fixed"],
 ];
 
+/** What goes before the links to the findings in each state. The open ones come first and need no words. */
 const SHOWN: Record<Exclude<State, "fixed">, string> = {
-  open: "Open",
-  next: "Closed in the source, open on testnet",
-  never: "Closed before it was deployed",
+  open: "",
+  next: "closed in the source and open on testnet, ",
+  never: "closed before it was deployed, ",
 };
 
 const ROW = /^\| \[(S-\d+)\]\(#s-\d+\) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$/gm;
@@ -58,11 +59,14 @@ export function findingFigures(security: string): Record<string, string> {
   const counts = LEVELS.map((word, at) => ({ word, count: open.filter((one) => level(one) === at).length }))
     .filter(({ count }) => count > 0)
     .map(({ word, count }) => `${count} ${word}`);
-  const rows = listed.map(({ id, severity, finding, state }) => `| [${id}](docs/security.md#${id.toLowerCase()}) | ${severity} | ${finding} | ${SHOWN[state as keyof typeof SHOWN]} |`);
+  const links = (state: keyof typeof SHOWN) => {
+    const found = listed.filter((one) => one.state === state).map(({ id }) => `[${id}](docs/security.md#${id.toLowerCase()})`);
+    return found.length === 0 ? [] : [`${SHOWN[state]}${found.join(", ")}`];
+  };
   return {
     "findings-open": String(open.length),
     "findings-next": String(open.filter((one) => one.state === "next").length),
     "findings-levels": counts.join(", ").replace(/, ([^,]*)$/, " and $1"),
-    "findings-table": `\n\n| | Severity | What can happen | State |\n|---|---|---|---|\n${rows.join("\n")}\n\n`,
+    "findings-links": [...links("open"), ...links("next"), ...links("never")].join("; "),
   };
 }
