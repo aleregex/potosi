@@ -57,7 +57,7 @@ describe("the page before its reference part", () => {
     ["How it works", [], ["#the-rules"]],
     ["What is here", ["built-screens", "one-tap-limit", "built-contracts", "attacks-recorded", "judge-checks", "claims", "tests-app", "tests-contracts", "property-tests-count", "mutants-price", "mutants-vault", "mutants-pricing", "coverage-lines", "coverage-app", "built-compiled", "mainnet-steps"], ["docs/verification.md#mutation-testing", "#contracts-on-testnet"]],
     ["Why it matters", ["february-lent", "february-worth", "february-price-pushed", "quote-working-share", "quote-working-share-source", "market-lending"], ["docs/february.md", "docs/february.md#what-it-does-not-show"]],
-    ["Limits today", ["findings-open", "findings-levels", "fee-redeem", "findings-next", "reading-age", "freshness-now", "freshness-next", "freshness-next-age", "accounts-date", "accounts-total", "accounts-ours", "accounts-cannot-tell", "accounts-not-ours"], ["docs/freeze.md", "docs/mainnet.md#prices", "docs/simulated.md#testnet", "docs/mainnet.md#keys", "docs/release.md", "docs/freshness.md", "docs/evidence/release-rehearsal.txt", "#open-findings", "docs/security.md#open-findings", "docs/security.md#s-14", "docs/security.md#s-15"]],
+    ["Limits today", ["findings-open", "findings-levels", "fee-redeem", "findings-next", "reading-age", "freshness-now", "freshness-before", "freshness-before-age", "accounts-date", "accounts-total", "accounts-ours", "accounts-cannot-tell", "accounts-not-ours"], ["docs/freeze.md", "docs/mainnet.md#prices", "docs/simulated.md#testnet", "docs/mainnet.md#keys", "docs/release.md", "docs/freshness.md", "docs/evidence/release-rehearsal.txt", "#open-findings", "docs/security.md#open-findings", "docs/security.md#s-14", "docs/security.md#s-15"]],
     ["Try it", ["site-state", "loan-date", "loan-links", "loan-refused"], ["https://potosi-lemon.vercel.app/proof"]],
     ["Check it", ["judge-time", "contracts-time"], ["JUDGE.md"]],
     ["Where to look", ["mutants-caught", "mutants-viable", "mutants-pricing-caught", "mutants-pricing-viable"], ["docs/verification.md#mutation-testing", "docs/market.md#the-evidence-against-us"]],
@@ -204,7 +204,7 @@ describe("the figures", () => {
   it("come from the records", () => {
     const figures = firstScreenFigures(input);
     expect(figures).toMatchObject({
-      "limit-fresh": "90%", "limit-aged": "80%", "judge-time": "2.0 seconds", "contracts-time": "4 minutes", "contracts-machine": "M, 8 cores", "reading-age": "2 hours", "pause-age": "96 hours", "aged-age": "72 hours", "close-line": "92%", "redeem-line": "80%", "ptsi-floor": "0.996", "judge-date": "27 December 2026", "one-tap-limit": "90 seconds",
+      "limit-fresh": "90%", "limit-aged": "80%", "judge-time": "2.0 seconds", "contracts-time": "4 minutes", "contracts-machine": "M, 8 cores", "reading-age": "12 hours", "pause-age": "96 hours", "aged-age": "72 hours", "close-line": "92%", "redeem-line": "80%", "ptsi-floor": "0.996", "judge-date": "27 December 2026", "one-tap-limit": "90 seconds",
       "loan-date": "27 December 2026", "accounts-total": "1,205", "accounts-not-ours": "0",
       "third-party-packages": "`a` 1.0.0 and 2.0.0 (MIT), `b` 3.0.0 (Apache-2.0)", "third-party-contracts": "C ([MIT](https://example.org))",
     });

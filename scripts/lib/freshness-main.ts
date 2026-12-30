@@ -1,10 +1,10 @@
 /** The commands behind scripts/freshness.ts. */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { DEFAULT_PARAMS, HOUR, LIVE_PARAMS } from "../../lib/potosi/params.ts";
+import { DEFAULT_PARAMS, HOUR } from "../../lib/potosi/params.ts";
 import { readHistory } from "./accrual-main.ts";
 import { analyseFreshness, packDay, percent, unpackDay, type Freshness, type ReadingsDay } from "./freshness.ts";
-import { renderFreshness } from "./freshness-report.ts";
+import { FIRST_LIMIT_SECS, renderFreshness } from "./freshness-report.ts";
 import { byDay, MARKET, page, readUpdate, readUpdates } from "./freshness-source.ts";
 
 const DOCS = new URL("../../docs/", import.meta.url);
@@ -64,13 +64,13 @@ function shareAt(f: Freshness, limitSecs: number): string {
   return percent(result.works.secs, f.to - f.from);
 }
 
-/** For the front page: the limit on testnet and the one of the next release. */
+/** For the front page: the limit on testnet, and the one of the contracts before it. */
 export function freshnessFigures(): Record<string, string> {
   const freshness = analyse(parseReadings(readFileSync(READINGS, "utf8")));
   return {
-    "freshness-now": shareAt(freshness, LIVE_PARAMS.oracleMaxAgeSecs),
-    "freshness-next": shareAt(freshness, DEFAULT_PARAMS.oracleMaxAgeSecs),
-    "freshness-next-age": `${DEFAULT_PARAMS.oracleMaxAgeSecs / HOUR} hours`,
+    "freshness-now": shareAt(freshness, DEFAULT_PARAMS.oracleMaxAgeSecs),
+    "freshness-before": shareAt(freshness, FIRST_LIMIT_SECS),
+    "freshness-before-age": `${FIRST_LIMIT_SECS / HOUR} hours`,
   };
 }
 

@@ -14,7 +14,7 @@ import { tid } from "./nav";
 import { startSponsor, virtualAuthenticator } from "./passkey-setup";
 
 const RUN = process.env.E2E_PRICES;
-const TWO_HOURS = 7_200;
+const TWELVE_HOURS = 43_200;
 const server = new rpc.Server("https://soroban-testnet.stellar.org", { timeout: 15_000 });
 
 /** An entry of a contract's storage, read without the app. */
@@ -54,7 +54,7 @@ function answers(page: Page): number[] {
   return seen;
 }
 
-test.describe("prices nobody refreshed for over two hours", () => {
+test.describe("prices nobody refreshed for over twelve hours", () => {
   test.use({ locale: "es-AR" });
 
   test("the visitor's arrival refreshes them, and the visitor gets dollars", async ({ page, baseURL }) => {
@@ -63,7 +63,7 @@ test.describe("prices nobody refreshed for over two hours", () => {
     const before = await ages();
     const old = await report();
     console.log(`readings at the start: ${before.join(", ")} s old; official value ${old.nav} of ${old.timestamp}`);
-    for (const age of before) expect(age).toBeGreaterThan(TWO_HOURS);
+    for (const age of before) expect(age).toBeGreaterThan(TWELVE_HOURS);
     expect(await hasPrice()).toBe(false);
     const sponsor = await startSponsor(baseURL!);
     await virtualAuthenticator(page);

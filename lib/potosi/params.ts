@@ -71,10 +71,11 @@ export const DEFAULT_PARAMS: Params = {
 };
 
 /**
- * What the contracts on testnet run today. They were deployed before the release
- * in docs/release.md, which is where the difference goes away.
+ * What the contracts on testnet run today: the defaults, since the release in
+ * docs/release.md is deployed. A source that moves on before the contracts do
+ * gives them values of their own here.
  */
-export const LIVE_PARAMS: Params = { ...DEFAULT_PARAMS, oracleMaxAgeSecs: 2 * HOUR };
+export const LIVE_PARAMS: Params = DEFAULT_PARAMS;
 
 /** Rate scale for `accrualRatePerDay`. */
 export const RATE_SCALE = SCALE;

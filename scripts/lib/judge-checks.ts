@@ -80,7 +80,7 @@ function freshness(): string {
   const { freshness: found, problems } = recheckFreshness();
   demand(problems);
   const days = Math.floor((found.to - found.from) / 86_400);
-  return `next release, not deployed: over ${days} days of USTRY's two real price sources, its age limit of ${found.chosen! / 3600} hours keeps dollars available ${chosenShare(found)} of the time`;
+  return `over ${days} days of USTRY's two real price sources, the age limit of ${found.chosen! / 3600} hours keeps dollars available ${chosenShare(found)} of the time`;
 }
 
 function february(): string {

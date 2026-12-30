@@ -48,7 +48,7 @@ import { ORACLES, oraclePrice, u32, u64 } from "./plan";
 const ONE = SCALE;
 /** Bonds taken from the faucet at a time, so that most runs need no faucet call. */
 const HANDFUL = 1_000n * ONE;
-/** Republish the three sources when a reading is older than this: they stop counting after 2 hours. */
+/** Republish the three sources when a reading is older than this: they stop counting after 12 hours. */
 const RENEW_AFTER_SECS = 90 * 60;
 
 const exact = (value: bigint) => formatAmount(value, { maxDecimals: 7 });

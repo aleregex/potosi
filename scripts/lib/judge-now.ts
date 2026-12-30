@@ -1,7 +1,7 @@
 /**
  * Whether somebody with free bonds could get dollars at this moment, from what
  * the contracts answer. It is the question a recorded loan cannot answer: the
- * price sources go stale two hours after the job that refreshes them stops.
+ * price sources go stale twelve hours after the job that refreshes them stops.
  */
 import { HOUR } from "../../lib/potosi/params.ts";
 import { ErrorCode } from "../../lib/potosi/errors.ts";

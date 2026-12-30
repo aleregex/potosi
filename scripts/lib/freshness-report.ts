@@ -1,8 +1,11 @@
 /** Writes docs/freshness.md. Every number in it is computed. */
-import { DEFAULT_PARAMS, HOUR, LIVE_PARAMS } from "../../lib/potosi/params.ts";
+import { DEFAULT_PARAMS, HOUR } from "../../lib/potosi/params.ts";
 import { days, hours, percent, STEP, TARGET, type Freshness, type LimitResult } from "./freshness.ts";
 import { MARKET } from "./freshness-source.ts";
 import { SOURCE } from "./accrual-source.ts";
+
+/** The limit of the contracts deployed before docs/release.md. */
+export const FIRST_LIMIT_SECS = 2 * HOUR;
 
 const when = (secs: number) => `${new Date(secs * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 const bps = (hundredths: number) => (hundredths / 100).toFixed(2);
@@ -13,7 +16,7 @@ export function renderFreshness(f: Freshness, points: number, capturedAt: string
   const share = (part: { secs: number }) => percent(part.secs, total);
   const at = (secs: number) => f.results.find(({ limitSecs }) => limitSecs === secs)!;
   const chosen = at(DEFAULT_PARAMS.oracleMaxAgeSecs);
-  const before = at(LIVE_PARAMS.oracleMaxAgeSecs);
+  const before = at(FIRST_LIMIT_SECS);
   /** The most the vault pays too much for a bond while a source is alive: a fall as large as the band, less the fee of a sale. Rounded up. */
   const bandLoss = Math.ceil(((1 - DEFAULT_PARAMS.sellFeeBps / 10_000) / (1 - DEFAULT_PARAMS.maxDeviationBps / 10_000) - 1) * 10_000);
   const next = f.results[f.results.indexOf(chosen) + 1];
