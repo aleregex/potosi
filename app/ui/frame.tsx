@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { LANG_COOKIE, isLocale } from "@/lib/i18n";
+import { LANG_COOKIE, LOCALES, LOCALE_NAME, isLocale } from "@/lib/i18n";
 import type { AccountAction } from "@/lib/potosi";
 import { Logo } from "./logo";
 
@@ -25,35 +25,87 @@ function plainPath(pathname: string | null): string {
   return isLocale(first) ? `/${rest.join("/")}` : (pathname ?? "/");
 }
 
-function LanguageLink({ path }: { path: string }) {
+function LanguageMenu({ path }: { path: string }) {
   const { copy, locale } = useCopy();
-  const other = locale === "es" ? "en" : "es";
+  const menu = useRef<HTMLDetailsElement>(null);
+
+  // Without scripts the summary opens and closes it; with them, so do Escape and a press outside.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !menu.current?.open) return;
+      menu.current.open = false;
+      menu.current.querySelector("summary")?.focus();
+    };
+    const onPress = (event: PointerEvent) => {
+      if (menu.current?.open && !menu.current.contains(event.target as Node)) menu.current.open = false;
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPress);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPress);
+    };
+  }, []);
+
   return (
-    <a
-      href={path === "/" ? `/${other}` : `/${other}${path}`}
-      lang={other}
-      hrefLang={other}
-      aria-label={`${copy.header.language}: ${copy.header.languageLabel}`}
-      data-testid="language"
-      className="-my-[9px] inline-flex min-h-11 items-center rounded-control px-2 text-[13px] font-medium text-ink hover:bg-line/40"
-      // With the choice already kept, the link comes back to this same address, without the language in it (proxy.ts).
-      onClick={(event) => {
-        event.currentTarget.search = window.location.search;
-        document.cookie = `${LANG_COOKIE}=${other}; path=/; max-age=31536000; samesite=lax`;
-      }}
-    >
-      {copy.header.language}
-    </a>
+    <details ref={menu} className="relative">
+      <summary
+        aria-label={`${copy.header.language}: ${LOCALE_NAME[locale]}`}
+        data-testid="language"
+        className="-my-[9px] inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-control border border-line bg-surface px-3 align-top text-[13px] font-medium text-ink hover:border-ink [&::-webkit-details-marker]:hidden"
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.25">
+          <circle cx="8" cy="8" r="6.25" />
+          <ellipse cx="8" cy="8" rx="2.75" ry="6.25" />
+          <path d="M1.75 8h12.5" />
+        </svg>
+        <span>{LOCALE_NAME[locale]}</span>
+        <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3 shrink-0 motion-safe:transition-transform [[open]>summary>&]:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 4l4 4 4-4" />
+        </svg>
+      </summary>
+      <ul className="absolute right-0 top-[calc(100%+6px)] z-30 min-w-[176px] rounded-[14px] border border-ink bg-surface p-1 text-left shadow-[0_8px_24px_rgb(18_18_18/0.12)]">
+        {LOCALES.map((code) => (
+          <li key={code}>
+            <a
+              href={path === "/" ? `/${code}` : `/${code}${path}`}
+              lang={code}
+              hrefLang={code}
+              aria-current={code === locale ? "true" : undefined}
+              data-testid={`language-${code}`}
+              className={`flex min-h-11 items-center justify-between gap-3 rounded-[10px] px-3 text-[15px] text-ink hover:bg-desk ${code === locale ? "font-semibold" : ""}`}
+              // With the choice already kept, the link comes back to this same address, without the language in it (proxy.ts).
+              onClick={(event) => {
+                if (code === locale) {
+                  event.preventDefault();
+                  if (menu.current) menu.current.open = false;
+                  return;
+                }
+                event.currentTarget.search = window.location.search;
+                document.cookie = `${LANG_COOKIE}=${code}; path=/; max-age=31536000; samesite=lax`;
+              }}
+            >
+              <span>{LOCALE_NAME[code]}</span>
+              {code === locale ? (
+                <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M2 6.5l2.75 2.75L10 3.5" />
+                </svg>
+              ) : null}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
-const LanguageHere = () => <LanguageLink path={plainPath(usePathname())} />;
+const LanguageHere = () => <LanguageMenu path={plainPath(usePathname())} />;
 
-/** Loads the page in the other language: its texts come from the server. It is a link, which works without scripts and without cookies. */
+/** Loads the page in another language: its texts come from the server. Each choice is a link, which works without scripts and without cookies. */
 export function LanguageSwitch() {
   return (
     // A page whose address is not known when the app is built has it only when it is asked for.
-    <Suspense fallback={<LanguageLink path="/" />}>
+    <Suspense fallback={<LanguageMenu path="/" />}>
       <LanguageHere />
     </Suspense>
   );

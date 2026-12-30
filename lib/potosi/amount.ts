@@ -1,6 +1,6 @@
 /**
  * Reads the amounts people type, by the rules of the page's language: Spanish
- * writes "1.234,5" and English "1,234.5". What could mean two things is
+ * and Portuguese write "1.234,5" and English "1,234.5". What could mean two things is
  * refused instead of guessed, and nothing is ever rounded or cut.
  */
 import type { Locale } from "./present";
@@ -9,6 +9,7 @@ import { DECIMALS, SCALE } from "./units";
 const MARKS: Record<Locale, { decimal: string; thousands: string }> = {
   es: { decimal: ",", thousands: "." },
   en: { decimal: ".", thousands: "," },
+  pt: { decimal: ",", thousands: "." },
 };
 
 /**

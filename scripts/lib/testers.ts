@@ -6,6 +6,7 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { en } from "../../lib/i18n/en.ts";
 import { es } from "../../lib/i18n/es.ts";
+import { pt } from "../../lib/i18n/pt.ts";
 import { TESTER_STEPS, type AccountsRecord, type Tester, type VaultEvent } from "../../lib/potosi/accounts.ts";
 import { accountsNamed } from "../../lib/tester-issue.ts";
 import { readIssue, type Issue } from "./github-issue.ts";
@@ -20,7 +21,7 @@ const LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
 const STEPS = ["set bonds aside", "got dollars", "gave back all the dollars", "took its bonds back"];
 
 const words = (text: string) => text.replace(/\s+/g, " ").trim();
-const AGREEMENTS = [en, es].map(({ free }) => words(free.tell.issue.agreement));
+const AGREEMENTS = [en, es, pt].map(({ free }) => words(free.tell.issue.agreement));
 
 const ownerOf = (repository: string) => new URL(repository).pathname.split("/")[1];
 

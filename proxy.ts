@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { LANG_COOKIE, isLocale, pickLocale } from "@/lib/i18n";
 
 /**
- * Every page exists once per language, at /es/... and /en/... Visitors see
+ * Every page exists once per language, at /es/..., /en/... and /pt/... Visitors see
  * addresses without the language: it is chosen here for each request.
  *
  * An address that names its language sets it. A browser that already has a

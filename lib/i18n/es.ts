@@ -1,6 +1,6 @@
 /**
  * Every word of the first screens, their frame, the Advanced index and the two
- * reading pages, in Spanish. Figures are never written here: they come in
+ * reading pages, in Spanish. en.ts and pt.ts hold the same in English and in Portuguese. Figures are never written here: they come in
  * through `{names}`.
  *
  * One name per thing, on every screen and in both languages:
@@ -55,8 +55,16 @@ export const es = {
     note: { mock: "Simulación, sin dinero real", testnet: "Demo con dinero de prueba" },
     back: "Volver",
     home: "Potosí, inicio",
-    language: "English",
-    languageLabel: "Ver en inglés",
+    /** The name of the menu that changes the language. */
+    language: "Idioma",
+    /** The bar under the header: which network this is, and the switch between the two. Mainnet is not connected yet. */
+    network: {
+      label: "Red",
+      mock: "Simulación",
+      testnet: "Testnet",
+      mainnet: "Mainnet",
+      soon: "Mainnet todavía no está disponible. Todo lo que ves aquí sigue siendo dinero de prueba.",
+    },
     places: { account: "Tu cuenta", bonds: "Tus bonos", dollars: "Tus dólares" },
   },
   footer: {
@@ -313,12 +321,16 @@ export const es = {
     },
     dollars: {
       title: "Tus dólares",
-      where: "en tu billetera",
+      /** After the ticker: what it is. */
+      where: "es el dólar digital de Potosí",
       ticker: "PTSI",
-      offer: "¿Necesitas efectivo? Saca dólares sin vender.",
+      offer: "Dólares sin vender tus bonos",
+      /** What the card is for, in one sentence. */
+      about: "Guarda tus bonos en Potosí y saca en dólares hasta el {share} de lo que valen. Tus bonos siguen rindiendo, y devuelves los dólares cuando quieras, sin interés.",
+      held: "Dólares en tu billetera",
       taken: "Dólares que sacaste",
       terms: "Sin interés y sin fecha para devolver.",
-      noBonds: "Con bonos guardados podrás sacar dólares sin venderlos.",
+      noBonds: "Todavía no puedes sacar: primero compra bonos.",
       canTake: "Puedes sacar hasta {available}.",
       notNow: "Ahora no se pueden sacar.",
       owing: "Debes {owed}. Puedes sacar hasta {available} más.",
@@ -362,7 +374,7 @@ export const es = {
     },
     certificate: "Certificado de inversión",
     operations: "Tus operaciones",
-    noneYet: "Todavía no hay ninguna.",
+    noneYet: "Todavía no hay ninguna. Aquí aparecerá todo lo que hagas con tu cuenta, como comprar o vender bonos y sacar o devolver dólares, cada cosa con su recibo.",
     noOperations: "No pudimos leer tus operaciones.",
   },
   /** The screen behind "Tus bonos". */

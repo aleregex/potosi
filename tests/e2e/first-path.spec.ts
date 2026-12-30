@@ -570,6 +570,7 @@ test("the language switch is remembered, and a link can name the language", asyn
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await tid(page, "language").click();
+  await tid(page, "language-es").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(COPY.es.enter.title);
   await tid(page, "footer-advanced").click();

@@ -6,7 +6,7 @@ import type { Address } from "./client";
 import { DAY } from "./params";
 import { DECIMALS, SCALE, formatAmount, formatBps } from "./units";
 
-export type Locale = "es" | "en";
+export type Locale = "es" | "en" | "pt";
 
 /** Formatted text uses "," for thousands and "." for decimals. Spanish swaps them. */
 const localize = (text: string, locale: Locale) =>
@@ -64,7 +64,7 @@ export const formatHour = (time: number, locale: Locale): string =>
 /** "27 de diciembre de 2026, 06:21 UTC": a moment that reads the same for everybody, on the server too. */
 export function formatMoment(time: number, locale: Locale): string {
   const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(time * 1000);
-  const day = part(locale === "es" ? { dateStyle: "long" } : { day: "numeric", month: "long", year: "numeric" });
+  const day = part(locale === "en" ? { day: "numeric", month: "long", year: "numeric" } : { dateStyle: "long" });
   return `${day}, ${part({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} UTC`;
 }
 

@@ -19,7 +19,7 @@ const TEXT = `# Potosí
 
 > Digital dollars (PTSI) against tokenized Treasury bonds, on the Stellar test network. The bonds and the dollars are test tokens and have no value.
 
-Every page exists in Spanish and in English. \`/es\` and \`/en\` before a path name the language, for example [/es/proof](/es/proof) and [/en/proof](/en/proof). The pages under Advanced are in English only.
+Every page exists in Spanish, in English and in Portuguese. \`/es\`, \`/en\` and \`/pt\` before a path name the language, for example [/es/proof](/es/proof) and [/en/proof](/en/proof). The pages under Advanced are in English only.
 
 ## Pages whose text is in the HTML
 

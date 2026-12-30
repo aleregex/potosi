@@ -1,12 +1,14 @@
-/** The two languages of the first screens. No dependency: a typed object per language. */
+/** The three languages of the first screens. No dependency: a typed object per language. */
 import type { Locale } from "../potosi/present";
 import type { es } from "./es";
 
 export type Copy = typeof es;
 export type { Locale };
 
-export const LOCALES: readonly Locale[] = ["es", "en"];
-/** Remembers the language chosen with the switch in the header. */
+export const LOCALES: readonly Locale[] = ["es", "en", "pt"];
+/** Each language by its own name, the same on every page. */
+export const LOCALE_NAME: Record<Locale, string> = { es: "Español", en: "English", pt: "Português" };
+/** Remembers the language chosen with the menu in the header. */
 export const LANG_COOKIE = "potosi.lang";
 
 export const isLocale = (value: unknown): value is Locale => LOCALES.includes(value as Locale);
