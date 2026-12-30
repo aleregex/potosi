@@ -27,7 +27,7 @@ Of the default parameters, only `oracle_max_age_secs` changed, from 7,200 to 43,
 
 PTSI, the bond and the stand-in sources keep their code. PTSI's admin has one power, naming the vault once, so it has nothing to delay.
 
-It closes [S-14](security.md#s-14), [S-15](security.md#s-15), [S-5](security.md#s-5), [S-6](security.md#s-6) and [S-12](security.md#s-12), most of [S-10](security.md#s-10), and [S-16](security.md#s-16) and [S-19](security.md#s-19), found while it was reviewed. What a stolen key can still do is under each of them.
+It closes [S-14](security.md#s-14), [S-15](security.md#s-15), [S-5](security.md#s-5), [S-6](security.md#s-6) and [S-12](security.md#s-12), most of [S-10](security.md#s-10), and [S-16](security.md#s-16), [S-19](security.md#s-19) and [S-20](security.md#s-20), found while it was reviewed. What a stolen key can still do is under each of them.
 
 **What it costs holders.**
 
