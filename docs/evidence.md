@@ -168,7 +168,7 @@ for account GA6Z…`.)
 
 #### Accrual rate lowered
 
-On 2026-12-24 `scripts/set-price-params.sh --send`, signed by `potosi-issuer`,
+On 2026-12-24 a script since removed, signed by `potosi-issuer`,
 changed `accrual_rate_per_day` from 1000 to 800 with `set_params`. The other
 parameters were sent back unchanged, and `params()` then returned exactly what
 was sent. Why: [accrual.md](accrual.md). Transaction:
@@ -189,7 +189,7 @@ Each cell is `price` / `timestamp` as returned by `lastprice`.
 `scripts/deploy-price.sh` builds both contracts, creates and funds any missing
 test identity, deploys fresh instances and overwrites
 `deployments/testnet.json`. `node scripts/report-nav.ts` then publishes a
-value. `--fresh` replaces recorded contracts. The readings stay usable for 2 hours, so without a new run of the script
+value. `--fresh` replaces recorded contracts. The readings stay usable for 12 hours, so without a new run of the script
 `oracle_median` and `mint_price` fail with `Error(Contract, #7)`.
 
 ## PTSI and vault
@@ -405,8 +405,8 @@ recorded again.
 
 ## Security demo
 
-`pnpm security:demo` ran on 2026-12-27 on contracts of its own, deployed from
-the recorded Wasm with a throwaway admin. The shared contracts were not touched.
+A script since removed ran on 2026-12-27 on contracts of its own, deployed from
+the Wasm of that day with a throwaway admin. The shared contracts were not touched.
 The full output, with every transaction, is in
 [evidence/security-demo.txt](evidence/security-demo.txt); what it shows and what
 it shortens is in [security.md](security.md#shown-on-testnet).

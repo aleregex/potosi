@@ -67,7 +67,7 @@ It can propose another reporter, other sources and other parameters, or another 
 
 **Keys**
 
-- Each admin is one key, not a multisignature. On testnet one key, `GCHRG75F…`, is the bond issuer, the price admin and the vault admin. The reporter is another, `GA6ZN5UF…`. The first one also sets all three stand-in oracles, until `scripts/handover-sources.ts` gives them [a key of their own](#keys-on-the-hosted-site).
+- Each admin is one key, not a multisignature. On testnet one key, `GCHRG75F…`, is the bond issuer, the price admin and the vault admin. The reporter is another, `GA6ZN5UF…`. A third, `GAW5VB2H…`, sets all three stand-in oracles and [can do nothing else](#keys-on-the-hosted-site).
 - An admin is replaced in two steps, five days apart. A key that somebody copied can undo that ([S-18](#s-18)). No contract can be upgraded. If the vault admin's key is lost while a loss is unbooked that no frozen holder can cover, exits can stay closed for good.
 
 **Prices**
@@ -105,14 +105,11 @@ A site that [refreshes the prices itself](running.md#prices-that-refresh-themsel
 | Stolen key | What the thief can do | What the thief cannot do |
 |---|---|---|
 | `POTOSI_SOURCES_SECRET`, admin of the three stand-in sources | Write any price, with any time, in all three. The accrual price caps the mint price, so a higher one creates no dollars. A lower one lowers it by up to 0.50%; anything else stops `mint`, `pay`, `sell`, `withdraw` with debt and `close`. Within that 0.50% they can also bring near closing a loan that is already close to the 92% line. Spend the account's test XLM | Move the official value. Get a bond for less than its highest official value of thirty days. Change the parameters, the list of sources or the reporter. Touch the vault, PTSI or the bond |
-| `POTOSI_REPORTER_SECRET`, reporter of the price contract | Move the official value by up to 1% in 24 hours, with an hour between reports. On the contracts of testnet, also take bonds out of the reserve by moving it down and back up, about 0.7% of their own capital every two hours: [S-14](#s-14). Date a value now, so that an old price passes for a new one. Spend the account's test XLM | Anything else on any contract |
+| `POTOSI_REPORTER_SECRET`, reporter of the price contract | Move the official value by up to 1% in 24 hours, with an hour between reports. Date a value now, so that an old price passes for a new one. Spend the account's test XLM | Anything else on any contract |
 
-With both, the sources can follow the false value, so the comparison between them stops nothing. On testnet's contracts that means the round trips of [S-14](#s-14) until somebody acts. With this release those take nothing for thirty days, and what is left is the way up ([S-22](#s-22)): at 1% a day, whoever sells bonds or borrows gets up to that much too many dollars. The vault admin's `pause()` stops it at once.
+With both, the sources can follow the false value, so the comparison between them stops nothing. The round trips of [S-14](#s-14) take nothing for thirty days. What is left is the way up ([S-22](#s-22)): at 1% a day, whoever sells bonds or borrows gets up to that much too many dollars. The vault admin's `pause()` stops it at once.
 
-**What to do.** Remove both variables from the host.
-
-- **Testnet's contracts:** the price admin replaces the reporter with `set_reporter`, and the sources with `scripts/handover-sources.ts` and another new key. Both take effect at once.
-- **This release:** `suspend_reporter()` and the vault's `pause()` at once, and `propose_rules` with the new reporter and new sources, in force after five days. Suspend first, then propose, and cancel whatever else was waiting. Then `node scripts/report-nav.ts --recover` walks a false value back. Meanwhile holders have `repay`, `withdraw` and `exit`.
+**What to do.** Remove both variables from the host. Then `suspend_reporter()` and the vault's `pause()` at once, and `propose_rules` with the new reporter and new sources, in force after five days. Suspend first, then propose, and cancel whatever else was waiting. Then `node scripts/report-nav.ts --recover` walks a false value back. Meanwhile holders have `repay`, `withdraw` and `exit`.
 
 The route itself takes no input. Somebody who calls it all day makes it refresh prices that are old, which is its purpose, at most once an hour as the chain counts it, and pays for nothing else.
 
@@ -423,10 +420,12 @@ The tests run against a real Stellar Asset Contract with the flags of USTRY's is
 
 ## Shown on testnet
 
-`pnpm security:demo` (`scripts/security-demo.ts`) deploys its own oracles, price
-contract, bond, PTSI and vault from the recorded Wasm, with a throwaway admin,
-and runs the fixes and the close line there. The shared contracts are not
-touched. It takes over an hour. The run of 2026-12-27, with every transaction:
+On 2026-12-27 a script deployed its own oracles, price contract, bond, PTSI and
+vault, with a throwaway admin, and ran the fixes and the close line there. The
+shared contracts were not touched. The code was the one before
+[the release](release.md), whose own rehearsal is
+[another](evidence/release-rehearsal.txt). The script used functions that the
+present contracts do not have, and was removed. The run, with every transaction:
 [evidence/security-demo.txt](evidence/security-demo.txt).
 
 | What | Result |

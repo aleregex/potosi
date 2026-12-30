@@ -43,7 +43,7 @@ const { readHistory } = await import("./lib/accrual-main.ts");
 const NETWORK = "testnet";
 const HORIZON = "https://horizon-testnet.stellar.org";
 const ADMIN = "potosi-issuer";
-/** Signs for the oracles instead once they have an admin of their own (scripts/handover-sources.ts). */
+/** Signs for the oracles, whose admin it is. Without that admin in the record, ADMIN does. */
 const SOURCES = "potosi-sources";
 const REPORTER = "potosi-reporter";
 
@@ -52,12 +52,12 @@ const SIMULATED_RATE_PER_DAY = 1_150n;
 const RATE_SCALE = 10_000_000n;
 const DAY = 86_400n;
 /** The price contract on testnet drops an oracle reading older than this. */
-const ORACLE_MAX_AGE_MINUTES = 120;
+const ORACLE_MAX_AGE_MINUTES = 720;
 const CALL_TIMEOUT_MS = 180_000;
 
 interface Deployment {
   network: string;
-  /** `sources` is recorded by scripts/handover-sources.ts. */
+  /** `sources` is recorded by scripts/deploy-price.sh. */
   accounts: { admin: string; sources?: string };
   price: { contractId: string };
   testOracles: Source[];

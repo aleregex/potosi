@@ -108,10 +108,11 @@ A yield of 0.0001150 a day appears in the tests of `price` and `vault`, in [pric
 
 ## The security demo
 
-`pnpm security:demo` runs real testnet transactions on contracts of its own, with
-two things that the shared ones do not have: a close delay of 60 seconds instead
+On 2026-12-27 a script ran real testnet transactions on contracts of its own, built
+before [the release](release.md), with two things that the shared ones do not have: a close delay of 60 seconds instead
 of 24 hours, and, for the close, an admin that widens `max_deviation_bps` to 500
-so that its stand-in oracles can fall 4%. The official value does not fall. What
+so that its stand-in oracles could fall 4%. The official value did not fall. The
+script needs functions that the present contracts do not have, and was removed. What
 it showed is in [security.md](security.md#shown-on-testnet).
 
 ## Closing a position is not simulated
