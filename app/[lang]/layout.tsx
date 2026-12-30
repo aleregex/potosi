@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Serif } from "next/font/google";
+import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 import { CopyProvider } from "@/app/copy";
 import { PotosiProvider } from "@/app/potosi-provider";
@@ -8,9 +8,26 @@ import { LOCALES, isLocale } from "@/lib/i18n";
 import { COPY } from "@/lib/i18n/load";
 import "../globals.css";
 
-const serif = IBM_Plex_Serif({ variable: "--font-plex-serif", subsets: ["latin"], weight: "600" });
-const sans = IBM_Plex_Sans({ variable: "--font-plex-sans", subsets: ["latin"], weight: ["400", "500", "600"] });
-const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400", "500"] });
+// IBM Plex from the files in app/fonts (latin, SIL OFL: app/fonts/OFL.txt), so the build needs no network.
+const plexSerif = localFont({
+  variable: "--font-plex-serif",
+  src: "../fonts/ibm-plex-serif-latin-600-normal.woff2",
+  weight: "600",
+  adjustFontFallback: "Times New Roman",
+});
+// One variable file for the three weights the app uses.
+const plexSans = localFont({
+  variable: "--font-plex-sans",
+  src: "../fonts/ibm-plex-sans-latin-wght-normal.woff2",
+  weight: "400 600",
+});
+const plexMono = localFont({
+  variable: "--font-plex-mono",
+  src: [
+    { path: "../fonts/ibm-plex-mono-latin-400-normal.woff2", weight: "400" },
+    { path: "../fonts/ibm-plex-mono-latin-500-normal.woff2", weight: "500" },
+  ],
+});
 
 export const generateStaticParams = () => LOCALES.map((lang) => ({ lang }));
 
@@ -26,7 +43,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   return (
-    <html lang={lang} data-potosi-mode={resolveMode()} className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
+    <html lang={lang} data-potosi-mode={resolveMode()} className={`${plexSerif.variable} ${plexSans.variable} ${plexMono.variable}`}>
       <body>
         <CopyProvider locale={lang} copy={COPY[lang]}>
           <PotosiProvider>{children}</PotosiProvider>
