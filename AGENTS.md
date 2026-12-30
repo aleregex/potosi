@@ -161,3 +161,4 @@ What the contracts do not defend against, and the open findings, are in [docs/se
 - Money rules live in `lib/potosi/pricing.ts` and `lib/potosi/mock/world.ts`. Amounts and prices are `bigint` with 7 decimals; rounding always favors the vault. Screens never compute money themselves: they call `PotosiClient`.
 - Error codes in `lib/potosi/errors.ts` are shared with the contracts. Do not renumber them.
 - `NEXT_PUBLIC_POTOSI_MODE` selects `mock` (default) or `testnet`.
+- `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY` makes `/login` offer Google, a wallet and a passkey through Pollar, on testnet only. `lib/potosi/entry.ts` decides whether it counts. No page may import Pollar's packages: `app/pollar-client.ts` is loaded on demand (`docs/entry.md`).

@@ -188,8 +188,8 @@ The lying oracle writes to the shared stand-in for the seconds the reads take, a
 
 | Built | How much | See it |
 |---|---|---|
-| The app | <!-- figure:built-screens -->14<!-- /figure --> screens from the first tap to the refused request, in English and Spanish, and <!-- figure:built-advanced -->16<!-- /figure --> pages behind them | [The screens](app.md#the-fourteen-screens), `pnpm dev` |
-| One tap to dollars | A test makes the whole walk with real testnet transactions, checks that each one succeeded and that the bonds came back, and fails above <!-- figure:one-tap-limit -->90 seconds<!-- /figure --> | [The test](../tests/e2e/one-tap.spec.ts), `pnpm test:e2e:testnet` |
+| The app | <!-- figure:built-screens -->15<!-- /figure --> screens from the first tap to the refused request, in English and Spanish, and <!-- figure:built-advanced -->16<!-- /figure --> pages behind them | [The screens](app.md#the-fifteen-screens), `pnpm dev` |
+| The first tap to dollars | A test makes the whole walk with real testnet transactions, checks that each one succeeded and that the bonds came back, and fails above <!-- figure:one-tap-limit -->90 seconds<!-- /figure --> | [The test](../tests/e2e/one-tap.spec.ts), `pnpm test:e2e:testnet` |
 | Contracts on testnet | <!-- figure:built-contracts -->4<!-- /figure --> of ours: vault, PTSI, price and test bond. Also <!-- figure:built-price-sources -->3<!-- /figure --> stand-in price sources, and a desk that sells the test bond for test USDC | [Addresses](running.md#what-is-deployed-on-testnet) |
 | Attacks | <!-- figure:attacks-recorded -->5<!-- /figure --> recorded on testnet, all refused, and the replay of February. Anybody can run them on their own copy of the contracts | [Break It](https://potosi-lemon.vercel.app/break-it), `pnpm break-it` |
 | Evidence that checks itself | <!-- figure:judge-checks -->15<!-- /figure --> checks without a network, and <!-- figure:claims -->126<!-- /figure --> claims, most of them against testnet | `pnpm judge`, `pnpm proof` |
@@ -224,7 +224,7 @@ The lying oracle writes to the shared stand-in for the seconds the reads take, a
 | `pnpm cctp` | USDC from Ethereum Sepolia to Stellar testnet with Circle's CCTP. Run by hand, needs a funded test wallet; [one transfer has run](cctp.md#what-is-proven-and-what-is-not) |
 | `pnpm mainnet:plan` | Reads mainnet and simulates the uploads of a small run there; signs and sends nothing. [What it cannot simulate](mainnet.md#what-was-simulated-and-what-was-estimated) |
 | `pnpm mainnet:rehearse` | The list of that run on testnet, with its caps and a 2-of-3 admin, on contracts of its own. Run by hand |
-| `pnpm test:e2e` | The browser smoke test at phone and desktop widths, in mock mode |
+| `pnpm test:e2e` | The browser smoke test at phone and desktop widths, in mock mode. It enters with a test account: **no automated test can sign in with Google**, whose page wants a person, so [signing in through Pollar](entry.md#signing-in-through-pollar) is tested with a stand-in in `pnpm test` and tried by hand |
 | `pnpm test:contracts` | `cargo test` in `bond`, `price`, `ptsi`, `test-oracle`, `vault` and `desk`, with cargo alone (`scripts/check-contracts.sh --tests-only`) |
 | `scripts/check-contracts.sh` | For the same six crates: `stellar contract build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. For `test-wasm`: format and clippy |
 | `scripts/check-contracts.sh --long` | The same, plus `cargo test -- --ignored` where there are ignored tests, including two long runs of the vault: the invariants in 10,000 random sequences, and 3,000 without a price move in which nobody may become closable |

@@ -1,4 +1,33 @@
-# Entering with a passkey
+# Entering
+
+On testnet a visitor signs in [through Pollar](#signing-in-through-pollar) where the app has a key of it, and otherwise with a test account, a wallet or a passkey of the app's own. Entering with a test account works in both. The rest of this page is about the app's own passkey accounts.
+
+## Signing in through Pollar
+
+[Pollar](https://docs.pollar.xyz/) is a wallet service for Stellar, by the author of this repository. With `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY` set to the publishable key of a test app, `/login` offers Google, the visitor's own wallet and a passkey ([the buttons](app.md#the-ways-in)). The app then shows Pollar's passkey and not its own, whose code, tests and sponsor stay as they are and work in a run without the key. Keys that do not start with `pub_testnet_` are ignored, and no secret key of Pollar is used anywhere.
+
+**Who holds the key.** With Google and with a passkey the wallet is made and kept by Pollar's service, on the test network: it is not in the visitor's hands. A passkey approves each signature, which Pollar then makes. With the visitor's own wallet the key never leaves it. The profile says which it is.
+
+**What is signed.** The app builds each call and dry-runs it, as for any other account. Pollar signs it, or has the wallet sign it (`lib/potosi/soroban/pollar.ts`). The app compares what comes back with what it asked for, and sends nothing if they differ. Pollar sends it, and the app reads the result from the ledger. A call is valid for five minutes, like one that a wallet has to approve: the longest signature measured took 11.9 seconds, with a fingerprint, and a person may need longer. Two operations behind one button are two signatures, and with a passkey the device asks twice.
+
+**Who pays.** Pollar wraps the transaction in a fee-bump and pays the network from an account of its own. If it does not, and the visitor's account has no XLM for the fee, the app says so and sends nothing: it does not ask the test network's faucet behind the visitor's back.
+
+**When Pollar does not answer.** `/login` says so and offers another try. **Enter without signing in** needs nothing of Pollar. When a session ends at Pollar, or in another tab, the visit goes back to `/login`, which says that it ended. Pollar only answers to the addresses its dashboard lists for the app.
+
+**What is downloaded.** Pollar's code and the wallets' are one separate download (`app/pollar-client.ts`), asked for on `/login` and by whoever is signed in through it. `tests/unit/pollar-loading.test.ts` fails if a page brings it.
+
+**What has been seen.** On 30 December 2026, by hand, on the development-only page `/dev/pollar` at `http://localhost:3000`, four calls to our testnet contracts signed through Pollar, each paid by Pollar in a fee-bump:
+
+| Wallet | Call | Transaction | Signing took |
+|---|---|---|---|
+| Kept by Pollar | `bond.faucet` | [`d07f9b6b…`](https://stellar.expert/explorer/testnet/tx/d07f9b6b6298fe2bcfc3be82122603347a695c701ffcd603d9c9b64fc0afff69) | 7.7 s |
+| Kept by Pollar | `vault.deposit` | [`4d5cbab9…`](https://stellar.expert/explorer/testnet/tx/4d5cbab9ea1f2ee6cdf2812e8635ffbfd2b0d0a352c8898b26e112a82a816ed1) | 2.2 s |
+| Kept by Pollar, approved with a passkey | `bond.faucet` | [`7278d6ed…`](https://stellar.expert/explorer/testnet/tx/7278d6edafbfb8961fa9e1732294a2fb2481468fef6630ce2cf2710af393d218) | 6.6 s |
+| Kept by Pollar, approved with a passkey | `vault.deposit` | [`9a02d060…`](https://stellar.expert/explorer/testnet/tx/9a02d060e30d8955562d38aa1e421e295202160c575d6b9a0f618996fe309938) | 11.9 s |
+
+Not seen yet: the visitor's own wallet through Pollar, and a trustline set through it. No automated test signs in through Pollar, because Google's page wants a person: a stand-in answers in its place in `tests/unit/pollar-signer.test.ts` and `app/first/login-screen.test.tsx`.
+
+## The app's own passkey accounts
 
 On testnet, a visitor can create a Potosí account with a passkey (fingerprint, face or screen lock, no seed phrase) and sign the vault operations with it. A small sponsor service pays the network fee.
 
@@ -27,7 +56,7 @@ The SDF's hosted relayer proxy for the kit answered too, but its [rules](https:/
 
 ## What was built
 
-On testnet the first screen offers a test account, the visitor's own wallet and **Enter with your fingerprint or face** ([the ways in](app.md#the-ways-in)). The account gate of the Advanced pages offers **Create an account with a passkey**, **Sign in with a passkey I already have** and **Use a test account in this browser** (as before). Simulated mode is unchanged.
+On testnet, without a key of Pollar's, `/login` offers a test account, the visitor's own wallet and **Enter with your fingerprint or face** ([the ways in](app.md#the-ways-in)). The account gate of the Advanced pages offers **Create an account with a passkey**, **Sign in with a passkey I already have** and **Use a test account in this browser** (as before). Simulated mode is unchanged.
 
 1. The browser asks the sponsor whether it is there, so that no passkey is made that cannot get an account.
 2. Smart Account Kit creates the passkey and deploys an OpenZeppelin smart account with it as its only signer. The kit's shared deployer authorizes the deployment; its address derives from the credential id.
@@ -41,7 +70,7 @@ On testnet the first screen offers a test account, the visitor's own wallet and 
 | `lib/potosi/soroban/wallet.ts` | The visitor's own wallet extension ([app.md](app.md#the-ways-in)). |
 | `services/sponsor/` | The fee sponsor. |
 | `app/api/sponsor/` | The same sponsor as routes of the web app ([On the hosted site](#on-the-hosted-site)). |
-| `app/first/enter-screen.tsx` | The ways in on the first screen. |
+| `app/first/app-ways.tsx` | The app's own ways in, on `/login`. |
 | `app/ui/account-gate.tsx`, `app/ui/passkey-bar.tsx` | The choices on an Advanced page, and the signed-in account with **Sign out**. |
 | `deployments/passkey-testnet.json` | The account WASM hash, the verifier and the kit's deployer. |
 

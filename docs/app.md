@@ -9,9 +9,9 @@ The web app never talks to a contract directly. Every screen goes through one in
 
 Mainnet cannot be selected: any other value means mock, and `mainnet` also prints a warning.
 
-## The fourteen screens
+## The fifteen screens
 
-The first path has fourteen screens, each with an address of its own, and a visitor needs only two of them: `/`, where **Start with a test account** leads straight to `/account`, and `/account`, where everything is done. The others still open from a link. `/operations` and `/profile` are beside the path and not counted in it.
+The first path has fifteen screens, each with an address of its own, and a visitor needs only three of them: `/`, whose one button, **Start**, leads to `/login`; `/login`, where one enters; and `/account`, where everything is done. The others still open from a link. `/operations` and `/profile` are beside the path and not counted in it.
 
 `/account` shows, from top to bottom:
 
@@ -39,7 +39,8 @@ They are made for a phone, and a tablet shows the same column, 440px at most, in
 
 | Address | What it says | Its button | Where the figures come from |
 |---|---|---|---|
-| `/` | What Potosí does, one example drawn with real figures (worth, yearly yield, what can be taken, no interest), and three answers of one or two sentences: where the yield comes from, what it costs, what can go wrong. The rest of each is behind **Read more**, and in the HTML | Start with a test account. The other ways in open from one more button | `price()` through `exampleStatement` and `growthOver`; the fees and the line from `LIVE_PARAMS`, the rules of the contracts that testnet runs today |
+| `/` | What Potosí does, one example drawn with real figures (worth, yearly yield, what can be taken, no interest), and three answers of one or two sentences: where the yield comes from, what it costs, what can go wrong. The rest of each is behind **Read more**, and in the HTML | Start, which leads to `/login`. **Go to my account** for whoever has one | `price()` through `exampleStatement` and `growthOver`; the fees and the line from `LIVE_PARAMS`, the rules of the contracts that testnet runs today |
+| `/login` | Where one enters: the picture of the first screen at one side and [the ways in](#the-ways-in) at the other. What a way in needs is asked here, with the steps, the way to cancel, and what went wrong with **Try again**. Whoever is inside is taken to `/account` | Continue with Google, or Start with a test account without a key of Pollar's | None |
 | `/start` | Optional: the first time in three steps, one at a time, with their mark: get bonds, deposit them, take out dollars. Each says what just changed ("Before 0 bonds, now 1,000"). **Go to my account** skips it | The step | `takeTestBonds`, `deposit`, `getDollars` |
 | `/account` | What the bonds are worth, what they earned, how they grew, the actions, the dollars that were taken out with how much of the limit is in use, and the operations | **Buy bonds**, later **Buy more**. Beside it **Get 1,000 test bonds**, **Take out dollars** or **Give dollars back** | `balances`, `position` and `price()` through `statementOf`; `growthIn`; `limitUse`; `earnedSinceArrival`; `sellBonds`; `activityOf(account)` |
 | `/bonds` | How many are deposited and how many in the wallet, and what all are worth. More test bonds, and buying some with test USDC | Deposit, while some are in the wallet; withdraw is beside it | `statementOf` |
@@ -92,15 +93,30 @@ The screens are in `app/first/`. None of them works out money: `lib/potosi/state
 
 ### The ways in
 
+They are on `/login` (`app/first/login-screen.tsx`), and one setting decides which ones: `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY`, read in one place (`pollarKey` in `lib/potosi/entry.ts`). It counts only on testnet and only when it starts with `pub_testnet_`. Anything else is as if it were not there.
+
+**With it**, people sign in through [Pollar](https://docs.pollar.xyz/), in this order:
+
+| Button | What opens | Who holds the key |
+|---|---|---|
+| Continue with Google | A wallet that Pollar makes for that Google account. The next time it is the same one | Pollar's service |
+| Use my wallet | The visitor's own account, in a wallet this browser can open. It signs once to show that it is theirs | The visitor's wallet |
+| Use my fingerprint or face | A wallet that Pollar makes for that passkey, apart from the one of Google. **I already have one** comes back to it, **Create one** makes another account | Pollar's service, which signs when the passkey approves |
+| Enter without signing in | The test account of the table below. It asks nothing of Pollar | This browser |
+
+How that works, who pays and what happens when Pollar does not answer: [entry.md](entry.md#signing-in-through-pollar).
+
+**Without it**, and always in the simulation, they are the app's own (`app/first/app-ways.tsx`):
+
 | Button | Simulated | Testnet |
 |---|---|---|
 | Start with a test account | The main button: a label in the tab, with no bonds | The main button: a new testnet account whose key stays in this browser, with no bonds |
 | My wallet | Off, and the screen says why | The visitor's own account in [Varial](https://docs.varialwallet.com/), called Freighter before |
 | Fingerprint or face | Off, and the screen says why | A [passkey account](entry.md) while the fee sponsor is on. Off otherwise, and the screen says so |
 
-The wallet and the fingerprint are behind one button, **I have a digital wallet, or I prefer my fingerprint**. A test account is kept between tabs and visits, and **Leave this account**, on the profile and at the foot of the other pages, asks once more before it is lost. It exists only on the test network: no mode keeps a mainnet key.
+There the wallet and the fingerprint are behind one button, **I have a digital wallet, or I prefer my fingerprint**. A test account is kept between tabs and visits, and **Leave this account**, on the profile and at the foot of the other pages, asks once more before it is lost. It exists only on the test network: no mode keeps a mainnet key. For an account of Pollar's the same button signs out of Pollar, and signing in again opens the same account.
 
-The test account comes first because it is the only one that works for everybody: no wallet, no fingerprint reader, no dialog. `enterTwice` (`lib/potosi/entry.ts`) calls `enterDemo(0n)`, which asks Friendbot for the account and waits until the network shows it. The line under the button names each step, and the button says **Working** at once. When it fails it tries again once, with the same account, and only then says what failed. A press that comes before the app has loaded waits for it. The test accounts of the Advanced pages are made by the same code and take all the bonds the faucet gives.
+The test account comes first there because it is the only one that works for everybody: no wallet, no fingerprint reader, no dialog. `enterTwice` (`lib/potosi/entry.ts`) calls `enterDemo(0n)`, which asks Friendbot for the account and waits until the network shows it. The line under the button names each step, and the button says **Working** at once. When it fails it tries again once, with the same account, and only then says what failed. A press that comes before the app has loaded waits for it. The test accounts of the Advanced pages are made by the same code and take all the bonds the faucet gives.
 
 `lib/potosi/soroban/wallet.ts` connects a wallet with the Stellar Development Foundation's `@stellar/varial-sdk`, loaded only when the button is pressed. It asks for access, checks that the wallet is on the network of `deployments/testnet.json` (if not, the screen names that network and says [where to change it](https://developers.stellar.org/docs/build/guides/freighter/connect-testnet)), and creates the account with Friendbot if it is new, so that it can pay the network. It gives it no bonds and asks for no signature: test bonds are asked for on `/account`. Every transaction goes to the wallet to be signed, and only signatures over exactly that transaction are accepted. The key never leaves the wallet; the tab remembers the address.
 
@@ -117,7 +133,7 @@ The test account comes first because it is the only one that works for everybody
 
 ### Two languages
 
-All the text of the fourteen screens, `/proof`, their frame, the Advanced index, `/about` and `/builders` is in `lib/i18n/es.ts` and `lib/i18n/en.ts`. Every page exists once per language, under `app/[lang]/`. `proxy.ts` chooses for each request, from the switch in the header (the cookie `potosi.lang`) or else the browser's languages, and addresses stay the same. A link such as `/es/about` sets the language, and a request without that cookie gets the page there at once, without a redirect: the switch is a plain link to such an address, so a program that keeps no cookies can follow it. The pages in English only say so when the visitor's language is Spanish. `tests/unit/first-screens-copy.test.ts` fails if a screen writes text of its own, if a text holds a figure typed by hand, or if it uses a word of the machinery such as "vault" or "oracle".
+All the text of the fifteen screens, `/proof`, their frame, the Advanced index, `/about` and `/builders` is in `lib/i18n/es.ts` and `lib/i18n/en.ts`. Every page exists once per language, under `app/[lang]/`. `proxy.ts` chooses for each request, from the switch in the header (the cookie `potosi.lang`) or else the browser's languages, and addresses stay the same. A link such as `/es/about` sets the language, and a request without that cookie gets the page there at once, without a redirect: the switch is a plain link to such an address, so a program that keeps no cookies can follow it. The pages in English only say so when the visitor's language is Spanish. `tests/unit/first-screens-copy.test.ts` fails if a screen writes text of its own, if a text holds a figure typed by hand, or if it uses a word of the machinery such as "vault" or "oracle".
 
 ### Advanced
 

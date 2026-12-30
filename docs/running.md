@@ -41,7 +41,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:3000 and press **Start with a test account** (**Empezar con una cuenta de prueba** if your browser is in Spanish). This is the simulated mode: an in-memory model of the contracts that follows the real rules. A test account is created for you. It starts with no bonds: press **Get 1,000 test bonds** (**Recibir 1.000 bonos de prueba**) to go on.
+Open http://localhost:3000, press **Start** and then **Start with a test account** (**Empezar** and **Empezar con una cuenta de prueba** if your browser is in Spanish). This is the simulated mode: an in-memory model of the contracts that follows the real rules. A test account is created for you. It starts with no bonds: press **Get 1,000 test bonds** (**Recibir 1.000 bonos de prueba**) to go on.
 
 To check that a fresh clone works from start to finish, `pnpm rehearse` runs these commands in a temporary clone; the recorded run in [docs/evidence/clean-clone.md](evidence/clean-clone.md) is of one commit and says which: it speaks for that commit and not for later ones.
 
@@ -114,7 +114,7 @@ Getting dollars on testnet needs a fresh price: an official value less than 96 h
 
 ## Test the published site
 
-The one-tap test (from **Start with a test account** to the refused attempt, in both languages at phone and desktop widths) can run against a deployed site. Nothing is built or served on your machine: only the browser and the test run there, and the site pays its own fees. It creates throwaway testnet accounts through the site.
+The one-tap test (from **Start** and the test account to the refused attempt, in both languages at phone and desktop widths) can run against a deployed site. Nothing is built or served on your machine: only the browser and the test run there, and the site pays its own fees. It creates throwaway testnet accounts through the site.
 
 ```bash
 E2E_SITE=https://potosi-lemon.vercel.app pnpm test:e2e:site
@@ -463,7 +463,8 @@ The app is a standard Next.js build and deploys to Vercel as is.
 |---|---|
 | `NEXT_PUBLIC_POTOSI_MODE` | `mock` (default) or `testnet`. Changing it needs a new build |
 | `NEXT_PUBLIC_POTOSI_SPONSOR_URL` | Only to use a sponsor service that runs apart: its public address. Unset, the app asks its own `/api/sponsor` |
-| `POTOSI_SPONSOR_SECRET` | For passkey accounts: the secret key of a funded testnet account that pays the fees. Server only, never `NEXT_PUBLIC_`. Without it the passkey entry is off; wallets and **Start with a test account** still work |
+| `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY` | On testnet, the publishable key of a test app of Pollar (`pub_testnet_…`): `/login` then offers Google, a wallet and a passkey through it ([entry.md](entry.md#signing-in-through-pollar)). The site's address has to be listed in Pollar's dashboard. Unset, `/login` offers the app's own ways in. Changing it needs a new build |
+| `POTOSI_SPONSOR_SECRET` | For the app's own passkey accounts: the secret key of a funded testnet account that pays the fees. Server only, never `NEXT_PUBLIC_`. Without it the passkey entry is off; wallets and **Start with a test account** still work |
 | `POTOSI_SOURCES_SECRET`, `POTOSI_REPORTER_SECRET` | For [prices that refresh themselves](#prices-that-refresh-themselves). Server only |
 
 The sponsor runs inside the app ([`docs/entry.md`](entry.md#on-the-hosted-site)); its daily caps then hold per server instance. It can also run apart, as the long-running service `pnpm sponsor` on a host that stays up, with `POTOSI_SPONSOR_SECRET` and the app's address in `POTOSI_SPONSOR_ORIGINS`.
@@ -510,7 +511,8 @@ What the contracts do not defend against: [security.md](security.md#not-defended
 | On testnet, getting dollars is refused or a script says the price is stale | The oracle readings are older than 12 hours. On a site with the two price keys, open the first screen and it refreshes them. Otherwise run `node scripts/report-nav.ts --once` with the two admin identities (or start the [Price reporter workflow](#what-keeps-testnet-alive) by hand) |
 | "Prices are being updated" stays on the screen | `/api/prices` is off or failing. 503: a key is missing or refused. 502: the server log says which call failed; "may not call set_price" means that the sources still have [another admin](#prices-that-refresh-themselves) |
 | The app shows the wrong mode | The mode is read at build or start. Change `.env` (or the host's variable), then restart `pnpm dev` or rebuild |
-| The fingerprint entry is off on the first screen | Not on testnet mode, or no sponsor: set `POTOSI_SPONSOR_SECRET` and start again (`/api/sponsor/health` should answer 200) |
+| **Pollar, the service people sign in with, is not answering**, on `/login` | The service is down, or its dashboard does not list the address of the site. On a computer of your own, list `http://localhost:3000` and open that one. **Enter without signing in** works meanwhile |
+| The fingerprint entry is off on `/login` | Not on testnet mode, or no sponsor: set `POTOSI_SPONSOR_SECRET` and start again (`/api/sponsor/health` should answer 200) |
 | "The service that pays the network cost is not answering" | `NEXT_PUBLIC_POTOSI_SPONSOR_URL` names a sponsor that is not running. Remove it to use the app's own, or start `pnpm sponsor` |
 | **Start with a test account** says that the account could not be created | Friendbot, the testnet service that creates accounts, did not answer twice in a row. Press **Try again**: it goes on with the same account |
 | `pnpm blend:demo` fails on a stale price | Run `pnpm markets:setup` first |
