@@ -1,0 +1,121 @@
+/**
+ * The checks of `pnpm judge` for what only the owner can run with other people.
+ * Each record is optional. While one is missing, its check without a network
+ * passes and says "not recorded yet", it counts for no criterion, and `--live`
+ * has no line for it.
+ */
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { ADMIN_FILE, adminProblems, liveSignerProblems, type AdminRecord } from "./admin-record.ts";
+import type { AccountSigners } from "./admin-two-of-three.ts";
+import { contractCodeHash, horizonTransaction, horizonUrl, request, twice } from "./judge-net.ts";
+import type { Criterion } from "./judge-report.ts";
+import { againstHorizon } from "./ledger-record.ts";
+import { PAID_FILE, paidContracts, paidProblems, type PaidRecord } from "./paid.ts";
+import { publishedSite, REAL_RUNS_FILE, runProblems, STEPS, type RealRunsFile } from "./real-run.ts";
+import { read, ROOT } from "./readme-pages.ts";
+
+const json = <T>(path: string) => JSON.parse(read(path)) as T;
+const recorded = (path: string) => existsSync(join(ROOT, path));
+const counts = (path: string): Criterion[] => (recorded(path) ? ["working product"] : []);
+const demand = (problems: string[]) => {
+  if (problems.length > 0) throw new Error(problems.join("; "));
+};
+
+interface Deployment {
+  accounts: { admin: string };
+  vault: { contractId: string };
+  ptsi: { contractId: string };
+  markets?: { soroswap?: { router: string; usdc: string } };
+}
+const deployment = () => json<Deployment>("deployments/testnet.json");
+
+function adminRecord(): AdminRecord {
+  const record = json<AdminRecord>(ADMIN_FILE);
+  demand(adminProblems(record, deployment().accounts.admin));
+  return record;
+}
+
+function adminSigners(): string {
+  if (!recorded(ADMIN_FILE)) return "not recorded yet: the admin's two-of-three signatures (S-18 stays open; pnpm admin:signers)";
+  const { signers, transaction } = adminRecord();
+  return `on ${transaction.createdAt.slice(0, 10)}, two keys were added to the admin's, 2 of 3: ${signers.map(({ who, relation }) => `${who} (${relation})`).join(", ")}`;
+}
+
+async function adminSignersOnNetwork(): Promise<string> {
+  const record = adminRecord();
+  const { status, text } = await twice(() => request(`${horizonUrl()}/accounts/${record.account}`));
+  if (status !== 200) throw new Error(`Horizon answered ${status} for the admin's account`);
+  const problems = liveSignerProblems(record, JSON.parse(text) as AccountSigners);
+  const found = await horizonTransaction(record.transaction.hash);
+  if (found === null || !found.successful) problems.push("testnet does not show the recorded transaction as successful");
+  else if (found.envelope_xdr !== record.transaction.envelopeXdr) problems.push("the network has another envelope");
+  demand(problems);
+  return "testnet shows the three recorded signers, two needed, and the transaction that added them";
+}
+
+function paidRecord(): PaidRecord {
+  const record = json<PaidRecord>(PAID_FILE);
+  demand(paidProblems(record, paidContracts(deployment())));
+  return record;
+}
+
+function paid(): string {
+  if (!recorded(PAID_FILE)) return "not recorded yet: one person paying another in PTSI, who swaps it (pnpm paid:record)";
+  const { payer, payee, transactions } = paidRecord();
+  const day = new Date(transactions.swap.closedAt * 1000).toISOString().slice(0, 10);
+  return `${payer.name} (${payer.relation}) paid ${payee.name} (${payee.relation}) in PTSI, swapped for test USDC on ${day}; who they are is as stated`;
+}
+
+async function paidOnNetwork(): Promise<string> {
+  demand(await againstHorizon(Object.entries(paidRecord().transactions)));
+  return "the recorded transactions are on testnet, with the envelopes and results the record holds";
+}
+
+function realRuns(): RealRunsFile {
+  const file = json<RealRunsFile>(REAL_RUNS_FILE);
+  const contracts = { vault: deployment().vault.contractId };
+  const site = publishedSite(read("docs/claims.json"));
+  demand(file.network !== "testnet" || file.runs.length === 0 ? ["it holds no run on testnet"] : file.runs.flatMap((run) => runProblems(run, contracts, site)));
+  return file;
+}
+
+function realRunsChecked(): string {
+  const none = "not recorded yet";
+  if (!recorded(REAL_RUNS_FILE)) return `${none}: a run with a real wallet extension or a real passkey (pnpm real-run:record)`;
+  const { runs } = realRuns();
+  return (["wallet", "passkey"] as const)
+    .map((kind) => {
+      const found = runs.filter((run) => run.kind === kind);
+      return `${kind}: ${found.length === 0 ? none : found.map(({ by, device }) => `a whole loan by ${by} on ${device}, as stated`).join(", ")}`;
+    })
+    .join("; ");
+}
+
+async function realRunsOnNetwork(): Promise<string> {
+  const { runs } = realRuns();
+  const passkeyCode = json<{ accountWasmSha256: string }>("deployments/passkey-testnet.json").accountWasmSha256;
+  const problems: string[] = [];
+  for (const { kind, account, transactions } of runs) {
+    problems.push(...(await againstHorizon(STEPS.map((step) => [`${kind} ${step}`, transactions[step]] as const))));
+    if (kind === "passkey" && (await contractCodeHash(account)) !== passkeyCode) problems.push(`${account} does not run the passkey account's code`);
+  }
+  demand(problems);
+  return `the transactions of ${runs.length} recorded run${runs.length === 1 ? "" : "s"} are on testnet as recorded`;
+}
+
+export const OWNER_RUNS = {
+  admin: { criteria: counts(ADMIN_FILE), offline: adminSigners },
+  paid: { criteria: counts(PAID_FILE), offline: paid },
+  real: { criteria: counts(REAL_RUNS_FILE), offline: realRunsChecked },
+};
+
+/** The checks against testnet, one for each record there is. */
+export function ownerRunsLive() {
+  const criteria: Criterion[] = ["working product"];
+  return [
+    { file: ADMIN_FILE, id: "admin-signers-live", title: "admin signers agree with testnet", criteria, run: adminSignersOnNetwork },
+    { file: PAID_FILE, id: "paid-live", title: "PTSI payment is on testnet", criteria, run: paidOnNetwork },
+    { file: REAL_RUNS_FILE, id: "real-runs-live", title: "real runs are on testnet", criteria, run: realRunsOnNetwork },
+  ].filter(({ file }) => recorded(file));
+}

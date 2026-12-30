@@ -113,6 +113,11 @@ pnpm judge --json   # results as JSON; works with the others too
 | Recorded accounts add up | `docs/evidence/accounts.json` | Its totals are those of its own events, counted again |
 | Mutant and coverage records are current | `docs/evidence/mutation.json`, `docs/evidence/coverage.json` | The counts add up, the contracts, `lib/potosi/pricing.ts`, `lib/potosi/mock/world.ts` and the tests that ran over them are byte for byte the ones measured, and every mutant that was not caught has a written reason. It does not run the tools |
 | Claims have a supporting answer | `docs/claims.json`, `docs/evidence/claims-observed.json` | Every claim has a kind `pnpm proof` knows and a recorded answer to that same claim, and the answer supports it |
+| Admin signers record | `docs/evidence/admin-signers.json`, if it exists | The recorded transaction, signed by the admin's key, adds the two other recorded keys and sets the thresholds to 2 ([running.md](running.md#two-of-three-signatures-for-the-admin)) |
+| PTSI paid as a dollar record | `docs/evidence/paid-as-a-dollar.json`, if it exists | Its transactions decode to PTSI taken from the vault, paid to the payee and then swapped by them, with the amounts it states ([markets.md](markets.md#ptsi-used-as-a-dollar-by-two-people)) |
+| Real wallet and passkey records | `docs/evidence/real-runs.json`, if it exists | Each run decodes to a whole loan of that account that fits its kind ([running.md](running.md#records-of-runs-with-a-wallet-extension-and-a-passkey)) |
+
+The last three are of runs that only people can make. While a record is missing its line passes, says **not recorded yet** and counts for no criterion, and `--live` has no line for it.
 
 **What it does not run.** Any test, the build, the contracts or the mutants: a passing `pnpm judge` says that the records are whole and are about these files, not that the tests pass now. The output says so at the end. `--tests` runs the app's tests and compares how many pass with the record. The contracts' are `pnpm test:contracts`. After a change to a test of the app or to `lib/potosi`, the check of the README's figures fails until `pnpm coverage --only app` has run them all again.
 
@@ -126,6 +131,7 @@ With `--live`, over HTTPS and still without the `stellar` CLI:
 | Network claims hold now | Every `tx`, `wasm` and `view` claim holds now. `command` claims start local programs, so only `pnpm proof` runs them |
 | Accounts agree with the network | The vault's events the RPC still has agree with the record, and two separate counts of them agree |
 | README links and live proof page links exist | Every address and transaction linked to the explorer exists on testnet. The page is fetched from the site that the `live-site` claim names |
+| Admin signers agree with testnet, PTSI payment is on testnet, real runs are on testnet | Only for a record that exists. The account's signers and thresholds are the recorded ones; Horizon returns the recorded envelopes and results; a passkey account runs the recorded code |
 
 If testnet does not answer, `--live` fails and says that the network is the problem. `POTOSI_HORIZON_URL`, `POTOSI_RPC_URL` and `POTOSI_SITE_URL` replace the addresses.
 

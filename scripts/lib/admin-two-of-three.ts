@@ -59,9 +59,15 @@ export interface Names {
   configDir?: string;
   /** The account to check, when it is not the recorded admin. */
   account?: string;
+  /** The public keys of two other people, who keep and use their own keys. */
+  theirs?: { second: string; third: string };
 }
 
-export function checkNames({ admin, second, third, configDir }: Names): void {
+export function checkNames({ admin, second, third, configDir, theirs }: Names): void {
+  if (theirs) {
+    for (const key of [theirs.second, theirs.third]) if (!/^G[A-Z2-7]{55}$/.test(key)) throw new Error(`"${key}" is not a public key: the other two send that and nothing else`);
+    if (theirs.second === theirs.third) throw new Error("the two other people need two different keys");
+  }
   for (const name of [admin, second, third]) {
     // They go into commands that are pasted into a shell.
     if (!/^[A-Za-z0-9_][A-Za-z0-9_-]*$/.test(name)) throw new Error(`"${name}" is not the name of an identity`);
@@ -96,14 +102,20 @@ export const CLEAN_SHELL = "unset STELLAR_RPC_URL STELLAR_RPC_HEADERS STELLAR_NE
 const SCRIPT = "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin-two-of-three.ts";
 
 export function setupSteps(names: Names): Step[] {
-  const { admin, second, third } = names;
+  const { admin, second, third, theirs } = names;
   const t = tools(names);
   return [
-    {
-      title: "Make the two extra keys. They are signers only: no account to fund",
-      commands: `stellar keys generate ${second}${t.where}\nstellar keys generate ${third}${t.where}`,
-      expect: 'For each, "Key saved with alias ...". No secret is printed',
-    },
+    theirs
+      ? {
+          title: "Name the two public keys that the other two sent. Only public keys: their secret keys stay with them",
+          commands: `stellar keys add ${second} --public-key ${theirs.second}${t.where}\nstellar keys add ${third} --public-key ${theirs.third}${t.where}`,
+          expect: 'For each, "Key saved with alias ..."',
+        }
+      : {
+          title: "Make the two extra keys. They are signers only: no account to fund",
+          commands: `stellar keys generate ${second}${t.where}\nstellar keys generate ${third}${t.where}`,
+          expect: 'For each, "Key saved with alias ...". No secret is printed',
+        },
     {
       title: "Add both and ask for 2, in one transaction. One signature is still enough for this one",
       commands: [
@@ -121,36 +133,62 @@ export function setupSteps(names: Names): Step[] {
       commands: `${SCRIPT} --check${names.account === undefined ? "" : ` --account ${names.account}`}`,
       expect: "OK: <address> needs 2 of 3 signatures",
     },
-    {
-      title: "Prove that each new key signs, with a transaction that changes nothing",
-      commands: [second, third]
-        .map((other) =>
-          [
-            `stellar tx new bump-sequence --bump-to 0 ${t.source} --build-only \\`,
-            `  | ${t.sign(admin)} \\`,
-            `  | ${t.sign(other)} \\`,
-            `  | ${t.send}`,
-          ].join("\n"),
-        )
-        .join("\n"),
-      expect: 'Twice, "status": "SUCCESS". If one fails, undo with the key that worked',
-    },
+    theirs
+      ? {
+          title: "Prove that each of the other two signs, with a transaction that changes nothing. Do one person at a time",
+          commands: [second, third]
+            .map((other) =>
+              [
+                `stellar tx new bump-sequence --bump-to 0 ${t.source} --build-only \\`,
+                `  | ${t.sign(admin)} > prove-${other}.xdr`,
+                `# Send prove-${other}.xdr to that person. On their own computer, with their own identity, they run:`,
+                `#   stellar tx sign --sign-with-key potosi-admin --network testnet prove-${other}.xdr > signed-${other}.xdr`,
+                `# and send signed-${other}.xdr back. Then:`,
+                `${t.send} signed-${other}.xdr`,
+              ].join("\n"),
+            )
+            .join("\n"),
+          expect: 'For each, "status": "SUCCESS". Send nothing else from the admin while a file is away: it stops being valid',
+        }
+      : {
+          title: "Prove that each new key signs, with a transaction that changes nothing",
+          commands: [second, third]
+            .map((other) =>
+              [
+                `stellar tx new bump-sequence --bump-to 0 ${t.source} --build-only \\`,
+                `  | ${t.sign(admin)} \\`,
+                `  | ${t.sign(other)} \\`,
+                `  | ${t.send}`,
+              ].join("\n"),
+            )
+            .join("\n"),
+          expect: 'Twice, "status": "SUCCESS". If one fails, undo with the key that worked',
+        },
   ];
 }
 
 /** A contract call signed by two, and the way back. */
 export function afterSteps(names: Names): Step[] {
-  const { admin, second, third } = names;
+  const { admin, second, third, theirs } = names;
   const t = tools(names);
+  /** The two signatures and the sending, at the end of a pipe. With another person's key the second one travels as a file. */
+  const signAndSend = (file: string) =>
+    theirs
+      ? [
+          `  | ${t.sign(admin)} > ${file}.xdr`,
+          `# Send ${file}.xdr to the holder of ${second}, who runs, on their own computer:`,
+          `#   stellar tx sign --sign-with-key potosi-admin --network testnet ${file}.xdr > signed-${file}.xdr`,
+          `# and sends signed-${file}.xdr back. Then:`,
+          `${t.send} signed-${file}.xdr`,
+        ]
+      : [`  | ${t.sign(admin)} \\`, `  | ${t.sign(second)} \\`, `  | ${t.send}`];
   return [
     {
       title: "A contract call as the admin, from now on (<C...> and <function> are yours)",
       commands: [
         `stellar contract invoke --id <C...> ${t.source} --build-only -- <function> <arguments> \\`,
         `  | stellar tx simulate ${t.source} \\`,
-        `  | ${t.sign(admin)} \\`,
-        `  | ${t.sign(second)} \\`,
-        `  | ${t.send}`,
+        ...signAndSend("call"),
       ].join("\n"),
       expect: 'JSON with "status": "SUCCESS". With one signature the network says TxBadAuth, with all three TxBadAuthExtra',
     },
@@ -159,9 +197,7 @@ export function afterSteps(names: Names): Step[] {
       commands: [
         `stellar contract deploy --wasm <file.wasm> --optimize=false ${t.source} --build-only -- <constructor arguments> \\`,
         `  | stellar tx simulate ${t.source} \\`,
-        `  | ${t.sign(admin)} \\`,
-        `  | ${t.sign(second)} \\`,
-        `  | ${t.send}`,
+        ...signAndSend("deploy"),
       ].join("\n"),
       expect: '"status": "SUCCESS", and the new contract\'s address in the result. The Wasm has to be uploaded already',
     },
@@ -172,9 +208,7 @@ export function afterSteps(names: Names): Step[] {
         `    --signer ${t.address(second)} --signer-weight 0 \\`,
         `  | stellar tx op add set-options ${t.source} \\`,
         `    --signer ${t.address(third)} --signer-weight 0 --low-threshold 0 --med-threshold 0 --high-threshold 0 \\`,
-        `  | ${t.sign(admin)} \\`,
-        `  | ${t.sign(second)} \\`,
-        `  | ${t.send}`,
+        ...signAndSend("undo"),
       ].join("\n"),
       expect: '"status": "SUCCESS", and --check says one signer has weight, not 3',
     },
