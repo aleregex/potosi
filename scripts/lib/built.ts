@@ -1,4 +1,4 @@
-/** The counts of the table "What is here" in README.md, from the sources and records they count. Used by `readme-pages.ts`. */
+/** The counts of what is built, for README.md and docs/verification.md, from the sources and records they count. Used by `readme-pages.ts`. */
 import { percent, type CoverageRecord } from "./coverage.ts";
 import { viable, type MutationRecord, type Suite } from "./mutation.ts";
 import { grouped, longDate } from "./readme.ts";

@@ -26,7 +26,7 @@ import { askAgain } from "./testers-main.ts";
 import { line, type CheckResult, type Criterion, type Report } from "./judge-report.ts";
 import { COVERAGE_FILE, coverageProblems, percent, type CoverageRecord } from "./coverage.ts";
 import { MUTATION_FILE, mutationProblems, SUITES, viable, type MutationRecord } from "./mutation.ts";
-import { allBrokenLinks, collect, COUNTS, filled, linkCount, miscounted, PAGES, read, ROOT, shown, type Counts } from "./readme-pages.ts";
+import { allBrokenLinks, collect, COUNTS, figuresOn, linkCount, miscounted, PAGES, read, README, readmeDifference, ROOT, type Counts } from "./readme-pages.ts";
 import { grouped } from "./readme.ts";
 import { CRATES, recordedHashes, wasmFile } from "./wasm-hashes.ts";
 
@@ -69,10 +69,10 @@ function priceRule(): string {
   const { analysis, problems } = recheckHistory();
   const { worstSingleMilliBps, worstAnySilenceMilliBps } = accrualFigures(analysis);
   // The README's figures are these two rounded up to two decimals.
-  const figures = collect();
-  const readme = read("README.md");
+  const onReadme = figuresOn(README, collect());
   for (const name of ["accrual-worst", "accrual-worst-silence"]) {
-    if (shown(readme, name) !== figures[name]) problems.push(`README.md says ${shown(readme, name)} basis points, recomputed ${figures[name]}`);
+    const found = onReadme.find((one) => one.name === name);
+    if (found?.shown !== found?.right || !found) problems.push(`README.md says ${found?.shown ?? "nothing about the"} basis points, recomputed ${collect()[name]}`);
   }
   demand(problems);
   const bps = (milli: string) => (Number(milli) / 1000).toFixed(3);
@@ -114,13 +114,11 @@ function compareFigures(wanted: (name: string) => boolean): { count: number; pro
   const figures = collect();
   let count = 0;
   const problems: string[] = [];
-  for (const path of PAGES) {
-    const page = read(path);
-    const right = filled(path, figures);
-    for (const [, name] of page.matchAll(/<!-- figure:([a-z-]+) -->/g)) {
+  for (const path of [README, ...PAGES]) {
+    for (const { name, shown, right } of figuresOn(path, figures)) {
       if (!wanted(name)) continue;
       count += 1;
-      if (shown(page, name) !== shown(right, name)) problems.push(`${path}: ${name} is ${shown(page, name).trim()}, and its source gives ${shown(right, name).trim()}`);
+      if (shown !== right) problems.push(`${path}: ${name} is ${shown.trim()}, and its source gives ${right.trim()}`);
     }
   }
   return { count, problems };
@@ -136,22 +134,24 @@ function marketFigures(): string {
   );
 }
 
-/** Also that the counts of tests are those of the tests that are here, which did not change after they last passed. It runs none. */
+/** Also that README.md is, byte for byte, what its template gives with them, and that the counts of tests are those of the tests that are here, which did not change after they last passed. It runs none. */
 function readmeFigures(): string {
   const { count, problems } = compareFigures((name) => !isMarket(name));
   const { app } = json<CoverageRecord>(COVERAGE_FILE);
   const { passed } = json<Counts>(COUNTS);
-  demand([...problems, ...miscounted(), ...appRunProblems(app, ROOT), ...countProblems(app, passed, ROOT)]);
+  // A wrong figure is said by its name. What is left is text that the template does not have.
+  const other = problems.some((problem) => problem.startsWith(`${README}:`)) ? null : readmeDifference(collect());
+  demand([...problems, ...(other === null ? [] : [other]), ...miscounted(), ...appRunProblems(app, ROOT), ...countProblems(app, passed, ROOT)]);
   const undated = collect()["first-commit"] === undefined ? ", except the first commit's date: no git history here" : "";
   return (
-    `${count} generated figures equal their source files${undated}. Tests were not run here (pnpm judge --tests runs the app's): no test of the app nor file of lib/potosi changed since ` +
+    `${count} generated figures equal their source files${undated}, and README.md is what its template gives. Tests were not run here (pnpm judge --tests runs the app's): no test of the app nor file of lib/potosi changed since ` +
     `${app.date.slice(0, 10)}, when ${grouped(passed.app)} passed; ${grouped(passed.contracts)} contract tests are written`
   );
 }
 
 function readmeLinks(): string {
   demand(allBrokenLinks());
-  return `${linkCount("README.md")} local links of README.md point to files and headings that exist`;
+  return `${linkCount(README)} local links of README.md point to files and headings that exist`;
 }
 
 function claimsFile(): string {
@@ -351,6 +351,8 @@ async function claimsOnNetwork(): Promise<string> {
   return `${remote.length} claims of kind tx, wasm and view hold now; not run: ${claims.length - remote.length} of kind command, which start local programs (pnpm proof)`;
 }
 
+/** README.md, and the page it sends to for the addresses of the contracts. */
+const LINKING = [README, "docs/running.md"];
 const LINK = /https:\/\/stellar\.expert\/explorer\/testnet\/(tx|contract|account)\/([A-Za-z0-9]+)/g;
 
 /** Looks up what each explorer link of a page names, on the network itself: the explorer answers 200 to anything. */
@@ -459,7 +461,7 @@ const LIVE: Check[] = [
   { id: "loan-now", title: "a loan is possible now", criteria: ["working product"], run: loanPossibleNow },
   { id: "code-live", title: "deployed code equals the files", criteria: ["code quality"], run: codeOnNetwork },
   { id: "claims-live", title: "network claims hold now", criteria: ["working product", "code quality"], run: claimsOnNetwork },
-  { id: "readme-live", title: "README links exist on testnet", criteria: ["working product"], run: () => linkedOnNetwork(read("README.md")) },
+  { id: "readme-live", title: "README links exist on testnet", criteria: ["working product"], run: () => linkedOnNetwork(LINKING.map(read).join("\n")) },
   { id: "accounts-live", title: "accounts agree with the network", criteria: ["working product"], run: accountsOnNetwork },
   { id: "proof-page", title: "live proof page links exist", criteria: ["working product"], run: proofPage },
   ...ownerRunsLive(),

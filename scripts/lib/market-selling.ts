@@ -21,13 +21,13 @@ export interface SellingRecord {
   sales: Sale[];
 }
 
-/** The sizes asked about. The README shows what each costs, side by side. */
+/** The sizes asked about. docs/market.md shows what each costs. */
 export const SIZES = [1_000, 100_000, 250_000, 500_000];
 
 /** What is lost against the official value, in percent of it. */
 export const costPercent = ({ bonds, usdc }: Sale, official: string) => (1 - usdc / (bonds * Number(official))) * 100;
 
-/** The pages say that selling the README's smaller size costs little. Above this, in percent, they would be wrong. */
+/** The pages say that selling the second of these sizes costs little. Above this, in percent, they would be wrong. */
 export const COST_CEILING = 1;
 
 function saleOf({ sales }: SellingRecord, bonds: number): Sale {
@@ -58,7 +58,6 @@ export function sellingFigures(record: SellingRecord): Record<string, string> {
     "selling-cost": cost(usual),
     "selling-most-bonds": grouped(largest.bonds),
     "selling-most-usdc": grouped(Math.floor(largest.usdc)),
-    "selling-sizes": `\n\n| Sold at once | ${sales.map((sale) => `${grouped(sale.bonds)} USTRY`).join(" | ")} |\n|---|${"---:|".repeat(sales.length)}\n| Lost against the official value ([the quotes](docs/market.md#selling-instead)) | ${sales.map(cost).join(" | ")} |\n\n`,
     "selling-table": `\n\n| Bonds sold at once | Dollars at the official value | USDC received | Lost |\n|---:|---:|---:|---:|\n${rows.join("\n")}\n\n`,
   };
 }

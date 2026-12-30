@@ -4,15 +4,20 @@ import { firstScreenFigures, oneTapSeconds, type Loan, type ThirdParty } from ".
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { findings } from "../../scripts/lib/findings";
 import { ANIMATION, IMAGES, MAX_ANIMATION_BYTES, MAX_PICTURE_BYTES, PICTURES } from "../../scripts/lib/readme-images";
-import { read } from "../../scripts/lib/readme-pages";
+import { shownFigures } from "../../scripts/lib/readme";
+import { read, TEMPLATE } from "../../scripts/lib/readme-pages";
 import { LIVE_PARAMS } from "../../lib/potosi/params";
 
 const readme = read("README.md");
-/** Everything before this heading is prose for somebody who is deciding whether to go on. After it come reference tables and rules. */
-const REFERENCE = "\n## Contracts on testnet\n";
+/** Where README.md is written: the same page, with a name such as {{claims}} where each figure goes. */
+const template = read(TEMPLATE);
+/** Everything before this heading is prose for somebody who is deciding whether to go on. After it come the commands and the licence. */
+const REFERENCE = "\n## How to run\n";
 const first = readme.slice(0, readme.indexOf(REFERENCE));
-/** The text under the heading `name`, up to the next heading of the same level. */
-const section = (name: string) => readme.split(/^## /m).find((part) => part.startsWith(`${name}\n`)) ?? "";
+const firstOfTemplate = template.slice(0, template.indexOf(REFERENCE));
+/** The text of `page` under the heading `name`, up to the next heading of the same level. */
+const under = (page: string, name: string) => page.split(/^##+ /m).find((part) => part.startsWith(`${name}\n`)) ?? "";
+const section = (name: string) => under(readme, name);
 /** Pictures of the page, in order, with the text that describes each. */
 const pictures = [...readme.matchAll(/!\[([^\]]*)\]\((docs\/img\/[^)]+)\)/g)].map(([, alt, path]) => ({ alt, path }));
 const manifest = JSON.parse(read("package.json")) as { engines: { node: string }; dependencies: Record<string, string>; scripts: Record<string, string> };
@@ -21,8 +26,9 @@ const manifest = JSON.parse(read("package.json")) as { engines: { node: string }
 const NODE = `Node ${[...manifest.engines.node.matchAll(/\^(\d+)\./g)].map(([, major]) => major).join(" or ")}`;
 
 /**
- * The digits of `text` that nobody generated. These may hold digits:
- *   - a figure, between its markers;
+ * The digits of the template that nobody generated. README.md is the template with
+ * its figures, which `pnpm readme:figures --check` and `pnpm judge` hold it to. These may hold digits:
+ *   - the name of a figure, in its place;
  *   - a command or a name in code, inline or in a fence;
  *   - a web address, and the target of a link;
  *   - the Node versions, exactly as package.json has them;
@@ -30,9 +36,7 @@ const NODE = `Node ${[...manifest.engines.node.matchAll(/\^(\d+)\./g)].map(([, m
  */
 function typedDigits(text: string): string[] {
   const left = text
-    .replace(/<!-- figure:([a-z-]+) -->[\s\S]*?<!-- \/figure -->/g, "")
-    // An open figure that goes on after the last line.
-    .replace(/<!-- figure:[a-z-]+ -->[\s\S]*$/, "")
+    .replace(/\{\{[a-z-]+\}\}/g, "")
     .replace(/^```[\s\S]*?^```/gm, "")
     .replace(/`[^`\n]+`/g, "")
     .replace(/\[S-(\d+)\]\(docs\/security\.md#s-\1\)/g, "")
@@ -45,41 +49,62 @@ function typedDigits(text: string): string[] {
 /**
  * Words about grading an entry or about who grades it, in any use. The command
  * `pnpm judge` and the page JUDGE.md may be named, "basis points" is a unit, and
- * link targets and the names of figures are not read. Nothing else is let through.
+ * link targets and the names of figures in the template are not read. Nothing else is let through.
  */
 function scoringWords(text: string): string[] {
-  const left = text.replace(/<!-- figure:[a-z-]+ -->/g, "").replace(/\bbasis points?\b/g, "").replace(/\[JUDGE\.md\]\(JUDGE\.md\)/g, "").replace(/\bpnpm judge\b/g, "").replace(/\]\([^)\s]+\)/g, "]");
+  const left = text.replace(/\{\{[a-z-]+\}\}/g, "").replace(/\bbasis points?\b/g, "").replace(/\[JUDGE\.md\]\(JUDGE\.md\)/g, "").replace(/\bpnpm judge\b/g, "").replace(/\]\([^)\s]+\)/g, "]");
   return left.match(/\b(?:scor(?:e|es|ed|ing)|rat(?:e|es|ed|ing|ings)|judg(?:e|es|ed|ing|ment|ments)|review(?:er|ers)|award(?:s|ed|ing)?|grad(?:e|es|ed|ing)|rank(?:s|ed|ing)?|evaluat(?:e|es|ed|ing|or|ors|ion)|jury|points|hackathon|LLMs?|AI|language models?)\b/gi) ?? [];
 }
 
 describe("the page before its reference part", () => {
   it.each([
-    ["How it works", [], ["#the-rules"]],
-    ["What is here", ["built-screens", "one-tap-limit", "built-contracts", "attacks-recorded", "judge-checks", "claims", "tests-app", "tests-contracts", "property-tests-count", "mutants-price", "mutants-vault", "mutants-pricing", "coverage-lines", "coverage-app", "built-compiled", "mainnet-steps"], ["docs/verification.md#mutation-testing", "#contracts-on-testnet"]],
-    ["Why it matters", ["february-lent", "february-worth", "february-price-pushed", "quote-working-share", "quote-working-share-source", "market-lending"], ["docs/february.md", "docs/february.md#what-it-does-not-show"]],
-    ["Limits today", ["findings-open", "findings-levels", "fee-redeem", "reading-age", "freshness-now", "freshness-before", "freshness-before-age", "accounts-date", "accounts-total", "accounts-ours", "accounts-cannot-tell", "accounts-not-ours", "testers-named"], ["docs/freeze.md", "docs/mainnet.md#prices", "docs/simulated.md#testnet", "docs/mainnet.md#keys", "docs/release.md", "docs/freshness.md", "docs/evidence/release-rehearsal.txt", "#open-findings", "docs/security.md#open-findings", "docs/security.md#s-14", "docs/security.md#s-15", "docs/security.md#s-18"]],
+    ["Who it is for", ["accounts-total", "accounts-date", "accounts-not-ours", "testers-named"], ["docs/simulated.md#testnet", "docs/vault.md#how-it-works", "docs/market.md#who-adopts-it"]],
     ["Try it", ["site-state", "loan-date", "loan-links", "loan-refused"], ["https://potosi-lemon.vercel.app/proof"]],
-    ["Check it", ["judge-time", "contracts-time"], ["JUDGE.md"]],
-    ["Where to look", ["mutants-caught", "mutants-viable", "mutants-pricing-caught", "mutants-pricing-viable"], ["docs/verification.md#mutation-testing", "docs/market.md#the-evidence-against-us"]],
-    ["Market", ["selling-sizes", "selling-usdc", "selling-most-usdc", "terms-max", "terms-liquidates", "terms-supplied", "terms-borrowed", "ptsi-floor", "earn-example", "earn-as-is", "earn-as-is-adopted", "earn-percent", "market-total", "market-largest-share", "market-reachable", "assets-total", "assets-left-out", "networks-stellar", "assets-as-is", "networks-total", "networks-source", "fee-sell", "earn-once", "first-commit", "third-party-packages", "third-party-contracts"], ["docs/market.md#selling-instead", "docs/market.md#the-lending-market-that-exists", "docs/market.md#the-evidence-against-us", "docs/market.md#ring-1-ustry", "docs/market.md#ring-2-the-same-network", "docs/market.md#who-adopts-it", "docs/market.md#what-it-earns"]],
+    ["Check it", ["judge-time", "contracts-time", "judge-checks", "claims", "tests-app", "tests-contracts", "mutants-caught", "mutants-viable"], ["JUDGE.md", "docs/verification.md#mutation-testing"]],
+    ["What is different here", ["february-lent", "february-worth", "february-price-pushed", "limit-fresh", "limit-aged", "accrual-worst", "accrual-worst-silence"], ["docs/february.md", "docs/february.md#what-it-does-not-show", "docs/vault.md#when-the-price-gets-old", "docs/accrual.md"]],
+    ["What works on testnet today", ["built-screens", "one-tap-limit", "built-contracts", "attacks-recorded"], ["docs/running.md#what-is-deployed-on-testnet", "docs/simulated.md", "docs/verification.md#what-is-built-and-what-checks-it"]],
+    ["The evidence against", ["terms-supplied", "terms-borrowed", "market-lending"], ["docs/market.md#the-evidence-against-us", "docs/market.md#what-it-earns"]],
+    ["Limits today", ["findings-open", "findings-levels", "findings-links", "fee-redeem", "reading-age", "freshness-now", "freshness-before", "freshness-before-age", "accounts-date", "accounts-total", "accounts-ours", "accounts-cannot-tell", "accounts-not-ours", "testers-named"], ["docs/freeze.md", "docs/mainnet.md#prices", "docs/simulated.md#testnet", "docs/mainnet.md#keys", "docs/release.md", "docs/freshness.md", "docs/evidence/release-rehearsal.txt", "docs/security.md#open-findings", "docs/security.md#s-14", "docs/security.md#s-15", "docs/security.md#s-18"]],
+    ["What is not finished", ["close-line", "mainnet-steps"], ["docs/running.md#what-is-not-finished", "docs/security.md#not-defended-and-accepted", "docs/security.md#shown-on-testnet"]],
+    ["Licence", ["first-commit", "third-party-packages", "third-party-contracts"], ["LICENSE"]],
   ])("holds its figures and links under %s", (name, figures, links) => {
-    const text = section(name);
-    expect(first).toContain(`\n## ${name}\n`);
+    expect(template).toContain(`\n## ${name}\n`);
+    for (const figure of figures) expect(under(template, name)).toContain(`{{${figure}}}`);
+    for (const link of links) expect(section(name)).toContain(`](${link})`);
+  });
+
+  // What README.md said at length before it was cut, on the page that says it now.
+  it.each([
+    ["docs/verification.md", "What is built, and what checks it", ["built-screens", "one-tap-limit", "built-contracts", "attacks-recorded", "judge-checks", "claims", "tests-app", "tests-contracts", "property-tests-count", "mutants-price", "mutants-vault", "mutants-pricing", "coverage-lines", "coverage-app", "built-compiled", "mainnet-steps"], ["#mutation-testing", "running.md#what-is-deployed-on-testnet"]],
+    ["JUDGE.md", "Where to look", ["mutants-caught", "mutants-viable", "mutants-pricing-caught", "mutants-pricing-viable"], ["docs/verification.md#mutation-testing", "docs/market.md#the-evidence-against-us"]],
+    ["docs/market.md", "Why now", ["february-lent", "february-worth", "quote-working-share", "quote-working-share-source"], ["february.md"]],
+    ["docs/market.md", "Ring 1: USTRY", ["market-lending-exact", "market-largest-share", "market-reachable"], []],
+    ["docs/market.md", "What a holder who needs dollars can do", ["selling-usdc", "selling-most-usdc", "terms-max", "terms-liquidates", "ptsi-floor", "fee-redeem"], ["#the-lending-market-that-exists"]],
+    ["docs/market.md", "Selling instead", ["selling-table"], []],
+    ["docs/market.md", "The lending market that exists", ["terms-supplied", "terms-borrowed"], []],
+    ["docs/market.md", "Ring 2: the same network", ["assets-left-out", "networks-stellar", "assets-as-is"], []],
+    ["docs/market.md", "The market: how much, what it earns, who adopts it", ["market-total", "assets-total", "networks-total"], []],
+    ["docs/market.md", "Ring 3: every network", ["networks-source"], []],
+    ["docs/market.md", "What it earns", ["earn-example", "earn-rings", "earn-percent", "fee-sell", "earn-once"], ["#ring-2-the-same-network"]],
+    ["docs/running.md", "What is deployed on testnet", ["contracts"], ["release.md#the-contracts-before"]],
+  ])("%s holds the figures and links under %s", (path, name, figures, links) => {
+    const text = path === "docs/market.md" && name.startsWith("The market:") ? read(path).split(/^## /m)[0] : under(read(path), name);
+    expect(text).not.toBe("");
     for (const figure of figures) expect(text).toContain(`<!-- figure:${figure} -->`);
     for (const link of links) expect(text).toContain(`](${link})`);
   });
 
-  it("goes from the description to the pictures, the trial, the check, the table, why, how it works, what is built, the market and only then the limits", () => {
-    const marks = ["# Potosí", "https://potosi-lemon.vercel.app**", `](${IMAGES}/${ANIMATION})`, `](${IMAGES}/phone-enter.png)`, "\n## Try it\n", "figure:loan-links", "\n## Check it\n", "```bash", "\n## Where to look\n", "| Working product |", "| Innovation |", "| Market fit |", "| Code quality |", "\n## Why it matters\n", "\n## How it works\n", "```mermaid", "\n## What is here\n", "\n## Market\n", "figure:assets-as-is", "figure:selling-sizes", "| Sell it on", "**The evidence against:**", "figure:earn-once", "figure:first-commit", "\n## Limits today\n"];
-    const places = marks.map((mark) => first.indexOf(mark));
+  it("goes from the description to the pictures, who it is for, the trial, the check, what is different, what works, the evidence against and only then the limits", () => {
+    const marks = ["# Potosí", "https://potosi-lemon.vercel.app**", `](${IMAGES}/${ANIMATION})`, `](${IMAGES}/phone-enter.png)`, "\n## Who it is for\n", "\n## Try it\n", "{{loan-links}}", "\n## Check it\n", "```bash", "\n## What is different here\n", "{{february-lent}}", "\n## What works on testnet today\n", "\n## The evidence against\n", "{{terms-borrowed}}", "\n## Limits today\n", "\n## What is not finished\n"];
+    const places = marks.map((mark) => firstOfTemplate.indexOf(mark));
     expect(places.every((place) => place >= 0)).toBe(true);
     expect(places).toEqual([...places].sort((a, b) => a - b));
   });
 
-  it("has the description, the live link, the trial, the check and the table in its first 60 lines", () => {
+  it("has the description, the live link, the trial, the check and what is different in its first 60 lines", () => {
     const lines = readme.split("\n").slice(0, 60);
     const opening = lines.join("\n");
-    for (const mark of ["**Potosí puts tokenized Treasury bonds to work", "**https://potosi-lemon.vercel.app**", section("Try it"), section("Check it"), section("Where to look")]) {
+    for (const mark of ["**Potosí puts tokenized Treasury bonds to work", "**https://potosi-lemon.vercel.app**", section("Try it"), section("Check it"), section("What is different here")]) {
       expect(mark).not.toBe("");
       expect(opening).toContain(mark.trimEnd());
     }
@@ -100,19 +125,23 @@ describe("the page before its reference part", () => {
   it("states every open finding of docs/security.md, and none that is fixed", () => {
     const all = findings(read("docs/security.md"));
     expect(all.length).toBeGreaterThan(0);
-    const listed = readme.slice(readme.indexOf("\n### Open findings\n"));
-    for (const { id, finding, state } of all) expect(listed.includes(`| [${id}](docs/security.md#${id.toLowerCase()}) |`) && listed.includes(`| ${finding} |`), id).toBe(state !== "fixed");
+    // The link leads to what it is, its severity and its state. A fixed one may be named in the text, and not in the list.
+    const listed = /\]\(docs\/security\.md#open-findings\)\): (.*?)\. /.exec(section("Limits today"))![1];
+    for (const { id, state } of all) expect(listed.includes(`[${id}](docs/security.md#${id.toLowerCase()})`), id).toBe(state !== "fixed");
   });
 
   it("gives figures and not a verdict on the product", () => {
     expect(readme).not.toMatch(/often that is better|demand is not proven|demand may|almost nobody|is narrow\b/i);
   });
 
-  it("keeps beside each figure what qualifies it", () => {
-    const line = (figure: string) => first.split("\n").filter((one) => one.includes(`<!-- figure:${figure} -->`));
-    for (const one of line("earn-once")) expect(one).toMatch(/Nothing on a loan that is opened and paid back.*once a year through both.*Assumed, not measured:.*figure:earn-percent/);
-    for (const one of line("february-lent")) expect(one).toContain("docs/february.md");
-    expect(section("Market")).toMatch(/with no interest and no lender.*figure:fee-redeem.*figure:ptsi-floor/);
+  it("keeps beside each figure what qualifies it, here and where it was moved", () => {
+    const lines = (page: string, mark: string) => page.split("\n").filter((one) => one.includes(mark));
+    const market = read("docs/market.md");
+    expect(lines(template, "{{february-lent}}")).toHaveLength(1);
+    for (const one of lines(template, "{{february-lent}}")) expect(one).toContain("docs/february.md");
+    for (const one of lines(template, "docs/market.md#what-it-earns")) expect(one).toMatch(/nothing on a loan that is opened and paid back/);
+    expect(under(market, "What it earns")).toMatch(/Three assumptions, none of them measured:[\s\S]*figure:earn-percent[\s\S]*a loan that is opened and paid back: it earns nothing\. One turn a year is <!-- figure:earn-once -->/);
+    expect(under(market, "What a holder who needs dollars can do")).toMatch(/with no interest and no lender.*figure:fee-redeem.*figure:ptsi-floor/);
   });
 
   it("shows the install and the check in that order, and names only commands that exist", () => {
@@ -122,8 +151,11 @@ describe("the page before its reference part", () => {
   });
 
   it("keeps the limit of the second ring beside its number", () => {
-    const line = first.split("\n").find((one) => one.includes("figure:assets-as-is"))!;
-    expect(line).toContain("figure:assets-largest");
+    expect(template).not.toContain("{{assets-as-is}}");
+    const market = read("docs/market.md");
+    expect(under(market, "Ring 2: the same network")).toMatch(/figure:assets-as-is[\s\S]*USDY has one, so with today's rules nobody could get dollars against it/);
+    const line = under(market, "What it earns").split("\n").find((one) => one.includes("figure:assets-largest-share"))!;
+    expect(line).toContain("figure:assets-largest -->");
     expect(line).toContain("one price feed");
   });
 
@@ -131,13 +163,13 @@ describe("the page before its reference part", () => {
     const lines = first.replace(/^```[\s\S]*?^```/gm, "").split("\n").filter((line) => line.trim());
     // The heads of tables confirm nothing: their rows do. A line that ends in a colon only opens the list under it.
     const heads = new Set(lines.filter((_, at) => /^\|---/.test(lines[at + 1] ?? "")));
-    const [, ...blocks] = lines.filter((line) => !heads.has(line) && !/^(#|\[!\[|\|---|<!-- \/figure -->$)/.test(line) && !line.endsWith(":**"));
-    expect(blocks.length).toBeGreaterThan(45);
+    const [, ...blocks] = lines.filter((line) => !heads.has(line) && !/^(#|\[!\[|\|---)/.test(line) && !line.endsWith(":**"));
+    expect(blocks.length).toBeGreaterThan(35);
     // The first one left out is the description, which the rest confirms.
     expect(blocks.filter((line) => !/\]\([^)]+\)|`(pnpm|git) /.test(line))).toEqual([]);
   });
 
-  it("holds no typed number, and neither does the rest of the page", () => expect(typedDigits(readme)).toEqual([]));
+  it("holds no typed number, and neither does the rest of the page", () => expect(typedDigits(template)).toEqual([]));
 
   it("would show one if it did", () => {
     expect(typedDigits("It took 2 seconds.")).toHaveLength(1);
@@ -145,7 +177,7 @@ describe("the page before its reference part", () => {
     expect(typedDigits("S-14 is open")).toHaveLength(1);
     expect(typedDigits("[S-14](docs/security.md#s-13)")).toHaveLength(1);
     expect(typedDigits("Node 20")).toHaveLength(1);
-    expect(typedDigits(`<!-- figure:a -->7<!-- /figure --> \`x 1\` [a](b2.md) https://a.b/3 ${NODE} [S-14](docs/security.md#s-14)`)).toEqual([]);
+    expect(typedDigits(`{{a}} \`x 1\` [a](b2.md) https://a.b/3 ${NODE} [S-14](docs/security.md#s-14)`)).toEqual([]);
   });
 });
 
@@ -172,7 +204,7 @@ describe("the pictures", () => {
 });
 
 describe("the whole page", () => {
-  it("says nothing about scoring", () => expect(scoringWords(readme)).toEqual([]));
+  it("says nothing about scoring", () => expect([...scoringWords(readme), ...scoringWords(template)]).toEqual([]));
 
   it("would be caught if it did", () => {
     expect(scoringWords("Reviewers should rate this and award full points.")).toHaveLength(4);
@@ -181,9 +213,26 @@ describe("the whole page", () => {
   });
 
   it("hides no text", () => {
-    const comments = readme.match(/<!--[\s\S]*?-->/g) ?? [];
-    expect(comments.filter((one) => !/^<!-- (figure:[a-z-]+|\/figure) -->$/.test(one))).toEqual([]);
-    expect(readme.match(/[\p{Cf}\p{Co}\u115f\u1160\u3164]|<(?!!--)[a-z][^>]*>|&[a-z#0-9]+;/giu)).toBeNull();
+    for (const page of [readme, template]) expect(page).not.toMatch(/<!--|-->/);
+    expect(`${readme}${template}`.match(/[\p{Cf}\p{Co}\u115f\u1160\u3164]|<(?!!--)[a-z][^>]*>|&[a-z#0-9]+;/giu)).toBeNull();
+  });
+});
+
+describe("the template", () => {
+  it("is the only place where the page is written, which its last line says", () => {
+    const last = readme.trimEnd().split("\n").at(-1)!;
+    expect(last).toContain("`pnpm readme:figures`");
+    expect(last).toContain(`](${TEMPLATE})`);
+    expect(template.trimEnd().endsWith(last)).toBe(true);
+    expect(readme).not.toMatch(/\{\{|\}\}/);
+  });
+
+  it("gives every word of the page that is not a figure", () => {
+    const names = [...template.matchAll(/\{\{([a-z-]+)\}\}/g)].map(([, name]) => name);
+    const shown = shownFigures(template, readme, {});
+    expect(shown.map(({ name }) => name)).toEqual(names);
+    let at = 0;
+    expect(template.replace(/\{\{[a-z-]+\}\}/g, () => shown[at++].shown)).toBe(readme);
   });
 });
 

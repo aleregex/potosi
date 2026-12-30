@@ -36,7 +36,7 @@ const contracts = {
 
 const copies = mkdtempSync(join(tmpdir(), "potosi-judge-"));
 afterAll(() => rmSync(copies, { recursive: true, force: true }));
-/** What the checks read, and what the pages link to. */
+/** What the checks read, and what the pages link to. The template of README.md is in docs. */
 const PARTS = ["README.md", "LICENSE", "JUDGE.md", "AGENTS.md", "package.json", ".env.example", ".github", "app", "contracts", "deployments", "docs", "examples", "lib", "scripts", "services", "tests", "vitest.config.mts"];
 const BUILT = new Set(["node_modules", "target"]);
 
@@ -178,6 +178,9 @@ describe.concurrent("one byte changed in a recorded file", () => {
     ["docs/evidence/market-figure.json", after('"total": '), "market", /market-total is/],
     ["docs/evidence/test-counts.json", after('"app": '), "readme-figures", /tests-app is/],
     ["README.md", after("](docs/market"), "readme-links", /does not exist/],
+    ["README.md", after("**A pushed price lends nothing.** On "), "readme-figures", /README\.md: february-date is .*, and its source gives/],
+    ["README.md", after("## Who it is fo"), "readme-figures", /README\.md: line \d+ has .*Change docs\/templates\/README\.template\.md/],
+    ["docs/templates/README.template.md", after("## Who it is fo"), "readme-figures", /README\.md: line \d+ has /],
     ["docs/evidence/claims-observed.json", after('"hash": "'), "claims", /bond-upload: the claim changed/],
     ["docs/evidence/mutation.json", after('"caught": '), "mutants", /price: the outcomes do not add up/],
     ["docs/evidence/coverage.json", after('"covered": '), "mutants", /do not add up to the total|the count of/],
@@ -247,7 +250,10 @@ describe("a count of tests that is not the count written", () => {
     const shown = counts.passed.app.toLocaleString("en-US");
     writeFileSync(file, JSON.stringify({ ...counts, passed: { ...counts.passed, app: 9_999 } }));
     const readme = join(root, "README.md");
-    writeFileSync(readme, readFileSync(readme, "utf8").replaceAll(`-->${shown}<`, "-->9,999<"));
+    writeFileSync(readme, readFileSync(readme, "utf8").replaceAll(shown, "9,999"));
+    // The other page that shows it.
+    const verification = join(root, "docs/verification.md");
+    writeFileSync(verification, readFileSync(verification, "utf8").replaceAll(`-->${shown}<`, "-->9,999<"));
     const run = await judge(root, ["--json"]);
     expect(run.code).toBe(1);
     expect(resultOf(run, "readme-figures")).toMatchObject({ result: "FAIL", detail: expect.stringContaining("docs/evidence/test-counts.json says 9999") });
