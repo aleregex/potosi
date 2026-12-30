@@ -8,6 +8,9 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { answerProblems, answerTo, parseClaims, type Answers, type Claim, type Result } from "../../scripts/lib/claims";
+import { ownerRunsLive } from "../../scripts/lib/judge-owner-runs";
+import { countAccounts, oursOf, type AccountsRecord } from "../../lib/potosi/accounts";
+import { loanOf, madeACompleteLoan } from "../../scripts/lib/judge-accounts";
 import { checkLoan, comparableMeta, digestOf, type LoanFile } from "../../scripts/lib/judge-loan";
 import { appTestFiles, appTests, measuredFiles, writtenRustTests, writtenTests } from "../../scripts/lib/app-tests";
 import { NOT_RUN, ONLY_APP_TESTS, render, type Report } from "../../scripts/lib/judge-report";
@@ -124,6 +127,29 @@ describe("without a network", () => {
     const root = copy();
     flip(root, "docs/evidence/accounts.json", after('"cannotTell": '));
     expect(resultOf(await judge(root, ["--json"]), "accounts")).toMatchObject({ result: "FAIL", detail: expect.stringContaining("cannotTell is") });
+  }, SLOW);
+
+  it("accepts a named tester whose account made a loan by the record, and no other", async () => {
+    const root = copy();
+    const record = JSON.parse(readFileSync(join(root, "docs/evidence/accounts.json"), "utf8")) as AccountsRecord;
+    const ours = new Set([loan.account, ...oursOf(json("docs/evidence/our-accounts.json"), record.decided)]);
+    const strangers = [...new Set(record.events.map(({ account }) => account))].filter((account) => !ours.has(account));
+    const of = (account: string) => record.events.filter((event) => event.account === account);
+    const whole = strangers.find((account) => madeACompleteLoan(of(account)))!;
+    const part = strangers.find((account) => !madeACompleteLoan(of(account)))!;
+    const [setAside, gotDollars, gaveBack] = loanOf(of(whole)).map(({ hash }) => hash);
+    const named = async (account: string) => {
+      const totals = countAccounts(record.events, oursOf(json("docs/evidence/our-accounts.json"), record.decided), new Set([account]), record.recordedAt);
+      writeFileSync(join(root, "docs/evidence/accounts.json"), JSON.stringify({ ...record, totals }));
+      const fixture = { name: "A fixture", date: "2027-01-01", account, agreedToBeNamed: true, agreedIn: "a test", relation: "not stated", transactions: { setAside, gotDollars, gaveBack } };
+      writeFileSync(join(root, "docs/evidence/testers.json"), JSON.stringify([fixture]));
+      return judge(root, ["--json"], { guard: true });
+    };
+    const good = await named(whole);
+    expect(resultOf(good, "accounts")).toMatchObject({ result: "PASS", detail: expect.stringContaining("1 confirmed not ours; one tester is named") });
+    // The README still says that there is none.
+    expect(resultOf(good, "readme-figures").detail).toContain("testers-named is no tester is named yet, and its source gives one tester is named");
+    expect(resultOf(await named(part), "accounts")).toMatchObject({ result: "FAIL", detail: expect.stringContaining("made no complete loan by the record") });
   }, SLOW);
 
   it("would be caught if it made one", async () => {
@@ -391,7 +417,7 @@ describe("--live", () => {
     expect(code).toBe(1);
     expect(stdout).toContain("The problem is the network, not Potosí: ");
     expect(stdout).toMatch(/^PASS {2}recorded loan /m);
-    expect(stdout.match(/^FAIL .*not compared, the network did not answer/gm)).toHaveLength(7);
+    expect(stdout.match(/^FAIL .*not compared, the network did not answer/gm)).toHaveLength(7 + ownerRunsLive().length);
   }, SLOW);
 
   it("accepts a network that returns the recorded loan, and does not blame it for a missing page", async () => {

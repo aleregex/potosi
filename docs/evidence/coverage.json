@@ -490,44 +490,44 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2026-12-30T17:37:29.751Z",
-    "seconds": 50,
+    "date": "2026-12-30T18:18:48.372Z",
+    "seconds": 55,
     "totals": {
       "lines": {
-        "total": 3197,
-        "covered": 2760
+        "total": 3201,
+        "covered": 2764
       },
       "functions": {
-        "total": 994,
-        "covered": 850
+        "total": 995,
+        "covered": 851
       },
       "branches": {
-        "total": 2481,
-        "covered": 2105
+        "total": 2499,
+        "covered": 2122
       },
       "statements": {
-        "total": 3896,
-        "covered": 3320
+        "total": 3904,
+        "covered": 3328
       }
     },
     "files": {
       "lib/potosi/accounts.ts": {
         "totals": {
           "lines": {
-            "total": 29,
-            "covered": 29
+            "total": 33,
+            "covered": 33
           },
           "functions": {
-            "total": 21,
-            "covered": 21
+            "total": 22,
+            "covered": 22
           },
           "branches": {
-            "total": 25,
-            "covered": 23
+            "total": 43,
+            "covered": 40
           },
           "statements": {
-            "total": 49,
-            "covered": 48
+            "total": 57,
+            "covered": 56
           }
         },
         "missedLines": []
@@ -2578,7 +2578,7 @@
       }
     },
     "sources": {
-      "lib/potosi/accounts.ts": "649615706f9b6f4ee62c3e722dfa454e15fa9480f8d9f3f0119b069b14e34765",
+      "lib/potosi/accounts.ts": "46a59396c269a6ba520f3235a99e583bcd6bb5cfd9035cf9fd6e5b950343c85d",
       "lib/potosi/activity.ts": "60cf85bc3841303130612fb21ed9b03897b656920842c065aabef75e446a24ac",
       "lib/potosi/amount.ts": "0e783a073abcfc4ab6f0d54036a23a6e0ca6dd88fbaa2929e6f4587055dce835",
       "lib/potosi/backend.ts": "22ed58023a4eedaddd24bf742784f9464e7546529b46e14c5cd98b278e1ed65b",
@@ -2661,7 +2661,7 @@
       "app/break-it/live-run.test.tsx": "dcaa678aff6e080944076f6f404a882557a7e8ce0388006470f93a36144e82bb",
       "app/bridge/bridge-screen.test.tsx": "f2325d7383becb0e6f84b9ea6200d93de30dabd6b27bee6770bf8a62ba172a93",
       "app/evidence/evidence-screen.test.tsx": "d2285e7296001b37cedf7668af3be2594613c88dbb0843bb2977dc9e4113ab5e",
-      "app/first/accounts-page.test.tsx": "38097885d31329926a23287a454cd541686f4d9bb0c7c3b2f041d8259198a4c6",
+      "app/first/accounts-page.test.tsx": "f63d1c4f6ff5ee45fd1acf1d37d51b238a229f8ce6d9e67b713c69dd16a9a63c",
       "app/first/action-button.test.tsx": "c70bd9938ce3249cf104e0d840b7d38509b050987fc5291b48110bab33f6c08c",
       "app/first/buy-screen.test.tsx": "70ffef576c707b0818ffd481c7132d9296eddb45f966840abd4f995d67cc1dcf",
       "app/first/growth-chart.test.tsx": "29239248fb7727a6d7172de199b218368f964e97833c35102db437b602167ad3",
@@ -2673,7 +2673,7 @@
       "app/first/reading.test.tsx": "a51a27780aa4c19a37875e5ca66315ae1685e430feb8e3be23ba808f79226e08",
       "app/first/screens.test.tsx": "571637e28b407ce148ee12fe553b2b0bae4cf7d3db41bb9701a65b1fd3b1d6b4",
       "app/first/sheet.test.tsx": "3d1ca5caf6da308a6ff95b521dbcb1d4e17595e468e8673abc34d1b23b00b8d7",
-      "app/first/tell-author.test.tsx": "73325b973aa0b16745c8ad261fa8b2deafa2b17f166ec1f158e3966c0a8b94a4",
+      "app/first/tell-author.test.tsx": "be84675936342d3e6d2b4491286010336adda071e9b86a73771479dd91a5487a",
       "app/how-it-works/how-it-works-screen.test.tsx": "a1fe62ec2d78eb3e150f4f54746d65c7b5aa73ecb920bf0508834e5320f0b74e",
       "app/how-it-works/market-fact.test.tsx": "194816c051e661bf052a99b61f062c3a1cf3c8b09c22a812f8512660777acbc1",
       "app/how-it-works/recent-activity.test.tsx": "cabc8bd61bc6cf5c2d92f26d07e6fe0dcc0dfb97a3d444e70ad6101ab0681516",
@@ -2744,7 +2744,8 @@
       "tests/render.tsx": "361ad30bfc8a68501dee380d23e3a1e02bf0ac0f0a1828061917131afade0cf1",
       "tests/setup.ts": "e006ee4034f5169b6121345adf7ffdc7b0b47da3b772474807157236d05e920e",
       "tests/unit/accrual-history.test.ts": "3df8864e06cd95841cb8d982c0690c7ad95def9e646fd0953f6bcfc6a7be1638",
-      "tests/unit/admin-two-of-three.test.ts": "5ea8b4308cc1e31d44890b445669422f09a8bed143f11a2f2e7ebfa37f8adaa7",
+      "tests/unit/admin-record.test.ts": "e7dac06b2522f2ba4ff81be46d75014c3c167dc901f8c3cd8a7493ae6f05ae9f",
+      "tests/unit/admin-two-of-three.test.ts": "8a7427cd7fbd0fc330fd6f07cec226c2e11bcb06dc51cd65b858d7b60ccfe7d4",
       "tests/unit/blend.test.ts": "60d31c51485da2c20ecd7a561de4174396972d74b6db4f72196a5f9df7ece118",
       "tests/unit/break-it.test.ts": "6228b4e0970e251a8a13f0ee1d7bbd6db7c8176fd248ded263fda898e33d5c3c",
       "tests/unit/built-mode.test.ts": "730facff896d6b3001d0cf233553c464366820e76df7d3bcda03814ecfbd0dba",
@@ -2765,7 +2766,7 @@
       "tests/unit/issuer-rules.test.ts": "255da2a20908dd43b394413d01f99af408f21bc81fbf7053341eaa82443d8c67",
       "tests/unit/judge-net.test.ts": "c6fc73acfa412c7ad6de1a2b2b8fd2f63853185cb249df3d71dc0855a692d7c8",
       "tests/unit/judge-now.test.ts": "e49e0648679ed41c695371d4c46a00e3656ff65a686881411975e96fe288f12f",
-      "tests/unit/judge.test.ts": "eb650513cc51039dfedf31a3bd0798b2ea904ea1d4033f329d4f04134a75fda1",
+      "tests/unit/judge.test.ts": "03aaa9d2be8cc6e14e6599a85753b9329bc5ca52b750635e7f1e3e32aecf6094",
       "tests/unit/keeper.test.ts": "9158ed05ca6a30c39813fec225c14db81c6050316bbb82a9ed4b76e21cc4fb6a",
       "tests/unit/live-rules.test.ts": "1cb8d2ed1698836b0cdb450b92c5926351aeab8e7e3e1f1fe8f24efd1934767f",
       "tests/unit/live-site.test.ts": "a6deaddb3f67909fe1401f49d6c0779b7319b714cb8327f907824154e42517fb",
@@ -2777,15 +2778,18 @@
       "tests/unit/market.test.ts": "af21c36b35772508884500a7e3080f12960ab80af2f4f0f6372a0b26c1e7d768",
       "tests/unit/markets.test.ts": "3364babcda705a7497a0f8be6c43a53e8166771549251109588e1968691f5dc8",
       "tests/unit/mutation.test.ts": "4c9efaa5621d33710f2c87142713acb6bc754ddf87d0b6df58671f9ec9d3f413",
+      "tests/unit/paid.test.ts": "bdc5392aba7726a08f33f38532ab87930c5d0227a2c149a96234c71014e2fbbd",
       "tests/unit/peg.test.ts": "c98bc73803e8aea030e04fc87080e7e8fe7311855f46dba3cd61f5842a414d2e",
       "tests/unit/price-round.test.ts": "fedb9e6ef7f00d060eb47f5d174ce859e170fd340d27a49e1a3eb8581db900bb",
       "tests/unit/property-tests.test.ts": "8ff672c37ab3d34ba9e25af31867aec416bbb9be43f76d133155f4fe4f860b96",
-      "tests/unit/readme-first-screen.test.ts": "bb0ca20a946076b71fa30fb5678d8e7c9a1f2f4268af0f350d9e9907fbe33177",
+      "tests/unit/readme-first-screen.test.ts": "18cdc436974771e0426803f900dc338b7c3cc173d188e388db2d7b9bcff8d92d",
       "tests/unit/readme.test.ts": "1e887f88a9c0247d83ac2a4d33a1d6e0479de02f8eef4ae40847d43244496544",
+      "tests/unit/real-run.test.ts": "625353a0c9eb83f210571af8f42c44f0e1f45678c9ead964955959e043c5d8e8",
       "tests/unit/reason.test.ts": "edbac3eeb793c9393a738eb7f5643f1949afb1d3f881caa9ee2849e3ac83ffb0",
       "tests/unit/report-nav.test.ts": "f06e15a7ebeab34fc8041e4495dddce964167c945c8d45288a7caf2ab3a44aba",
       "tests/unit/security-doc.test.ts": "22921767e0de3131cbdb1b3b188a890a0ea42c942c6dda9a772c84c2fb281230",
       "tests/unit/site-run.test.ts": "bf2a62962c6de26f09809e8d789318aea9823f01c470e092363f8c162f5e7022",
+      "tests/unit/testers.test.ts": "7d06cec39714524a1a2e43100689c72f8edebf7e721fa0cf26163483bda852d2",
       "tests/unit/wasm-hashes.test.ts": "507833eb27f9b0eeff0bf1d087097720e2b8c1069a6fd46afd9b0a81ab131095",
       "tests/unit/x402-api.test.ts": "b97ec1b6036b245e1b97684c6c507a94b5b76402a93991519de23649ce0e6428",
       "tests/unit/x402-facilitator.test.ts": "e8305cd0907d601a18bca4ca06062baee74fa53db6ceba64e8259087b4f327cc",
@@ -2798,7 +2802,7 @@
       "app/break-it/live-run.test.tsx": 6,
       "app/bridge/bridge-screen.test.tsx": 4,
       "app/evidence/evidence-screen.test.tsx": 6,
-      "app/first/accounts-page.test.tsx": 11,
+      "app/first/accounts-page.test.tsx": 13,
       "app/first/action-button.test.tsx": 5,
       "app/first/buy-screen.test.tsx": 14,
       "app/first/growth-chart.test.tsx": 7,
@@ -2810,7 +2814,7 @@
       "app/first/reading.test.tsx": 6,
       "app/first/screens.test.tsx": 116,
       "app/first/sheet.test.tsx": 49,
-      "app/first/tell-author.test.tsx": 6,
+      "app/first/tell-author.test.tsx": 8,
       "app/how-it-works/how-it-works-screen.test.tsx": 1,
       "app/how-it-works/market-fact.test.tsx": 3,
       "app/how-it-works/recent-activity.test.tsx": 8,
@@ -2877,7 +2881,8 @@
       "services/sponsor/in-app.test.ts": 17,
       "services/sponsor/sponsor.test.ts": 22,
       "tests/unit/accrual-history.test.ts": 26,
-      "tests/unit/admin-two-of-three.test.ts": 22,
+      "tests/unit/admin-record.test.ts": 12,
+      "tests/unit/admin-two-of-three.test.ts": 26,
       "tests/unit/blend.test.ts": 23,
       "tests/unit/break-it.test.ts": 15,
       "tests/unit/built-mode.test.ts": 2,
@@ -2897,7 +2902,7 @@
       "tests/unit/issuer-rules.test.ts": 34,
       "tests/unit/judge-net.test.ts": 15,
       "tests/unit/judge-now.test.ts": 9,
-      "tests/unit/judge.test.ts": 47,
+      "tests/unit/judge.test.ts": 48,
       "tests/unit/keeper.test.ts": 23,
       "tests/unit/live-rules.test.ts": 7,
       "tests/unit/live-site.test.ts": 4,
@@ -2909,15 +2914,18 @@
       "tests/unit/market.test.ts": 5,
       "tests/unit/markets.test.ts": 4,
       "tests/unit/mutation.test.ts": 10,
+      "tests/unit/paid.test.ts": 9,
       "tests/unit/peg.test.ts": 2,
       "tests/unit/price-round.test.ts": 10,
       "tests/unit/property-tests.test.ts": 6,
-      "tests/unit/readme-first-screen.test.ts": 29,
+      "tests/unit/readme-first-screen.test.ts": 32,
       "tests/unit/readme.test.ts": 7,
+      "tests/unit/real-run.test.ts": 9,
       "tests/unit/reason.test.ts": 3,
       "tests/unit/report-nav.test.ts": 17,
       "tests/unit/security-doc.test.ts": 114,
       "tests/unit/site-run.test.ts": 5,
+      "tests/unit/testers.test.ts": 38,
       "tests/unit/wasm-hashes.test.ts": 7,
       "tests/unit/x402-api.test.ts": 18,
       "tests/unit/x402-facilitator.test.ts": 46

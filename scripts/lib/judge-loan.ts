@@ -96,7 +96,7 @@ function metaOf(base64: string): xdr.TransactionMetaV4 {
   return meta.v4;
 }
 
-export function decode({ envelopeXdr, resultXdr, resultMetaXdr }: RecordedTransaction): Decoded {
+export function decode({ envelopeXdr, resultXdr, resultMetaXdr }: Pick<RecordedTransaction, "envelopeXdr" | "resultXdr" | "resultMetaXdr">): Decoded {
   const transaction = TransactionBuilder.fromXdr(envelopeXdr, Networks.TESTNET);
   if (!(transaction instanceof Transaction)) throw new Error("a fee bump, not a plain transaction");
   const [operation, ...others] = transaction.operations;

@@ -126,6 +126,41 @@ Not shown:
 - **A lasting deployment.** A testnet reset removes the pool and Soroswap's addresses may change. Update the constants in `scripts/lib/markets-net.ts` from their file and run the setup again.
 - **The other exchanges.** Soroswap's aggregator is not used: its documentation says it has no testnet deployment with live venues.
 
+## PTSI used as a dollar by two people
+
+One person takes PTSI out of the vault and pays a second person, who swaps it in this pool for test USDC. **No such run by two people is recorded yet**: it is when `docs/evidence/paid-as-a-dollar.json` exists. The app has a Pay screen but no swap, so the payee's step is a command.
+
+**The payee, first**, on their own computer: a clone of this repository (`pnpm install`) and the [`stellar` CLI](https://developers.stellar.org/docs/tools/cli/install-cli).
+
+```bash
+stellar keys generate payee --network testnet --fund   # a testnet account of their own
+stellar keys public-key payee                          # send this address, G..., to the payer
+```
+
+**The payer**, on https://potosi-lemon.vercel.app, with any way in: **Get 1,000 test bonds**, **Deposit bonds**, then open [`/pay`](https://potosi-lemon.vercel.app/pay), put the payee's address as the recipient, an amount such as 5, and **Confirm payment**. The dollars go from the vault straight to the payee, and the payer owes them. Then send the payee nothing else, and copy the payer's own address (**Copy account address**).
+
+**The payee**, when the payment is made:
+
+```bash
+pnpm paid:swap --identity payee --amount 5             # prints the transaction and the test USDC received
+```
+
+It is refused if the account holds less. It accepts 0.5% under the router's quote, and takes the name of an identity, never a key.
+
+**The record**, by whoever has a clone, within about seven days:
+
+```bash
+pnpm paid:record \
+  --payer <G...> --payer-name "<name or handle>" --payer-relation "<relation to the author>" \
+  --payee <G...> --payee-name "<name or handle>" --payee-relation "<relation to the author>"
+```
+
+It reads testnet, finds the payer's PTSI from the vault, the payment and the swap after it, and writes `docs/evidence/paid-as-a-dollar.json`; or it says which step is missing and writes nothing. With the vault's `pay`, what the app sends, the first two are one transaction. A mint followed by a transfer of PTSI is accepted too. Commit the file.
+
+**What the checks can tell.** `pnpm judge` decodes the recorded transactions: who signed them, the amounts in the events the ledger hashed, and the order. `pnpm judge --live` compares them with testnet. **What they cannot tell:** that the two accounts belong to two people, who those are, what their relation to the author is, or that anything was bought: those are as stated on the command line. The USDC is a test token and the pool's liquidity is ours.
+
+`pnpm paid:rehearse` does the same three steps with two throwaway accounts and runs the same reading and checks. It writes to a temporary folder. A rehearsal is not the evidence.
+
 ## Lending on Blend
 
 A Blend v2 pool holds PTSI and Blend's test USDC. Either can be supplied, used as collateral and borrowed. It was set up with real testnet transactions on 30 December 2026, for the present PTSI. The demo ran on the pool before it, with the same settings, on 27 December.

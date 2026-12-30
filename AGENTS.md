@@ -48,6 +48,7 @@ pnpm sponsor          # pays the fees of passkey accounts on testnet; needs POTO
 pnpm verify           # all of the above, in order
 pnpm rehearse         # clone into a temporary directory and run the commands of docs/running.md there (docs/verification.md)
 pnpm judge            # recheck the recorded evidence with Node and pnpm alone, no network and no test run (--tests runs the app's, --live, --json; JUDGE.md)
+pnpm testers:add      # name somebody who tried it and agreed, after checking their loan on testnet (--issue <n>, --name --account, --check; docs/running.md)
 pnpm record:judge-loan # make the loan pnpm judge decodes, on testnet with a throwaway account
 pnpm record:wasm      # save the code testnet runs in deployments/wasm; after a redeploy
 pnpm release:rehearse # testnet: the deployed release on contracts of its own, a loan and both attacks (--record; docs/release.md)
@@ -76,6 +77,11 @@ pnpm blend:demo       # testnet: supply, borrow, a refused over-borrow, repay, w
 pnpm break-it         # five of the six Break It attacks as real testnet transactions, all but the February replay (--no-admin without potosi-issuer)
 pnpm record:loan      # save the last complete testnet loan, which /proof shows when testnet does not answer; read only
 pnpm keeper --demo    # the helper's rule on testnet (--user, --helper for a real grant)
+pnpm admin:signers    # testnet: who signs for the admin, the commands for 2 of 3, --check and --record; only reads (docs/running.md)
+pnpm paid:record      # the record that one person paid another in PTSI, who swapped it; only reads (--payer, --payee; docs/markets.md)
+pnpm paid:swap        # the payee's swap of PTSI for test USDC (--identity <name> --amount <ptsi>)
+pnpm paid:rehearse    # the same path with two throwaway testnet accounts; needs the stellar CLI and a fresh price
+pnpm real-run:record  # the record of a loan made with a real wallet extension or passkey; only reads (docs/running.md)
 ```
 
 The first `pnpm test:e2e` on a machine needs `pnpm exec playwright install chromium`.

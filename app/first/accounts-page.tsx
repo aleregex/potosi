@@ -93,11 +93,16 @@ export function AccountsPage({ copy, locale, shown }: { copy: Copy; locale: Loca
           </p>
         ) : (
           <ul>
-            {testers.map(({ name, said, date, account }) => (
+            {testers.map(({ name, said, date, account, agreedIn }) => (
               <li key={account} data-testid="accounts-tester" className="border-t border-line py-2">
                 <p className="text-[15px] font-medium">{name}</p>
-                <blockquote className="text-[15px] leading-[1.4]">{said}</blockquote>
+                {said === undefined ? null : <blockquote className="text-[15px] leading-[1.4]">{said}</blockquote>}
                 <p className="text-[12px] text-muted">{date}</p>
+                {agreedIn?.startsWith(`${repository}/issues/`) ? (
+                  <a href={agreedIn} target="_blank" rel="noreferrer" data-testid="accounts-agreed" className={`block w-fit text-[13px] ${LINK}`}>
+                    {t.agreedIn}
+                  </a>
+                ) : null}
                 <a href={(account.startsWith("C") ? contractUrl : accountUrl)(account)} target="_blank" rel="noreferrer" className={`code break-all text-[13px] ${LINK}`}>
                   {account}
                 </a>

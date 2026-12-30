@@ -240,7 +240,8 @@ export const es = {
     },
     gaveBackHow: "Un préstamo está devuelto cuando un pago deja la cuenta sin deber nada.",
     testers: "Personas que lo probaron",
-    testersHow: "Una persona aparece aquí solo con sus propias palabras y después de aceptar que la nombremos.",
+    testersHow: "Una persona aparece aquí solo después de aceptar que la nombremos, y solo con una cuenta que hizo un préstamo completo.",
+    agreedIn: "Dónde lo aceptó, en GitHub",
     noTesters: "Todavía no se ha nombrado a nadie.",
     limits: "Lo que la red no puede decir",
     limitsText: [
@@ -694,7 +695,13 @@ export const es = {
       copy: "Copiar",
       copied: "Copiado",
       byHand: "No se pudo copiar. Selecciona la frase y cópiala.",
-      note: "Si se la envías y estás de acuerdo, tu nombre, tu frase y tu cuenta se anotan en el archivo de probadores del repositorio; sin tu permiso no se anota nada.",
+      github: "Cuéntalo en GitHub",
+      /** The issue GitHub opens with. `pnpm testers:add` looks for the agreement word for word, and again in every later check: once an issue holds it, do not change it. */
+      issue: {
+        title: "Probé Potosí en la red de prueba",
+        agreement: "Probé Potosí en la red de prueba con esta cuenta y acepto que me nombren por mi usuario de GitHub.",
+      },
+      note: "Esta página no envía ni guarda nada. GitHub se abre con el texto escrito, y nada es público hasta que lo envíes allí. Si lo haces, o si envías la frase y estás de acuerdo, tu nombre y tu cuenta se anotan en el archivo de probadores del repositorio; sin tu permiso no se anota nada.",
     },
   },
   refused: {

@@ -20,10 +20,12 @@ Published app: https://potosi-lemon.vercel.app
 8. [What is deployed on testnet](#what-is-deployed-on-testnet)
 9. [What keeps testnet alive](#what-keeps-testnet-alive)
 10. [Two of three signatures for the admin](#two-of-three-signatures-for-the-admin)
-11. [Publishing the app](#publishing-the-app)
-12. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
-13. [When something does not work](#when-something-does-not-work)
-14. [Repository layout and documentation](#repository-layout-and-documentation)
+11. [Records of runs with a wallet extension and a passkey](#records-of-runs-with-a-wallet-extension-and-a-passkey)
+12. [Adding a tester](#adding-a-tester)
+13. [Publishing the app](#publishing-the-app)
+14. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
+15. [When something does not work](#when-something-does-not-work)
+16. [Repository layout and documentation](#repository-layout-and-documentation)
 
 ## Run it in one minute
 
@@ -152,6 +154,7 @@ pnpm coverage            # which code the tests run, about 4 minutes; needs two 
 pnpm proof               # checks every claim in docs/claims.json against testnet
 pnpm market:figure       # how much USTRY is on mainnet and in pools, read only (docs/market.md)
 pnpm mainnet:plan        # what a small mainnet run would cost, read only (docs/mainnet.md)
+pnpm testers:add --check # checks every named tester again, on testnet and GitHub (see below)
 pnpm readme:figures      # fills in the README's numbers; --check only compares; --update counts the tests again; --site after each deployment
 ```
 
@@ -269,16 +272,56 @@ Then commit `deployments/testnet.json` and publish the app again. The fee sponso
 
 ## Two of three signatures for the admin
 
-The admin of the testnet contracts is a classic account, `potosi-issuer`, with one key. These commands make it need 2 of 3. **Nobody has run them on it.** They were rehearsed on 2026-12-27 on a throwaway account ([transaction `34732fe1…`](https://stellar.expert/explorer/testnet/tx/34732fe17588f7bce055ca8e45acebfb01ed17e36adb0570841450cabc0fbac6)) with the `stellar` CLI 26.1.0.
+The admin of the testnet contracts is a classic account, `potosi-issuer`, with one key ([S-18](security.md#s-18)). These commands make it need 2 of 3. **Nobody has run them on it**: S-18 stays open until [`evidence/admin-signers.json`](evidence) exists. The change was rehearsed on 2026-12-27 on a throwaway account ([transaction `34732fe1…`](https://stellar.expert/explorer/testnet/tx/34732fe17588f7bce055ca8e45acebfb01ed17e36adb0570841450cabc0fbac6)) with the `stellar` CLI 26.1.0.
+
+> **Read this before running it: afterwards the owner's key alone no longer signs for the admin.** `pnpm break-it` without `--no-admin` fails in its freeze attack, `node scripts/run-path.ts` fails in its freeze section, `pnpm desk:deploy --send` and the deploy scripts fail, and every call by hand takes two people ([the list](#what-stops-working)). Do whatever needs the admin first, or undo the change, run it and set it up again, which again takes the others.
 
 > **The upkeep does not depend on it.** Nothing that runs unattended can collect a second signature. The stand-in price sources have an admin of their own, `potosi-sources`, so [what refreshes them](#prices-that-refresh-themselves) goes on. The script checks that `deployments/testnet.json` records it, and warns if not.
 
 ```bash
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin-two-of-three.ts          # the account now, and the commands in order
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin-two-of-three.ts --check  # exits 0 only if it needs 2 of 3
+pnpm admin:signers           # the account now, and the commands in order
+pnpm admin:signers --check   # signers, weights and thresholds; exits 0 only with 3 signers and 2 of them needed
 ```
 
-The script only reads the account. It prints what to paste: two new keys (signers need no account of their own), one `set-options` transaction with all the changes, the check, a transaction per new key that changes nothing and proves that it signs, and the way back.
+The script only reads the account. It prints what to paste: the two new keys, one `set-options` transaction with all the changes, the check, a transaction per new key that changes nothing and proves that it signs, and the way back.
+
+**With two other people**, each keeping their own key. A signer needs no account and no funds.
+
+1. Each of them, on their own computer, with the [`stellar` CLI](https://developers.stellar.org/docs/tools/cli/install-cli):
+
+   ```bash
+   stellar keys generate potosi-admin --secure-store   # the secret stays in their system's keychain
+   stellar keys public-key potosi-admin                # send this line, G..., and nothing else
+   ```
+
+2. The owner, with the two public keys:
+
+   ```bash
+   pnpm admin:signers --second-key <G of the second> --third-key <G of the third>
+   ```
+
+   and pastes what it prints, in order. The first block names the two public keys (`stellar keys add --public-key`), the second adds both as signers with the three thresholds at 2 (`"status": "SUCCESS"`), the third is `pnpm admin:signers --check` (`OK: <address> needs 2 of 3 signatures`). The fourth is pasted in pieces, one person at a time: up to the line that writes `prove-potosi-admin-2.xdr`, send that file, and paste the `stellar tx send` line once the signed one is back; then the same with `3`. The `.xdr` files hold no secret and can be deleted afterwards.
+
+3. Each of them, with the file that was sent:
+
+   ```bash
+   stellar tx sign --sign-with-key potosi-admin --network testnet prove-potosi-admin-2.xdr > signed-potosi-admin-2.xdr
+   ```
+
+   (the third uses the `3` in both names) and sends `signed-….xdr` back. The owner runs `stellar tx send --network testnet signed-potosi-admin-2.xdr` and expects `"status": "SUCCESS"`. A file stops being valid once the admin has sent anything else.
+
+4. Record it. Names or handles and the relation to the author are as the owner types them, and are published:
+
+   ```bash
+   pnpm admin:signers --record \
+     --holder "<G of the admin>:<name>:author" \
+     --holder "<G of the second>:<name>:<relation to the author>" \
+     --holder "<G of the third>:<name>:<relation to the author>"
+   ```
+
+   It refuses unless testnet shows exactly those three with 2 needed, finds the transaction that set them and writes `docs/evidence/admin-signers.json`. Commit the file. `pnpm judge` then checks that the recorded transaction, signed by the admin's key, adds those two keys and sets the thresholds; `pnpm judge --live` that testnet still shows the three signers. Neither can tell who holds a key, or that the three are kept in three places: that is the word of whoever recorded it.
+
+**To undo** on testnet, run `pnpm admin:signers` with the same `--second-key` and `--third-key` and paste the block titled **Undo**. It takes two signatures: the second of the three signs the file as in step 3. Then delete `docs/evidence/admin-signers.json`, or `pnpm judge --live` fails.
 
 A contract call that asks for the admin's `require_auth` is covered by the signatures of the transaction when the admin is its source, at the account's [medium threshold](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization). So it takes two steps more: build, simulate, sign, sign, send. Exactly two signatures: with one the network answers `TxBadAuth`, with three `TxBadAuthExtra`. To sign on two computers, save the output of the first `tx sign` to a file and send the file. It stops being valid once the admin has sent anything else.
 
@@ -286,16 +329,89 @@ Three keys on one computer protect very little: whoever gets into it has all thr
 
 ### What stops working
 
-Every script below signs as `potosi-issuer` alone.
+Every script below signs as `potosi-issuer` alone, which after the change is refused.
 
 | What | What it signs | With 2 of 3 | What to do |
 |---|---|---|---|
 | `pnpm break-it` | Freeze and release in one attack | Exits 1, with nothing left frozen. `--record` cannot record a full run | `pnpm break-it --no-admin`. For a full run, undo, run, set it up again |
 | `node scripts/run-path.ts` (`pnpm path:testnet`) | Freeze, clawback, release and exit-only | Exits 1 in the section "agent and freeze" | Without the identity in its CLI config it skips the section, as `pnpm demo` does |
 | `scripts/deploy-bond.sh`, `deploy-price.sh`, `deploy-vault.sh` | Deploys and setup | Fail at the first transaction | Undo first, or deploy with another admin |
+| `pnpm desk:deploy --send` | A test USDC, the desk and its bonds | Fails at the first transaction. Without `--send` it still passes, since it signs nothing | Undo first. `desk:rehearse` uses its own key and keeps working |
+| More bonds for the desk (`mint`), or the desk's `withdraw_bonds` and `withdraw_usdc` | One call | Refused with one signature: once the desk runs out of bonds, filling it takes two people | The two steps above |
 | By hand: `pause`, `set_exit_only`, `suspend_reporter`, `propose_rules`, `freeze` and the rest | One call | Refused with one signature | The two steps above |
 
 Keeps working, because it uses other keys or none: the app, its sponsor and its price route (which refuses the admin's key anyway), `pnpm demo`, `pnpm test:e2e` and `test:e2e:testnet`, `pnpm proof`, `pnpm judge`, `accrual`, `peg:check`, `markets:setup`, `markets:demo`, `blend:demo`, `mainnet:rehearse`, `prices:rehearse`, the x402 and CCTP commands, `keeper`, the `record:*` commands and `watch:issuer`. On testnet all of them that need dollars still need fresh prices: [what keeps them so](#what-keeps-testnet-alive).
+
+## Records of runs with a wallet extension and a passkey
+
+The automated tests use a stand-in that answers in the wallet extension's place, and a simulated passkey reader. A run by a person with the real thing is recorded from the public ledger. Nothing is signed or sent by the script.
+
+**A wallet extension.** On https://potosi-lemon.vercel.app, with the Varial (Freighter) extension set to testnet:
+
+1. **I have a digital wallet, or I prefer my fingerprint**, then **Connect my wallet**, and approve in the extension.
+2. **Get 1,000 test bonds**, **Deposit bonds**, **Take out dollars**, then **Give dollars back** with **Max**, then **More options**, **Withdraw bonds** with **Max**. The extension asks to sign each one.
+3. Copy the account's address (the button **Copy account address**, or the extension's) and run, in a clone:
+
+   ```bash
+   pnpm real-run:record --kind wallet --account <G...> --by "<name or handle>" --device "<browser, extension and version, computer>"
+   ```
+
+**A passkey.** The same site, on a phone or computer with a fingerprint or face reader, or a security key:
+
+1. **I have a digital wallet, or I prefer my fingerprint**, then **Enter with your fingerprint or face**.
+2. The same steps as above.
+3. Copy the address, which starts with `C`, and run:
+
+   ```bash
+   pnpm real-run:record --kind passkey --account <C...> --by "<name or handle>" --device "<phone or computer, browser, what was touched>"
+   ```
+
+Each prints the four transactions and `recorded the … run of … in docs/evidence/real-runs.json`, or says which step it did not find. Run it within about seven days of the loan: after that the public RPC no longer has it. Commit the file.
+
+**What the checks can tell.** `pnpm judge` decodes the transactions: bonds set aside, dollars out, everything given back and every bond withdrawn, in that order, on the deployed vault, signed. For a wallet, each was sent by the account and was valid for longer than the minute that the app's test account gets. For a passkey, each was paid by a sponsor and its passkey signature was made on the published site, not on a copy on somebody's computer. `pnpm judge --live` compares them with testnet, and checks that the passkey account runs the account code of this project. **What they cannot tell:** that an extension held the key, that a real reader and not a simulated one signed, who did it or on what device. Those are the word of whoever is named.
+
+**After recording**, two lines of the README under "What is not finished" can be rewritten, each only for the run that was recorded.
+
+The line that starts **A wallet of your own** becomes:
+
+```markdown
+- **A wallet of your own** made a whole loan on testnet with the extension itself ([the record](docs/evidence/real-runs.json), which `pnpm judge --live` compares with testnet). That it was the extension is the word of whoever ran it. The automated test still answers in its place ([what that covers](docs/simulated.md#testnet)).
+```
+
+The line that starts **Passkey accounts** becomes:
+
+```markdown
+- **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](docs/entry.md#not-done): losing the passkey loses the account. Our sponsor, which pays their fees, is not audited either. One whole loan with a real passkey [is recorded](docs/evidence/real-runs.json); that the reader was real is the word of whoever ran it ([what else is proven](docs/entry.md#what-is-proven-and-what-is-not)).
+```
+
+Then also correct the same statement in [simulated.md](simulated.md#testnet) (the row "A connected wallet") and in [entry.md](entry.md#what-is-proven-and-what-is-not).
+
+## Adding a tester
+
+For the owner. It needs a network and no key.
+
+Whoever finishes a loan on testnet and takes their bonds back finds **Say it on GitHub** under the receipt. It opens a new issue of this repository with their account and their agreement already written, and they press Submit. Then, with the number of that issue:
+
+```bash
+pnpm testers:add --issue 12 --relation "a classmate"
+```
+
+For somebody who sent you the sentence, or told you, and agreed to be named:
+
+```bash
+pnpm testers:add --name "Their name" --account G… --relation "a classmate" --source "in person, at the workshop"
+```
+
+Leave out `--relation` or `--source` if you do not know: it is recorded as "not stated". `--said "…"` keeps their own words, and `--dry-run` checks everything and writes nothing.
+
+The command reads testnet and refuses an account that is ours, or that did not finish its loan, naming the step that is missing. It writes `docs/evidence/testers.json` and brings `docs/evidence/accounts.json` up to date. Then:
+
+```bash
+pnpm readme:figures      # the README says how many testers are named
+pnpm judge --live        # checks the entry again
+```
+
+and commit `README.md` and `docs/evidence`. `/accounts` shows the new name after the next deployment. To take somebody out, delete their entry and run `pnpm record:accounts` and `pnpm readme:figures`. What an entry proves, and what it does not: [evidence.md](evidence.md#named-testers).
 
 ## Publishing the app
 
