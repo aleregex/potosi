@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
@@ -14,8 +13,6 @@ import { ReadProblem } from "./read-problem";
 
 /** Pages written in both languages. The others are in English only. */
 const TRANSLATED = ["advanced", "about", "builders"];
-/** Pages linked from the main path, so Back leads there and not to the index. */
-const FROM_THE_PATH = [...TRANSLATED, "break-it", "how-it-works"];
 
 /** The plain frame of every page outside the first screens. */
 export function AdvancedFrame({ children }: { children: ReactNode }) {
@@ -29,15 +26,7 @@ export function AdvancedFrame({ children }: { children: ReactNode }) {
     <div className="flex min-h-svh flex-col">
       <TestBand />
       <div className={`mx-auto w-full px-5 pt-5 ${width}`}>
-        <Header>
-          <Link
-            href={FROM_THE_PATH.includes(page) ? "/" : "/advanced"}
-            className="inline-flex h-11 items-center border border-edge bg-surface px-3 text-note font-medium text-ink hover:bg-desk"
-            data-testid="frame-back"
-          >
-            {copy.header.back}
-          </Link>
-        </Header>
+        <Header />
         {translated ? null : (
           <div lang="en" className="flex min-h-11 items-center justify-between gap-3 border-b border-line py-1">
             <NetworkChip />

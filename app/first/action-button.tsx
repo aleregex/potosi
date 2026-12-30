@@ -3,37 +3,13 @@
 import { createContext, startTransition, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { Working } from "@/app/ui/icons";
-import type { Copy } from "@/lib/i18n";
-import { isPotosiError } from "@/lib/potosi";
+import { BANNER, BANNER_BUTTON, BUTTON, BUTTON_SHAPE, failureText } from "./button-look";
+import { STILL_WORKING_MS, useProgressHere, type Doing, type StepName } from "./progress";
 import { useGo, useInSheet } from "./sheet";
 
-/** After this long the button says that it is still at it. */
-export const STILL_WORKING_MS = 15_000;
+export { STILL_WORKING_MS };
 
-/** One sentence for any failure, in the visitor's language. The error itself is never shown. */
-export function failureText(error: unknown, errors: Copy["errors"]): string {
-  const known: Record<string, string> = errors;
-  return (isPotosiError(error) && Object.hasOwn(known, error.errorName) && known[error.errorName]) || errors.unknown;
-}
-
-/** Every action looks like something to press: one solid per view, the others with a border. */
-export const BUTTON = {
-  primary: "min-h-14 bg-ink px-4 text-lead font-semibold text-paper hover:bg-ink-soft",
-  outlined: "min-h-[50px] border border-edge bg-surface px-3 text-body font-medium text-ink hover:bg-desk",
-  quiet: "min-h-11 border border-edge bg-surface px-3 text-small font-medium text-ink hover:bg-desk",
-  /** The main one of a form that cannot be sent yet: what can be pressed is the way there. */
-  off: "min-h-14 bg-line px-4 text-lead font-semibold text-muted",
-  /** A row of a list of actions: a drawing, the name, and under it what it is for. */
-  row: "min-h-[60px] !justify-start bg-surface px-3.5 py-2 !text-left text-body font-medium text-ink outline-offset-[-3px] hover:bg-desk",
-  /** A solid one the size of the outlined ones beside it. */
-  solid: "min-h-[50px] border border-edge bg-ink px-3 text-body font-semibold text-paper hover:bg-ink-soft",
-};
-
-/** One line over a screen about something that is happening, and what can be done about it. */
-export const BANNER = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border border-edge bg-surface px-3.5 py-2 text-small leading-[1.4]";
-export const BANNER_BUTTON = "inline-flex min-h-11 items-center border border-edge px-3 text-small font-medium hover:bg-desk";
-
-export const BUTTON_SHAPE = "flex w-full items-center justify-center gap-2.5 text-center";
+export { BANNER, BANNER_BUTTON, BUTTON, BUTTON_SHAPE, failureText };
 
 interface Problems {
   shown: { testId: string; text: string } | null;
@@ -60,10 +36,15 @@ export function OneProblem({ children }: { children: ReactNode }) {
  * time, says when something takes long, and explains a failure in one sentence
  * with the same button as the way to try again. `action` may return the
  * address to go to next, and `explain` may say more about a failure.
+ *
+ * With `doing` the operation has a screen of its own from the press until its
+ * end, in the place of the form (progress.tsx). `action` is told how to say
+ * which of its steps it is at.
  */
 export function ActionButton({
   children,
   action,
+  doing,
   look = "primary",
   disabled = false,
   testId,
@@ -71,7 +52,8 @@ export function ActionButton({
   replace = false,
 }: {
   children: ReactNode;
-  action: () => Promise<string | void>;
+  action: (step: (at: StepName) => void) => Promise<string | void>;
+  doing?: Doing;
   look?: keyof typeof BUTTON;
   disabled?: boolean;
   testId: string;
@@ -87,6 +69,9 @@ export function ActionButton({
   const problems = useContext(ProblemsContext) ?? own;
   const problem = problems.shown?.testId === testId ? problems.shown.text : null;
   const running = useRef(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const here = useProgressHere();
+  const progress = doing === undefined ? null : here;
   const working = state !== "idle";
 
   useEffect(() => {
@@ -96,21 +81,35 @@ export function ActionButton({
   }, [working]);
 
   async function press() {
-    if (running.current || disabled) return;
+    // One operation at a time, also when the one that runs was put away.
+    if (running.current || disabled || (progress?.run?.state === "working")) return;
     running.current = true;
     problems.show(null);
     const press = (problems.newest.current += 1);
     setState("working");
+    if (progress && doing) {
+      progress.start(
+        doing,
+        () => void latest.current(),
+        () => {
+          problems.show(null);
+          button.current?.focus({ preventScroll: true });
+        },
+      );
+    }
     sheet?.working(true);
     try {
-      const next = await action();
+      const next = await action((at) => progress?.step(at));
       // The button rests in the same moment the next screen appears.
       startTransition(() => {
         if (typeof next === "string") go(next, replace);
+        progress?.end(typeof next === "string" ? undefined : doing?.done);
         setState("idle");
       });
     } catch (error) {
-      if (press === problems.newest.current) problems.show({ testId, text: explain(error, failureText(error, copy.errors)) });
+      const text = explain(error, failureText(error, copy.errors));
+      if (press === problems.newest.current) problems.show({ testId, text });
+      progress?.fail(error, text);
       setState("idle");
     } finally {
       running.current = false;
@@ -118,10 +117,17 @@ export function ActionButton({
     }
   }
 
+  // Trying again sends what the button would send now, not what it was when it failed.
+  const latest = useRef(press);
+  useEffect(() => {
+    latest.current = press;
+  });
+
   // Never `disabled` while it works: that would take the keyboard's focus away.
   return (
     <div className="flex flex-col gap-2">
       <button
+        ref={button}
         type="button"
         data-testid={testId}
         aria-disabled={working || disabled || undefined}

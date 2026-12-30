@@ -1,0 +1,79 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useCopy } from "@/app/copy";
+
+interface Shown {
+  open: boolean;
+  /** Tells two contents apart: a new one is read from its beginning. */
+  turn: number | undefined;
+  label: string;
+  testId: string;
+  onClose: () => void;
+  /** Puts the keyboard back where it was. The browser does it by itself for whatever is still there. */
+  giveBackFocus?: () => void;
+  children: ReactNode;
+}
+
+/**
+ * A dialog over the screen: from the bottom on a phone, in the middle on a
+ * desk. The browser's own `<dialog>` keeps the keyboard inside and closes with
+ * Esc or the phone's back gesture; the focus then goes back to the button that opened it.
+ */
+export function Shell({ open, turn, label, testId, onClose, giveBackFocus, children }: Shown) {
+  const { copy } = useCopy();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const pressedOutside = useRef(false);
+
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!open || element === null) return;
+    element.showModal();
+    return () => {
+      element.close();
+      giveBackFocus?.();
+    };
+  }, [open, giveBackFocus]);
+
+  // What is new is read from its beginning, and a phone's keyboard stays down until the field is touched.
+  useEffect(() => {
+    if (!open) return;
+    content.current?.focus({ preventScroll: true });
+    if (dialog.current) dialog.current.scrollTop = 0;
+  }, [open, turn]);
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={label}
+      data-testid={testId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      // A browser may close it without asking.
+      onClose={() => {
+        if (open && dialog.current?.open === false) onClose();
+      }}
+      onPointerDown={(event) => {
+        pressedOutside.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (pressedOutside.current && event.target === event.currentTarget) onClose();
+      }}
+      className="sheet mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-[520px] overflow-y-auto overscroll-contain border border-b-0 border-ink bg-surface p-0 leading-[1.3] text-ink sm:my-auto sm:border-b"
+    >
+      {children === null ? null : (
+        <div ref={content} tabIndex={-1} className="relative p-5 pb-6 !outline-none sm:p-6">
+          <button type="button" data-testid={`${testId}-close`} aria-label={copy.common.close} onClick={onClose} className="absolute right-2.5 top-2.5 z-10 grid size-11 place-items-center bg-surface hover:bg-desk">
+            <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square">
+              <path d="M3 3l10 10M13 3L3 13" />
+            </svg>
+          </button>
+          {children}
+        </div>
+      )}
+    </dialog>
+  );
+}

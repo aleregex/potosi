@@ -210,7 +210,8 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
         // A decimal comma: one bond and a bit.
         await expect(submit).toHaveText(fill(copy.move.deposit.submit, { bonds: count("1,234") }));
         await submit.click();
-        await expect(tid(page, "receipt-amount")).toHaveText(count("1,234"));
+        await expect(tid(page, "receipt-amount")).toHaveText(count("1,23"));
+        await expect(tid(page, "receipt-amount")).toHaveAttribute("title", count("1,234"));
         expect((await bondsOf(page, null)).kept).toBe(12_340_000n);
       } else {
         // One thousand and more, which is not there.

@@ -3,6 +3,7 @@
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { OneProblem } from "./action-button";
 import { Details, Document } from "./parts";
+import { TwoSignatures } from "./progress";
 import type { Visit } from "./use-statement";
 
 interface Paper {
@@ -14,12 +15,14 @@ interface Paper {
   action: ReactNode;
   /** One short line under the button. */
   help?: ReactNode;
+  /** How many times it will have to be approved, which is said before when it is more than once. */
+  signatures?: number;
   /** Everything else that is true, one press away. */
   details?: ReactNode;
 }
 
 /** The one paper of every amount: the field, the lines that say what will happen, and the button right under them. */
-export function AmountPaper({ first, field, lines, action, help, details }: Paper) {
+export function AmountPaper({ first, field, lines, action, help, signatures = 0, details }: Paper) {
   return (
     <Document gap="gap-4" flat>
       {first}
@@ -30,6 +33,7 @@ export function AmountPaper({ first, field, lines, action, help, details }: Pape
       <div className="flex flex-col gap-2.5">
         <OneProblem>{action}</OneProblem>
         {help ? <p className="text-balance text-center text-small leading-[1.4] text-muted">{help}</p> : null}
+        <TwoSignatures count={signatures} />
         {details ? <Details>{details}</Details> : null}
       </div>
     </Document>

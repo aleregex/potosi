@@ -9,14 +9,20 @@ export function useFigures() {
   const { copy, locale } = useCopy();
   const { bond, bonds } = copy.operations;
   const counted = (value: bigint, count: string) => fill(value === SCALE ? bond : bonds, { count });
+  // Under a cent the digits that are left out would be all of it.
+  const short = (value: bigint) => (value < CENT ? formatExact : formatCount)(value, locale);
   return {
     money: (value: bigint) => formatMoney(value, locale),
     /** An amount that moves, with no digit left out: "$300", "$0,0000001". */
     exactMoney: (value: bigint) => `$${formatExact(value, locale)}`,
+    /** An amount that moved, as the rest of the screen writes them: "$300", "$244,12". */
+    shortMoney: (value: bigint) => `$${short(value)}`,
     /** What one bond is worth. */
     fineMoney: (value: bigint) => formatMoney(value, locale, FINE),
     /** The test USDC of the desk, with no digit left out. */
     usdc: (value: bigint) => `${formatExact(value, locale)} ${copy.amount.usdc}`,
+    shortUsdc: (value: bigint) => `${short(value)} ${copy.amount.usdc}`,
+    shortBonds: (value: bigint) => counted(value, short(value)),
     bonds: (value: bigint) => counted(value, formatCount(value, locale)),
     exactBonds: (value: bigint) => counted(value, formatExact(value, locale)),
   };

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { DESK_COLUMNS, Footer, Header, PLACE_PATH, useCameFrom } from "@/app/ui/frame";
-import { Chevron } from "@/app/ui/icons";
+import { Chevron, Mark, type MarkName } from "@/app/ui/icons";
 import { TestBand } from "@/app/ui/network-bar";
 import { BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
 import { useGo, useInSheet } from "./sheet";
@@ -60,8 +60,8 @@ function SheetParts({ intro, children, outro, actions, more }: Parts) {
   );
 }
 
-/** The frame of every page here: the header, what went wrong while reading, and the foot. */
-export function Page({ children, gap = "gap-4" }: { children: ReactNode; gap?: string }) {
+/** The frame of every page here: the header, what went wrong while reading, and the foot. `leaves` is false where the page itself has the way out of the account. */
+export function Page({ children, gap = "gap-4", leaves = true }: { children: ReactNode; gap?: string; leaves?: boolean }) {
   const { copy } = useCopy();
   const { readProblem, mode } = usePotosi();
   return (
@@ -79,7 +79,7 @@ export function Page({ children, gap = "gap-4" }: { children: ReactNode; gap?: s
         {children}
       </div>
     </div>
-    <Footer />
+    <Footer leaves={leaves} />
     </>
   );
 }
@@ -184,11 +184,11 @@ export function Caps({ children, as: Tag = "p" }: { children: ReactNode; as?: "p
 }
 
 /** What something is, and its figure at the right. The figure never breaks in two. */
-export function Line({ label, children, testId, size = "text-body", figure = "font-medium" }: { label: string; children: ReactNode; testId?: string; size?: string; figure?: string }) {
+export function Line({ label, children, testId, title, size = "text-body", figure = "font-medium" }: { label: string; children: ReactNode; testId?: string; title?: string; size?: string; figure?: string }) {
   return (
     <div className={`flex items-baseline justify-between gap-3 ${size}`}>
       <span className="text-muted">{label}</span>
-      <span className={`numeric whitespace-nowrap text-right ${figure}`} data-testid={testId}>
+      <span className={`numeric whitespace-nowrap text-right ${figure}`} data-testid={testId} title={title}>
         {children}
       </span>
     </div>
@@ -197,12 +197,23 @@ export function Line({ label, children, testId, size = "text-body", figure = "fo
 
 export const Hairline = ({ className = "my-1.5" }: { className?: string }) => <div aria-hidden="true" className={`shrink-0 border-t border-line ${className}`} />;
 
-/** Pressed on the paper at an angle: green when something was delivered, red when it was refused. `low` keeps it off a first line that needs the width. */
-export function Stamp({ children, tone, low = false }: { children: ReactNode; tone: "positive" | "danger"; low?: boolean }) {
+/** How something ended, before its title: the sign and the words, one under the other, or side by side on a desk. */
+export function Ending({ mark, children }: { mark: MarkName; children: ReactNode }) {
+  const inSheet = useInSheet() !== null;
+  return (
+    <div className={`flex flex-col gap-4 ${inSheet ? "items-center pt-3 text-center [&_h2]:pr-0" : "lg:flex-row lg:items-center lg:gap-5"}`}>
+      <Mark name={mark} className="size-14 lg:size-16" />
+      {children}
+    </div>
+  );
+}
+
+/** One word in a frame: green when something was delivered, red when it was refused. */
+export function Stamp({ children, tone }: { children: ReactNode; tone: "positive" | "danger" }) {
   return (
     <p
       data-testid="stamp"
-      className={`absolute right-3 ${low ? "top-[74px]" : "top-10"} -rotate-[8deg] border-2 px-2.5 py-[5px] font-mono text-body font-medium uppercase leading-tight tracking-[0.12em] ${
+      className={`shrink-0 border px-2 py-0.5 font-mono text-caps font-medium uppercase leading-normal tracking-[0.08em] ${
         tone === "positive" ? "border-positive text-positive" : "border-danger text-danger"
       }`}
     >
@@ -255,10 +266,10 @@ function SheetButton({ href, look, children, testId }: Way) {
   );
 }
 
-/** A public explorer, in a tab of its own. */
+/** A public explorer, in a tab of its own: a quiet line of words, for whoever wants to check. */
 export function NetworkLink({ href, children, testId }: { href: string; children: ReactNode; testId?: string }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" data-testid={testId} className={`${BUTTON_SHAPE} ${BUTTON.outlined}`}>
+    <a href={href} target="_blank" rel="noreferrer" data-testid={testId} className={`${BUTTON_SHAPE} ${BUTTON.plain}`}>
       {children}
       <span aria-hidden="true">↗</span>
     </a>
@@ -274,6 +285,20 @@ export function OpenLine({ children, className = "" }: { children: ReactNode; cl
     </summary>
   );
 }
+
+/** A question or a title, and its answer one press away. Several of them make a list. */
+export function Fold({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
+  return (
+    <details data-testid={testId}>
+      <summary className="flex min-h-12 list-none items-center justify-between gap-3 px-4 py-2 text-body font-medium outline-offset-[-3px] hover:bg-desk lg:px-5 [&::-webkit-details-marker]:hidden">
+        {title}
+        <Chevron />
+      </summary>
+      <div className="flex flex-col gap-2.5 px-4 pb-4 pt-1 text-small leading-[1.5] text-muted lg:px-5">{children}</div>
+    </details>
+  );
+}
+export const Folds = ({ children }: { children: ReactNode }) => <div className="divide-y divide-line border border-edge bg-surface">{children}</div>;
 
 /** What few people need, folded under one quiet word. */
 export function Details({ children }: { children: ReactNode }) {

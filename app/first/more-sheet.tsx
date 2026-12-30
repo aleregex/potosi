@@ -28,8 +28,8 @@ export function MoreSheet() {
         <>
           <div className="divide-y divide-line border border-edge">
             {empty || !source.faucet ? null : (
-              <TestBondsButton statement={visit.statement} look="row" disabled={!source.left}>
-                {(name) => <Choice icon="bonds" name={name} hint={source.text} />}
+              <TestBondsButton statement={visit.statement} look="row" disabled={!source.left} tell>
+                {(name) => <Choice icon="bonds" name={name} hint={source.text} leads />}
               </TestBondsButton>
             )}
             {(["deposit", "withdraw"] as const).map((action) => (
@@ -53,14 +53,14 @@ export function MoreSheet() {
   );
 }
 
-/** One row: a drawing, what it does and when it is for. */
-function Choice({ icon, name, hint, leads = false }: { icon: IconName; name: string; hint: string; leads?: boolean }) {
+/** One row of a list of ways: a drawing, what it does and when it is for. */
+export function Choice({ icon, name, hint, leads = false }: { icon: IconName; name: string; hint?: string; leads?: boolean }) {
   return (
     <>
       <Glyph name={icon} className="size-6" />
       <span className="min-w-0 flex-1 leading-[1.3]">
         {name}
-        <span className="block text-note font-normal text-muted">{hint}</span>
+        {hint === undefined ? null : <span className="block text-note font-normal text-muted">{hint}</span>}
       </span>
       {leads ? <Next className="text-muted" /> : null}
     </>

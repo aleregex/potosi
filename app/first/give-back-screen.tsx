@@ -33,7 +33,7 @@ export function GiveBackScreen() {
 
 function GiveBackForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; lacks: Missing | null }) {
   const { copy } = useCopy();
-  const { money, exactMoney, bonds } = useFigures();
+  const { money, exactMoney, shortMoney, bonds } = useFigures();
   const { client, account, statement, price } = visit;
   const send = useSend(visit);
   const t = copy.giveBack;
@@ -89,7 +89,7 @@ function GiveBackForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<t
           )
         }
         action={
-          <ActionButton testId="give-back-submit" replace look={off ? "off" : "primary"} disabled={off || amount === 0n} action={() => hold(() => send({ kind: "repay", amount }, () => giveBack(client, account.address, amount)))}>
+          <ActionButton testId="give-back-submit" replace look={off ? "off" : "primary"} disabled={off || amount === 0n} doing={{ title: fill(copy.progress.doing.giveBack, { amount: shortMoney(amount) }), steps: ["network"] }} action={() => hold(() => send({ kind: "repay", amount }, () => giveBack(client, account.address, amount)))}>
             {off ? copy.account.actions.giveBack : input.fault === "above" ? copy.amount.less : amount === 0n ? t.submitEmpty : fill(t.submit, { amount: exactMoney(amount) })}
           </ActionButton>
         }

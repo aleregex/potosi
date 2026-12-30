@@ -77,7 +77,14 @@ export interface PotosiContextValue {
     signOut: () => Promise<void>;
   } | null;
   /** The visitor's own wallet extension, on testnet. null in mock mode and while the mode is starting. */
-  wallet: { networkName: string; connect: () => Promise<void> } | null;
+  wallet: {
+    networkName: string;
+    connect: () => Promise<void>;
+    /** Whether the account on screen is the wallet's. */
+    active: boolean;
+    /** Calls back when the wallet is asked to sign and when it has answered. Returns the way to stop. */
+    onAsk: (listener: (asking: boolean) => void) => () => void;
+  } | null;
   /** Whether the account on screen is a test one that this browser made: leaving it loses it for good. */
   testAccount: boolean;
   /** Ends the visit of whichever account is on screen. */
@@ -295,8 +302,10 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
         setSnapshot(null);
         setAccount(address);
       },
+      active: account !== null && access.current() === account,
+      onAsk: (listener) => access.onAsk?.(listener) ?? (() => {}),
     };
-  }, [backend]);
+  }, [backend, account]);
 
   const testAccount = account !== null && passkey?.active !== true && backend?.wallet?.current() !== account;
 

@@ -261,7 +261,7 @@ body {
 
 @media (max-width: 63.99rem) {
   :root {
-    --bar: calc(76px + env(safe-area-inset-bottom));
+    --bar: calc(80px + env(safe-area-inset-bottom));
   }
 }
 
@@ -322,9 +322,13 @@ dialog.sheet {
   outline-offset: 2px;
 }
 
-/* What moves: the pillars of a wait, a block in the place of what is read, and a bar or a coin crossing the money map once, out of sight before and after. */
+/* What moves: the pillars of a wait, the mark that is struck while an operation is on its way, the sign of how it ended, a block in the place of what is read, and a bar or a coin crossing the money map once, out of sight before and after. */
 @theme {
   --animate-pillar: pillar 900ms ease-in-out infinite;
+  --animate-strike: strike 2.4s ease-in-out infinite both;
+  --animate-strike-letter: strike-letter 2.4s ease-in-out infinite both;
+  --animate-draw: draw 380ms ease-out 140ms both;
+  --animate-appear: appear 240ms ease-out both;
   --animate-wait: wait 1.6s ease-in-out infinite;
   --animate-cross-x: cross-x 700ms ease-in-out both;
   --animate-cross-y: cross-y 700ms ease-in-out both;
@@ -336,6 +340,55 @@ dialog.sheet {
     }
     40% {
       transform: scaleY(1);
+    }
+  }
+
+  /* The mark being struck: it fills from the ground, stays whole for a moment, and goes. */
+  @keyframes strike {
+    0% {
+      transform: scaleY(0);
+    }
+    30%,
+    82% {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scaleY(1);
+      opacity: 0;
+    }
+  }
+
+  @keyframes strike-letter {
+    0%,
+    34% {
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+    36% {
+      opacity: 1;
+    }
+    60%,
+    82% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+      opacity: 0;
     }
   }
 

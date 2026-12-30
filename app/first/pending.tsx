@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
+import { Cross, Striking } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
-import { PENDING_MS, landed, receiptOf, type Pending } from "@/lib/potosi";
-import { ActionButton, BANNER, BANNER_BUTTON } from "./action-button";
+import { PENDING_MS, landed, receiptOf, type Pending, type PendingKind } from "@/lib/potosi";
+import { ActionButton } from "./action-button";
 import { useFigures } from "./figures";
 import { ButtonLink, Screen, Title } from "./parts";
 import { useGo } from "./sheet";
+import { StatusLine } from "./status-line";
 import { useForget, usePending } from "./use-send";
 import type { Visit } from "./use-statement";
 
@@ -94,6 +96,7 @@ function OnItsWay({ pending, visit, stay }: { pending: Pending; visit: Visit; st
       back="room"
       intro={
         <div role="status" className="flex flex-col gap-3" data-testid="pending" data-state={state}>
+          {state === "gone" ? null : <Striking />}
           <Title>{state === "gone" ? t.goneTitle : t.title}</Title>
           <p className="text-body leading-[1.45] text-muted">{fill(state === "gone" ? t.gone : t.text, { operation })}</p>
         </div>
@@ -113,8 +116,11 @@ function OnItsWay({ pending, visit, stay }: { pending: Pending; visit: Visit; st
   );
 }
 
-/** The same in one line, on the account. Once it is found the figures say it. */
-export function PendingLine({ visit }: { visit: Visit }) {
+/** Where each kind of operation is sent from: its screen says how it goes while nobody knows. */
+const PATH: Record<PendingKind, string> = { deposit: "/deposit", withdraw: "/withdraw", mint: "/get", repay: "/give-back", buy: "/buy", sell: "/sell", exit: "/exit" };
+
+/** The same in one thin line, on the account. A press opens it. Once it is found the figures say it. */
+export function PendingLine({ visit, open }: { visit: Visit; open: (path: string, from: HTMLElement) => void }) {
   const { copy } = useCopy();
   const pending = usePending(visit.account.address);
   const forget = useForget();
@@ -123,11 +129,13 @@ export function PendingLine({ visit }: { visit: Visit }) {
   const t = copy.pending;
   if (pending === null) return null;
   return (
-    <div role="status" data-testid="pending-line" data-state={state} className={BANNER}>
-      <p>{fill(state === "gone" ? t.lineGone : t.line, { operation: name(pending) })} </p>
+    <div className="flex min-w-0 items-center">
+      <StatusLine testId="pending-line" data-state={state} still={state === "gone"} onPress={(from) => open(PATH[pending.kind], from)}>
+        {fill(state === "gone" ? t.lineGone : t.line, { operation: name(pending) })}{" "}
+      </StatusLine>
       {state === "gone" ? (
-        <button type="button" onClick={forget} className={BANNER_BUTTON}>
-          {t.dismiss}
+        <button type="button" aria-label={t.dismiss} onClick={forget} className="grid size-11 shrink-0 place-items-center hover:bg-surface">
+          <Cross />
         </button>
       ) : null}
     </div>

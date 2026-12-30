@@ -14,8 +14,10 @@ import { ThemeSwitch } from "./theme";
 
 export function Brand() {
   const { copy } = useCopy();
+  // Whoever has an account is taken to it: the first screen has nothing for them any more.
+  const inside = usePotosi().account !== null;
   return (
-    <Link href="/" aria-label={copy.header.home} className="-my-[9px] inline-flex min-h-11 items-center gap-2.5">
+    <Link href={inside ? "/account" : "/"} aria-label={inside ? copy.header.toAccount : copy.header.home} data-testid="brand" className="-my-[9px] inline-flex min-h-11 items-center gap-2.5">
       <Logo className="h-[26px] w-[20.4px]" />
       <span className="font-serif text-head font-semibold leading-none">Potosí</span>
     </Link>
@@ -78,7 +80,7 @@ function LanguageMenu() {
 }
 
 /** One language of the menu: a link, which works without scripts and without cookies. Its look is `.language-choice` in globals.css, to keep it short. */
-function LanguageChoice({ code, path }: { code: Locale; path: string }) {
+function LanguageChoice({ code, path, name = "language" }: { code: Locale; path: string; name?: string }) {
   const { locale } = useCopy();
   return (
     <a
@@ -86,7 +88,7 @@ function LanguageChoice({ code, path }: { code: Locale; path: string }) {
       lang={code}
       hrefLang={code}
       aria-current={code === locale ? "true" : undefined}
-      data-testid={`language-${code}`}
+      data-testid={`${name}-${code}`}
       className="language-choice"
       // With the choice already kept, the link comes back to this same address, without the language in it (proxy.ts).
       onClick={(event) => {
@@ -104,7 +106,22 @@ function LanguageChoice({ code, path }: { code: Locale; path: string }) {
   );
 }
 
-const LanguageChoiceHere = ({ code }: { code: Locale }) => <LanguageChoice code={code} path={plainPath(usePathname())} />;
+const LanguageChoiceHere = (props: { code: Locale; name?: string }) => <LanguageChoice {...props} path={plainPath(usePathname())} />;
+
+/** The same languages in a row, for the page of settings. */
+export function LanguageRow() {
+  return (
+    <ul className="flex divide-x divide-line border border-edge">
+      {LOCALES.map((code) => (
+        <li key={code} className="flex-1">
+          <Suspense fallback={<LanguageChoice code={code} path="/" name="profile-language" />}>
+            <LanguageChoiceHere code={code} name="profile-language" />
+          </Suspense>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** The menu of languages. Choosing one loads the page in it: its texts come from the server. */
 export function LanguageSwitch() {
@@ -164,7 +181,7 @@ const CHOICE = "inline-flex min-h-11 items-center border border-edge px-3.5 font
  * only here, so it says that and asks once more. A wallet or a passkey can
  * come back, so it just leaves.
  */
-function Leave() {
+export function Leave() {
   const { copy } = useCopy();
   const { mode, testAccount, leave } = usePotosi();
   const [asking, setAsking] = useState(false);
@@ -192,7 +209,7 @@ function Leave() {
 }
 
 /** The foot of every page: the brand on a ground of ink, what Potosí does in one line, and everything that is not on the main path. */
-export function Footer({ children, width = "max-w-[1200px] lg:px-10" }: { children?: ReactNode; width?: string }) {
+export function Footer({ children, width = "max-w-[1200px] lg:px-10", leaves = true }: { children?: ReactNode; width?: string; leaves?: boolean }) {
   const { copy } = useCopy();
   const { account } = usePotosi();
   return (
@@ -222,7 +239,7 @@ export function Footer({ children, width = "max-w-[1200px] lg:px-10" }: { childr
                   {copy.footer.about}
                 </Link>
               </li>
-              {account === null ? null : (
+              {account === null || !leaves ? null : (
                 <li>
                   <Leave />
                 </li>

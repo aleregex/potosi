@@ -49,7 +49,7 @@ test("the places of the app are one press away, the one in use is marked, and a 
   const bar = page.getByRole("navigation", { name: t.header.menu });
   await expect(bar).toHaveCount(1);
   const marked = bar.locator("[aria-current=page]");
-  for (const [name, url] of [[t.header.nav.yield, "/yield"], [t.header.nav.proof, "/proof"], [t.header.nav.more, "/advanced"], [t.header.nav.account, "/account"]] as const) {
+  for (const [name, url] of [[t.header.nav.yield, "/yield"], [t.header.nav.profile, "/profile"], [t.header.nav.account, "/account"]] as const) {
     await bar.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${url}$`));
     await expect(marked).toHaveText(name);
@@ -93,6 +93,47 @@ test("the drawings of the first screen are named, are asked for late, and none i
     else expect(words.x + words.width <= drawing.x || drawing.x + drawing.width <= words.x).toBe(true);
   }
   expect(await fits(page)).toBe(true);
+});
+
+test("the picture of the first screen has every drawing and is in the first view with the headline and the button", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const hero = tid(page, "hero-picture");
+  await expect(hero).toHaveAccessibleName(t.enter.picture);
+  await expect.poll(() => hero.locator("img").evaluateAll((images: HTMLImageElement[]) => images.filter(({ naturalWidth }) => naturalWidth === 0).length)).toBe(0);
+  for (const seen of [page.getByRole("heading", { level: 1 }), hero, tid(page, "enter-test")]) await expect(seen).toBeInViewport({ ratio: 1 });
+  // The places are an account's: before entering there is no bar to stand over the button.
+  await expect(tid(page, "place-bar")).toHaveCount(0);
+});
+
+test("the picture of the first screen makes no width of its own", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await fits(page), `${width}`).toBe(true);
+  }
+});
+
+test("the picture follows the mouse, and stays still for whoever asked for less motion", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone has no mouse");
+  const hero = tid(page, "hero-picture");
+  const coin = hero.locator('[data-layer="blank-silver-coin"]');
+  const running = () => hero.evaluate((stage) => stage.getAnimations({ subtree: true }).filter((one) => one instanceof CSSAnimation).length);
+  const point = async () => {
+    const box = (await hero.boundingBox())!;
+    await page.mouse.move(box.x + 5, box.y + 5);
+  };
+  const moved = () => coin.evaluate((layer) => getComputedStyle(layer).transform);
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  expect(await running()).toBeGreaterThan(0);
+  await point();
+  await expect.poll(async () => Number((await moved()).match(/-?[\d.]+/g)?.at(-2))).toBeLessThan(-8);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await running()).toBe(0);
+  expect(await moved()).toBe("none");
 });
 
 test("scrolling the first screen never puts its sections over the words and buttons above them", async ({ page }) => {

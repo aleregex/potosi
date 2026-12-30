@@ -145,7 +145,8 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   await expect(tid(page, "go-more")).toBeFocused();
   await page.goto("/yield");
   await expect(tid(page, "chart-caption")).toBeVisible();
-  await tid(page, "back").click();
+  await page.getByRole("navigation", { name: copy.header.menu }).getByRole("link", { name: copy.header.nav.account, exact: true }).click();
+  await expectScreen(page, /\/account$/, "main-get");
   await page.goto("/dollars");
   await expectScreen(page, /\/dollars$/, "go-get");
   await expect(tid(page, "owed")).toHaveText(money(0n));

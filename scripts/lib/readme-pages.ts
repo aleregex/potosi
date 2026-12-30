@@ -74,11 +74,11 @@ export function propertyTests(): PropertyTest[] {
   ];
 }
 
-/** Pages of the app: the screens of the first path, without the two that only show records, and those behind "Advanced". */
+/** Pages of the app: the screens of the first path, without the four beside it (three show records, one is the profile), and those behind "Advanced". */
 function screens(): { first: number; advanced: number } {
   const pages = globSync("app/[[]lang]/**/page.tsx", { cwd: ROOT }).map((path) => path.replaceAll("\\", "/"));
   const within = (group: string) => pages.filter((path) => path.includes(`/(${group})/`));
-  return { first: within("first").filter((path) => !/\/(proof|accounts)\/page\.tsx$/.test(path)).length, advanced: within("advanced").length };
+  return { first: within("first").filter((path) => !/\/(proof|accounts|operations|profile)\/page\.tsx$/.test(path)).length, advanced: within("advanced").length };
 }
 
 /** The contracts of deployments/testnet.json as a table. */

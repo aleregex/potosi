@@ -931,19 +931,19 @@ describe("screen 3, receipt", () => {
     expect(await text("stamp")).toBe("Entregado");
     expect(await text("receipt-kept")).toBe("1.000 bonos");
     expect(await text("receipt-owed")).toBe("$300,00");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Tienes $300 más en tu billetera.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Sacaste dólares.");
   });
 
   it("has one for bonds deposited and one for bonds withdrawn", async () => {
     const { hash } = run("deposit", 1_000);
     await open(hash);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Guardaste 1.000 bonos.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Guardaste bonos.");
     expect(await text("receipt-amount")).toBe("1.000 bonos");
     expect(await text("stamp")).toBe("Recibido");
     expect(await text("receipt-kept")).toBe("1.000 bonos");
     cleanup();
     await open(run("withdraw", 400).hash);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Retiraste 400 bonos.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Retiraste bonos.");
     expect(await text("stamp")).toBe("Entregado");
     expect(await text("receipt-kept")).toBe("600 bonos");
   });
@@ -952,7 +952,7 @@ describe("screen 3, receipt", () => {
     take(300);
     const part = run("repay", 100).hash;
     await open(part);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Devolviste $100.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Devolviste dólares.");
     expect(screen.queryByTestId("receipt-withdraw")).toBeNull();
     cleanup();
     await open(run("repay", 200).hash);
@@ -962,7 +962,7 @@ describe("screen 3, receipt", () => {
     cleanup();
     // The first one keeps saying what it was.
     await open(part);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Devolviste $100.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Devolviste dólares.");
     cleanup();
     await open(run("withdraw", 1_000).hash);
     expect(screen.getByTestId("go-free").getAttribute("href")).toBe("/free");

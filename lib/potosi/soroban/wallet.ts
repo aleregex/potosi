@@ -31,13 +31,17 @@ export interface WalletOptions {
 }
 
 export function walletAccount({ network, session, load = loadWalletSdk, prepare }: WalletOptions): WalletAccess & { signers: Signers } {
+  // Only for the screens: nothing of what is signed or sent depends on who listens.
+  const listeners = new Set<(asking: boolean) => void>();
+  const tell = (asking: boolean) => listeners.forEach((listener) => listener(asking));
   const signerOf = (address: Address): TransactionSigner => ({
     address,
     // A person reads the request before approving it.
     validSecs: 300,
     async sign(transaction: Transaction) {
       const sdk = await load();
-      const { signedTxXdr, error } = await sdk.signTransaction(transaction.toXdr(), { address, networkPassphrase: Networks.TESTNET });
+      tell(true);
+      const { signedTxXdr, error } = await sdk.signTransaction(transaction.toXdr(), { address, networkPassphrase: Networks.TESTNET }).finally(() => tell(false));
       if (error || !signedTxXdr) throw new PotosiError("WalletDeclined");
       const signed = TransactionBuilder.fromXdr(signedTxXdr, Networks.TESTNET);
       // Only signatures are taken from the wallet, and only over what was asked.
@@ -64,6 +68,10 @@ export function walletAccount({ network, session, load = loadWalletSdk, prepare 
       session.clearHistory();
     },
     current: () => session.wallet(),
+    onAsk(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
     signers: (address) => {
       if (session.wallet() !== address) return null;
       const signer = signerOf(address);

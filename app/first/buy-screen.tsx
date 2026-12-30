@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
@@ -15,8 +15,8 @@ import { First, Way } from "./first";
 import { useHandOver } from "./instead";
 import { ButtonLink, Lead, Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
+import type { StepName } from "./progress";
 import { useInSheet } from "./sheet";
-import { StepLine } from "./step-line";
 import { TestBondsButton, sellsHere, useBondSource } from "./test-bonds";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
@@ -114,6 +114,7 @@ function TestUsdcButton({ visit, look }: { visit: BuyVisit; look: keyof typeof B
   return (
     <ActionButton
       testId="get-usdc"
+      doing={{ title: fill(copy.progress.doing.testUsdc, { usdc: `${formatWhole(TEST_USDC, locale)} ${copy.amount.usdc}` }), steps: ["network"] }}
       look={look}
       explain={(error, text) => (isPotosiError(error) && error.errorName === "FaucetCapReached" ? copy.buy.usdcUsed : text)}
       action={async () => {
@@ -133,7 +134,6 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
   const { usdc, bonds, fineMoney } = useFigures();
   const { client, account, desk } = visit;
   const send = useSend(visit);
-  const [step, setStep] = useState<"buy" | "deposit" | null>(null);
   const t = copy.buy;
   const { price } = desk;
   const off = lacks !== null;
@@ -144,23 +144,18 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
   const limit = { usdc: usdc(most) };
 
   /** Buys, and then deposits what was bought. The receipt of the purchase says whether the second one happened. */
-  async function buy(): Promise<string> {
+  async function buy(step: (at: StepName) => void): Promise<string> {
     let bought = 0n;
-    setStep("buy");
-    try {
-      const receipt = await send({ kind: "buy", amount, before: desk.usdc }, async () => {
-        const purchase = await client.buyBonds(account.address, amount, leastBonds(receives));
-        bought = purchase.bonds;
-        return purchase;
-      });
-      // An earlier purchase whose answer was lost is only looked up: its bonds wait in the wallet.
-      if (bought === 0n) return receipt;
-      setStep("deposit");
-      await send({ kind: "deposit", amount: bought }, () => moveBonds(client, account.address, "deposit", bought)).catch(() => {});
-      return receipt;
-    } finally {
-      setStep(null);
-    }
+    const receipt = await send({ kind: "buy", amount, before: desk.usdc }, async () => {
+      const purchase = await client.buyBonds(account.address, amount, leastBonds(receives));
+      bought = purchase.bonds;
+      return purchase;
+    });
+    // An earlier purchase whose answer was lost is only looked up: its bonds wait in the wallet.
+    if (bought === 0n) return receipt;
+    step("deposit");
+    await send({ kind: "deposit", amount: bought }, () => moveBonds(client, account.address, "deposit", bought)).catch(() => {});
+    return receipt;
   }
 
   return (
@@ -195,6 +190,7 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
           </>
         }
         help={off ? null : t.happens}
+        signatures={off ? 0 : 2}
         details={
           <>
             <p data-testid="buy-who-sells">{t.text}</p>
@@ -206,19 +202,17 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
           </>
         }
         action={
-          <>
-          <StepLine steps={["buy", "deposit"]} words={t.steps} at={step} />
           <ActionButton
             testId="buy-submit"
             replace
             look={off ? "off" : "primary"}
             disabled={off || receives === 0n}
             explain={(error, text) => (isPotosiError(error) && error.errorName === "StalePrice" ? t.notNow.stale : text)}
-            action={() => hold(buy)}
+            doing={{ title: fill(copy.progress.doing.buy, { bonds: bonds(receives) }), steps: ["buy", "deposit"] }}
+            action={(step) => hold(() => buy(step))}
           >
             {off ? copy.meta.buy : input.fault === "above" ? copy.amount.less : receives === 0n ? t.empty : fill(t.submit, { usdc: usdc(amount) })}
           </ActionButton>
-          </>
         }
       />
     </Screen>

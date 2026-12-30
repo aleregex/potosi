@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MockClient, MockWorld, SCALE, TEST_WALLET_BONDS } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
+import { OperationsScreen } from "./operations-screen";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/account", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
@@ -24,24 +25,36 @@ const show = () => renderScreen(<AccountScreen />, { world, account: ME, locale:
 const rows = async () => (await screen.findAllByTestId("operation")).length;
 
 describe("the operations of an account", () => {
-  it("are the last five, and all of them after one press", async () => {
+  it("are the last three, with the way to all of them", async () => {
     operations(8);
     show();
-    expect(await rows()).toBe(5);
+    expect(await rows()).toBe(3);
     const more = screen.getByTestId("operations-all");
-    expect([more.textContent, more.getAttribute("aria-expanded")]).toEqual(["Show all 8", "false"]);
-    fireEvent.click(more);
-    expect(await rows()).toBe(8);
-    expect([more.textContent, more.getAttribute("aria-expanded")]).toEqual(["Show fewer", "true"]);
-    fireEvent.click(more);
-    expect(await rows()).toBe(5);
+    expect([more.textContent, more.getAttribute("href")]).toEqual(["Show all 8", "/operations"]);
   });
 
-  it("have no button for more when there are no more", async () => {
-    operations(5);
+  it("have no way to more when there are no more", async () => {
+    operations(3);
     show();
-    expect(await rows()).toBe(5);
+    expect(await rows()).toBe(3);
     expect(screen.queryByTestId("operations-all")).toBeNull();
+  });
+
+  it("are all on their own screen, by day, each with its receipt", async () => {
+    operations(5);
+    world.advance(24 * 3_600);
+    world.execute(ME, { kind: "withdraw", user: ME, amount: SCALE });
+    renderScreen(<OperationsScreen />, { world, account: ME, locale: "en" });
+    expect(await rows()).toBe(6);
+    const days = screen.getAllByTestId("operations-day");
+    expect(days.map((day) => [within(day).getByRole("heading").textContent, within(day).getAllByTestId("operation").length])).toEqual([["Today", 1], ["Yesterday", 5]]);
+    const [first] = screen.getAllByTestId("operation");
+    expect(first.textContent).toContain("Done.");
+    fireEvent.click(within(first).getByRole("button"));
+    expect(screen.getByTestId<HTMLDialogElement>("sheet").open).toBe(true);
+    expect((await screen.findByTestId("receipt-amount")).textContent).toBe("1 bond");
+    fireEvent.click(screen.getByTestId("back-to-account"));
+    expect(screen.getByTestId<HTMLDialogElement>("sheet").open).toBe(false);
   });
 
   it("are grey rows while they are read, never a list that looks empty", async () => {
