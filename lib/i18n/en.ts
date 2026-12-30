@@ -85,7 +85,7 @@ export const en: Copy = {
   },
   enter: {
     coin: "Potosí · Vale un Potosí · ",
-    picture: "The Cerro Rico of Potosí over the colonial town, with a silver coin above it",
+    picture: "The historic Villa Imperial of Potosí at the foot of Cerro Rico, with a ribbon of silver around the hill and a silver coin that bears the mark of Potosí",
     /** What is drawn beside each text further down. */
     pictures: {
       buy: "One hand offers three silver coins and another a certificate with the Cerro Rico on it",

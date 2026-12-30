@@ -6,20 +6,41 @@
   aspect-ratio: 4 / 3;
   isolation: isolate;
   user-select: none;
+  --push-x: 0px;
+  --push-y: 0px;
 }
 
+/* At night the pale edges of the land go into the dark of the page. By day they are already its colour. The clouds, the ribbon and the coin are over this. */
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: -1.5%;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(56% 54% at 50% 50%, transparent 57%, light-dark(transparent, var(--desk)) 97%);
+}
+
+/* Where a drawing sits, and how far the pointer pushes it. */
 .layer {
   position: absolute;
   pointer-events: none;
-  transform-origin: center;
+  transform: translate3d(calc(var(--push-x) * var(--depth)), calc(var(--push-y) * var(--depth)), 0);
+  transition: transform 450ms ease-out;
+}
+
+.over {
+  z-index: 2;
 }
 
 .drawing {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: contain;
+  height: auto;
+}
+
+/* The colour of a mask does not show, only how solid it is: whole by day, not at night. */
+.washed {
+  mask-image: linear-gradient(light-dark(#000, rgb(0 0 0 / 0.6)) 0 100%);
 }
 
 /* The mark of Potosí struck on the coin: it moves with it. */
@@ -27,40 +48,29 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 39%;
+  width: auto;
   height: 55%;
-  object-fit: contain;
   transform: translate(-50%, -50%);
   mix-blend-mode: multiply;
   opacity: 0.88;
 }
 
-.still {
-  animation: none;
+.cloud {
+  animation: cloud-drift 18s ease-in-out infinite alternate;
 }
 
-.cloud {
-  animation: cloud-drift 11s ease-in-out infinite alternate;
+/* The one at the right goes the other way, and slower. */
+.layer:nth-child(2) > .cloud {
+  animation-duration: 25s;
+  animation-direction: alternate-reverse;
 }
 
 .ribbon {
   animation: ribbon-float 6s ease-in-out infinite;
 }
 
-.mist {
-  animation: mist-drift 9s ease-in-out infinite alternate;
-}
-
 .coin {
   animation: coin-float 5s ease-in-out infinite;
-}
-
-.wheel {
-  animation: wheel-spin 14s linear infinite;
-}
-
-.water {
-  animation: water-flow 2.4s ease-in-out infinite;
 }
 
 .glint {
@@ -71,17 +81,12 @@
   animation: stroke-pulse 8s ease-in-out infinite;
 }
 
-.glow {
-  mix-blend-mode: screen;
-  animation: amber-glow 4.3s ease-in-out infinite alternate;
-}
-
 @keyframes cloud-drift {
   from {
-    transform: translateX(-22%);
+    transform: translateX(-4%);
   }
   to {
-    transform: translateX(22%);
+    transform: translateX(4%);
   }
 }
 
@@ -95,17 +100,6 @@
   }
 }
 
-@keyframes mist-drift {
-  from {
-    transform: translateX(-30%);
-    opacity: 0.7;
-  }
-  to {
-    transform: translateX(30%);
-    opacity: 1;
-  }
-}
-
 @keyframes coin-float {
   0%,
   100% {
@@ -113,24 +107,6 @@
   }
   50% {
     transform: translateY(-9%) rotate(4deg);
-  }
-}
-
-@keyframes wheel-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes water-flow {
-  0%,
-  100% {
-    opacity: 0.6;
-    transform: translateY(-2%);
-  }
-  50% {
-    opacity: 1;
-    transform: translateY(2%);
   }
 }
 
@@ -157,18 +133,14 @@
   }
 }
 
-@keyframes amber-glow {
-  from {
-    opacity: 0.1;
-  }
-  to {
-    opacity: 0.75;
-  }
-}
-
-/* Whoever asked for less motion gets the picture still. */
+/* Whoever asked for less motion gets the picture still, under the pointer too. */
 @media (prefers-reduced-motion: reduce) {
   .layer {
+    transform: none;
+    transition: none;
+  }
+
+  .layer > * {
     animation: none;
   }
 }
