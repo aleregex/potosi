@@ -213,7 +213,7 @@ A bond earns a little every day, so between one official value and the next the 
 |---|---|
 | Vault, PTSI and price contracts | Real: our code, deployed, with real transactions |
 | The bond | A test token of ours. It is not USTRY and nothing backs it |
-| The official price | Started as an invented value. Our reporter copies USTRY's real one from mainnet as soon as the feed has a newer value; testnet can hold either, and `node scripts/report-nav.ts --check` says which |
+| The official price | Started as an invented value. When our reporter runs, it copies USTRY's real one from mainnet if the feed has a newer value; testnet can hold either, and `node scripts/report-nav.ts --check` says which |
 | The three price sources (oracles) | Stand-ins of ours, fed from that same price. They are not independent |
 | The swap and lending pools | Real Soroswap and Blend test contracts. The liquidity is ours, and the lending pool's prices are assumed |
 
@@ -230,7 +230,7 @@ In the simulated app, the one in the pictures above, nothing leaves the browser.
 - **A wallet of your own** was tested with a stand-in that answers in the extension's place. [No run with the extension itself is recorded](docs/simulated.md#testnet).
 - **One dollar for several bonds.** A vault holds one bond, and PTSI accepts one vault for ever, so each bond would have its own dollar. [The design](docs/several-bonds.md) needs a new release.
 - **Who may hold the bond.** USTRY's terms exclude US persons, and whether a contract may hold it for several people is an open question for the issuer and a lawyer ([mainnet.md](docs/mainnet.md#the-bond)). We have not read the terms of the other bonds: "can hold" is about their code ([the second ring](docs/market.md#ring-2-the-same-network)).
-- **The random tests of the vault** have no helper, pause or fall in the official value ([what they do not reach](docs/security.md#fuzzing)). The long version runs by hand; when that page was written, the nightly run on GitHub had not happened yet.
+- **The random tests of the vault** have no helper, pause or fall in the official value ([what they do not reach](docs/security.md#fuzzing)). The long version runs by hand: the nightly job [does not run on GitHub at the moment](docs/verification.md#what-ci-runs).
 
 ### Open findings
 
