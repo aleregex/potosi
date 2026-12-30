@@ -20,10 +20,10 @@ Commands to run in a clone, in this order.
 - That the tests pass, or catch what the record says. It runs no test, no build, no contract and no mutant: it checks the records of their last runs. It fails when a measured source, a test of the app or a file of `lib/potosi` changed since `pnpm mutants` and `pnpm coverage` last ran, until they run again. `pnpm judge --tests` also runs the app's tests.
 - That the figures of the market are still true. It compares them with what was recorded; `pnpm market:assets --check` reads them again. Neither says anything about demand: a PASS beside market fit means that figures equal records, and [the evidence against us](docs/market.md#the-evidence-against-us) stands.
 
-**`pnpm judge --live`** then compares the recorded loan and the contracts' code with testnet, byte for byte, and asks the network again for every claim that HTTPS alone can answer. It asks the contracts, by simulation and with no key, whether somebody could get dollars **now**: this fails when the price sources are stale, and names their ages. It counts the accounts again, and looks up the addresses and transactions linked from the README and from the live site's `/proof` page. It does not make a new loan. Its last lines on 27 December 2026, without the time it took:
+**`pnpm judge --live`** then compares the recorded loan and the contracts' code with testnet, byte for byte, and asks the network again for every claim that HTTPS alone can answer. It asks the contracts, by simulation and with no key, whether somebody could get dollars **now**: this fails when the price sources are stale, and names their ages. It counts the accounts again, and looks up the addresses and transactions linked from the README and from the live site's `/proof` page. It does not make a new loan. Its last lines look like this, without the time it took; `N` stands for the number of checks:
 
 ```text
-17 of 17 checks passed
+N of N checks passed
 
 Criterion        What was checked, and passed
 ---------------  ----------------------------
@@ -32,6 +32,7 @@ innovation       price rule replayed on real history, age limit replayed on real
 market fit       market figures equal their records
 code quality     compiled files equal recorded hashes, README figures equal their records, README local links resolve, claims have a supporting answer, mutant and coverage records are current, deployed code equals the files, network claims hold now
 
+Not run: any test, the build, the contracts and the mutants. Of those, only the records of their last runs were checked.
 These are checks of recorded evidence. None of them is a verdict on a criterion.
 ```
 

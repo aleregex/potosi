@@ -386,7 +386,7 @@ The app's cases come from fixed seeds and are the same on each run. The contract
 
 ## What CI runs
 
-**At the moment GitHub runs none of it.** The repository is private and its account has no Actions minutes left, so every job ends in seconds with "The job was not started", the nightly one included. The last run that passed was on 2026-12-24, before most of what is here. A red mark since then says nothing about the code, and no green one speaks for it. The same commands are run by hand on a developer's computer; what they gave, with its date, is in the tables of this page and in [evidence/](evidence/). This is what the workflow would run.
+**At the moment GitHub runs none of it.** The workflows are in the repository and configured: `ci.yml` on a push to `main`, on pull requests and nightly, and [`reporter.yml`](../.github/workflows/reporter.yml), which refreshes testnet's prices, every hour. The repository is private and its account has no Actions minutes left, so every job ends in seconds with "The job was not started", the nightly one included. The last run that passed was on 2026-12-24, before most of what is here. A red mark since then says nothing about the code, and no green one speaks for it. The same commands are run by hand on a developer's computer; what they gave, with its date, is in the tables of this page and in [evidence/](evidence/). This is what the workflow would run.
 
 The workflow is `.github/workflows/ci.yml`. It runs on `main` only, and a newer push replaces a run in progress: a private repository pays for each minute. Branches are checked on the author's machine before they are merged.
 

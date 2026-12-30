@@ -21,7 +21,7 @@ All need the `stellar` CLI and a network. `markets:demo` and `blend:demo` also n
 
 ## What the app shows
 
-My vault has a card, **Where you can use your dollars**, that reads the pool and sends nothing. It has no swap button.
+The Overview page (`/vault`) has a card, **Where you can use your dollars**, that reads the pool and sends nothing. It has no swap button.
 
 | Row | What it says |
 |---|---|
@@ -119,7 +119,7 @@ Shown, with real testnet transactions:
 
 Not shown:
 
-- **Nobody arbitrages by themselves.** The demo's own account does it. No bot watches the pool: `peg:check` runs only when somebody runs it, and the app warns only whoever has My vault open.
+- **Nobody arbitrages by themselves.** The demo's own account does it. No bot watches the pool: `peg:check` runs only when somebody runs it, and the app warns only whoever has the Overview page open.
 - **A price above 1.** The opposite trade (getting PTSI from the vault and selling it) was not run.
 - **Depth.** The pool holds about 500 of each. A few dozen PTSI move it by percents.
 - **Value.** Both tokens are test tokens. The gain is counted with the test USDC at 1 and the bond at our own official value.
