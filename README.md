@@ -58,6 +58,8 @@ What each command covers: [JUDGE.md](JUDGE.md).
 
 ## Why it matters
 
+**Potosí issues a dollar of its own, PTSI, against tokenized Treasury bonds, with no interest, and the share of the bonds' value that can be taken out falls as their price gets old** ([the rule](#an-old-price)). The next case is why the price gets that much care.
+
 **A pool lent against a pushed price this year.** On <!-- figure:february-date -->22 February 2026<!-- /figure --> one small trade moved the market price of USTRY from <!-- figure:february-price-before -->$1.06<!-- /figure --> to <!-- figure:february-price-pushed -->$106.74<!-- /figure -->. A lending pool on Stellar believed it and lent <!-- figure:february-lent -->$10,871,337<!-- /figure --> against <!-- figure:february-worth -->$162,034<!-- /figure --> of bonds, by the transactions on chain. Potosí's contracts, given the same bonds, price and requests, lend nothing ([the record and the replay](docs/february.md), `pnpm february --offline`).
 
 **What is lent against.** <!-- figure:quote-working-share -->"About 0.1% of Stellar's $3.56B in RWAs is working as collateral."<!-- /figure --> (<!-- figure:quote-working-share-source -->[RedStone Research, "Next Phase for RWAs on Stellar: Putting $3.5 Billion to Work"](https://redstone.finance/research/next-phase-rwa-stellar-2026/), figures as of 16 October 2026, read on 27 December 2026<!-- /figure -->.) That counts every tokenized asset, and only loans. Of USTRY itself, on <!-- figure:market-date -->30 December 2026<!-- /figure --> the lending contracts we checked held <!-- figure:market-lending -->$1,946<!-- /figure --> and swap pools <!-- figure:market-swap-share -->9%<!-- /figure --> (`pnpm market:figure`).
@@ -121,6 +123,8 @@ The numbers behind each arrow: [the rules](#the-rules).
 | A plan for mainnet | What a small run would cost, read only. Its <!-- figure:mainnet-steps -->27<!-- /figure --> steps were rehearsed on testnet on <!-- figure:mainnet-rehearsed -->27 December 2026<!-- /figure --> | [The plan](docs/mainnet.md), `pnpm mainnet:plan` |
 
 ## Market
+
+**On testnet today, Potosí issues a dollar of its own, PTSI, against a test Treasury bond, with no interest, up to a share of the bonds' value that falls as their price gets old.** A holder takes the dollars out, gives them back and withdraws the bonds ([a recorded loan](#try-it)), and dollars paid to somebody else can be swapped in a test pool whose liquidity is ours ([the pool](docs/markets.md)).
 
 **Bonds that the vault can hold as it is: <!-- figure:assets-as-is -->$557.3 million<!-- /figure -->** on Stellar, on <!-- figure:assets-date -->30 December 2026<!-- /figure -->, each in its own vault. That is part of <!-- figure:assets-total -->$608.4 million<!-- /figure --> in <!-- figure:assets-count -->11<!-- /figure --> tokenized Treasury funds and notes whose address we could confirm. <!-- figure:assets-largest-share -->98%<!-- /figure --> of what it can hold is one token, <!-- figure:assets-largest -->USDY<!-- /figure -->, which has one price feed on Stellar; our rules ask for two, so nobody could get dollars against it today ([asset by asset](docs/market.md#ring-2-the-same-network)).
 
