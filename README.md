@@ -14,6 +14,13 @@ The simulated app on a desktop, one picture per step. Below, the same app on a p
 |---|---|---|---|
 | ![First screen on a phone: an example with what some bonds are worth, what they earn in a year and the dollars that can be taken out at no interest, one button to start with a test account, and three short answers](docs/img/phone-enter.png) | ![Account screen with dollars out: what the bonds are worth and earn, a line of how they grew with its dates, the round buttons Buy, Dollars, Give back, Sell and More, a card with what is owed, and two wide buttons, buy more and take out dollars](docs/img/phone-account.png) | ![Receipt over the account, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
 
+## Who it is for
+
+- **Somebody who holds tokenized Treasury bonds and needs dollars without selling them.** They deposit the bonds, take out dollars, give them back and withdraw the bonds ([how it works](#how-it-works)).
+- **A wallet or app developer who wants to offer that.** They copy [`lib/potosi`](lib/potosi), which is not a published package, give the client their own way to sign, and add [one button](examples/spend-without-selling.tsx) ([the wallet's side](docs/market.md#who-adopts-it); `pnpm test:snippet` sends its transactions to testnet).
+
+Outside use so far, on testnet: of the <!-- figure:accounts-total -->127<!-- /figure --> accounts that had used the vault on <!-- figure:accounts-date -->30 December 2026<!-- /figure -->, <!-- figure:accounts-not-ours -->0<!-- /figure --> are confirmed as somebody else's ([how they are counted](docs/simulated.md#testnet)).
+
 ## Try it
 
 Press **Start with a test account** on **https://potosi-lemon.vercel.app**: it opens a real testnet account, with nothing to install ([the ways in](docs/app.md#the-ways-in)). <!-- figure:site-state -->When last checked, on 30 December 2026, it had the button for a test account, `/proof`, `/accounts` and six attacks in Break It, as this repository has.<!-- /figure -->
