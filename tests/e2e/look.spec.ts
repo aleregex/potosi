@@ -102,10 +102,8 @@ test("the picture of the first screen has every drawing and is in the first view
   await expect(hero).toHaveAccessibleName(t.enter.picture);
   await expect.poll(() => hero.locator("img").evaluateAll((images: HTMLImageElement[]) => images.filter(({ naturalWidth }) => naturalWidth === 0).length)).toBe(0);
   for (const seen of [page.getByRole("heading", { level: 1 }), hero, tid(page, "enter-test")]) await expect(seen).toBeInViewport({ ratio: 1 });
-  if (!isMobile) return;
-  const bar = (await tid(page, "place-bar").boundingBox())!;
-  const button = (await tid(page, "enter-test").boundingBox())!;
-  expect(button.y + button.height).toBeLessThanOrEqual(bar.y);
+  // The places are an account's: before entering there is no bar to stand over the button.
+  await expect(tid(page, "place-bar")).toHaveCount(0);
 });
 
 test("the picture of the first screen makes no width of its own", async ({ page }) => {
