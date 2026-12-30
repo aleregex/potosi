@@ -62,16 +62,21 @@ test("the sheet keeps the keyboard, closes with Esc and gives the focus back", a
   await expect(sheet).toBeVisible();
   await expect(sheet).toHaveAccessibleName(/\S/);
   expect(await fits(page)).toBe(true);
-  // At the bottom of a phone, in the middle of a desk.
+  // At the bottom of a phone, in the middle of a desk. Both are measured in the room the browser gives to what is
+  // fixed over the page, as the sheet is: where a scrollbar keeps room of its own, as on Linux, that is not the window.
   await expect(async () => {
     const box = (await sheet.boundingBox())!;
-    const window = page.viewportSize()!;
-    if (isMobile) expect(Math.abs(box.y + box.height - window.height)).toBeLessThanOrEqual(1);
-    else expect(Math.abs(box.y * 2 + box.height - window.height)).toBeLessThanOrEqual(2);
-    // Sideways the middle is that of the page as laid out: where the scrollbar takes room of its own, as on
-    // Linux, that is narrower than the window.
-    const width = await page.evaluate(() => document.documentElement.clientWidth);
-    expect(Math.abs(box.x * 2 + box.width - width)).toBeLessThanOrEqual(2);
+    const room = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.cssText = "position:fixed;inset:0;visibility:hidden;pointer-events:none";
+      document.body.append(probe);
+      const { x, y, width, height } = probe.getBoundingClientRect();
+      probe.remove();
+      return { x, y, width, height };
+    });
+    if (isMobile) expect(Math.abs(box.y + box.height - (room.y + room.height))).toBeLessThanOrEqual(1);
+    else expect(Math.abs(box.y * 2 + box.height - (room.y * 2 + room.height))).toBeLessThanOrEqual(2);
+    expect(Math.abs(box.x * 2 + box.width - (room.x * 2 + room.width))).toBeLessThanOrEqual(2);
   }).toPass();
   // The page behind can never be reached. The browser's own bar can, and then the focus is on nothing of the page.
   for (let press = 0; press < 12; press++) {
