@@ -40,23 +40,23 @@
 }
 
 .cloud {
-  animation: cloud-drift 16s ease-in-out infinite alternate;
+  animation: cloud-drift 11s ease-in-out infinite alternate;
 }
 
 .ribbon {
-  animation: ribbon-float 9s ease-in-out infinite;
+  animation: ribbon-float 6s ease-in-out infinite;
 }
 
 .mist {
-  animation: mist-drift 12s ease-in-out infinite alternate;
+  animation: mist-drift 9s ease-in-out infinite alternate;
 }
 
 .coin {
-  animation: coin-float 7s ease-in-out infinite;
+  animation: coin-float 5s ease-in-out infinite;
 }
 
 .wheel {
-  animation: wheel-spin 26s linear infinite;
+  animation: wheel-spin 14s linear infinite;
 }
 
 .water {
@@ -78,10 +78,10 @@
 
 @keyframes cloud-drift {
   from {
-    transform: translateX(-3%);
+    transform: translateX(-22%);
   }
   to {
-    transform: translateX(3%);
+    transform: translateX(22%);
   }
 }
 
@@ -91,17 +91,17 @@
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-1%);
+    transform: translateY(-3.5%) rotate(-0.6deg);
   }
 }
 
 @keyframes mist-drift {
   from {
-    transform: translateX(-5%);
-    opacity: 0.82;
+    transform: translateX(-30%);
+    opacity: 0.7;
   }
   to {
-    transform: translateX(5%);
+    transform: translateX(30%);
     opacity: 1;
   }
 }
@@ -109,10 +109,10 @@
 @keyframes coin-float {
   0%,
   100% {
-    transform: translateY(0) rotate(-2deg);
+    transform: translateY(2%) rotate(-4deg);
   }
   50% {
-    transform: translateY(-4%) rotate(2deg);
+    transform: translateY(-9%) rotate(4deg);
   }
 }
 
@@ -125,10 +125,12 @@
 @keyframes water-flow {
   0%,
   100% {
-    opacity: 0.86;
+    opacity: 0.6;
+    transform: translateY(-2%);
   }
   50% {
     opacity: 1;
+    transform: translateY(2%);
   }
 }
 
@@ -140,8 +142,8 @@
     transform: scale(0.8);
   }
   80% {
-    opacity: 0.95;
-    transform: scale(1.08);
+    opacity: 1;
+    transform: scale(1.3) rotate(20deg);
   }
 }
 
@@ -157,10 +159,10 @@
 
 @keyframes amber-glow {
   from {
-    opacity: 0.14;
+    opacity: 0.1;
   }
   to {
-    opacity: 0.45;
+    opacity: 0.75;
   }
 }
 
