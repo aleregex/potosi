@@ -9,7 +9,7 @@ import { ButtonLink, Screen, Title, Waiting } from "./parts";
 import { TestBondsButton, useBondSource } from "./test-bonds";
 import { useVisit } from "./use-statement";
 
-/** What is done less often: moving bonds between the wallet and Potosí, test bonds, and how the bonds earn. */
+/** What is done less often: moving bonds between the wallet and Potosí, test bonds, how the bonds earn, and the way out when prices fail. */
 export function MoreSheet() {
   const { copy } = useCopy();
   const { client } = usePotosi();
@@ -37,6 +37,9 @@ export function MoreSheet() {
           )}
           <ButtonLink href="/yield" look="outlined" testId="go-yield">
             {copy.account.how}
+          </ButtonLink>
+          <ButtonLink href="/exit" look="quiet" testId="go-exit">
+            {copy.exit.title}
           </ButtonLink>
         </>
       }

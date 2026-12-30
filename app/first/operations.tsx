@@ -9,7 +9,7 @@ type Named = (typeof NAMED)[number];
 const IN_BONDS: readonly string[] = ["faucet", "buy", "deposit", "withdraw", "sell"];
 
 /** The ones the receipt can show. */
-export const WITH_RECEIPT = ["faucet", "buy", "deposit", "mint", "repay", "withdraw", "sell"] as const;
+export const WITH_RECEIPT = ["faucet", "buy", "deposit", "mint", "repay", "withdraw", "sell", "redeem"] as const;
 export const hasReceipt = (kind: string): kind is (typeof WITH_RECEIPT)[number] => (WITH_RECEIPT as readonly string[]).includes(kind);
 
 const isNamed = (kind: string): kind is Named => (NAMED as readonly string[]).includes(kind);

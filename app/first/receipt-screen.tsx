@@ -20,6 +20,7 @@ const SHOWN = {
   mint: { inBonds: false, toWallet: true, title: "title", did: "took" },
   repay: { inBonds: false, toWallet: false, title: "returnedTitle", did: "returned" },
   withdraw: { inBonds: true, toWallet: true, title: "withdrawnTitle", did: "withdrawn" },
+  redeem: { inBonds: false, toWallet: true, title: "swappedTitle", did: "swapped" },
 } as const satisfies Record<(typeof WITH_RECEIPT)[number], object>;
 
 /** Characters of an amount that fit beside the stamp on a phone. Bonds that were bought come with up to seven decimals. */
@@ -77,12 +78,13 @@ export function Receipt({ hash }: { hash: string }) {
     { label: t[did], value: amount, testId: "receipt-amount" },
     ...(operation.kind === "buy" && operation.other !== null ? [{ label: t.paid, value: usdc(operation.other), testId: "receipt-paid" }] : []),
     ...(operation.kind === "sell" && operation.other !== null ? [{ label: t.got, value: money(operation.other), testId: "receipt-got" }] : []),
+    ...(operation.kind === "redeem" && operation.other !== null ? [{ label: t.given, value: bonds(operation.other), testId: "receipt-got" }] : []),
   ];
   const date = { label: t.date, value: formatWhen(operation.time, operations.data!.now, locale), testId: "receipt-date" };
   const kept = { label: t.kept, value: bonds(statement.kept), testId: "receipt-kept" };
   const owed = { label: t.owed, value: money(statement.owed), testId: "receipt-owed" };
   const dollars = { label: t.inWallet, value: money(visit.account.balances.ptsi), testId: "receipt-dollars" };
-  const short = [...own, ...(!recent ? [date] : operation.kind === "mint" ? [owed, dollars] : operation.kind === "repay" ? [owed, kept] : [kept])];
+  const short = [...own, ...(!recent ? [date] : operation.kind === "mint" ? [owed, dollars] : operation.kind === "repay" ? [owed, kept] : operation.kind === "redeem" ? [dollars] : [kept])];
   return (
     <Screen
       intro={
