@@ -23,6 +23,7 @@ import {
 import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
 import { useCloseDelay } from "./figures";
+import { HeroPicture } from "./hero-picture";
 import { HowStrip } from "./how-strip";
 import { ButtonLink, Document, Lead, Note, OpenLine, Screen, Title } from "./parts";
 import { PriceNotice } from "./price-refresh";
@@ -83,13 +84,17 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
         </>
       }
       more={
-        <>
+        <div className="flex flex-col gap-4 max-lg:order-2 lg:contents">
           <HowStrip across={false} />
           <Questions />
-        </>
+        </div>
       }
     >
-      <Example read={price} />
+      <HeroPicture />
+      {/* On a phone the picture and the button come first, and the example after them. On a desk it stays under the picture. */}
+      <div className="max-lg:order-1 lg:contents">
+        <Example read={price} />
+      </div>
     </Screen>
   );
 }
