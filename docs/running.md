@@ -22,10 +22,12 @@ Published app: https://potosi-lemon.vercel.app
 10. [Two of three signatures for the admin](#two-of-three-signatures-for-the-admin)
 11. [Records of runs with a wallet extension and a passkey](#records-of-runs-with-a-wallet-extension-and-a-passkey)
 12. [Adding a tester](#adding-a-tester)
-13. [Publishing the app](#publishing-the-app)
-14. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
-15. [When something does not work](#when-something-does-not-work)
-16. [Repository layout and documentation](#repository-layout-and-documentation)
+13. [Publishing the client package](#publishing-the-client-package)
+14. [Adding a builder](#adding-a-builder)
+15. [Publishing the app](#publishing-the-app)
+16. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
+17. [When something does not work](#when-something-does-not-work)
+18. [Repository layout and documentation](#repository-layout-and-documentation)
 
 ## Run it in one minute
 
@@ -149,12 +151,14 @@ pnpm verify              # lint, typecheck, test, build, test:e2e
 pnpm test:contracts      # every contract test, in a fresh clone too; needs only rustup; several minutes the first time
 pnpm check:contracts     # build, fmt, clippy and tests of every contract (scripts/check-contracts.sh --long adds the long ones)
 pnpm check:secrets       # secret scan of tracked files
+pnpm client:check        # packs the client, installs it in an empty project and runs a loan; --testnet also reads the vault
 pnpm mutants             # do the tests notice small changes in the money rules? about an hour (docs/verification.md)
 pnpm coverage            # which code the tests run, about 4 minutes; needs two Rust tools (docs/verification.md)
 pnpm proof               # checks every claim in docs/claims.json against testnet
 pnpm market:figure       # how much USTRY is on mainnet and in pools, read only (docs/market.md)
 pnpm mainnet:plan        # what a small mainnet run would cost, read only (docs/mainnet.md)
 pnpm testers:add --check # checks every named tester again, on testnet and GitHub (see below)
+pnpm builders:add --check # reads every recorded builder's repository again (see below)
 pnpm readme:figures      # fills in the README's numbers; --check only compares; --update counts the tests again; --site after each deployment
 ```
 
@@ -179,6 +183,7 @@ pnpm peg:check           # price of PTSI in the pool; exit 1 beyond 100 bps from
 ### Services and tools
 
 ```bash
+pnpm client:pack         # builds the tarball of the client into dist-client/; publishes nothing
 pnpm sponsor             # pays the fees of passkey accounts (docs/entry.md)
 pnpm x402:api            # the paid price API and its facilitator (docs/x402.md)
 pnpm x402:call           # pay for one call (--identity <name> or --throwaway)
@@ -412,6 +417,32 @@ pnpm judge --live        # checks the entry again
 ```
 
 and commit `README.md` and `docs/evidence`. `/accounts` shows the new name after the next deployment. To take somebody out, delete their entry and run `pnpm record:accounts` and `pnpm readme:figures`. What an entry proves, and what it does not: [evidence.md](evidence.md#named-testers).
+
+## Publishing the client package
+
+For the owner. **It has not been done:** `@aleregex/potosi-client` is not on the npm registry. It needs the npm account `aleregex`, which owns the scope `@aleregex`; with another account, change `PACKAGE_NAME` in `scripts/lib/client-package.ts` and every place that names the package (`git grep potosi-client`). A published version can never be published again with other content, and npm limits taking one back.
+
+```bash
+git switch main && git pull && pnpm install
+pnpm client:check --testnet          # must end with "client:check passed, testnet read included"
+pnpm client:pack                     # prints the tarball's path, in dist-client/
+npm view @aleregex/potosi-client     # before the first time: E404, the name is free
+npm login                            # as aleregex; npm asks for the second factor
+npm publish dist-client/aleregex-potosi-client-0.1.0.tgz --access public
+npm view @aleregex/potosi-client     # now shows the version
+```
+
+The version is that of `package.json`: raise it there before publishing again, and after a redeployment of the contracts, whose addresses the package holds. Afterwards, correct the sentences that say it is not on the registry: in [README.md](../README.md), in [market.md](market.md#who-adopts-it) and here.
+
+## Adding a builder
+
+For the owner. It needs a network, git and no key or account.
+
+```bash
+pnpm builders:add --repo https://github.com/somebody/their-app --name "Their name" --built "a savings app" --relation "a classmate"
+```
+
+The command clones the repository into a temporary folder without signing in and without checking out or running anything, and refuses it when it is not public over https, is under the name of this repository's owner, has no `package.json` that lists `@aleregex/potosi-client`, or no source file that imports it. `--built` and `--relation` are recorded as "not stated" when left out; `--dry-run` writes nothing. Then `pnpm judge --live`, and commit `docs/evidence/builders.json`. To take somebody out, delete their entry. What an entry shows and what it does not: [evidence.md](evidence.md#builders).
 
 ## Publishing the app
 

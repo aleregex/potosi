@@ -196,7 +196,9 @@ export function SpendWithoutSelling({ client, to, bonds, dollars }: Props) {
 
 <!-- /figure -->
 
-It is [`examples/spend-without-selling.tsx`](../examples/spend-without-selling.tsx). `pnpm test` runs it against the simulated client, and `pnpm test:snippet` sends its two transactions to testnet from a new account ([one such payment](https://stellar.expert/explorer/testnet/tx/943fbe6083b1388efbdeeff1ff4ab3dfc5bf6affb198e9d48b2ca0f934cb210e), 27 December 2026). The client is the app's own ([`lib/potosi`](../lib/potosi)). It is not a published package: today a wallet would copy that folder, and give the client its own way to sign.
+It is [`examples/spend-without-selling.tsx`](../examples/spend-without-selling.tsx). `pnpm test` runs it against the simulated client, and `pnpm test:snippet` sends its two transactions to testnet from a new account ([one such payment](https://stellar.expert/explorer/testnet/tx/943fbe6083b1388efbdeeff1ff4ab3dfc5bf6affb198e9d48b2ca0f934cb210e), 27 December 2026). The client is the app's own ([`lib/potosi`](../lib/potosi)).
+
+**It is not on the npm registry yet.** `pnpm client:pack` builds it into a tarball that installs as `@aleregex/potosi-client`, and a wallet that installs it imports from that name where the button above has `@/lib/potosi`, and gives the client its own way to sign ([the package's page](../scripts/client-package/README.md)). `pnpm client:check` installs the tarball in an empty project, type-checks the button against it and runs a whole loan on the simulation; with `--testnet` it also reads the deployed vault. Who builds on it: [evidence/builders.json](evidence/builders.json), a list that is empty until somebody does ([what an entry shows](evidence.md#builders)).
 
 **An issuer.** Nothing changes in the token. What the vault asks of it:
 
