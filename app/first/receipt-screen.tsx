@@ -98,8 +98,10 @@ export function Receipt({ hash }: { hash: string }) {
           <Ending mark="done">
             <Title>{settled ? t.returnedAllTitle : t[title]}</Title>
           </Ending>
-          {deposited ? <Lead testId="receipt-deposited">{t.earning}</Lead> : waiting ? <Lead testId="receipt-waiting">{t.notDeposited}</Lead> : null}
-          {settled && statement.kept > 0n ? <Lead testId="receipt-free">{fill(t.free, { bonds: bonds(statement.kept) })}</Lead> : null}
+          <div className={inSheet ? "flex flex-col gap-2 text-center empty:hidden" : "contents"}>
+            {deposited ? <Lead testId="receipt-deposited">{t.earning}</Lead> : waiting ? <Lead testId="receipt-waiting">{t.notDeposited}</Lead> : null}
+            {settled && statement.kept > 0n ? <Lead testId="receipt-free">{fill(t.free, { bonds: bonds(statement.kept) })}</Lead> : null}
+          </div>
         </>
       }
       actions={
