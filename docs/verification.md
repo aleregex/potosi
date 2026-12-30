@@ -336,7 +336,7 @@ pnpm coverage --only app         # lib/potosi, with Vitest's V8 provider
 | `bond` contract | 99.3% (150 of 151) | 95.6% (22 of 23) | 99.6% (290 of 291) | not measured | 2026-12-28 |
 | `ptsi` contract | 97.8% (45 of 46) | 87.5% (7 of 8) | 99.0% (104 of 105) | not measured | 2026-12-28 |
 | `test-oracle` contract | 86.9% (20 of 23) | 57.1% (4 of 7) | 94.1% (48 of 51) | not measured | 2026-12-28 |
-| `lib/potosi` | 86.2% (2,724 of 3,160) | 85.2% (829 of 973) | not measured | 84.7% (2,066 of 2,438) | 2026-12-30 |
+| `lib/potosi` | 86.3% (2,760 of 3,197) | 85.5% (850 of 994) | not measured | 84.8% (2,105 of 2,481) | 2026-12-30 |
 
 <!-- /figure -->
 
