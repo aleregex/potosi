@@ -69,6 +69,26 @@ function storageOf(entry: rpc.Api.LedgerEntryResult): Map<string, unknown> {
   return new Map((value.instance.storage ?? []).map(({ key, val }) => [String(scValToNative(key)), scValToNative(val)]));
 }
 
+interface ReportParams {
+  max_nav_jump_bps: number;
+  min_report_gap_secs: bigint;
+}
+
+/**
+ * The parameters a report is checked against. The contract keeps them inside
+ * its rules, and rules that were proposed are the ones in force from their
+ * time on, without any other call. The contracts before the release kept
+ * `Params` by itself.
+ */
+export function paramsInForce(state: ReadonlyMap<string, unknown>, now: number): ReportParams {
+  const pending = state.get("PendingRules") as { rules: { params: ReportParams }; effective_at: bigint } | undefined;
+  if (pending !== undefined && Number(pending.effective_at) <= now) return pending.rules.params;
+  const rules = state.get("Rules") as { params: ReportParams } | undefined;
+  const params = rules?.params ?? (state.get("Params") as ReportParams | undefined);
+  if (params === undefined) throw new Error("the price contract has no rules");
+  return params;
+}
+
 export function testnetPrices(
   rpcUrl: string,
   { price, sources }: { price: string; sources: string[] },
@@ -93,7 +113,7 @@ export function testnetPrices(
     };
     const [state, ...stored] = instances.map((key) => storageOf(at(key, "a price contract")));
     const { nav, timestamp } = state.get("Nav") as NavPoint;
-    const params = state.get("Params") as { max_nav_jump_bps: number; min_report_gap_secs: bigint };
+    const params = paramsInForce(state, Number(closeTime));
     const recent = state.get("Recent") as { nav: bigint; since: bigint }[];
     const sequence = (index: number, role: Role) => {
       const { val } = at(accounts[index], `the account of the ${role} key`);
