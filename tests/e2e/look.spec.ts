@@ -95,6 +95,49 @@ test("the drawings of the first screen are named, are asked for late, and none i
   expect(await fits(page)).toBe(true);
 });
 
+test("the picture of the first screen has every drawing and is in the first view with the headline and the button", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const hero = tid(page, "hero-picture");
+  await expect(hero).toHaveAccessibleName(t.enter.picture);
+  await expect.poll(() => hero.locator("img").evaluateAll((images: HTMLImageElement[]) => images.filter(({ naturalWidth }) => naturalWidth === 0).length)).toBe(0);
+  for (const seen of [page.getByRole("heading", { level: 1 }), hero, tid(page, "enter-test")]) await expect(seen).toBeInViewport({ ratio: 1 });
+  if (!isMobile) return;
+  const bar = (await tid(page, "place-bar").boundingBox())!;
+  const button = (await tid(page, "enter-test").boundingBox())!;
+  expect(button.y + button.height).toBeLessThanOrEqual(bar.y);
+});
+
+test("the picture of the first screen makes no width of its own", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await fits(page), `${width}`).toBe(true);
+  }
+});
+
+test("the picture follows the mouse, and stays still for whoever asked for less motion", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone has no mouse");
+  const hero = tid(page, "hero-picture");
+  const coin = hero.locator('[data-layer="blank-silver-coin"]');
+  const running = () => hero.evaluate((stage) => stage.getAnimations({ subtree: true }).filter((one) => one instanceof CSSAnimation).length);
+  const point = async () => {
+    const box = (await hero.boundingBox())!;
+    await page.mouse.move(box.x + 5, box.y + 5);
+  };
+  const moved = () => coin.evaluate((layer) => getComputedStyle(layer).transform);
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  expect(await running()).toBeGreaterThan(0);
+  await point();
+  await expect.poll(async () => Number((await moved()).match(/-?[\d.]+/g)?.at(-2))).toBeLessThan(-8);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await running()).toBe(0);
+  expect(await moved()).toBe("none");
+});
+
 test("scrolling the first screen never puts its sections over the words and buttons above them", async ({ page }) => {
   // A wide and tall window is where the words used to stay in place while the page moved under them.
   await page.setViewportSize({ width: 1440, height: 1100 });
