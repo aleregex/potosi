@@ -26,7 +26,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | Break It's February attack | **A replay of recorded data on a copy of our rules, not the original pool.** The numbers are the public record of 22 February 2026 ([february.md](february.md)). The lender it is compared with is a model in one line, not anybody's code. |
 | The refused request at the end of the first screens | The mock's own copy of the vault's rule answers. No contract is asked. |
 | The fingerprint and wallet buttons | Off in this mode, and the screen says so. |
-| Figure in the headline of How it works | Typed in from DefiLlama, not fetched live. Our own reading of the chain gives other numbers: [market.md](market.md). |
+| Figure in the headline of How it works | **Recorded**, not fetched live: our own reading of Stellar mainnet (`docs/evidence/market-figure.json`, `pnpm market:figure --update`), shown with its date ([market.md](market.md)). |
 
 ## Testnet
 
