@@ -1,24 +1,24 @@
 {
-  "readAt": "2026-12-27T16:08:35.701Z",
+  "readAt": "2026-12-30T05:57:57.026Z",
   "ringOne": {
-    "total": 12117753,
-    "lending": 1932,
-    "swap": 1149630,
-    "largestAccount": 10361125,
-    "secondAccount": 566760,
-    "otherAccounts": 35139,
+    "total": 12120802,
+    "lending": 1946,
+    "swap": 1149521,
+    "largestAccount": 10363732,
+    "secondAccount": 566776,
+    "otherAccounts": 35627,
     "otherHolders": 280,
-    "elsewhere": 3164
+    "elsewhere": 3196
   },
   "ringTwo": {
     "total": {
       "count": 11,
-      "dollars": 606561457,
-      "lending": 1939,
+      "dollars": 608356323,
+      "lending": 1953,
       "byVerdict": {
-        "as-is": 556122355,
-        "approval-first": 7839286,
-        "not-possible": 42599816
+        "as-is": 557308885,
+        "approval-first": 7760132,
+        "not-possible": 43287306
       }
     },
     "assets": [
@@ -31,15 +31,15 @@
         },
         "confirmedBy": {
           "url": "https://ondo.finance/.well-known/stellar.toml",
-          "readAt": "2026-12-27T16:08:36.387Z"
+          "readAt": "2026-12-30T05:57:57.634Z"
         },
-        "amount": "469688886.3890263",
+        "amount": "470588879.9722327",
         "price": {
-          "value": "1.15822328",
-          "at": "2026-12-27T11:45:20.000Z",
+          "value": "1.15852309",
+          "at": "2026-12-29T23:46:20.000Z",
           "source": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF"
         },
-        "dollars": 544004602,
+        "dollars": 545188083,
         "flags": {
           "approval": false,
           "revocable": true,
@@ -48,8 +48,8 @@
         "feeds": {
           "official": {
             "contract": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF",
-            "value": "1.15822328",
-            "at": "2026-12-27T11:45:20.000Z"
+            "value": "1.15852309",
+            "at": "2026-12-29T23:46:20.000Z"
           },
           "market": null
         },
@@ -67,15 +67,15 @@
         },
         "confirmedBy": {
           "url": "https://public-api.spiko.io/v0/share-classes/",
-          "readAt": "2026-12-27T16:08:50.976Z"
+          "readAt": "2026-12-30T05:58:03.138Z"
         },
-        "amount": "33847955.0355",
+        "amount": "34445961.56427",
         "price": {
-          "value": "1.107415",
-          "at": "2026-12-23T00:00:00.000Z",
+          "value": "1.108148",
+          "at": "2026-12-29T00:00:00.000Z",
           "source": "https://public-api.spiko.io/v0/net-asset-values/USTBL/latest"
         },
-        "dollars": 37483733,
+        "dollars": 38171223,
         "flags": {
           "approval": true,
           "revocable": true,
@@ -99,15 +99,15 @@
         },
         "confirmedBy": {
           "url": "https://etherfuse.com/.well-known/stellar.toml",
-          "readAt": "2026-12-27T16:09:04.067Z"
+          "readAt": "2026-12-30T05:58:08.420Z"
         },
         "amount": "11168950.7435781",
         "price": {
-          "value": "1.08495",
-          "at": "2026-12-27T11:45:20.000Z",
+          "value": "1.085223",
+          "at": "2026-12-29T23:46:20.000Z",
           "source": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF"
         },
-        "dollars": 12117753,
+        "dollars": 12120802,
         "flags": {
           "approval": false,
           "revocable": true,
@@ -116,16 +116,16 @@
         "feeds": {
           "official": {
             "contract": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF",
-            "value": "1.08495",
-            "at": "2026-12-27T11:45:20.000Z"
+            "value": "1.085223",
+            "at": "2026-12-29T23:46:20.000Z"
           },
           "market": {
             "contract": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
-            "value": "1.08353094933975",
-            "at": "2026-12-27T16:05:00.000Z"
+            "value": "1.08373462197776",
+            "at": "2026-12-30T05:55:00.000Z"
           }
         },
-        "lending": 1932,
+        "lending": 1946,
         "verdict": "as-is",
         "reason": "a Stellar asset that anybody can hold, with the functions the vault calls",
         "wraps": null
@@ -139,15 +139,15 @@
         },
         "confirmedBy": {
           "url": "https://centrifuge.io/.well-known/stellar.toml",
-          "readAt": "2026-12-27T16:09:28.322Z"
+          "readAt": "2026-12-30T05:58:32.183Z"
         },
         "amount": "7562528.802325514898508352",
         "price": {
-          "value": "1.04593231",
-          "at": "2026-12-27T11:45:20.000Z",
+          "value": "1.04604986",
+          "at": "2026-12-29T23:46:20.000Z",
           "source": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF"
         },
-        "dollars": 7909893,
+        "dollars": 7910782,
         "flags": {
           "approval": false,
           "revocable": true,
@@ -156,8 +156,8 @@
         "feeds": {
           "official": {
             "contract": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF",
-            "value": "1.04593231",
-            "at": "2026-12-27T11:45:20.000Z"
+            "value": "1.04604986",
+            "at": "2026-12-29T23:46:20.000Z"
           },
           "market": null
         },
@@ -175,7 +175,7 @@
         },
         "confirmedBy": {
           "url": "https://centrifuge.io/.well-known/stellar.toml",
-          "readAt": "2026-12-27T16:09:14.866Z"
+          "readAt": "2026-12-30T05:58:26.079Z"
         },
         "amount": "4547091.586899",
         "price": {
@@ -207,15 +207,15 @@
         },
         "confirmedBy": {
           "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
-          "readAt": "2026-12-27T16:09:42.678Z"
+          "readAt": "2026-12-30T05:58:41.096Z"
         },
         "amount": "1854242.4056744",
         "price": {
-          "value": "1.01",
-          "at": "2026-12-27T14:34:39Z",
+          "value": "1.00",
+          "at": "2026-12-30T05:01:42Z",
           "source": "https://app.rwa.xyz/assets/FLTTX.md"
         },
-        "dollars": 1872784,
+        "dollars": 1854242,
         "flags": {
           "approval": true,
           "revocable": true,
@@ -239,15 +239,15 @@
         },
         "confirmedBy": {
           "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
-          "readAt": "2026-12-27T16:09:38.954Z"
+          "readAt": "2026-12-30T05:58:38.630Z"
         },
-        "amount": "1432257.6244381",
+        "amount": "1401947.3447117",
         "price": {
           "value": "1.00",
-          "at": "2026-12-27T14:34:37Z",
+          "at": "2026-12-30T05:58:41Z",
           "source": "https://app.rwa.xyz/assets/WTGXX.md"
         },
-        "dollars": 1432257,
+        "dollars": 1401947,
         "flags": {
           "approval": true,
           "revocable": true,
@@ -271,15 +271,15 @@
         },
         "confirmedBy": {
           "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
-          "readAt": "2026-12-27T16:09:43.772Z"
+          "readAt": "2026-12-30T05:58:42.241Z"
         },
         "amount": "1020049.1386542",
         "price": {
-          "value": "0.99",
-          "at": "2026-12-27T14:34:41Z",
+          "value": "0.98",
+          "at": "2026-12-30T05:58:43Z",
           "source": "https://app.rwa.xyz/assets/WTSYX.md"
         },
-        "dollars": 1009848,
+        "dollars": 999648,
         "flags": {
           "approval": true,
           "revocable": true,
@@ -303,15 +303,15 @@
         },
         "confirmedBy": {
           "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
-          "readAt": "2026-12-27T16:09:45.934Z"
+          "readAt": "2026-12-30T05:58:43.663Z"
         },
         "amount": "100508.4536455",
         "price": {
-          "value": "9.56",
-          "at": "2026-12-27T14:34:42Z",
+          "value": "9.51",
+          "at": "2026-12-30T05:58:45Z",
           "source": "https://app.rwa.xyz/assets/WTTSX.md"
         },
-        "dollars": 960860,
+        "dollars": 955835,
         "flags": {
           "approval": true,
           "revocable": true,
@@ -335,15 +335,15 @@
         },
         "confirmedBy": {
           "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
-          "readAt": "2026-12-27T16:09:51.053Z"
+          "readAt": "2026-12-30T05:58:48.363Z"
         },
         "amount": "101339.8073093",
         "price": {
-          "value": "9.04",
-          "at": "2026-12-27T14:34:48Z",
+          "value": "9.00",
+          "at": "2026-12-30T05:58:49Z",
           "source": "https://app.rwa.xyz/assets/TIPSX.md"
         },
-        "dollars": 916111,
+        "dollars": 912058,
         "flags": {
           "approval": true,
           "revocable": true,
@@ -367,15 +367,15 @@
         },
         "confirmedBy": {
           "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
-          "readAt": "2026-12-27T16:09:47.877Z"
+          "readAt": "2026-12-30T05:58:45.207Z"
         },
         "amount": "100195.5220343",
         "price": {
-          "value": "9.05",
-          "at": "2026-12-27T14:34:44Z",
+          "value": "9.00",
+          "at": "2026-12-30T05:58:46Z",
           "source": "https://app.rwa.xyz/assets/WTSTX.md"
         },
-        "dollars": 906769,
+        "dollars": 901759,
         "flags": {
           "approval": true,
           "revocable": true,
@@ -399,15 +399,15 @@
         },
         "confirmedBy": {
           "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml",
-          "readAt": "2026-12-27T16:09:48.969Z"
+          "readAt": "2026-12-30T05:58:46.704Z"
         },
         "amount": "100224.271996",
         "price": {
-          "value": "7.39",
-          "at": "2026-12-27T14:34:46Z",
+          "value": "7.33",
+          "at": "2026-12-30T05:58:48Z",
           "source": "https://app.rwa.xyz/assets/WTLGX.md"
         },
-        "dollars": 740657,
+        "dollars": 734643,
         "flags": {
           "approval": true,
           "revocable": true,
@@ -430,7 +430,7 @@
         "token": {
           "issuer": "GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5"
         },
-        "amount": "1069062606.3481783",
+        "amount": "1045994061.279818",
         "reason": "the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen",
         "page": "https://www.franklintempleton.com/.well-known/stellar.toml",
         "readOn": "2026-12-27"
@@ -441,7 +441,7 @@
         "token": {
           "issuer": "GD5J73EKK5IYL5XS3FBTHHX7CZIYRP7QXDL57XFWGC2WVYWT326OBXRP"
         },
-        "amount": "51595505.0900757",
+        "amount": "51612891.8184943",
         "reason": "the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen",
         "page": "https://www.franklintempleton.com/.well-known/stellar.toml",
         "readOn": "2026-12-27"
@@ -452,7 +452,7 @@
         "token": {
           "issuer": "GAGICV3VBJSKKH5H5MQQIUTUP462YVHC23KUHZY6FJERRJFBDIVZBM5C"
         },
-        "amount": "35734965.5981065",
+        "amount": "33742166.5517856",
         "reason": "the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen",
         "page": "https://www.franklintempleton.com/.well-known/stellar.toml",
         "readOn": "2026-12-27"
@@ -463,7 +463,7 @@
         "token": {
           "issuer": "GA3ZBL3LBRKOF7CZ6MCA7JLPHWQCGYCCGKH4GVWNEDZOXW4IPXFGN2FQ"
         },
-        "amount": "2083937.9863594",
+        "amount": "2084629.9442248",
         "reason": "the account names www.franklintempleton.com as its home, but that site refused our automated read (HTTP 403), so its own page was not seen",
         "page": "https://www.franklintempleton.com/.well-known/stellar.toml",
         "readOn": "2026-12-27"
@@ -482,19 +482,19 @@
     ]
   },
   "ringThree": {
-    "dollars": 15450000000,
-    "on": "2026-12-26",
-    "text": "Total Value (distributed assets) was $15.45B on 2026-12-26.",
+    "dollars": 15640000000,
+    "on": "2026-12-29",
+    "text": "Total Value (distributed assets) was $15.64B on 2026-12-29.",
     "stellar": {
-      "dollars": 1850000000,
-      "text": "| Stellar | $1.85B |"
+      "dollars": 1760000000,
+      "text": "| Stellar | $1.76B |"
     },
     "source": "RWA.xyz",
     "url": "https://app.rwa.xyz/treasuries.md",
-    "readAt": "2026-12-27T16:09:57.338Z"
+    "readAt": "2026-12-30T05:58:52.355Z"
   },
   "fees": {
-    "vault": "CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT",
+    "vault": "CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK",
     "sellFeeBps": 20,
     "redeemFeeBps": 10
   }
