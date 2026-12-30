@@ -235,6 +235,9 @@ export function activityOfReceipt({ operation, effects, hash, time, explorerUrl 
     case "redeem":
     case "redeem_from":
       return entry(operation.kind, operation.caller, operation.ptsiAmount, effects.bondDelta);
+    case "exit":
+      // The vault emits the event of the redemption it is.
+      return entry(operation.target === null ? "redeem" : "redeem_from", operation.caller, operation.ptsiAmount, effects.bondDelta);
     case "agent_topup":
     case "agent_repay":
       return entry(operation.kind, operation.user, operation.amount);

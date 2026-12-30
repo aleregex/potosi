@@ -288,6 +288,23 @@ describe("effects from the readings before and after", () => {
     });
   });
 
+  it("exit asks for either redemption, with void for no target, and is read from that redemption's event", () => {
+    const alone: Operation = { kind: "exit", caller: ME, ptsiAmount: amount, target: null };
+    const from: Operation = { ...alone, target: ME };
+    const call = encodeOperation(alone);
+    expect(call).toMatchObject({ contract: "vault", method: "exit", authorizer: ME, event: "redeemed" });
+    expect(call.args.map(({ type }) => type)).toEqual(["scvAddress", "scvI128", "scvVoid"]);
+    expect(encodeOperation(from)).toMatchObject({ method: "exit", authorizer: ME, event: "redeemed_from" });
+    expect(encodeOperation(from).args.map((arg) => scValToNative(arg) as unknown)).toEqual([ME, amount, ME]);
+
+    const event = { amount, bonds: 5n, fee: 1n, price: PRICE };
+    const left = { ...nothing, subject: ME, bondDelta: 5n, ptsiDelta: -amount, fee: 1n, feeAsset: "BOND", priceUsed: PRICE };
+    expect(effects(alone, event)).toEqual(left);
+    const taken = { ...event, collateral_taken: 4n, debt_lowered: 3n };
+    expect(effects({ ...alone, target: OTHER }, taken)).toEqual(left);
+    expect(effects(from, taken)).toEqual({ ...left, collateralDelta: -4n, debtDelta: -3n });
+  });
+
   it("refuses to invent effects when the vault's event is missing", () => {
     expect(() => effects({ kind: "deposit", user: ME, amount }, null)).toThrow("unexpected contract reply");
   });
