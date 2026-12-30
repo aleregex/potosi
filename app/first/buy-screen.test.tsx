@@ -87,10 +87,13 @@ describe("buying bonds", () => {
         </Suspense>,
       );
     });
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveProperty("textContent", "Listo. Compraste 460,82 bonos.");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveProperty("textContent", "Listo. Compraste bonos.");
     expect(await text("receipt-paid")).toBe("500 USDC");
     expect(await text("stamp")).toBe("Entregado");
-    expect(await text("receipt-amount")).toMatch(/^460,82\d+ bonos$/);
+    expect(await text("receipt-amount")).toBe("460,82 bonos");
+    // Every digit is one gesture away.
+    expect(screen.getByTestId("receipt-amount").title).toMatch(/^460,82\d+ bonos$/);
+    expect(screen.getByTestId("mark").dataset.mark).toBe("done");
   });
 
   it("leads to depositing while the bonds wait in the wallet, and to the account once they are deposited", async () => {

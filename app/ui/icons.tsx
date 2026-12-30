@@ -29,7 +29,12 @@ const DRAWN = {
   account: <path d="M4 6h16v13H4zM14 11h6v3h-6z" />,
   home: <path d="M4 11l8-7 8 7v9H4zM12 20v-5" />,
   proof: <path d="M4 4h16v16H4zM8 12l3 3 5-6" />,
-  menu: <path d="M4 7h16M4 12h16M4 17h9" />,
+  profile: <path d="M8 4h8v7H8zM4 20v-5h16v5" />,
+  check: <path d="M4 13l5 5L20 6" strokeWidth="3" />,
+  // Pages to read, and the tools.
+  read: <path d="M4 5h16v14H4zM12 5v14" />,
+  tools: <path d="M4 7h16M4 12h16M4 17h9" />,
+  breakIt: <path d="M4 4h16v16H4zM12 4l-3 6 5 3-3 7" />,
   how: <path d="M4 4h16v16H4zM12 11v5M12 7.5v.5" />,
 } as const;
 
@@ -76,6 +81,35 @@ export const Light = () => (
       <path d="M8 8h8v8H8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1" />
     </Icon>
   </>
+);
+
+const MARKS = {
+  done: { tone: "text-positive", path: "M13 25l8 8 15-17" },
+  /** Somebody thought it over: nothing went wrong. */
+  cancelled: { tone: "text-ink", path: "M15 24h18" },
+  failed: { tone: "text-danger", path: "M16 16l16 16M32 16L16 32" },
+} as const;
+export type MarkName = keyof typeof MARKS;
+
+/** How something ended, in a square like a seal: drawn stroke by stroke, and simply there for whoever asked for less motion. */
+export const Mark = ({ name, className = "size-16" }: { name: MarkName; className?: string }) => (
+  <svg viewBox="0 0 48 48" aria-hidden="true" data-testid="mark" data-mark={name} className={`shrink-0 ${MARKS[name].tone} ${className}`} fill="none" stroke="currentColor" strokeLinecap="square" strokeLinejoin="miter">
+    <path d="M1.5 1.5h45v45h-45z" strokeWidth="1.5" />
+    <path d={MARKS[name].path} strokeWidth="4" pathLength="1" strokeDasharray="1" className="animate-draw" />
+  </svg>
+);
+
+/** The mark of the brand being struck: its pillars rise one after the other, and then the letter. Still and whole for whoever asked for less motion. */
+export const Striking = ({ className = "h-16 w-[50px]" }: { className?: string }) => (
+  <svg viewBox="0 0 44 56" aria-hidden="true" data-testid="striking" className={`shrink-0 ${className}`} fill="none">
+    <g className="text-line" stroke="currentColor" strokeWidth="8">
+      <path d="M8 2v52M20 2v52" />
+      <path d="M24 12H29C38.5 12 38.5 31 29 31H24" />
+    </g>
+    <rect x="4" y="2" width="8" height="52" fill="currentColor" className="origin-bottom [transform-box:fill-box] animate-strike" />
+    <rect x="16" y="2" width="8" height="52" fill="currentColor" className="origin-bottom [transform-box:fill-box] animate-strike [animation-delay:180ms]" />
+    <path d="M24 12H29C38.5 12 38.5 31 29 31H24" stroke="currentColor" strokeWidth="8" pathLength="1" strokeDasharray="1" className="animate-strike-letter" />
+  </svg>
 );
 
 /** What is being waited for: the pillars of the mark, rising in turn. Whoever asked for less motion sees them still. */

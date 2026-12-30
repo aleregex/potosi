@@ -49,12 +49,16 @@ export const es = {
     builders: "Agrégalo a tu billetera",
     proof: "El último préstamo completo",
     accounts: "Cuentas que usaron Potosí",
+    profile: "Perfil",
+    operations: "Tus operaciones",
   },
   header: {
     /** On every screen. Without a word where the money is real. */
     note: { mock: "Simulación, sin dinero real", testnet: "Demo con dinero de prueba" },
     back: "Volver",
     home: "Potosí, inicio",
+    /** The brand, once there is an account to go to. */
+    toAccount: "Potosí, ir a tu cuenta",
     /** The name of the menu that changes the language. */
     language: "Idioma",
     /** The bar under the header: which network this is, and the switch between the two. Mainnet is not connected yet. */
@@ -70,7 +74,7 @@ export const es = {
     dark: "Modo oscuro",
     /** The bar of places: the name of the bar, and one word for each. */
     menu: "Secciones",
-    nav: { home: "Inicio", account: "Cuenta", yield: "Rendimiento", proof: "Prueba", more: "Más" },
+    nav: { home: "Inicio", account: "Cuenta", yield: "Rendimiento", profile: "Perfil" },
   },
   footer: {
     label: "Más de Potosí",
@@ -95,6 +99,8 @@ export const es = {
     working: "Trabajando",
     stillWorking: "Sigue trabajando",
     retry: "Intentar de nuevo",
+    /** The name of the button that explains a figure. */
+    info: "Más sobre: {what}",
     readFailed: "No pudimos leer la red. Las cifras pueden estar atrasadas.",
     notFound: "Esta página no existe.",
     broken: "Algo falló al mostrar esta página.",
@@ -109,7 +115,7 @@ export const es = {
   },
   enter: {
     coin: "Potosí · Vale un Potosí · ",
-    picture: "El Cerro Rico de Potosí sobre la villa colonial, con una moneda de plata encima",
+    picture: "La histórica Villa Imperial de Potosí al pie del Cerro Rico, con una cinta de plata alrededor del cerro y una moneda de plata con el sello de Potosí",
     /** What is drawn beside each text further down. */
     pictures: {
       buy: "Una mano ofrece tres monedas de plata y otra, un certificado con el Cerro Rico",
@@ -304,7 +310,7 @@ export const es = {
     /** Under an action that cannot be done yet. It opens all the same, and says there what is missing. */
     lacks: { bonds: "Faltan bonos", debt: "No debes nada", later: "Ahora no" },
     /** The end of the list of operations, which starts with the last few. */
-    list: { all: "Ver las {count}", less: "Ver menos" },
+    list: { all: "Ver las {count}" },
     buyMore: "Comprar bonos",
     more: "Más opciones",
     /** How the bonds grew. The year ahead is a projection and always says so. */
@@ -347,8 +353,11 @@ export const es = {
       title: "Tus bonos",
       none: "Todavía no tienes.",
       kept: "Guardados en Potosí, rindiendo.",
-      wallet: "En tu billetera, rindiendo. Guárdalos para poder sacar dólares.",
+      wallet: "En tu billetera, rindiendo.",
       both: "{kept} guardados y {wallet} en tu billetera. Todos rinden.",
+      /** Behind the button beside them. */
+      about: "Son partes de letras del Tesoro de Estados Unidos. Rinden igual guardados en Potosí o en tu billetera.",
+      toDeposit: "Los de tu billetera, guárdalos para poder sacar dólares.",
     },
     dollars: {
       title: "Tus dólares",
@@ -371,6 +380,7 @@ export const es = {
     limit: {
       title: "Usas {percent} de tu límite",
       paused: "Tu límite está en pausa",
+      words: { none: "Sin deuda", calm: "Vas bien", near: "Muy cerca", over: "Te pasaste", paused: "En pausa" },
       states: {
         none: "No debes nada. Puedes retirar tus bonos cuando quieras.",
         calm: "Vas bien. Solo si tus bonos guardados valieran menos de {least} durante {delay} se podría usar una parte para pagar tu deuda.",
@@ -450,6 +460,7 @@ export const es = {
     noHistory: "La red todavía no guarda historia para comparar.",
     whyTitle: "De dónde sale",
     why: "Cada bono es una parte de letras del Tesoro de Estados Unidos. El interés que paga el gobierno se suma al valor del bono: vale un poco más cada día, a un ritmo de {rate} al año que puede cambiar. No lo paga Potosí, y sigue igual cuando sacas dólares.",
+    mayFallTitle: "¿Está garantizado?",
     mayFall: "No está garantizado: el valor de un bono también puede bajar.",
     test: "Aquí los bonos son de prueba y no valen dinero.",
     yoursTitle: "Lo que ganas tú",
@@ -485,7 +496,7 @@ export const es = {
     line: "En camino: {operation}.",
     lineGone: "No se hizo: {operation}.",
     dismiss: "Entendido",
-    show: "Ver",
+    running: "Operación en camino",
   },
   operations: {
     faucet: "Recibiste bonos de prueba",
@@ -597,7 +608,6 @@ export const es = {
     happens: "El precio final es el del momento en que se confirma.",
     submit: "Vender {bonds}",
     empty: "Escribe una cantidad",
-    steps: { withdraw: "Retirando…", sell: "Vendiendo…" },
     halfway: "Tus bonos están en tu billetera, pero no se vendieron. Puedes intentarlo de nuevo.",
     cannot: {
       stopped: "Quien emite los bonos detuvo esta cuenta.",
@@ -648,7 +658,6 @@ export const es = {
     receive: "Recibes",
     value: "Un bono vale hoy",
     happens: "Quedan guardados y rinden desde ese momento.",
-    steps: { buy: "Comprando…", deposit: "Guardando…" },
     submit: "Comprar con {usdc}",
     empty: "Escribe una cantidad",
     notNow: {
@@ -657,16 +666,48 @@ export const es = {
       empty: "Al puesto de prueba no le quedan bonos.",
     },
   },
+  /** What the screen of an operation says from the press until its end. */
+  progress: {
+    doing: {
+      buy: "Comprando {bonds}",
+      deposit: "Guardando {bonds}",
+      withdraw: "Retirando {bonds}",
+      sell: "Vendiendo {bonds}",
+      get: "Sacando {amount}",
+      giveBack: "Devolviendo {amount}",
+      exit: "Cambiando {amount} por bonos",
+      testBonds: "Pidiendo {bonds} de prueba",
+      testUsdc: "Pidiendo {usdc} de prueba",
+      tooMuch: "Pidiendo {asked}, más de lo permitido",
+    },
+    /** The operations of one press, and the two moments of a single one. */
+    steps: { buy: "Comprar los bonos", deposit: "Guardarlos en Potosí", withdraw: "Retirarlos a tu billetera", sell: "Venderlos", mint: "Sacar los dólares", wallet: "Aprobar en tu billetera", network: "Confirmar en la red" },
+    states: { wallet: "Esperando tu billetera", network: "Confirmando", done: "Listo", next: "Después" },
+    ask: { title: "Confirma en tu billetera", text: "Se abrió tu billetera: aprueba ahí." },
+    opening: "Ahora se abre tu billetera para que apruebes.",
+    network: "La red tarda unos segundos en confirmar.",
+    slow: "Sigue en camino. A veces la red tarda más.",
+    two: "Tu billetera te pedirá dos firmas.",
+    twoPasskey: "Tu dispositivo te pedirá la huella o el rostro dos veces.",
+    passkey: "Si tu dispositivo te lo pide, confirma con tu huella o tu rostro.",
+    gotBonds: "Recibiste {bonds} de prueba.",
+    cancelled: { wallet: "Cancelaste en tu billetera.", passkey: "Cancelaste el pedido de huella o rostro.", text: "No se envió nada." },
+    /** When the second of two steps fails. */
+    partly: "El primer paso sí se hizo. Falta el segundo.",
+    failed: "No se pudo completar.",
+    unknown: "Todavía no sabemos cómo terminó.",
+    back: "Volver",
+  },
   receipt: {
-    title: "Listo. Tienes {amount} más en tu billetera.",
-    returnedTitle: "Listo. Devolviste {amount}.",
+    title: "Listo. Sacaste dólares.",
+    returnedTitle: "Listo. Devolviste dólares.",
     returnedAllTitle: "Listo. Ya no debes nada.",
-    depositedTitle: "Listo. Guardaste {amount}.",
-    withdrawnTitle: "Listo. Retiraste {amount}.",
-    boughtTitle: "Listo. Compraste {amount}.",
-    soldTitle: "Listo. Vendiste {amount}.",
-    swappedTitle: "Listo. Cambiaste {amount} por bonos.",
-    givenTitle: "Listo. Recibiste {amount} de prueba.",
+    depositedTitle: "Listo. Guardaste bonos.",
+    withdrawnTitle: "Listo. Retiraste bonos.",
+    boughtTitle: "Listo. Compraste bonos.",
+    soldTitle: "Listo. Vendiste bonos.",
+    swappedTitle: "Listo. Cambiaste dólares por bonos.",
+    givenTitle: "Listo. Recibiste bonos de prueba.",
     label: "Recibo",
     took: "Sacaste",
     returned: "Devolviste",
@@ -795,6 +836,35 @@ export const es = {
     WalletMissing: "No encontramos una billetera de Stellar en este navegador. Instala Varial (antes Freighter) y vuelve a intentar.",
     WalletDeclined: "Tu billetera no aprobó el pedido y no se envió nada.",
     WalletWrongNetwork: "Este sitio usa la red {network} y tu billetera está en otra. Cámbiala en la configuración de tu billetera, en Network, y vuelve a intentar.",
+  },
+  /** Who is here, how the app looks, and everything that is not on the main path. */
+  profile: {
+    title: "Perfil",
+    account: "Tu cuenta",
+    kinds: { test: "Cuenta de prueba de este navegador", wallet: "Tu billetera", passkey: "Entras con tu huella o tu rostro" },
+    copy: "Copiar la dirección",
+    copied: "Copiada",
+    byHand: "No se pudo copiar. Selecciona la dirección y cópiala.",
+    none: "Todavía no tienes una cuenta en este navegador.",
+    enter: "Ir al inicio",
+    settings: "Ajustes",
+    network: "Red",
+    theme: "Tema",
+    themes: { light: "Día", dark: "Noche" },
+    language: "Idioma",
+    understand: "Entender Potosí",
+    check: "Comprobarlo",
+    proof: "El último préstamo en la red",
+    accounts: "Quién lo ha usado",
+    breakIt: "Intenta romperlo",
+    advanced: "Avanzado",
+  },
+  /** Every operation of the account, by day. */
+  history: {
+    title: "Tus operaciones",
+    today: "Hoy",
+    yesterday: "Ayer",
+    done: "Hecha",
   },
   advanced: {
     title: "Avanzado",

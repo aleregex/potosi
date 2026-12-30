@@ -37,6 +37,8 @@ export interface WalletAccess {
   disconnect(): void;
   /** The connected account, if there is one. */
   current(): Address | null;
+  /** Calls back when the wallet is asked to sign, with true, and when it has answered. Returns the way to stop. */
+  onAsk?(listener: (asking: boolean) => void): () => void;
 }
 
 /** A second throwaway key kept in this tab, which the visitor can name as their helper. */

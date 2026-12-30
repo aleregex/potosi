@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderScreen } from "@/tests/render";
+import { Brand } from "./frame";
 import { PlaceBar } from "./places";
 
 const path = vi.hoisted(() => ({ now: "/" }));
@@ -16,10 +17,11 @@ const here = () => links().filter((link) => link.getAttribute("aria-current") ==
 describe("the bar of places", () => {
   it("leads to the account and what it earns, and without one to the start", () => {
     const shown = renderScreen(<PlaceBar />);
-    expect(links().map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Account", "/account"], ["Earnings", "/yield"], ["Proof", "/proof"], ["More", "/advanced"]]);
+    expect(links().map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Account", "/account"], ["Earnings", "/yield"], ["Profile", "/profile"]]);
     shown.unmount();
     renderScreen(<PlaceBar />, { account: null });
-    expect(links().map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Home", "/"], ["Proof", "/proof"], ["More", "/advanced"]]);
+    // Without an account there are no places to go to.
+    expect(screen.queryByTestId("place-bar")).toBeNull();
   });
 
   it.each([
@@ -27,10 +29,12 @@ describe("the bar of places", () => {
     ["/get", ["Account"]],
     ["/receipt/abc", ["Account"]],
     ["/yield", ["Earnings"]],
-    ["/proof", ["Proof"]],
-    ["/accounts", ["Proof"]],
-    ["/advanced", ["More"]],
-    ["/vault", ["More"]],
+    ["/operations", ["Account"]],
+    ["/profile", ["Profile"]],
+    ["/proof", ["Profile"]],
+    ["/accounts", ["Profile"]],
+    ["/advanced", ["Profile"]],
+    ["/vault", ["Profile"]],
     // On the server the address names the language.
     ["/es/account", ["Account"]],
     ["/", []],
@@ -40,9 +44,17 @@ describe("the bar of places", () => {
     expect(here()).toEqual(marked);
   });
 
+  it("has a brand beside it that leads to the account, and to the start for whoever has none", () => {
+    const shown = renderScreen(<Brand />);
+    expect(screen.getByRole("link", { name: "Potosí, go to your account" }).getAttribute("href")).toBe("/account");
+    shown.unmount();
+    renderScreen(<Brand />, { account: null });
+    expect(screen.getByRole("link", { name: "Potosí home" }).getAttribute("href")).toBe("/");
+  });
+
   it("marks no place of an account for a visitor without one", () => {
     path.now = "/account";
     renderScreen(<PlaceBar />, { account: null });
-    expect(here()).toEqual([]);
+    expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull();
   });
 });

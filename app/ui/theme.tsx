@@ -48,6 +48,28 @@ function listen(listener: () => void): () => void {
   };
 }
 
+/** The two lights by their names, for the page of settings. */
+export function ThemeRow() {
+  const { copy } = useCopy();
+  const now = useSyncExternalStore(listen, current, () => null);
+  return (
+    <div role="group" aria-label={copy.profile.theme} className="flex divide-x divide-line border border-edge">
+      {(["light", "dark"] as const).map((one) => (
+        <button
+          key={one}
+          type="button"
+          data-testid={`theme-${one}`}
+          aria-pressed={now === one}
+          onClick={() => choose(one)}
+          className="min-h-11 flex-1 px-3 text-small text-muted outline-offset-[-3px] hover:bg-desk aria-pressed:bg-desk aria-pressed:font-semibold aria-pressed:text-ink"
+        >
+          {copy.profile.themes[one]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Day or night, one press. It is kept in this browser. */
 export function ThemeSwitch() {
   const { copy } = useCopy();

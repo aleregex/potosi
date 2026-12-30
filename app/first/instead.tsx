@@ -10,6 +10,7 @@ import { formatMoney, type AccountAction, type Missing, type Statement } from "@
 import { ActionButton } from "./action-button";
 import { missingOf } from "./missing";
 import { ButtonLink, Caps, Document, Lead, Note, Screen, Title } from "./parts";
+import { useCovered } from "./progress";
 import { TestBondsButton, useBondSource } from "./test-bonds";
 import type { Visit } from "./use-statement";
 
@@ -126,10 +127,13 @@ export function Instead({ action, lacks, visit }: { action: AccountAction; lacks
  */
 export function useHandOver(waiting: boolean, testId: string): void {
   const waited = useRef(false);
+  // What brought it may still be over the page, and holds the keyboard until it goes.
+  const covered = useCovered();
   useEffect(() => {
+    if (covered) return;
     if (waited.current && !waiting && document.activeElement === document.body) {
       document.querySelector<HTMLElement>(`[data-testid=${testId}]`)?.focus({ preventScroll: true });
     }
     waited.current = waiting;
-  }, [waiting, testId]);
+  }, [waiting, testId, covered]);
 }
