@@ -28,7 +28,7 @@ async function fetched(request: APIRequestContext, path: string, language: strin
     .replace(/&#x27;/g, "'")
     .replace(/\s+/g, " ");
   const hrefs = [...body.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href);
-  return { body, text, links: hrefs.filter((href) => href.startsWith("https:")), inside: hrefs.filter((href) => href.startsWith("/")) };
+  return { headers: response.headers(), body, text, links: hrefs.filter((href) => href.startsWith("https:")), inside: hrefs.filter((href) => href.startsWith("/")) };
 }
 
 for (const locale of ["es", "en"] as const) {
@@ -49,7 +49,9 @@ for (const locale of ["es", "en"] as const) {
 
   test(`the proof page has the loan, the refusal, the contracts and the code in ${locale}`, async ({ request, isMobile }) => {
     test.skip(isMobile, "there is no window to be narrow");
-    const { text, links } = await fetched(request, "/proof", locale);
+    const { headers, text, links } = await fetched(request, "/proof", locale);
+    // Made when it is asked for: a copy kept by a host would state an old reading to whoever came first.
+    expect(headers["cache-control"]).toContain("no-store");
     const t = COPY[locale].proof;
     for (const said of [t.title, t.lead, ...Object.values(t.steps), t.refusedText, t.overLimitText, ...Object.values(t.contract)]) expect(text).toContain(said);
 
@@ -82,7 +84,8 @@ for (const locale of ["es", "en"] as const) {
 
   test(`the accounts page has its numbers and no tester in ${locale}`, async ({ request, isMobile }) => {
     test.skip(isMobile, "there is no window to be narrow");
-    const { text, links } = await fetched(request, "/accounts", locale);
+    const { headers, text, links } = await fetched(request, "/accounts", locale);
+    expect(headers["cache-control"]).toContain("no-store");
     const t = COPY[locale].accounts;
     for (const said of [t.title, t.lead, t.total, t.ours, t.cannotTell, t.notOurs, ...Object.values(t.how), ...Object.values(t.metrics), t.noTesters, ...t.limitsText]) expect(text).toContain(said);
     expect(links).toEqual(["our-accounts.json", "accounts.json"].map((name) => `https://github.com/aleregex/potosi/blob/main/docs/evidence/${name}`));

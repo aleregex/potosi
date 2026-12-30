@@ -7,6 +7,7 @@ import { countAccounts, mergeEvents, oursOf, parseTesters, type AccountsRecord, 
 import { resolveMode } from "@/lib/potosi/config";
 import { TESTNET_DEPLOYMENT } from "@/lib/potosi/soroban/deployment";
 import { readVaultEvents } from "@/lib/potosi/soroban/account-events";
+import { notTooOld, readingLife } from "./reading";
 
 const PATIENCE_MS = 20_000;
 
@@ -73,10 +74,18 @@ export async function accountsToShow(read = readVaultEvents, sources = SOURCES):
   }
 }
 
-/** The same, read at most every two minutes however many visitors there are. A failure is tried again sooner. */
-export async function cachedAccounts(): Promise<ShownAccounts> {
-  "use cache";
+/** Shared by the visitors: in the cache of the host, which every server instance reads. */
+async function keptAccounts(): Promise<ShownAccounts> {
+  "use cache: remote";
   const shown = await accountsToShow();
-  cacheLife({ stale: 30, revalidate: shown.recorded === "unread" ? 30 : 120, expire: 600 });
+  cacheLife(readingLife(shown.recorded));
   return shown;
+}
+
+/**
+ * The same, read at most every two minutes however many visitors there are, and never older than ten.
+ * For a page that is made when it is asked for: one made ahead would keep what it read.
+ */
+export async function cachedAccounts(): Promise<ShownAccounts> {
+  return notTooOld(await keptAccounts(), () => accountsToShow());
 }
