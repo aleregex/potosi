@@ -7,7 +7,7 @@ import { fill } from "@/lib/i18n";
 import { formatWhen } from "@/lib/potosi";
 import { useFigures } from "./figures";
 import { WITH_RECEIPT, hasReceipt } from "./operations";
-import { ButtonLink, Caps, Document, Entries, Figure, Hairline, Lead, Line, NetworkLink, Screen, Stamp, Title, Waiting } from "./parts";
+import { ButtonLink, Document, Ending, Fold, Folds, Lead, Line, NetworkLink, Screen, Stamp, Title, Waiting } from "./parts";
 import { useInSheet } from "./sheet";
 import { useVisit } from "./use-statement";
 
@@ -23,9 +23,6 @@ const SHOWN = {
   redeem: { inBonds: false, toWallet: true, title: "swappedTitle", did: "swapped" },
 } as const satisfies Record<(typeof WITH_RECEIPT)[number], object>;
 
-/** Characters of an amount that fit beside the stamp on a phone. Bonds that were bought come with up to seven decimals. */
-const ROOM_BY_STAMP = 14;
-
 /** Screen 3: proof of one operation, found again by its transaction. */
 export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> }) {
   return <Receipt hash={use(params).hash} />;
@@ -35,7 +32,7 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
 export function Receipt({ hash }: { hash: string }) {
   const inSheet = useInSheet() !== null;
   const { copy, locale } = useCopy();
-  const { money, bonds, exactMoney, exactBonds, usdc } = useFigures();
+  const { money, bonds, exactMoney, exactBonds, usdc, shortMoney, shortBonds, shortUsdc } = useFigures();
   const visit = useVisit();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
   if (visit === null || (operations.data === null && !operations.failed)) return <Waiting />;
@@ -63,7 +60,9 @@ export function Receipt({ hash }: { hash: string }) {
     );
   }
   const { inBonds, toWallet, title, did } = SHOWN[operation.kind];
-  const amount = inBonds ? exactBonds(operation.amount) : exactMoney(operation.amount);
+  const amount = (inBonds ? shortBonds : shortMoney)(operation.amount);
+  /** Every digit of it, for whoever points at the figure. */
+  const whole = (inBonds ? exactBonds : exactMoney)(operation.amount);
   // Of what is true of the account now, a receipt says only what its own operation did.
   const isLast = operations.data!.items[0] === operation;
   const settled = operation.kind === "repay" && isLast && statement.owed === 0n;
@@ -74,23 +73,31 @@ export function Receipt({ hash }: { hash: string }) {
   const deposited = operation.kind === "buy" && next?.kind === "deposit" && next.amount === operation.amount;
   // Of the account now, a receipt in the sheet says something only right after its operation.
   const recent = isLast || (deposited && operations.data!.items[1] === operation);
-  const own = [
-    { label: t[did], value: amount, testId: "receipt-amount" },
-    ...(operation.kind === "buy" && operation.other !== null ? [{ label: t.paid, value: usdc(operation.other), testId: "receipt-paid" }] : []),
-    ...(operation.kind === "sell" && operation.other !== null ? [{ label: t.got, value: money(operation.other), testId: "receipt-got" }] : []),
-    ...(operation.kind === "redeem" && operation.other !== null ? [{ label: t.given, value: bonds(operation.other), testId: "receipt-got" }] : []),
-  ];
+  const paid =
+    operation.other === null
+      ? null
+      : operation.kind === "buy"
+        ? { label: t.paid, value: shortUsdc(operation.other), testId: "receipt-paid", whole: usdc(operation.other) }
+        : operation.kind === "sell"
+          ? { label: t.got, value: money(operation.other), testId: "receipt-got" }
+          : operation.kind === "redeem"
+            ? { label: t.given, value: bonds(operation.other), testId: "receipt-got" }
+            : null;
   const date = { label: t.date, value: formatWhen(operation.time, operations.data!.now, locale), testId: "receipt-date" };
   const kept = { label: t.kept, value: bonds(statement.kept), testId: "receipt-kept" };
   const owed = { label: t.owed, value: money(statement.owed), testId: "receipt-owed" };
   const dollars = { label: t.inWallet, value: money(visit.account.balances.ptsi), testId: "receipt-dollars" };
-  const short = [...own, ...(!recent ? [date] : operation.kind === "mint" ? [owed, dollars] : operation.kind === "repay" ? [owed, kept] : operation.kind === "redeem" ? [dollars] : [kept])];
+  // The figure and two lines under it: what else moved, and what changed with it.
+  const after = !recent ? [date] : operation.kind === "mint" ? [owed, dollars] : operation.kind === "repay" ? [owed, kept] : operation.kind === "redeem" ? [dollars] : [kept];
+  const lines: Array<{ label: string; value: string; testId: string; whole?: string }> = [...(paid === null ? [] : [paid]), ...after].slice(0, 2);
+  const told = new Set(lines.map(({ testId }) => testId));
   return (
     <Screen
       intro={
         <>
-          <Title>{settled ? t.returnedAllTitle : fill(t[title], { amount: operation.kind === "buy" || operation.kind === "sell" ? bonds(operation.amount) : amount })}</Title>
-          {operation.kind === "mint" && !inSheet ? <Lead>{t.yours}</Lead> : null}
+          <Ending mark="done">
+            <Title>{settled ? t.returnedAllTitle : t[title]}</Title>
+          </Ending>
           {deposited ? <Lead testId="receipt-deposited">{t.earning}</Lead> : waiting ? <Lead testId="receipt-waiting">{t.notDeposited}</Lead> : null}
           {settled && statement.kept > 0n ? <Lead testId="receipt-free">{fill(t.free, { bonds: bonds(statement.kept) })}</Lead> : null}
         </>
@@ -121,49 +128,42 @@ export function Receipt({ hash }: { hash: string }) {
         </>
       }
     >
-      {inSheet ? (
-        <Document gap="gap-2" testId="receipt" hash={hash} flat>
-          {short.map(({ label, value, testId }) => (
-            <Line key={testId} label={label} testId={testId}>
+      <Document gap="gap-3" testId="receipt" hash={hash} flat>
+        <div className={inSheet ? "text-center" : "flex items-end justify-between gap-3"}>
+          <p className="min-w-0">
+            <span className="block text-small text-muted">{t[did]}</span>
+            <span className="numeric block break-words text-[34px] font-semibold leading-[1.15] tracking-[-0.02em]" data-testid="receipt-amount" title={whole === amount ? undefined : whole}>
+              {amount}
+            </span>
+          </p>
+          {inSheet ? null : <Stamp tone="positive">{toWallet ? t.delivered : t.received}</Stamp>}
+        </div>
+        <div className="flex flex-col gap-2 border-t border-line pt-3">
+          {lines.map(({ label, value, testId, whole: exact }) => (
+            <Line key={testId} label={label} testId={testId} title={exact === value ? undefined : exact}>
               {value}
             </Line>
           ))}
-          {operation.explorerUrl === null ? <p className="text-note text-muted">{t.simulated}</p> : null}
-        </Document>
-      ) : (
-        <>
-          <Document gap="gap-2.5" testId="receipt" hash={hash}>
-            <Caps as="h2">{t.label}</Caps>
-            <Stamp tone="positive" low={amount.length > ROOM_BY_STAMP}>{toWallet ? t.delivered : t.received}</Stamp>
-            <Entries
-              rows={[
-                ...own.map((row) => ({ ...row, value: <Figure>{row.value}</Figure> })),
-                { label: toWallet ? t.to : t.from, value: t.wallet },
-                date,
-              ]}
-            />
-            {operation.explorerUrl === null ? (
-              <>
-                <Hairline className="" />
-                <p className="text-note text-muted">{t.simulated}</p>
-              </>
-            ) : null}
-          </Document>
-          <Document>
-            <Caps as="h2">{t.account}</Caps>
-            <Line label={kept.label} testId={kept.testId}>
-              {kept.value}
+        </div>
+        {operation.explorerUrl === null ? <p className={`text-note text-muted ${inSheet ? "text-center" : ""}`}>{t.simulated}</p> : null}
+      </Document>
+      {inSheet ? null : (
+        <Folds>
+          <Fold title={t.account} testId="receipt-more">
+            {[date, kept, owed, dollars]
+              .filter(({ testId }) => !told.has(testId))
+              .map(({ label, value, testId }) => (
+                <Line key={testId} label={label} testId={testId}>
+                  {value}
+                </Line>
+              ))}
+            <Line label={toWallet ? t.to : t.from} figure="font-sans font-medium">
+              {t.wallet}
             </Line>
             {statement.keptValue === 0n ? null : <p className="text-note text-positive">{t.keptNote}</p>}
-            <Hairline />
-            <Line label={owed.label} testId={owed.testId}>
-              {owed.value}
-            </Line>
-            <Line label={dollars.label} testId={dollars.testId}>
-              {dollars.value}
-            </Line>
-          </Document>
-        </>
+            {operation.kind === "mint" ? <p>{t.yours}</p> : null}
+          </Fold>
+        </Folds>
       )}
     </Screen>
   );

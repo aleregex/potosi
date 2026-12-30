@@ -12,6 +12,7 @@ import { GetPaper } from "./get-screen";
 import { BuyLink } from "./buy-screen";
 import { Document, Lead, Line, Note, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
+import { useCovered } from "./progress";
 import { PriceNotice } from "./price-refresh";
 import { TestBondsButton, useBondSource } from "./test-bonds";
 import { useSend } from "./use-send";
@@ -55,11 +56,13 @@ function Steps({ visit, holdLast }: { visit: Visit; holdLast: ReturnType<typeof 
   // The button that was pressed is gone with its step: reading goes on from the new headline.
   const heading = useRef<HTMLDivElement>(null);
   const last = useRef(step);
+  // The operation is still over the page: the headline waits for it to go.
+  const covered = useCovered();
   useEffect(() => {
-    if (last.current === step) return;
+    if (covered || last.current === step) return;
     last.current = step;
     heading.current?.focus();
-  }, [step]);
+  }, [step, covered]);
 
   const props = { visit, had, head: (title: string) => <Head step={step} title={title} ref={heading} /> };
   if (step === 0) return <Receive {...props} onAsk={() => setBefore({ step, bonds: 0n })} />;
@@ -172,6 +175,7 @@ function Keep({ visit, had, head, onAsk }: StepProps & { onAsk: () => void }) {
         </Line>
         <ActionButton
           testId="deposit-submit"
+          doing={{ title: fill(copy.progress.doing.deposit, { bonds: bonds(statement.wallet) }), steps: ["network"] }}
           action={async () => {
             onAsk();
             // The next step takes the place of this one by itself.

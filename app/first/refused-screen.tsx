@@ -6,7 +6,7 @@ import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import { ATTACKS, formatMoney, pathOperations, readRefusal, tabStore } from "@/lib/potosi";
 import { Operations } from "./operations";
-import { ButtonLink, Caps, Document, Entries, Figure, Hairline, OpenLine, Screen, Stamp, Title, Waiting } from "./parts";
+import { ButtonLink, Caps, Document, Ending, Entries, Figure, Hairline, OpenLine, Screen, Stamp, Title, Waiting } from "./parts";
 import { useVisit, type Visit } from "./use-statement";
 
 /** Screen 6: the contract said no, and what the visit showed. */
@@ -31,7 +31,7 @@ function Refused({ visit }: { visit: Visit }) {
 
   return (
     <Screen
-      intro={<Title>{refusal === null ? t.skippedTitle : t.title}</Title>}
+      intro={refusal === null ? <Title>{t.skippedTitle}</Title> : <Ending mark="failed"><Title>{t.title}</Title></Ending>}
       actions={
         <>
           <ButtonLink href="/break-it" look="primary" testId="more-attacks">
@@ -52,8 +52,10 @@ function Refused({ visit }: { visit: Visit }) {
     >
       {refusal === null ? null : (
         <Document gap="gap-2.5" testId="request">
-          <Caps as="h2">{t.request}</Caps>
-          <Stamp tone="danger">{t.stamp}</Stamp>
+          <div className="flex items-center justify-between gap-3">
+            <Caps as="h2">{t.request}</Caps>
+            <Stamp tone="danger">{t.stamp}</Stamp>
+          </div>
           <Entries
             rows={[
               { label: t.asked, value: money(refusal.asked), testId: "refused-asked" },

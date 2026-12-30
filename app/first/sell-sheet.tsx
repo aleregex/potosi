@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useCopy } from "@/app/copy";
 import { fill } from "@/lib/i18n";
 import { LIVE_PARAMS, formatShare, isPotosiError, missingToSell, mostToSell, saleOf, sellBonds, type NoSale } from "@/lib/potosi";
@@ -12,7 +12,7 @@ import { First, Way } from "./first";
 import type { Offer } from "./instead";
 import { Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
-import { StepLine } from "./step-line";
+import type { StepName } from "./progress";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
@@ -35,10 +35,9 @@ export function SellSheet() {
 
 function SellForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; lacks: NoSale | null }) {
   const { copy, locale } = useCopy();
-  const { money, fineMoney, exactBonds } = useFigures();
+  const { money, fineMoney, bonds, exactBonds } = useFigures();
   const { client, account, statement, price } = visit;
   const send = useSend(visit);
-  const [step, setStep] = useState<"withdraw" | "sell" | null>(null);
   // Whether the bonds already left Potosí for the wallet: a failure after that did move something.
   const withdrew = useRef(false);
   const t = copy.sell;
@@ -47,22 +46,20 @@ function SellForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeo
   const input = useAmount(null, most);
   const { amount } = input;
   const sale = saleOf(amount, price.sellPrice ?? 0n);
+  // What is deposited is withdrawn first.
+  const steps: StepName[] = amount > statement.wallet ? ["withdraw", "sell"] : ["sell"];
   const limits = { bonds: exactBonds(most), owed: money(statement.owed) };
 
-  async function sell(): Promise<string> {
+  async function sell(step: (at: StepName) => void): Promise<string> {
     withdrew.current = false;
     let last: "withdraw" | "sell" | null = null;
-    try {
-      return await send({ kind: "sell", amount }, () =>
-        sellBonds(client, account.address, amount, (next) => {
-          withdrew.current = last === "withdraw";
-          last = next;
-          setStep(next);
-        }),
-      );
-    } finally {
-      setStep(null);
-    }
+    return send({ kind: "sell", amount }, () =>
+      sellBonds(client, account.address, amount, (next) => {
+        withdrew.current = last === "withdraw";
+        last = next;
+        step(next);
+      }),
+    );
   }
 
   return (
@@ -90,13 +87,11 @@ function SellForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeo
           </>
         }
         help={off ? null : t.happens}
+        signatures={off ? 0 : steps.length}
         action={
-          <>
-            <StepLine steps={amount > statement.wallet ? ["withdraw", "sell"] : ["sell"]} words={t.steps} at={step} />
-            <ActionButton testId="sell-submit" replace look={off ? "off" : "primary"} disabled={off || sale.out === 0n} explain={(error, text) => (withdrew.current && !(isPotosiError(error) && error.errorName === "Unconfirmed") ? t.halfway : text)} action={() => hold(sell)}>
-              {off ? copy.meta.sell : input.fault === "above" ? copy.amount.less : sale.out === 0n ? t.empty : fill(t.submit, { bonds: exactBonds(amount) })}
-            </ActionButton>
-          </>
+          <ActionButton testId="sell-submit" replace look={off ? "off" : "primary"} disabled={off || sale.out === 0n} explain={(error, text) => (withdrew.current && !(isPotosiError(error) && error.errorName === "Unconfirmed") ? t.halfway : text)} doing={{ title: fill(copy.progress.doing.sell, { bonds: bonds(amount) }), steps }} action={(step) => hold(() => sell(step))}>
+            {off ? copy.meta.sell : input.fault === "above" ? copy.amount.less : sale.out === 0n ? t.empty : fill(t.submit, { bonds: exactBonds(amount) })}
+          </ActionButton>
         }
       />
     </Screen>

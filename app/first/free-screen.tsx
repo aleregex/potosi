@@ -8,7 +8,9 @@ import { fill } from "@/lib/i18n";
 import { askTooMuch, formatMoney, formatWhole, freeBonds, saveRefusal, tabStore, tooMuch } from "@/lib/potosi";
 import { NETWORK_ACCOUNT } from "@/lib/potosi/accounts";
 import { ActionButton } from "./action-button";
+import { useFigures } from "./figures";
 import { ButtonLink, Caps, Document, Lead, Line, Note, Screen, Title, Waiting } from "./parts";
+import { TwoSignatures, useCovered } from "./progress";
 import { TellAuthor } from "./tell-author";
 import { useVisit } from "./use-statement";
 
@@ -19,6 +21,7 @@ import { useVisit } from "./use-statement";
  */
 export function FreeScreen() {
   const { copy, locale } = useCopy();
+  const { bonds } = useFigures();
   const { mode, settle } = usePotosi();
   const operations = useFollowing(async (reader, address) => (address === null ? null : reader.activityOf(address))).data;
   // The request puts the bonds in for a moment. The screen does not change under it.
@@ -32,11 +35,12 @@ export function FreeScreen() {
 
   // The button that freed the bonds is gone with them: the keyboard goes on from the one in its place.
   const released = useRef(false);
+  const covered = useCovered();
   useEffect(() => {
-    if (kept || !released.current) return;
+    if (covered || kept || !released.current) return;
     released.current = false;
     if (document.activeElement === document.body) document.querySelector<HTMLElement>("[data-testid=ask-too-much]")?.focus({ preventScroll: true });
-  }, [kept]);
+  }, [kept, covered]);
 
   if (visit === null) return <Waiting />;
   const t = copy.free;
@@ -88,7 +92,7 @@ export function FreeScreen() {
       <Screen
         intro={<Title>{t.keptTitle}</Title>}
         actions={
-          <ActionButton key="release" testId="release" action={release}>
+          <ActionButton key="release" testId="release" doing={{ title: fill(copy.progress.doing.withdraw, { bonds: bonds(statement.kept) }), steps: ["network"] }} action={release}>
             {t.release}
           </ActionButton>
         }
@@ -110,10 +114,11 @@ export function FreeScreen() {
       }
       actions={
         <>
-          <ActionButton key="ask" testId="ask-too-much" disabled={!open && !asking} action={ask}>
+          <ActionButton key="ask" testId="ask-too-much" disabled={!open && !asking} doing={{ title: fill(copy.progress.doing.tooMuch, { asked }), steps: ["network"], signatures: 2 }} action={ask}>
             {fill(t.submit, { asked })}
           </ActionButton>
           {open ? <Note>{t.attempt}</Note> : null}
+          <TwoSignatures count={open ? 2 : 0} />
           <ButtonLink href="/refused?skip" look="quiet" testId="skip">
             {t.skip}
           </ButtonLink>

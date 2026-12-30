@@ -12,6 +12,7 @@ import { Instead, useHandOver } from "./instead";
 import { missingOf } from "./missing";
 import { Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
+import type { StepName } from "./progress";
 import { PriceGate, PriceNotice } from "./price-refresh";
 import { useInSheet } from "./sheet";
 import { useSend } from "./use-send";
@@ -47,7 +48,7 @@ export function GetScreen() {
 /** The form itself, which is also the last of the first three steps. */
 export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; lacks?: Missing | null }) {
   const { copy, locale } = useCopy();
-  const { money, exactMoney, bonds } = useFigures();
+  const { money, exactMoney, shortMoney, bonds } = useFigures();
   const { client, account, statement, price } = visit;
   const send = useSend(visit);
   const t = copy.get;
@@ -58,6 +59,7 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
   const { amount } = input;
   // The bonds in the wallet stay there when the deposited ones are enough.
   const depositing = statement.wallet > 0n && amount > statement.ready;
+  const steps: StepName[] = depositing ? ["deposit", "mint"] : ["mint"];
   const after = statementOf(accountAfter(depositing ? accountAfter(account, "deposit", statement.wallet) : account, "mint", amount), price);
   const use = (what: typeof after) => limitUse(what, { maxDebt: what.owed + what.ready });
   const { state, percent, fall } = use(after);
@@ -104,7 +106,22 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
             replace
             look={off ? "off" : "primary"}
             disabled={off || amount === 0n}
-            action={() => hold(() => send({ kind: "mint", amount }, () => getDollars(client, account.address, amount, depositing)))}
+            doing={{ title: fill(copy.progress.doing.get, { amount: shortMoney(amount) }), steps }}
+            action={(step) =>
+              hold(() =>
+                send({ kind: "mint", amount }, () => {
+                  // The same two operations as always, each told as it starts.
+                  const told: Parameters<typeof getDollars>[0] = {
+                    balances: (address) => client.balances(address),
+                    submit: (operation) => {
+                      step(operation.kind === "deposit" ? "deposit" : "mint");
+                      return client.submit(operation);
+                    },
+                  };
+                  return getDollars(told, account.address, amount, depositing);
+                }),
+              )
+            }
           >
             {off ? copy.account.actions.get : input.fault === "above" ? copy.amount.less : amount === 0n ? t.submitEmpty : fill(t.submit, { amount: exactMoney(amount) })}
           </ActionButton>
@@ -112,6 +129,7 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
       }
       // What puts the bonds at stake comes first, then what else the press does.
       help={off ? null : near ? <span className="text-ink" data-testid="get-near">{fill(t.near, { fall: share(fall), delay })}</span> : depositing ? oneStep : null}
+      signatures={off ? 0 : steps.length}
       details={
         <>
           {!off && depositing && !near ? null : <p>{oneStep}</p>}

@@ -6,14 +6,15 @@ import { fill } from "@/lib/i18n";
 import { SCALE, earningBars, formatBar, formatMoney, formatYearlyRate, worthOf, type BarUnit, type EarningBar } from "@/lib/potosi";
 import type { useEarning } from "./earning";
 import { FINE, useFigures } from "./figures";
+import { Info } from "./info";
 import { Block } from "./parts";
 import type { Visit } from "./use-statement";
 
 const PLACE = "h-32 lg:h-44";
 const UNITS: BarUnit[] = ["day", "month", "year"];
 const COLUMNS = "grid auto-cols-fr grid-flow-col gap-1.5 sm:gap-2.5";
-/** What is not here yet: slanted hairlines inside a dashed edge. */
-const AHEAD = "border border-dashed border-positive bg-[repeating-linear-gradient(135deg,transparent_0_5px,color-mix(in_srgb,var(--positive)_28%,transparent)_5px_6px)]";
+/** What is not here yet: hardly there, slanted hairlines inside another one. */
+const AHEAD = "border border-line bg-[repeating-linear-gradient(135deg,transparent_0_6px,color-mix(in_srgb,var(--line)_60%,transparent)_6px_7px)]";
 
 interface Shown {
   visit: Visit;
@@ -22,7 +23,7 @@ interface Shown {
 
 /**
  * What the account's bonds earn, a bar for each day, month or year. A solid
- * bar is what they really earned. What is still to come is hollow and dashed,
+ * bar is what they really earned. What is still to come is a faint outline,
  * and says that it is only expected. While the history is read there are grey
  * bars, and an account without bonds has a sentence.
  */
@@ -108,11 +109,22 @@ function Drawn({ visit, read }: { visit: Visit; read: Shown["earning"]["read"] }
 
   return (
     <figure data-testid="growth" data-of={of} data-known={known} data-unit={unit} className="flex flex-col gap-3 border border-edge bg-surface p-4 lg:p-5">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="text-body font-semibold">{t.title}</h2>
-        <p className="numeric text-small text-muted" data-testid="growth-rate">
-          {fill(copy.account.rate, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}
-        </p>
+        <Info about={t.title} testId="growth-info">
+          <ul className="flex flex-col gap-2" data-testid="growth-legend">
+            {known === "all" ? (
+              <li className="flex items-center gap-2.5">
+                <span aria-hidden="true" className="size-3 shrink-0 bg-positive" />
+                {t.earned}
+              </li>
+            ) : null}
+            <li className="flex items-center gap-2.5">
+              <span aria-hidden="true" className={`size-3 shrink-0 ${AHEAD} border-muted`} />
+              {t.expected}
+            </li>
+          </ul>
+        </Info>
       </div>
       {known === "all" ? null : (
         <p className="text-small leading-[1.4]" data-testid={known === "new" ? "growth-empty" : "growth-unknown"}>
@@ -164,42 +176,35 @@ function Drawn({ visit, read }: { visit: Visit; read: Shown["earning"]["read"] }
         />
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ink" />
       </div>
-      <div aria-hidden="true" data-testid="growth-names" className={`${COLUMNS} numeric -mt-1.5 text-center text-caps`}>
+      <div aria-hidden="true" data-testid="growth-names" className={`${COLUMNS} numeric -mt-3 text-center text-caps`}>
         {bars.map((bar, at) => (
-          <span key={bar.from} className={at === index ? "font-semibold text-ink" : "text-muted"}>
+          <span key={bar.from} className={`border-t-2 pt-1 ${at === running ? "border-ink" : "border-transparent"} ${at === index || at === running ? "font-semibold text-ink" : "text-muted"}`}>
             {formatBar(bar.from, unit, locale)}
           </span>
         ))}
       </div>
       {single ? <p className="text-note text-muted">{t.one}</p> : null}
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-note text-muted" data-testid="growth-legend">
-        {known === "all" ? (
-          <li className="flex items-center gap-2">
-            <span aria-hidden="true" className="size-3 bg-positive" />
-            {t.earned}
-          </li>
-        ) : null}
-        <li className="flex items-center gap-2">
-          <span aria-hidden="true" className={`size-3 ${AHEAD}`} />
-          {t.expected}
-        </li>
-      </ul>
-      <div role="group" aria-label={t.label} className="grid grid-cols-3 divide-x divide-edge border border-edge">
-        {UNITS.map((one) => (
-          <button
-            key={one}
-            type="button"
-            data-testid={`growth-by-${one}`}
-            aria-pressed={one === unit}
-            onClick={() => {
-              setUnit(one);
-              setPicked(null);
-            }}
-            className="min-h-11 px-2 text-small font-medium hover:bg-desk aria-pressed:bg-desk aria-pressed:font-semibold aria-pressed:shadow-[inset_0_-3px_0_var(--ink)]"
-          >
-            {t.units[one]}
-          </button>
-        ))}
+      <div className="-mb-2 flex items-center justify-between gap-3">
+        <div role="group" aria-label={t.label} className="-ml-2 flex">
+          {UNITS.map((one) => (
+            <button
+              key={one}
+              type="button"
+              data-testid={`growth-by-${one}`}
+              aria-pressed={one === unit}
+              onClick={() => {
+                setUnit(one);
+                setPicked(null);
+              }}
+              className="min-h-11 px-2 text-note text-muted hover:text-ink aria-pressed:font-semibold aria-pressed:text-ink [&>span]:aria-pressed:shadow-[0_2px_0_var(--ink)]"
+            >
+              <span className="pb-1">{t.units[one]}</span>
+            </button>
+          ))}
+        </div>
+        <p className="numeric text-note text-muted" data-testid="growth-rate">
+          {fill(copy.account.rate, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}
+        </p>
       </div>
     </figure>
   );

@@ -1,0 +1,29 @@
+import type { Copy } from "@/lib/i18n";
+import { isPotosiError } from "@/lib/potosi";
+
+/** Every action looks like something to press: one solid per view, the others with a border. */
+export const BUTTON = {
+  primary: "min-h-14 bg-ink px-4 text-lead font-semibold text-paper hover:bg-ink-soft",
+  outlined: "min-h-[50px] border border-edge bg-surface px-3 text-body font-medium text-ink hover:bg-desk",
+  quiet: "min-h-11 border border-edge bg-surface px-3 text-small font-medium text-ink hover:bg-desk",
+  /** What can be done and nobody has to: words, with nothing around them. */
+  plain: "min-h-11 px-3 text-small font-medium text-muted hover:text-ink",
+  /** The main one of a form that cannot be sent yet: what can be pressed is the way there. */
+  off: "min-h-14 bg-line px-4 text-lead font-semibold text-muted",
+  /** A row of a list of actions: a drawing, the name, and under it what it is for. */
+  row: "min-h-[60px] !justify-start bg-surface px-3.5 py-2 !text-left text-body font-medium text-ink outline-offset-[-3px] hover:bg-desk",
+  /** A solid one the size of the outlined ones beside it. */
+  solid: "min-h-[50px] border border-edge bg-ink px-3 text-body font-semibold text-paper hover:bg-ink-soft",
+};
+
+/** One line over a screen about something that is happening, and what can be done about it. */
+export const BANNER = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border border-edge bg-surface px-3.5 py-2 text-small leading-[1.4]";
+export const BANNER_BUTTON = "inline-flex min-h-11 items-center border border-edge px-3 text-small font-medium hover:bg-desk";
+
+export const BUTTON_SHAPE = "flex w-full items-center justify-center gap-2.5 text-center";
+
+/** One sentence for any failure, in the visitor's language. The error itself is never shown. */
+export function failureText(error: unknown, errors: Copy["errors"]): string {
+  const known: Record<string, string> = errors;
+  return (isPotosiError(error) && Object.hasOwn(known, error.errorName) && known[error.errorName]) || errors.unknown;
+}

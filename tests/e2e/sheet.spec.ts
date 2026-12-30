@@ -47,6 +47,7 @@ test("an account with nothing offers two ways to have bonds, says how it works i
   await tid(page, "first-go-buy").click();
   await expect(tid(page, "get-usdc")).toBeVisible();
   await tid(page, "sheet-close").click();
+  await page.goto("/profile");
   await tid(page, "go-how").click();
   await expect(tid(page, "how-strip").getByRole("listitem")).toHaveCount(3);
 });
@@ -191,17 +192,20 @@ test("no action of the first screens is underlined, and each is tall enough for 
     expect(wrong, where).toEqual([]);
   };
   await check("account");
-  for (const id of ["go-more", "go-get", "buy-bonds", "go-sell", "go-how"]) {
+  for (const id of ["go-more", "go-get", "buy-bonds", "go-sell"]) {
     await tid(page, id).click();
     await expect(tid(page, "sheet-title")).toBeVisible();
     await check(id);
     await tid(page, "sheet-close").click();
   }
-  for (const path of ["/bonds", "/dollars", "/deposit", "/get", "/free", "/start"]) {
+  for (const path of ["/bonds", "/dollars", "/deposit", "/get", "/free", "/start", "/yield", "/operations", "/profile"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
     await check(path);
   }
+  await tid(page, "go-how").click();
+  await expect(tid(page, "sheet-title")).toBeVisible();
+  await check("go-how");
 });
 
 test("the two commonest actions stay in reach of a thumb, and selling pays what it said", async ({ page, isMobile }) => {
@@ -224,4 +228,50 @@ test("the two commonest actions stay in reach of a thumb, and selling pays what 
   await tid(page, "back-to-account").click();
   await expect(tid(page, "row-dollars-figure")).toHaveText(paid);
   expect(await bondsOf(page, null)).toMatchObject({ wallet: 0n, kept: 900n * SCALE, owed: 0n });
+});
+
+test("the operation takes the place of the form, and cannot be missed by the keyboard or by a screen reader", async ({ page }) => {
+  await tid(page, "get-bonds").click();
+  await expect(tid(page, "main-get")).toBeVisible();
+  // Everything the simulation does is instant: the page is stopped in the middle of it.
+  await page.evaluate(() => {
+    new MutationObserver((_, observer) => {
+      const progress = document.querySelector<HTMLElement>("dialog[open] [data-testid=progress]");
+      if (progress === null) return;
+      observer.disconnect();
+      const form = document.querySelector<HTMLElement>("[data-testid=get-amount]");
+      Object.assign(window, { seen: { formShown: form?.checkVisibility() ?? false, status: progress.querySelector("[role=status]")?.textContent, inDialog: progress.closest("dialog") !== null } });
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+  await tid(page, "main-get").click();
+  await tid(page, "get-submit").click();
+  await expect(tid(page, "receipt-amount")).toHaveText("$300");
+  await expect(tid(page, "sheet").getByTestId("mark")).toHaveAttribute("data-mark", "done");
+  expect(await page.evaluate(() => (window as unknown as { seen: unknown }).seen)).toMatchObject({ formShown: false, status: expect.stringContaining("Taking out $300"), inDialog: true });
+});
+
+test("the account shows three operations and the way to all, and the legend of its chart opens with the keyboard", async ({ page }) => {
+  await tid(page, "get-bonds").click();
+  await tid(page, "main-get").click();
+  await tid(page, "get-submit").click();
+  await tid(page, "back-to-account").click();
+  await tid(page, "go-give-back").click();
+  await tid(page, "give-back-submit").click();
+  await tid(page, "back-to-account").click();
+  await expect(tid(page, "operation")).toHaveCount(3);
+  const legend = tid(page, "growth-info").getByTestId("growth-legend");
+  await expect(page.getByTestId("growth-legend")).toBeHidden();
+  await tid(page, "growth-info").locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(legend).toBeVisible();
+  await expect(legend).toContainText("not guaranteed");
+  expect(await fits(page)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("growth-legend")).toBeHidden();
+  await tid(page, "operations-all").click();
+  await expect(page).toHaveURL(/\/operations$/);
+  await expect(tid(page, "operation")).toHaveCount(4);
+  // From inside, the brand leads to the account.
+  await tid(page, "brand").click();
+  await expect(page).toHaveURL(/\/account$/);
 });

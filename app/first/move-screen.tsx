@@ -114,6 +114,7 @@ function MoveForm({ kind, visit, hold, lacks }: { kind: Kind; visit: Visit; hold
             disabled={off || amount === 0n}
             // The most that can be withdrawn moves with the price, which may be newer than the one on screen.
             explain={(error, text) => (owing && isPotosiError(error) && error.errorName === "AboveLimit" ? copy.move.withdraw.moved : text)}
+            doing={{ title: fill(copy.progress.doing[kind], { bonds: bonds(amount) }), steps: ["network"] }}
             action={() => hold(() => send({ kind, amount }, () => moveBonds(client, account.address, kind, amount)))}
           >
             {off ? copy.account.actions[kind] : input.fault === "above" ? copy.amount.less : amount === 0n ? t.empty : fill(words.submit, { bonds: exactBonds(amount) })}

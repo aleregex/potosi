@@ -49,7 +49,7 @@ test("the places of the app are one press away, the one in use is marked, and a 
   const bar = page.getByRole("navigation", { name: t.header.menu });
   await expect(bar).toHaveCount(1);
   const marked = bar.locator("[aria-current=page]");
-  for (const [name, url] of [[t.header.nav.yield, "/yield"], [t.header.nav.proof, "/proof"], [t.header.nav.more, "/advanced"], [t.header.nav.account, "/account"]] as const) {
+  for (const [name, url] of [[t.header.nav.yield, "/yield"], [t.header.nav.profile, "/profile"], [t.header.nav.account, "/account"]] as const) {
     await bar.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${url}$`));
     await expect(marked).toHaveText(name);
