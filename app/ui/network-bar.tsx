@@ -20,17 +20,43 @@ const listenToChoice = (listener: () => void) => {
   return () => void choiceListeners.delete(listener);
 };
 
-const SEGMENT = "h-7 rounded-full px-2.5 text-[12px] font-medium";
+const SEGMENT = "h-9 rounded-full px-2 text-[12px] font-medium";
+
+const useChoice = () => useSyncExternalStore(listenToChoice, () => chosen, (): Choice => "test");
 
 /**
- * Under the header: which network this is, and a switch between it and Mainnet.
- * For now the switch is only the look: Mainnet says that it is not available yet
- * and changes nothing else. Nothing where the money is real.
+ * The thin yellow band across the very top of a page: it says that no money
+ * here is real. Nothing where it is.
  */
-export function NetworkBar() {
+export function TestBand() {
   const { copy } = useCopy();
   const { mode } = usePotosi();
-  const choice = useSyncExternalStore(listenToChoice, () => chosen, (): Choice => "test");
+  const choice = useChoice();
+  if (mode === "mainnet") return null;
+  return (
+    <div data-testid="network-bar" className="flex min-h-7 flex-wrap items-center justify-center gap-x-2 border-b border-test-line bg-test px-4 py-1 text-center text-[12px] font-medium leading-[1.35] text-ink">
+      <span className="inline-flex items-center gap-1.5">
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-ink" />
+        <span data-testid="test-mark">{copy.header.note[mode]}</span>
+      </span>
+      {choice === "mainnet" ? (
+        <span role="status" data-testid="network-soon" className="font-normal">
+          {copy.header.network.soon}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The switch between this network and Mainnet, beside the language in the header.
+ * For now it is only the look: Mainnet is not connected, and choosing it makes
+ * the band say so and changes nothing else.
+ */
+export function NetworkSwitch({ className = "" }: { className?: string }) {
+  const { copy } = useCopy();
+  const { mode } = usePotosi();
+  const choice = useChoice();
   if (mode === "mainnet") return null;
   const t = copy.header.network;
   const options = [
@@ -38,32 +64,12 @@ export function NetworkBar() {
     { value: "mainnet", label: t.mainnet, testId: "network-mainnet" },
   ] as const;
   return (
-    <div data-testid="network-bar" className="rounded-control border border-test-line bg-test px-3 py-1.5 text-[13px] leading-tight text-ink">
-      <div className="flex items-center justify-between gap-3">
-        <p className="flex min-w-0 items-center gap-2 font-medium">
-          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-ink" />
-          <span data-testid="test-mark">{copy.header.note[mode]}</span>
-        </p>
-        <div role="group" aria-label={t.label} className="inline-flex shrink-0 rounded-full border border-ink bg-surface p-0.5">
-          {options.map(({ value, label, testId }) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={choice === value}
-              data-testid={testId}
-              className={`${SEGMENT} ${choice === value ? "bg-ink text-white" : "text-ink hover:bg-desk"}`}
-              onClick={() => choose(value)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      {choice === "mainnet" ? (
-        <p role="status" data-testid="network-soon" className="pt-1.5 text-[12px] leading-[1.4]">
-          {t.soon}
-        </p>
-      ) : null}
+    <div role="group" aria-label={t.label} className={`inline-flex shrink-0 rounded-full border border-line bg-surface p-0.5 ${className}`}>
+      {options.map(({ value, label, testId }) => (
+        <button key={value} type="button" aria-pressed={choice === value} data-testid={testId} className={`${SEGMENT} ${choice === value ? "bg-ink text-white" : "text-ink hover:bg-desk"}`} onClick={() => choose(value)}>
+          {label}
+        </button>
+      ))}
     </div>
   );
 }

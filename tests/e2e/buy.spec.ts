@@ -13,7 +13,7 @@ import { fits, receiptHash, solidOnes, tid } from "./nav";
 
 test.skip(LIVE, "The desk is not part of the testnet suite.");
 
-const BROWSER: Record<Locale, string> = { es: "es-AR", en: "en-US" };
+const BROWSER: Record<Locale, string> = { es: "es-AR", en: "en-US", pt: "pt-BR" };
 
 async function looksRight(page: Page) {
   expect(await fits(page)).toBe(true);

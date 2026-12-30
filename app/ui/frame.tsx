@@ -8,6 +8,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { LANG_COOKIE, LOCALES, LOCALE_NAME, isLocale } from "@/lib/i18n";
 import type { AccountAction } from "@/lib/potosi";
 import { Logo } from "./logo";
+import { NetworkSwitch } from "./network-bar";
 
 export function Brand() {
   const { copy } = useCopy();
@@ -52,14 +53,16 @@ function LanguageMenu({ path }: { path: string }) {
       <summary
         aria-label={`${copy.header.language}: ${LOCALE_NAME[locale]}`}
         data-testid="language"
-        className="-my-[9px] inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-control border border-line bg-surface px-3 align-top text-[13px] font-medium text-ink hover:border-ink [&::-webkit-details-marker]:hidden"
+        className="-my-[7px] inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 align-top text-[13px] font-medium text-ink hover:border-ink [&::-webkit-details-marker]:hidden"
       >
         <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.25">
           <circle cx="8" cy="8" r="6.25" />
           <ellipse cx="8" cy="8" rx="2.75" ry="6.25" />
           <path d="M1.75 8h12.5" />
         </svg>
-        <span>{LOCALE_NAME[locale]}</span>
+        {/* On a phone the code, where the name has no room. */}
+        <span className="uppercase sm:hidden">{locale}</span>
+        <span className="max-sm:hidden">{LOCALE_NAME[locale]}</span>
         <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3 shrink-0 motion-safe:transition-transform [[open]>summary>&]:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
           <path d="M2 4l4 4 4-4" />
         </svg>
@@ -141,13 +144,14 @@ const listenToRoom = (listener: () => void) => {
 /** The address of the room the visitor came from: the account after opening a link. */
 export const useCameFrom = (): string => useSyncExternalStore(listenToRoom, () => room, () => PLACE_PATH.account);
 
-/** The one line at the top of every page: the brand, the language and what the page says at the right. */
+/** The one line at the top of every page: the brand, what the page says, the network and the language. Beside a link of the page the switch waits for a wider window. */
 export function Header({ children }: { children?: ReactNode }) {
   return (
     <header className="flex items-center justify-between gap-3 border-b border-ink pb-3.5">
       <Brand />
-      <div className="flex items-center gap-3.5 text-right text-[12px] text-muted">
+      <div className="flex items-center gap-2 text-right text-[12px] text-muted sm:gap-3.5">
         {children}
+        <NetworkSwitch className={children === undefined ? "" : "max-sm:hidden"} />
         <LanguageSwitch />
       </div>
     </header>

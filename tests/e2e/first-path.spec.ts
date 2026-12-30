@@ -15,7 +15,7 @@ import { LIVE, bondsOf, chainPosition, chainPtsi, chainTerms, sourceOf, succeede
 import { fits, pressMore, receiptHash, solidOnes, tid } from "./nav";
 import { startSponsor, virtualAuthenticator, type RunningSponsor } from "./passkey-setup";
 
-const BROWSER: Record<Locale, string> = { es: "es-AR", en: "en-US" };
+const BROWSER: Record<Locale, string> = { es: "es-AR", en: "en-US", pt: "pt-BR" };
 
 /** Bonds as a screen counts them, with their unit. */
 const countOf = (amount: bigint, locale: Locale) => fill(COPY[locale].operations[amount === SCALE ? "bond" : "bonds"], { count: formatCount(amount, locale) });

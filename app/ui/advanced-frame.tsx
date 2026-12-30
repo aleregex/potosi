@@ -7,7 +7,7 @@ import { useCopy } from "@/app/copy";
 import { MODE_NOTE, resolveMode } from "@/lib/potosi";
 import { DemoClock } from "./demo-clock";
 import { Footer, Header } from "./frame";
-import { NetworkBar } from "./network-bar";
+import { TestBand } from "./network-bar";
 import { NETWORK_NOTE_ID, NetworkChip } from "./network-chip";
 import { PasskeyBar } from "./passkey-bar";
 import { ReadProblem } from "./read-problem";
@@ -27,6 +27,7 @@ export function AdvancedFrame({ children }: { children: ReactNode }) {
   const width = translated ? "max-w-[1168px] lg:max-w-[1200px] lg:px-10" : "max-w-[1168px] lg:px-6";
   return (
     <div className="flex min-h-svh flex-col">
+      <TestBand />
       <div className={`mx-auto w-full px-5 pt-5 ${width}`}>
         <Header>
           <Link
@@ -37,12 +38,7 @@ export function AdvancedFrame({ children }: { children: ReactNode }) {
             {copy.header.back}
           </Link>
         </Header>
-        {/* The chip says it on the pages in English. */}
-        {translated ? (
-          <div className="pt-2.5">
-            <NetworkBar />
-          </div>
-        ) : (
+        {translated ? null : (
           <div lang="en" className="flex min-h-11 items-center justify-between gap-3 border-b border-line py-1">
             <NetworkChip />
             <PasskeyBar />
