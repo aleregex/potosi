@@ -695,7 +695,7 @@ export const es = {
       copied: "Copiado",
       byHand: "No se pudo copiar. Selecciona la frase y cópiala.",
       github: "Cuéntalo en GitHub",
-      /** The issue GitHub opens with. `pnpm testers:add` looks for the agreement, word for word. */
+      /** The issue GitHub opens with. `pnpm testers:add` looks for the agreement word for word, and again in every later check: once an issue holds it, do not change it. */
       issue: {
         title: "Probé Potosí en la red de prueba",
         agreement: "Probé Potosí en la red de prueba con esta cuenta y acepto que me nombren por mi usuario de GitHub.",
