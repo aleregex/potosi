@@ -20,10 +20,11 @@ Published app: https://potosi-lemon.vercel.app
 8. [What is deployed on testnet](#what-is-deployed-on-testnet)
 9. [What keeps testnet alive](#what-keeps-testnet-alive)
 10. [Two of three signatures for the admin](#two-of-three-signatures-for-the-admin)
-11. [Publishing the app](#publishing-the-app)
-12. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
-13. [When something does not work](#when-something-does-not-work)
-14. [Repository layout and documentation](#repository-layout-and-documentation)
+11. [Records of runs with a wallet extension and a passkey](#records-of-runs-with-a-wallet-extension-and-a-passkey)
+12. [Publishing the app](#publishing-the-app)
+13. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
+14. [When something does not work](#when-something-does-not-work)
+15. [Repository layout and documentation](#repository-layout-and-documentation)
 
 ## Run it in one minute
 
@@ -338,6 +339,50 @@ Every script below signs as `potosi-issuer` alone, which after the change is ref
 | By hand: `pause`, `set_exit_only`, `suspend_reporter`, `propose_rules`, `freeze` and the rest | One call | Refused with one signature | The two steps above |
 
 Keeps working, because it uses other keys or none: the app, its sponsor and its price route (which refuses the admin's key anyway), `pnpm demo`, `pnpm test:e2e` and `test:e2e:testnet`, `pnpm proof`, `pnpm judge`, `accrual`, `peg:check`, `markets:setup`, `markets:demo`, `blend:demo`, `mainnet:rehearse`, `prices:rehearse`, the x402 and CCTP commands, `keeper`, the `record:*` commands and `watch:issuer`. On testnet all of them that need dollars still need fresh prices: [what keeps them so](#what-keeps-testnet-alive).
+
+## Records of runs with a wallet extension and a passkey
+
+The automated tests use a stand-in that answers in the wallet extension's place, and a simulated passkey reader. A run by a person with the real thing is recorded from the public ledger. Nothing is signed or sent by the script.
+
+**A wallet extension.** On https://potosi-lemon.vercel.app, with the Varial (Freighter) extension set to testnet:
+
+1. **I have a digital wallet, or I prefer my fingerprint**, then **Connect my wallet**, and approve in the extension.
+2. **Get 1,000 test bonds**, **Deposit bonds**, **Take out dollars**, then **Give dollars back** with **Max**, then **More options**, **Withdraw bonds** with **Max**. The extension asks to sign each one.
+3. Copy the account's address (the button **Copy account address**, or the extension's) and run, in a clone:
+
+   ```bash
+   pnpm real-run:record --kind wallet --account <G...> --by "<name or handle>" --device "<browser, extension and version, computer>"
+   ```
+
+**A passkey.** The same site, on a phone or computer with a fingerprint or face reader, or a security key:
+
+1. **I have a digital wallet, or I prefer my fingerprint**, then **Enter with your fingerprint or face**.
+2. The same steps as above.
+3. Copy the address, which starts with `C`, and run:
+
+   ```bash
+   pnpm real-run:record --kind passkey --account <C...> --by "<name or handle>" --device "<phone or computer, browser, what was touched>"
+   ```
+
+Each prints the four transactions and `recorded the … run of … in docs/evidence/real-runs.json`, or says which step it did not find. Run it within about seven days of the loan: after that the public RPC no longer has it. Commit the file.
+
+**What the checks can tell.** `pnpm judge` decodes the transactions: bonds set aside, dollars out, everything given back and every bond withdrawn, in that order, on the deployed vault, signed. For a wallet, each was sent by the account and was valid for longer than the minute that the app's test account gets. For a passkey, each was paid by a sponsor and its passkey signature was made on the published site, not on a copy on somebody's computer. `pnpm judge --live` compares them with testnet, and checks that the passkey account runs the account code of this project. **What they cannot tell:** that an extension held the key, that a real reader and not a simulated one signed, who did it or on what device. Those are the word of whoever is named.
+
+**After recording**, two lines of the README under "What is not finished" can be rewritten, each only for the run that was recorded.
+
+The line that starts **A wallet of your own** becomes:
+
+```markdown
+- **A wallet of your own** made a whole loan on testnet with the extension itself ([the record](docs/evidence/real-runs.json), which `pnpm judge --live` compares with testnet). That it was the extension is the word of whoever ran it. The automated test still answers in its place ([what that covers](docs/simulated.md#testnet)).
+```
+
+The line that starts **Passkey accounts** becomes:
+
+```markdown
+- **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](docs/entry.md#not-done): losing the passkey loses the account. Our sponsor, which pays their fees, is not audited either. One whole loan with a real passkey [is recorded](docs/evidence/real-runs.json); that the reader was real is the word of whoever ran it ([what else is proven](docs/entry.md#what-is-proven-and-what-is-not)).
+```
+
+Then also correct the same statement in [simulated.md](simulated.md#testnet) (the row "A connected wallet") and in [entry.md](entry.md#what-is-proven-and-what-is-not).
 
 ## Publishing the app
 

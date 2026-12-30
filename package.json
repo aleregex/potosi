@@ -44,6 +44,7 @@
     "paid:record": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/paid-record.ts",
     "paid:swap": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/paid-swap.ts",
     "paid:rehearse": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/paid-rehearse.ts",
+    "real-run:record": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/real-run-record.ts",
     "desk:deploy": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/deploy-desk.ts",
     "desk:rehearse": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/desk-rehearsal.ts",
     "prices:rehearse": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/prices-rehearsal.ts",
