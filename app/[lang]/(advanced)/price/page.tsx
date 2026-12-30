@@ -6,6 +6,9 @@ import { resolveMode } from "@/lib/potosi/config";
 
 export const metadata: Metadata = { title: "Price" };
 
+/** Written in the language of its address, so no shell of it can be shared by the links to its two languages. It may block. */
+export const instant = false;
+
 export default async function PricePage() {
   return (
     <>
