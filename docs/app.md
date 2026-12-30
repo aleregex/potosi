@@ -274,7 +274,7 @@ Things that only exist in the mock (the demo clock, the simulated issuer and ora
 
 ## Colors and type
 
-The tokens are in `app/globals.css`: white paper on a grey `desk`, `ink` for text, borders and the one solid button of a screen, `muted` for quiet text and `silver` for bonds. `positive`, a dark green, is only for what the visitor earns and for what was delivered; `danger`, red, only for what was refused or went wrong. Titles are IBM Plex Serif, text IBM Plex Sans, and every figure IBM Plex Mono (`numeric`). A document is a white sheet with a one pixel ink border and nearly square corners. There are no shadows, gradients or dark theme. The mark is `app/ui/logo.tsx`; `app/icon.svg`, `favicon.ico` and `apple-icon.png` are made from it.
+The tokens are in `app/globals.css`: white paper on a grey `desk`, `ink` for text, borders and the one solid button of a screen, `muted` for quiet text and `silver` for bonds. `positive`, a dark green, is only for what the visitor earns and for what was delivered; `danger`, red, only for what was refused or went wrong. Titles are IBM Plex Serif, text IBM Plex Sans, and every figure IBM Plex Mono (`numeric`). The app serves them from `app/fonts` with `next/font/local`, so the build asks no font service for anything. They are the latin files of the Fontsource packages (`@fontsource-variable/ibm-plex-sans`, `@fontsource/ibm-plex-serif`, `@fontsource/ibm-plex-mono`, 6.0.2), copied unchanged, under the [SIL Open Font License](../app/fonts/OFL.txt). A document is a white sheet with a one pixel ink border and nearly square corners. There are no shadows, gradients or dark theme. The mark is `app/ui/logo.tsx`; `app/icon.svg`, `favicon.ico` and `apple-icon.png` are made from it.
 
 ## Latest activity and usage
 
