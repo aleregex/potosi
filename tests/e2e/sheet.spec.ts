@@ -6,7 +6,7 @@
 import { expect, test } from "@playwright/test";
 import { SCALE } from "../../lib/potosi";
 import { LIVE, bondsOf } from "./mode";
-import { fits, pressMore, solidOnes, tid } from "./nav";
+import { fits, pressMore, receiptHash, solidOnes, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 
@@ -108,6 +108,39 @@ test("a whole loan happens without leaving the account, and a page left with a s
   await page.goBack();
   await expect(tid(page, "rows")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("the emergency exit is under More: closed without dollars, and with them it swaps them for bonds in the same sheet", async ({ page }) => {
+  await pressMore(page, "go-exit");
+  await expect(tid(page, "first-text")).toHaveText("You have no dollars to swap.");
+  await expect(tid(page, "exit-amount")).toBeDisabled();
+  await expect(tid(page, "exit-submit")).toHaveAttribute("aria-disabled", "true");
+  await expect(await solidOnes(page)).toHaveCount(1);
+  await tid(page, "sheet-close").click();
+
+  await tid(page, "get-bonds").click();
+  await tid(page, "main-get").click();
+  await tid(page, "get-submit").click();
+  await tid(page, "back-to-account").click();
+  await pressMore(page, "go-exit");
+  await expect(tid(page, "sheet")).toContainText("Works even if the price sources fail. Costs up to 0.5% more.");
+  await tid(page, "exit-amount").fill("100");
+  await expect(tid(page, "exit-give")).toHaveText("$100.00");
+  await expect(tid(page, "exit-receive")).toHaveText(/^91\.\d\d bonds$/);
+  await expect(tid(page, "exit-extra")).toHaveText(/^0\.4\d bonds$/);
+  expect(await fits(page)).toBe(true);
+  await expect(tid(page, "exit-submit")).toBeInViewport({ ratio: 1 });
+  await tid(page, "exit-amount-max").click();
+  await expect(tid(page, "exit-amount")).toHaveValue("300");
+  await tid(page, "exit-submit").click();
+  expect(await receiptHash(page)).toMatch(/\S/);
+  await expect(tid(page, "receipt-amount")).toHaveText("$300");
+  await expect(tid(page, "receipt-dollars")).toHaveText("$0.00");
+  await expect(page).toHaveURL(/\/account$/);
+  const after = await bondsOf(page, null);
+  expect(after).toMatchObject({ kept: 1_000n * SCALE, owed: 300n * SCALE });
+  expect(after.wallet).toBeGreaterThan(274n * SCALE);
+  expect(after.wallet).toBeLessThan(276n * SCALE);
 });
 
 test("the bar chooses an amount with the keyboard and with the pointer, and what is sent is what the field says", async ({ page }) => {

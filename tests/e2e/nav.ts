@@ -11,7 +11,7 @@ export async function goTo(page: Page, name: string): Promise<void> {
 }
 
 /** Presses an action of the account that is behind its "More" button. */
-export async function pressMore(page: Page, id: "go-deposit" | "go-withdraw" | "go-yield" | "get-bonds"): Promise<void> {
+export async function pressMore(page: Page, id: "go-deposit" | "go-withdraw" | "go-yield" | "go-exit" | "get-bonds"): Promise<void> {
   await tid(page, "go-more").click();
   await tid(page, "sheet").getByTestId(id).click();
 }
