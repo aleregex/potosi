@@ -85,7 +85,7 @@ async function letDaysPass(page: Page): Promise<void> {
   await page.goBack();
   await tid(page, "advanced-index").waitFor();
   await page.goBack();
-  await tid(page, "growth-line").waitFor();
+  await tid(page, "growth-bars").waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 
@@ -110,7 +110,7 @@ async function walk(page: Page, url: string, prefix: string): Promise<void> {
   await step("5-receipt", "receipt-amount");
   await tid(page, "back-to-account").click();
   await letDaysPass(page);
-  await step("6-account", "growth-line");
+  await step("6-account", "growth-bars");
   await tid(page, "go-give-back").click();
   await step("7-give-back", "give-back-submit");
   await tid(page, "give-back-submit").click();

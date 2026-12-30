@@ -95,7 +95,7 @@ function OnItsWay({ pending, visit, stay }: { pending: Pending; visit: Visit; st
       intro={
         <div role="status" className="flex flex-col gap-3" data-testid="pending" data-state={state}>
           <Title>{state === "gone" ? t.goneTitle : t.title}</Title>
-          <p className="text-[16px] leading-[1.45] text-muted">{fill(state === "gone" ? t.gone : t.text, { operation })}</p>
+          <p className="text-body leading-[1.45] text-muted">{fill(state === "gone" ? t.gone : t.text, { operation })}</p>
         </div>
       }
       actions={

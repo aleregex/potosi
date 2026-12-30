@@ -18,15 +18,17 @@ beforeEach(() => {
 
 const show = (locale: Locale = "es") => renderScreen(<AccountScreen />, { world, account: ME, locale });
 const text = async (id: string) => (await screen.findByTestId(id)).textContent;
-const off = () => ["week", "month", "all", "ahead"].filter((range) => screen.getByTestId<HTMLButtonElement>(`growth-${range}`).disabled);
+const bars = () => screen.getAllByTestId("growth-bar").map(({ dataset: { when, kind } }) => ({ when, kind }));
+const pick = (index: number) => fireEvent.change(screen.getByTestId("growth-day"), { target: { value: String(index) } });
+/** "+$0,0868" as a number, to add bars up. */
+const read = async (id: string) => Number((await text(id))!.replace(/[^\d,]/g, "").replace(",", "."));
 /** The bonds came, and that many days went by. */
 const after = (days: number) => {
   world.faucet(ME, TEST_WALLET_BONDS);
   for (let day = 0; day < days; day += 1) world.advance(DAY);
 };
 const nothingDrawn = () => {
-  for (const id of ["growth-line", "growth-today", "growth-day", "growth-from"]) expect(screen.queryByTestId(id)).toBeNull();
-  expect(document.querySelector("polyline")).toBeNull();
+  for (const id of ["growth-bars", "growth-bar", "growth-day", "growth-gained"]) expect(screen.queryByTestId(id)).toBeNull();
 };
 
 describe("the growth of the bonds", () => {
@@ -41,7 +43,7 @@ describe("the growth of the bonds", () => {
     expect(screen.queryByTestId("growth")).toBeNull();
   });
 
-  it("is a grey block while the history is read, and never a line", async () => {
+  it("is grey bars while the history is read, and never a figure", async () => {
     after(4);
     let answer = () => {};
     const values = MockClient.prototype.officialValues;
@@ -57,74 +59,89 @@ describe("the growth of the bonds", () => {
     expect(block.innerHTML.replaceAll("motion-safe:animate-pulse", "")).not.toContain("animate-");
     nothingDrawn();
     await act(async () => answer());
-    expect(await screen.findByTestId("growth-line")).toBeTruthy();
+    expect(await screen.findByTestId("growth-bars")).toBeTruthy();
     expect(screen.queryByTestId("growth-loading")).toBeNull();
   });
 
-  it("says that there is nothing to see yet of bonds that have just come, and offers only the projection", async () => {
+  it("says that there is nothing to see yet of bonds that have just come, and draws only what is expected", async () => {
     after(0);
     show();
     expect(await text("growth-empty")).toContain("Tus bonos acaban de llegar.");
-    nothingDrawn();
-    expect(off()).toEqual(["week", "month", "all"]);
-    fireEvent.click(screen.getByTestId("growth-ahead"));
-    expect(screen.getByTestId("growth").dataset.of).toBe("projection");
+    expect(screen.getByTestId("growth").dataset).toMatchObject({ of: "yours", known: "new" });
+    expect(bars().every(({ kind }) => kind === "expected")).toBe(true);
+    expect(await text("growth-caption")).toBe("Hoy, esperado");
+    expect(await text("growth-legend")).toBe("Esperado al ritmo de hoy, no garantizado");
   });
 
-  it("tells the real span with its dates, marks today, and turns off what the history does not reach", async () => {
+  it("draws a solid bar for each day since the bonds came, and none before", async () => {
     after(4);
     show();
-    expect((await screen.findByTestId("growth")).dataset).toMatchObject({ of: "yours", stretch: "all" });
-    expect(await text("growth-caption")).toBe("Ganaste en 4 días");
-    const [from, to] = [await text("growth-from"), await text("growth-to")];
-    expect(from).toMatch(/^\d+ \p{L}{3,4}$/u);
-    expect(to).toMatch(/^Hoy, \d+ \p{L}{3,4}$/u);
-    expect(to).not.toContain(from!);
-    expect(screen.getByTestId("growth-today").style.left).toBe("100%");
-    expect(off()).toEqual(["week", "month"]);
-    fireEvent.click(screen.getByTestId("growth-week"));
-    expect(screen.getByTestId("growth").dataset.stretch).toBe("all");
-    expect(screen.getByRole("img", { name: new RegExp(`^Tus bonos, desde ${from} hasta Hoy: valen \\$1\\.085,\\d\\d, \\+\\$0,\\d\\d en ese tiempo\\.$`) })).toBeTruthy();
+    expect((await screen.findByTestId("growth")).dataset).toMatchObject({ of: "yours", known: "all", unit: "day" });
+    // The day they came, three whole ones, today, and five that are only expected.
+    expect(bars().map(({ when }) => when)).toEqual(["past", "past", "past", "past", "now", "ahead", "ahead", "ahead", "ahead", "ahead"]);
+    expect(bars().every(({ when, kind }) => (kind === "expected") === (when === "ahead"))).toBe(true);
+    expect(await text("growth-caption")).toBe("Hoy, hasta ahora");
+    expect(await text("growth-whole")).toMatch(/^esperado al cerrar: \+\$0,\d{4}$/);
+    expect(await text("growth-rate")).toMatch(/^2,\d\d% /);
+    expect(screen.getByRole("img", { name: /^Lo que rinden tus bonos, en barras\. Hoy, hasta ahora: \+\$0,\d{4}\.$/ })).toBeTruthy();
+    expect(await text("growth-legend")).toBe("GanadoEsperado al ritmo de hoy, no garantizado");
   });
 
-  it("reads any day, by the keyboard and by the pointer, with its value and what was gained by then", async () => {
+  it("adds up to what the account says that it earned, by day, by month and by year", async () => {
+    after(4);
+    show();
+    await screen.findByTestId("growth");
+    const whole = await read("earned-since");
+    for (const unit of ["day", "month", "year"]) {
+      fireEvent.click(screen.getByTestId(`growth-by-${unit}`));
+      expect(screen.getByTestId(`growth-by-${unit}`).getAttribute("aria-pressed")).toBe("true");
+      let sum = 0;
+      for (const [index, { kind }] of bars().entries()) {
+        pick(index);
+        if (kind === "earned") sum += await read("growth-gained");
+        else expect(await text("growth-caption")).toMatch(/, esperado$/);
+      }
+      // Each figure is cut, never rounded up.
+      expect(Math.abs(sum - whole)).toBeLessThan(0.011);
+    }
+    expect(world.balances(ME).bond).toBe(1_000n * SCALE);
+  });
+
+  it("reads any bar, by the keyboard and by the pointer, and goes back to today", async () => {
     after(4);
     show();
     const day = await screen.findByTestId<HTMLInputElement>("growth-day");
-    // The first moment, four midnights and now.
-    expect([day.max, day.value]).toEqual(["5", "5"]);
-    expect(day.getAttribute("aria-label")).toBe("Elige un día");
-    const whole = await text("growth-gained");
-    expect(whole).toBe(`+${(await text("earned-since"))!.replace(/^\+| ganados$/g, "")}`);
-    expect(day.getAttribute("aria-valuetext")).toBe(`Hoy: ${await text("value")}, ${whole}`);
-    fireEvent.change(day, { target: { value: "0" } });
-    expect(await text("growth-caption")).toBe(`${await text("growth-from")}: $1.085,00`);
-    expect(await text("growth-gained")).toBe("+$0,00");
-    fireEvent.change(day, { target: { value: "2" } });
-    const second = await text("growth-caption");
-    expect(second).toMatch(/^\d+ \p{L}+: \$1\.085,\d\d$/u);
+    expect([day.max, day.value]).toEqual(["9", "4"]);
+    expect(day.getAttribute("aria-label")).toBe("Elige una barra");
+    expect(day.getAttribute("aria-valuetext")).toBe(`Hoy, hasta ahora: ${await text("growth-gained")}`);
+    pick(1);
+    expect(await text("growth-caption")).toMatch(/^\d+ \p{L}{3,4}$/u);
+    pick(9);
+    expect(await text("growth-caption")).toMatch(/^\d+ \p{L}{3,4}, esperado$/u);
     fireEvent.blur(day);
-    expect([await text("growth-caption"), await text("growth-gained")]).toEqual(["Ganaste en 4 días", whole]);
+    expect(await text("growth-caption")).toBe("Hoy, hasta ahora");
 
     const area = screen.getByTestId("growth-area");
     vi.spyOn(area, "getBoundingClientRect").mockReturnValue({ left: 0, width: 320, top: 0, height: 120 } as DOMRect);
     fireEvent.pointerMove(area, { clientX: 1, pointerType: "mouse" });
-    expect(await text("growth-caption")).toBe(`${await text("growth-from")}: $1.085,00`);
+    expect(day.value).toBe("0");
     fireEvent.pointerLeave(area, { pointerType: "mouse" });
-    expect(await text("growth-caption")).toBe("Ganaste en 4 días");
+    expect(await text("growth-caption")).toBe("Hoy, hasta ahora");
   });
 
-  it("dashes the projection and says that it is one", async () => {
+  it("keeps a window of the last days when there are more", async () => {
     after(40);
     show();
-    await waitFor(() => expect(screen.getByTestId("growth").dataset).toMatchObject({ of: "yours", stretch: "month" }));
-    expect(off()).toEqual([]);
-    expect(document.querySelector("polyline")!.getAttribute("stroke-dasharray")).toBeNull();
-    fireEvent.click(screen.getByTestId("growth-ahead"));
-    expect(document.querySelector("polyline")!.getAttribute("stroke-dasharray")).toBeTruthy();
-    expect(await text("growth-caption")).toBe("Proyección al ritmo de hoy, no garantizada");
-    expect(await text("growth-to")).toBe("En un año");
-    expect(screen.getByTestId("growth-today").style.left).toBe("0%");
-    expect(world.balances(ME).bond).toBe(1_000n * SCALE);
+    await waitFor(() => expect(bars().filter(({ when }) => when === "past")).toHaveLength(6));
+    expect(bars()).toHaveLength(10);
+  });
+
+  it("draws only what is expected, and says why, when the history cannot be read", async () => {
+    after(4);
+    vi.spyOn(MockClient.prototype, "officialValues").mockRejectedValue(new Error("no answer"));
+    show();
+    expect(await text("growth-unknown")).toBe("La red todavía no guarda historia para comparar.");
+    expect(bars().every(({ kind }) => kind === "expected")).toBe(true);
+    expect(await text("growth-caption")).toBe("Hoy, esperado");
   });
 });

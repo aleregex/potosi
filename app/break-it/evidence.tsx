@@ -41,9 +41,9 @@ export function TransactionLink({ hash }: { hash: string }) {
 
 export function Step({ testId, step, expected }: { testId: string; step: RecordedStep; expected?: string }) {
   return (
-    <li className="border-b border-line/70 py-2 last:border-b-0" data-testid={`${testId}-step`}>
+    <li className="border-b border-line py-2 last:border-b-0" data-testid={`${testId}-step`}>
       <p className="break-words">{step.label}</p>
-      <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[13px] text-muted">
+      <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-note text-muted">
         <span>{STEP_KINDS[step.kind]}</span>
         {step.kind === "tx" ? null : (
           <span className="break-all font-semibold text-ink" data-testid={`${testId}-error`}>
@@ -62,7 +62,7 @@ function Readings({ title, readings, testId }: { title: string; readings: Record
     <table className="mt-3 w-full text-left">
       <caption className="text-left font-semibold">{title}</caption>
       <thead>
-        <tr className="text-[13px] text-muted">
+        <tr className="text-note text-muted">
           <th className="py-1 font-medium">Price source</th>
           <th className="py-1 text-right font-medium">Reported</th>
           <th className="py-1 pl-3 font-medium">Used?</th>
@@ -70,7 +70,7 @@ function Readings({ title, readings, testId }: { title: string; readings: Record
       </thead>
       <tbody>
         {readings.map((reading) => (
-          <tr key={reading.name} className="border-t border-line/70" data-testid={testId}>
+          <tr key={reading.name} className="border-t border-line" data-testid={testId}>
             <td className="py-1.5 font-medium">{reading.name}</td>
             <td className={`numeric py-1.5 text-right ${reading.counted ? "" : "text-danger line-through"}`}>
               {price7(reading.price)}

@@ -5,7 +5,7 @@ export function PageHeader({ title, lead, aside }: { title: string; lead: string
     <header className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div className="min-w-0">
         <h1 className="display text-[26px] lg:text-[32px]">{title}</h1>
-        <p className="mt-1 max-w-2xl text-[15px] text-muted">{lead}</p>
+        <p className="mt-1 max-w-2xl text-body text-muted">{lead}</p>
       </div>
       {aside}
     </header>
@@ -13,30 +13,30 @@ export function PageHeader({ title, lead, aside }: { title: string; lead: string
 }
 
 /** The one raised surface: what holds a form the user fills in. */
-export const FORM_SURFACE = "rounded-form border border-silver bg-surface p-4 lg:p-6";
+export const FORM_SURFACE = " border border-edge bg-surface p-4 lg:p-6";
 /** A part of a page that is set apart by a hairline and nothing else. */
 export const SECTION = "border-t border-line pt-4";
 /** The title of a part of a page. */
-export const SECTION_TITLE = "text-[17px] font-semibold";
+export const SECTION_TITLE = "text-lead font-semibold";
 /** The name above a number or a field. */
-export const LABEL = "text-[13px] text-muted";
+export const LABEL = "text-note text-muted";
 /** Text inputs. 16px on a phone, so that focusing one does not zoom the page. */
-export const INPUT = "block h-11 w-full rounded-control border border-muted/70 bg-field px-3 text-base lg:h-10 lg:text-[15px]";
+export const INPUT = "block h-11 w-full border border-edge bg-field px-3 text-[16px] lg:h-10 lg:text-body";
 /** Links inside the pages. */
-export const TEXT_LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-accent underline decoration-muted decoration-2 underline-offset-4 hover:decoration-accent";
+export const TEXT_LINK = "inline-flex min-h-11 items-center text-small font-semibold text-accent underline decoration-muted decoration-2 underline-offset-4 hover:decoration-accent";
 
 /** A number with its name. No box: a group of them shares a grid and a hairline. */
 export function Stat({ label, value, unit, hint, testId }: { label: string; value: string; unit?: string; hint?: string; testId?: string }) {
   return (
     <div className="min-w-0">
       <p className={LABEL}>{label}</p>
-      <p className="display mt-0.5 break-words text-[22px]">
+      <p className="display mt-0.5 break-words text-title">
         <span className="numeric" data-testid={testId}>
           {value}
         </span>
-        {unit ? <span className="ml-1.5 inline-block text-[13px] font-medium tracking-normal text-muted">{unit}</span> : null}
+        {unit ? <span className="ml-1.5 inline-block text-note font-medium tracking-normal text-muted">{unit}</span> : null}
       </p>
-      {hint ? <p className="mt-1 text-[13px] text-muted">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-note text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -46,14 +46,14 @@ export function Spinner() {
   return (
     <svg viewBox="0 0 16 16" className="size-4 shrink-0 animate-spin motion-reduce:animate-none" fill="none" aria-hidden="true">
       <circle cx="8" cy="8" r="6" stroke="currentColor" strokeOpacity="0.3" strokeWidth="2" />
-      <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
     </svg>
   );
 }
 
 /** A grey block where something is about to appear. */
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`animate-pulse rounded-control bg-desk ${className}`} />;
+  return <div aria-hidden="true" className={`animate-pulse bg-desk ${className}`} />;
 }
 
 type Tone = "neutral" | "positive" | "warning" | "danger";
@@ -67,7 +67,7 @@ const BADGE_TONES: Record<Tone, string> = {
 
 export function Badge({ children, tone = "neutral", testId }: { children: ReactNode; tone?: Tone; testId?: string }) {
   return (
-    <span data-testid={testId} className={`inline-flex items-center rounded border bg-surface px-1.5 py-px text-[13px] font-semibold ${BADGE_TONES[tone]}`}>
+    <span data-testid={testId} className={`inline-flex items-center border bg-surface px-1.5 py-px text-note font-semibold ${BADGE_TONES[tone]}`}>
       {children}
     </span>
   );
@@ -85,7 +85,7 @@ export function Notice({ children, tone = "neutral", title, testId }: { children
     <div
       role={tone === "danger" || tone === "warning" ? "alert" : "status"}
       data-testid={testId}
-      className={`rounded-control border-l-[5px] bg-surface px-3.5 py-2.5 text-sm text-ink ${NOTICE_TONES[tone]}`}
+      className={` border-l-[5px] bg-surface px-3.5 py-2.5 text-small text-ink ${NOTICE_TONES[tone]}`}
     >
       {title ? <p className="font-semibold">{title}</p> : null}
       <div className={title ? "mt-0.5" : ""}>{children}</div>
@@ -96,14 +96,14 @@ export function Notice({ children, tone = "neutral", title, testId }: { children
 type ButtonVariant = "primary" | "secondary" | "ghost";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-white hover:bg-ink-soft active:bg-ink-soft disabled:opacity-60 disabled:hover:bg-accent",
-  secondary: "border border-accent bg-transparent text-accent hover:bg-desk disabled:border-silver disabled:text-muted",
+  primary: "bg-accent text-paper hover:bg-ink-soft active:bg-ink-soft disabled:opacity-60 disabled:hover:bg-accent",
+  secondary: "border border-edge bg-transparent text-accent hover:bg-desk disabled:border-silver disabled:text-muted",
   ghost: "text-ink underline-offset-4 hover:bg-desk disabled:text-muted",
 };
 
 /** The look of a button, for links that act as one. */
 export function buttonClass(variant: ButtonVariant = "primary"): string {
-  return `inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 text-sm font-semibold disabled:cursor-not-allowed lg:min-h-10 ${BUTTON_VARIANTS[variant]}`;
+  return `inline-flex min-h-11 items-center justify-center gap-2 px-4 text-small font-semibold disabled:cursor-not-allowed lg:min-h-10 ${BUTTON_VARIANTS[variant]}`;
 }
 
 export function Button({
@@ -124,9 +124,9 @@ export function Button({
 /** A label and value on one row, used in previews, results and detail lists. */
 export function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-line/70 py-1.5 last:border-b-0">
-      <dt className="break-normal text-sm text-muted">{label}</dt>
-      <dd className="numeric min-w-0 text-right text-sm font-medium">{value}</dd>
+    <div className="flex items-baseline justify-between gap-4 border-b border-line py-1.5 last:border-b-0">
+      <dt className="break-normal text-small text-muted">{label}</dt>
+      <dd className="numeric min-w-0 text-right text-small font-medium">{value}</dd>
     </div>
   );
 }

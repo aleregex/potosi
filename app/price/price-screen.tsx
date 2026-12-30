@@ -23,7 +23,7 @@ function MintPrice({ price }: { price: PriceInfo }) {
   return (
     <div>
       <p className={LABEL}>Price for getting dollars</p>
-      <p className="mt-1 text-sm font-semibold text-danger" data-testid="price-mint">
+      <p className="mt-1 text-small font-semibold text-danger" data-testid="price-mint">
         {price.mintPriceError ? ERROR_MESSAGES[price.mintPriceError] : "Unavailable"}
       </p>
     </div>
@@ -34,7 +34,7 @@ function Oracles({ price }: { price: PriceInfo }) {
   return (
     <section className={SECTION}>
       <h2 className={SECTION_TITLE}>Price sources</h2>
-      <table className="mt-2 w-full text-sm">
+      <table className="mt-2 w-full text-small">
         <thead>
           <tr className="border-b border-line text-left text-muted">
             <th scope="col" className="py-1.5 font-medium">Price source</th>
@@ -44,7 +44,7 @@ function Oracles({ price }: { price: PriceInfo }) {
         </thead>
         <tbody>
           {price.oracles.map((oracle) => (
-            <tr key={oracle.name} className="border-b border-line/70 last:border-b-0" data-testid={`oracle-row-${oracle.name}`}>
+            <tr key={oracle.name} className="border-b border-line last:border-b-0" data-testid={`oracle-row-${oracle.name}`}>
               <th scope="row" className="py-1.5 text-left font-medium">{oracle.name}</th>
               <td className="numeric py-1.5 text-right">{oracle.price === null ? "no value" : price7(oracle.price)}</td>
               <td className="py-1.5 text-right">
@@ -54,7 +54,7 @@ function Oracles({ price }: { price: PriceInfo }) {
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-[13px] text-muted" data-testid="oracle-rules">
+      <p className="mt-2 text-note text-muted" data-testid="oracle-rules">
         Only readings marked ok count toward the market price: up to {LIVE_PARAMS.oracleMaxAgeSecs / HOUR} hours old and close to
         the official price. The newest one has to agree with it too. A change of these rules is announced on the network five
         days before it takes effect.
@@ -104,7 +104,7 @@ export function PriceScreen() {
         <Oracles price={price} />
         <section className={SECTION}>
           <h2 className={SECTION_TITLE}>When an account in the vault can be closed</h2>
-          <p className="mt-2 text-[15px] leading-relaxed">
+          <p className="mt-2 text-body leading-relaxed">
             The locked bonds are Treasury bonds, whose official price rises a little at a time. What can go wrong is that the
             information gets old, so Potosí reacts by lowering how many new PTSI dollars you can get. If what you owe ends up above
             that lower limit, you cannot get more dollars or take bonds out until you pay back or the limit rises, and that alone
@@ -126,7 +126,7 @@ export function PriceScreen() {
           <LimitChart points={week} now={chartNow} />
         </section>
       </div>
-      <p className="text-[13px] text-muted">
+      <p className="text-note text-muted">
         {mode === "mock" ? null : "The numbers above are live from testnet; the charts are not. "}
         Both charts show a simulated week with the issuer publishing as usual and all price sources healthy. In this simulation the
         market price repeats the official price without interest, so those two lines overlap.

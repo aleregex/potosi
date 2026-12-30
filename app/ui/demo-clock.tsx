@@ -22,7 +22,7 @@ export function DemoClock() {
 
   return (
     <div className="border-b border-line bg-desk" data-testid="demo-clock">
-      <div className="mx-auto flex w-full max-w-[1168px] flex-col gap-1 px-5 py-1.5 text-[13px] lg:px-6 xl:flex-row xl:items-center xl:justify-between">
+      <div className="mx-auto flex w-full max-w-[1168px] flex-col gap-1 px-5 py-1.5 text-note lg:px-6 xl:flex-row xl:items-center xl:justify-between">
         <p>
           <span className="font-semibold" data-testid="clock-now">
             {formatClock(price.now)}
@@ -43,8 +43,8 @@ export function DemoClock() {
               data-testid={`clock-${day.label.toLowerCase()}`}
               aria-pressed={today === day.weekday}
               onClick={() => demo.advanceToWeekday(day.weekday)}
-              className={`min-h-11 rounded-control border px-2.5 text-[13px] lg:min-h-8 ${
-                today === day.weekday ? "border-accent bg-accent font-semibold text-white" : "border-muted/60 hover:bg-surface"
+              className={`min-h-11 border px-2.5 text-note lg:min-h-8 ${
+                today === day.weekday ? "border-accent bg-accent font-semibold text-paper" : "border-muted/60 hover:bg-surface"
               }`}
             >
               {day.label}
@@ -54,7 +54,7 @@ export function DemoClock() {
             type="button"
             data-testid="clock-reset"
             onClick={resetDemo}
-            className="min-h-11 px-2 text-[13px] text-accent underline underline-offset-4 lg:min-h-8"
+            className="min-h-11 px-2 text-note text-accent underline underline-offset-4 lg:min-h-8"
           >
             Reset demo
           </button>

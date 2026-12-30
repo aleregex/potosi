@@ -43,7 +43,7 @@ function Refused({ visit }: { visit: Visit }) {
               { href: "/builders", text: t.builders },
             ].map(({ href, text }) => (
               <ButtonLink key={href} href={href} look="outlined">
-                <span className="text-[14px] lg:text-balance">{text}</span>
+                <span className="text-small lg:text-balance">{text}</span>
               </ButtonLink>
             ))}
           </div>
@@ -62,7 +62,7 @@ function Refused({ visit }: { visit: Visit }) {
             ]}
           />
           <Hairline className="" />
-          <p className="text-[13px] text-muted">{t.contract}</p>
+          <p className="text-note text-muted">{t.contract}</p>
         </Document>
       )}
       {statement.kept > 0n && statement.owed === 0n ? (
@@ -72,7 +72,7 @@ function Refused({ visit }: { visit: Visit }) {
       ) : null}
       <section className="flex flex-col gap-2">
         <Caps as="h2">{t.happened}</Caps>
-        <ol className="flex flex-col gap-2 text-[15px] leading-[1.4]">
+        <ol className="flex flex-col gap-2 text-body leading-[1.4]">
           {[t.list[0], t.list[1], last].map((line, index) => (
             <li key={line} className="flex gap-2.5">
               <span aria-hidden="true" className="numeric text-muted">

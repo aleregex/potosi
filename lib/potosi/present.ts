@@ -57,6 +57,14 @@ export function formatWhen(time: number, now: number, locale: Locale): string {
 /** "9 dic", in the UTC day by which bonds are counted. */
 export const formatDay = (time: number, locale: Locale): string => new Intl.DateTimeFormat(locale, { timeZone: "UTC", day: "numeric", month: "short" }).format(time * 1000);
 
+/** A bar of the chart by its short name, "9", "dic" or "2026", and by its whole one, "9 dic", "diciembre de 2026" or "2026". */
+export function formatBar(time: number, unit: "day" | "month" | "year", locale: Locale, whole = false): string {
+  const options: Intl.DateTimeFormatOptions =
+    unit === "day" ? { day: "numeric", ...(whole ? { month: "short" } : {}) } : unit === "month" ? (whole ? { month: "long", year: "numeric" } : { month: "short" }) : { year: "numeric" };
+  const text = new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(time * 1000);
+  return whole ? text : text.replace(".", "");
+}
+
 /** "10:41 UTC", for moments of the same day. */
 export const formatHour = (time: number, locale: Locale): string =>
   `${new Intl.DateTimeFormat(locale, { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(time * 1000)} UTC`;

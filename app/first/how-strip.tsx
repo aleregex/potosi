@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 
 const Icon = ({ children }: { children: ReactNode }) => (
-  <svg viewBox="0 0 40 40" aria-hidden="true" className="size-10 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+  <svg viewBox="0 0 40 40" aria-hidden="true" className="size-10 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="miter" strokeLinecap="square">
     {children}
   </svg>
 );
@@ -36,19 +36,19 @@ const DollarIcon = () => (
   </Icon>
 );
 
-/** What Potosí does, drawn: bonds, what they earn, and dollars for whoever wants them. Under it, who pays the yield. `across`: side by side where the window is wide. */
-export function HowStrip({ across = true }: { across?: boolean }) {
+/** What Potosí does, drawn: bonds, what they earn, and dollars for whoever wants them. Under it, who pays the yield. */
+export function HowStrip() {
   const { copy } = useCopy();
   const { steps, yield: paid } = copy.account.strip;
   const icons = [<BondIcon key="bonds" />, <EarnIcon key="earn" />, <DollarIcon key="dollars" />];
   return (
-    <section data-testid="how-strip" aria-label={copy.account.strip.title} className="flex flex-col gap-3 rounded-[20px] border border-line bg-surface px-4 py-3.5 lg:px-6 lg:py-5">
-      <ol className={`grid gap-2.5 ${across ? "lg:grid-cols-3 lg:gap-8" : ""}`}>
+    <section data-testid="how-strip" aria-label={copy.account.strip.title} className="flex flex-col gap-3 border border-edge bg-surface px-4 py-3.5 lg:px-6 lg:py-5">
+      <ol className="grid gap-2.5">
         {steps.map(({ name, text }, index) => (
           <li key={name} className="flex items-center gap-3.5">
             {icons[index]}
-            <p className="text-[14px] leading-[1.35] text-muted">
-              <span className="block text-[15px] font-semibold text-ink">
+            <p className="text-small leading-[1.35] text-muted">
+              <span className="block text-body font-semibold text-ink">
                 <span className="numeric font-medium">{index + 1}</span> {name}
               </span>
               {text}
@@ -56,7 +56,7 @@ export function HowStrip({ across = true }: { across?: boolean }) {
           </li>
         ))}
       </ol>
-      <p className="border-t border-line pt-2.5 text-[14px] leading-[1.4] text-positive">{paid}</p>
+      <p className="border-t border-line pt-2.5 text-small leading-[1.4] text-positive">{paid}</p>
     </section>
   );
 }

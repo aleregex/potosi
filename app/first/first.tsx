@@ -19,7 +19,7 @@ import type { Visit } from "./use-statement";
 export function First({ lacks, text, children }: { lacks: string; text: ReactNode; children?: ReactNode }) {
   return (
     <div data-testid="first" data-lacks={lacks} className="flex flex-col gap-3">
-      <p className="text-[16px] leading-[1.4]" data-testid="first-text">
+      <p className="text-body leading-[1.4]" data-testid="first-text">
         {text}
       </p>
       {children}
@@ -38,7 +38,7 @@ export function Way({ offers, visit }: { offers: Offer[]; visit: Visit }) {
   // Without bonds anywhere there are none to deposit either.
   const wanted = offers.map((offer) => (offer === "deposit" && statement.bonds === 0n ? "testBonds" : offer));
   const offer = wanted.find((one) => one !== "testBonds" || sells || source.left);
-  if (offer === undefined) return <p className="text-[14px] text-muted">{source.text}</p>;
+  if (offer === undefined) return <p className="text-small text-muted">{source.text}</p>;
   if (offer === "again") {
     return (
       <ActionButton testId="check-again" action={settle}>
@@ -73,7 +73,7 @@ export function FirstFor({ action, lacks, visit }: { action: AccountAction; lack
   return (
     <First lacks={lacks} text={text}>
       {lacks === "dollarsInWallet" ? (
-        <p className="text-[14px] text-muted">
+        <p className="text-small text-muted">
           {t.sendHere}{" "}
           <span className="code break-all text-ink" data-testid="wallet-address">
             {account.address}

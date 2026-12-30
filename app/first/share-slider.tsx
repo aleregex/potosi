@@ -30,7 +30,7 @@ export function ShareSlider({ id, label, input, said, disabled, track = { before
   const tone = track.near ? "bg-danger" : "bg-ink";
   return (
     <div className="flex" data-testid={`${id}-track`} data-near={track.near || undefined}>
-      {before === 0 ? null : <div aria-hidden="true" className={`mt-[17px] h-2.5 shrink-0 rounded-l-full opacity-40 ${tone}`} style={{ width: `${before}%` }} data-testid={`${id}-before`} />}
+      {before === 0 ? null : <div aria-hidden="true" className={`mt-[17px] h-2.5 shrink-0 opacity-40 ${tone}`} style={{ width: `${before}%` }} data-testid={`${id}-before`} />}
       <div className="relative h-[60px] min-w-0 flex-1">
         <input
           type="range"
@@ -45,15 +45,15 @@ export function ShareSlider({ id, label, input, said, disabled, track = { before
           onChange={(event) => input.share(Number(event.target.value))}
           className="peer absolute inset-0 z-10 m-0 size-full cursor-pointer touch-pan-y opacity-0 disabled:cursor-default"
         />
-        <div aria-hidden="true" className={`absolute inset-x-0 top-[17px] h-2.5 overflow-hidden bg-line ${before === 0 ? "rounded-full" : "rounded-r-full"}`}>
+        <div aria-hidden="true" className="absolute inset-x-0 top-[17px] h-2.5 overflow-hidden bg-line">
           <div className={`h-full ${tone}`} style={{ width: percent === 0 ? 0 : at(percent) }} />
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute top-2 size-7 -translate-x-1/2 rounded-full border-2 border-ink bg-surface shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink peer-disabled:border-line" style={{ left: at(percent) }} />
+        <div aria-hidden="true" className="pointer-events-none absolute top-2 size-7 -translate-x-1/2 border-2 border-ink bg-surface peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink peer-disabled:border-line" style={{ left: at(percent) }} />
         {TICKS.map((tick) => (
           <span
             key={tick}
             aria-hidden="true"
-            className={`numeric pointer-events-none absolute top-[40px] text-[13px] leading-none ${tick === 100 ? "right-0" : "-translate-x-1/2"} ${tick === percent ? "font-medium text-ink" : "text-muted"}`}
+            className={`numeric pointer-events-none absolute top-[40px] text-note leading-none ${tick === 100 ? "right-0" : "-translate-x-1/2"} ${tick === percent ? "font-medium text-ink" : "text-muted"}`}
             style={tick === 100 ? undefined : { left: at(tick) }}
           >
             {tick === 100 ? copy.amount.max : share(tick)}

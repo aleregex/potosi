@@ -73,7 +73,7 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
             previewNote={() => "Your bonds stay in the vault and keep earning."}
           >
             <div>
-              <label htmlFor={recipientId} className="text-sm font-medium">
+              <label htmlFor={recipientId} className="text-small font-medium">
                 Recipient address
               </label>
               <input
@@ -86,7 +86,7 @@ function PayContent({ account, snapshot }: { account: AccountSnapshot; snapshot:
                 className={`mt-1 ${INPUT}`}
               />
               {mode === "mock" ? null : (
-                <p className="mt-1 text-[13px] text-muted">
+                <p className="mt-1 text-note text-muted">
                   A Stellar address. It starts with a test account of this project, standing in for a supplier.
                 </p>
               )}

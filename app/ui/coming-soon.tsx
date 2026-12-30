@@ -5,7 +5,7 @@ export function ComingSoon({ title, lead }: { title: string; lead: string }) {
   return (
     <div data-testid="coming-soon">
       <PageHeader title={title} lead={lead} />
-      <p className="text-sm text-muted">This screen is being built.</p>
+      <p className="text-small text-muted">This screen is being built.</p>
     </div>
   );
 }

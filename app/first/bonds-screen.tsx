@@ -47,7 +47,7 @@ export function BondsScreen() {
         )
       }
       more={
-        <section data-testid="bond-source" className="mt-2 flex flex-col gap-2.5 border-t border-line pt-3 text-[14px] leading-[1.4] text-muted">
+        <section data-testid="bond-source" className="mt-2 flex flex-col gap-2.5 border-t border-line pt-3 text-small leading-[1.4] text-muted">
           {none || !source.faucet ? null : <h2 className="font-medium text-ink">{copy.account.trial.title}</h2>}
           <p data-testid="where-bonds-come-from">{source.text}</p>
           {source.left && !none ? <TestBondsButton statement={statement} look="quiet" /> : null}

@@ -46,13 +46,13 @@ function Pool({ market }: { market: Extract<MarketPrice, { available: true }> })
   const { rate, difference, side } = describeRate(market.price);
   return (
     <>
-      <p className="display mt-1 text-xl" data-testid="market-rate">
+      <p className="display mt-1 text-head" data-testid="market-rate">
         1 {PTSI_SYMBOL} = {rate} USDC
       </p>
-      <p className="text-sm" data-testid="market-difference">
+      <p className="text-small" data-testid="market-difference">
         {side === "at" ? "at 1 dollar" : `${difference} ${side} 1 dollar`}
       </p>
-      <p className="mt-1 text-sm text-muted" data-testid="market-pool">
+      <p className="mt-1 text-small text-muted" data-testid="market-pool">
         {formatAmount(market.ptsiReserve)} {PTSI_SYMBOL} and {formatAmount(market.usdcReserve)} USDC in the pool
       </p>
       {market.ok ? null : (
@@ -76,16 +76,16 @@ export function MarketCard() {
       <h2 className={SECTION_TITLE}>Where you can use your dollars</h2>
       <ul className="mt-3 space-y-4">
         <li>
-          <h3 className="text-sm font-semibold">Swap for USDC on Soroswap</h3>
+          <h3 className="text-small font-semibold">Swap for USDC on Soroswap</h3>
           {market?.available ? <Pool market={market} /> : null}
           {market?.available === false ? (
-            <p className="mt-1 text-sm text-muted" data-testid="market-unavailable">
+            <p className="mt-1 text-small text-muted" data-testid="market-unavailable">
               There is no pool to read right now.
             </p>
           ) : null}
           {market === null && !failed ? (
             <>
-              <p className="mt-1 text-sm text-muted" role="status" data-testid="market-loading">
+              <p className="mt-1 text-small text-muted" role="status" data-testid="market-loading">
                 Reading the pool…
               </p>
               <Skeleton className="mt-2 h-7 w-48 max-w-full" />
@@ -103,8 +103,8 @@ export function MarketCard() {
           ) : null}
         </li>
         <li>
-          <h3 className="text-sm font-semibold">Lend on Blend</h3>
-          <p className="mt-1 text-sm text-muted" data-testid="market-lending">
+          <h3 className="text-small font-semibold">Lend on Blend</h3>
+          <p className="mt-1 text-small text-muted" data-testid="market-lending">
             A test pool lends USDC against PTSI.
           </p>
           <Link href="/lend" className={TEXT_LINK}>

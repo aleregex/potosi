@@ -32,7 +32,7 @@ export function AdvancedFrame({ children }: { children: ReactNode }) {
         <Header>
           <Link
             href={FROM_THE_PATH.includes(page) ? "/" : "/advanced"}
-            className="-my-2 inline-flex min-h-11 items-center text-[13px] text-ink underline underline-offset-4 hover:text-positive"
+            className="inline-flex h-11 items-center border border-edge bg-surface px-3 text-note font-medium text-ink hover:bg-desk"
             data-testid="frame-back"
           >
             {copy.header.back}
@@ -45,7 +45,7 @@ export function AdvancedFrame({ children }: { children: ReactNode }) {
           </div>
         )}
         {translated || locale === "en" ? null : (
-          <p className="pt-2 text-[13px] text-muted" data-testid="english-only">
+          <p className="pt-2 text-note text-muted" data-testid="english-only">
             {copy.advanced.languageHere}
           </p>
         )}
@@ -56,15 +56,13 @@ export function AdvancedFrame({ children }: { children: ReactNode }) {
         {translated ? null : <ReadProblem />}
         <main className={`mx-auto w-full flex-1 px-5 py-5 ${translated ? "max-w-[688px] lg:max-w-[1200px] lg:px-10 lg:pb-16 lg:pt-10 lg:*:max-w-[648px]" : "max-w-[1168px] lg:px-6 lg:py-7"}`}>{children}</main>
       </div>
-      <div className={`mx-auto w-full px-5 pb-5 ${width}`}>
-        <Footer>
+        <Footer width={width}>
           {translated ? null : (
             <p lang="en" id={NETWORK_NOTE_ID} className="pb-1">
               {MODE_NOTE[resolveMode()]}
             </p>
           )}
         </Footer>
-      </div>
     </div>
   );
 }

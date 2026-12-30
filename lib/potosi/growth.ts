@@ -147,3 +147,77 @@ export function stretchesOf(account: Account, history: ValueHistory, accrual: Ac
   const span = series[series.length - 1].time - series[0].time;
   return [...(["week", "month"] as const).filter((stretch) => span > DAYS[stretch] * DAY), "all", "ahead"];
 }
+
+/** What one bar of the chart stands for. In UTC, as bonds are counted. */
+export type BarUnit = "day" | "month" | "year";
+
+export interface EarningBar {
+  from: number;
+  to: number;
+  /** "past" is over, "now" is running, "ahead" has not begun. */
+  when: "past" | "now" | "ahead";
+  /** What the bonds really gained in it, until now. 0 of what is ahead. */
+  earned: bigint;
+  /** What it is expected to end with: `earned`, and what is left of it at today's rate. The same as `earned` once it is over. */
+  expected: bigint;
+  /** Both as shares, from 0 to 1, of the most that any of the bars is expected to reach. */
+  earnedShare: number;
+  expectedShare: number;
+}
+
+export interface EarningBars {
+  /** "yours": the account's bonds. "one": one bond, when the operations do not explain the account's. */
+  of: "yours" | "one";
+  /** Whether anything that happened is in it. Without that, everything is expected. */
+  known: "all" | "new" | "nothing";
+  bars: EarningBar[];
+}
+
+/** How many bars there are, and how many of them may be over already. */
+const BARS: Record<BarUnit, { all: number; past: number }> = { day: { all: 10, past: 6 }, month: { all: 9, past: 5 }, year: { all: 6, past: 3 } };
+
+/** Where the unit that holds `time` begins, or the one `steps` after it. */
+function startOf(unit: BarUnit, time: number, steps = 0): number {
+  const date = new Date(time * 1_000);
+  const [year, month, day] = [date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()];
+  const start = unit === "day" ? Date.UTC(year, month, day + steps) : unit === "month" ? Date.UTC(year, month + steps, 1) : Date.UTC(year + steps, 0, 1);
+  return start / 1_000;
+}
+
+/**
+ * What the bonds earned in each day, month or year since they came, and what
+ * the next ones would bring at today's rate. The two are never added up
+ * without saying so: a bar that is over has only what was really gained.
+ * `history` is null when it could not be read: then nothing is known of the past.
+ */
+export function earningBars(unit: BarUnit, account: Account, history: ValueHistory | null, accrual: Accrual, now: number, oneBond: bigint): EarningBars {
+  const whole = history === null ? null : growthIn("all", account, history, accrual);
+  const of = whole?.of === "one" ? "one" : "yours";
+  const readings = whole?.readings ?? [];
+  const value = of === "one" ? oneBond : account.value;
+  // Every start of a day is a reading, and so every start of a month and of a year.
+  const gainedBy = (time: number) => {
+    let gained = 0n;
+    for (const reading of readings) if (reading.time <= time) gained = reading.gained;
+    return gained;
+  };
+  const first = readings[0]?.time ?? now;
+  const { all, past } = BARS[unit];
+  let before = 0;
+  while (before < past && startOf(unit, now, -before) > first) before += 1;
+  const drafts = Array.from({ length: all }, (_, index) => {
+    const from = startOf(unit, now, index - before);
+    const to = startOf(unit, now, index - before + 1);
+    const when = to <= now ? ("past" as const) : from <= now ? ("now" as const) : ("ahead" as const);
+    const earned = when === "ahead" ? 0n : gainedBy(Math.min(to, now)) - gainedBy(from);
+    const left = to - Math.max(from, now);
+    return { from, to, when, earned, expected: left <= 0 ? earned : earned + mulDivFloor(value, accrual.ratePerDay * BigInt(left), SCALE * BigInt(DAY)) };
+  });
+  const most = drafts.reduce((high, { expected }) => (expected > high ? expected : high), 1n);
+  const shareOf = (amount: bigint) => (amount <= 0n ? 0 : Number((amount * 10_000n) / most) / 10_000);
+  return {
+    of,
+    known: readings.length > 0 ? "all" : whole?.of === "new" ? "new" : "nothing",
+    bars: drafts.map((bar) => ({ ...bar, earnedShare: shareOf(bar.earned), expectedShare: shareOf(bar.expected) })),
+  };
+}

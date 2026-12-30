@@ -24,7 +24,7 @@ export function ExitSheet() {
   const visit = useVisit();
   const reading = useFollowing(async (reader, account) => (account === null ? null : readExit(reader, account)));
   const { shown, hold } = useHeld<ExitVisit>(visit === null || reading.data === null ? null : { ...visit, exit: reading.data });
-  if (shown === null) return <Waiting>{reading.failed ? <p className="text-[15px] text-muted">{copy.common.readFailed}</p> : null}</Waiting>;
+  if (shown === null) return <Waiting>{reading.failed ? <p className="text-body text-muted">{copy.common.readFailed}</p> : null}</Waiting>;
   return (
     <PendingGate visit={shown}>
       <ExitForm key={shown.exit.lacks === null ? "ready" : "waiting"} visit={shown} hold={hold} />

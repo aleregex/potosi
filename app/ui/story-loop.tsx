@@ -45,9 +45,9 @@ export function StoryLoop() {
   return (
     <div>
       <div className="mb-2 flex min-h-11 items-center justify-between px-3">
-        <p className="text-sm font-semibold">Example</p>
+        <p className="text-small font-semibold">Example</p>
         {still ? null : (
-          <button type="button" className="min-h-11 px-1 text-sm text-muted underline underline-offset-4 hover:text-ink" onClick={() => setPaused(!paused)}>
+          <button type="button" className="min-h-11 px-1 text-small text-muted underline underline-offset-4 hover:text-ink" onClick={() => setPaused(!paused)}>
             {paused ? "Play" : "Pause"}
           </button>
         )}

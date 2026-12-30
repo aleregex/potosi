@@ -24,7 +24,7 @@ export function AccountsPage({ copy, locale, shown }: { copy: Copy; locale: Loca
       intro={
         <>
           <Title>{t.title}</Title>
-          <p className="text-[16px] leading-[1.45] lg:text-pretty lg:text-[18px]">{t.lead}</p>
+          <p className="text-body leading-[1.45] lg:text-pretty lg:text-head">{t.lead}</p>
         </>
       }
     >
@@ -37,24 +37,24 @@ export function AccountsPage({ copy, locale, shown }: { copy: Copy; locale: Loca
             </span>
           )}
         </div>
-        <p className="text-[13px] leading-[1.4] text-muted" data-testid="accounts-source">
+        <p className="text-note leading-[1.4] text-muted" data-testid="accounts-source">
           {fill(recorded === null ? t.live : t.recorded[recorded], values)}
         </p>
         {gap ? (
-          <p className="text-[13px] leading-[1.4]" data-testid="accounts-gap">
+          <p className="text-note leading-[1.4]" data-testid="accounts-gap">
             {t.gap}
           </p>
         ) : null}
-        <p className="flex items-baseline justify-between gap-3 border-t border-line pt-2 text-[15px]">
+        <p className="flex items-baseline justify-between gap-3 border-t border-line pt-2 text-body">
           <span className="font-medium">{t.total}</span> <span className="numeric font-medium" data-testid="accounts-total">{counts.accounts}</span>
         </p>
         <dl className="flex flex-col">
           {WHOSE.map((kind) => (
             <div key={kind} className="border-t border-line py-2">
-              <dt className="flex items-baseline justify-between gap-3 text-[15px]">
-                <span>{t[kind]}</span> <span className="numeric text-[24px] font-medium" data-testid={`accounts-${kind}`}>{counts[kind]}</span>
+              <dt className="flex items-baseline justify-between gap-3 text-body">
+                <span>{t[kind]}</span> <span className="numeric text-title font-medium" data-testid={`accounts-${kind}`}>{counts[kind]}</span>
               </dt>
-              <dd className="text-[12px] leading-[1.4] text-muted">{t.how[kind]}</dd>
+              <dd className="text-note leading-[1.4] text-muted">{t.how[kind]}</dd>
             </div>
           ))}
         </dl>
@@ -62,10 +62,10 @@ export function AccountsPage({ copy, locale, shown }: { copy: Copy; locale: Loca
 
       <Document testId="accounts-without">
         <Caps as="h2">{t.without}</Caps>
-        <p className="text-[13px] leading-[1.4] text-muted">{t.withoutNote}</p>
-        <table className="w-full border-collapse text-[14px]">
+        <p className="text-note leading-[1.4] text-muted">{t.withoutNote}</p>
+        <table className="w-full border-collapse text-small">
           <thead>
-            <tr className="text-[12px] text-muted">
+            <tr className="text-note text-muted">
               <td />
               <th scope="col" className="w-[76px] py-1 text-right font-normal">{t.day}</th>
               <th scope="col" className="w-[64px] py-1 text-right font-normal">{t.all}</th>
@@ -81,29 +81,29 @@ export function AccountsPage({ copy, locale, shown }: { copy: Copy; locale: Loca
             ))}
           </tbody>
         </table>
-        <p className="text-[12px] leading-[1.4] text-muted">{t.gaveBackHow}</p>
+        <p className="text-note leading-[1.4] text-muted">{t.gaveBackHow}</p>
       </Document>
 
       <Document testId="accounts-testers">
         <Caps as="h2">{t.testers}</Caps>
-        <p className="text-[13px] leading-[1.4] text-muted">{t.testersHow}</p>
+        <p className="text-note leading-[1.4] text-muted">{t.testersHow}</p>
         {testers.length === 0 ? (
-          <p className="border-t border-line pt-2 text-[15px]" data-testid="accounts-no-tester">
+          <p className="border-t border-line pt-2 text-body" data-testid="accounts-no-tester">
             {t.noTesters}
           </p>
         ) : (
           <ul>
             {testers.map(({ name, said, date, account, agreedIn }) => (
               <li key={account} data-testid="accounts-tester" className="border-t border-line py-2">
-                <p className="text-[15px] font-medium">{name}</p>
-                {said === undefined ? null : <blockquote className="text-[15px] leading-[1.4]">{said}</blockquote>}
-                <p className="text-[12px] text-muted">{date}</p>
+                <p className="text-body font-medium">{name}</p>
+                {said === undefined ? null : <blockquote className="text-body leading-[1.4]">{said}</blockquote>}
+                <p className="text-note text-muted">{date}</p>
                 {agreedIn?.startsWith(`${repository}/issues/`) ? (
-                  <a href={agreedIn} target="_blank" rel="noreferrer" data-testid="accounts-agreed" className={`block w-fit text-[13px] ${LINK}`}>
+                  <a href={agreedIn} target="_blank" rel="noreferrer" data-testid="accounts-agreed" className={`block w-fit text-note ${LINK}`}>
                     {t.agreedIn}
                   </a>
                 ) : null}
-                <a href={(account.startsWith("C") ? contractUrl : accountUrl)(account)} target="_blank" rel="noreferrer" className={`code break-all text-[13px] ${LINK}`}>
+                <a href={(account.startsWith("C") ? contractUrl : accountUrl)(account)} target="_blank" rel="noreferrer" className={`code break-all text-note ${LINK}`}>
                   {account}
                 </a>
               </li>
@@ -115,18 +115,18 @@ export function AccountsPage({ copy, locale, shown }: { copy: Copy; locale: Loca
       <Document testId="accounts-limits">
         <Caps as="h2">{t.limits}</Caps>
         {t.limitsText.map((paragraph) => (
-          <p key={paragraph} className="text-[14px] leading-[1.45]">
+          <p key={paragraph} className="text-small leading-[1.45]">
             {paragraph}
           </p>
         ))}
-        <p className="text-[14px] leading-[1.45]" data-testid="accounts-decided">
+        <p className="text-small leading-[1.45]" data-testid="accounts-decided">
           {fill(t.decided, { count: decided })}
         </p>
         <Hairline />
-        <a href={file("our-accounts.json")} target="_blank" rel="noreferrer" data-testid="accounts-list" className={`text-[14px] ${LINK}`}>
+        <a href={file("our-accounts.json")} target="_blank" rel="noreferrer" data-testid="accounts-list" className={`text-small ${LINK}`}>
           {fill(t.list, { count: listed })}
         </a>
-        <a href={file("accounts.json")} target="_blank" rel="noreferrer" data-testid="accounts-record" className={`text-[14px] ${LINK}`}>
+        <a href={file("accounts.json")} target="_blank" rel="noreferrer" data-testid="accounts-record" className={`text-small ${LINK}`}>
           {t.record}
         </a>
       </Document>

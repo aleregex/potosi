@@ -1,42 +1,132 @@
 @import "tailwindcss";
 
 /*
- * Paper, ink and two exceptions: green for what the visitor's bonds earn and
- * red for a refused request. Documents are white on a grey desk. Yellow says
- * that the money is not real.
+ * The design system. One document in two lights: paper by day, ink by night.
+ *
+ * Colour: every token has its light and its dark value side by side, and the
+ * browser picks one from `color-scheme`. Without a choice that is the
+ * system's; the button in the header sets `data-theme` on the page.
+ * Green is only for what the visitor's bonds earn, red for what was refused
+ * or puts them at stake, yellow says that the money is not real.
+ *
+ * Shape: no curves. Every corner is square, like a printed bill.
+ *
+ * Edges: every box, of any kind, has one hairline of `edge`. What divides the
+ * inside of a box is a hairline of `line`. Nothing has another border.
+ *
+ * Space goes in steps of 4px: 8 inside a group, 16 inside a box, 24 between boxes.
+ *
+ * Type: caps 11, note 13, small 14, body 15, lead 17, head 20, title 24, and
+ * the headline of a page. Serif for titles, sans for words, mono for figures.
  */
-@theme {
-  --color-desk: #edeeec;
-  --color-surface: #ffffff;
-  --color-ink: #121212;
-  --color-ink-soft: #2e2e2e;
-  --color-muted: #555b57;
-  /* Quiet text on ink. */
-  --color-on-ink: #c9ccc8;
-  --color-line: #c9ccc8;
-  --color-silver: #c5cad1;
-  --color-positive: #0b5d3b;
-  --color-danger: #b3261e;
-  --color-test: #ffe066;
-  --color-test-line: #c9a227;
+:root,
+.night {
+  --desk: light-dark(#edeeec, #121311);
+  --surface: light-dark(#ffffff, #1b1c1a);
+  --field: light-dark(#ffffff, #121311);
+  --ink: light-dark(#121212, #f1efe9);
+  --ink-soft: light-dark(#2e2e2e, #d5d3cc);
+  /* What is written on ink. */
+  --paper: light-dark(#ffffff, #121311);
+  --muted: light-dark(#555b57, #a7aba4);
+  --edge: light-dark(#121212, #7d817a);
+  --line: light-dark(#c9ccc8, #3b3d39);
+  --silver: light-dark(#c5cad1, #565c64);
+  --positive: light-dark(#0b5d3b, #7fd0a4);
+  --danger: light-dark(#b3261e, #ff9a8f);
+  --test: light-dark(#ffe066, #2a2510);
+  --test-line: light-dark(#c9a227, #5f5117);
+  --on-test: light-dark(#121212, #ffe066);
+
+  /* The ground of `.night`. */
+  --night: #121212;
+  /* A bar of metal, as it is drawn. */
+  --metal: #8a9198;
+  --metal-light: #dfe4e7;
+  --metal-mid: #aab4ba;
+}
+
+@theme inline {
+  --color-desk: var(--desk);
+  --color-surface: var(--surface);
+  --color-field: var(--field);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-paper: var(--paper);
+  --color-muted: var(--muted);
+  --color-edge: var(--edge);
+  --color-line: var(--line);
+  --color-silver: var(--silver);
+  --color-positive: var(--positive);
+  --color-danger: var(--danger);
+  --color-test: var(--test);
+  --color-test-line: var(--test-line);
+  --color-on-test: var(--on-test);
+  --color-night: var(--night);
+  --color-metal: var(--metal);
+  --color-metal-light: var(--metal-light);
+  --color-metal-mid: var(--metal-mid);
 
   /* Names by role. */
-  --color-accent: var(--color-ink);
-  --color-field: #ffffff;
+  --color-accent: var(--ink);
+}
 
-  --radius-control: 6px;
-  --radius-form: 2px;
+@theme {
+  /* The one corner. Tailwind's own round ones are not in this app. */
+  --radius-*: initial;
+  --radius-control: 0px;
+  --radius-form: 0px;
+
+  --text-caps: 11px;
+  --text-note: 13px;
+  --text-small: 14px;
+  --text-body: 15px;
+  --text-lead: 17px;
+  --text-head: 20px;
+  --text-title: 24px;
 
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-plex-serif), ui-serif, Georgia, serif;
   --font-mono: var(--font-plex-mono), ui-monospace, Menlo, Consolas, monospace;
 }
 
+:root {
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* The banner of the brand and the vault are dark in both lights: inside, every colour is the one it has at night. That is why it declares the colours again. */
+.night {
+  color-scheme: dark;
+  background: var(--night);
+  color: var(--ink);
+}
+
+/* For the few things that are drawn, not coloured, differently at night. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
 body {
-  background: var(--color-desk);
-  color: var(--color-ink);
+  background: var(--desk);
+  color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 0.9375rem;
+  font-size: var(--text-body);
 }
 
 /*
@@ -85,7 +175,7 @@ body {
   }
 
   input:hover:not(:focus) {
-    border-color: var(--color-ink);
+    border-color: var(--ink);
   }
 }
 
@@ -129,14 +219,13 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    border-radius: 10px;
     padding-inline: 0.75rem;
     font-size: 15px;
-    color: var(--color-ink);
+    color: var(--ink);
   }
 
   .language-choice:hover {
-    background: var(--color-desk);
+    background: var(--desk);
   }
 
   .language-choice[aria-current] {
@@ -149,7 +238,7 @@ body {
     height: 0.75rem;
     flex-shrink: 0;
     background: currentColor;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5l2.75 2.75L10 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='M2 6.5l2.75 2.75L10 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
   }
 
   /* The small capitals that name a document or a part of one. */
@@ -158,7 +247,43 @@ body {
     font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--color-muted);
+    color: var(--muted);
+  }
+}
+
+/*
+ * On a phone the places of the app are in a bar fixed over the foot of the
+ * window. Whatever is scrolled into view, by a script or by the keyboard, stays above it.
+ */
+:root {
+  --bar: 0px;
+}
+
+@media (max-width: 63.99rem) {
+  :root {
+    --bar: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+html {
+  scroll-padding-bottom: var(--bar);
+}
+
+/* A drawing settles into its place as it enters the window. Where the browser cannot do that by itself, it is simply there. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0.15;
+    transform: translateY(24px);
   }
 }
 
@@ -172,7 +297,7 @@ dialog.sheet {
   transition: translate 180ms ease-out, opacity 180ms ease-out;
 
   &::backdrop {
-    background: rgb(18 18 18 / 45%);
+    background: rgb(10 11 10 / 60%);
   }
 
   @starting-style {
@@ -193,14 +318,32 @@ dialog.sheet {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
-/* A bar or a coin crossing the money map once. It is out of sight before and after. */
+/* What moves: the pillars of a wait, a block in the place of what is read, and a bar or a coin crossing the money map once, out of sight before and after. */
 @theme {
+  --animate-pillar: pillar 900ms ease-in-out infinite;
+  --animate-wait: wait 1.6s ease-in-out infinite;
   --animate-cross-x: cross-x 700ms ease-in-out both;
   --animate-cross-y: cross-y 700ms ease-in-out both;
+
+  @keyframes pillar {
+    0%,
+    100% {
+      transform: scaleY(0.35);
+    }
+    40% {
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes wait {
+    50% {
+      opacity: 0.45;
+    }
+  }
 
   @keyframes cross-x {
     from {

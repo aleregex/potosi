@@ -6,7 +6,7 @@ export const NETWORK_NOTE_ID = "network-note";
 const DOT = { mock: "bg-silver", testnet: "bg-ink", mainnet: "bg-danger" } as const;
 
 /** Always visible: says which world the numbers on the page belong to. */
-export function NetworkChip({ dark = false }: { dark?: boolean }) {
+export function NetworkChip() {
   const mode = resolveMode();
   return (
     <span
@@ -14,9 +14,9 @@ export function NetworkChip({ dark = false }: { dark?: boolean }) {
       data-mode={mode}
       title={MODE_NOTE[mode]}
       aria-describedby={NETWORK_NOTE_ID}
-      className={`inline-flex h-7 shrink-0 items-center gap-1.5 text-[13px] lg:self-start ${dark ? "px-1 text-white" : "px-2 text-ink"}`}
+      className="inline-flex h-7 shrink-0 items-center gap-1.5 px-2 text-note text-ink lg:self-start"
     >
-      <span aria-hidden="true" className={`size-2 rounded-full ${DOT[mode]}`} />
+      <span aria-hidden="true" className={`size-2 ${DOT[mode]}`} />
       <span className="capitalize">{MODE_LABEL[mode]}</span>
     </span>
   );

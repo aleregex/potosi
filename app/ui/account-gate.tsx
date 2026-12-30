@@ -42,7 +42,7 @@ export function EnterDemoButton({ label = "Enter the demo", onEntered }: { label
         {creating ? "Creating your test account…" : problem !== null ? "Try again" : label}
       </Button>
       {creating && mode !== "mock" ? (
-        <p className="text-sm text-muted" role="status" data-testid="enter-demo-waiting">
+        <p className="text-small text-muted" role="status" data-testid="enter-demo-waiting">
           Creating an account on Stellar testnet and asking for test bonds. This takes up to half a minute.
         </p>
       ) : null}
@@ -101,7 +101,7 @@ function PasskeyButtons() {
         </Button>
       </div>
       {busy ? (
-        <p className="text-sm text-muted" role="status" data-testid="passkey-waiting">
+        <p className="text-small text-muted" role="status" data-testid="passkey-waiting">
           {status === "create"
             ? "Follow your device's passkey prompts: one makes the passkey, one accepts the test bonds. Creating the account on Stellar testnet takes up to a minute."
             : "Follow your device's passkey prompt."}
@@ -151,17 +151,17 @@ export function AccountGate({
         {intro}
         <section className="max-w-xl" data-testid="account-gate">
           <Bars here={GIFT} total={GIFT.count} />
-          <h2 className="display mt-4 text-xl">Start with an account</h2>
-          <p className="mt-1 text-[15px] text-muted">
+          <h2 className="display mt-4 text-head">Start with an account</h2>
+          <p className="mt-1 text-body text-muted">
             Both are on Stellar testnet and get {bonds}. No wallet and nothing to install. {APART}
           </p>
           <h3 className={`mt-6 ${SECTION} ${SECTION_TITLE}`}>With a passkey</h3>
-          <p className="mb-3 mt-0.5 text-sm text-muted">
+          <p className="mb-3 mt-0.5 text-small text-muted">
             Your fingerprint, face or screen lock signs for you. No seed phrase, and the network fee is paid for you.
           </p>
           <PasskeyButtons />
           <h3 className={`mt-6 ${SECTION} ${SECTION_TITLE}`}>Without one</h3>
-          <p className="mb-3 mt-0.5 text-sm text-muted">A throwaway account, kept in this browser until you leave it.</p>
+          <p className="mb-3 mt-0.5 text-small text-muted">A throwaway account, kept in this browser until you leave it.</p>
           <EnterDemoButton label="Use a test account in this browser" />
         </section>
       </>
@@ -174,8 +174,8 @@ export function AccountGate({
         {intro}
         <section className="max-w-xl" data-testid="account-gate">
           <Bars here={GIFT} total={GIFT.count} />
-          <h2 className="display mt-4 text-xl">Start with a test account</h2>
-          <p className="mt-1 text-[15px] text-muted">
+          <h2 className="display mt-4 text-head">Start with a test account</h2>
+          <p className="mt-1 text-body text-muted">
             One click creates an account and gives it {formatAmount(FAUCET_AMOUNT, { maxDecimals: 0, minDecimals: 0 })}{" "}
             {BOND_SYMBOL} test bonds. No wallet and nothing to install. {APART}
           </p>

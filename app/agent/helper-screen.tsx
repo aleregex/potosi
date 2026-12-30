@@ -92,7 +92,7 @@ function Field({
   const id = useId();
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="text-small font-medium">
         {label}
       </label>
       <input
@@ -105,7 +105,7 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
         className={`numeric mt-1 ${INPUT}`}
       />
-      {hint ? <p className="mt-1 text-[13px] text-muted">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-note text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -148,23 +148,23 @@ function SetUp({
         <h2 className={SECTION_TITLE}>What it can and cannot do</h2>
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
           <div>
-            <p className="text-sm font-semibold text-positive">It can</p>
-            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+            <p className="text-small font-semibold text-positive">It can</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-small">
               {CAN.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </div>
           <div>
-            <p className="text-sm font-semibold text-danger">It cannot</p>
-            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+            <p className="text-small font-semibold text-danger">It cannot</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-small">
               {CANNOT.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </div>
         </div>
-        <p className="mt-3 text-sm text-muted">
+        <p className="mt-3 text-small text-muted">
           Its rule is fixed: when what you owe is above {formatBps(Number(TRIGGER_BPS))} of your limit, it brings it back
           to {formatBps(Number(TARGET_BPS))}. It adds bonds first and pays back if it cannot.
         </p>
@@ -225,19 +225,19 @@ function HelperLog({ receipts }: { receipts: Receipt[] }) {
     <section className={SECTION}>
       <h2 className={SECTION_TITLE}>What the helper sent</h2>
       {sent.length === 0 ? (
-        <p className="mt-1 text-sm text-muted" data-testid="helper-log-empty">
+        <p className="mt-1 text-small text-muted" data-testid="helper-log-empty">
           Nothing from this tab yet.
         </p>
       ) : (
         <ul className="mt-1" data-testid="helper-log">
           {sent.map(({ operation, hash, time, explorerUrl }) => (
-            <li key={hash} className="border-b border-line/70 py-2 text-sm last:border-b-0" data-testid="helper-log-row">
+            <li key={hash} className="border-b border-line py-2 text-small last:border-b-0" data-testid="helper-log-row">
               <p className="font-medium">
                 {operation.kind === "agent_topup"
                   ? `Added ${formatAmount(operation.amount)} ${BOND_SYMBOL} to the locked bonds`
                   : `Paid back ${formatAmount("amount" in operation ? operation.amount : 0n)} ${PTSI_SYMBOL}`}
               </p>
-              <p className="text-[13px] text-muted">{formatClock(time)}</p>
+              <p className="text-note text-muted">{formatClock(time)}</p>
               {explorerUrl === null ? null : (
                 <a className="code break-all underline" href={explorerUrl} target="_blank" rel="noreferrer" data-testid="helper-log-link">
                   {hash}
@@ -449,7 +449,7 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
                 <Row label={ended ? "Ended" : "Ends"} value={<span data-testid="helper-ends">{formatClock(status.limits.expiresAt)}</span>} />
               </dl>
               {live ? (
-                <p className="mt-2 text-[13px] text-muted" data-testid="helper-source">
+                <p className="mt-2 text-note text-muted" data-testid="helper-source">
                   Read back from the vault; the allowance for adding bonds, from the bond.
                 </p>
               ) : null}
@@ -478,17 +478,17 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
 
             <section className={SECTION}>
               <h2 className={SECTION_TITLE}>{live && canAct ? "Let the helper act" : "Check now"}</h2>
-              <p className="mt-0.5 text-sm text-muted">
+              <p className="mt-0.5 text-small text-muted">
                 Reads your numbers, applies the rule and, if something is needed, does it with the helper&apos;s limits.
               </p>
               {live && canAct ? (
-                <p className="mt-2 text-sm" data-testid="helper-hint">
+                <p className="mt-2 text-small" data-testid="helper-hint">
                   The helper signs with its own key, kept in this tab, and only acts above {formatBps(Number(TRIGGER_BPS))} of your limit.
                   To see it act, get all the dollars you can on the Overview first.
                 </p>
               ) : null}
               {canAct ? null : (
-                <p className="mt-2 text-sm" data-testid="helper-elsewhere">
+                <p className="mt-2 text-small" data-testid="helper-elsewhere">
                   On testnet this page cannot sign as the helper, so it cannot act from here.
                 </p>
               )}
@@ -497,14 +497,14 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
               </Button>
               <div role="status">
                 {latest !== null ? (
-                  <div className="mt-4 border-l-[5px] border-muted pl-4 text-sm" data-testid="helper-decision">
+                  <div className="mt-4 border-l-[5px] border-muted pl-4 text-small" data-testid="helper-decision">
                     <p className="font-semibold" data-testid="helper-what">
                       {latest.what}
                     </p>
                     <p className="mt-0.5" data-testid="helper-reason">
                       {latest.reason}
                     </p>
-                    <p className="mt-1 text-[13px] text-muted" data-testid="helper-result">
+                    <p className="mt-1 text-note text-muted" data-testid="helper-result">
                       {latest.result}
                     </p>
                   </div>
@@ -517,15 +517,15 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
             <section className={SECTION}>
               <h2 className={SECTION_TITLE}>{live ? "Checks" : "History"}</h2>
               {history.length === 0 ? (
-                <p className="mt-1 text-sm text-muted">No checks yet since you opened this page.</p>
+                <p className="mt-1 text-small text-muted">No checks yet since you opened this page.</p>
               ) : (
                 <ol className="mt-2" data-testid="helper-history">
                   {history.map((entry) => (
-                    <li key={entry.id} className="border-b border-line/70 py-2 text-sm last:border-b-0">
-                      <p className="numeric text-[13px] text-muted">{formatClock(entry.time)}</p>
+                    <li key={entry.id} className="border-b border-line py-2 text-small last:border-b-0">
+                      <p className="numeric text-note text-muted">{formatClock(entry.time)}</p>
                       <p className="font-medium">{entry.what}</p>
                       <p>{entry.reason}</p>
-                      <p className="text-[13px] text-muted">{entry.result}</p>
+                      <p className="text-note text-muted">{entry.result}</p>
                     </li>
                   ))}
                 </ol>

@@ -7,12 +7,10 @@ import { fill } from "@/lib/i18n";
 import {
   BPS,
   COST_OF_DOLLARS,
-  LIVE_PARAMS,
   bondsFromFaucet,
   enterTwice,
   exampleStatement,
   formatMoney,
-  formatShare,
   formatWhole,
   formatYearlyRate,
   growthOver,
@@ -22,16 +20,16 @@ import {
 } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
-import { useCloseDelay } from "./figures";
 import { HeroPicture } from "./hero-picture";
-import { HowStrip } from "./how-strip";
-import { ButtonLink, Document, Lead, Note, OpenLine, Screen, Title } from "./parts";
+import { Block, ButtonLink, Document, Lead, Note, OpenLine, Screen, Title } from "./parts";
+import { Questions, Steps, TheName } from "./landing";
 import { PriceNotice } from "./price-refresh";
 
 /**
  * Screen 0: what this is, what it does with a thousand bonds, and one button.
  * `price` is what the server read, for the example until the browser has its
- * own. Under them, the three things a person asks before trying.
+ * own. Under them, over the whole width: how it works, the three things a
+ * person asks before trying, and where the name comes from.
  */
 export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
   const { copy } = useCopy();
@@ -62,7 +60,7 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
               {faucet ? <TestEntry onEntering={setEntering} /> : null}
               {faucet ? (
                 <details
-                  className="text-[15px]"
+                  className="text-body"
                   data-testid="enter-own"
                   onToggle={(event) => {
                     if (event.currentTarget.open) event.currentTarget.scrollIntoView?.({ block: "nearest" });
@@ -78,16 +76,17 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
               )}
             </>
           )}
-          <p className="text-center text-[13px] leading-[1.4] text-muted lg:text-pretty lg:text-left" data-testid="enter-note">
+          <p className="text-center text-note leading-[1.4] text-muted lg:text-pretty lg:text-left" data-testid="enter-note">
             {mode === "mock" ? t.simulated : t.network}
           </p>
         </>
       }
-      more={
-        <div className="flex flex-col gap-4 max-lg:order-2 lg:contents">
-          <HowStrip across={false} />
+      after={
+        <>
+          <Steps />
           <Questions />
-        </div>
+          <TheName />
+        </>
       }
     >
       <HeroPicture />
@@ -203,7 +202,7 @@ function OwnEntries({ first, onEntering }: { first: boolean; onEntering: (enteri
 
 /** A bar of the example: the ink part of a line that stands for all of the bonds' value. */
 const Bar = ({ share }: { share: number }) => (
-  <div aria-hidden="true" className="h-2.5 border border-ink">
+  <div aria-hidden="true" className="h-2.5 border border-edge">
     <div className="h-full bg-ink" style={{ width: `${share}%` }} />
   </div>
 );
@@ -215,8 +214,7 @@ function Example({ read }: { read: PriceInfo | null }) {
   const t = copy.enter.example;
   const price = snapshot?.price ?? read;
   const example = price && exampleStatement(price);
-  const blank = "\u00a0";
-  const row = "flex items-baseline justify-between gap-3 text-[16px]";
+  const row = "flex items-baseline justify-between gap-3 text-body";
   return (
     <Document gap="gap-2.5" testId="example">
       <div className="flex items-center justify-between">
@@ -227,24 +225,24 @@ function Example({ read }: { read: PriceInfo | null }) {
       </div>
       <div className="flex flex-col gap-1.5">
         <p className={row}>
-          <span>{example ? fill(t.bonds, { count: formatWhole(example.bonds, locale) }) : blank}</span>
-          <span className="numeric text-[20px] font-medium" data-testid="example-value">
-            {example ? formatMoney(example.value, locale) : blank}
+          <span>{example ? fill(t.bonds, { count: formatWhole(example.bonds, locale) }) : <Block className="my-1 inline-block h-3.5 w-24 align-middle" />}</span>
+          <span className="numeric text-head font-medium" data-testid="example-value">
+            {example ? formatMoney(example.value, locale) : <Block className="my-1 inline-block h-3.5 w-24 align-middle" />}
           </span>
         </p>
         <Bar share={100} />
       </div>
       <p className={`${row} font-medium text-positive`}>
-        <span data-testid="enter-rate">{price ? fill(t.yearly, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) }) : blank}</span>
+        <span data-testid="enter-rate">{price ? fill(t.yearly, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) }) : <Block className="my-1 inline-block h-3.5 w-24 align-middle" />}</span>
         <span className="numeric" data-testid="example-year">
-          {example && price ? fill(t.yearlyAmount, { amount: formatMoney(growthOver(example.value, price.accrual, 365), locale) }) : blank}
+          {example && price ? fill(t.yearlyAmount, { amount: formatMoney(growthOver(example.value, price.accrual, 365), locale) }) : <Block className="my-1 inline-block h-3.5 w-24 align-middle" />}
         </span>
       </p>
       <div className="flex flex-col gap-1.5">
         <p className={row}>
           <span>{t.take}</span>
-          <span className="numeric text-[20px] font-medium" data-testid="example-available">
-            {example && example.available > 0n ? formatMoney(example.available, locale) : blank}
+          <span className="numeric text-head font-medium" data-testid="example-available">
+            {example && example.available > 0n ? formatMoney(example.available, locale) : <Block className="my-1 inline-block h-3.5 w-24 align-middle" />}
           </span>
         </p>
         <Bar share={price ? (price.maxLtvBps * 100) / Number(BPS) : 0} />
@@ -256,39 +254,5 @@ function Example({ read }: { read: PriceInfo | null }) {
         </span>
       </p>
     </Document>
-  );
-}
-
-/** Three answers of a sentence or two, readable without a tap. What else is true about each is one tap away, and in the page from the start. */
-function Questions() {
-  const { copy, locale } = useCopy();
-  const t = copy.enter.questions;
-  const share = (bps: number) => formatShare(bps, locale);
-  const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = LIVE_PARAMS;
-  const delay = useCloseDelay();
-  const answers = [
-    { id: "yield", ...t.yield },
-    { id: "cost", ...t.cost, more: fill(t.cost.more, { sell: share(sellFeeBps), swap: share(redeemFeeBps) }) },
-    { id: "risk", ...t.risk, text: fill(t.risk.text, { line: share(closeLtvBps), delay }), more: fill(t.risk.more, { swap: share(redeemFromMinLtvBps) }) },
-  ];
-  return (
-    <section className="mt-3 flex flex-col gap-5" data-testid="questions">
-      {answers.map(({ id, title, text, more }) => (
-        <div key={id} className="flex flex-col gap-1 border-t border-ink pt-3" data-testid={`question-${id}`}>
-          <h2 className="font-serif text-[19px] font-semibold leading-[1.25]">{title}</h2>
-          <p className="text-[16px] leading-[1.5]">{text}</p>
-          <details data-testid={`more-${id}`}>
-            <OpenLine className="mt-1.5">
-              {copy.enter.more}
-              <span className="sr-only">: {title}</span>
-            </OpenLine>
-            <p className="pb-1 pt-2.5 text-[15px] leading-[1.5] text-muted">{more}</p>
-          </details>
-        </div>
-      ))}
-      <ButtonLink href="/proof" look="outlined" testId="enter-proof">
-        {copy.enter.proof}
-      </ButtonLink>
-    </section>
   );
 }

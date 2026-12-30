@@ -76,12 +76,12 @@ function Amount({
   small?: boolean;
 } & Pick<MoneyMapProps, "money" | "before" | "testIds">) {
   const old = previous(money, before, field);
-  const quiet = dark ? "text-on-ink" : "text-muted";
+  const quiet = dark ? "text-muted" : "text-muted";
   return (
     <div className="min-w-0">
-      <p className={`flex flex-wrap items-center gap-x-1.5 text-[13px] ${quiet}`}>
+      <p className={`flex flex-wrap items-center gap-x-1.5 text-note ${quiet}`}>
         <span className={dark ? "inline-flex items-center gap-1.5" : ""}>
-          {dark ? <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-[2px] ${dark}`} /> : null}
+          {dark ? <span aria-hidden="true" className={`size-2.5 shrink-0 ${dark}`} /> : null}
           <span>{label}</span>
         </span>
         {old !== null ? (
@@ -91,7 +91,7 @@ function Amount({
           </del>
         ) : null}
       </p>
-      <p className={`display mt-0.5 ${small ? "text-lg" : "text-2xl lg:text-[22px] xl:text-2xl"}`}>
+      <p className={`display mt-0.5 ${small ? "text-lead" : "text-title lg:text-title xl:text-title"}`}>
         <span
           className={`inline-block ${old !== null && !dark ? "text-accent" : ""}`}
           data-testid={testIds?.[field] ?? TEST_IDS[field]}
@@ -99,9 +99,9 @@ function Amount({
         >
           {money === null ? "…" : <Count value={money[field]} />}
         </span>
-        {unit ? <span className={`ml-1 inline-block text-[13px] font-medium tracking-normal ${quiet}`}>{unit}</span> : null}
+        {unit ? <span className={`ml-1 inline-block text-note font-medium tracking-normal ${quiet}`}>{unit}</span> : null}
       </p>
-      {hint ? <p className={`text-[13px] ${quiet}`}>{hint}</p> : null}
+      {hint ? <p className={`text-note ${quiet}`}>{hint}</p> : null}
     </div>
   );
 }
@@ -126,9 +126,9 @@ export function Bars({ here, total }: { here: Pieces; total: number }) {
         <g key={index} transform={`translate(${x + 1} ${y})`}>
           <path d="M4 0.5H27L31 13.5H0.5Z" className="fill-none stroke-silver" strokeDasharray="2 2" />
           <g className={PIECE_SHIFT} style={cut(filled(here, index))}>
-            <path d="M4 0H27.5L32 14H0Z" className="fill-[#8a9198]" />
-            <path d="M4 0H27.5L29 4.5H2.7Z" className="fill-[#dfe4e7]" />
-            <path d="M2.7 4.5H29L31 11H0.9Z" className="fill-[#aab4ba]" />
+            <path d="M4 0H27.5L32 14H0Z" className="fill-metal" />
+            <path d="M4 0H27.5L29 4.5H2.7Z" className="fill-metal-light" />
+            <path d="M2.7 4.5H29L31 11H0.9Z" className="fill-metal-mid" />
           </g>
         </g>
       ))}
@@ -171,7 +171,7 @@ const SLIDE = "transition-[left,width,right] duration-[400ms] ease-out";
 /** The name of a mark on the vessel, written so that it ends at the mark. */
 function MarkLabel({ at, children }: { at: number; children: ReactNode }) {
   return (
-    <p className={`w-max max-w-full text-[13px] text-on-ink ${SLIDE}`} style={at > 0.4 ? { marginLeft: "auto", marginRight: percent(1 - at) } : undefined}>
+    <p className={`w-max max-w-full text-note text-muted ${SLIDE}`} style={at > 0.4 ? { marginLeft: "auto", marginRight: percent(1 - at) } : undefined}>
       {children}
     </p>
   );
@@ -179,7 +179,7 @@ function MarkLabel({ at, children }: { at: number; children: ReactNode }) {
 
 /**
  * The vessel: its whole width is what the locked bonds are worth, filled with
- * the dollars owed. What passes today's limit turns black, or red once it is
+ * the dollars owed. What passes today's limit turns white, or red once it is
  * over the close line.
  */
 function Vessel({ map, price }: { map: Proportions; price: MoneyMapProps["price"] }) {
@@ -189,7 +189,7 @@ function Vessel({ map, price }: { map: Proportions; price: MoneyMapProps["price"
   const limitLabel = (
     <>
       Today&apos;s limit{" "}
-      <span className="numeric font-semibold text-white" data-testid="limit-percent">
+      <span className="numeric font-semibold text-ink" data-testid="limit-percent">
         {paused ? "paused" : formatBps(price.maxLtvBps)}
       </span>
     </>
@@ -199,13 +199,13 @@ function Vessel({ map, price }: { map: Proportions; price: MoneyMapProps["price"
     return (
       <div className="flex flex-1 flex-col justify-center">
         <MarkLabel at={1}>{limitLabel}</MarkLabel>
-        <div className="mt-1.5 flex max-h-36 min-h-12 flex-1 items-center justify-center rounded border border-dashed border-on-ink">
-          <p className="text-[15px] font-semibold" data-testid="empty-notice">
+        <div className="mt-1.5 flex max-h-36 min-h-12 flex-1 items-center justify-center border border-dashed border-line">
+          <p className="text-body font-semibold" data-testid="empty-notice">
             Nothing locked yet
           </p>
         </div>
         {/* As tall as the name of the close line, which takes this place once something is locked. */}
-        <p className="mt-1.5 text-[13px]" aria-hidden="true">
+        <p className="mt-1.5 text-note" aria-hidden="true">
           &nbsp;
         </p>
       </div>
@@ -224,7 +224,7 @@ function Vessel({ map, price }: { map: Proportions; price: MoneyMapProps["price"
         aria-valuemax={100}
         aria-valuenow={Math.round(owed * 100)}
       >
-        <div className="absolute inset-0 overflow-hidden rounded bg-silver">
+        <div className="absolute inset-0 overflow-hidden bg-silver">
           {seams.map((at) => (
             <span key={at} className="absolute inset-y-0 w-px bg-muted/50" style={{ left: percent(at) }} />
           ))}
@@ -235,28 +235,27 @@ function Vessel({ map, price }: { map: Proportions; price: MoneyMapProps["price"
               style={{ left: percent(inside), width: percent(owed - inside) }}
             />
           )}
-          <div className="absolute inset-x-0 top-0 h-2.5 bg-white/35" />
           {owed > 0 ? <span className={`absolute inset-y-0 w-[3px] -translate-x-full bg-ink ${SLIDE}`} style={{ left: percent(owed) }} /> : null}
         </div>
         {limit === null ? null : (
           <span className={`absolute -top-1.5 bottom-0 flex w-[3px] -translate-x-full flex-col ${SLIDE}`} style={{ left: percent(limit) }}>
-            <span className="h-1.5 bg-white" />
+            <span className="h-1.5 bg-ink" />
             <span className="flex-1 bg-ink" />
           </span>
         )}
         {close === null ? null : (
           <span className={`absolute -bottom-1.5 top-0 flex w-[3px] flex-col ${SLIDE}`} style={{ left: percent(close) }}>
             <span className="flex-1 bg-danger" />
-            <span className="h-1.5 bg-white" />
+            <span className="h-1.5 bg-ink" />
           </span>
         )}
       </div>
       <div className="mt-1.5">
         {close === null ? (
-          <p className="text-[13px]">&nbsp;</p>
+          <p className="text-note">&nbsp;</p>
         ) : (
           <MarkLabel at={close}>
-            Close line <span className="numeric font-semibold text-white">{formatBps(DEFAULT_PARAMS.closeLtvBps)}</span>
+            Close line <span className="numeric font-semibold text-ink">{formatBps(DEFAULT_PARAMS.closeLtvBps)}</span>
           </MarkLabel>
         )}
       </div>
@@ -296,11 +295,11 @@ function Lane({ ways, stacked, quiet, turn }: { ways: [Way, Way]; stacked?: bool
               {crossing(false)}
             </span>
             {shown ? (
-              <p className={`text-[13px] font-bold leading-tight text-accent ${stacked ? "" : "md:text-center"}`} data-testid="money-move" data-way={onward ? "right" : "left"}>
+              <p className={`text-note font-bold leading-tight text-accent ${stacked ? "" : "md:text-center"}`} data-testid="money-move" data-way={onward ? "right" : "left"}>
                 <span className="numeric">{formatAmount(move.amount)}</span> {move.unit}
               </p>
             ) : (
-              <p className={`text-[13px] leading-tight text-muted ${stacked ? "" : "md:text-center"}`} aria-hidden="true">
+              <p className={`text-note leading-tight text-muted ${stacked ? "" : "md:text-center"}`} aria-hidden="true">
                 {word}
               </p>
             )}
@@ -321,7 +320,7 @@ function Lane({ ways, stacked, quiet, turn }: { ways: [Way, Way]; stacked?: bool
 
 /** One bar or coin that goes along the way once. */
 function Crossing({ unit, onward, level }: { unit: Move["unit"]; onward: boolean; level: boolean }) {
-  const look = unit === "bonds" ? "h-2.5 w-5 rounded-[2px] bg-[#8a9198] outline outline-1 outline-white" : "size-3.5 rounded-full border-2 border-ink bg-muted";
+  const look = unit === "bonds" ? "h-2.5 w-5 bg-metal" : "size-3.5 border-2 border-ink bg-muted";
   const way = level ? "top-1/2 motion-safe:animate-cross-x" : "left-1/2 motion-safe:animate-cross-y";
   return (
     <span
@@ -361,14 +360,14 @@ function Wallet({ children, art, scale, stacked, beside }: { children: ReactNode
   return (
     <div className={`flex min-w-0 justify-between gap-3 px-4 py-2.5 ${stacked ? "" : "md:flex-1 md:basis-0 md:flex-col md:px-3 md:py-4 xl:px-4"}`}>
       <div className="min-w-0 space-y-2">
-        <p className="text-[15px] font-semibold">Your wallet</p>
+        <p className="text-body font-semibold">Your wallet</p>
         {children}
       </div>
       {beside}
       {/* Between stacked zones there is room for one thing next to the number. */}
       <div className={`min-w-0 flex-col justify-end ${!beside ? "flex" : stacked ? "hidden" : "hidden md:flex"}`}>
         {art}
-        <p className={`mt-1.5 text-[13px] text-muted ${stacked ? "hidden" : "hidden md:block"}`}>{scale}</p>
+        <p className={`mt-1.5 text-note text-muted ${stacked ? "hidden" : "hidden md:block"}`}>{scale}</p>
       </div>
     </div>
   );
@@ -390,7 +389,7 @@ export function MoneyMap({ money, price = null, before, moves = [], quiet, turn,
   return (
     <figure data-testid="money-picture" aria-busy={money === null}>
       <div className={`flex flex-col ${stacked ? "" : "md:flex-row md:items-stretch"}`}>
-        <div className={`flex min-w-0 flex-col rounded-t-form bg-desk ${stacked ? "mx-3" : "mx-3 md:mx-0 md:my-4 md:flex-[1_0_0] md:flex-row md:rounded-l-form md:rounded-tr-none"}`}>
+        <div className={`flex min-w-0 flex-col bg-desk ${stacked ? "mx-3" : "mx-3 md:mx-0 md:my-4 md:flex-[1_0_0] md:flex-row"}`}>
           <Wallet stacked={stacked} art={<Bars here={map.walletBars} total={total} />} scale={`One bar is ${whole(map.walletBars.each)} ${map.walletBars.each === SCALE ? "bond" : "bonds"}`}>
             <Amount label="Your bonds" field="bond" {...shared} />
           </Wallet>
@@ -405,8 +404,8 @@ export function MoneyMap({ money, price = null, before, moves = [], quiet, turn,
           />
         </div>
 
-        <div className={`flex min-w-0 flex-col gap-2 rounded-form bg-ink p-4 text-white sm:p-5 ${stacked ? "" : "md:flex-[1.5_0_0]"}`} data-testid="limit-card">
-          <p className="text-[15px] font-semibold">The vault</p>
+        <div className={`flex min-w-0 flex-col gap-2 night border border-edge p-4 sm:p-5 ${stacked ? "" : "md:flex-[1.5_0_0]"}`} data-testid="limit-card">
+          <p className="text-body font-semibold">The vault</p>
           <div className={`grid grid-cols-2 gap-x-3 ${worth === undefined ? "items-end" : ""}`}>
             <Amount
               label="Locked as collateral"
@@ -419,16 +418,16 @@ export function MoneyMap({ money, price = null, before, moves = [], quiet, turn,
           </div>
           <Vessel map={map} price={price} />
           {room ? (
-            <dl className="numeric grid grid-cols-2 gap-x-3 border-t border-white/20 pt-3 text-[13px] text-on-ink">
+            <dl className="numeric grid grid-cols-2 gap-x-3 border-t border-line pt-3 text-note text-muted">
               <div>
                 <dt>Limit</dt>
-                <dd className="text-[15px] font-semibold text-white" data-testid="limit-max">
+                <dd className="text-body font-semibold text-ink" data-testid="limit-max">
                   {formatAmount(room.maxDebt)} {PTSI_SYMBOL}
                 </dd>
               </div>
               <div>
                 <dt>You can still get</dt>
-                <dd className="text-[15px] font-semibold text-white" data-testid="limit-available">
+                <dd className="text-body font-semibold text-ink" data-testid="limit-available">
                   {formatAmount(room.available)} {PTSI_SYMBOL}
                 </dd>
               </div>
@@ -436,7 +435,7 @@ export function MoneyMap({ money, price = null, before, moves = [], quiet, turn,
           ) : null}
         </div>
 
-        <div className={`flex min-w-0 flex-col rounded-b-form bg-desk ${stacked ? "mx-3" : "mx-3 md:mx-0 md:my-4 md:flex-[1_0_0] md:flex-row md:rounded-r-form md:rounded-bl-none"}`}>
+        <div className={`flex min-w-0 flex-col bg-desk ${stacked ? "mx-3" : "mx-3 md:mx-0 md:my-4 md:flex-[1_0_0] md:flex-row"}`}>
           <Lane
             stacked={stacked}
             quiet={quiet}
@@ -452,8 +451,8 @@ export function MoneyMap({ money, price = null, before, moves = [], quiet, turn,
             scale={map.coins.count > 0 ? `One coin is ${whole(map.coins.each)} ${PTSI_SYMBOL}` : "\u00a0"}
             beside={
               money !== null && money.paidOut > 0n ? (
-                <div className={`w-32 shrink-0 space-y-2 ${stacked ? "" : "md:w-auto md:space-y-0 md:border-t md:border-ink/25 md:pt-2"}`} data-testid="money-paid-box">
-                  <p className="text-[15px] font-semibold">Paid out</p>
+                <div className={`w-32 shrink-0 space-y-2 ${stacked ? "" : "md:w-auto md:space-y-0 md:border-t md:border-line md:pt-2"}`} data-testid="money-paid-box">
+                  <p className="text-body font-semibold">Paid out</p>
                   <Amount label="To a supplier" field="paidOut" unit={PTSI_SYMBOL} small {...shared} />
                 </div>
               ) : null
@@ -465,7 +464,7 @@ export function MoneyMap({ money, price = null, before, moves = [], quiet, turn,
       </div>
       <figcaption>
         <span className="sr-only">{describe(money, moves, map, price)}</span>
-        {caption ? <span className="mt-3 block text-[15px] text-muted">{caption}</span> : null}
+        {caption ? <span className="mt-3 block text-body text-muted">{caption}</span> : null}
       </figcaption>
     </figure>
   );

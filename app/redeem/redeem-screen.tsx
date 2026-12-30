@@ -79,13 +79,13 @@ function RedeemContent({ account, snapshot }: { account: AccountSnapshot; snapsh
           <section data-testid="redeem-rate" className={SECTION}>
             <h2 className={SECTION_TITLE}>1 {PTSI_SYMBOL} = 1 dollar of bond</h2>
             {redeemPrice === null ? null : (
-              <p className="mt-1 text-sm">
+              <p className="mt-1 text-small">
                 Price per bond:{" "}
                 <span className="numeric font-semibold">${formatAmount(redeemPrice, { minDecimals: 7 })}</span>
               </p>
             )}
-            <p className="text-sm">Fee {formatBps(DEFAULT_PARAMS.redeemFeeBps)}, paid in bonds.</p>
-            {example === null ? null : (<p className="mt-2 text-sm text-muted" data-testid="redeem-example">
+            <p className="text-small">Fee {formatBps(DEFAULT_PARAMS.redeemFeeBps)}, paid in bonds.</p>
+            {example === null ? null : (<p className="mt-2 text-small text-muted" data-testid="redeem-example">
               Example: swapping{" "}
               <span className="numeric">
                 {formatAmount(EXAMPLE_PTSI)} {PTSI_SYMBOL}

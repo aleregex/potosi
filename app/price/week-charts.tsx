@@ -167,7 +167,7 @@ export function PriceChart({ points, now }: { points: WeekPoint[]; now: number |
           />
         ))}
       </Frame>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-note">
         {SERIES.map((series) => (
           <li key={series.name} className="flex items-center gap-1.5">
             <svg width="24" height="8" aria-hidden="true">

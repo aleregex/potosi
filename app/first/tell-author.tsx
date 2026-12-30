@@ -39,7 +39,7 @@ export function TellAuthor({ account }: { account: string }) {
   }
 
   return (
-    <section data-testid="tell-author" className="mt-2 flex flex-col gap-1.5 border-t border-line pt-3 text-[13px] leading-[1.45] text-muted">
+    <section data-testid="tell-author" className="mt-2 flex flex-col gap-1.5 border-t border-line pt-3 text-note leading-[1.45] text-muted">
       <p>{t.ask}</p>
       <a href={newIssueUrl(repository, { ...t.issue, account })} target="_blank" rel="noopener noreferrer" data-testid="tell-github" className={`inline-flex items-center ${ACTION}`}>
         {t.github}

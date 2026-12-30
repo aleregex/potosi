@@ -46,7 +46,7 @@ const NO_MONEY: StepMoney[] = [];
 const PRIMARY = buttonClass();
 const SECONDARY = buttonClass("secondary");
 const BACK_LINK =
-  "inline-flex min-h-11 items-center rounded-control text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline disabled:opacity-60";
+  "inline-flex min-h-11 items-center text-small font-semibold text-muted underline-offset-4 hover:text-ink hover:underline disabled:opacity-60";
 
 /** What the arrows alone do not say. */
 function explain(moves: readonly Move[]): string | undefined {
@@ -58,9 +58,9 @@ function explain(moves: readonly Move[]): string | undefined {
 
 /** The round mark in front of a step: its number, or a check once it is done. */
 function Mark({ number, done, current }: { number: number; done: boolean; current: boolean }) {
-  const tone = current ? "border-accent bg-accent text-white" : done ? "border-muted text-positive" : "border-silver text-muted";
+  const tone = current ? "border-accent bg-accent text-paper" : done ? "border-muted text-positive" : "border-silver text-muted";
   return (
-    <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${tone}`}>
+    <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center border text-note font-semibold ${tone}`}>
       {done ? (
         <svg viewBox="0 0 12 12" className="size-3" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M2 6.5 4.8 9 10 3.5" />
@@ -76,7 +76,7 @@ function Mark({ number, done, current }: { number: number; done: boolean; curren
 function TourHeader({ children }: { children?: React.ReactNode }) {
   return (
     <header className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 lg:mb-4">
-      <p className="text-[15px] font-semibold">Guided tour</p>
+      <p className="text-body font-semibold">Guided tour</p>
       {children}
     </header>
   );
@@ -178,7 +178,7 @@ export function StoryScreen({ note }: { note?: ReactNode }) {
   if (status === "loading") {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-muted" role="status">
+        <p className="text-small text-muted" role="status">
           {readProblem !== null && client === null ? readProblem : "Loading the demo…"}
         </p>
         <Skeleton className="h-72" />
@@ -256,7 +256,7 @@ export function StoryScreen({ note }: { note?: ReactNode }) {
         const done = index < current.done;
         const result = currentChanges[index]?.[0];
         return (
-          <li key={name} aria-current={active ? "step" : undefined} className="flex gap-3 pb-3 text-[15px]">
+          <li key={name} aria-current={active ? "step" : undefined} className="flex gap-3 pb-3 text-body">
             <Mark number={index + 1} done={done} current={active && !done} />
             <div className="min-w-0">
               <p className={active ? "font-semibold" : done ? "" : "text-muted"}>
@@ -264,7 +264,7 @@ export function StoryScreen({ note }: { note?: ReactNode }) {
                 {done ? <span className="sr-only">, done</span> : null}
               </p>
               {done && result ? (
-                <p className="numeric truncate text-[13px] text-muted" title={formatChange(result)}>
+                <p className="numeric truncate text-note text-muted" title={formatChange(result)}>
                   {result.before} → {result.after}
                 </p>
               ) : null}
@@ -283,8 +283,8 @@ export function StoryScreen({ note }: { note?: ReactNode }) {
         <div className={COLUMNS}>
           {list}
           <div>
-            <h1 className="display text-[24px] lg:text-[32px]">That is Potosí. Now try to break it.</h1>
-            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[15px]" data-testid="story-recap">
+            <h1 className="display text-title lg:text-[32px]">That is Potosí. Now try to break it.</h1>
+            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-body" data-testid="story-recap">
               {storyRecap(currentChanges).map((line) => (
                 <li key={line}>{line}</li>
               ))}
@@ -311,7 +311,7 @@ export function StoryScreen({ note }: { note?: ReactNode }) {
   return (
     <div data-testid="story" data-step={current.view + 1}>
       <TourHeader>
-        <p className="text-sm text-muted" data-testid="story-progress">
+        <p className="text-small text-muted" data-testid="story-progress">
           Step {current.view + 1} of {STORY_LENGTH}
         </p>
       </TourHeader>
@@ -324,17 +324,17 @@ export function StoryScreen({ note }: { note?: ReactNode }) {
       <div className={COLUMNS}>
         {list}
         <div className="min-w-0">
-          <h1 className="display max-w-[34ch] text-[22px] lg:text-[26px]" data-testid="story-sentence">
+          <h1 className="display max-w-[34ch] text-title lg:text-[26px]" data-testid="story-sentence">
             {step.sentence}
           </h1>
-          <p className="mt-2 max-w-prose text-[15px] text-muted" data-testid="story-why">
+          <p className="mt-2 max-w-prose text-body text-muted" data-testid="story-why">
             {step.why}
           </p>
 
           {shown.length > 0 ? (
             <ul className="mt-4 space-y-1 border-l-[5px] border-muted pl-3.5" aria-live="polite">
               {shown.map((change) => (
-                <li key={change.label} className="numeric text-[15px] font-semibold" data-testid="story-change">
+                <li key={change.label} className="numeric text-body font-semibold" data-testid="story-change">
                   {formatChange(change)}
                 </li>
               ))}
@@ -375,7 +375,7 @@ export function StoryScreen({ note }: { note?: ReactNode }) {
             {back}
           </div>
           {busy && live ? (
-            <p className="mt-2 text-sm text-muted" role="status" data-testid="story-waiting">
+            <p className="mt-2 text-small text-muted" role="status" data-testid="story-waiting">
               This is a real transaction on a test network. It takes a few seconds.
             </p>
           ) : null}

@@ -74,7 +74,7 @@ function NextStep({ suggestion, onSelect }: { suggestion: Suggestion; onSelect: 
   const { text, action, link } = suggestion;
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2" data-testid="next-step">
-      <p className="text-[15px]">
+      <p className="text-body">
         <span className="text-muted">What you can do now: </span>
         <span className="font-semibold">{text}</span>
       </p>
@@ -114,13 +114,13 @@ function PriceSummary({ snapshot }: { snapshot: Snapshot }) {
       <dl className="mt-3 space-y-3">
         <div>
           <dt className={LABEL}>Price for getting dollars</dt>
-          <dd className="display text-xl">
+          <dd className="display text-head">
             {price.mintPrice === null ? "unavailable" : `$${formatAmount(price.mintPrice, { minDecimals: 7 })}`}
           </dd>
         </div>
         <div>
           <dt className={LABEL}>Official price age</dt>
-          <dd className="display text-xl">{formatAge(price.stalenessSecs)}</dd>
+          <dd className="display text-head">{formatAge(price.stalenessSecs)}</dd>
         </div>
       </dl>
       <Link href="/price" className={`mt-1 ${TEXT_LINK}`}>
@@ -167,7 +167,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
   return (
     <div className="space-y-5">
       <header>
-        <div className="flex items-center gap-2 text-sm text-muted">
+        <div className="flex items-center gap-2 text-small text-muted">
           <span>My vault</span>
           <span className="code" data-testid="account-address" title={address}>
             {shortAddress(address)}
@@ -176,7 +176,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             {frozen ? "Frozen" : "Active"}
           </Badge>
         </div>
-        <h1 className="display mt-2 max-w-[34ch] text-[22px] lg:text-[32px]" data-testid="vault-status">
+        <h1 className="display mt-2 max-w-[34ch] text-title lg:text-[32px]" data-testid="vault-status">
           {statusSentence(account, closeable)}
         </h1>
         {suggestion ? (
@@ -265,8 +265,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
               aria-selected={action === name}
               data-testid={`tab-${name}`}
               onClick={() => setAction(name)}
-              className={`min-h-12 rounded-control border border-accent px-2 text-[15px] font-semibold ${ACTION_PLACE[name]} ${
-                action === name ? "bg-accent text-white" : "text-accent hover:bg-desk"
+              className={`min-h-12 border border-edge px-2 text-body font-semibold ${ACTION_PLACE[name]} ${
+                action === name ? "bg-accent text-paper" : "text-accent hover:bg-desk"
               }`}
             >
               {ACTION_LABELS[name]}
@@ -284,9 +284,9 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
                 tabs.current[action]?.focus();
                 setAction(null);
               }}
-              className="absolute right-2 top-2 flex size-11 items-center justify-center rounded-control text-muted hover:bg-desk hover:text-ink lg:size-9"
+              className="absolute right-2 top-2 flex size-11 items-center justify-center text-muted hover:bg-desk hover:text-ink lg:size-9"
             >
-              <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" aria-hidden="true">
                 <path d="m3.5 3.5 9 9m0-9-9 9" />
               </svg>
             </button>

@@ -53,7 +53,7 @@ export function Receipt({ hash }: { hash: string }) {
         intro={
           <>
             <Title>{copy.meta.receipt}</Title>
-            <p className="text-[15px]" data-testid="receipt-missing">
+            <p className="text-body" data-testid="receipt-missing">
               {operations.data === null ? copy.account.noOperations : t.missing}
             </p>
           </>
@@ -128,7 +128,7 @@ export function Receipt({ hash }: { hash: string }) {
               {value}
             </Line>
           ))}
-          {operation.explorerUrl === null ? <p className="text-[13px] text-muted">{t.simulated}</p> : null}
+          {operation.explorerUrl === null ? <p className="text-note text-muted">{t.simulated}</p> : null}
         </Document>
       ) : (
         <>
@@ -145,7 +145,7 @@ export function Receipt({ hash }: { hash: string }) {
             {operation.explorerUrl === null ? (
               <>
                 <Hairline className="" />
-                <p className="text-[13px] text-muted">{t.simulated}</p>
+                <p className="text-note text-muted">{t.simulated}</p>
               </>
             ) : null}
           </Document>
@@ -154,7 +154,7 @@ export function Receipt({ hash }: { hash: string }) {
             <Line label={kept.label} testId={kept.testId}>
               {kept.value}
             </Line>
-            {statement.keptValue === 0n ? null : <p className="text-[13px] text-positive">{t.keptNote}</p>}
+            {statement.keptValue === 0n ? null : <p className="text-note text-positive">{t.keptNote}</p>}
             <Hairline />
             <Line label={owed.label} testId={owed.testId}>
               {owed.value}

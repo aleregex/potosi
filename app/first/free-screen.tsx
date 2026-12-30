@@ -74,12 +74,12 @@ export function FreeScreen() {
     <Document>
       <Caps as="h2">{t.account}</Caps>
       <Line label={t.bonds} testId="free-bonds">
-        <span className="text-[20px]">{formatMoney(statement.value, locale)}</span>
+        <span className="text-head">{formatMoney(statement.value, locale)}</span>
       </Line>
       <Line label={t.owed} testId="free-owed">
-        <span className="text-[20px]">{formatMoney(statement.owed, locale)}</span>
+        <span className="text-head">{formatMoney(statement.owed, locale)}</span>
       </Line>
-      {kept ? null : <p className="text-[13px] text-positive">{t.note}</p>}
+      {kept ? null : <p className="text-note text-positive">{t.note}</p>}
     </Document>
   );
 

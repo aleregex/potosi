@@ -13,9 +13,9 @@ const PROGRAM_LABELS = { bond: "Bond program", price: "Price program", ptsi: "PT
 
 function OperationRow({ receipt }: { receipt: Receipt }) {
   return (
-    <li className="border-b border-line/70 py-3 text-[13px] last:border-b-0" data-testid="evidence-row">
+    <li className="border-b border-line py-3 text-note last:border-b-0" data-testid="evidence-row">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-[15px] font-semibold">{operationTitle(receipt.operation.kind)}</span>
+        <span className="text-body font-semibold">{operationTitle(receipt.operation.kind)}</span>
         <span className="numeric text-muted">{formatClock(receipt.time)}</span>
       </div>
       <p className="code mt-1 break-all">{describeCall(receipt.operation)}</p>
@@ -43,7 +43,7 @@ export function EvidenceScreen() {
       <PageHeader title="Evidence" lead="A record of what you did here, so you can check it." />
 
       <Notice tone={simulated ? "warning" : "positive"}>
-        <p className="text-[15px] font-semibold" data-testid="evidence-mode">
+        <p className="text-body font-semibold" data-testid="evidence-mode">
           {simulated ? "simulated data" : `${mode} data`}
         </p>
         {simulated ? (
@@ -58,7 +58,7 @@ export function EvidenceScreen() {
         )}
       </Notice>
 
-      <p className="max-w-2xl text-[15px]" data-testid="evidence-elsewhere">
+      <p className="max-w-2xl text-body" data-testid="evidence-elsewhere">
         The list of operations is only yours: it is empty until you do something. Transactions on testnet that anybody can
         check without doing anything here:{" "}
         <Link className={TEXT_LINK} href="/proof">
@@ -103,7 +103,7 @@ export function EvidenceScreen() {
             <Loading>Reading what you did in this session…</Loading>
           </div>
         ) : history.length === 0 ? (
-          <p className="mt-2 text-sm text-muted" data-testid="evidence-empty">
+          <p className="mt-2 text-small text-muted" data-testid="evidence-empty">
             No operations yet. What you do in this session is listed here, newest first.
           </p>
         ) : (

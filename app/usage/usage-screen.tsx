@@ -46,7 +46,7 @@ function Figures({ usage }: { usage: Usage }) {
           Counted {window}
         </h2>
         {usage.windowStart === null ? null : (
-          <p className="mt-1 text-[13px] text-muted" data-testid="usage-window">
+          <p className="mt-1 text-note text-muted" data-testid="usage-window">
             The public network keeps events for a few days only, so these start on {since(usage.windowStart)}. They are not all-time totals.
           </p>
         )}
@@ -83,7 +83,7 @@ export function UsageScreen() {
               </>
             )}
           </h1>
-          <p className="mt-2 max-w-2xl text-[15px] text-muted">
+          <p className="mt-2 max-w-2xl text-body text-muted">
             {simulated
               ? "These figures are from the simulation in this tab. Nothing here is on a network."
               : "Everything on this page is read from Stellar testnet when you open it. Test tokens with no value. Much of this activity comes from our own tests and demos, and for many accounts the network does not say whose they are."}
@@ -111,7 +111,7 @@ export function UsageScreen() {
         <>
           <Figures usage={data} />
           {simulated ? null : (
-            <p className="max-w-2xl text-[13px] text-muted">
+            <p className="max-w-2xl text-note text-muted">
               Refused attempts are not counted: a refused call leaves no event, and the network has no way to list the failed transactions of a program.
             </p>
           )}
@@ -120,7 +120,7 @@ export function UsageScreen() {
               Activity {windowName(data)}
             </h2>
             {data.items.length === 0 ? (
-              <p className="text-sm text-muted" data-testid="activity-empty">
+              <p className="text-small text-muted" data-testid="activity-empty">
                 {simulated ? "No activity yet. What you do in the demo shows up here." : "No activity in the last days."}
               </p>
             ) : (

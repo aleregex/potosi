@@ -47,7 +47,7 @@ function Elapsed() {
 function Checklist({ state }: { state: ScenarioState }) {
   const current = nextStep(state.done);
   return (
-    <ol className="mt-3 text-sm lg:columns-2 lg:gap-10" data-testid="scenario-steps">
+    <ol className="mt-3 text-small lg:columns-2 lg:gap-10" data-testid="scenario-steps">
       {SETUP_STEPS.map((step) => {
         const record = state.done.find(({ id }) => id === step.id);
         const active = current?.id === step.id && state.phase !== "none";
@@ -55,7 +55,7 @@ function Checklist({ state }: { state: ScenarioState }) {
         return (
           <li
             key={step.id}
-            className={`flex break-inside-avoid gap-2.5 border-b border-line/70 py-2 ${status === "waiting" ? "text-muted" : ""}`}
+            className={`flex break-inside-avoid gap-2.5 border-b border-line py-2 ${status === "waiting" ? "text-muted" : ""}`}
             data-testid={`scenario-step-${step.id}`}
             data-status={status}
           >
@@ -66,7 +66,7 @@ function Checklist({ state }: { state: ScenarioState }) {
               <span className="sr-only">{{ done: "Done: ", failed: "Failed: ", running: "Now: ", waiting: "To do: " }[status]}</span>
               {step.label}
               {record ? (
-                <span className="flex flex-wrap gap-x-2 text-[13px] text-muted">
+                <span className="flex flex-wrap gap-x-2 text-note text-muted">
                   {record.hash === null ? null : <TransactionLink hash={record.hash} />}
                   <span className="numeric">{record.seconds.toFixed(1)} s</span>
                 </span>
@@ -86,11 +86,11 @@ function Addresses({ state }: { state: ScenarioState }) {
     ...CONTRACT_NAMES.map(([id, name]) => [name, state.contracts[id] ?? null, contractUrl, id] as const),
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3 lg:grid-cols-5">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-small sm:grid-cols-3 lg:grid-cols-5">
       {rows.map(([name, address, url, id]) =>
         address === null ? null : (
           <div key={id} className="min-w-0">
-            <dt className="text-[13px] text-muted">{name}</dt>
+            <dt className="text-note text-muted">{name}</dt>
             <dd>
               <a className="code underline" href={url(address)} title={address} target="_blank" rel="noreferrer" data-testid={`scenario-${id}`}>
                 {shortAddress(address)}
@@ -114,11 +114,11 @@ function Setup({ scenario, state }: { scenario: BreakItScenario | null; state: S
             Start over with new contracts
           </Button>
         </div>
-        <p className="mb-4 mt-1 max-w-prose text-[15px] text-muted">
+        <p className="mb-4 mt-1 max-w-prose text-body text-muted">
           Only your account in this tab has any power over them. The vault the rest of the app uses is not touched.
         </p>
         <Addresses state={state} />
-        <details className="mt-4 text-sm">
+        <details className="mt-4 text-small">
           <summary className="inline-flex min-h-11 items-center font-semibold text-accent" data-testid="scenario-summary">
             How they were made: {done.filter(({ hash }) => hash !== null).length} transactions in {Math.round(setupSeconds(done))} s
           </summary>
@@ -131,7 +131,7 @@ function Setup({ scenario, state }: { scenario: BreakItScenario | null; state: S
   return (
     <section className={SECTION} data-testid="scenario-setup-section">
       <h2 className={SECTION_TITLE}>First, get your own copy of the contracts</h2>
-      <p className="mt-1 max-w-prose text-[15px] text-muted">
+      <p className="mt-1 max-w-prose text-body text-muted">
         Three of the attacks need the powers of the bond issuer and of a price source. So your browser creates its own
         vault, bond, PTSI and price contracts on Stellar testnet, and your test account is their only administrator.
         There is no wallet to connect and no server holding a key. It takes about a minute.
@@ -141,7 +141,7 @@ function Setup({ scenario, state }: { scenario: BreakItScenario | null; state: S
           {working ? "Setting up" : phase === "failed" ? "Continue the setup" : "Set up my contracts"}
         </Button>
         {working ? (
-          <p className="text-sm text-muted" data-testid="scenario-progress">
+          <p className="text-small text-muted" data-testid="scenario-progress">
             Step {Math.min(done.length + 1, SETUP_STEPS.length)} of {SETUP_STEPS.length}, <Elapsed />
           </p>
         ) : null}
@@ -190,7 +190,7 @@ function Result({ attack }: { attack: LiveAttack }) {
   const rejection = mainRejection(attack);
   const border = { running: "border-silver", rejected: "border-muted", failed: "border-danger", stopped: "border-ink" }[status];
   return (
-    <div className={`mt-4 max-w-3xl space-y-4 border-l-[5px] pl-4 text-sm ${border}`} data-testid={`attack-${id}-result`}>
+    <div className={`mt-4 max-w-3xl space-y-4 border-l-[5px] pl-4 text-small ${border}`} data-testid={`attack-${id}-result`}>
       <div role="status">
         {status === "running" ? (
           <p className="text-muted">Running on testnet: {steps.length === 0 ? "reading the contracts" : `${steps.length} ${steps.length === 1 ? "step" : "steps"} done`}</p>
@@ -248,7 +248,7 @@ export function LiveRun({ scenario, recorded, fallback }: { scenario: BreakItSce
       ) : (
         <>
           <div className={`flex flex-wrap items-end justify-between gap-x-10 gap-y-4 ${SECTION}`}>
-            <p className="max-w-[52ch] text-[15px] text-muted" data-testid="break-it-live">
+            <p className="max-w-[52ch] text-body text-muted" data-testid="break-it-live">
               {ready
                 ? "Every attack runs for real on your contracts, and takes from a few seconds to a minute. Run them in any order and as often as you like."
                 : "These run for real once your contracts are ready."}{" "}
@@ -269,7 +269,7 @@ export function LiveRun({ scenario, recorded, fallback }: { scenario: BreakItSce
                   <div className="gap-6 sm:flex sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <h2 className={SECTION_TITLE}>{title}</h2>
-                      <p className="mt-0.5 max-w-prose text-[15px] text-muted">{LIVE_INTENTS[id]}</p>
+                      <p className="mt-0.5 max-w-prose text-body text-muted">{LIVE_INTENTS[id]}</p>
                     </div>
                     <Button
                       variant={attack ? "secondary" : "primary"}

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { DESK_COLUMNS, Footer, Header, PLACE_PATH, useCameFrom } from "@/app/ui/frame";
+import { Chevron } from "@/app/ui/icons";
 import { TestBand } from "@/app/ui/network-bar";
 import { BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
 import { useGo, useInSheet } from "./sheet";
@@ -31,6 +32,8 @@ interface Parts {
   outro?: ReactNode;
   actions?: ReactNode;
   more?: ReactNode;
+  /** Sections under all of it, over the whole width of the page. Only on a page of its own. */
+  after?: ReactNode;
   /** Where the button at the top leads. "room": to the room the visitor came from. */
   back?: "room" | (string & {});
   gap?: string;
@@ -66,19 +69,17 @@ export function Page({ children, gap = "gap-4" }: { children: ReactNode; gap?: s
     <TestBand />
     <div className="mx-auto w-full max-w-[440px] leading-[1.3] lg:max-w-[1200px]">
       {/* The band above takes one line of the window. */}
-      <div className={`flex ${mode === "mainnet" ? "min-h-svh" : "min-h-[calc(100svh-1.75rem)]"} flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
+      <div className={`flex ${mode === "mainnet" ? "min-h-svh" : "min-h-[calc(100svh-2rem)]"} flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
         <Header />
         {readProblem === null ? null : (
-          <p role="alert" data-testid="first-read-problem" className="border border-ink bg-surface px-3 py-2 text-[13px]">
+          <p role="alert" data-testid="first-read-problem" className="border border-edge bg-surface px-3 py-2 text-note">
             {copy.common.readFailed}
           </p>
         )}
         {children}
       </div>
-      <div className="px-5 pb-5 lg:px-10">
-        <Footer />
-      </div>
     </div>
+    <Footer />
     </>
   );
 }
@@ -88,10 +89,11 @@ export function Page({ children, gap = "gap-4" }: { children: ReactNode; gap?: s
  * `intro`, `children`, `outro` and, right under them, `actions`. From `lg` on it is a desk: the words and the buttons at the left,
  * the documents (`children`) at the right, a little larger as the window grows,
  * and the foot follows them instead of the bottom of the window. `more` is what
- * comes after the buttons on a phone and under the documents on a desk. The order of the page is the same
+ * comes after the buttons on a phone and under the documents on a desk, and `after`
+ * goes under both columns. The order of the page is the same
  * in both, so the keyboard goes headline, documents, buttons.
  */
-function DeskScreen({ intro, children, outro, actions, more, back, gap = "gap-4" }: Parts) {
+function DeskScreen({ intro, children, outro, actions, more, after, back, gap = "gap-4" }: Parts) {
   const { copy } = useCopy();
   const room = useCameFrom();
   const target = back === "room" ? room : back;
@@ -103,8 +105,8 @@ function DeskScreen({ intro, children, outro, actions, more, back, gap = "gap-4"
       >
         <div ref={measured} className="contents lg:col-start-1 lg:row-start-1 lg:row-end-[var(--intro-end,2)] lg:flex lg:flex-col lg:gap-5 lg:self-start desk:sticky desk:top-10">
           {target === undefined ? null : (
-            <Link href={target} className="-my-1 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-[14px] font-medium hover:border-ink" data-testid="back">
-              <span aria-hidden="true">←</span>
+            <Link href={target} className="-my-1 inline-flex min-h-11 w-fit items-center gap-1.5 border border-edge bg-surface px-3 text-small font-medium hover:bg-desk" data-testid="back">
+              <Chevron className="rotate-90" />
               {named === undefined ? copy.header.back : copy.header.places[named]}
             </Link>
           )}
@@ -128,6 +130,7 @@ function DeskScreen({ intro, children, outro, actions, more, back, gap = "gap-4"
         {more === undefined ? null : (
           <div className="contents lg:col-start-2 lg:row-start-3 lg:flex lg:flex-col lg:gap-5 lg:self-start lg:pt-5 lg:[zoom:var(--paper-scale)]">{more}</div>
         )}
+        {after === undefined ? null : <div className="mt-6 flex flex-col gap-9 max-lg:order-2 lg:col-span-2 lg:row-start-3 lg:mt-16 lg:gap-16">{after}</div>}
       </main>
     </Page>
   );
@@ -137,7 +140,7 @@ export function Title({ children, large = false }: { children: ReactNode; large?
   // In a sheet it leaves room for the button that closes it.
   if (useInSheet() !== null) {
     return (
-      <h2 data-testid="sheet-title" className="pr-11 font-serif text-[23px] font-semibold leading-[1.15]">
+      <h2 data-testid="sheet-title" className="pr-11 font-serif text-title font-semibold leading-[1.15]">
         {children}
       </h2>
     );
@@ -146,7 +149,7 @@ export function Title({ children, large = false }: { children: ReactNode; large?
 }
 
 /** The sentence under a title. */
-export const Lead = ({ children, testId, ...data }: { children: ReactNode; testId?: string; "data-lacks"?: string }) => <p data-testid={testId} {...data} className="text-[16px] leading-[1.45] text-muted lg:text-[clamp(17px,0.95vw,19px)] lg:text-pretty">{children}</p>;
+export const Lead = ({ children, testId, ...data }: { children: ReactNode; testId?: string; "data-lacks"?: string }) => <p data-testid={testId} {...data} className="text-body leading-[1.45] text-muted lg:text-[clamp(17px,0.95vw,19px)] lg:text-pretty">{children}</p>;
 
 /** A sheet of paper. `flat` leaves out its frame inside a sheet, which already has one. `hash` names the transaction a receipt is of. */
 export function Document({ children, gap = "gap-1.5", testId, flat = false, hash }: { children: ReactNode; gap?: string; testId?: string; flat?: boolean; hash?: string }) {
@@ -159,7 +162,7 @@ export function Document({ children, gap = "gap-1.5", testId, flat = false, hash
     );
   }
   return (
-    <section data-testid={testId} data-hash={hash} className={`relative flex flex-col rounded-form border border-ink bg-surface px-4 py-3.5 lg:px-6 lg:py-[18px] ${gap}`}>
+    <section data-testid={testId} data-hash={hash} className={`relative flex flex-col border border-edge bg-surface px-4 py-3.5 lg:px-6 lg:py-[18px] ${gap}`}>
       {children}
     </section>
   );
@@ -168,8 +171,8 @@ export function Document({ children, gap = "gap-1.5", testId, flat = false, hash
 /** The paper with the double frame of a certificate: what the visitor has. */
 export function Certificate({ children, testId = "certificate" }: { children: ReactNode; testId?: string }) {
   return (
-    <section data-testid={testId} className="rounded-form border border-ink bg-surface p-[3px]">
-      <div className="relative flex flex-col gap-1.5 border border-ink px-4 py-4 lg:px-5 lg:py-5">{children}</div>
+    <section data-testid={testId} className="border border-edge bg-surface p-[3px]">
+      <div className="relative flex flex-col gap-1.5 border border-edge px-4 py-4 lg:px-5 lg:py-5">{children}</div>
     </section>
   );
 }
@@ -179,7 +182,7 @@ export function Caps({ children, as: Tag = "p" }: { children: ReactNode; as?: "p
 }
 
 /** What something is, and its figure at the right. The figure never breaks in two. */
-export function Line({ label, children, testId, size = "text-[15px]", figure = "font-medium" }: { label: string; children: ReactNode; testId?: string; size?: string; figure?: string }) {
+export function Line({ label, children, testId, size = "text-body", figure = "font-medium" }: { label: string; children: ReactNode; testId?: string; size?: string; figure?: string }) {
   return (
     <div className={`flex items-baseline justify-between gap-3 ${size}`}>
       <span className="text-muted">{label}</span>
@@ -197,7 +200,7 @@ export function Stamp({ children, tone, low = false }: { children: ReactNode; to
   return (
     <p
       data-testid="stamp"
-      className={`absolute right-3 ${low ? "top-[74px]" : "top-10"} -rotate-[8deg] rounded-[3px] border-2 px-2.5 py-[5px] font-mono text-[15px] font-medium uppercase leading-tight tracking-[0.12em] ${
+      className={`absolute right-3 ${low ? "top-[74px]" : "top-10"} -rotate-[8deg] border-2 px-2.5 py-[5px] font-mono text-body font-medium uppercase leading-tight tracking-[0.12em] ${
         tone === "positive" ? "border-positive text-positive" : "border-danger text-danger"
       }`}
     >
@@ -209,7 +212,7 @@ export function Stamp({ children, tone, low = false }: { children: ReactNode; to
 /** Two columns of a receipt: names and what they are. */
 export function Entries({ rows }: { rows: Array<{ label: string; value: ReactNode; testId?: string }> }) {
   return (
-    <dl className="grid grid-cols-[92px_1fr] gap-y-1.5 text-[15px]">
+    <dl className="grid grid-cols-[92px_1fr] gap-y-1.5 text-body">
       {rows.map(({ label, value, testId }) => (
         <div key={label} className="contents">
           <dt className="text-muted">{label}</dt>
@@ -263,11 +266,9 @@ export function NetworkLink({ href, children, testId }: { href: string; children
 /** The part of a page that opens: it looks like a button, with a mark that turns. */
 export function OpenLine({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <summary className={`flex min-h-11 w-fit list-none items-center gap-2 rounded-control border border-line bg-surface px-3 text-[14px] font-medium hover:border-ink [&::-webkit-details-marker]:hidden ${className}`}>
+    <summary className={`flex min-h-11 w-fit list-none items-center gap-2 border border-edge bg-surface px-3 text-small font-medium hover:bg-desk [&::-webkit-details-marker]:hidden ${className}`}>
       <span>{children}</span>
-      <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3 shrink-0 transition-transform [[open]>summary>&]:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M2 4l4 4 4-4" />
-      </svg>
+        <Chevron />
     </summary>
   );
 }
@@ -277,36 +278,42 @@ export function Details({ children }: { children: ReactNode }) {
   const { copy } = useCopy();
   return (
     <details data-testid="details">
-      <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-control px-3 text-[14px] font-medium text-muted hover:text-ink [&::-webkit-details-marker]:hidden" data-testid="details-open">
+      <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 px-3 text-small font-medium text-muted hover:text-ink [&::-webkit-details-marker]:hidden" data-testid="details-open">
         {copy.amount.details}
-        <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3 shrink-0 motion-safe:transition-transform [[open]>summary>&]:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M2 4l4 4 4-4" />
-        </svg>
+        <Chevron />
       </summary>
-      <div className="flex flex-col gap-2.5 pt-1 text-[14px] leading-[1.45] text-muted">{children}</div>
+      <div className="flex flex-col gap-2.5 pt-1 text-small leading-[1.45] text-muted">{children}</div>
     </details>
   );
 }
 
 export function Note({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <p className={`text-center text-[13px] leading-[1.4] text-muted lg:text-pretty lg:text-left ${className}`}>{children}</p>;
+  return <p className={`text-center text-note leading-[1.4] text-muted lg:text-pretty lg:text-left ${className}`}>{children}</p>;
 }
 
 /** A link inside a document. */
 export const INLINE_LINK = "underline underline-offset-2 hover:text-positive";
 
+/** A grey block in the place of something that is being read. */
+export const Block = ({ className }: { className: string }) => <span aria-hidden="true" className={`block bg-line motion-safe:animate-pulse ${className}`} />;
+
 /** Shown while the visitor's account is being read. Never a figure that is not known. */
-export function Waiting({ children }: { children?: ReactNode }) {
+export function Waiting({ children, blocks }: { children?: ReactNode; blocks?: ReactNode }) {
   const { copy } = useCopy();
   const { readProblem, refresh } = usePotosi();
   return (
     <Screen
       intro={
         <>
-          <p role="status" className="text-[15px] text-muted">
+          <p role="status" className="text-body text-muted">
             {readProblem === null ? copy.common.loading : copy.errors.NetworkUnavailable}
           </p>
-          {readProblem === null ? null : (
+          {readProblem === null ? (
+            <>
+              <Block className="h-12 w-3/5" />
+              <Block className="h-5 w-2/5" />
+            </>
+          ) : (
             <button type="button" onClick={refresh} className={`${BUTTON_SHAPE} ${BUTTON.outlined}`}>
               {copy.common.retry}
             </button>
@@ -314,6 +321,16 @@ export function Waiting({ children }: { children?: ReactNode }) {
           {children}
         </>
       }
-    />
+    >
+      {readProblem === null
+        ? (blocks ?? (
+            <div className="flex flex-col gap-3 border border-edge bg-surface p-4">
+              <Block className="h-5 w-1/2" />
+              <Block className="h-5 w-3/4" />
+              <Block className="h-14 w-full" />
+            </div>
+          ))
+        : null}
+    </Screen>
   );
 }

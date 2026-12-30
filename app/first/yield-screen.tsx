@@ -36,11 +36,11 @@ function Yield({ visit }: { visit: Visit }) {
         <>
           <Title>{t.title}</Title>
           <Document>
-            <p className="text-[15px] text-muted">{t.one}</p>
+            <p className="text-body text-muted">{t.one}</p>
             <p className="numeric text-[34px] font-medium leading-[1.1]" data-testid="bond-value">
               {formatMoney(worthOf(SCALE, price), locale, FINE)}
             </p>
-            <p className="text-[15px] font-medium text-positive" data-testid="yield-rate">
+            <p className="text-body font-medium text-positive" data-testid="yield-rate">
               {fill(t.rate, { rate })}
             </p>
             <ValueChart />
@@ -48,8 +48,8 @@ function Yield({ visit }: { visit: Visit }) {
         </>
       }
     >
-      <section className="flex flex-col gap-2 text-[16px] leading-[1.45]">
-        <h2 className="font-serif text-[20px] font-semibold">{t.whyTitle}</h2>
+      <section className="flex flex-col gap-2 text-body leading-[1.45]">
+        <h2 className="font-serif text-head font-semibold">{t.whyTitle}</h2>
         <p data-testid="yield-why">{fill(t.why, { rate })}</p>
         <p className="text-muted">
           {t.mayFall}
@@ -57,8 +57,8 @@ function Yield({ visit }: { visit: Visit }) {
         </p>
       </section>
       <Document gap="gap-2">
-        <h2 className="font-serif text-[18px] font-semibold">{none ? t.exampleTitle : t.yoursTitle}</h2>
-        <p className="mb-1 text-[15px] leading-[1.45] text-muted" data-testid="yield-basis">
+        <h2 className="font-serif text-head font-semibold">{none ? t.exampleTitle : t.yoursTitle}</h2>
+        <p className="mb-1 text-body leading-[1.45] text-muted" data-testid="yield-basis">
           {fill(none ? t.example : t.yours, { bonds: bonds(shown.bonds), value: money(shown.value), rate })}
         </p>
         <Line label={t.day} testId="yield-day" figure="font-medium text-positive">

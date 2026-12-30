@@ -68,7 +68,7 @@ function Message({ state, missing, update }: Refresh) {
   if (state === "idle") return null;
   if (state === "updating") {
     return (
-      <p role="status" data-testid="prices-updating" className="flex items-center gap-2 rounded-form border border-line bg-surface px-3.5 py-2 text-[14px] text-muted">
+      <p role="status" data-testid="prices-updating" className="flex items-center gap-2 border border-edge bg-surface px-3.5 py-2 text-small text-muted">
         <span aria-hidden="true" className="size-3 animate-spin border-2 border-current border-t-transparent [border-radius:50%]" />
         {t.updating}
       </p>
