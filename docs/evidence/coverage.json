@@ -490,8 +490,8 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2026-12-29T15:55:05.419Z",
-    "seconds": 42,
+    "date": "2026-12-30T05:04:19.974Z",
+    "seconds": 44,
     "totals": {
       "lines": {
         "total": 3157,
@@ -2736,7 +2736,7 @@
       "tests/unit/handover-sources.test.ts": "124b3014ff9371ff530126f6eb22ad40893aa8ad7d3dd69ea29586aa6e35e3f1",
       "tests/unit/issuer-rules.test.ts": "255da2a20908dd43b394413d01f99af408f21bc81fbf7053341eaa82443d8c67",
       "tests/unit/judge-now.test.ts": "e49e0648679ed41c695371d4c46a00e3656ff65a686881411975e96fe288f12f",
-      "tests/unit/judge.test.ts": "4f663a625c8f3da16b018577dce738a68c6ca6ac09b0f72de44a8ff6576b1d1d",
+      "tests/unit/judge.test.ts": "eb650513cc51039dfedf31a3bd0798b2ea904ea1d4033f329d4f04134a75fda1",
       "tests/unit/keeper.test.ts": "9158ed05ca6a30c39813fec225c14db81c6050316bbb82a9ed4b76e21cc4fb6a",
       "tests/unit/live-rules.test.ts": "dc2f21dd173e8ffda7460a814c74b8d54779a015ae01d2be0d052d7454c721c3",
       "tests/unit/live-site.test.ts": "eb74f86b2670df9203db77d506b1359a136ac1504e76e5d0f919f50b65b472ff",

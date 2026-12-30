@@ -36,7 +36,7 @@ pnpm demo             # makes a loan on testnet, then serves the simulated app (
 pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 ```
 
-`pnpm judge` took <!-- figure:judge-time -->2.1 seconds<!-- /figure --> on <!-- figure:judge-date -->29 December 2026<!-- /figure --> and prints PASS or FAIL per check. `pnpm test:contracts`, with nothing compiled, took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), downloads apart. What each command checks: [JUDGE.md](JUDGE.md).
+`pnpm judge` took <!-- figure:judge-time -->2.4 seconds<!-- /figure --> on <!-- figure:judge-date -->30 December 2026<!-- /figure --> and prints PASS or FAIL per check. `pnpm test:contracts`, with nothing compiled, took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), downloads apart. What each command checks: [JUDGE.md](JUDGE.md).
 
 ## Where to look
 
