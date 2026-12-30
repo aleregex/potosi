@@ -505,7 +505,7 @@ The last full run, `scripts/check-contracts.sh --long`:
 | Failures | 0 |
 | Duration | 20 minutes, with everything compiled |
 
-GitHub is set to run the same every night, and does not: no job of the workflow starts at the moment ([verification.md](verification.md#what-ci-runs)). The run above was made on a developer's computer.
+GitHub is set to run the same every night and by hand; which of its runs have passed is in [verification.md](verification.md#what-ci-runs). The run above was made on a developer's computer.
 
 What the random vault sequences do not reach:
 

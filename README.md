@@ -14,6 +14,13 @@ The simulated app on a desktop, one picture per step. Below, the same app on a p
 |---|---|---|---|
 | ![First screen on a phone: an example with what some bonds are worth, what they earn in a year and the dollars that can be taken out at no interest, one button to start with a test account, and three short answers](docs/img/phone-enter.png) | ![Account screen with dollars out: what the bonds are worth and earn, a line of how they grew with its dates, the round buttons Buy, Dollars, Give back, Sell and More, a card with what is owed, and two wide buttons, buy more and take out dollars](docs/img/phone-account.png) | ![Receipt over the account, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
 
+## Who it is for
+
+- **Somebody who holds tokenized Treasury bonds and needs dollars without selling them.** They deposit the bonds, take out dollars, give them back and withdraw the bonds ([how it works](#how-it-works)).
+- **A wallet or app developer who wants to offer that.** They copy [`lib/potosi`](lib/potosi), which is not a published package, give the client their own way to sign, and add [one button](examples/spend-without-selling.tsx) ([the wallet's side](docs/market.md#who-adopts-it); `pnpm test:snippet` sends its transactions to testnet).
+
+Outside use so far, on testnet: of the <!-- figure:accounts-total -->127<!-- /figure --> accounts that had used the vault on <!-- figure:accounts-date -->30 December 2026<!-- /figure -->, <!-- figure:accounts-not-ours -->0<!-- /figure --> are confirmed as somebody else's ([how they are counted](docs/simulated.md#testnet)).
+
 ## Try it
 
 Press **Start with a test account** on **https://potosi-lemon.vercel.app**: it opens a real testnet account, with nothing to install ([the ways in](docs/app.md#the-ways-in)). <!-- figure:site-state -->When last checked, on 30 December 2026, it had the button for a test account, `/proof`, `/accounts` and six attacks in Break It, as this repository has.<!-- /figure -->
@@ -36,7 +43,7 @@ pnpm demo             # a testnet loan (stellar CLI, network), then the simulate
 pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 ```
 
-`pnpm judge` took <!-- figure:judge-time -->2.1 seconds<!-- /figure --> on <!-- figure:judge-date -->30 December 2026<!-- /figure --> and prints PASS or FAIL per check. `pnpm test:contracts`, with nothing compiled, took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), not counting downloads. What each command checks: [JUDGE.md](JUDGE.md).
+`pnpm judge` took <!-- figure:judge-time -->2.1 seconds<!-- /figure --> on <!-- figure:judge-date -->30 December 2026<!-- /figure --> and prints PASS or FAIL per check. `pnpm test:contracts`, with nothing compiled, took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), not counting downloads. What each command checks: [JUDGE.md](JUDGE.md). Setup and settings: [How to run](#how-to-run).
 
 ## Where to look
 
@@ -230,7 +237,7 @@ In the simulated app, the one in the pictures above, nothing leaves the browser.
 - **A wallet of your own** was tested with a stand-in that answers in the extension's place. [No run with the extension itself is recorded](docs/simulated.md#testnet).
 - **One dollar for several bonds.** A vault holds one bond, and PTSI accepts one vault for ever, so each bond would have its own dollar. [The design](docs/several-bonds.md) needs a new release.
 - **Who may hold the bond.** USTRY's terms exclude US persons, and whether a contract may hold it for several people is an open question for the issuer and a lawyer ([mainnet.md](docs/mainnet.md#the-bond)). We have not read the terms of the other bonds: "can hold" is about their code ([the second ring](docs/market.md#ring-2-the-same-network)).
-- **The random tests of the vault** have no helper, pause or fall in the official value ([what they do not reach](docs/security.md#fuzzing)). The long version runs by hand: the nightly job [does not run on GitHub at the moment](docs/verification.md#what-ci-runs).
+- **The random tests of the vault** have no helper, pause or fall in the official value ([what they do not reach](docs/security.md#fuzzing)). The long version is set to run on GitHub every night and by hand ([what has run there](docs/verification.md#what-ci-runs)).
 
 ### Open findings
 
@@ -254,12 +261,24 @@ From our own review of the contracts, from the most severe. A row marked closed 
 
 <!-- /figure -->
 
-## Run it and test it
+## How to run
+
+Needs Node 22 or 24, and pnpm in the version that `packageManager` in `package.json` names.
 
 ```bash
 pnpm install
-pnpm dev                 # the simulated app at http://localhost:3000, no keys
-pnpm test                # the app's tests; pnpm test:contracts runs the contracts', slowly the first time
+pnpm dev                                   # the simulated app at http://localhost:3000: no keys, no wallet
+NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev   # the same app, with real testnet transactions
+pnpm test                                  # the app's tests; pnpm test:contracts runs the contracts', slowly the first time
 ```
 
-If the `stellar` CLI is installed, `pnpm demo` prints a link per transaction of its loan; the app it serves is the simulated one, and `pnpm demo --mode testnet` serves the real one. Every command, setting and fix: [docs/running.md](docs/running.md).
+The simulated app needs no settings. For the others, copy [`.env.example`](.env.example) to `.env`, which git does not track. These are the ones that matter for the app:
+
+| Variable | What it does |
+|---|---|
+| `NEXT_PUBLIC_POTOSI_MODE` | `mock`, the default, for the simulated app, or `testnet`. Fixed when the app is built or started |
+| `POTOSI_SPONSOR_SECRET` | Turns on the fee sponsor that passkey accounts need ([entry](docs/entry.md)). Server only |
+| `POTOSI_SOURCES_SECRET` and `POTOSI_REPORTER_SECRET` | With both set, the app refreshes the test price sources when a visitor finds them old ([how](docs/running.md#prices-that-refresh-themselves)). Server only |
+| `NEXT_PUBLIC_POTOSI_RPC_URL` | Another testnet RPC server. Optional: there is a public default |
+
+On testnet, new dollars need price readings under <!-- figure:reading-age -->12 hours<!-- /figure --> old. If they are older and you do not have the two price keys, the app refuses new dollars until somebody who has them refreshes them ([what keeps testnet alive](docs/running.md#what-keeps-testnet-alive)). If the `stellar` CLI is installed, `pnpm demo` prints a link per transaction of its loan; the app it serves is the simulated one, and `pnpm demo --mode testnet` serves the real one. Every command, setting and fix: [docs/running.md](docs/running.md).

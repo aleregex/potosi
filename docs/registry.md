@@ -28,7 +28,7 @@ Adding it changes the hash, and the contracts have no upgrade function. It takes
 
 **Steps, for a new deployment:**
 
-1. Make the repository public. Statements about a private repository are not visible to others.
+1. Keep the repository public, as it is now. Statements about a private repository are not visible to others.
 2. Add a workflow, run by a version tag, with the permissions `id-token: write`, `contents: write` and `attestations: write`. For each contract it runs:
 
    ```bash

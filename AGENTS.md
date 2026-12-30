@@ -73,7 +73,7 @@ pnpm markets:setup    # the PTSI/USDC pool on Soroswap and the Blend lending poo
 pnpm peg:check        # price of PTSI in that pool; exit 1 above 100 bps from 1 (--json)
 pnpm markets:demo     # testnet: a price drop and the arbitrage that undoes it (docs/markets.md)
 pnpm blend:demo       # testnet: supply, borrow, a refused over-borrow, repay, withdraw on Blend
-pnpm break-it         # the five Break It attacks as real testnet transactions (--no-admin without potosi-issuer)
+pnpm break-it         # five of the six Break It attacks as real testnet transactions, all but the February replay (--no-admin without potosi-issuer)
 pnpm record:loan      # save the last complete testnet loan, which /proof shows when testnet does not answer; read only
 pnpm keeper --demo    # the helper's rule on testnet (--user, --helper for a real grant)
 ```
@@ -96,7 +96,7 @@ pnpm coverage                         # which code the tests run; needs cargo-ll
 
 ### Exact commands and what each should print
 
-The last lines on success, copied from runs on 2026-12-24 (macOS arm64, Node 24.23.0, pnpm 10.23.0). `N` stands for a count that changes: the command itself reports the current one. Times change too. Each exits 0.
+The last lines on success, copied from runs on 2026-12-24 (macOS arm64, Node 24.23.0, pnpm 10.23.0); `pnpm install`, `pnpm dev`, `pnpm judge` and `pnpm accrual --offline` were run again, with the same versions, on 2026-12-30. `N` stands for a count that changes: the command itself reports the current one. Times change too. Each exits 0.
 
 | Command | Needs | Ends with |
 |---|---|---|

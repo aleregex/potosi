@@ -149,7 +149,7 @@ What ties the file to the network, without asking it:
 ## Break It on testnet
 
 ```bash
-pnpm break-it              # the five attacks, needs the potosi-issuer identity
+pnpm break-it              # five of Break It's six attacks (not February), needs the potosi-issuer identity
 pnpm break-it --no-admin   # the three that need no identity
 pnpm break-it --record     # all five, then save the run that the app shows when testnet fails
 ```
@@ -388,9 +388,15 @@ The app's cases come from fixed seeds and are the same on each run. The contract
 
 ## What CI runs
 
-**At the moment GitHub runs none of it.** The workflows are in the repository and configured: `ci.yml` on a push to `main`, on pull requests and nightly, and [`reporter.yml`](../.github/workflows/reporter.yml), which refreshes testnet's prices, every hour. The repository is private and its account has no Actions minutes left, so every job ends in seconds with "The job was not started", the nightly one included. The last run that passed was on 2026-12-24, before most of what is here. A red mark since then says nothing about the code, and no green one speaks for it. The same commands are run by hand on a developer's computer; what they gave, with its date, is in the tables of this page and in [evidence/](evidence/). This is what the workflow would run.
+**GitHub runs it.** The repository is public, and the workflows are `ci.yml`, on a push to `main`, on pull requests, nightly and by hand, and [`reporter.yml`](../.github/workflows/reporter.yml), which refreshes testnet's prices, every hour and by hand. What the [list of runs](https://github.com/aleregex/potosi/actions) showed on 2026-12-30:
 
-The workflow is `.github/workflows/ci.yml`. It runs on `main` only, and a newer push replaces a run in progress: a private repository pays for each minute. Branches are checked on the author's machine before they are merged.
+- `CI` on a push to `main` [passed](https://github.com/aleregex/potosi/actions/runs/52794975809): the secret scan, the app on Node 22 and 24, and the end-to-end tests. Its Contracts job ran none of the contract checks, because no contract had changed, and said "contracts did not change: skipping".
+- The last run in which the contract checks themselves ran and passed was [on 2026-12-24](https://github.com/aleregex/potosi/actions/runs/51662600191). The contracts have changed since, so no run on GitHub speaks for the current ones.
+- `Price reporter`, started by hand, [passed](https://github.com/aleregex/potosi/actions/runs/52789846685). No scheduled run of it, and no nightly run, had passed.
+
+Before that day the repository was private with no Actions minutes left, and jobs ended in seconds without starting: a red mark from then says nothing about the code. The results in the tables of this page and in [evidence/](evidence/) are from runs on a developer's computer, each with its date.
+
+The workflow is `.github/workflows/ci.yml`. Pushes are run on `main` only, and a newer push replaces a run in progress. Branches are checked on the author's machine before they are merged.
 
 | Job | When | Runs |
 |---|---|---|
@@ -406,7 +412,7 @@ A red job does not block a merge by itself. To enforce it, the jobs have to be s
 
 ## Not covered yet
 
-- No job runs on GitHub at the moment, the nightly long tests included ([above](#what-ci-runs)). The last full run of the long tests was by hand, on 2026-12-26 ([security.md](security.md#fuzzing)).
+- No run of the contract checks or of the long tests on GitHub has passed on the current contracts ([above](#what-ci-runs)). The last full run of the long tests was by hand, on 2026-12-28 ([security.md](security.md#fuzzing)).
 - There is no fuzzing across the whole system. Property tests run inside single crates.
 - CI checks nothing against testnet or a deployed contract; `pnpm proof`, `pnpm break-it`, `pnpm keeper --demo`, `pnpm x402:demo`, `pnpm peg:check`, `pnpm markets:demo`, `pnpm blend:demo` and `pnpm cctp` are run by hand.
 - The secret scan reads the current tracked files, not the git history, and only knows the formats listed above.
