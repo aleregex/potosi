@@ -241,6 +241,7 @@ export const es = {
     gaveBackHow: "Un préstamo está devuelto cuando un pago deja la cuenta sin deber nada.",
     testers: "Personas que lo probaron",
     testersHow: "Una persona aparece aquí solo después de aceptar que la nombremos, y solo con una cuenta que hizo un préstamo completo.",
+    agreedIn: "Dónde lo aceptó, en GitHub",
     noTesters: "Todavía no se ha nombrado a nadie.",
     limits: "Lo que la red no puede decir",
     limitsText: [
