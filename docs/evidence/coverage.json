@@ -490,8 +490,8 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2026-12-30T07:57:10.080Z",
-    "seconds": 47,
+    "date": "2026-12-30T08:33:21.185Z",
+    "seconds": 43,
     "totals": {
       "lines": {
         "total": 3160,
@@ -2710,6 +2710,7 @@
       "lib/potosi/statement.test.ts": "7ce8250e6566d4d48e0b0e502ba4e037432da9c77b95ec3b9c85d8d907f30175",
       "lib/potosi/story.test.ts": "bea3741afdd421a2a280bd6df61e6b8e3cc45b57c748c549749063a4eccc3dcd",
       "lib/potosi/withdrawable.test.ts": "9ab309f5aaaaa873a79c4b5c05baa50167dde73855b7b1e8e96f726a76e8775b",
+      "services/prices/chain.test.ts": "b54ee2cedeefaab5a62e5ed11c697f14e98bac4bf8cb29cbc8af0581fc2b25b8",
       "services/prices/in-app.test.ts": "41041043234c7616fa0aa4a6bc67231c1ad9c66aaa16829586033c69d8742998",
       "services/prices/refresh.test.ts": "d4ec237cabbddabc022101c049d5aaa73386ec1e0f7d819cbc68decfd21ba553",
       "services/sponsor/chain.test.ts": "59915ed519862ca4a803b692f950393b325b8db5705b1de1af9ae6d712056a25",
@@ -2841,6 +2842,7 @@
       "lib/potosi/statement.test.ts": 25,
       "lib/potosi/story.test.ts": 26,
       "lib/potosi/withdrawable.test.ts": 11,
+      "services/prices/chain.test.ts": 4,
       "services/prices/in-app.test.ts": 16,
       "services/prices/refresh.test.ts": 15,
       "services/sponsor/chain.test.ts": 2,
