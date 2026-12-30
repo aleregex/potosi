@@ -45,7 +45,7 @@ Nothing was moved for anybody. The old contracts cannot be upgraded or stopped f
 
 1. Repay what you owe in PTSI (`repay`), and take your bonds out (`withdraw`).
 2. Redeem the PTSI you have left for bonds (`redeem`), while the old vault's reserve has them. It asks no price source: the old vault redeems at the official value, which nobody updates any more.
-3. Lock the bonds in the new vault.
+3. Deposit the bonds in the new vault.
 
 The app shows one set of contracts, so once the site is published with the new ones, the old vault is reached with the `stellar` CLI. Taking bonds out while something is still owed needs fresh sources, and nobody refreshes the old ones: repay in full first.
 
