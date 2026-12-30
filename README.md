@@ -43,7 +43,7 @@ pnpm demo             # a testnet loan (stellar CLI, network), then the simulate
 pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 ```
 
-`pnpm judge` took <!-- figure:judge-time -->2.1 seconds<!-- /figure --> on <!-- figure:judge-date -->30 December 2026<!-- /figure --> and prints PASS or FAIL per check. `pnpm test:contracts`, with nothing compiled, took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), not counting downloads. What each command checks: [JUDGE.md](JUDGE.md).
+`pnpm judge` took <!-- figure:judge-time -->2.1 seconds<!-- /figure --> on <!-- figure:judge-date -->30 December 2026<!-- /figure --> and prints PASS or FAIL per check. `pnpm test:contracts`, with nothing compiled, took <!-- figure:contracts-time -->4 minutes<!-- /figure --> (<!-- figure:contracts-machine -->Apple M4 Pro, 12 cores<!-- /figure -->), not counting downloads. What each command checks: [JUDGE.md](JUDGE.md). Setup and settings: [How to run](#how-to-run).
 
 ## Where to look
 
@@ -261,12 +261,24 @@ From our own review of the contracts, from the most severe. A row marked closed 
 
 <!-- /figure -->
 
-## Run it and test it
+## How to run
+
+Needs Node 22 or 24, and pnpm in the version that `packageManager` in `package.json` names.
 
 ```bash
 pnpm install
-pnpm dev                 # the simulated app at http://localhost:3000, no keys
-pnpm test                # the app's tests; pnpm test:contracts runs the contracts', slowly the first time
+pnpm dev                                   # the simulated app at http://localhost:3000: no keys, no wallet
+NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev   # the same app, with real testnet transactions
+pnpm test                                  # the app's tests; pnpm test:contracts runs the contracts', slowly the first time
 ```
 
-If the `stellar` CLI is installed, `pnpm demo` prints a link per transaction of its loan; the app it serves is the simulated one, and `pnpm demo --mode testnet` serves the real one. Every command, setting and fix: [docs/running.md](docs/running.md).
+The simulated app needs no settings. For the others, copy [`.env.example`](.env.example) to `.env`, which git does not track. These are the ones that matter for the app:
+
+| Variable | What it does |
+|---|---|
+| `NEXT_PUBLIC_POTOSI_MODE` | `mock`, the default, for the simulated app, or `testnet`. Fixed when the app is built or started |
+| `POTOSI_SPONSOR_SECRET` | Turns on the fee sponsor that passkey accounts need ([entry](docs/entry.md)). Server only |
+| `POTOSI_SOURCES_SECRET` and `POTOSI_REPORTER_SECRET` | With both set, the app refreshes the test price sources when a visitor finds them old ([how](docs/running.md#prices-that-refresh-themselves)). Server only |
+| `NEXT_PUBLIC_POTOSI_RPC_URL` | Another testnet RPC server. Optional: there is a public default |
+
+On testnet, new dollars need price readings under <!-- figure:reading-age -->12 hours<!-- /figure --> old. If they are older and you do not have the two price keys, the app refuses new dollars until somebody who has them refreshes them ([what keeps testnet alive](docs/running.md#what-keeps-testnet-alive)). If the `stellar` CLI is installed, `pnpm demo` prints a link per transaction of its loan; the app it serves is the simulated one, and `pnpm demo --mode testnet` serves the real one. Every command, setting and fix: [docs/running.md](docs/running.md).
