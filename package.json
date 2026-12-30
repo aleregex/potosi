@@ -81,7 +81,11 @@
     "smart-account-kit": "0.11.1"
   },
   "devDependencies": {
+    "@creit.tech/stellar-wallets-kit": "2.8.0",
     "@playwright/test": "^1.66.1",
+    "@pollar/core": "0.12.0",
+    "@pollar/react": "0.12.0",
+    "@pollar/stellar-wallets-kit-adapter": "0.12.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
