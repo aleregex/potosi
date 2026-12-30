@@ -582,5 +582,25 @@
   {
     "address": "GA375KQF2W5HSM6AEPI4BZKACQ5Z76DITJ6ISN2T74UTDDTD2UHWCYSY",
     "what": "used by a run of ours recorded in docs/evidence/blend-demo.txt"
+  },
+  {
+    "address": "GCZ6V6NWFSNK2IGLCK23OO5P3E5UT5OYU2WXY7XXPXNTQA5K22M3S7K2",
+    "what": "throwaway payer of pnpm paid:rehearse"
+  },
+  {
+    "address": "GDUU23E57AY2HDG5M55UR6XU65ZKXCPM3BJBCYWQLX6RUY347VSAWCLH",
+    "what": "throwaway payee of pnpm paid:rehearse"
+  },
+  {
+    "address": "GCZOMD3IWWI44XBAZYPXG6NMDRQCRO6AQQBTPMZRWUF4OPQEH4T7XLZ4",
+    "what": "throwaway payer of an earlier pnpm paid:rehearse"
+  },
+  {
+    "address": "GAUXPZHJM72W34DBSFDFK5HF6QDHUG5GTDW5VO5YFYY2HWMHE2QC7JTP",
+    "what": "throwaway payee of an earlier pnpm paid:rehearse"
+  },
+  {
+    "address": "GBUJ2XFLJKQBGKFRMBO67UA3QQWFNTXQ2JIZNCOJCEO2FXNXNI2CTJM3",
+    "what": "throwaway account of pnpm record:judge-loan (docs/evidence/judge-loan.json)"
   }
 ]
