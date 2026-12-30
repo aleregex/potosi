@@ -34,7 +34,7 @@ const contracts = {
 const copies = mkdtempSync(join(tmpdir(), "potosi-judge-"));
 afterAll(() => rmSync(copies, { recursive: true, force: true }));
 /** What the checks read, and what the pages link to. */
-const PARTS = ["README.md", "JUDGE.md", "AGENTS.md", "package.json", ".env.example", ".github", "app", "contracts", "deployments", "docs", "examples", "lib", "scripts", "services", "tests", "vitest.config.mts"];
+const PARTS = ["README.md", "LICENSE", "JUDGE.md", "AGENTS.md", "package.json", ".env.example", ".github", "app", "contracts", "deployments", "docs", "examples", "lib", "scripts", "services", "tests", "vitest.config.mts"];
 const BUILT = new Set(["node_modules", "target"]);
 
 function copy(): string {
