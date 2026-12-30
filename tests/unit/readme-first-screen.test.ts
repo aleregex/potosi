@@ -57,7 +57,7 @@ describe("the page before its reference part", () => {
     ["How it works", [], ["#the-rules"]],
     ["What is here", ["built-screens", "one-tap-limit", "built-contracts", "attacks-recorded", "judge-checks", "claims", "tests-app", "tests-contracts", "property-tests-count", "mutants-price", "mutants-vault", "mutants-pricing", "coverage-lines", "coverage-app", "built-compiled", "mainnet-steps"], ["docs/verification.md#mutation-testing", "#contracts-on-testnet"]],
     ["Why it matters", ["february-lent", "february-worth", "february-price-pushed", "quote-working-share", "quote-working-share-source", "market-lending"], ["docs/february.md", "docs/february.md#what-it-does-not-show"]],
-    ["Limits today", ["findings-open", "findings-levels", "fee-redeem", "reading-age", "freshness-now", "freshness-before", "freshness-before-age", "accounts-date", "accounts-total", "accounts-ours", "accounts-cannot-tell", "accounts-not-ours"], ["docs/freeze.md", "docs/mainnet.md#prices", "docs/simulated.md#testnet", "docs/mainnet.md#keys", "docs/release.md", "docs/freshness.md", "docs/evidence/release-rehearsal.txt", "#open-findings", "docs/security.md#open-findings", "docs/security.md#s-14", "docs/security.md#s-15", "docs/security.md#s-18"]],
+    ["Limits today", ["findings-open", "findings-levels", "fee-redeem", "reading-age", "freshness-now", "freshness-before", "freshness-before-age", "accounts-date", "accounts-total", "accounts-ours", "accounts-cannot-tell", "accounts-not-ours", "testers-named"], ["docs/freeze.md", "docs/mainnet.md#prices", "docs/simulated.md#testnet", "docs/mainnet.md#keys", "docs/release.md", "docs/freshness.md", "docs/evidence/release-rehearsal.txt", "#open-findings", "docs/security.md#open-findings", "docs/security.md#s-14", "docs/security.md#s-15", "docs/security.md#s-18"]],
     ["Try it", ["site-state", "loan-date", "loan-links", "loan-refused"], ["https://potosi-lemon.vercel.app/proof"]],
     ["Check it", ["judge-time", "contracts-time"], ["JUDGE.md"]],
     ["Where to look", ["mutants-caught", "mutants-viable", "mutants-pricing-caught", "mutants-pricing-viable"], ["docs/verification.md#mutation-testing", "docs/market.md#the-evidence-against-us"]],
@@ -199,7 +199,7 @@ describe("the figures", () => {
     ],
     contracts: [{ name: "C", licence: "MIT", url: "https://example.org" }],
   };
-  const input = { loan, accounts: { recordedAt: 1_798_360_830, totals }, params: LIVE_PARAMS, thirdParty, judge: { ranAt: "2026-12-27T10:00:00Z", seconds: 2, checks: 10 }, contractsTime: { ranAt: "2026-12-27T10:00:00Z", seconds: 181, machine: "M, 8 cores" }, oneTapTest: "const PATH_LIMIT_MS = 90_000;" };
+  const input = { loan, accounts: { recordedAt: 1_798_360_830, totals }, testers: 0, params: LIVE_PARAMS, thirdParty, judge: { ranAt: "2026-12-27T10:00:00Z", seconds: 2, checks: 10 }, contractsTime: { ranAt: "2026-12-27T10:00:00Z", seconds: 181, machine: "M, 8 cores" }, oneTapTest: "const PATH_LIMIT_MS = 90_000;" };
 
   it("come from the records", () => {
     const figures = firstScreenFigures(input);
@@ -211,6 +211,12 @@ describe("the figures", () => {
     expect(figures["loan-refused"]).toContain("/tx/3333)");
     expect(figures["loan-links"]).not.toContain("3333");
   });
+
+  it.each([
+    [0, "no tester is named yet"],
+    [1, "one tester is named"],
+    [12, "12 testers are named"],
+  ])("say how many testers are named: %s", (testers, said) => expect(firstScreenFigures({ ...input, testers })["testers-named"]).toBe(said));
 
   it("are refused when a record lacks what they need", () => {
     expect(() => firstScreenFigures({ ...input, loan: { ...loan, transactions: [] } })).toThrow("no transaction called");
