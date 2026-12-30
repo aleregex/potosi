@@ -142,7 +142,7 @@ export function AccountGate({
   intro: ReactNode;
   children: (account: AccountSnapshot, snapshot: Snapshot) => ReactNode;
 }) {
-  const { account, snapshot, passkey } = usePotosi();
+  const { account, snapshot, passkey, withPollar } = usePotosi();
 
   if (account === null && passkey !== null) {
     const bonds = `${formatAmount(FAUCET_AMOUNT, { maxDecimals: 0, minDecimals: 0 })} ${BOND_SYMBOL} test bonds`;
@@ -182,6 +182,13 @@ export function AccountGate({
           <div className="mt-4">
             <EnterDemoButton />
           </div>
+          {withPollar ? (
+            <p className="mt-4 text-small text-muted">
+              <Link href="/login" className="underline underline-offset-2" data-testid="gate-login">
+                Or sign in with Google, your wallet or a passkey
+              </Link>
+            </p>
+          ) : null}
         </section>
       </>
     );

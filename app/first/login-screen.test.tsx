@@ -1,0 +1,287 @@
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PollarQuestion } from "@/app/ui/pollar-question";
+import { AccountGate } from "@/app/ui/account-gate";
+import { COPY } from "@/lib/i18n/load";
+import {
+  MockClient,
+  MockWorld,
+  PotosiError,
+  TEST_WALLET_BONDS,
+  mockBackend,
+  type Backend,
+  type ErrorName,
+  type Locale,
+  type PollarAccess,
+  type PollarQuestion as Question,
+  type PollarSession,
+  type PollarSignIn,
+  type PollarStep,
+} from "@/lib/potosi";
+import { renderScreen } from "@/tests/render";
+import { AccountScreen } from "./account-screen";
+import { EnterScreen } from "./enter-screen";
+import { LoginScreen } from "./login-screen";
+import { ProfileScreen } from "./profile-screen";
+import { PageProgress } from "./progress";
+
+const router = { push: vi.fn(), replace: vi.fn() };
+vi.mock("next/navigation", () => ({ usePathname: () => "/login", useRouter: () => router }));
+
+const ME = "visitor-1";
+const LOCALES = ["es", "en", "pt"] as const;
+let world: MockWorld;
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+  router.push.mockClear();
+  router.replace.mockClear();
+  window.sessionStorage.clear();
+  world = new MockWorld();
+  world.faucet(ME, TEST_WALLET_BONDS);
+});
+
+/** Pollar as the app sees it, answering when the test says so. */
+function standIn(way?: PollarSession["way"]) {
+  let session: PollarSession | null = way ? { address: ME, way } : null;
+  let settle: { step: (step: PollarStep) => void; pass: () => Promise<void>; fail: (name: ErrorName) => Promise<void> };
+  let ask: (asking: boolean) => void = () => {};
+  let question: (asked: Question | null) => void = () => {};
+  let end = () => {};
+  const pollar = {
+    load: vi.fn(async () => {}),
+    wallets: vi.fn(async () => [{ id: "kit-freighter", name: "Freighter", icon: "" }]),
+    signIn: vi.fn(
+      (what: PollarSignIn, onStep?: (step: PollarStep) => void) =>
+        new Promise<string>((resolve, reject) => {
+          settle = {
+            step: (step) => act(() => onStep?.(step)),
+            pass: () =>
+              act(async () => {
+                session = { address: ME, way: what.way };
+                resolve(ME);
+              }),
+            fail: (name) => act(async () => reject(new PotosiError(name))),
+          };
+        }),
+    ),
+    cancel: vi.fn(),
+    signOut: vi.fn(async () => void (session = null)),
+    current: () => session,
+    onAsk: (listener) => ((ask = listener), () => {}),
+    onQuestion: (listener) => ((question = listener), () => {}),
+    onEnd: (listener) => ((end = listener), () => {}),
+  } satisfies PollarAccess;
+  const backend: Backend = { ...mockBackend(world), mode: "testnet", demo: null, restore: () => session?.address ?? null, pollar };
+  return {
+    pollar,
+    backend,
+    settle: () => settle,
+    ask: (asking: boolean) => act(() => ask(asking)),
+    question: (asked: Question | null) => act(() => question(asked)),
+    end: () =>
+      act(() => {
+        session = null;
+        end();
+      }),
+  };
+}
+
+function login(locale: Locale = "en") {
+  const at = standIn();
+  renderScreen(<LoginScreen />, { backend: at.backend, account: null, locale });
+  return at;
+}
+const press = (id: string) => userEvent.click(screen.getByTestId(id));
+const entries = () =>
+  screen
+    .getAllByRole("button")
+    .map(({ dataset }) => dataset.testid)
+    .filter((id) => id?.startsWith("enter-"));
+
+describe("where one enters, with a key of Pollar's", () => {
+  it.each(LOCALES)("offers Google first, then a wallet and a passkey alike, and entering without them, in %s", (locale) => {
+    login(locale);
+    const t = COPY[locale].login;
+    expect(entries()).toEqual(["enter-google", "enter-wallets", "enter-passkeys", "enter-test"]);
+    expect(["enter-google", "enter-wallets", "enter-passkeys", "enter-test"].map((id) => screen.getByTestId(id).textContent)).toEqual([t.google, t.wallet, t.passkey, t.without]);
+    expect(screen.getByTestId("enter-google").className).toContain("bg-ink");
+    expect(screen.getByTestId("enter-wallets").className).toBe(screen.getByTestId("enter-passkeys").className);
+    expect(screen.getByRole("main").textContent).toContain(t.apart);
+    // The app's own wallet and passkey are other accounts, and are not offered beside these.
+    for (const id of ["enter-own", "enter-wallet", "enter-passkey"]) expect(screen.queryByTestId(id)).toBeNull();
+  });
+
+  it("loads what Google's window needs before the press, and only here", () => {
+    expect(login().pollar.load).toHaveBeenCalled();
+    const landing = standIn();
+    renderScreen(<EnterScreen />, { backend: landing.backend, account: null });
+    expect(landing.pollar.load).not.toHaveBeenCalled();
+  });
+
+  it("tells each step of Google and opens the account", async () => {
+    const { pollar, settle } = login();
+    await press("enter-google");
+    expect(pollar.signIn.mock.calls[0][0]).toEqual({ way: "google" });
+    const t = COPY.en.login;
+    const now = () => screen.getByTestId("login-now").textContent;
+    expect(now()).toContain(t.now.opening.title);
+    settle().step("google");
+    expect(now()).toBe(t.now.google.title + t.now.google.text);
+    expect(screen.getByTestId("steps").textContent).toContain(t.waiting);
+    settle().step("creating");
+    expect(now()).toContain(t.now.creating.title);
+    expect(within(screen.getByTestId("steps")).getAllByRole("listitem").map(({ dataset }) => dataset.state)).toEqual(["done", "now"]);
+    await settle().pass();
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+    // It is not taken there twice, nor shown the ways in again meanwhile.
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("enter-google")).toBeNull();
+  });
+
+  it("says that the service does not answer, and lets one try again or enter without it", async () => {
+    const { pollar, settle } = login();
+    await press("enter-google");
+    await settle().fail("SignInUnavailable");
+    expect(screen.getByRole("alert").textContent).toContain(COPY.en.errors.SignInUnavailable);
+    await press("login-again");
+    expect(pollar.signIn).toHaveBeenCalledTimes(2);
+    await settle().fail("SignInUnavailable");
+    await press("login-other");
+    await press("enter-test");
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+  });
+
+  it.each(["SignInCancelled", "PasskeyCancelled", "WalletDeclined"] as const)("is calm about %s", async (name) => {
+    const { settle } = login();
+    await press("enter-google");
+    await settle().fail(name);
+    expect(screen.getByRole("alert").textContent).toBe(COPY.en.login.cancelled + COPY.en.login.cancelledText);
+    expect(screen.getByTestId("mark").dataset.mark).toBe("cancelled");
+  });
+
+  it("can be cancelled, and what comes of it later is not shown", async () => {
+    const { pollar, settle } = login();
+    await press("enter-google");
+    await press("login-cancel");
+    expect(pollar.cancel).toHaveBeenCalled();
+    await settle().fail("SignInCancelled");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(entries()).toHaveLength(4);
+  });
+
+  it("lists the wallets of the browser, and says when there is none", async () => {
+    const { pollar } = login();
+    pollar.wallets.mockResolvedValueOnce([]);
+    await press("enter-wallets");
+    expect((await screen.findByTestId("login-no-wallet")).textContent).toBe(COPY.en.errors.WalletMissing);
+    await press("login-look-again");
+    await userEvent.click(await screen.findByTestId("login-wallet-kit-freighter"));
+    expect(pollar.signIn.mock.calls[0][0]).toEqual({ way: "wallet", id: "kit-freighter" });
+  });
+
+  it("asks whether there is a passkey already, because a new one is a new account", async () => {
+    const { pollar } = login();
+    await press("enter-passkeys");
+    expect(screen.getByRole("main").textContent).toContain(COPY.en.login.passkeys.note);
+    await press("enter-passkey-have");
+    expect(pollar.signIn.mock.calls[0][0]).toEqual({ way: "passkey", create: false });
+    await press("login-cancel");
+    await press("enter-passkeys");
+    await press("enter-passkey-create");
+    expect(pollar.signIn.mock.calls[1][0]).toEqual({ way: "passkey", create: true });
+  });
+
+  it("is where the other pages send who has no account", () => {
+    renderScreen(<AccountGate intro={null}>{() => null}</AccountGate>, { backend: standIn().backend, account: null });
+    expect(screen.getByTestId("gate-login").getAttribute("href")).toBe("/login");
+  });
+});
+
+describe("an account that came in through Pollar", () => {
+  const inside = (way: PollarSession["way"], ui = <ProfileScreen />, locale: Locale = "en") => {
+    const at = standIn(way);
+    renderScreen(
+      <>
+        {ui}
+        <PollarQuestion />
+      </>,
+      { backend: at.backend, account: ME, locale },
+    );
+    return at;
+  };
+
+  it.each(["google", "wallet", "passkey"] as const)("says how it came in and who holds its key: %s", async (way) => {
+    inside(way);
+    const { through, custody, kinds } = COPY.en.profile;
+    expect((await screen.findByTestId("profile-custody")).textContent).toBe(`${through} ${custody[way]}`);
+    expect(screen.getByTestId("profile-kind").textContent).toBe({ google: kinds.google, wallet: kinds.pollarWallet, passkey: kinds.pollarPasskey }[way]);
+  });
+
+  it("leaves Pollar too when it leaves the account, with no warning that it is lost", async () => {
+    const { pollar } = inside("google");
+    fireEvent.click(await screen.findByTestId("leave"));
+    const confirm = screen.queryByTestId("leave-confirm");
+    if (confirm) fireEvent.click(confirm);
+    await waitFor(() => expect(pollar.signOut).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+  });
+
+  it("goes back to where one enters, and says so, when the session ends by itself", async () => {
+    const { end } = inside("google");
+    await screen.findByTestId("profile-address");
+    end();
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/login"));
+  });
+
+  it("is told so there", async () => {
+    const at = standIn("google");
+    renderScreen(<LoginScreen />, { backend: at.backend, account: ME });
+    at.end();
+    expect((await screen.findByTestId("login-ended")).textContent).toBe(COPY.en.login.ended);
+  });
+
+  /** Sends a deposit that never ends, and gives what is said meanwhile. */
+  async function sending(way: PollarSession["way"]) {
+    vi.spyOn(MockClient.prototype, "submit").mockImplementation(() => new Promise(() => {}));
+    const at = inside(way, <PageProgress><AccountScreen /></PageProgress>);
+    await userEvent.click(await screen.findByTestId("go-more"));
+    await userEvent.click(await screen.findByTestId("go-deposit"));
+    fireEvent.change(await screen.findByTestId("deposit-amount"), { target: { value: "400" } });
+    await press("deposit-submit");
+    return at;
+  }
+
+  it("is told that it is being signed, where nobody has to approve it", async () => {
+    await sending("google");
+    expect(screen.getByTestId("progress-hint").textContent).toBe(COPY.en.progress.signing);
+    expect(screen.queryByTestId("progress-signatures")).toBeNull();
+  });
+
+  it("is told that the fingerprint will be asked", async () => {
+    await sending("passkey");
+    expect(screen.getByTestId("progress-signatures").textContent).toBe(COPY.en.progress.passkeyAsk);
+  });
+
+  it("is told to confirm in the wallet only when the key is in one", async () => {
+    const { ask } = await sending("wallet");
+    ask(true);
+    expect(screen.getByTestId("progress-ask").textContent).toContain(COPY.en.progress.ask.title);
+  });
+
+  it("answers Pollar's question in the app's own dialog, and closing it is a no", async () => {
+    const { question } = inside("passkey");
+    const asked = { passkey: true, yes: vi.fn(), no: vi.fn() };
+    question(asked);
+    const dialog = screen.getByTestId<HTMLDialogElement>("pollar-question");
+    expect(dialog.open).toBe(true);
+    expect(dialog.textContent).toContain(COPY.en.progress.confirm.passkey);
+    await press("pollar-question-yes");
+    expect(asked.yes).toHaveBeenCalledTimes(1);
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    expect(asked.no).toHaveBeenCalledTimes(1);
+    question(null);
+    expect(dialog.open).toBe(false);
+  });
+});

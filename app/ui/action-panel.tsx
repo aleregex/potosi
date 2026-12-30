@@ -113,7 +113,7 @@ export function DoneNotice({ done }: { done: Done }) {
  */
 export function ActionForm({ prepare, ...props }: FormProps & { prepare: (amount: bigint) => Promise<Review | string> }) {
   const { id, title, description, unit, max, maxLabel, confirmLabel, children, wide } = props;
-  const { mode, passkey } = usePotosi();
+  const { mode, passkey, pollar } = usePotosi();
   const inputId = useId();
   const [text, setText] = useState("");
   const [step, setStep] = useState<Step>({ name: "edit", error: null });
@@ -230,7 +230,7 @@ export function ActionForm({ prepare, ...props }: FormProps & { prepare: (amount
           </div>
           {busy && live ? (
             <p className="text-small text-muted" role="status" data-testid={`${id}-pending`}>
-              {passkey?.active ? "Confirm with your passkey when your device asks. " : ""}Sending the transaction to Stellar testnet and
+              {passkey?.active || pollar?.active === "passkey" ? "Confirm with your passkey when your device asks. " : ""}Sending the transaction to Stellar testnet and
               waiting until it is confirmed. This takes a few seconds.
             </p>
           ) : null}

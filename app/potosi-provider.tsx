@@ -5,6 +5,7 @@ import {
   PotosiError,
   isPotosiError,
   mockBackend,
+  pollarKey,
   resolveMode,
   tabStore,
   type Address,
@@ -17,6 +18,11 @@ import {
   type MockWorld,
   type Mode,
   type Operation,
+  type PollarAccess,
+  type PollarQuestion,
+  type PollarSignIn,
+  type PollarStep,
+  type PollarWay,
   type Position,
   type PotosiClient,
   type PriceInfo,
@@ -85,6 +91,22 @@ export interface PotosiContextValue {
     /** Calls back when the wallet is asked to sign and when it has answered. Returns the way to stop. */
     onAsk: (listener: (asking: boolean) => void) => () => void;
   } | null;
+  /** Signing in through Pollar, on testnet with its key. null everywhere else and while the mode is starting. */
+  pollar: {
+    /** How the account on screen came in, or null when it is not one of Pollar's. */
+    active: PollarWay | null;
+    load: PollarAccess["load"];
+    wallets: PollarAccess["wallets"];
+    signIn: (what: PollarSignIn, onStep?: (step: PollarStep) => void) => Promise<void>;
+    cancel: () => void;
+    /** Calls back when the visitor's own wallet is asked to sign and when it has answered. Returns the way to stop. */
+    onAsk: (listener: (asking: boolean) => void) => () => void;
+    onQuestion: (listener: (question: PollarQuestion | null) => void) => () => void;
+  } | null;
+  /** Whether a session of Pollar's ended by itself in this visit, and nobody has entered since. */
+  ended: boolean;
+  /** Whether the ways in are Pollar's. Known from the first render, before the mode has started. */
+  withPollar: boolean;
   /** Whether the account on screen is a test one that this browser made: leaving it loses it for good. */
   testAccount: boolean;
   /** Ends the visit of whichever account is on screen. */
@@ -177,7 +199,11 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     const start =
       mode === "mock"
         ? Promise.resolve(() => mockBackend(undefined, tabStore()))
-        : import("@/lib/potosi/soroban").then(({ testnetBackend }) => () => testnetBackend());
+        : import("@/lib/potosi/soroban").then(({ testnetBackend }) => () => {
+            const key = pollarKey(mode);
+            // Its packages are a download of their own, which waits until somebody signs in with them.
+            return testnetBackend(key === null ? {} : { pollar: () => import("./pollar-client").then(({ pollarClient }) => pollarClient(key)) });
+          });
     start.then(
       (create) => {
         if (cancelled) return;
@@ -254,6 +280,8 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
   /** The backend whose site said it has no sponsor. */
   const [unsponsored, setUnsponsored] = useState<Backend | null>(null);
   useEffect(() => {
+    // Where people sign in through Pollar nobody asks for it.
+    if (backend?.pollar) return;
     let cancelled = false;
     void backend?.passkey?.offered?.().then((offered) => {
       if (!cancelled && !offered) setUnsponsored(backend);
@@ -267,7 +295,8 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     const access = backend?.passkey;
     if (!backend || !access) return null;
     // An account already signed in keeps its way out.
-    if (unsponsored === backend && access.current() === null) return null;
+    // One kind of passkey is offered: where people sign in through Pollar it is that one.
+    if ((unsponsored === backend || backend.pollar !== null) && access.current() === null) return null;
     const open = async (enter: () => Promise<Address>) => {
       const address = await enter();
       setSnapshot(null);
@@ -307,16 +336,50 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     };
   }, [backend, account]);
 
-  const testAccount = account !== null && passkey?.active !== true && backend?.wallet?.current() !== account;
+  const [ended, setEnded] = useState(false);
+  const pollar = useMemo<PotosiContextValue["pollar"]>(() => {
+    const access = backend?.pollar;
+    if (!access) return null;
+    const current = access.current();
+    return {
+      active: account !== null && current?.address === account ? current.way : null,
+      load: access.load,
+      wallets: access.wallets,
+      signIn: async (what, onStep) => {
+        const address = await access.signIn(what, onStep);
+        setEnded(false);
+        setSnapshot(null);
+        setAccount(address);
+      },
+      cancel: access.cancel,
+      onAsk: access.onAsk,
+      onQuestion: access.onQuestion,
+    };
+  }, [backend, account]);
+
+  // The session can also end at Pollar, or in another tab.
+  useEffect(() => backend?.pollar?.onEnd(() => {
+    setSnapshot(null);
+    setAccount(backend.restore());
+    setEnded(true);
+  }), [backend]);
+
+  const testAccount = account !== null && passkey?.active !== true && !pollar?.active && backend?.wallet?.current() !== account;
 
   const leave = useCallback(async () => {
     if (passkey?.active) return passkey.signOut();
+    if (backend?.pollar && pollar?.active) {
+      const gone = backend.pollar.signOut();
+      setSnapshot(null);
+      setAccount(backend.restore());
+      return gone;
+    }
     const access = backend?.wallet;
     if (!access || access.current() !== account) return resetDemo();
     access.disconnect();
     setSnapshot(null);
     setAccount(backend?.restore() ?? null);
-  }, [backend, account, passkey, resetDemo]);
+  }, [backend, account, passkey, pollar, resetDemo]);
 
   const value = useMemo<PotosiContextValue>(
     () => ({
@@ -331,6 +394,9 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       takeTestBonds,
       passkey,
       wallet,
+      pollar,
+      ended,
+      withPollar: injectedBackend === undefined ? pollarKey(mode) !== null : injectedBackend.pollar !== null,
       testAccount,
       leave,
       helperKey: backend?.helperKey ?? null,
@@ -347,7 +413,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       payee: backend?.payee ?? null,
       demo: backend?.demo ?? null,
     }),
-    [mode, client, account, snapshot, readProblem, refresh, settle, enterDemo, takeTestBonds, passkey, wallet, testAccount, leave, resetDemo, backend],
+    [mode, client, account, snapshot, readProblem, refresh, settle, enterDemo, takeTestBonds, passkey, wallet, pollar, ended, injectedBackend, testAccount, leave, resetDemo, backend],
   );
 
   return <PotosiContext.Provider value={value}>{children}</PotosiContext.Provider>;

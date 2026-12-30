@@ -80,9 +80,10 @@ export const useProgressHere = (): Progress | null => useContext(ProgressContext
 /** Whether an operation is in front of what is asked from here. */
 export const useCovered = (): boolean => useContext(ProgressContext)?.run != null;
 
-/** Who approves what the account sends: a wallet of the visitor's, their device, or nobody because the key is this browser's. */
-export function useSigner(): "wallet" | "passkey" | null {
-  const { wallet, passkey } = usePotosi();
+/** Who approves what the account sends: a wallet of the visitor's, their device, Pollar for them, or nobody because the key is this browser's. */
+export function useSigner(): "wallet" | "passkey" | "pollar" | null {
+  const { wallet, passkey, pollar } = usePotosi();
+  if (pollar?.active) return pollar.active === "google" ? "pollar" : pollar.active;
   return wallet?.active ? "wallet" : passkey?.active ? "passkey" : null;
 }
 
@@ -90,7 +91,7 @@ export function useSigner(): "wallet" | "passkey" | null {
 export function useSignatures(count: number): string | null {
   const { copy } = useCopy();
   const signer = useSigner();
-  if (count < 2 || signer === null) return null;
+  if (count < 2 || signer === null || signer === "pollar") return null;
   return signer === "wallet" ? copy.progress.two : copy.progress.twoPasskey;
 }
 
@@ -106,18 +107,18 @@ export function TwoSignatures({ count }: { count: number }) {
 
 /** Where a step is with the wallet: about to open, open, or answered. */
 function useAsked(at: StepName): "opening" | "asking" | "answered" {
-  const { wallet } = usePotosi();
+  const { wallet, pollar } = usePotosi();
   const [heard, setHeard] = useState<{ at: StepName; asking: boolean } | null>(null);
   const latest = useRef(at);
   useLayoutEffect(() => {
     latest.current = at;
   });
-  const onAsk = wallet?.onAsk;
+  const onAsk = pollar?.active ? pollar.onAsk : wallet?.onAsk;
   useEffect(() => onAsk?.((asking) => setHeard({ at: latest.current, asking })), [onAsk]);
   return heard?.at !== at ? "opening" : heard.asking ? "asking" : "answered";
 }
 
-interface Row {
+export interface Row {
   name: string;
   /** What to say of it at the right. */
   said: string;
@@ -142,8 +143,8 @@ function useRows({ doing: { steps }, at }: Run, asked: ReturnType<typeof useAske
   }));
 }
 
-const CENTERED = "flex flex-col items-center gap-2 text-center";
-const HEADLINE = "text-balance font-serif text-title font-semibold leading-[1.15]";
+export const CENTERED = "flex flex-col items-center gap-2 text-center";
+export const HEADLINE = "text-balance font-serif text-title font-semibold leading-[1.15]";
 
 /**
  * The screen of an operation, from the press until its end. It takes the place
@@ -164,6 +165,7 @@ export function ProgressView({ run, clear, onDone }: { run: Run; clear: () => vo
 function Under({ run }: { run: Run }) {
   const { copy } = useCopy();
   const signer = useSigner();
+  const { pollar } = usePotosi();
   const asked = useAsked(run.at);
   const rows = useRows(run, asked);
   const [slow, setSlow] = useState(false);
@@ -175,7 +177,7 @@ function Under({ run }: { run: Run }) {
   const asking = signer === "wallet" && asked === "asking";
   const twice = useSignatures(run.doing.signatures ?? run.doing.steps.length);
   // A person who reads what they sign is not a slow network.
-  const hint = signer === "wallet" && asked === "opening" ? t.opening : slow ? t.slow : t.network;
+  const hint = signer === "wallet" && asked === "opening" ? t.opening : slow ? t.slow : signer === "pollar" ? t.signing : t.network;
   return (
     <>
       <div className={CENTERED}>
@@ -201,7 +203,7 @@ function Under({ run }: { run: Run }) {
         </div>
         {twice !== null || signer === "passkey" ? (
           <p data-testid="progress-signatures" className="text-small leading-[1.4]">
-            {twice ?? t.passkey}
+            {twice ?? (pollar?.active ? t.passkeyAsk : t.passkey)}
           </p>
         ) : null}
       </div>
@@ -242,7 +244,7 @@ function Failed({ run: { doing, at, problem, again, rest }, clear }: { run: Run;
   const { copy } = useCopy();
   const t = copy.progress;
   const name = errorName(problem?.error);
-  const cancelled = name === "WalletDeclined" ? t.cancelled.wallet : name === "PasskeyCancelled" ? t.cancelled.passkey : null;
+  const cancelled = name === "WalletDeclined" ? t.cancelled.wallet : name === "PasskeyCancelled" ? t.cancelled.passkey : name === "SignatureDeclined" ? t.cancelled.plain : null;
   const mark: MarkName = cancelled === null && name !== "Unconfirmed" ? "failed" : "cancelled";
   // A screen may know better, and say it. If not: "nothing moved" is not true once a first step went through.
   const plain = problem !== null && problem.text === failureText(problem.error, copy.errors);

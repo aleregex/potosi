@@ -14,17 +14,17 @@ export interface Visit {
 
 /**
  * The visitor's account, or null while it is read. Nobody in: the visit goes
- * back to the first screen. `elsewhere` names the screen that fits the account
+ * back to the first screen, or to where one enters when a session ended by itself. `elsewhere` names the screen that fits the account
  * better than this one, if there is one.
  */
 export function useVisit(elsewhere?: (visit: Visit) => string | null): Visit | null {
-  const { client, account, snapshot } = usePotosi();
+  const { client, account, snapshot, ended } = usePotosi();
   const router = useRouter();
   const visit =
     client !== null && snapshot !== null && snapshot.account !== null && snapshot.account.address === account
       ? { client, account: snapshot.account, price: snapshot.price, statement: statementOf(snapshot.account, snapshot.price) }
       : null;
-  const target = client !== null && account === null ? "/" : visit === null ? null : (elsewhere?.(visit) ?? null);
+  const target = client !== null && account === null ? (ended ? "/login" : "/") : visit === null ? null : (elsewhere?.(visit) ?? null);
 
   useEffect(() => {
     if (target !== null) router.replace(target);

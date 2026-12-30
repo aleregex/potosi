@@ -27,6 +27,9 @@ const DRAWN = {
   yield: <path d="M5 20v-4M12 20v-9M19 20V4" strokeWidth="4" />,
   exit: <path d="M13 4H4v16h9M10 12h10M17 8.5l3.5 3.5-3.5 3.5" />,
   account: <path d="M4 6h16v13H4zM14 11h6v3h-6z" />,
+  // A wallet with its clasp, and a finger's print: arches of one stroke, square like the rest.
+  wallet: <path d="M4 8V5h13v3M4 8h16v12H4zM14 12h6v4h-6z" />,
+  fingerprint: <path d="M4 10V8a8 5 0 0 1 16 0v3M4 14v3M8 20v-9a4 3 0 0 1 8 0v4M16 19v1M12 12v9M20 15v2" />,
   home: <path d="M4 11l8-7 8 7v9H4zM12 20v-5" />,
   proof: <path d="M4 4h16v16H4zM8 12l3 3 5-6" />,
   profile: <path d="M8 4h8v7H8zM4 20v-5h16v5" />,
@@ -41,6 +44,16 @@ const DRAWN = {
 export type IconName = keyof typeof DRAWN;
 
 export const Glyph = ({ name, className }: { name: IconName; className?: string }) => <Icon className={className}>{DRAWN[name]}</Icon>;
+
+/** Google's letter in its four colours, for the button that opens its window. The one drawing here that is not of one ink. */
+export const GoogleLetter = ({ className = "size-5" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 ${className}`} fill="none" strokeWidth="4.4">
+    <path d="M18.6 5.9A9 9 0 0 0 4.2 7.6" stroke="#ea4335" />
+    <path d="M4.2 7.6a9 9 0 0 0 0 8.8" stroke="#fbbc05" />
+    <path d="M4.2 16.4a9 9 0 0 0 13.6 2.5" stroke="#34a853" />
+    <path d="M17.8 18.9A9 9 0 0 0 21 12h-9" stroke="#4285f4" />
+  </svg>
+);
 
 const SMALL = { box: 12, stroke: 1.75 } as const;
 
