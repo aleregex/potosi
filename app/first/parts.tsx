@@ -97,13 +97,15 @@ function DeskScreen({ intro, children, outro, actions, more, after, back, gap = 
   const { copy } = useCopy();
   const room = useCameFrom();
   const target = back === "room" ? room : back;
+  // With sections under both columns the words scroll away with the page: held in place, the sections would pass over them.
+  const stays = after === undefined ? "desk:sticky desk:top-10" : "";
   const named = (["account", "bonds", "dollars"] as const).find((one) => PLACE_PATH[one] === target);
   return (
     <Page gap={gap}>
       <main
         className={`flex flex-1 flex-col ${DESK_COLUMNS} lg:min-h-[58vh] lg:flex-none ${more === undefined ? "lg:grid-rows-[var(--intro-height,auto)_1fr]" : "lg:grid-rows-[var(--intro-height,auto)_auto_1fr]"} lg:gap-y-0 lg:pt-(--desk-top) ${gap}`}
       >
-        <div ref={measured} className="contents lg:col-start-1 lg:row-start-1 lg:row-end-[var(--intro-end,2)] lg:flex lg:flex-col lg:gap-5 lg:self-start desk:sticky desk:top-10">
+        <div ref={measured} className={`contents lg:col-start-1 lg:row-start-1 lg:row-end-[var(--intro-end,2)] lg:flex lg:flex-col lg:gap-5 lg:self-start ${stays}`}>
           {target === undefined ? null : (
             <Link href={target} className="-my-1 inline-flex min-h-11 w-fit items-center gap-1.5 border border-edge bg-surface px-3 text-small font-medium hover:bg-desk" data-testid="back">
               <Chevron className="rotate-90" />
@@ -119,7 +121,7 @@ function DeskScreen({ intro, children, outro, actions, more, after, back, gap = 
         )}
         {outro === undefined && actions === undefined ? null : (
           <div
-            className={`contents lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col lg:gap-7 lg:self-start ${more === undefined ? "" : "lg:row-span-2"} desk:sticky desk:top-[calc(2.5rem+var(--intro-height,0px))] ${outro ? "lg:pt-5" : "lg:pt-7"}`}
+            className={`contents lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col lg:gap-7 lg:self-start ${more === undefined ? "" : "lg:row-span-2"} ${after === undefined ? "desk:sticky desk:top-[calc(2.5rem+var(--intro-height,0px))]" : ""} ${outro ? "lg:pt-5" : "lg:pt-7"}`}
           >
             {outro}
             {actions === undefined ? null : <div className="mt-1 flex flex-col gap-2.5 lg:mt-0 lg:max-w-[360px]">
