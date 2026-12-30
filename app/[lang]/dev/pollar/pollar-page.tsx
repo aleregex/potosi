@@ -9,7 +9,7 @@ const PollarCheck = dynamic(() => import("./pollar-check"), { ssr: false, loadin
 export function PollarPage({ apiKey = process.env.NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY ?? "" }: { apiKey?: string }) {
   return (
     <main className="mx-auto max-w-[1000px] space-y-6 p-4 lg:p-10">
-      <PageHeader title="Pollar check" lead="Development only. Can a testnet wallet managed by Pollar sign a call to the contracts of this app?" />
+      <PageHeader title="Pollar check" lead="Development only. Can a testnet wallet signed in through Pollar, with Google, an own wallet or a passkey, sign a call to the contracts of this app?" />
       {apiKey === "" ? (
         <Notice tone="warning" title="The Pollar key is missing" testId="pollar-key-missing">
           Set NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY in .env and start pnpm dev again.

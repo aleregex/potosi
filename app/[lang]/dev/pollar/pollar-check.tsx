@@ -25,7 +25,8 @@ export default function PollarCheck({ apiKey }: { apiKey: string }) {
   const [walletAdapters] = useState(() => stellarWalletsKitAdapters({ network: Networks.TESTNET }));
   return (
     // "auto" asks nothing by itself: the dashboard's setting decides, as the stricter of the two wins.
-    <PollarProvider client={{ apiKey, stellarNetwork: "testnet", confirmation: "auto", walletAdapters }}>
+    // Someone who signs with a passkey is asked every time, whatever the two say. The network is the key's.
+    <PollarProvider client={{ apiKey, confirmation: "auto", walletAdapters }}>
       <Check />
     </PollarProvider>
   );
@@ -41,7 +42,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Check() {
-  const { login, openLoginModal, logout, isAuthenticated, verified, wallet, hasWallet, createWallet, configStatus, getClient } = usePollar();
+  const { login, openLoginModal, logout, isAuthenticated, verified, wallet, hasWallet, createWallet, appConfig, configStatus, passkeySigning, getClient } = usePollar();
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -50,6 +51,8 @@ function Check() {
   const [copied, setCopied] = useState(false);
   const network = useMemo(() => new SorobanNetwork(), []);
   const address = wallet?.address ?? null;
+  const signIn = wallet === null ? "-" : signInOf(wallet, passkeySigning?.active);
+  const { application, styles } = appConfig;
 
   useEffect(() => getClient().onAuthStateChange(setAuth), [getClient]);
 
@@ -77,7 +80,7 @@ function Check() {
   const routeA = (call: string, work: (signers: Signers, user: string) => Promise<unknown>) =>
     run(call, async () => {
       if (wallet === null || address === null) return;
-      const attempt = await tryRouteA(call, { network, pollar: getClient(), address, signIn: signInOf(wallet), readFee }, (signers) => work(signers, address));
+      const attempt = await tryRouteA(call, { network, pollar: getClient(), address, signIn, readFee }, (signers) => work(signers, address));
       setAttempts((before) => [...before, attempt]);
       await readAccount();
     });
@@ -107,23 +110,42 @@ function Check() {
       <Section title="1. Sign in">
         <dl>
           <Row label="App settings from Pollar" value={<span data-testid="pollar-config">{configStatus}</span>} />
+          {configStatus === "ready" ? (
+            <>
+              <Row label="Passkey sign-in, in the dashboard" value={<span data-testid="pollar-passkey-login">{styles.passkeyLogin ? "on" : "off"}</span>} />
+              <Row label="Networks, in the dashboard" value={application.chains.join(", ") || "none"} />
+              <Row label="When a wallet is created, in the dashboard" value={application.walletProvisioning ?? "not reported"} />
+            </>
+          ) : null}
           <Row label="Sign-in" value={<span data-testid="pollar-auth">{auth?.step ?? "…"}</span>} />
           <Row label="Session confirmed by Pollar" value={verified ? "yes" : "no"} />
         </dl>
         {configStatus === "error" ? (
           <Notice tone="danger" title="Pollar did not give this page its settings, so nobody can sign in" testId="pollar-config-error">
             The usual reason is that this address is not allowed. In Pollar&apos;s dashboard, under Developers &gt; Websites, add {window.location.origin} to Allowed origins and to
-            Allowed redirect URIs, and load this page again. The browser&apos;s console has the exact answer.
+            Allowed redirect URIs, and load this page again. The browser hides Pollar&apos;s answer from the page when the address is not allowed.
+          </Notice>
+        ) : null}
+        {configStatus === "ready" && (!application.chains.includes("STELLAR") || application.walletProvisioning === "NONE") ? (
+          <Notice tone="warning" title="The dashboard gives nobody a Stellar wallet" testId="pollar-no-wallets">
+            Under Wallets &gt; Settings, enable Stellar and have the wallet created at login. Without Stellar, Pollar&apos;s window does not offer the visitor&apos;s own wallet either.
           </Notice>
         ) : null}
         {auth?.step === "error" ? <Notice tone="danger" title="Pollar's sign-in error, as it came"><Raw text={asItCame(auth)} /></Notice> : null}
         {isAuthenticated ? (
           button("logout", "Sign out", logout)
         ) : (
-          <div className="flex flex-wrap gap-3">
-            <Button onClick={() => login({ provider: "google" })}>Sign in with Google</Button>
-            <Button variant="secondary" onClick={openLoginModal}>Sign in with my own wallet (Pollar&apos;s window, under Wallet)</Button>
-          </div>
+          <>
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={() => login({ provider: "google" })}>Sign in with Google</Button>
+              <Button variant="secondary" onClick={openLoginModal}>Sign in with my own wallet (Pollar&apos;s window, under Wallet)</Button>
+              <Button variant="secondary" onClick={() => getClient().loginWithPasskey()}>Sign in with a passkey I have</Button>
+              <Button variant="secondary" onClick={() => getClient().signUpWithPasskey()}>Create an account with a new passkey</Button>
+            </div>
+            <p className="text-small text-muted">
+              A new passkey opens a new account with another wallet, also for someone who already has one through Google. It works only on this domain, {window.location.hostname}.
+            </p>
+          </>
         )}
       </Section>
 
@@ -138,7 +160,7 @@ function Check() {
             <>
               <dl>
                 <Row label="Address" value={<a className={`${TEXT_LINK} break-all`} href={accountUrl(wallet.address)} target="_blank" rel="noreferrer">{wallet.address}</a>} />
-                <Row label="Sign-in used" value={signInOf(wallet)} />
+                <Row label="Sign-in used" value={signIn} />
                 <Row label="Readiness (provisioning)" value={wallet.provisioning ?? "not reported"} />
                 <Row label="Funding mode" value={wallet.fundingMode ?? "not reported"} />
                 <Row label="Test XLM, from the ledger" value={xlm === undefined ? "not read" : (xlm ?? "the account is not on testnet yet")} />

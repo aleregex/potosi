@@ -23,7 +23,7 @@ export interface Attempt {
   address: Address;
   call: string;
   signed: boolean;
-  /** Seconds `signTx` took, with the time the person took to confirm when Pollar asked. */
+  /** Seconds `signTx` took, with the time the person took to confirm, or to use the passkey, when Pollar asked. */
   signingSecs: number | null;
   /** What `signTx` said of the fee. null when it said nothing: with an own wallet Pollar decides at `submitTx`. */
   saidSponsored: boolean | null;
@@ -36,9 +36,13 @@ export interface Attempt {
   error: string | null;
 }
 
-/** Whose wallet it is, in the words of the table. */
-export function signInOf({ custody, provider }: Pick<WalletInfo, "custody" | "provider">): string {
-  if (custody === "internal") return `${provider ?? "unknown"} (wallet managed by Pollar)`;
+/**
+ * How the person signed in and whose wallet it is, in the words of the table.
+ * A passkey sign-in gets a wallet managed by Pollar, like Google's. What differs is
+ * that by default the passkey also approves each signature (`passkeySigns`).
+ */
+export function signInOf({ custody, provider }: Pick<WalletInfo, "custody" | "provider">, passkeySigns = false): string {
+  if (custody === "internal") return `${provider ?? "unknown"} (wallet managed by Pollar${passkeySigns ? ", each signature approved with the passkey" : ""})`;
   if (custody === "external") return `own wallet (${provider ?? "unknown"})`;
   return `${custody} (${provider ?? "unknown"})`;
 }

@@ -129,6 +129,15 @@ describe("route A", () => {
     expect(signInOf({ custody: "internal", provider: "google" })).toBe(signIn);
   });
 
+  it("tells a passkey from Google and from an own wallet", async () => {
+    const passkey = signInOf({ custody: "internal", provider: "passkey" }, true);
+    const attempt = await tryRouteA("x", { network: fakeNetwork().network, pollar: fakePollar(), address, signIn: passkey, readFee: paidBy(sponsor.publicKey()) }, work);
+    expect(rowOf(attempt)[0]).toBe("passkey (wallet managed by Pollar, each signature approved with the passkey)");
+    expect(signInOf({ custody: "internal", provider: "passkey" })).toBe("passkey (wallet managed by Pollar)");
+    // The passkey never signs for a wallet the person brought.
+    expect(signInOf({ custody: "external", provider: "freighter" }, true)).toBe("own wallet (freighter)");
+  });
+
   it("signs for no other address", async () => {
     let other: unknown;
     await tryRouteA("x", { network: fakeNetwork().network, pollar: fakePollar(), address, signIn, readFee: paidBy(address) }, async (signers) => {
