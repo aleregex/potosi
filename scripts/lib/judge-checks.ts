@@ -21,6 +21,8 @@ import { describeNow, whyNoLoan, type Now } from "./judge-now.ts";
 import { OWNER_RUNS, ownerRunsLive } from "./judge-owner-runs.ts";
 import { siteUrl } from "./live-site.ts";
 import { addressExists, argumentValue, contractCode, contractCodeHash, horizonTransaction, horizonUrl, request, rpcCall, rpcTransaction, simulate, twice } from "./judge-net.ts";
+import { issueNumber, namedTesters, testerProblems, TESTERS_FILE } from "./testers.ts";
+import { askAgain } from "./testers-main.ts";
 import { line, type CheckResult, type Criterion, type Report } from "./judge-report.ts";
 import { COVERAGE_FILE, coverageProblems, percent, type CoverageRecord } from "./coverage.ts";
 import { MUTATION_FILE, mutationProblems, SUITES, viable, type MutationRecord } from "./mutation.ts";
@@ -162,20 +164,26 @@ function claimsFile(): string {
 
 const ACCOUNTS = "docs/evidence/accounts.json";
 
+const repository = () => json<{ repository: string }>("package.json").repository;
+
 function accountFiles() {
   return {
     record: json<AccountsRecord>(ACCOUNTS),
     ours: json<{ address: string; what: string }[]>("docs/evidence/our-accounts.json"),
-    testers: parseTesters(json("docs/evidence/testers.json")),
+    testers: parseTesters(json(TESTERS_FILE)),
   };
 }
 
 function recordedAccounts(): string {
   const { record, ours, testers } = accountFiles();
-  demand(recordProblems(record, json<Deployment>("deployments/testnet.json").vault.contractId, ours, testers));
+  const listed = new Set(ours.map(({ address }) => address));
+  demand([
+    ...recordProblems(record, json<Deployment>("deployments/testnet.json").vault.contractId, ours, testers),
+    ...testerProblems(testers, record, listed, json<LoanFile>(LOAN_FILE).account, repository()),
+  ]);
   const { accounts, ours: mine, cannotTell, notOurs } = record.totals;
   const day = new Date(record.recordedAt * 1000).toISOString().slice(0, 10);
-  return `on ${day}, ${accounts} accounts had used the vault: ${mine} ours (${record.decided.length} of them by a transaction and not by the list), ${cannotTell} cannot tell, ${notOurs} confirmed not ours; ${testers.length} named testers. pnpm judge --live counts now`;
+  return `on ${day}, ${accounts} accounts had used the vault: ${mine} ours (${record.decided.length} of them by a transaction and not by the list), ${cannotTell} cannot tell, ${notOurs} confirmed not ours; ${namedTesters(testers.length)}. pnpm judge --live counts now`;
 }
 
 /** The records of the runs, not the runs: those need Rust and take an hour. */
@@ -434,8 +442,15 @@ async function accountsOnNetwork(): Promise<string> {
   for (const { name, account } of testers) {
     if (!madeACompleteLoan(merged.filter((event) => event.account === account))) problems.push(`${name}'s account made no complete loan`);
   }
+  const { problems: wrong, unread } = await askAgain(testers, merged, record.vault, repository());
+  problems.push(...wrong);
   demand(problems);
-  const loans = testers.length === 0 ? "no tester is named yet" : `each of the ${testers.length} named testers' accounts made a complete loan`;
+  if (unread.length > 0) throw new NoAnswer(`could not check ${unread.join("; ")}`);
+  const issues = testers.filter(({ agreedIn }) => issueNumber(repository(), agreedIn) !== null).length;
+  const loans =
+    testers.length === 0
+      ? namedTesters(0)
+      : `${namedTesters(testers.length)}, ${issues} of them by an issue read again on GitHub, and testnet has the complete loan of ${testers.length === 1 ? "that account" : "each account"}`;
   return `${network.length} events agree with the record; counted apart from the page, ${page.accounts} accounts: ${page.ours} ours, ${page.cannotTell} cannot tell, ${page.notOurs} not ours; ${record.decided.length} are ours by a transaction, read again; ${loans}`;
 }
 

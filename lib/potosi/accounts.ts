@@ -101,14 +101,24 @@ export interface AccountsRecord {
   events: VaultEvent[];
 }
 
+/** The three transactions of a tester's loan. */
+export const TESTER_STEPS = ["setAside", "gotDollars", "gaveBack"] as const;
+
 export interface Tester {
+  /** The name they gave, or their GitHub user name when they agreed in an issue. */
   name: string;
-  /** Their own words. */
-  said: string;
-  /** YYYY-MM-DD. */
+  /** Their own words, when they gave some. */
+  said?: string;
+  /** YYYY-MM-DD: of the issue, or the day they were added. */
   date: string;
   account: string;
   agreedToBeNamed: true;
+  /** The address of the issue, or the place as the owner stated it. */
+  agreedIn?: string;
+  /** To the author, as stated. */
+  relation?: string;
+  /** Their hashes. */
+  transactions?: Record<(typeof TESTER_STEPS)[number], string>;
 }
 
 /** A classic account or a contract account, as the network writes them. */
@@ -149,16 +159,32 @@ export function countAccounts(events: readonly VaultEvent[], ours: ReadonlySet<s
   };
 }
 
-/** The entries of docs/evidence/testers.json. Throws at the first one that may not be published. */
+const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
+
+/**
+ * The entries of docs/evidence/testers.json. Throws at the first one that may
+ * not be published. `pnpm judge` asks for more (scripts/lib/testers.ts).
+ */
 export function parseTesters(data: unknown): Tester[] {
   if (!Array.isArray(data)) throw new Error("The testers file is not a list.");
   return data.map((entry: Partial<Tester> | null, index) => {
     const at = `Tester ${index + 1}`;
     if (entry?.agreedToBeNamed !== true) throw new Error(`${at} has not agreed to be named.`);
-    const { name, said, date, account } = entry;
-    if (![name, said].every((text) => typeof text === "string" && text.trim() !== "")) throw new Error(`${at} lacks a name or their words.`);
+    const { name, said, date, account, agreedIn, relation, transactions } = entry;
+    if (!isText(name)) throw new Error(`${at} lacks a name.`);
+    for (const [what, text] of Object.entries({ said, agreedIn, relation })) if (text !== undefined && !isText(text)) throw new Error(`${at} has an empty "${what}".`);
     if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`${at} lacks a date as YYYY-MM-DD.`);
     if (typeof account !== "string" || !NETWORK_ACCOUNT.test(account)) throw new Error(`${at} lacks the account they used.`);
-    return { name: name!, said: said!, date, account, agreedToBeNamed: true };
+    if (transactions !== undefined && !TESTER_STEPS.every((step) => /^[0-9a-f]{64}$/.test(transactions?.[step] ?? ""))) throw new Error(`${at} lacks the hash of a transaction.`);
+    return {
+      name,
+      ...(said === undefined ? {} : { said }),
+      date,
+      account,
+      agreedToBeNamed: true,
+      ...(agreedIn === undefined ? {} : { agreedIn }),
+      ...(relation === undefined ? {} : { relation }),
+      ...(transactions === undefined ? {} : { transactions }),
+    };
   });
 }

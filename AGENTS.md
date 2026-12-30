@@ -48,6 +48,7 @@ pnpm sponsor          # pays the fees of passkey accounts on testnet; needs POTO
 pnpm verify           # all of the above, in order
 pnpm rehearse         # clone into a temporary directory and run the commands of docs/running.md there (docs/verification.md)
 pnpm judge            # recheck the recorded evidence with Node and pnpm alone, no network and no test run (--tests runs the app's, --live, --json; JUDGE.md)
+pnpm testers:add      # name somebody who tried it and agreed, after checking their loan on testnet (--issue <n>, --name --account, --check; docs/running.md)
 pnpm record:judge-loan # make the loan pnpm judge decodes, on testnet with a throwaway account
 pnpm record:wasm      # save the code testnet runs in deployments/wasm; after a redeploy
 pnpm release:rehearse # testnet: the deployed release on contracts of its own, a loan and both attacks (--record; docs/release.md)

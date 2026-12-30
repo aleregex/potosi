@@ -211,7 +211,7 @@ export const en: Copy = {
     },
     gaveBackHow: "A loan is given back when a repayment leaves the account owing nothing.",
     testers: "Named testers",
-    testersHow: "A person appears here only with their own words and after agreeing to be named.",
+    testersHow: "A person appears here only after agreeing to be named, and only with an account that made a complete loan.",
     noTesters: "No tester has been named yet.",
     limits: "What the network cannot tell",
     limitsText: [
@@ -637,7 +637,13 @@ export const en: Copy = {
       copy: "Copy",
       copied: "Copied",
       byHand: "Could not copy. Select the sentence and copy it.",
-      note: "If you send it and agree, your name, your sentence and your account are listed in the repository's testers file; nothing is listed without your agreement.",
+      github: "Say it on GitHub",
+      /** The issue GitHub opens with. `pnpm testers:add` looks for the agreement word for word, and again in every later check: once an issue holds it, do not change it. */
+      issue: {
+        title: "I tried Potosí on testnet",
+        agreement: "I tried Potosí on testnet with this account, and I agree to be named by my GitHub user name.",
+      },
+      note: "This page sends and stores nothing. GitHub opens with the text written, and nothing is public until you submit it there. If you do, or send the sentence and agree, your name and your account are listed in the repository's testers file; nothing is listed without your agreement.",
     },
   },
   refused: {

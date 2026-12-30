@@ -463,7 +463,8 @@ An account is one of three:
     Until 2026-12-27 18:00 UTC the repository was private, so only we could run one.
     A later signature of that kind decides nothing;
 - **confirmed not ours**, when it is the account of a person named in
-  [evidence/testers.json](evidence/testers.json), who agreed to be named;
+  [evidence/testers.json](evidence/testers.json), who agreed to be named
+  ([what that proves](#named-testers));
 - **cannot tell**, every other one. The test account button of the site and our
   own test runs make accounts the same way: Friendbot, the testnet's faucet,
   creates both, and each pays its own fees. Many of these are surely ours, and we
@@ -473,4 +474,32 @@ Accounts, not people. `pnpm record:accounts` extends
 [evidence/accounts.json](evidence/accounts.json) with the events testnet still
 keeps and counts them again. `pnpm judge` checks that its totals are those of its
 events; with `--live` it also asks the network, reads the transaction of each decision again, counts the events apart from the
-page's code and checks that each named tester's account made a complete loan.
+page's code and checks each named tester again.
+
+### Named testers
+
+[evidence/testers.json](evidence/testers.json) is a list, empty until somebody
+agrees. Each entry has the name, the account, where the person agreed, the date,
+their relation to the author as stated ("not stated" when nobody said), and the
+transactions that set bonds aside, got dollars and gave them all back.
+`pnpm testers:add` writes it ([how](running.md#adding-a-tester)) and refuses an
+account that is ours or whose loan is not complete, bonds taken back included.
+
+`pnpm judge` checks the list against the recorded events. With `--live`, or with
+`pnpm testers:add --check`, each transaction is looked up on testnet: it
+succeeded, in the recorded ledger, and names that account and the vault. For
+whoever agreed in an issue, GitHub is asked whether the issue exists, is by that
+user and names that account. When GitHub does not answer, the check says that it
+could not check, and does not pass.
+
+What a named tester shows: a GitHub user, or a person the author names, said that
+this account is theirs, and the account made a loan. What it does not show:
+
+- **That the account is theirs.** Accounts are public, and nobody signs anything to
+  claim one: somebody could name an account that is not their own.
+- **That they are independent of the author.** The relation is written as it was
+  stated, and nobody checked it.
+- **That a GitHub user is one person**, or who that person is.
+- For an entry without an issue, that the person agreed at all: that is the
+  author's word. The owner of a repository can also edit the text of an issue, and
+  GitHub keeps the history of its edits.

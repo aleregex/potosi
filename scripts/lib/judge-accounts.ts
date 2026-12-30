@@ -76,18 +76,22 @@ export function recordProblems(record: AccountsRecord, vault: string, ours: Read
   return [...problems, ...differences(totals, recount(record.events, mine, testers, record.recordedAt))];
 }
 
-/** Whether these events of one account, oldest first, hold bonds in, dollars out, nothing owed again and bonds out. */
-export function madeACompleteLoan(events: readonly VaultEvent[]): boolean {
-  const steps: Array<(event: VaultEvent) => boolean> = [
-    ({ name }) => name === "deposited",
-    ({ name }) => name === "minted" || name === "paid",
-    ({ name, debt }) => name === "repaid" && debt === "0",
-    ({ name }) => name === "withdrawn",
-  ];
-  let done = 0;
-  for (const event of events) if (done < steps.length && steps[done](event)) done += 1;
-  return done === steps.length;
+const LOAN_STEPS: Array<(event: VaultEvent) => boolean> = [
+  ({ name }) => name === "deposited",
+  ({ name }) => name === "minted" || name === "paid",
+  ({ name, debt }) => name === "repaid" && debt === "0",
+  ({ name }) => name === "withdrawn",
+];
+
+/** The first events of one account, oldest first, that make a loan: bonds in, dollars out, nothing owed again and bonds out. It ends before the first step that is missing. */
+export function loanOf(events: readonly VaultEvent[]): VaultEvent[] {
+  const done: VaultEvent[] = [];
+  for (const event of events) if (done.length < LOAN_STEPS.length && LOAN_STEPS[done.length](event)) done.push(event);
+  return done;
 }
+
+/** Whether they hold all four. */
+export const madeACompleteLoan = (events: readonly VaultEvent[]): boolean => loanOf(events).length === LOAN_STEPS.length;
 
 /** An event of `getEvents` as the RPC sends it, read by this file alone. null when it names no account. */
 export function eventOfReply(reply: { id: string; topic: string[]; value: string; ledgerClosedAt: string; txHash: string }, names: readonly string[]): VaultEvent | null {

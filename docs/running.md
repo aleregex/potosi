@@ -21,10 +21,11 @@ Published app: https://potosi-lemon.vercel.app
 9. [What keeps testnet alive](#what-keeps-testnet-alive)
 10. [Two of three signatures for the admin](#two-of-three-signatures-for-the-admin)
 11. [Records of runs with a wallet extension and a passkey](#records-of-runs-with-a-wallet-extension-and-a-passkey)
-12. [Publishing the app](#publishing-the-app)
-13. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
-14. [When something does not work](#when-something-does-not-work)
-15. [Repository layout and documentation](#repository-layout-and-documentation)
+12. [Adding a tester](#adding-a-tester)
+13. [Publishing the app](#publishing-the-app)
+14. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
+15. [When something does not work](#when-something-does-not-work)
+16. [Repository layout and documentation](#repository-layout-and-documentation)
 
 ## Run it in one minute
 
@@ -153,6 +154,7 @@ pnpm coverage            # which code the tests run, about 4 minutes; needs two 
 pnpm proof               # checks every claim in docs/claims.json against testnet
 pnpm market:figure       # how much USTRY is on mainnet and in pools, read only (docs/market.md)
 pnpm mainnet:plan        # what a small mainnet run would cost, read only (docs/mainnet.md)
+pnpm testers:add --check # checks every named tester again, on testnet and GitHub (see below)
 pnpm readme:figures      # fills in the README's numbers; --check only compares; --update counts the tests again; --site after each deployment
 ```
 
@@ -383,6 +385,33 @@ The line that starts **Passkey accounts** becomes:
 ```
 
 Then also correct the same statement in [simulated.md](simulated.md#testnet) (the row "A connected wallet") and in [entry.md](entry.md#what-is-proven-and-what-is-not).
+
+## Adding a tester
+
+For the owner. It needs a network and no key.
+
+Whoever finishes a loan on testnet and takes their bonds back finds **Say it on GitHub** under the receipt. It opens a new issue of this repository with their account and their agreement already written, and they press Submit. Then, with the number of that issue:
+
+```bash
+pnpm testers:add --issue 12 --relation "a classmate"
+```
+
+For somebody who sent you the sentence, or told you, and agreed to be named:
+
+```bash
+pnpm testers:add --name "Their name" --account G… --relation "a classmate" --source "in person, at the workshop"
+```
+
+Leave out `--relation` or `--source` if you do not know: it is recorded as "not stated". `--said "…"` keeps their own words, and `--dry-run` checks everything and writes nothing.
+
+The command reads testnet and refuses an account that is ours, or that did not finish its loan, naming the step that is missing. It writes `docs/evidence/testers.json` and brings `docs/evidence/accounts.json` up to date. Then:
+
+```bash
+pnpm readme:figures      # the README says how many testers are named
+pnpm judge --live        # checks the entry again
+```
+
+and commit `README.md` and `docs/evidence`. `/accounts` shows the new name after the next deployment. To take somebody out, delete their entry and run `pnpm record:accounts` and `pnpm readme:figures`. What an entry proves, and what it does not: [evidence.md](evidence.md#named-testers).
 
 ## Publishing the app
 

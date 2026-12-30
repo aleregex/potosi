@@ -3,6 +3,7 @@ import type { AccountsRecord } from "../../lib/potosi/accounts.ts";
 import { HOUR, type Params } from "../../lib/potosi/params.ts";
 import { FEE_PER_THOUSAND } from "../../lib/potosi/pool.ts";
 import { grouped, longDate } from "./readme.ts";
+import { namedTesters } from "./testers.ts";
 
 const TRANSACTION = "https://stellar.expert/explorer/testnet/tx";
 
@@ -35,6 +36,8 @@ export interface ContractsTime {
 export interface FirstScreen {
   loan: Loan;
   accounts: Pick<AccountsRecord, "recordedAt" | "totals">;
+  /** How many people docs/evidence/testers.json names. */
+  testers: number;
   params: Params;
   thirdParty: ThirdParty;
   judge: JudgeRun;
@@ -79,7 +82,7 @@ function packages(all: ThirdParty["packages"]): string {
 /** The pool price at which buying PTSI to exchange it for bonds stops paying: what is left of 1 after the redemption fee and the pool's. */
 export const floorOfPtsi = ({ redeemFeeBps }: Pick<Params, "redeemFeeBps">) => ((1 - redeemFeeBps / 10_000) * (1 - Number(FEE_PER_THOUSAND) / 1_000)).toFixed(3);
 
-export function firstScreenFigures({ loan, accounts, params, thirdParty, judge, contractsTime, oneTapTest }: FirstScreen): Record<string, string> {
+export function firstScreenFigures({ loan, accounts, testers, params, thirdParty, judge, contractsTime, oneTapTest }: FirstScreen): Record<string, string> {
   const { totals } = accounts;
   const percent = (bps: number) => `${bps / 100}%`;
   return {
@@ -104,6 +107,7 @@ export function firstScreenFigures({ loan, accounts, params, thirdParty, judge, 
     "accounts-ours": grouped(totals.ours),
     "accounts-cannot-tell": grouped(totals.cannotTell),
     "accounts-not-ours": grouped(totals.notOurs),
+    "testers-named": namedTesters(testers),
     "third-party-packages": packages(thirdParty.packages),
     "third-party-contracts": thirdParty.contracts.map(({ name, licence, url }) => `${name} ([${licence}](${url}))`).join(", "),
   };
