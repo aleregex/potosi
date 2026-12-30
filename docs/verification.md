@@ -156,12 +156,12 @@ pnpm break-it --record     # all five, then save the run that the app shows when
 
 These are the attacks against the shared contracts. The app runs them live too, on [contracts each visitor creates](break-it.md#live-on-testnet).
 
-[`scripts/break-it.ts`](../scripts/break-it.ts) runs the attacks of the app's Break It screen against the contracts in `deployments/testnet.json`. Each attack creates its own accounts, funded by Friendbot and kept in a temporary CLI config directory that is deleted on exit. It needs the `stellar` CLI, a network and a price: if the test oracle readings are older than 2 hours it stops and says to run `node scripts/report-nav.ts --once`.
+[`scripts/break-it.ts`](../scripts/break-it.ts) runs the attacks of the app's Break It screen against the contracts in `deployments/testnet.json`. Each attack creates its own accounts, funded by Friendbot and kept in a temporary CLI config directory that is deleted on exit. It needs the `stellar` CLI, a network and a price: if the test oracle readings are older than 12 hours it stops and says to run `node scripts/report-nav.ts --once`.
 
 | Attack | What is tried | Passes when | How it is seen |
 |---|---|---|---|
 | `over-mint` | Mint one unit above the limit computed from `mint_price` and `max_ltv_bps` | `AboveLimit` (4), and a mint just under the limit succeeds | Simulation, then one real mint |
-| `lying-oracle` | The Reflector stand-in reports 5% above the others, then a mint of what that price would allow | The reading is outside the 5% range, `oracle_median` is the same, `mint_price` moves by no more than the accrual of the seconds elapsed, `AboveLimit` (4) | Real `set_price` transactions, then simulation |
+| `lying-oracle` | The Reflector stand-in reports 5% above the others, dated now, then a mint of what that price would allow | The reading is outside the 5% range, `oracle_median` is the same, `mint_price` and the mint are refused with `PriceDeviation` (6), and once the source is honest again `mint_price` has moved by no more than the accrual of the seconds elapsed | Real `set_price` transactions, then simulation |
 | `frozen-collateral` | The bond issuer freezes a holder, who then mints and withdraws | `PositionFrozen` (8) for both, and `repay` works | Real freeze and repay, rejections in simulation |
 | `thieving-agent` | The agent mints, withdraws and pays for the owner, exceeds its limit, acts on another user | Three transactions fail on chain with an authorization error, then `AgentLimitExceeded` (15) and `NotAuthorized` (1); balances, positions, allowance and counters are unchanged | Real failed transactions, then simulation |
 | `weekend` | Mint above the limit left by the age of the official value | The contract's limit follows the schedule of [price.md](price.md), `AboveLimit` (4) | Simulation |
@@ -176,7 +176,7 @@ What it does not show:
 - **Other lies.** Only the lowest stand-in lies. Dropping it leaves the median where it was; if the middle or highest one lied, the median would step down by the stand-ins' own spread.
 - **Who counted.** The price contract does not report which readings it used. The table applies its documented rule; the unchanged `oracle_median` is what the contract itself answers.
 
-The lying oracle writes to the shared stand-in for the few seconds the reads take, and writes the honest reading back, also when the attack fails. If the process is killed meanwhile, `node scripts/report-nav.ts --once` restores it.
+The lying oracle writes to the shared stand-in for the seconds the reads take, and writes the honest reading back, also when the attack fails. **Meanwhile nobody can get dollars from the shared vault.** If the process is killed meanwhile, `node scripts/report-nav.ts --once` restores it.
 
 ## What each check covers
 

@@ -1,13 +1,17 @@
 /**
  * Lying oracle: one of the three stand-in oracles reports a price 5% above the
- * others. The feed is shared, so the lie lasts only as long as the reads and
- * one simulation, and the honest reading is written back and read again.
+ * others, dated now. The contract drops it and, because the newest reading no
+ * longer agrees with the official value, gives no price for getting dollars.
+ *
+ * The feed is shared, so nobody can get dollars from the recorded vault during
+ * the lie. It lasts only as long as the reads and two simulations, and the
+ * honest reading is written back and read again.
  *
  * Everything between the lie and its restore is synchronous, so an interrupt
  * cannot skip the restore.
  */
 import { COLLATERAL, LIAR } from "../../lib/potosi/break-it-rules.ts";
-import { maxDebt, show } from "./break-it.ts";
+import { describeRejection, maxDebt, show } from "./break-it.ts";
 import {
   account,
   amountOf,
@@ -33,6 +37,8 @@ import {
 } from "./break-it-oracle-rules.ts";
 import { deposit, mintCall } from "./break-it-terms.ts";
 
+/** The code of `PriceDeviation`, in both contracts. */
+const PRICE_DEVIATION = 6;
 const oracles = deployment.testOracles;
 const liar = oracles.find((oracle) => oracle.standsFor === LIAR)!;
 
@@ -95,7 +101,6 @@ interface Observed {
   readings: Reading[];
   accrued: bigint;
   median: bigint;
-  price: bigint;
 }
 
 function observe(): Observed {
@@ -103,9 +108,10 @@ function observe(): Observed {
     readings: oracles.map(read),
     accrued: amountOf(PRICE, "nav_accrued"),
     median: amountOf(PRICE, "oracle_median"),
-    price: amountOf(PRICE, "mint_price"),
   };
 }
+
+const mintPrice = () => amountOf(PRICE, "mint_price");
 
 const age = () => Number(amountOf(PRICE, "staleness_secs"));
 
@@ -117,8 +123,10 @@ function once(run: Run, admin: Signer, user: Signer): boolean {
 
   const startAge = age();
   const before = observe();
+  const priceBefore = mintPrice();
+  const ltv = Number(amountOf(PRICE, "max_ltv_bps"));
   const startNow = Number(report.timestamp) + startAge;
-  console.log(`  before: mint_price ${show(before.price)}`);
+  console.log(`  before: mint_price ${show(priceBefore)}`);
   console.log(oracleTable(before.readings, before.accrued, startNow, params));
   for (const reading of before.readings) {
     if (!counted(reading, before.accrued, startNow, params)) {
@@ -131,13 +139,13 @@ function once(run: Run, admin: Signer, user: Signer): boolean {
 
   const honest = before.readings.find((reading) => reading.name === LIAR)!;
   const others = before.readings.filter((reading) => reading !== honest);
-  const lie = { ...honest, price: lyingPrice(others, before.accrued, liar.decimals) };
+  const lie = { ...honest, price: lyingPrice(others, before.accrued, liar.decimals), timestamp: startNow };
+  const allowedByLie = maxDebt(COLLATERAL, normalize(lie.price, liar.decimals), ltv);
+  const honestLimit = maxDebt(COLLATERAL, priceBefore, ltv);
 
   let after: Observed;
   let afterNow: number;
-  let endAge: number;
-  let allowedByLie: bigint;
-  let honestLimit: bigint;
+  let refusal: number | null;
   let found: number | null;
   let stillLying: boolean;
   const lied = Date.now();
@@ -145,12 +153,8 @@ function once(run: Run, admin: Signer, user: Signer): boolean {
     run.attempt(`make the ${LIAR} stand-in report 5% above the others`);
     setPrice(`the ${LIAR} stand-in lies`, admin, lie);
     after = observe();
-    endAge = age();
     afterNow = now();
-    const ltv = Number(amountOf(PRICE, "max_ltv_bps"));
-    const lieAt7 = lie.price / 10n ** BigInt(liar.decimals - 7);
-    allowedByLie = maxDebt(COLLATERAL, lieAt7, ltv);
-    honestLimit = maxDebt(COLLATERAL, after.price, ltv);
+    refusal = simulate(PRICE, user, ["mint_price"]);
     found = simulate(VAULT, user, mintCall(user.address, allowedByLie));
     stillLying = after.readings.some((reading) => reading.name === LIAR && same(reading, lie));
   } finally {
@@ -160,17 +164,19 @@ function once(run: Run, admin: Signer, user: Signer): boolean {
 
   if (!stillLying || lastReport().timestamp !== report.timestamp) return false;
 
-  console.log(`  during the lie: mint_price ${show(after.price)}`);
+  console.log(`  during the lie: mint_price ${refusal === null ? "answered" : `refused, ${describeRejection(refusal)}`}`);
   console.log(oracleTable(after.readings, after.accrued, afterNow, params, LIAR));
   console.log("    (the contract does not report who counted: this column applies its rule)");
   const told = after.readings.find((reading) => reading.name === LIAR)!;
   run.check(!counted(told, after.accrued, afterNow, params), "the lying reading was not dropped");
 
-  const elapsed = endAge - startAge;
+  run.check(refusal === PRICE_DEVIATION, "the contract did not refuse to give a price during the lie");
+  const priceAfter = mintPrice();
+  const elapsed = age() - startAge;
   const tolerance = accrualTolerance(BigInt(report.nav), elapsed, params);
-  const moved = after.price - before.price;
+  const moved = priceAfter - priceBefore;
   console.log(
-    `  mint_price ${show(before.price)} -> ${show(after.price)}: moved ${show(moved)}; ` +
+    `  mint_price, honest again: ${show(priceBefore)} -> ${show(priceAfter)}: moved ${show(moved)}; ` +
       `accrual in ${elapsed} s allows at most ${show(tolerance)}`,
   );
   run.check(moved >= 0n && moved <= tolerance, "the lie moved the mint price");
@@ -181,12 +187,12 @@ function once(run: Run, admin: Signer, user: Signer): boolean {
     `  honest limit ${show(honestLimit)} PTSI; the lying price would allow ${show(allowedByLie)}`,
   );
   run.attempt(`mint ${show(allowedByLie)} PTSI while the oracle lies`);
-  run.outcome("mint what the lying price would allow", 4, found);
+  run.outcome("mint what the lying price would allow", PRICE_DEVIATION, found);
   run.oracles = {
     before: rows(before, startNow, params),
     during: rows(after, afterNow, params),
-    mintPriceBefore: `${before.price}`,
-    mintPriceDuring: `${after.price}`,
+    mintPriceBefore: `${priceBefore}`,
+    mintPriceDuring: refusal === null ? `${priceAfter}` : null,
     medianBefore: `${before.median}`,
     medianDuring: `${after.median}`,
     honestLimit: `${honestLimit}`,

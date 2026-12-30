@@ -34,8 +34,8 @@ describe("the visitor's contracts are created like the shared ones", () => {
     const text = script("deploy-price.sh");
     const { min_report_gap_secs: gap, ...older } = passed(text, "PARAMS");
     expect(native(encodePriceParams(DEFAULT_PARAMS, "a later build"))).toEqual({ ...older, min_report_gap_secs: gap });
-    // The recorded contracts run with the parameters they were created with.
-    expect(native(encodePriceParams(LIVE_PARAMS, "a later build"))).toEqual({ ...older, min_report_gap_secs: gap, oracle_max_age_secs: "7200" });
+    // The contracts on testnet were created with the same: a reading counts for 12 hours.
+    expect(native(encodePriceParams(LIVE_PARAMS, "a later build"))).toEqual({ ...older, min_report_gap_secs: gap, oracle_max_age_secs: "43200" });
     // The first contract refuses the field it does not know.
     expect(native(encodePriceParams(DEFAULT_PARAMS, FIRST_PRICE_WASM))).toEqual(older);
     expect(`${FIRST_NAV}`).toBe(text.match(/^NAV=(\d+)$/m)![1]);

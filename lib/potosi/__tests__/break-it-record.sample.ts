@@ -19,11 +19,12 @@ export function sampleRecord(vault = "SAMPLE-VAULT"): BreakItRecord {
     { name: "Chainlink", price: "10853000", counted: true },
   ];
   const lying = attack("lying-oracle");
+  lying.steps[1] = { label: "mint what the lying price would allow", kind: "simulation", errorCode: 6, errorName: "PriceDeviation" };
   lying.oracles = {
     before: readings,
     during: [{ name: "Reflector", price: "11397000", counted: false }, ...readings.slice(1)],
     mintPriceBefore: "10850000",
-    mintPriceDuring: "10850000",
+    mintPriceDuring: null,
     medianBefore: "10850000",
     medianDuring: "10850000",
     honestLimit: "9765000000",

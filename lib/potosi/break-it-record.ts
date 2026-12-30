@@ -31,7 +31,8 @@ export interface RecordedOracles {
   before: RecordedReading[];
   during: RecordedReading[];
   mintPriceBefore: string;
-  mintPriceDuring: string;
+  /** null when the contract gave no price during the lie. */
+  mintPriceDuring: string | null;
   medianBefore: string;
   medianDuring: string;
   /** The most that could be taken at the honest price, in PTSI. */
@@ -85,14 +86,15 @@ function isReadings(value: unknown): boolean {
   );
 }
 
-const ORACLE_AMOUNTS = ["mintPriceBefore", "mintPriceDuring", "medianBefore", "medianDuring", "honestLimit", "lieAllowed"];
+const ORACLE_AMOUNTS = ["mintPriceBefore", "medianBefore", "medianDuring", "honestLimit", "lieAllowed"];
 
 function isOracles(value: unknown): boolean {
   return (
     isObject(value) &&
     isReadings(value.before) &&
     isReadings(value.during) &&
-    ORACLE_AMOUNTS.every((name) => isUnits(value[name]))
+    ORACLE_AMOUNTS.every((name) => isUnits(value[name])) &&
+    (value.mintPriceDuring === null || isUnits(value.mintPriceDuring))
   );
 }
 

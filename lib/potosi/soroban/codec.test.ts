@@ -3,7 +3,7 @@ import { Address, Networks, TransactionBuilder, rpc, humanizeEvents, scValToNati
 import { describe, expect, it } from "vitest";
 import type { Operation } from "../client";
 import { ErrorCode, PotosiError, type ErrorName } from "../errors";
-import { LIVE_PARAMS } from "../params";
+import { HOUR, LIVE_PARAMS } from "../params";
 import { classifyOracles, maxLtvBps, mintPrice, navAccrued, oracleMedian } from "../pricing";
 import {
   applyEvent,
@@ -111,13 +111,13 @@ describe("structs, from replies recorded on testnet", () => {
     expect(totals.surplus).toBe(0n);
   });
 
-  it("price parameters are the documented ones of the contracts on testnet", () => {
-    // The contract on testnet is older than the least time between reports.
-    const recorded = { ...LIVE_PARAMS, minReportGapSecs: 0 };
+  it("price parameters are the documented ones, except where the recorded contract was older", () => {
+    // The recording is of the first contracts: no least time between reports, and readings counted for 2 hours.
+    const recorded = { ...LIVE_PARAMS, minReportGapSecs: 0, oracleMaxAgeSecs: 2 * HOUR };
     expect(readPriceParams(view("params:lowered-rate"))).toEqual(recorded);
     // The rest of the recording was made earlier the same day, before the accrual rate was lowered.
     expect(readPriceParams(view("params"))).toEqual({ ...recorded, accrualRatePerDay: 1_000n });
-    const later = { ...(view("params:lowered-rate") as object), min_report_gap_secs: 3_600n };
+    const later = { ...(view("params:lowered-rate") as object), min_report_gap_secs: 3_600n, oracle_max_age_secs: 43_200n };
     expect(readPriceParams(later)).toEqual(LIVE_PARAMS);
   });
 

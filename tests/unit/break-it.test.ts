@@ -115,7 +115,7 @@ describe("the lying oracle", () => {
     accrual_rate_per_day: "800",
     accrual_cap_secs: 604_800,
     oracle_range_bps: 500,
-    oracle_max_age_secs: 7_200,
+    oracle_max_age_secs: 43_200,
   };
   const nav = 10_850_293n;
   const now = 1_000_000;
@@ -140,7 +140,7 @@ describe("the lying oracle", () => {
 
   it("classifies readings as the app's pricing rule does", () => {
     for (const price of [nav, (nav * 105n) / 100n, (nav * 105n) / 100n + 1n, 0n]) {
-      for (const timestamp of [now, now - 7_200, now - 7_201, now + 1]) {
+      for (const timestamp of [now, now - 43_200, now - 43_201, now + 1]) {
         const found = classifyOracles(
           [{ name: "a", price, timestamp }],
           now,
