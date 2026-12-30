@@ -1,6 +1,6 @@
 /**
- * Rehearses on Stellar TESTNET the release of docs/release.md: the current
- * source, on contracts of its own, with accounts made for the run.
+ * Rehearses on Stellar TESTNET the release of docs/release.md, on contracts of
+ * its own, with accounts made for the run.
  *
  * Usage: pnpm release:rehearse [--record] [--skip-hours]
  *
@@ -9,7 +9,7 @@
  *
  * It uploads the Wasm in contracts/{price,vault}/target, which `pnpm
  * wasm:hashes` builds, and refuses any other than the one recorded in
- * deployments/next-release.json. It then shows a complete loan, the attack of
+ * deployments/testnet.json. It then shows a complete loan, the attack of
  * S-15 with the price admin's key, that of S-14 with the reporter's, with honest
  * sources and with sources that repeat the false value, and how a holder leaves
  * meanwhile.
@@ -30,7 +30,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Keypair, Networks, Operation, TransactionBuilder, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
-import { NEXT_RELEASE, nextHashes, type NextRelease } from "./lib/wasm-hashes.ts";
+import { recordedHashes } from "./lib/wasm-hashes.ts";
 
 // After the hooks above, which let lib/potosi load.
 const { SorobanNetwork, sleep } = await import("../lib/potosi/soroban/network.ts");
@@ -74,10 +74,10 @@ async function account(role: string): Promise<Keypair> {
 
 /** The Wasm this tree built, if it is the recorded one. */
 function builtWasm(crate: "price" | "vault"): Buffer {
-  const next = JSON.parse(readFileSync(join(ROOT, NEXT_RELEASE), "utf8")) as NextRelease;
+  const read = (path: string): unknown => JSON.parse(readFileSync(join(ROOT, path), "utf8"));
   const wasm = readFileSync(join(ROOT, `contracts/${crate}/target/wasm32v1-none/release/potosi_${crate}.wasm`));
-  const recorded = nextHashes(next).find((entry) => entry.crate === crate)!.sha256;
-  check(createHash("sha256").update(wasm).digest("hex") === recorded, `${crate} was not built from the recorded release: run pnpm wasm:hashes`);
+  const recorded = recordedHashes(read("deployments/testnet.json"), read("docs/claims.json")).find((entry) => entry.crate === crate)!.sha256;
+  check(createHash("sha256").update(wasm).digest("hex") === recorded, `${crate} is not the code testnet runs: run pnpm wasm:hashes`);
   return wasm;
 }
 

@@ -50,7 +50,7 @@ pnpm rehearse         # clone into a temporary directory and run the commands of
 pnpm judge            # recheck the recorded evidence with Node and pnpm alone, no network and no test run (--tests runs the app's, --live, --json; JUDGE.md)
 pnpm record:judge-loan # make the loan pnpm judge decodes, on testnet with a throwaway account
 pnpm record:wasm      # save the code testnet runs in deployments/wasm; after a redeploy
-pnpm release:rehearse # testnet: the next release on contracts of its own, a loan and both attacks (--record; docs/release.md)
+pnpm release:rehearse # testnet: the deployed release on contracts of its own, a loan and both attacks (--record; docs/release.md)
 pnpm proof            # check docs/claims.json against testnet (needs the stellar CLI and a network; --record saves the answers for pnpm judge)
 pnpm accrual          # the accrual rule against USTRY's real history, read from mainnet (--offline, --latest; docs/accrual.md)
 pnpm freshness        # how often USTRY's real price sources were recent enough, for each age limit (--offline; docs/freshness.md)
@@ -86,7 +86,7 @@ The first `pnpm test:e2e` on a machine needs `pnpm exec playwright install chrom
 pnpm test:contracts                   # every contract test; several minutes when nothing is compiled; needs only rustup (or `cargo test` in any crate folder)
 pnpm check:contracts                  # build, fmt, clippy and tests for every crate
 scripts/check-contracts.sh --long     # also the ignored long tests (10,000 sequences)
-pnpm wasm:hashes                      # build every contract and compare it with the hashes recorded for testnet and for the next release
+pnpm wasm:hashes                      # build every contract and compare it with the hash recorded for testnet
 pnpm check:secrets                    # secret scan of tracked files
 pnpm mutants                          # do the tests notice changes in price, vault, pricing.ts and mock/world.ts? slow; needs cargo-mutants (docs/verification.md)
 pnpm coverage                         # which code the tests run; needs cargo-llvm-cov and llvm-tools (--only app does not)
@@ -112,7 +112,7 @@ The last lines on success, copied from runs on 2026-12-24 (macOS arm64, Node 24.
 | `pnpm accrual --offline` | | `any length at most 2.254 bps` and `OK` |
 | `pnpm break-it --no-admin` | `stellar` CLI, network, oracle readings under 2 hours old | The summary below |
 | `pnpm rehearse` | Node 22 and 24 under nvm; optional: rustup, `stellar` CLI, network | `rehearse: N passed, 0 failed; report in …/docs/evidence/clean-clone.md`. It rewrites that file; `--out <file>` writes elsewhere |
-| `pnpm wasm:hashes` | rustup, `stellar` CLI 26.1.0, macOS on arm64 | `All 5 recorded Wasm hashes were reproduced, and those of the next release.` The hashes are [listed here](docs/security.md#reproducible-builds). On Linux it exits 1 and names `vault` |
+| `pnpm wasm:hashes` | rustup, `stellar` CLI 26.1.0, macOS on arm64 | `All 5 recorded Wasm hashes were reproduced.` The hashes are [listed here](docs/security.md#reproducible-builds). On Linux it exits 1 and names `vault` |
 
 `pnpm demo --check --no-testnet`:
 

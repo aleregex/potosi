@@ -541,7 +541,7 @@ Problems found in this repository before this page, from its history.
 ## Reproducible builds
 
 ```bash
-pnpm wasm:hashes   # builds the five contracts and compares them with the recorded hashes, twice
+pnpm wasm:hashes   # builds the five contracts and compares them with the recorded hashes
 ```
 
 It needs:
@@ -550,18 +550,20 @@ It needs:
 - The `stellar` CLI, version **26.1.0**. The CLI writes its version into the Wasm and optimizes it, so another version gives another hash.
 - For the vault, macOS on arm64. See below.
 
-**Two comparisons.** The contracts on testnet are compared with their recorded hashes. `price` and `vault` have moved on in this tree, so they are built from the commit they were deployed from, `b718d8e`, in a temporary clone (`DEPLOYED_FROM` in `scripts/lib/wasm-hashes.ts`). The current source is compared with [`deployments/next-release.json`](../deployments/next-release.json), the release that is not deployed.
+**What is compared.** Testnet runs what this tree builds. If a contract's source moves on before it is deployed again, name the commit it was deployed from in `DEPLOYED_FROM` (`scripts/lib/wasm-hashes.ts`): it is then built from that commit, in a temporary clone.
 
-Built with `stellar contract build` on macOS arm64 on 2026-12-27, every contract gives the hash recorded for testnet:
+Built with `stellar contract build` on macOS arm64 on 2026-12-30, every contract gives the hash recorded for testnet:
 
 | Contract | Built | Recorded for testnet | |
 |---|---|---|---|
 | `bond` | `d5f15168…65e038` | `d5f15168…65e038` | match |
-| `price` | `2be3820b…275d00` | `2be3820b…275d00` | match |
+| `price` | `0f6948f3…5c041e` | `0f6948f3…5c041e` | match |
 | `ptsi` | `0233fab8…9b77c72` | `0233fab8…9b77c72` | match |
 | `test-oracle` | `67b28f01…9e5aae` | `67b28f01…9e5aae` | match |
-| `vault` | `cc50db74…bc47b6` | `cc50db74…bc47b6` | match |
+| `vault` | `51669cfd…9f5703` | `51669cfd…9f5703` | match |
 
-**On Linux the vault gave another hash.** With the previous vault, CI, on Ubuntu 24.04 with the same compiler and CLI versions, built `bond`, `ptsi` and `test-oracle` with the recorded hashes above, and the vault as `e90f4cda…2c62f79c` where macOS gave `1d0abe17…`, of the same size. The folder does not matter: a clone elsewhere on the same Mac gave the macOS hash. The cause is not known, and the two files have not been compared. The vault deployed now was built on macOS too, and has not been rebuilt on Linux here. Until it has, assume a third party on Linux cannot confirm it by its hash. The fix is to deploy the file that a CI run built ([registry.md](registry.md#verified-source)).
+The desk is not in that comparison. Built the same way and on the same day, it gave its recorded hash too: `a21349ce…832ddae`.
+
+**On Linux the vault gave another hash.** With an earlier vault, CI, on Ubuntu 24.04 with the same compiler and CLI versions, built `bond`, `ptsi` and `test-oracle` with the recorded hashes above, and the vault as `e90f4cda…2c62f79c` where macOS gave `1d0abe17…`, of the same size. The folder does not matter: a clone elsewhere on the same Mac gave the macOS hash. The cause is not known, and the two files have not been compared. The vault deployed now was built on macOS too, and has not been rebuilt on Linux here. Until it has, assume a third party on Linux cannot confirm it by its hash. The fix is to deploy the file that a CI run built ([registry.md](registry.md#verified-source)).
 
 When it differs, `pnpm wasm:hashes` exits 1 and names the vault. `pnpm proof` is the other half: its `*-wasm` claims compare the recorded hashes with what testnet runs. `tests/unit/wasm-hashes.test.ts` checks that both use the same recorded hashes.
