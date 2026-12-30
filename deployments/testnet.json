@@ -346,6 +346,51 @@
           "contractId": "CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT",
           "wasmSha256": "cc50db74dc8329f7230f477a78e001539ba19f3bb39b8cd6a887d73666bc47b6"
         }
+      },
+      {
+        "price": {
+          "contractId": "CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX",
+          "wasmSha256": "2be3820b962d2e31c5b19d091cadbfb3604ebed234c7ddcd401106da18275d00",
+          "asset": {
+            "Other": "TBOND"
+          },
+          "transactions": {
+            "setOracles": "1e5d6be165f5587fc82159b422dd42bb23f73ff5b6c6d357447e792bb00d1bda"
+          }
+        },
+        "testOracles": [
+          {
+            "standsFor": "Reflector",
+            "contractId": "CBRO3B4VGH255VO5LXZZAX33QLSDGPTTICHKUZSZDQ3MFPLS47FT6LQZ",
+            "decimals": 7,
+            "spreadBps": -2
+          },
+          {
+            "standsFor": "RedStone",
+            "contractId": "CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM",
+            "decimals": 8,
+            "spreadBps": 0
+          },
+          {
+            "standsFor": "Chainlink",
+            "contractId": "CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7",
+            "decimals": 14,
+            "spreadBps": 3
+          }
+        ],
+        "desk": {
+          "contractId": "CBCAA6WFCJSPLLF2HL5KC2Z2XUMEB3MJGJCIAA6CFYSAD4MNQ2JCQQRF",
+          "wasmSha256": "a21349cec2a69c5d933c2034b61f8be0ae473db1efea1a5ad2e1a6421832ddae",
+          "bond": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
+          "price": "CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX",
+          "usdc": {
+            "contractId": "CAM22JJACCV56ER2BU4STVE3HT52RO45XCTA6D2NHYI2KANOBNYRVFPG",
+            "wasmSha256": "d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038",
+            "name": "Potosi Test USDC",
+            "symbol": "TUSDC",
+            "faucetCap": 10000
+          }
+        }
       }
     ],
     "markets": [

@@ -431,16 +431,16 @@ it shortens is in [security.md](security.md#shown-on-testnet).
 
 ## The loan that `pnpm judge` decodes
 
-Made on 2026-12-27 by `pnpm record:judge-loan` with the throwaway account `GDP4D4SV6SAENE45NDMOUZAWPVHVQ4ILID2QHY447XDPID2OHSVML46U`. The signed envelopes, results and metadata are in [evidence/judge-loan.json](evidence/judge-loan.json); how they are checked is in [verification.md](verification.md#the-recorded-loan).
+Made on 2026-12-30 by `pnpm record:judge-loan` with the throwaway account `GBUJ2XFLJKQBGKFRMBO67UA3QQWFNTXQ2JIZNCOJCEO2FXNXNI2CTJM3`. The signed envelopes, results and metadata are in [evidence/judge-loan.json](evidence/judge-loan.json); how they are checked is in [verification.md](verification.md#the-recorded-loan).
 
 | Step | Ledger | Transaction |
 |---|---:|---|
-| 1,000 TBOND from the test faucet | 6466694 | [`a7a5414f5698a3cb0e1aacc70c693e94a666c4cd7b1e87017a63af2340aa2664`](https://stellar.expert/explorer/testnet/tx/a7a5414f5698a3cb0e1aacc70c693e94a666c4cd7b1e87017a63af2340aa2664) |
-| 1,000 TBOND set aside in the vault | 6466695 | [`9bbfd6ea4f00f7f84dd5354e3395e30e1640e952579ddf0992dcb998bc4f9a7a`](https://stellar.expert/explorer/testnet/tx/9bbfd6ea4f00f7f84dd5354e3395e30e1640e952579ddf0992dcb998bc4f9a7a) |
-| 500 PTSI issued | 6466696 | [`4fddc05a00c142b5b408bddd5b468981214f02054c26a9aaa0de3307f41c3364`](https://stellar.expert/explorer/testnet/tx/4fddc05a00c142b5b408bddd5b468981214f02054c26a9aaa0de3307f41c3364) |
-| 500 PTSI more, over the limit of 976.40: failed with `AboveLimit` (4) | 6466697 | [`09b1d3d37b1d671a23e94470c0621f7e3ed15f5411eaf565a55d60bab80962ef`](https://stellar.expert/explorer/testnet/tx/09b1d3d37b1d671a23e94470c0621f7e3ed15f5411eaf565a55d60bab80962ef) |
-| 500 PTSI paid back | 6466698 | [`29bd15969f9109bf2d87cdbd4b2f220a953f34b82f473b476e487d2fc26c4aa9`](https://stellar.expert/explorer/testnet/tx/29bd15969f9109bf2d87cdbd4b2f220a953f34b82f473b476e487d2fc26c4aa9) |
-| 1,000 TBOND returned | 6466699 | [`54be251f87ef81fa2610cc31ea1d362b67f0e0048ea98eea8dd0f2b8d61ed149`](https://stellar.expert/explorer/testnet/tx/54be251f87ef81fa2610cc31ea1d362b67f0e0048ea98eea8dd0f2b8d61ed149) |
+| 1,000 TBOND from the test faucet | 6517862 | [`ca232db0bdb10e2386bd4599ec1a6562154bbb54bb95343a8eb1ea8bb77c86b9`](https://stellar.expert/explorer/testnet/tx/ca232db0bdb10e2386bd4599ec1a6562154bbb54bb95343a8eb1ea8bb77c86b9) |
+| 1,000 TBOND set aside in the vault | 6517863 | [`0f598f0a01fb712d2947f3b1c6c91ab01043df3f100f61cdf0885b4194327f0f`](https://stellar.expert/explorer/testnet/tx/0f598f0a01fb712d2947f3b1c6c91ab01043df3f100f61cdf0885b4194327f0f) |
+| 500 PTSI issued | 6517864 | [`a1693334ed332efdfc2e18a71f3ccf44dd4ccffd7b7d44b42d989ee771b84acc`](https://stellar.expert/explorer/testnet/tx/a1693334ed332efdfc2e18a71f3ccf44dd4ccffd7b7d44b42d989ee771b84acc) |
+| 500 PTSI more, over the limit of 976.50: failed with `AboveLimit` (4) | 6517865 | [`06ccc434cd42af1592371ebbe1d899029f2b70bd76ecb83f866706ab2ba4ea38`](https://stellar.expert/explorer/testnet/tx/06ccc434cd42af1592371ebbe1d899029f2b70bd76ecb83f866706ab2ba4ea38) |
+| 500 PTSI paid back | 6517866 | [`481882c34a932937256fb2efd472e681b742bac2bc747f0d394d2804ff3d15c6`](https://stellar.expert/explorer/testnet/tx/481882c34a932937256fb2efd472e681b742bac2bc747f0d394d2804ff3d15c6) |
+| 1,000 TBOND returned | 6517867 | [`2016c6e3536e65c5173a2ac94a67a7274fc7db9a7304ffadd26b9a283d3256d2`](https://stellar.expert/explorer/testnet/tx/2016c6e3536e65c5173a2ac94a67a7274fc7db9a7304ffadd26b9a283d3256d2) |
 
 ## Accounts that used the vault
 

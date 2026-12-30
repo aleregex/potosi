@@ -135,7 +135,7 @@ If testnet does not answer, `--live` fails and says that the network is the prob
 
 ### The recorded loan
 
-`pnpm record:judge-loan` made it on 2026-12-27 with a new account whose key was never written down: 1,000 test bonds from the faucet, set aside, 500 PTSI out, 500 more refused, 500 back, bonds out.
+`pnpm record:judge-loan` made it on 2026-12-30 with a new account whose key was never written down: 1,000 test bonds from the faucet, set aside, 500 PTSI out, 500 more refused, 500 back, bonds out.
 
 **The refused request is a real transaction**, kept by testnet as failed: [`09b1d3d3…`](https://stellar.expert/explorer/testnet/tx/09b1d3d37b1d671a23e94470c0621f7e3ed15f5411eaf565a55d60bab80962ef). A client normally stops when the dry run refuses, so nothing is sent. The script makes the dry run of a request for 1 PTSI, which is allowed, and sends the request for 500 with that footprint and fee. The vault refused it with `AboveLimit` (4), and the ledger keeps the transaction as failed.
 
@@ -335,7 +335,7 @@ pnpm coverage --only app         # lib/potosi, with Vitest's V8 provider
 | `bond` contract | 99.3% (150 of 151) | 95.6% (22 of 23) | 99.6% (290 of 291) | not measured | 2026-12-28 |
 | `ptsi` contract | 97.8% (45 of 46) | 87.5% (7 of 8) | 99.0% (104 of 105) | not measured | 2026-12-28 |
 | `test-oracle` contract | 86.9% (20 of 23) | 57.1% (4 of 7) | 94.1% (48 of 51) | not measured | 2026-12-28 |
-| `lib/potosi` | 86.2% (2,724 of 3,157) | 85.2% (829 of 972) | not measured | 84.8% (2,064 of 2,432) | 2026-12-30 |
+| `lib/potosi` | 86.2% (2,724 of 3,160) | 85.2% (829 of 973) | not measured | 84.7% (2,066 of 2,438) | 2026-12-30 |
 
 <!-- /figure -->
 
