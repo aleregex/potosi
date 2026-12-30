@@ -24,8 +24,9 @@ Published app: https://potosi-lemon.vercel.app
 12. [Adding a tester](#adding-a-tester)
 13. [Publishing the app](#publishing-the-app)
 14. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
-15. [When something does not work](#when-something-does-not-work)
-16. [Repository layout and documentation](#repository-layout-and-documentation)
+15. [What is not finished](#what-is-not-finished)
+16. [When something does not work](#when-something-does-not-work)
+17. [Repository layout and documentation](#repository-layout-and-documentation)
 
 ## Run it in one minute
 
@@ -78,6 +79,7 @@ cp .env.example .env
 |---|---|
 | Run the simulated app | Nothing |
 | Run the app on testnet | `NEXT_PUBLIC_POTOSI_MODE=testnet` |
+| Use another testnet RPC server for the app | `NEXT_PUBLIC_POTOSI_RPC_URL`. Optional: there is a public default |
 | Passkey accounts on testnet | `POTOSI_SPONSOR_SECRET` (a funded testnet account that pays the fees), in `.env` or at the host |
 | [Prices that refresh themselves](#prices-that-refresh-themselves) on testnet | `POTOSI_SOURCES_SECRET` and `POTOSI_REPORTER_SECRET` |
 | The paid price API | `X402_PAY_TO` and `X402_FACILITATOR_IDENTITY` (or `X402_FACILITATOR_SECRET`) |
@@ -155,7 +157,7 @@ pnpm proof               # checks every claim in docs/claims.json against testne
 pnpm market:figure       # how much USTRY is on mainnet and in pools, read only (docs/market.md)
 pnpm mainnet:plan        # what a small mainnet run would cost, read only (docs/mainnet.md)
 pnpm testers:add --check # checks every named tester again, on testnet and GitHub (see below)
-pnpm readme:figures      # fills in the README's numbers; --check only compares; --update counts the tests again; --site after each deployment
+pnpm readme:figures      # writes README.md from docs/templates/README.template.md and the records, and the numbers of JUDGE.md and four pages of docs/; --check only compares; --update counts the tests again; --site after each deployment
 ```
 
 ### Proofs with real testnet transactions
@@ -192,19 +194,28 @@ node scripts/report-nav.ts --once   # copy the real bond's value and refresh the
 
 The source of truth is [`deployments/testnet.json`](../deployments/testnet.json); `pnpm proof` checks it against the network.
 
-| Contract | ID |
+<!-- figure:contracts -->
+
+| Contract on testnet | ID |
 |---|---|
-| Bond (test Treasury bond, TBOND) | `CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI` |
-| Price | `CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C` |
-| PTSI | `CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK` |
-| Vault | `CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK` |
-| Stand-in oracle for Reflector | `CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7LE` |
-| Stand-in oracle for RedStone | `CATPSDYHRS7ZPTIALRLOFOC44UVNEAAG5THXSJHFCSZASRVRE5SMGM3D` |
-| Stand-in oracle for Chainlink | `CDFYBQYEWD3PTMY33D2JEUSL3SOYL3ROSEKXLMSV2K567A3I2RBDHDHM` |
-| Desk that sells test bonds | `CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND` |
-| The desk's test USDC (TUSDC, ours) | `CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW` |
-| PTSI/USDC pair on Soroswap | `CBBYXCCO5TQR6JWXM6FRTWCEE6J5WDI3A2PVMRD6RQL2SDGO5WZC7MKK` |
-| Lending pool on Blend v2 | `CCEW2UZNNXYIZXQIEN2YYJVBULIYQWRJW3UUGVMNB4B3JM7EVTGT5PPK` |
+| Vault: holds the bonds, issues the dollars | [`CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK`](https://stellar.expert/explorer/testnet/contract/CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK) |
+| PTSI: the dollars | [`CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK`](https://stellar.expert/explorer/testnet/contract/CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK) |
+| Price: official value, accrual, limits | [`CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C`](https://stellar.expert/explorer/testnet/contract/CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C) |
+| Bond: our test bond, TBOND | [`CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI`](https://stellar.expert/explorer/testnet/contract/CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI) |
+| Desk: a stand-in for the bond's issuer, sells TBOND for test USDC | [`CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND`](https://stellar.expert/explorer/testnet/contract/CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND) |
+| The desk's test USDC, TUSDC: a token of ours, not Circle's | [`CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW`](https://stellar.expert/explorer/testnet/contract/CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW) |
+| PTSI/USDC pool on Soroswap | [`CBBYXCCO5TQR6JWXM6FRTWCEE6J5WDI3A2PVMRD6RQL2SDGO5WZC7MKK`](https://stellar.expert/explorer/testnet/contract/CBBYXCCO5TQR6JWXM6FRTWCEE6J5WDI3A2PVMRD6RQL2SDGO5WZC7MKK) |
+| PTSI and USDC lending pool on Blend | [`CCEW2UZNNXYIZXQIEN2YYJVBULIYQWRJW3UUGVMNB4B3JM7EVTGT5PPK`](https://stellar.expert/explorer/testnet/contract/CCEW2UZNNXYIZXQIEN2YYJVBULIYQWRJW3UUGVMNB4B3JM7EVTGT5PPK) |
+
+<!-- /figure -->
+
+The three price sources, stand-ins of ours:
+
+| Stand-in for | ID |
+|---|---|
+| Reflector | `CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7LE` |
+| RedStone | `CATPSDYHRS7ZPTIALRLOFOC44UVNEAAG5THXSJHFCSZASRVRE5SMGM3D` |
+| Chainlink | `CDFYBQYEWD3PTMY33D2JEUSL3SOYL3ROSEKXLMSV2K567A3I2RBDHDHM` |
 
 The bond, the price contract, PTSI, the vault and the stand-in oracles run the Wasm that the current source builds (`pnpm wasm:hashes`); `pnpm proof` compares the hash of the desk and its USDC too. The pools are Soroswap's and Blend's. The contracts before these are in [release.md](release.md#the-contracts-before).
 
@@ -370,18 +381,18 @@ Each prints the four transactions and `recorded the … run of … in docs/evide
 
 **What the checks can tell.** `pnpm judge` decodes the transactions: bonds set aside, dollars out, everything given back and every bond withdrawn, in that order, on the deployed vault, signed. For a wallet, each was sent by the account and was valid for longer than the minute that the app's test account gets. For a passkey, each was paid by a sponsor and its passkey signature was made on the published site, not on a copy on somebody's computer. `pnpm judge --live` compares them with testnet, and checks that the passkey account runs the account code of this project. **What they cannot tell:** that an extension held the key, that a real reader and not a simulated one signed, who did it or on what device. Those are the word of whoever is named.
 
-**After recording**, two lines of the README under "What is not finished" can be rewritten, each only for the run that was recorded.
+**After recording**, two lines of this page under [What is not finished](#what-is-not-finished) can be rewritten, each only for the run that was recorded. The README has both in one line, which starts **No run with a real wallet extension**: change it in its template, `docs/templates/README.template.md`, to say only what is still missing, and run `pnpm readme:figures`.
 
 The line that starts **A wallet of your own** becomes:
 
 ```markdown
-- **A wallet of your own** made a whole loan on testnet with the extension itself ([the record](docs/evidence/real-runs.json), which `pnpm judge --live` compares with testnet). That it was the extension is the word of whoever ran it. The automated test still answers in its place ([what that covers](docs/simulated.md#testnet)).
+- **A wallet of your own** made a whole loan on testnet with the extension itself ([the record](evidence/real-runs.json), which `pnpm judge --live` compares with testnet). That it was the extension is the word of whoever ran it. The automated test still answers in its place ([what that covers](simulated.md#testnet)).
 ```
 
 The line that starts **Passkey accounts** becomes:
 
 ```markdown
-- **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](docs/entry.md#not-done): losing the passkey loses the account. Our sponsor, which pays their fees, is not audited either. One whole loan with a real passkey [is recorded](docs/evidence/real-runs.json); that the reader was real is the word of whoever ran it ([what else is proven](docs/entry.md#what-is-proven-and-what-is-not)).
+- **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](entry.md#not-done): losing the passkey loses the account. Our sponsor, which pays their fees, is not audited either. One whole loan with a real passkey [is recorded](evidence/real-runs.json); that the reader was real is the word of whoever ran it ([what else is proven](entry.md#what-is-proven-and-what-is-not)).
 ```
 
 Then also correct the same statement in [simulated.md](simulated.md#testnet) (the row "A connected wallet") and in [entry.md](entry.md#what-is-proven-and-what-is-not).
@@ -444,6 +455,21 @@ No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `
 | Mainnet | Nothing, and the app cannot select it. [What a small run would take](mainnet.md), and what blocks it today |
 
 Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded outputs of the testnet proofs are in [`docs/evidence/`](evidence).
+
+## What is not finished
+
+- **Closing a loan over the 92% line** has contract tests, and has run on testnet only [on separate contracts, with a delay of a minute instead of a day](security.md#shown-on-testnet). The app does not simulate it.
+- **Leaving without a price, for some.** The app's emergency exit pays from the vault's reserve only: taking the bonds of a loan when the reserve is empty is called [from the command line](release.md#what-changed). The fee sponsor does not pay for `exit` yet, so an account made with a passkey cannot use it.
+- **A real weekend.** Break It uses the age the price has at that moment. [The weekend case](break-it.md#live-on-testnet) is only in the contract tests.
+- **New dollars depend on prices we write ourselves.** The three sources on testnet are stand-ins, refreshed by the published site when a visitor finds them over an hour old, with a key that can do nothing else. It has done so with every local process stopped, and the whole path then passed against it ([the record](evidence/live-site-run.json), [what keeps testnet alive](#what-keeps-testnet-alive)). With no visitor for 12 hours, the next one waits for the refresh.
+- **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet only [from the command line](simulated.md#the-helper-on-testnet).
+- **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](entry.md#not-done): losing the passkey loses the account. Our sponsor, which pays their fees, is not audited either. They were tested [only with a simulated reader](entry.md#what-is-proven-and-what-is-not).
+- **A wallet of your own** was tested with a stand-in that answers in the extension's place. [No run with the extension itself is recorded](simulated.md#testnet).
+- **One dollar for several bonds.** A vault holds one bond, and PTSI accepts one vault for ever, so each bond would have its own dollar. [The design](several-bonds.md) needs a new release.
+- **Who may hold the bond.** USTRY's terms exclude US persons, and whether a contract may hold it for several people is an open question for the issuer and a lawyer ([mainnet.md](mainnet.md#the-bond)). We have not read the terms of the other bonds: "can hold" is about their code ([the second ring](market.md#ring-2-the-same-network)).
+- **The random tests of the vault** have no helper, pause or fall in the official value ([what they do not reach](security.md#fuzzing)). The long version is set to run on GitHub every night and by hand ([what has run there](verification.md#what-ci-runs)).
+
+What the contracts do not defend against: [security.md](security.md#not-defended-and-accepted), with the [open findings](security.md#open-findings).
 
 ## When something does not work
 
