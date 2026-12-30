@@ -3,7 +3,7 @@
  * with `fetch` alone. POTOSI_HORIZON_URL and POTOSI_RPC_URL replace the public
  * endpoints, as in `pnpm proof`.
  */
-import { Account, Address, Contract, Networks, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Contract, nativeToScVal, Networks, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { NoAnswer } from "./claims.ts";
 
 const TIMEOUT_MS = 10_000;
@@ -134,6 +134,16 @@ export async function addressExists(address: string): Promise<boolean> {
 }
 
 /** A contract's answer as the `stellar` CLI prints it, which is how docs/claims.json writes it. */
+/**
+ * An argument of a claim, as the contract takes it: an address, or an amount. Amounts are whole numbers in
+ * digits and travel as i128, the type of every amount in these contracts.
+ */
+export function argumentValue(argument: string, value: string): xdr.ScVal {
+  if (StrKey.isValidEd25519PublicKey(value) || StrKey.isValidContract(value)) return new Address(value).toScVal();
+  if (/^(0|[1-9]\d{0,37})$/.test(value)) return nativeToScVal(BigInt(value), { type: "i128" });
+  throw new Error(`${argument}: only addresses and amounts can be passed`);
+}
+
 export function asPrinted(value: xdr.ScVal): unknown {
   switch (value.type) {
     case "scvVoid":
