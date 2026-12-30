@@ -5,7 +5,7 @@ Commands to run in a clone, in this order.
 | Command | Needs | How long |
 |---|---|---|
 | `pnpm install` | Node 22 or 24, pnpm, a network | depends on the network |
-| `pnpm judge` | nothing more: no network, wallet or key | <!-- figure:judge-time -->2.1 seconds<!-- /figure --> on <!-- figure:judge-date -->30 December 2026<!-- /figure --> |
+| `pnpm judge` | nothing more: no network, wallet or key | <!-- figure:judge-time -->2.2 seconds<!-- /figure --> on <!-- figure:judge-date -->30 December 2026<!-- /figure --> |
 | `pnpm judge --live` | a network | seconds more, for the requests |
 | `pnpm demo` | a network, and the `stellar` CLI for the testnet part | minutes: it builds the app and waits for the network |
 | `pnpm proof` | a network and the `stellar` CLI | minutes when the public services are slow |
