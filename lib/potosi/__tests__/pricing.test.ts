@@ -3,6 +3,8 @@ import history from "@/docs/evidence/accrual-history.json";
 import { DAY, DEFAULT_PARAMS as P, HOUR } from "../params";
 import {
   classifyOracles,
+  exitPrice,
+  floorPrice,
   highestOfficial,
   maxDebt,
   maxLtvBps,
@@ -253,6 +255,39 @@ describe("what a bond costs in PTSI is the higher of the market and the last thi
     expect(oracleMiddle(prices.map(ok), P)).toEqual({ lower: 9_990_000n, upper: 10_010_000n });
     expect(oracleMiddle(prices.slice(0, 3).map(ok), P)).toEqual({ lower: 10_010_000n, upper: 10_010_000n });
     expectReject(() => oracleMiddle([ok(ONE)], P), "NotEnoughOracles");
+  });
+});
+
+/** The same cases, with the same numbers, as contracts/price/src/test/memory.rs. */
+describe("what a bond costs without asking any source", () => {
+  const report = (nav: bigint, at: number) => ({ nav, timestamp: at, since: at });
+
+  it("is the highest value remembered plus 0.50%, rounded up", () => {
+    expect(exitPrice([report(10_000n, 0)], 0, P)).toBe(10_050n);
+    expect(exitPrice([report(10_001n, 0)], 0, P)).toBe(10_052n);
+    expect(exitPrice([report(1n, 0)], 0, { ...P, maxDeviationBps: 25 })).toBe(2n);
+  });
+
+  it("goes on growing in a silence, past the seven days of accrual, and the report that ends it changes nothing", () => {
+    // (1 + 0.0000800 x days) x 1.005, rounded up.
+    for (const [days, price] of [[7, 10_055_628n], [8, 10_056_432n], [365, 10_343_460n], [1_000, 10_854_000n]] as const) {
+      const now = days * DAY;
+      expect(exitPrice([report(ONE, 0)], now, P)).toBe(price);
+      for (const next of [9_900_000n, ONE]) expect(exitPrice([report(ONE, 0), report(next, now)], now, P)).toBe(price);
+    }
+    expect(highestOfficial([report(ONE, 0)], 1_000 * DAY, P)).toBe(10_005_600n);
+  });
+
+  it("forgets a value after thirty whole days, and so does the lowest", () => {
+    const flat = { ...P, accrualRatePerDay: 0n };
+    const start = 1_800_000_000;
+    const fall = [report(ONE, start), report(9_900_000n, start + HOUR)];
+    const rise = [report(9_900_000n, start), report(ONE, start + HOUR)];
+    const last = start + 31 * DAY - 8 * HOUR - 1;
+    expect([exitPrice(fall, last, flat), exitPrice(fall, last + 1, flat)]).toEqual([10_050_000n, 9_949_500n]);
+    expect([floorPrice(rise, last), floorPrice(rise, last + 1)]).toEqual([9_900_000n, ONE]);
+    // The value in force always counts, and with no accrual.
+    expect(floorPrice([report(ONE, 0)], 1_000 * DAY)).toBe(ONE);
   });
 });
 
