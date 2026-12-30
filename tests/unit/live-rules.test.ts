@@ -1,5 +1,5 @@
 // @vitest-environment node
-/** While testnet runs the contracts before docs/release.md, the app may not describe the rules of that release. */
+/** While testnet runs the contracts before docs/release.md, the app may not describe the rules of that release. Before and after, no screen types them: they come from the parameters. */
 import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import deployment from "../../deployments/testnet.json";
@@ -30,14 +30,15 @@ describe("what the app says while the contracts before the release are live", ()
     expect(TESTNET_DEPLOYMENT.marketPrices).toBe(!live);
   });
 
-  it.runIf(live)("holds no sentence about the rules of the release, in any screen or language", () => {
+  it("holds no typed sentence about the rules of the release, in any screen or language: they come from the parameters", () => {
     const files = globSync(["app/**/*.{ts,tsx}", "lib/i18n/*.ts", "lib/potosi/present.ts"]).filter((path) => !path.includes(".test."));
     expect(files.length).toBeGreaterThan(50);
-    expect(files.flatMap((path) => visible(path).filter(describesTheRelease).map((line) => `${path}: ${line.trim()}`))).toEqual([]);
+    const found = files.flatMap((path) => visible(path).filter(describesTheRelease).map((line) => `${path}: ${line.trim()}`));
+    expect(found).toEqual([]);
   });
 
-  /** They are the numbers of the errors, and TooEarly is one that the live contracts do not have. */
-  it.runIf(live)("holds one such sentence in the errors, for an answer that these contracts never give", () => {
+  /** They are the numbers of the errors, and TooEarly is one that the contracts before the release do not have. */
+  it("holds one such sentence in the errors, for the answer that only the release gives", () => {
     expect(visible("lib/potosi/errors.ts").filter(describesTheRelease).map((line) => line.trim().split(":")[0])).toEqual(["TooEarly"]);
   });
 

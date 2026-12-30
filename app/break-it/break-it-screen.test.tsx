@@ -54,7 +54,7 @@ describe("Break It screen on testnet", () => {
     onTestnet(<BreakItScreen recorded={recorded} />);
     for (const id of ATTACK_IDS) {
       expect(screen.getByTestId(`recorded-${id}-verdict`).textContent).toBe("Rejected as expected");
-      expect(screen.getByTestId(`recorded-${id}-error`).textContent).toBe("AboveLimit (4)");
+      expect(screen.getByTestId(`recorded-${id}-error`).textContent).toBe(id === "lying-oracle" ? "PriceDeviation (6)" : "AboveLimit (4)");
     }
     for (const attack of ATTACKS) expect(screen.getByTestId(`attack-${attack.id}`)).toBeTruthy();
     const links = screen.getAllByRole("link", { name: `Transaction ${SAMPLE_HASH}` });
@@ -63,10 +63,19 @@ describe("Break It screen on testnet", () => {
     const rows = screen.getAllByTestId("recorded-oracle-row");
     expect(rows.filter((row) => row.textContent?.includes("Dropped"))).toHaveLength(1);
     expect(screen.getByTestId("recorded-price").textContent).toBe(
-      "Price used for getting dollars: $1.0850000 before, $1.0850000 during the lie (unchanged).",
+      "Price used for getting dollars: $1.0850000 before. During the lie the contract gave no price, so nobody could get dollars.",
     );
     expect(screen.getByTestId("break-it-simulated")).toBeTruthy();
     expect(screen.queryByTestId("break-it-no-record")).toBeNull();
+  });
+
+  it("shows the price of a run in which the contract went on giving one", () => {
+    const old = sampleRecord();
+    old.attacks[1].oracles!.mintPriceDuring = "10850002";
+    onTestnet(<BreakItScreen recorded={loadBreakItRecord(JSON.stringify(old), old.vault)} />);
+    expect(screen.getByTestId("recorded-price").textContent).toBe(
+      "Price used for getting dollars: $1.0850000 before, $1.0850002 during the lie (it rose by $0.0000002, the interest earned in those seconds).",
+    );
   });
 
   it.each([

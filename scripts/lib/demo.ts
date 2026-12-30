@@ -147,10 +147,10 @@ export async function findFreePort(
  */
 export function priceProblem(result: { ok: boolean; stderr: string }): string | null {
   if (result.ok) return null;
-  // 7 is NotEnoughOracles: the price contract drops readings older than 2 hours.
+  // 7 is NotEnoughOracles: the price contract drops readings older than 12 hours.
   if (/Error\(Contract, #7\)/.test(result.stderr)) {
     return (
-      "the test oracle readings on testnet are older than 2 hours. Only the project's " +
+      "the test oracle readings on testnet are older than 12 hours. Only the project's " +
       "price reporter can refresh them (scripts/report-nav.ts, which needs its identities)"
     );
   }

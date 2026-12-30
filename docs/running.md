@@ -104,7 +104,7 @@ NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev
 pnpm demo               # --check stops after the checks, --no-testnet leaves out the transactions; the app is the simulated one unless --mode testnet
 ```
 
-Getting dollars on testnet needs a fresh price: an official value less than 96 hours old and oracle readings less than 2 hours old. [The app or a scheduled job keeps them fresh](#what-keeps-testnet-alive).
+Getting dollars on testnet needs a fresh price: an official value less than 96 hours old and oracle readings less than 12 hours old. [The app or a scheduled job keeps them fresh](#what-keeps-testnet-alive).
 
 ## Test the published site
 
@@ -161,7 +161,6 @@ All need the `stellar` CLI and a fresh price. Each uses throwaway accounts and e
 
 ```bash
 pnpm path:testnet        # the vault path, the helper permission, a freeze, the close line
-pnpm security:demo       # the report limits, settle and the close line on contracts of its own; takes over an hour
 pnpm break-it            # five attacks on the deployed contracts (--no-admin without potosi-issuer, --record saves the run)
 pnpm record:loan         # save the last complete testnet loan for /proof (read only)
 pnpm keeper --demo       # the helper's rule (--user and --helper for a real grant)
@@ -193,47 +192,40 @@ The source of truth is [`deployments/testnet.json`](../deployments/testnet.json)
 | Contract | ID |
 |---|---|
 | Bond (test Treasury bond, TBOND) | `CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI` |
-| Price | `CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX` |
-| PTSI | `CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN` |
-| Vault | `CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT` |
-| Stand-in oracle for Reflector | `CBRO3B4VGH255VO5LXZZAX33QLSDGPTTICHKUZSZDQ3MFPLS47FT6LQZ` |
-| Stand-in oracle for RedStone | `CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM` |
-| Stand-in oracle for Chainlink | `CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7` |
-| PTSI/USDC pair on Soroswap | `CA4N5VGZIKYUHTKQNWIQ53QMPKKMONKX4NINDHGDE2YCAFNX2ZJSKIOO` |
-| Lending pool on Blend v2 | `CA7BH4WW6SLWOBQIONR5BL2NZCCAPBYECM3MDFKMRXSOPLLFZUSK73DM` |
+| Price | `CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C` |
+| PTSI | `CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK` |
+| Vault | `CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK` |
+| Stand-in oracle for Reflector | `CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7LE` |
+| Stand-in oracle for RedStone | `CATPSDYHRS7ZPTIALRLOFOC44UVNEAAG5THXSJHFCSZASRVRE5SMGM3D` |
+| Stand-in oracle for Chainlink | `CDFYBQYEWD3PTMY33D2JEUSL3SOYL3ROSEKXLMSV2K567A3I2RBDHDHM` |
+| Desk that sells test bonds | `CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND` |
+| The desk's test USDC (TUSDC, ours) | `CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW` |
+| PTSI/USDC pair on Soroswap | `CBBYXCCO5TQR6JWXM6FRTWCEE6J5WDI3A2PVMRD6RQL2SDGO5WZC7MKK` |
+| Lending pool on Blend v2 | `CCEW2UZNNXYIZXQIEN2YYJVBULIYQWRJW3UUGVMNB4B3JM7EVTGT5PPK` |
 
-Each runs the Wasm that the current source builds (`pnpm wasm:hashes`). The earlier ones are listed under `superseded` in `deployments/testnet.json`.
+The bond, the price contract, PTSI, the vault and the stand-in oracles run the Wasm that the current source builds (`pnpm wasm:hashes`); `pnpm proof` compares the hash of the desk and its USDC too. The pools are Soroswap's and Blend's. The contracts before these are in [release.md](release.md#the-contracts-before).
 
 The rules in short: borrow up to 90% of the bonds' value while the official price is under 12 hours old, falling to 80% at 72 hours and to nothing after 96; an account can be closed by anyone only if its debt stays above 92% of its bonds' value for more than 24 hours after being reported. All parameters and why: [`docs/parameters.md`](parameters.md), [`docs/vault.md`](vault.md).
 
 ## What keeps testnet alive
 
 - **The price, from the app.** With its two keys, the app refreshes the prices when a visitor arrives: [below](#prices-that-refresh-themselves).
-- **The price, from a job.** The GitHub workflow [`Price reporter`](../.github/workflows/reporter.yml) runs `scripts/report-nav.ts` every hour and by hand from the Actions tab. It copies the newest official value of a real tokenized Treasury bond, USTRY, from Stellar mainnet (read-only, no key) and refreshes the three stand-in oracles around it. It needs two repository secrets, `POTOSI_ISSUER_SECRET` and `POTOSI_REPORTER_SECRET` (the output of `stellar keys secret potosi-issuer` and `stellar keys secret potosi-reporter`); once the sources have an admin of their own, `POTOSI_SOURCES_SECRET` in place of the first. Without them a run does nothing and says so. If neither the job nor the app refreshes the prices for more than 2 hours, nobody can get dollars on testnet until one does; everything else keeps working.
+- **The price, from a job.** The GitHub workflow [`Price reporter`](../.github/workflows/reporter.yml) runs `scripts/report-nav.ts` every hour and by hand from the Actions tab. It copies the newest official value of a real tokenized Treasury bond, USTRY, from Stellar mainnet (read-only, no key) and refreshes the three stand-in oracles around it. The oracles' admin is `potosi-sources`, a key that can do nothing else, and the official value is signed by `potosi-reporter`. So it needs two repository secrets, `POTOSI_SOURCES_SECRET` and `POTOSI_REPORTER_SECRET` (the output of `stellar keys secret potosi-sources` and `stellar keys secret potosi-reporter`). `POTOSI_ISSUER_SECRET`, which the contracts before needed, is of no use to it now: remove it. Without the two a run does nothing and says so. If neither the job nor the app refreshes the prices for more than 12 hours, nobody can get dollars on testnet until one does; everything else keeps working.
 - **Blend's price.** The lending pool uses a price typed in by us (PTSI = USDC = 1) and stops accepting it about a day after the last refresh. `pnpm markets:setup` refreshes it once it is more than 12 hours old. Nothing does this automatically: run it before using `pnpm blend:demo`.
 
 ### Prices that refresh themselves
 
 When a visitor opens the first screen, the account or **Take out dollars** and a source's reading is over 60 minutes old, the page asks the app's own `POST /api/prices`. The route does one round of `scripts/report-nav.ts`, with the same code (`mirrorRound` in `scripts/lib/report-nav.ts`): it copies USTRY's newest official value if it is newer, and refreshes the three stand-in sources. The page says "Updating prices" and goes on. If it fails, the page says that prices are being updated and offers another try and the recorded loan. It needs no `stellar` CLI: `services/prices` signs with the SDK.
 
-**Who may write what, on testnet** (read from the contracts on 2026-12-27):
+**Who may write what, on testnet** (the contracts deployed on 2026-12-30):
 
 | Question | Answer |
 |---|---|
-| Who is the admin of the three stand-in sources? | `GCHRG75F…`, for all three. The same key is the admin of the vault, PTSI and the price contract, and the bond's issuer |
+| Who is the admin of the three stand-in sources? | `GAW5VB2H…`, for all three, and of nothing else. `GCHRG75F…` is the admin of the vault, PTSI, the price contract and the desk, and the bond's issuer |
 | Who may call `report_nav`? | Only the price contract's reporter, `GA6ZN5UF…`. The contracts give that key nothing else to do |
-| Can the price contract read other sources without a new deployment? | Yes: `set_oracles`, signed by its admin. In the [next release](release.md), `propose_rules`, in force five days later. A source's own admin is fixed when it is created |
+| Can the price contract read other sources without a new deployment? | Yes: `propose_rules`, signed by its admin, in force [five days later](parameters.md#the-delay). A source's own admin is fixed when it is created |
 
-So the web server must not get the sources' present key. `scripts/handover-sources.ts` creates three new sources, whose admin is a new key that can do nothing else, and points the price contract at them. Until that is done, the route cannot refresh the shared sources.
-
-```bash
-# 1. A new key that will only refresh the sources, in the stellar CLI that has potosi-issuer
-stellar keys generate potosi-sources --fund --network testnet
-# 2. Check, then do it. The argument is the PUBLIC address
-node scripts/handover-sources.ts --new-admin "$(stellar keys public-key potosi-sources)"
-node scripts/handover-sources.ts --new-admin "$(stellar keys public-key potosi-sources)" --send
-# 3. Commit the three files it changed, and publish the app again with the two keys below
-```
+So the web server can hold the sources' key: it is of use for nothing else. `scripts/deploy-price.sh --fresh --sources` created the sources with `potosi-sources` as their admin, and recorded its address as `accounts.sources` in `deployments/testnet.json`. To give the sources another admin, deploy others: `propose_rules` points the price contract at them, five days later.
 
 | Setting on the host | Value |
 |---|---|
@@ -257,14 +249,14 @@ One refresh, 30 minutes, 20 seconds and 48 are counted in memory, so **they hold
 `pnpm prices:rehearse` proves it on contracts of its own, because the shared ones may be refreshed by the job at any moment:
 
 ```bash
-pnpm prices:rehearse create --dir <folder outside the repository>   # --age 180 dates the readings three hours back
-pnpm prices:rehearse run --dir <folder>                             # over two hours later: old prices, one visitor, dollars
+pnpm prices:rehearse create --dir <folder outside the repository>   # --age 780 dates the readings thirteen hours back
+pnpm prices:rehearse run --dir <folder>                             # with readings over twelve hours old: old prices, one visitor, dollars
 pnpm prices:rehearse run --dir <folder> --no-keys                   # what the visitor sees when it is off
 ```
 
 ### The desk that sells test bonds
 
-`/buy` sells test bonds for test USDC at the official value ([what is simulated](simulated.md#testnet)). On testnet it stays hidden until somebody with the identity `potosi-issuer` deploys the desk. That takes the `stellar` CLI, rustup and an official value under 96 hours old:
+`/buy` sells test bonds for test USDC at the official value ([what is simulated](simulated.md#testnet)). On testnet the app offers it because `deployments/testnet.json` names a desk, deployed on 2026-12-30. Deploying another takes the identity `potosi-issuer`, the `stellar` CLI, rustup and an official value under 96 hours old:
 
 ```bash
 pnpm desk:deploy             # checks everything and says what it would do. Sends nothing
@@ -279,7 +271,7 @@ Then commit `deployments/testnet.json` and publish the app again. The fee sponso
 
 The admin of the testnet contracts is a classic account, `potosi-issuer`, with one key. These commands make it need 2 of 3. **Nobody has run them on it.** They were rehearsed on 2026-12-27 on a throwaway account ([transaction `34732fe1…`](https://stellar.expert/explorer/testnet/tx/34732fe17588f7bce055ca8e45acebfb01ed17e36adb0570841450cabc0fbac6)) with the `stellar` CLI 26.1.0.
 
-> **Before anything else.** While the three stand-in price sources have `potosi-issuer` as their admin, whatever refreshes them signs with that key alone. With 2 of 3 it fails, and 2 hours later nobody can get dollars on testnet. Nothing that runs unattended can collect a second signature. [Hand the sources over](#prices-that-refresh-themselves) to a key of their own first.
+> **The upkeep does not depend on it.** Nothing that runs unattended can collect a second signature. The stand-in price sources have an admin of their own, `potosi-sources`, so [what refreshes them](#prices-that-refresh-themselves) goes on. The script checks that `deployments/testnet.json` records it, and warns if not.
 
 ```bash
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin-two-of-three.ts          # the account now, and the commands in order
@@ -298,15 +290,12 @@ Every script below signs as `potosi-issuer` alone.
 
 | What | What it signs | With 2 of 3 | What to do |
 |---|---|---|---|
-| The [Price reporter](../.github/workflows/reporter.yml) workflow and `scripts/report-nav.ts` | `set_price` on the stand-in sources | Fails, until the sources have their own key | Hand them over first. Then remove the `POTOSI_ISSUER_SECRET` repository secret: it is one of the three keys, kept on GitHub |
-| `pnpm break-it` | Freeze and release in one attack; before the handover also the lie of the oracle | Exits 1, with nothing left frozen. `--record` cannot record a full run | `pnpm break-it --no-admin`. For a full run, undo, run, set it up again |
+| `pnpm break-it` | Freeze and release in one attack | Exits 1, with nothing left frozen. `--record` cannot record a full run | `pnpm break-it --no-admin`. For a full run, undo, run, set it up again |
 | `node scripts/run-path.ts` (`pnpm path:testnet`) | Freeze, clawback, release and exit-only | Exits 1 in the section "agent and freeze" | Without the identity in its CLI config it skips the section, as `pnpm demo` does |
-| `scripts/handover-sources.ts --send` | Deploys the sources and calls `set_oracles` | Fails | Run it before. To change the sources' key later, undo first |
-| `scripts/set-price-params.sh --send` | `set_params` | Fails | Without `--send` it prints the unsigned envelope: `stellar tx simulate`, two signatures, send |
 | `scripts/deploy-bond.sh`, `deploy-price.sh`, `deploy-vault.sh` | Deploys and setup | Fail at the first transaction | Undo first, or deploy with another admin |
-| By hand: `pause`, `set_exit_only`, `set_reporter`, `freeze` and the rest | One call | Refused with one signature | The two steps above |
+| By hand: `pause`, `set_exit_only`, `suspend_reporter`, `propose_rules`, `freeze` and the rest | One call | Refused with one signature | The two steps above |
 
-Keeps working, because it uses other keys or none: the app, its sponsor and its price route (which refuses the admin's key anyway), `pnpm demo`, `pnpm test:e2e` and `test:e2e:testnet`, `pnpm proof`, `pnpm judge`, `accrual`, `peg:check`, `markets:setup`, `markets:demo`, `blend:demo`, `security:demo`, `mainnet:rehearse`, `prices:rehearse`, the x402 and CCTP commands, `keeper`, the `record:*` commands and `watch:issuer`. On testnet all of them that need dollars still need fresh prices: see the first row.
+Keeps working, because it uses other keys or none: the app, its sponsor and its price route (which refuses the admin's key anyway), `pnpm demo`, `pnpm test:e2e` and `test:e2e:testnet`, `pnpm proof`, `pnpm judge`, `accrual`, `peg:check`, `markets:setup`, `markets:demo`, `blend:demo`, `mainnet:rehearse`, `prices:rehearse`, the x402 and CCTP commands, `keeper`, the `record:*` commands and `watch:issuer`. On testnet all of them that need dollars still need fresh prices: [what keeps them so](#what-keeps-testnet-alive).
 
 ## Publishing the app
 
@@ -335,7 +324,7 @@ No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `
 | Swap market | A PTSI/USDC pool on Soroswap's testnet contracts with a test USDC. [Markets](markets.md) |
 | Lending market | A Blend v2 pool with [assumed prices](markets.md#the-assumed-prices). The Lending screen uses it |
 | USDC from Ethereum | One real transfer over CCTP from Sepolia, command line only. That USDC is not used by anything else here yet |
-| Closing an account over the 92% line | Exercised on testnet on separate contracts, with a 60 s delay instead of 24 h (`pnpm security:demo`, [security.md](security.md#shown-on-testnet)). Never on the shared vault, and not simulated in the app |
+| Closing an account over the 92% line | Exercised on testnet on separate contracts, with a 60 s delay instead of 24 h ([security.md](security.md#shown-on-testnet)). Never on the shared vault, and not simulated in the app |
 | Mainnet | Nothing, and the app cannot select it. [What a small run would take](mainnet.md), and what blocks it today |
 
 Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded outputs of the testnet proofs are in [`docs/evidence/`](evidence).
@@ -345,7 +334,7 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 | Symptom | Cause and fix |
 |---|---|
 | `Module not found: Can't resolve 'smart-account-kit'` (or any module) | Dependencies changed since your last install. Run `pnpm install` |
-| On testnet, getting dollars is refused or a script says the price is stale | The oracle readings are older than 2 hours. On a site with the two price keys, open the first screen and it refreshes them. Otherwise check the last run of the Price reporter workflow, or run `node scripts/report-nav.ts --once` with the two admin identities |
+| On testnet, getting dollars is refused or a script says the price is stale | The oracle readings are older than 12 hours. On a site with the two price keys, open the first screen and it refreshes them. Otherwise check the last run of the Price reporter workflow, or run `node scripts/report-nav.ts --once` with the two admin identities |
 | "Prices are being updated" stays on the screen | `/api/prices` is off or failing. 503: a key is missing or refused. 502: the server log says which call failed; "may not call set_price" means that the sources still have [another admin](#prices-that-refresh-themselves) |
 | The app shows the wrong mode | The mode is read at build or start. Change `.env` (or the host's variable), then restart `pnpm dev` or rebuild |
 | The fingerprint entry is off on the first screen | Not on testnet mode, or no sponsor: set `POTOSI_SPONSOR_SECRET` and start again (`/api/sponsor/health` should answer 200) |

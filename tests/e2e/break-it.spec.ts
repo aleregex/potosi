@@ -143,8 +143,9 @@ test("on testnet the recorded run is shown when the setup fails, with a link to 
   }
 
   await expect(shown.getByTestId("recorded-oracle-row").filter({ hasText: "Dropped" })).toHaveCount(1);
+  // The release refuses a price while one source lies, so the record has a price before and none during.
   await expect(shown.getByTestId("recorded-price")).toHaveText(
-    /^Price used for getting dollars: (\$\d+\.\d{7}) before, \1 during the lie \(unchanged\)\.$/,
+    /^Price used for getting dollars: \$\d+\.\d{7} before\. During the lie the contract gave no price, so nobody could get dollars\.$/,
   );
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
@@ -154,7 +155,7 @@ test("on testnet the recorded run is shown when the setup fails, with a link to 
 /** The rejections each live attack has to show, in order, and how many allowed calls must work. */
 const LIVE_REJECTIONS: Record<AttackId, string[]> = {
   "over-mint": ["AboveLimit (4)"],
-  "lying-oracle": ["AboveLimit (4)"],
+  "lying-oracle": ["PriceDeviation (6)"],
   "frozen-collateral": ["PositionFrozen (8)", "PositionFrozen (8)"],
   "thieving-agent": [...Array<string>(3).fill("Error(Auth, InvalidAction)"), "AgentLimitExceeded (15)", "NotAuthorized (1)"],
   weekend: ["AboveLimit (4)"],
@@ -207,13 +208,13 @@ async function allLiveAttacks(page: Page) {
   await expect(page.getByTestId("february-naive")).toHaveText("$10,871,337.05");
   await expect(page.getByTestId("february-potosi")).toHaveText("$0.00");
 
-  // Three sources before the lie and three during it: only the liar is dropped, and the price stays.
+  // Three sources before the lie and three during it: only the liar is dropped, and the contract gives no price meanwhile.
   const rows = page.getByTestId("attack-lying-oracle-oracle");
   await expect(rows).toHaveCount(6);
   await expect(rows.filter({ hasText: "Dropped" })).toHaveCount(1);
   await expect(rows.nth(3)).toContainText(/Reflector.*Dropped/);
   await expect(page.getByTestId("attack-lying-oracle-price")).toHaveText(
-    /^Price used for getting dollars: (\$\d+\.\d{7}) before, \1 during the lie \(unchanged\)\.$/,
+    /^Price used for getting dollars: \$\d+\.\d{7} before\. During the lie the contract gave no price, so nobody could get dollars\.$/,
   );
   await expect(page.getByTestId("attack-weekend-notes")).toContainText("Not live: the 42-hour weekend itself");
 }

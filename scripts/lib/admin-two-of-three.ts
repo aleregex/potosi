@@ -183,7 +183,7 @@ export function afterSteps(names: Names): Step[] {
 
 /**
  * What to decide before. `sources` is the admin of the stand-in price sources
- * that scripts/handover-sources.ts records: without one, the admin's key alone
+ * that scripts/deploy-price.sh records: without one, the admin's key alone
  * is what keeps the prices fresh.
  */
 export function warnings(sources: string | undefined): string[] {
@@ -193,8 +193,8 @@ export function warnings(sources: string | undefined): string[] {
           "STOP: THIS WOULD BREAK THE UPKEEP OF THE LIVE DEMO.",
           "The stand-in price sources still have the admin as theirs, and whatever refreshes them signs",
           "with its key alone: the hourly Price reporter workflow and scripts/report-nav.ts. After 2 of 3",
-          "they fail, and 2 hours later nobody can get dollars on testnet. First hand the sources over to",
-          'a key of their own (docs/running.md, "Prices that refresh themselves"), then come back here.',
+          "they fail, and 12 hours later nobody can get dollars on testnet. First deploy sources with",
+          'an admin of their own (scripts/deploy-price.sh --fresh --sources), then come back here.',
         ]
       : ["The stand-in price sources have an admin of their own, so the prices keep being refreshed."];
   return [

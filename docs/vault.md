@@ -1,6 +1,6 @@
 # Vault and PTSI
 
-> This page describes the source in this repository, the release `delays-and-bounds`. The contracts on testnet are the ones before it, until the steps of [release.md](release.md) are carried out: it lists every difference.
+> This page describes the release `delays-and-bounds`, which testnet runs since 2026-12-30. [release.md](release.md) lists every difference with the contracts before it.
 
 `contracts/vault` holds tokenized Treasury bonds as collateral and issues PTSI against them. `contracts/ptsi` is the PTSI token.
 
@@ -276,7 +276,7 @@ What still works in each situation:
 | 8 | `PositionFrozen` | The user is frozen |
 | 9 | `VaultFrozen` | The vault is frozen |
 | 10 | `InsufficientCollateral` | More than was deposited |
-| 11 | `RepayExceedsDebt` | Nothing is owed. In the contracts on testnet, also more than is owed |
+| 11 | `RepayExceedsDebt` | Nothing is owed. In the contracts before 2026-12-30, also more than is owed |
 | 12 | `NotEnoughBacking` | Not enough bonds in the reserve, or in the target, to redeem |
 | 13 | `AmountTooSmall` | Worth nothing after rounding |
 | 14 | `InvalidRecipient` | Paying the vault itself, or naming the vault or oneself as agent |
@@ -294,7 +294,7 @@ What still works in each situation:
 | 307 | `ReserveSufficient` | The reserve covers the redemption: use `redeem` |
 | 308 | `ExitOnly` | The admin only lets value out |
 | 309 | `UnbookedLoss` | Bonds are missing, and it is not settled who pays for them |
-| 310 | `PtsiExists` | `settle` when all the debt can be repaid with the PTSI that exists. In the contracts on testnet, also for more than what cannot |
+| 310 | `PtsiExists` | `settle` when all the debt can be repaid with the PTSI that exists. In the contracts before 2026-12-30, also for more than what cannot |
 
 A missing signature is refused by the network with an authorization error (`Error(Context, InvalidAction)`), not with code 1.
 

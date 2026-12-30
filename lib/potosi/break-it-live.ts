@@ -90,7 +90,7 @@ export interface LiveAttack {
 /** The rejection each attack is known by. The agent attack has others besides. */
 export const LIVE_EXPECTED: Record<AttackId, ErrorName> = {
   "over-mint": "AboveLimit",
-  "lying-oracle": "AboveLimit",
+  "lying-oracle": "PriceDeviation",
   "frozen-collateral": "PositionFrozen",
   "thieving-agent": "NotAuthorized",
   // The price is hours old, not 96 h: the limit has moved, minting is not paused.

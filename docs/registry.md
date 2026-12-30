@@ -20,7 +20,7 @@ From Stellar's guide, [Verify a deployed contract](https://developers.stellar.or
 **Our contracts cannot get it as they are.** They were built on a computer, without `source_repo`:
 
 ```
-$ stellar contract info build --id CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT --network testnet
+$ stellar contract info build --id CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK --network testnet
 ❌ error: 'source_repo' meta entry is not stored in the contract
 ```
 
@@ -75,9 +75,9 @@ cargo install --locked stellar-registry-cli
 | Name | Version | Wasm | Contract |
 |---|---|---|---|
 | `unverified/potosi-bond` | 0.1.0 | `d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038` | `CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI` |
-| `unverified/potosi-price` | 0.1.0 | `2be3820b962d2e31c5b19d091cadbfb3604ebed234c7ddcd401106da18275d00` | `CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX` |
-| `unverified/potosi-ptsi` | 0.1.0 | `0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72` | `CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN` |
-| `unverified/potosi-vault` | 0.1.0 | `cc50db74dc8329f7230f477a78e001539ba19f3bb39b8cd6a887d73666bc47b6` | `CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT` |
+| `unverified/potosi-price` | 0.1.0 | `0f6948f325de9d319929fd7f5c5a3ff1d0bb6e9edfdeef5c1dac17668d5c041e` | `CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C` |
+| `unverified/potosi-ptsi` | 0.1.0 | `0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72` | `CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK` |
+| `unverified/potosi-vault` | 0.1.0 | `51669cfd540c094565183826ba20ae3fbf980d77e506a51a68d4a482a19f5703` | `CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK` |
 
 The names are proposals. Whether they are free was not checked. The test oracle is a stand-in, so there is no reason to publish it.
 

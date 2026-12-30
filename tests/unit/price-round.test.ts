@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import deployment from "../../deployments/testnet.json";
 import { classifyOracles, mintPrice, navAccrued, oracleMedian } from "../../lib/potosi/pricing";
-import { LIVE_PARAMS } from "../../lib/potosi/params";
+import { DEFAULT_PARAMS, HOUR } from "../../lib/potosi/params";
 import { followOf, mirrorRound, sourcePrice, type Follow, type NavPoint, type Reading, type RoundPorts, type Source } from "../../scripts/lib/report-nav";
 
 const NOW = 1_798_200_000n;
@@ -61,9 +61,9 @@ describe("one price round", () => {
   });
 
   /**
-   * The contracts on testnet are the ones before docs/release.md: they stop
-   * lending when the sources are 0.50% away or 2 hours old. Whatever mainnet
-   * says, a round has to leave them with a price.
+   * The contracts before docs/release.md stop lending when the sources are 0.50%
+   * away or 2 hours old. A site on a record without the mark still serves them,
+   * and whatever mainnet says a round has to leave them with a price.
    */
   it.each<[string, Reading, bigint]>([
     ["a new real value", { value: 100_050_000n, timestamp: Number(NOW) - 60 }, 46_800n],
@@ -73,14 +73,15 @@ describe("one price round", () => {
     ["a real value under an invented one", { value: 99_000_000n, timestamp: Number(NOW) - 90_000 }, 46_800n],
   ])("leaves the contracts before the release able to lend, with %s", async (_, real, age) => {
     const { done, held } = await round(real, age, "testnet");
-    const accrued = navAccrued(held.nav, Number(NOW - held.timestamp), LIVE_PARAMS);
+    const params = { ...DEFAULT_PARAMS, oracleMaxAgeSecs: 2 * HOUR };
+    const accrued = navAccrued(held.nav, Number(NOW - held.timestamp), params);
     const published = done.filter((line) => !line.startsWith("report")).map((line, at) => ({ name: line[0], price: BigInt(line.split(" ")[1]) / 10n ** BigInt(SOURCES[at].decimals - 7), timestamp: Number(NOW) }));
     expect(published).toHaveLength(SOURCES.length);
-    expect(() => mintPrice(accrued, oracleMedian(classifyOracles(published, Number(NOW), accrued, LIVE_PARAMS), LIVE_PARAMS), LIVE_PARAMS)).not.toThrow();
+    expect(() => mintPrice(accrued, oracleMedian(classifyOracles(published, Number(NOW), accrued, params), params), params)).not.toThrow();
   });
 
-  it("chooses by the mark in the deployment record, which today's has not", () => {
-    expect(followOf(deployment)).toBe("release" in deployment ? "real" : "testnet");
+  it("chooses by the mark in the deployment record, which today's has", () => {
+    expect(followOf(deployment)).toBe("real");
     expect(followOf({})).toBe("testnet");
     expect(followOf({ release: "delays-and-bounds" })).toBe("real");
   });

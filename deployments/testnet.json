@@ -10,50 +10,47 @@
     "wasmSha256": "d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038"
   },
   "price": {
-    "contractId": "CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX",
-    "wasmSha256": "2be3820b962d2e31c5b19d091cadbfb3604ebed234c7ddcd401106da18275d00",
+    "contractId": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
+    "wasmSha256": "0f6948f325de9d319929fd7f5c5a3ff1d0bb6e9edfdeef5c1dac17668d5c041e",
     "asset": {
       "Other": "TBOND"
-    },
-    "transactions": {
-      "setOracles": "1e5d6be165f5587fc82159b422dd42bb23f73ff5b6c6d357447e792bb00d1bda"
     }
   },
   "testOracles": [
     {
       "standsFor": "Reflector",
-      "contractId": "CBRO3B4VGH255VO5LXZZAX33QLSDGPTTICHKUZSZDQ3MFPLS47FT6LQZ",
+      "contractId": "CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7LE",
       "decimals": 7,
       "spreadBps": -2
     },
     {
       "standsFor": "RedStone",
-      "contractId": "CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM",
+      "contractId": "CATPSDYHRS7ZPTIALRLOFOC44UVNEAAG5THXSJHFCSZASRVRE5SMGM3D",
       "decimals": 8,
       "spreadBps": 0
     },
     {
       "standsFor": "Chainlink",
-      "contractId": "CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7",
+      "contractId": "CDFYBQYEWD3PTMY33D2JEUSL3SOYL3ROSEKXLMSV2K567A3I2RBDHDHM",
       "decimals": 14,
       "spreadBps": 3
     }
   ],
   "ptsi": {
-    "contractId": "CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN",
+    "contractId": "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK",
     "wasmSha256": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72"
   },
   "vault": {
-    "contractId": "CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT",
-    "wasmSha256": "cc50db74dc8329f7230f477a78e001539ba19f3bb39b8cd6a887d73666bc47b6"
+    "contractId": "CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK",
+    "wasmSha256": "51669cfd540c094565183826ba20ae3fbf980d77e506a51a68d4a482a19f5703"
   },
   "desk": {
-    "contractId": "CBCAA6WFCJSPLLF2HL5KC2Z2XUMEB3MJGJCIAA6CFYSAD4MNQ2JCQQRF",
+    "contractId": "CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND",
     "wasmSha256": "a21349cec2a69c5d933c2034b61f8be0ae473db1efea1a5ad2e1a6421832ddae",
     "bond": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
-    "price": "CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX",
+    "price": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
     "usdc": {
-      "contractId": "CAM22JJACCV56ER2BU4STVE3HT52RO45XCTA6D2NHYI2KANOBNYRVFPG",
+      "contractId": "CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW",
       "wasmSha256": "d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038",
       "name": "Potosi Test USDC",
       "symbol": "TUSDC",
@@ -65,19 +62,19 @@
       "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
       "factory": "CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY",
       "usdc": "CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F",
-      "ptsi": "CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN",
+      "ptsi": "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK",
       "transactions": {
-        "bondFaucet": "88dbee05889f42276ec40447a5acf16af42f17bc4ee1210b7f03924ea83e7650",
-        "deposit": "92a475fa5ebfe7c3cd7d58c20402c1240f4f8e1beb9a4ba25008babae8c79eb4",
-        "mint": "b70381f15284ecb6416a4163e0d9bdd272c2686b5e4d7a48322bd70b5993551c",
-        "addLiquidity": "1d143361082676f3287d120760778ce304764eea660c028b182c65711e8b207f"
+        "bondFaucet": "4a6d8b70b4f034e9cd15ecca795787337b7f10ff698182b50a320d2cb7d431c3",
+        "deposit": "4586a461462eb47420469d2a52c6719e63cf75d6c70988114b34ef5d567152e3",
+        "mint": "265845f44bfe2b2de3467c1082ea1d4ef17320674b343f792d7ada4b7b9fbaad",
+        "addLiquidity": "aefe94869e36532d20d6e15a7dd17547a40cd025b805a46e3ccc13e83806ea59"
       },
       "marketMaker": "GCIZPJR63O2WD3CJC5QQTHDFD4ZQY4KVBV3DK5MOBXTCOJN6ILJQUKYU",
       "seeded": {
         "ptsi": "500.0000000",
         "usdc": "500.0000000"
       },
-      "pair": "CA4N5VGZIKYUHTKQNWIQ53QMPKKMONKX4NINDHGDE2YCAFNX2ZJSKIOO"
+      "pair": "CBBYXCCO5TQR6JWXM6FRTWCEE6J5WDI3A2PVMRD6RQL2SDGO5WZC7MKK"
     },
     "blend": {
       "poolFactory": "CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6",
@@ -85,135 +82,135 @@
       "backstopToken": "CA5UTUUPHYL5K22UBRUVC37EARZUGYOSGK3IKIXG2JLCC5ZZLI4BDWDM",
       "blnd": "CB22KRA3YZVCNCQI64JQ5WE7UY2VAV7WFLK6A2JN3HEX56T2EDAFO7QF",
       "usdc": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
-      "ptsi": "CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN",
+      "ptsi": "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK",
       "transactions": {
-        "price": "9a27fe3b0409ee2ac34e2e2bec37985ac08bc6b427de22aeae1cd795b87f47e9",
-        "deployPool": "7fedce14dd512b8daac19559d30976ffd91ecf6805fe341c7e527aa28cf1a5be",
-        "queuePTSI": "dd2d141df954b0d82858bc010ac8d9cf2385f24d5a50f811a8d5f80da5ad301a",
-        "setPTSI": "dfd006f530a2e30dae12f78d5d1b697d7c91de22c9f4406626344c872962bfba",
-        "queueUSDC": "be7000751febf1b14b4b6e953b71ef7fcdb3d7c397ae2477e61072bb68160151",
-        "setUSDC": "7b83e0d96e47599bb1fbbeac4d3cdabc3a901b387af96cc926f996b9bacf3a59",
-        "joinComet": "fb1b86096d110c5899ddca5e27098d88cf4a47d1ae28863620b73fdbabff173e",
-        "depositComet": "194a21507682939c350c4fd816c088febe6475d3949fe83c9f56af47d44c9d39",
-        "backstop": "8ca041d7fdcebad802ed28f54127fcd11d6faddb948cf4a2d6ae72cdb0a164cb",
-        "activate": "9fa59eed4a46dcb9c36cab65a584969d3bf3634e3a3229f3e876893df1ebda7c",
-        "supplyUSDC": "4597973b72e7a7e073e5788dc5d10cee29a5c669d3b8ee3eec3ecff554fa315b",
-        "ptsi-bondFaucet": "8c44e78c99b531c7ef4dad2a74df0b5c2805a2464b566ad82d32f870aa447d67",
-        "ptsi-deposit": "103154cbdf2da65f376e8da0469f0499b62717d45f1c7a828511df58b3d163a2",
-        "ptsi-mint": "fe3f6a5cb80ebf0255ee2b01f7b9155b3ce9862df838c9b2501e228f885b9e34",
-        "supplyPTSI": "31133ab44f626a6501bf6629db989ea4a4e4d61c793f6f8e1144afc5e44219bc"
+        "price": "8b4f55179b22a19723f598895f1dae6c7cf3176ed224ca8506caee234104095f",
+        "deployPool": "d909bdbbb23662821e775c5cd6b68dfce3e86b3a656ed5e1585569b4e37d24aa",
+        "queuePTSI": "4e2cf791294cb426497dc14d25503026113f03ebb40d172a14397175889a319b",
+        "setPTSI": "2a1b2984305fd4e5d947d3d51d7a5a11214f7123daab3373f7dea7397e7dbb64",
+        "queueUSDC": "2b71f4b9e2943896bc04b2b43bf12c8e5ba4a01d3ed37323f4c95feb9c2ffd53",
+        "setUSDC": "68925d2c808b39061ca9532986c2db87c67dc29e28c59360d926a9bbb229a3b5",
+        "joinComet": "7a555984c444c3020fdfbefa333e6909b5e15a3021d5ff0e9b2a348873fe5b53",
+        "depositComet": "3871e4b94d4ba4dc7324b669b5cb9dd386a49a2801dbd5c2226f90c193d38170",
+        "backstop": "557078871bf8e5dc41f7d77f0c0ee4306b62b02d1e8e43b7390da968042c23da",
+        "activate": "f6adaf622b75615644b88bcea310d5c10f9d1c01164e1d0a4eedab26a8c5fb12",
+        "supplyUSDC": "825e4a2f2802593f739da10f07fe5f90580496070494e006c0a1492069ccd549",
+        "ptsi-bondFaucet": "2f53871ed7a6d416ad7f196562ed7cec7075c545ec2fc9c31ae9f3b66e7c407a",
+        "ptsi-deposit": "96838d5cfa6c3d394a5c8d296c6aa1b49093ea79ae8c65fdbff059180c2fa5d8",
+        "ptsi-mint": "bd97598bdff4a74708ed2c4fb912a628c856cd53da3e56852959fa1edf4a90c1",
+        "supplyPTSI": "e82fc64fadba316a8d118e8cb158e5826cfa711a7bdf0420c2c09f61e36c9def"
       },
       "oracle": "CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ",
       "oracleWasmHash": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
-      "pool": "CA7BH4WW6SLWOBQIONR5BL2NZCCAPBYECM3MDFKMRXSOPLLFZUSK73DM",
+      "pool": "CCEW2UZNNXYIZXQIEN2YYJVBULIYQWRJW3UUGVMNB4B3JM7EVTGT5PPK",
       "claims": [
         {
-          "account": "GA3EC5ZVAZ7IJC3XD6HFYAHARHAXBO76LNDBWS7DBZRRUI5G2ESFHNE4",
-          "tx": "264961a24db89aee4e22fa8ff52adbc827d5d34e54af8ec8bd8ecab72275db06"
+          "account": "GB6WE7EMOS7ZQCOE6NLODS7XB5ZN7B5WWMBZBN377RER237EXUFFN5WB",
+          "tx": "5a5b2efb73d5f826b9a552645b0fa53975dedddb3a09d22c20a5ebe7cd35148b"
         },
         {
-          "account": "GCD3W3XF7CSHM4ANZRFPBGD4J67ZPQQLR7A3SBBCOB4XBDRQQF6WJIX4",
-          "tx": "895b88a4b70a08f92c83945fddcbb9889820ab83c9ee4f63c8e5a574f0acf192"
+          "account": "GBLAKPFTRTDJ2JE6JX4IFOY22EH22ZLSJRV4IQSWWUEPJ4ZMMAQ6MHMR",
+          "tx": "36a91d70c276ddde8e190ed13f833f8b291ab2f5a4e6bad7f9e5702953f29bbb"
         },
         {
-          "account": "GBINQDY5PRIGFHNLADM5NDBGV7UWHHIQQT3F52EBBV6AKNTNSDUBS3AK",
-          "tx": "b8860119072664d87d1d131f847bd621400daff17e526371ee3f250f36b24ed0"
+          "account": "GBQMITDU3UVMEB7HFIDMBXXOKI7BPS4NAOTRN4BI7T2OEE56KHF4C2KW",
+          "tx": "e70b6cb584cabbeef5ee711e0675a8cc5b880d2bd29db6aea9dfd48b099fa228"
         },
         {
-          "account": "GB4ERXGYPJ5PUPCQQAVUDQEDX4B4CENVH2GK2CYGGLE6K5COUZ4DPOOK",
-          "tx": "7875799ff6be32b5f14995a98e6699783699fb31bf14da097ad05695c63855b5"
+          "account": "GCO5WSO5O4PQIHSUIKHIHVQWVDSA23PDVOOYLDPDQ263RF4NR7OVMGQM",
+          "tx": "ac34f004f04c43c5a9ba35977cb9ee1bdcfb76fae3c245ebbb5a1493061b9f93"
         },
         {
-          "account": "GD6JWWJQHVD5U3KDWMTDBN2YAQ6LLDYDYNJXFBR664DFGVUY75QFQZKB",
-          "tx": "2b2a3eb41fbada5fa2f92189d31a83e41b0cee47e2e5dd167f72e4ec026e9eff"
+          "account": "GBOLGQGBUBPU7KBPPHPLTL4QOCLU3GKLRO2RF7W3ZHSZJCZGYYYTR4ML",
+          "tx": "807b0538fc858e24765be9e2a3fe52dfc4768ae19964c200b29715aa8b3a6c2f"
         },
         {
-          "account": "GBQIOY2WMZOC5KB3NQV3D5TLMD6HJZX3IHMJXBDEHPGZLQEY2JVW3TVB",
-          "tx": "aadd9fafa76329c8e03bd417eab8f78f270a111f0a0e9b99819caf63abd2d24e"
+          "account": "GAL5KXVKCYCS533YJOHJW3CJGOQKESESNGC56F23CIDU7MXCELQC3KZK",
+          "tx": "fce4ff166f368938d0a1b4cccaaebd3c3d50ed291a47b0db8c4abe248e1a58ec"
         },
         {
-          "account": "GCCNZVGCGXOGB4EY3ZBOWDOIZZOSOCTERJ7HE4YECRDTJROVH6I4BCWF",
-          "tx": "5fb832bcee7ff678241bc3719221796e0ce224c9afa5672c0bc307ddd05637ee"
+          "account": "GCS2J47YZDNEDIV7AG6FGWKGSXEXL5VG2X76P3PILAZXFY3DOTDKXSKL",
+          "tx": "13859338584ef30b6217c3336844c403b5a6ac7e77996c8efa7886a792d052a2"
         },
         {
-          "account": "GC6BM6DDFSTO5KLUBHICYPEIJJFF3PHY6ZSC5USDKHLKPXHKBPWIIW3J",
-          "tx": "b87fdb8f1aa1bfac4891c9ec2eda18510a0cdff7db24401b6fafa9ec45fe2988"
+          "account": "GB7WOIN44GQIUB7BEPHW7QUBGKBTI3U2VJ4UMV6VACY7W5NHSU6IJICQ",
+          "tx": "57efd3f1969db8d6909ee890d41ec0b38abd1e13f99b3a04ac33659004a84b06"
         },
         {
-          "account": "GAEXSAUMELEK75HKKSB65IXTMRY5HH3UD4WIJDPQRFKGHEDLIPHTTA2E",
-          "tx": "c7b27b8d107900b4da13465bc1c1db1064596e54e11bbd22a1adc0c24f970ac6"
+          "account": "GBYTN7WX663IOYCR3WVH3YCXXW6NQMHMH3KU5P4ASUVXEWECTUYSHDCJ",
+          "tx": "e56bd520ed2b9ad0cb063fcc518b80baf9f3409c06408a0adae6c322056994e4"
         },
         {
-          "account": "GBC6LESTOMA4UHERGQJKM2UNCTBQ7JDHWV6UXH4MM7LUYYRNEG2BM5CN",
-          "tx": "7f579166219408a54b0110677f29628a468380c795ea845e636e89e51b853d22"
+          "account": "GCCEGOFVWTHQ4P7BZ43BMAG4YFAGJ4OSNFXTKPMXBO2TIXLQYF4J2KKW",
+          "tx": "9472645c24eb4b1c9f3a7203ad39a285918e615e4712a92e92c7577a0b0c4a08"
         },
         {
-          "account": "GANB3GO5KYMAJMF2M3AWDP3F4OLHSH44UYQ73IMWHQPQXB7DTTTGHY7A",
-          "tx": "3ca619472cae74065ac8503f4364191a995abb5ba7c9a4e94430791db14b172c"
+          "account": "GAVTFRRR44DWJ2LSQMNDBDQJRJ5624NXMNSOAVSN2UPLYZIZUQ5ZA63N",
+          "tx": "5be73a1470782b8ba0916cf0b234cdbd7b590e71daf25b251fee610b0b262d8f"
         },
         {
-          "account": "GAUD7ZFPJBVXE3ZTWK2C6BQOGD473KDR2HTQWV6VZ42XU4EC2PE6NQZH",
-          "tx": "7629ecc29aaf520264aa4f284216ec3a3e7be4f9b8394bc2702d98e9cd810af0"
+          "account": "GAVVGBOYECSUX4UDSXVORZF4D4U25IEHZJGNJX6MM7PGTBPFNGHD3KBX",
+          "tx": "a2647ae431a093dae3e0a695b5ff20662ac56d56c938926b9f7a47ea8fb1a8e6"
         },
         {
-          "account": "GCCODLXQYS3OPOIF3FOLTP2PD6W6VEYM2OYD4NMPELQJFAYP2GL3UCAT",
-          "tx": "a579b37efb4fb77e828e452f67016da75af8e2d35849ec9c74d6f7f89b58abc9"
+          "account": "GAMNHBVKXWD2B7RCZHJ2VQUQVRPDALTOIICJM3JIHS5ULQEPM6I3OPT5",
+          "tx": "84f0411e60453cc2a48b69ee06b2d284d58a2677ec8e809fcc98240d3dfc7742"
         },
         {
-          "account": "GC6ZOWIABE5NCWXYVKOI4AXHH4NMU6WUCFIDS6MSGNVA76WKPTW3JKVK",
-          "tx": "58822fbfc1637a8e576ac1e7c2130f37a45254613ecb9019c2f678f472ff1677"
+          "account": "GAI2IFKDI76O5EG6ZV6CPJCNX4NWI2KIX22QHFHXBVARLNGKEKSQFEC4",
+          "tx": "e5b3720a5622f2cf4b814f852d6d9156d7bbe610ebad97f02fd77468089f8c4b"
         },
         {
-          "account": "GAAL4RAI7WE5R2G5Q7K4IRMXYM4UK2KTMKSQ5DFN2H2WDEOWXKDALXTV",
-          "tx": "9ee3950f78fbd073733d87738e260fcd76aae4e7b324dae54c9ba463dc391990"
+          "account": "GBHXW2BYYGML2WEPDE5DY3AFHPFNFX42XJXY2762PNW7OPOGMEYEJ2OU",
+          "tx": "7ba8c7cee1efec71f36c801b1102cf1f16de677086e81ebfa0a7024c16f8ccaa"
         },
         {
-          "account": "GAYHPMP5NZMFMV7CTZ3H27ECD24T44B4IWXCZ3WB26KMAWCNYRRQYC5F",
-          "tx": "94cfc25bc55182afd7677d24622dd8507bf83a85b753e46efd117f366320da95"
+          "account": "GACAC4LTVST6R52ZXOFRGUTHYUAC4HIAVY5KNDRE3JLSQTZ2W3OFD5KF",
+          "tx": "36549eef775e33992cf826710788355c96ffeaba56f5e5e996bfb244de86ac43"
         },
         {
-          "account": "GCB2A7VYLY7GOFB3G5GR5BZFVB5SUV6EFC3FI7HRHM4VLW4M7LZYN7ZB",
-          "tx": "4fd96631372acbae29db065b9284d30ef5f23fd379198fe5448c42e81a34bd04"
+          "account": "GBJSXJLXOM5EKKOAULDI6HZ3RTQ52KMTIC3TIN77VAUNYJXQ7RHLQG3L",
+          "tx": "e5e87910695d87c4e4ad2dc13fd9b2709f559f3bb57cc9bbf6a6fe07f0d4f5ad"
         },
         {
-          "account": "GAMY555LUZ7Y7PFOTGA2J3H4K24UC2TZL2W3NJTI4NNWRKUG3S2EL4IS",
-          "tx": "cc6080c0d2355cb901b4394ec6e165235ec9384ec660d53777221b9290b7a4c6"
+          "account": "GC2CMKBL3R7ATAORQIYIE543JRFBVUJHTCIK6XWDHOYS6N4CXAIFS5HB",
+          "tx": "9a334890b197afbc7b764c1daa9a87735c8f56ac1414e1a2254a568e7181031e"
         },
         {
-          "account": "GDFXMT6OYULATQARIPQCCSNFDPLD377YJ36CLUSV3AZ6QPM4H7QWG4I2",
-          "tx": "3f2e933b9d4bd9494e431d1f63cf1065d0260a84a1523603950115efb6bece96"
+          "account": "GC5JVWR3MEFQY67HF66PN3TCOWKCAUFVEAFMV2GLMDXLTYI6P3V24SSK",
+          "tx": "1a244543ba52d3701ecd66ff9e5e641eec69efb4e6169d8ca79a4de302e2d5da"
         },
         {
-          "account": "GBZHZSYRF7AM7LSFRI3OJNYBX5RF5YG6BPTO4JV6625UTJEPZWOV6HB4",
-          "tx": "507c1b4079ee7245b13a2792d122dc999a856b5b22804aedffad824e74a39bb6"
+          "account": "GBOAGPOXMLWXXAAWUWJNACGUQPV4PU2KIUBTOO7OPOSHPKVGY3J6ZFQB",
+          "tx": "e89bdf3ed38fa0f13bde46e9a5a73579dce72e3f22c0bcde8f0a5678ac2c1355"
         },
         {
-          "account": "GDSVEYIQZ4I7SAR4MDL3UYUXJ43CPCDTK2PEV4SBWVOALUSJNFXA3LW6",
-          "tx": "0f06b03df0677a46a143183f3573658005db5cac7f707f8ab3037d7836eb342a"
+          "account": "GBPZWLHFCNK4X7XIIALWS2YRHGWPKX26PKHO3BRYI6DKKWC3XZIJ7LPQ",
+          "tx": "0df3523f61b65ec8c77071dc50dc6c363cca0cb6403337d76166644cbeddde7d"
         },
         {
-          "account": "GCUF3ZIPOFEFAGBSLTNHFV6V3VUUGZNQX744IKS6NYU5FKT7CT54VQMA",
-          "tx": "c2a7e18c94a18f0590cc79dc924576f60826e7bf5623685629dc56c8c0bdbb1c"
+          "account": "GCUTMX6OKRVSGMM7AQMUWW4AVH2MBPH32CI27XPLJFPTYXDEFMMTAGCX",
+          "tx": "a594c2e3d2bc41927ef11a0fc16c6c15ae89e39325c30ed060a3277738d52318"
         },
         {
-          "account": "GCQFFMXA6U4ASG3KOVJZJD4SH6USWMKJI4TOLEJIJ3KDLPHFB5FPZK66",
-          "tx": "2334d25f15c2620d81af170e10778dd52b887aceffc6a004b6a5afe02f7a7f70"
+          "account": "GDQC74JP4G2PRKKJ65NFWC62AHK5HTP72TMAMX4Z3UMC6CZ3UYUZTJD4",
+          "tx": "1785453e0a5f6b815205d2c16b914a9fe1cab4f5520340ec0e9c54ea22a9a0e4"
         },
         {
-          "account": "GDAOBXV7CGDGRYZAQVWRQ73XD2EXISOIR2ZH635UGG7LSD3HFT27XRTM",
-          "tx": "c08a18873ebf56801a95956c191760b613a007731674ca4b90afb2cb49891cc9"
+          "account": "GAGCZHVDYLEOWBFCPDADXASAOVSBJ4QMYNDZGCY5OX2VNMFYAX2WVJDZ",
+          "tx": "ea448d5e2e8ffd96967c48fc919b31b6330f69377fa275ef3d8849314e91a359"
         },
         {
-          "account": "GDULYTVE4VHAU7X4BXXIOINRRRUHYFQVSKXROU566SFSKZVI6S666TOT",
-          "tx": "3614ad78a40a2c3ca4a90971e365736a709755b1645c769de575213071621680"
+          "account": "GDDLP732R33BCAZNSXWCTYYAJPS43AYVPRZQA5EI2WNB3FMOPY5QYXVQ",
+          "tx": "a016f27b415ec7e71b569a3d2d6d98e36822be7f60343f4af65c234b6cec44d8"
         },
         {
-          "account": "GDLXQTTWY2RJE2GUDX42H2W3S5SWCA2X4C55YVPQTQOFOIH2F34ZYEBW",
-          "tx": "701d49bf9d5f6f5ab504048205fb2c13de949cf3c19b84579840a41dd9ea8004"
+          "account": "GA2APOJI4SUNUA6PFJ2OCKHP32TYLYZDSVTX7YTSY6BN7V2AW3LLG2KY",
+          "tx": "587f0387ef0d3b3b82a43581fddd4c61549770301330da7f88ea6be802afc87f"
         },
         {
-          "account": "GBG3UL2AXQVUSFLNSKFFIVHX5C5AOMR3PB6VUSMTP2UBLJIWFO3IB2WZ",
-          "tx": "35c6d6d6417064ce062aabcc006b9628e676ae5d9c16c46309bd3576d01066a9"
+          "account": "GDW7Q5TA4SPBL65CUSDTKXG4GALSZVYDSGSXD7K46DA74Y4VZ72IP2YS",
+          "tx": "7594738a3d032c37feec334051d5f1323807e81e2b9dd4b870a3fa91fca27f10"
         }
       ],
       "admin": "GCIZPJR63O2WD3CJC5QQTHDFD4ZQY4KVBV3DK5MOBXTCOJN6ILJQUKYU",
@@ -249,7 +246,7 @@
           "util": 7500000
         }
       },
-      "backstopLp": "22121.1455293"
+      "backstopLp": "22062.8476789"
     }
   },
   "superseded": {
@@ -338,6 +335,61 @@
         "vault": {
           "contractId": "CDNL7T5L3H7SNPK4GFJ2RWDURP3UH3LKNMPL3R2P6BELQ52EHMJG655S",
           "wasmSha256": "5b22076779ef8c6300d445edff5533d1f88b44a8c5a76136d492ba2a7228cb58"
+        }
+      },
+      {
+        "ptsi": {
+          "contractId": "CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN",
+          "wasmSha256": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72"
+        },
+        "vault": {
+          "contractId": "CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT",
+          "wasmSha256": "cc50db74dc8329f7230f477a78e001539ba19f3bb39b8cd6a887d73666bc47b6"
+        }
+      },
+      {
+        "price": {
+          "contractId": "CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX",
+          "wasmSha256": "2be3820b962d2e31c5b19d091cadbfb3604ebed234c7ddcd401106da18275d00",
+          "asset": {
+            "Other": "TBOND"
+          },
+          "transactions": {
+            "setOracles": "1e5d6be165f5587fc82159b422dd42bb23f73ff5b6c6d357447e792bb00d1bda"
+          }
+        },
+        "testOracles": [
+          {
+            "standsFor": "Reflector",
+            "contractId": "CBRO3B4VGH255VO5LXZZAX33QLSDGPTTICHKUZSZDQ3MFPLS47FT6LQZ",
+            "decimals": 7,
+            "spreadBps": -2
+          },
+          {
+            "standsFor": "RedStone",
+            "contractId": "CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM",
+            "decimals": 8,
+            "spreadBps": 0
+          },
+          {
+            "standsFor": "Chainlink",
+            "contractId": "CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7",
+            "decimals": 14,
+            "spreadBps": 3
+          }
+        ],
+        "desk": {
+          "contractId": "CBCAA6WFCJSPLLF2HL5KC2Z2XUMEB3MJGJCIAA6CFYSAD4MNQ2JCQQRF",
+          "wasmSha256": "a21349cec2a69c5d933c2034b61f8be0ae473db1efea1a5ad2e1a6421832ddae",
+          "bond": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
+          "price": "CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX",
+          "usdc": {
+            "contractId": "CAM22JJACCV56ER2BU4STVE3HT52RO45XCTA6D2NHYI2KANOBNYRVFPG",
+            "wasmSha256": "d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038",
+            "name": "Potosi Test USDC",
+            "symbol": "TUSDC",
+            "faucetCap": 10000
+          }
         }
       }
     ],
@@ -752,7 +804,198 @@
           }
         },
         "backstopLp": "22174.2284923"
+      },
+      {
+        "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+        "factory": "CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY",
+        "usdc": "CB3TLW74NBIOT3BUWOZ3TUM6RFDF6A4GVIRUQRQZABG5KPOUL4JJOV2F",
+        "ptsi": "CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN",
+        "transactions": {
+          "bondFaucet": "88dbee05889f42276ec40447a5acf16af42f17bc4ee1210b7f03924ea83e7650",
+          "deposit": "92a475fa5ebfe7c3cd7d58c20402c1240f4f8e1beb9a4ba25008babae8c79eb4",
+          "mint": "b70381f15284ecb6416a4163e0d9bdd272c2686b5e4d7a48322bd70b5993551c",
+          "addLiquidity": "1d143361082676f3287d120760778ce304764eea660c028b182c65711e8b207f"
+        },
+        "marketMaker": "GCIZPJR63O2WD3CJC5QQTHDFD4ZQY4KVBV3DK5MOBXTCOJN6ILJQUKYU",
+        "seeded": {
+          "ptsi": "500.0000000",
+          "usdc": "500.0000000"
+        },
+        "pair": "CA4N5VGZIKYUHTKQNWIQ53QMPKKMONKX4NINDHGDE2YCAFNX2ZJSKIOO"
+      },
+      {
+        "poolFactory": "CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6",
+        "backstop": "CBDVWXT433PRVTUNM56C3JREF3HIZHRBA64NB2C3B2UNCKIS65ZYCLZA",
+        "backstopToken": "CA5UTUUPHYL5K22UBRUVC37EARZUGYOSGK3IKIXG2JLCC5ZZLI4BDWDM",
+        "blnd": "CB22KRA3YZVCNCQI64JQ5WE7UY2VAV7WFLK6A2JN3HEX56T2EDAFO7QF",
+        "usdc": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+        "ptsi": "CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN",
+        "transactions": {
+          "price": "9a27fe3b0409ee2ac34e2e2bec37985ac08bc6b427de22aeae1cd795b87f47e9",
+          "deployPool": "7fedce14dd512b8daac19559d30976ffd91ecf6805fe341c7e527aa28cf1a5be",
+          "queuePTSI": "dd2d141df954b0d82858bc010ac8d9cf2385f24d5a50f811a8d5f80da5ad301a",
+          "setPTSI": "dfd006f530a2e30dae12f78d5d1b697d7c91de22c9f4406626344c872962bfba",
+          "queueUSDC": "be7000751febf1b14b4b6e953b71ef7fcdb3d7c397ae2477e61072bb68160151",
+          "setUSDC": "7b83e0d96e47599bb1fbbeac4d3cdabc3a901b387af96cc926f996b9bacf3a59",
+          "joinComet": "fb1b86096d110c5899ddca5e27098d88cf4a47d1ae28863620b73fdbabff173e",
+          "depositComet": "194a21507682939c350c4fd816c088febe6475d3949fe83c9f56af47d44c9d39",
+          "backstop": "8ca041d7fdcebad802ed28f54127fcd11d6faddb948cf4a2d6ae72cdb0a164cb",
+          "activate": "9fa59eed4a46dcb9c36cab65a584969d3bf3634e3a3229f3e876893df1ebda7c",
+          "supplyUSDC": "4597973b72e7a7e073e5788dc5d10cee29a5c669d3b8ee3eec3ecff554fa315b",
+          "ptsi-bondFaucet": "8c44e78c99b531c7ef4dad2a74df0b5c2805a2464b566ad82d32f870aa447d67",
+          "ptsi-deposit": "103154cbdf2da65f376e8da0469f0499b62717d45f1c7a828511df58b3d163a2",
+          "ptsi-mint": "fe3f6a5cb80ebf0255ee2b01f7b9155b3ce9862df838c9b2501e228f885b9e34",
+          "supplyPTSI": "31133ab44f626a6501bf6629db989ea4a4e4d61c793f6f8e1144afc5e44219bc"
+        },
+        "oracle": "CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ",
+        "oracleWasmHash": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "pool": "CA7BH4WW6SLWOBQIONR5BL2NZCCAPBYECM3MDFKMRXSOPLLFZUSK73DM",
+        "claims": [
+          {
+            "account": "GA3EC5ZVAZ7IJC3XD6HFYAHARHAXBO76LNDBWS7DBZRRUI5G2ESFHNE4",
+            "tx": "264961a24db89aee4e22fa8ff52adbc827d5d34e54af8ec8bd8ecab72275db06"
+          },
+          {
+            "account": "GCD3W3XF7CSHM4ANZRFPBGD4J67ZPQQLR7A3SBBCOB4XBDRQQF6WJIX4",
+            "tx": "895b88a4b70a08f92c83945fddcbb9889820ab83c9ee4f63c8e5a574f0acf192"
+          },
+          {
+            "account": "GBINQDY5PRIGFHNLADM5NDBGV7UWHHIQQT3F52EBBV6AKNTNSDUBS3AK",
+            "tx": "b8860119072664d87d1d131f847bd621400daff17e526371ee3f250f36b24ed0"
+          },
+          {
+            "account": "GB4ERXGYPJ5PUPCQQAVUDQEDX4B4CENVH2GK2CYGGLE6K5COUZ4DPOOK",
+            "tx": "7875799ff6be32b5f14995a98e6699783699fb31bf14da097ad05695c63855b5"
+          },
+          {
+            "account": "GD6JWWJQHVD5U3KDWMTDBN2YAQ6LLDYDYNJXFBR664DFGVUY75QFQZKB",
+            "tx": "2b2a3eb41fbada5fa2f92189d31a83e41b0cee47e2e5dd167f72e4ec026e9eff"
+          },
+          {
+            "account": "GBQIOY2WMZOC5KB3NQV3D5TLMD6HJZX3IHMJXBDEHPGZLQEY2JVW3TVB",
+            "tx": "aadd9fafa76329c8e03bd417eab8f78f270a111f0a0e9b99819caf63abd2d24e"
+          },
+          {
+            "account": "GCCNZVGCGXOGB4EY3ZBOWDOIZZOSOCTERJ7HE4YECRDTJROVH6I4BCWF",
+            "tx": "5fb832bcee7ff678241bc3719221796e0ce224c9afa5672c0bc307ddd05637ee"
+          },
+          {
+            "account": "GC6BM6DDFSTO5KLUBHICYPEIJJFF3PHY6ZSC5USDKHLKPXHKBPWIIW3J",
+            "tx": "b87fdb8f1aa1bfac4891c9ec2eda18510a0cdff7db24401b6fafa9ec45fe2988"
+          },
+          {
+            "account": "GAEXSAUMELEK75HKKSB65IXTMRY5HH3UD4WIJDPQRFKGHEDLIPHTTA2E",
+            "tx": "c7b27b8d107900b4da13465bc1c1db1064596e54e11bbd22a1adc0c24f970ac6"
+          },
+          {
+            "account": "GBC6LESTOMA4UHERGQJKM2UNCTBQ7JDHWV6UXH4MM7LUYYRNEG2BM5CN",
+            "tx": "7f579166219408a54b0110677f29628a468380c795ea845e636e89e51b853d22"
+          },
+          {
+            "account": "GANB3GO5KYMAJMF2M3AWDP3F4OLHSH44UYQ73IMWHQPQXB7DTTTGHY7A",
+            "tx": "3ca619472cae74065ac8503f4364191a995abb5ba7c9a4e94430791db14b172c"
+          },
+          {
+            "account": "GAUD7ZFPJBVXE3ZTWK2C6BQOGD473KDR2HTQWV6VZ42XU4EC2PE6NQZH",
+            "tx": "7629ecc29aaf520264aa4f284216ec3a3e7be4f9b8394bc2702d98e9cd810af0"
+          },
+          {
+            "account": "GCCODLXQYS3OPOIF3FOLTP2PD6W6VEYM2OYD4NMPELQJFAYP2GL3UCAT",
+            "tx": "a579b37efb4fb77e828e452f67016da75af8e2d35849ec9c74d6f7f89b58abc9"
+          },
+          {
+            "account": "GC6ZOWIABE5NCWXYVKOI4AXHH4NMU6WUCFIDS6MSGNVA76WKPTW3JKVK",
+            "tx": "58822fbfc1637a8e576ac1e7c2130f37a45254613ecb9019c2f678f472ff1677"
+          },
+          {
+            "account": "GAAL4RAI7WE5R2G5Q7K4IRMXYM4UK2KTMKSQ5DFN2H2WDEOWXKDALXTV",
+            "tx": "9ee3950f78fbd073733d87738e260fcd76aae4e7b324dae54c9ba463dc391990"
+          },
+          {
+            "account": "GAYHPMP5NZMFMV7CTZ3H27ECD24T44B4IWXCZ3WB26KMAWCNYRRQYC5F",
+            "tx": "94cfc25bc55182afd7677d24622dd8507bf83a85b753e46efd117f366320da95"
+          },
+          {
+            "account": "GCB2A7VYLY7GOFB3G5GR5BZFVB5SUV6EFC3FI7HRHM4VLW4M7LZYN7ZB",
+            "tx": "4fd96631372acbae29db065b9284d30ef5f23fd379198fe5448c42e81a34bd04"
+          },
+          {
+            "account": "GAMY555LUZ7Y7PFOTGA2J3H4K24UC2TZL2W3NJTI4NNWRKUG3S2EL4IS",
+            "tx": "cc6080c0d2355cb901b4394ec6e165235ec9384ec660d53777221b9290b7a4c6"
+          },
+          {
+            "account": "GDFXMT6OYULATQARIPQCCSNFDPLD377YJ36CLUSV3AZ6QPM4H7QWG4I2",
+            "tx": "3f2e933b9d4bd9494e431d1f63cf1065d0260a84a1523603950115efb6bece96"
+          },
+          {
+            "account": "GBZHZSYRF7AM7LSFRI3OJNYBX5RF5YG6BPTO4JV6625UTJEPZWOV6HB4",
+            "tx": "507c1b4079ee7245b13a2792d122dc999a856b5b22804aedffad824e74a39bb6"
+          },
+          {
+            "account": "GDSVEYIQZ4I7SAR4MDL3UYUXJ43CPCDTK2PEV4SBWVOALUSJNFXA3LW6",
+            "tx": "0f06b03df0677a46a143183f3573658005db5cac7f707f8ab3037d7836eb342a"
+          },
+          {
+            "account": "GCUF3ZIPOFEFAGBSLTNHFV6V3VUUGZNQX744IKS6NYU5FKT7CT54VQMA",
+            "tx": "c2a7e18c94a18f0590cc79dc924576f60826e7bf5623685629dc56c8c0bdbb1c"
+          },
+          {
+            "account": "GCQFFMXA6U4ASG3KOVJZJD4SH6USWMKJI4TOLEJIJ3KDLPHFB5FPZK66",
+            "tx": "2334d25f15c2620d81af170e10778dd52b887aceffc6a004b6a5afe02f7a7f70"
+          },
+          {
+            "account": "GDAOBXV7CGDGRYZAQVWRQ73XD2EXISOIR2ZH635UGG7LSD3HFT27XRTM",
+            "tx": "c08a18873ebf56801a95956c191760b613a007731674ca4b90afb2cb49891cc9"
+          },
+          {
+            "account": "GDULYTVE4VHAU7X4BXXIOINRRRUHYFQVSKXROU566SFSKZVI6S666TOT",
+            "tx": "3614ad78a40a2c3ca4a90971e365736a709755b1645c769de575213071621680"
+          },
+          {
+            "account": "GDLXQTTWY2RJE2GUDX42H2W3S5SWCA2X4C55YVPQTQOFOIH2F34ZYEBW",
+            "tx": "701d49bf9d5f6f5ab504048205fb2c13de949cf3c19b84579840a41dd9ea8004"
+          },
+          {
+            "account": "GBG3UL2AXQVUSFLNSKFFIVHX5C5AOMR3PB6VUSMTP2UBLJIWFO3IB2WZ",
+            "tx": "35c6d6d6417064ce062aabcc006b9628e676ae5d9c16c46309bd3576d01066a9"
+          }
+        ],
+        "admin": "GCIZPJR63O2WD3CJC5QQTHDFD4ZQY4KVBV3DK5MOBXTCOJN6ILJQUKYU",
+        "reserves": {
+          "PTSI": {
+            "c_factor": 7500000,
+            "decimals": 7,
+            "enabled": true,
+            "index": 0,
+            "l_factor": 7500000,
+            "max_util": 9000000,
+            "r_base": 100000,
+            "r_one": 500000,
+            "r_three": 15000000,
+            "r_two": 5000000,
+            "reactivity": 100,
+            "supply_cap": "100000000000",
+            "util": 5000000
+          },
+          "USDC": {
+            "c_factor": 9000000,
+            "decimals": 7,
+            "enabled": true,
+            "index": 1,
+            "l_factor": 9000000,
+            "max_util": 9000000,
+            "r_base": 100000,
+            "r_one": 500000,
+            "r_three": 15000000,
+            "r_two": 5000000,
+            "reactivity": 100,
+            "supply_cap": "100000000000",
+            "util": 7500000
+          }
+        },
+        "backstopLp": "22121.1455293"
       }
     ]
-  }
+  },
+  "release": "delays-and-bounds"
 }

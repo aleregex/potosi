@@ -116,7 +116,7 @@ describe("priceProblem", () => {
 
   it("says that stale oracle readings need the reporter", () => {
     const stderr = "error: transaction simulation failed: HostError: Error(Contract, #7)";
-    expect(priceProblem({ ok: false, stderr })).toContain("older than 2 hours");
+    expect(priceProblem({ ok: false, stderr })).toContain("older than 12 hours");
   });
 
   it("repeats any other answer", () => {

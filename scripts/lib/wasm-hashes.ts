@@ -32,25 +32,7 @@ export const CRATES = ["bond", "price", "ptsi", "test-oracle", "vault"] as const
  * (docs/security.md#reproducible-builds). Empty while testnet runs what this
  * tree builds; name the commit of a contract here when its source moves on.
  */
-export const DEPLOYED_FROM: Record<string, string> = { price: "b718d8e", vault: "b718d8e" };
-
-/**
- * What the current source builds, for the release that is not deployed yet
- * (docs/release.md). Apart from the live record on purpose: nothing that reads
- * the live contracts reads this. Written by `pnpm wasm:hashes --record-next`.
- */
-export const NEXT_RELEASE = "deployments/next-release.json";
-
-export interface NextRelease {
-  release: string;
-  builtWith: string;
-  contracts: Record<string, { wasmSha256: string; bytes: number; sources: Record<string, string> }>;
-}
-
-/** The hash each crate of the next release should have. */
-export function nextHashes(next: NextRelease): Recorded[] {
-  return CRATES.map((crate) => check({ crate, sha256: next.contracts[crate]?.wasmSha256 ?? "", source: NEXT_RELEASE }));
-}
+export const DEPLOYED_FROM: Record<string, string> = {};
 
 /** The committed copy of the code testnet runs, saved by `pnpm record:wasm`. */
 export const wasmFile = (crate: string) => `deployments/wasm/${crate}.wasm`;

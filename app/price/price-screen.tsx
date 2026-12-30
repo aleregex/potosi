@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { usePotosi } from "@/app/potosi-provider";
 import { Badge, LABEL, PageHeader, SECTION, SECTION_TITLE, Stat } from "@/app/ui/primitives";
 import { Loading } from "@/app/ui/read-problem";
-import { DEFAULT_PARAMS, ERROR_MESSAGES, formatAge, formatAmount, formatBps, simulateWeek, type OracleStatus, type PriceInfo } from "@/lib/potosi";
+import { DEFAULT_PARAMS, ERROR_MESSAGES, HOUR, LIVE_PARAMS, formatAge, formatAmount, formatBps, simulateWeek, type OracleStatus, type PriceInfo } from "@/lib/potosi";
 import { LimitChart, PriceChart } from "./week-charts";
 
 const STATUS = {
@@ -54,7 +54,11 @@ function Oracles({ price }: { price: PriceInfo }) {
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-[13px] text-muted">Only readings marked ok count toward the market price.</p>
+      <p className="mt-2 text-[13px] text-muted" data-testid="oracle-rules">
+        Only readings marked ok count toward the market price: up to {LIVE_PARAMS.oracleMaxAgeSecs / HOUR} hours old and close to
+        the official price. The newest one has to agree with it too. A change of these rules is announced on the network five
+        days before it takes effect.
+      </p>
     </section>
   );
 }

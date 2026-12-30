@@ -124,7 +124,7 @@ ${a.whatIf
 
 - **The issuer's closed hours.** This feed keeps updating on nights and weekends, about every 12 hours. The silences above are simulated from its values.
 - **A crisis.** The history covers ${((last.timestamp - first.timestamp) / DAY).toFixed(0)} days without a sharp fall in the bond. A sharp fall during a silence would not be seen by any accrual rule.
-- **The oracle check.** Minting uses the lower of the accrual price and the oracles' median. One real feed is not enough to replay that. This feed's newest value was under ${LIVE_PARAMS.oracleMaxAgeSecs / HOUR} hours old, the limit of the contracts on testnet for a reading, only ${percent(a.readableShare)} of the time. With 12 hours and a second source: [freshness.md](freshness.md).
+- **The oracle check.** Minting uses the lower of the accrual price and the oracles' median. One real feed is not enough to replay that. This feed's newest value was under ${LIVE_PARAMS.oracleMaxAgeSecs / HOUR} hours old, the limit of the contracts on testnet for a reading, ${percent(a.readableShare)} of the time. With a second source: [freshness.md](freshness.md).
 - **Whether the feed is right.** The values are what the oracle provider published on chain.
 
 ## Sources

@@ -25,7 +25,7 @@ beforeEach(() => {
   const price = MockClient.prototype.price;
   vi.spyOn(MockClient.prototype, "price").mockImplementation(async function (this: MockClient): Promise<PriceInfo> {
     const info = await price.call(this);
-    const gone = age > 2 * HOUR;
+    const gone = age > 12 * HOUR;
     return {
       ...info,
       oracles: info.oracles.map((oracle) => ({ ...oracle, timestamp: info.now - age })),
@@ -49,7 +49,7 @@ const get = () => renderScreen(<GetScreen />, { backend: testnet(), account: ME 
 
 describe("prices that are being updated", () => {
   it.each(["en", "es"] as const)("says so in %s, without holding back the first screen, and then goes away", async (locale) => {
-    age = 3 * HOUR;
+    age = 13 * HOUR;
     let finish = () => {};
     route.mockImplementation(() => new Promise((resolve) => (finish = () => ((age = 0), resolve(new Response("{}"))))));
     enter(locale);
@@ -74,14 +74,14 @@ describe("prices that are being updated", () => {
     age = HOUR;
     enter();
     await waitFor(() => expect(screen.getByTestId("example-available").textContent).toBe("$976.50"));
-    age = 3 * HOUR;
+    age = 13 * HOUR;
     renderScreen(<EnterScreen />, { world, account: null });
     await waitFor(() => expect(screen.getAllByTestId("example-value")[1].textContent).toBe("$1,085.00"));
     expect(route).not.toHaveBeenCalled();
   });
 
   it("holds back Get dollars only while there is no price", async () => {
-    age = 3 * HOUR;
+    age = 13 * HOUR;
     let finish = () => {};
     route.mockImplementation(() => new Promise((resolve) => (finish = () => ((age = 0), resolve(new Response("{}"))))));
     get();
@@ -103,7 +103,7 @@ describe("prices that are being updated", () => {
   });
 
   it("is asked for from the account screen too", async () => {
-    age = 3 * HOUR;
+    age = 13 * HOUR;
     renderScreen(<AccountScreen />, { backend: testnet(), account: ME });
     await waitFor(() => expect(route).toHaveBeenCalledTimes(1));
   });
@@ -114,7 +114,7 @@ describe("prices that could not be updated", () => {
     ["the route is off", async () => new Response('{"status":"unavailable"}', { status: 503 })],
     ["the network fails", async () => Promise.reject(new TypeError("Failed to fetch"))],
   ])("offers another try and the recorded loan when %s, and no raw error", async (_case, answer) => {
-    age = 3 * HOUR;
+    age = 13 * HOUR;
     route.mockImplementationOnce(answer as () => Promise<Response>);
     get();
     const notice = await screen.findByTestId("prices-late");

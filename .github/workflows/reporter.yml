@@ -3,20 +3,19 @@ name: Price reporter
 # Copies the real bond's official value from Stellar mainnet to testnet and
 # refreshes the three test oracles there (scripts/report-nav.ts). Mainnet is
 # only read, which needs no key. The price contract drops an oracle reading
-# older than 2 hours, so without this nobody can get dollars on testnet.
+# older than 12 hours, so without this nobody can get dollars on testnet.
 #
 # It needs these repository secrets (Settings > Secrets and variables > Actions),
 # each the S... key of a testnet-only account:
-#   POTOSI_ISSUER_SECRET     stellar keys secret potosi-issuer
-#   POTOSI_REPORTER_SECRET   stellar keys secret potosi-reporter
-# and, once the oracles have an admin of their own (scripts/handover-sources.ts):
 #   POTOSI_SOURCES_SECRET    stellar keys secret potosi-sources
-# POTOSI_ISSUER_SECRET is then not needed, and should be removed.
+#   POTOSI_REPORTER_SECRET   stellar keys secret potosi-reporter
+# The oracles' admin is potosi-sources. POTOSI_ISSUER_SECRET, which earlier
+# contracts needed, is read only when a deployment records no such admin: remove it.
 # Until they exist a run does nothing and says so.
 
 on:
   schedule:
-    # Every hour: each run is billed as a full minute, and oracle readings last two hours.
+    # Every hour: each run is billed as a full minute, and the page refreshes readings over an hour old.
     # GitHub may start a scheduled run late.
     - cron: "7 * * * *"
   workflow_dispatch:

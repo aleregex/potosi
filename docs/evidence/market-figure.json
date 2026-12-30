@@ -1,13 +1,13 @@
 {
-  "readAt": "2026-12-27T16:08:35.701Z",
+  "readAt": "2026-12-30T05:57:57.026Z",
   "dollars": {
-    "total": 12117753,
-    "lending": 1932,
-    "swap": 1149630,
-    "largestAccount": 10361125,
-    "secondAccount": 566760,
-    "otherAccounts": 35139,
+    "total": 12120802,
+    "lending": 1946,
+    "swap": 1149521,
+    "largestAccount": 10363732,
+    "secondAccount": 566776,
+    "otherAccounts": 35627,
     "otherHolders": 280,
-    "elsewhere": 3164
+    "elsewhere": 3196
   }
 }

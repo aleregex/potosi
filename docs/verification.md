@@ -53,7 +53,7 @@ pnpm demo --mode testnet   # build with NEXT_PUBLIC_POTOSI_MODE=testnet (default
 3. **Testnet path.** [`scripts/run-path.ts`](../scripts/run-path.ts) against the contracts in `deployments/testnet.json`, with an explorer link per transaction. The CLI gets an empty temporary config directory: its accounts are new, funded by Friendbot and deleted with the directory, and your own identities are not used.
 4. **App.** The production server, on port 3000 or the next free one.
 
-The testnet path is skipped, with the reason, when something it needs is missing. The test oracle readings expire after 2 hours and only the project's price reporter (`scripts/report-nav.ts`) can refresh them, so the path runs only while that reporter has run recently.
+The testnet path is skipped, with the reason, when something it needs is missing. The test oracle readings expire after 12 hours and only two keys of the project can refresh them, from a job or from the site ([running.md](running.md#what-keeps-testnet-alive)), so the path runs only while one of them has done so.
 
 The exit status is 0 when the app answered and the testnet path ran, or was left out with `--no-testnet`. It is 1 when a testnet step or the app failed, and also when the testnet path was skipped for a reason nobody asked for, such as Friendbot not funding an account. It is 2 for wrong arguments. `--fresh` is not implemented: new contracts need the admin identities and the deploy scripts. `POTOSI_RPC_URL` replaces the RPC address the preflight probes, to rehearse an outage; the transactions always use the CLI's testnet network.
 
@@ -105,7 +105,7 @@ pnpm judge --json   # results as JSON; works with the others too
 |---|---|---|
 | Recorded loan decodes and adds up | `docs/evidence/judge-loan.json` | The six signed transactions decode to the loan the README describes, on the contracts of `deployments/testnet.json` ([below](#the-recorded-loan)) |
 | Price rule replayed on real history | `docs/evidence/accrual-history.json` | The rule, run again over every value, gives the gaps of `README.md`, `docs/accrual.md` and its chart |
-| Age limit replayed on real sources | `docs/evidence/market-readings.json`, `docs/evidence/accrual-history.json` | The table of `docs/freshness.md`, computed again from 65,121 readings, is the one shown, and the default limit of the next release is the shortest that reaches 99% |
+| Age limit replayed on real sources | `docs/evidence/market-readings.json`, `docs/evidence/accrual-history.json` | The table of `docs/freshness.md`, computed again from 65,121 readings, is the one shown, and the limit testnet uses is the shortest that reaches 99% |
 | February replay refuses the three loans | `docs/evidence/february-2026.json` | `replayFebruary()`, the code the app runs, gives the recorded figures, and the file is the one whose numbers `pnpm february` last found at their sources, by its SHA-256. It does not ask the sources again: `pnpm february` does, and any edit of the file fails until then |
 | Compiled files equal recorded hashes | `deployments/wasm/*.wasm` | Each file has the SHA-256 of `deployments/testnet.json` (for the stand-in oracles, of `docs/claims.json`). It says nothing about the source: `pnpm wasm:hashes` does |
 | Market figures and README figures equal their records | The files each figure comes from, `docs/evidence/coverage.json`, `docs/evidence/test-counts.json` and every test file | Every figure between markers in `README.md`, `JUDGE.md`, `docs/market.md`, `docs/february.md` and this page is what its source gives. For the README's, also that the counts of tests are true: no test file of the app and no file of `lib/potosi` changed since the app's tests last passed, each file has as many passed tests as it has written, and the count shown is the sum of those; for the contracts, it is that of the tests written in their sources. It runs no test |
@@ -121,7 +121,7 @@ With `--live`, over HTTPS and still without the `stellar` CLI:
 | Check | Passes when |
 |---|---|
 | Recorded loan equals the network's | Horizon returns the recorded envelopes, results and ledgers. While the RPC has the transactions, about 7 days, the metadata agrees too, apart from the order of the ledger entries changed and the time each node took, which differ between nodes |
-| A loan is possible now | The price contract gives a price and a limit above zero, and the vault is not paused, exit-only, frozen, short of bonds or full. All of it by simulation. It fails when fewer than two of the price sources were refreshed in the last 2 hours, and names their ages |
+| A loan is possible now | The price contract gives a price and a limit above zero, and the vault is not paused, exit-only, frozen, short of bonds or full. All of it by simulation. It fails when fewer than two of the price sources were refreshed in the last 12 hours, and names their ages |
 | Deployed code equals the files | Each deployed contract runs the recorded hash, and the code under it is the committed file, byte for byte |
 | Network claims hold now | Every `tx`, `wasm` and `view` claim holds now. `command` claims start local programs, so only `pnpm proof` runs them |
 | Accounts agree with the network | The vault's events the RPC still has agree with the record, and two separate counts of them agree |
@@ -135,7 +135,7 @@ If testnet does not answer, `--live` fails and says that the network is the prob
 
 ### The recorded loan
 
-`pnpm record:judge-loan` made it on 2026-12-27 with a new account whose key was never written down: 1,000 test bonds from the faucet, set aside, 500 PTSI out, 500 more refused, 500 back, bonds out.
+`pnpm record:judge-loan` made it on 2026-12-30 with a new account whose key was never written down: 1,000 test bonds from the faucet, set aside, 500 PTSI out, 500 more refused, 500 back, bonds out.
 
 **The refused request is a real transaction**, kept by testnet as failed: [`09b1d3d3…`](https://stellar.expert/explorer/testnet/tx/09b1d3d37b1d671a23e94470c0621f7e3ed15f5411eaf565a55d60bab80962ef). A client normally stops when the dry run refuses, so nothing is sent. The script makes the dry run of a request for 1 PTSI, which is allowed, and sends the request for 500 with that footprint and fee. The vault refused it with `AboveLimit` (4), and the ledger keeps the transaction as failed.
 
@@ -156,12 +156,12 @@ pnpm break-it --record     # all five, then save the run that the app shows when
 
 These are the attacks against the shared contracts. The app runs them live too, on [contracts each visitor creates](break-it.md#live-on-testnet).
 
-[`scripts/break-it.ts`](../scripts/break-it.ts) runs the attacks of the app's Break It screen against the contracts in `deployments/testnet.json`. Each attack creates its own accounts, funded by Friendbot and kept in a temporary CLI config directory that is deleted on exit. It needs the `stellar` CLI, a network and a price: if the test oracle readings are older than 2 hours it stops and says to run `node scripts/report-nav.ts --once`.
+[`scripts/break-it.ts`](../scripts/break-it.ts) runs the attacks of the app's Break It screen against the contracts in `deployments/testnet.json`. Each attack creates its own accounts, funded by Friendbot and kept in a temporary CLI config directory that is deleted on exit. It needs the `stellar` CLI, a network and a price: if the test oracle readings are older than 12 hours it stops and says to run `node scripts/report-nav.ts --once`.
 
 | Attack | What is tried | Passes when | How it is seen |
 |---|---|---|---|
 | `over-mint` | Mint one unit above the limit computed from `mint_price` and `max_ltv_bps` | `AboveLimit` (4), and a mint just under the limit succeeds | Simulation, then one real mint |
-| `lying-oracle` | The Reflector stand-in reports 5% above the others, then a mint of what that price would allow | The reading is outside the 5% range, `oracle_median` is the same, `mint_price` moves by no more than the accrual of the seconds elapsed, `AboveLimit` (4) | Real `set_price` transactions, then simulation |
+| `lying-oracle` | The Reflector stand-in reports 5% above the others, dated now, then a mint of what that price would allow | The reading is outside the 5% range, `oracle_median` is the same, `mint_price` and the mint are refused with `PriceDeviation` (6), and once the source is honest again `mint_price` has moved by no more than the accrual of the seconds elapsed | Real `set_price` transactions, then simulation |
 | `frozen-collateral` | The bond issuer freezes a holder, who then mints and withdraws | `PositionFrozen` (8) for both, and `repay` works | Real freeze and repay, rejections in simulation |
 | `thieving-agent` | The agent mints, withdraws and pays for the owner, exceeds its limit, acts on another user | Three transactions fail on chain with an authorization error, then `AgentLimitExceeded` (15) and `NotAuthorized` (1); balances, positions, allowance and counters are unchanged | Real failed transactions, then simulation |
 | `weekend` | Mint above the limit left by the age of the official value | The contract's limit follows the schedule of [price.md](price.md), `AboveLimit` (4) | Simulation |
@@ -176,7 +176,7 @@ What it does not show:
 - **Other lies.** Only the lowest stand-in lies. Dropping it leaves the median where it was; if the middle or highest one lied, the median would step down by the stand-ins' own spread.
 - **Who counted.** The price contract does not report which readings it used. The table applies its documented rule; the unchanged `oracle_median` is what the contract itself answers.
 
-The lying oracle writes to the shared stand-in for the few seconds the reads take, and writes the honest reading back, also when the attack fails. If the process is killed meanwhile, `node scripts/report-nav.ts --once` restores it.
+The lying oracle writes to the shared stand-in for the seconds the reads take, and writes the honest reading back, also when the attack fails. **Meanwhile nobody can get dollars from the shared vault.** If the process is killed meanwhile, `node scripts/report-nav.ts --once` restores it.
 
 ## What each check covers
 
@@ -233,8 +233,8 @@ pnpm mutants --jobs 2         # 4 at once if not given
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | `price` contract | cargo-mutants 27.1.0 | 329 | 29 | 298 | 2 | 0 | 64 min | 2026-12-28 |
 | `vault` contract | cargo-mutants 27.1.0 | 398 | 20 | 373 | 5 | 0 | 38 min | 2026-12-28 |
-| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 224 | 0 | 211 | 13 | 0 | 89 s | 2026-12-29 |
-| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 662 | 0 | 627 | 29 | 6 | 11 min | 2026-12-29 |
+| `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 224 | 0 | 211 | 13 | 0 | 2 min | 2026-12-30 |
+| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 662 | 0 | 627 | 29 | 6 | 11 min | 2026-12-30 |
 
 <!-- /figure -->
 
@@ -335,7 +335,7 @@ pnpm coverage --only app         # lib/potosi, with Vitest's V8 provider
 | `bond` contract | 99.3% (150 of 151) | 95.6% (22 of 23) | 99.6% (290 of 291) | not measured | 2026-12-28 |
 | `ptsi` contract | 97.8% (45 of 46) | 87.5% (7 of 8) | 99.0% (104 of 105) | not measured | 2026-12-28 |
 | `test-oracle` contract | 86.9% (20 of 23) | 57.1% (4 of 7) | 94.1% (48 of 51) | not measured | 2026-12-28 |
-| `lib/potosi` | 86.2% (2,724 of 3,157) | 85.2% (829 of 972) | not measured | 84.8% (2,064 of 2,432) | 2026-12-30 |
+| `lib/potosi` | 86.2% (2,724 of 3,160) | 85.2% (829 of 973) | not measured | 84.7% (2,066 of 2,438) | 2026-12-30 |
 
 <!-- /figure -->
 

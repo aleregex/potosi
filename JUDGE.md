@@ -5,7 +5,7 @@ Commands to run in a clone, in this order.
 | Command | Needs | How long |
 |---|---|---|
 | `pnpm install` | Node 22 or 24, pnpm, a network | depends on the network |
-| `pnpm judge` | nothing more: no network, wallet or key | <!-- figure:judge-time -->2.4 seconds<!-- /figure --> on <!-- figure:judge-date -->30 December 2026<!-- /figure --> |
+| `pnpm judge` | nothing more: no network, wallet or key | <!-- figure:judge-time -->2.3 seconds<!-- /figure --> on <!-- figure:judge-date -->30 December 2026<!-- /figure --> |
 | `pnpm judge --live` | a network | seconds more, for the requests |
 | `pnpm demo` | a network, and the `stellar` CLI for the testnet part | minutes: it builds the app and waits for the network |
 | `pnpm proof` | a network and the `stellar` CLI | minutes when the public services are slow |
@@ -44,6 +44,6 @@ testnet     ran: 16 transactions, every step as expected
 web app     started, checked and stopped
 ```
 
-**`pnpm proof`** checks each of the <!-- figure:claims -->119<!-- /figure --> claims of [docs/claims.json](docs/claims.json), also those that read mainnet or a public page. It does not check statements that are not in that file.
+**`pnpm proof`** checks each of the <!-- figure:claims -->126<!-- /figure --> claims of [docs/claims.json](docs/claims.json), also those that read mainnet or a public page. It does not check statements that are not in that file.
 
 What each check reads and when it passes: [docs/verification.md](docs/verification.md#the-offline-check). What is simulated or recorded: [docs/simulated.md](docs/simulated.md).

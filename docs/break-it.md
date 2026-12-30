@@ -35,7 +35,7 @@ with the scripts. A contract is created with the SDK's `Operation.createCustomCo
 | Attack | What is attempted | Must end in | What must still work |
 |---|---|---|---|
 | Take too many dollars | Mint one unit above the limit worked out from the contract's price and limit | `AboveLimit` (4) | Mint 0.1 PTSI under the limit |
-| Lying price source | The Reflector stand-in reports 5% above the others (a real transaction), then a mint of what that price would allow | `AboveLimit` (4). The reading is dropped; median and mint price do not move | Mint 1 PTSI during the lie |
+| Lying price source | The Reflector stand-in reports 5% above the others, dated now (a real transaction), then a mint of what that price would allow | `PriceDeviation` (6). The reading is dropped and the median does not move, but the newest reading has to agree with the official value, so there is no mint price until it does | Mint 1 PTSI once the source is honest again, at a price that did not move |
 | Frozen bonds | The issuer freezes the attacker (real transactions), who then mints and withdraws | `PositionFrozen` (8), twice | Repay 10 PTSI while frozen |
 | Thieving agent | The agent mints, withdraws and pays for the owner without their signature; tops up above its limit; acts for a stranger | `Error(Auth, InvalidAction)` three times, `AgentLimitExceeded` (15), `NotAuthorized` (1). Balances, debts, allowance and counters are the same afterwards | Top up 10 bonds, as allowed |
 | Weekend | Mint one unit above the limit that the price's age leaves; the limit is compared with the documented schedule | `AboveLimit` (4) | Mint 1 PTSI within the limit |
@@ -80,7 +80,9 @@ in `lib/potosi/__tests__/break-it.test.ts`.
 | Weekend | Mint to the maximum when the official price is 100 hours old | `StalePrice` (5) | Repay the debt on the same old data |
 | The February attack | The largest loan of 22 February 2026, with the recorded price in all three sources | `NotEnoughOracles` (7) | Mint the whole limit five minutes later |
 
-In the lying oracle run the false reading is out of range, so the median drops it and the mint price does not rise.
+In the lying oracle run the false reading is out of range, so the median drops it and the mint price does not rise. It is
+dated like the honest ones, and of several readings of one moment the contract takes the nearest to the official value as
+the newest. On testnet the lie is the last reading written, so there the contract gives no price at all.
 
 The counter "Got through" goes up if an attack succeeds, or is rejected for a different reason than the one in the table.
 

@@ -1,32 +1,32 @@
 {
-  "recordedAt": "2026-12-27T06:29:50.804Z",
+  "recordedAt": "2026-12-30T06:43:19.233Z",
   "network": "testnet",
-  "vault": "CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT",
-  "account": "GBYQ25IJLNW23ELZAQUIQVBFYVXQHPXJK2QSKYE4ZSO26CG4HVKLOX4T",
+  "vault": "CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK",
+  "account": "GBUJ2XFLJKQBGKFRMBO67UA3QQWFNTXQ2JIZNCOJCEO2FXNXNI2CTJM3",
   "steps": [
     {
       "kind": "deposit",
-      "amount": "100000000000",
-      "time": 1798352940,
-      "hash": "682dbad7ea541c2a02380c00417d50a785e37d1830940c6320da1c90a6aa4e31"
+      "amount": "10000000000",
+      "time": 1798612977,
+      "hash": "0f598f0a01fb712d2947f3b1c6c91ab01043df3f100f61cdf0885b4194327f0f"
     },
     {
       "kind": "mint",
-      "amount": "30000000000",
-      "time": 1798352945,
-      "hash": "1243058249c1eb9b9feaa8695e4d81def758061d86b29f6520be02b1fd16b6b3"
+      "amount": "5000000000",
+      "time": 1798612982,
+      "hash": "a1693334ed332efdfc2e18a71f3ccf44dd4ccffd7b7d44b42d989ee771b84acc"
     },
     {
       "kind": "repay",
-      "amount": "30000000000",
-      "time": 1798352955,
-      "hash": "fd47d9d6045861a6a693bd2196fa78c6b8765a40d47a255de4f5372b52ef8d73"
+      "amount": "5000000000",
+      "time": 1798612992,
+      "hash": "481882c34a932937256fb2efd472e681b742bac2bc747f0d394d2804ff3d15c6"
     },
     {
       "kind": "withdraw",
-      "amount": "100000000000",
-      "time": 1798352960,
-      "hash": "5fe895c643ba2e168bf6065ede3c9f597ccb07460a6d669d40dd637dabae5678"
+      "amount": "10000000000",
+      "time": 1798612997,
+      "hash": "2016c6e3536e65c5173a2ac94a67a7274fc7db9a7304ffadd26b9a283d3256d2"
     }
   ]
 }

@@ -4,7 +4,7 @@ import { HOUR } from "./params";
 
 /** The route that refreshes them. It takes no input at all. */
 export const PRICE_REFRESH_PATH = "/api/prices";
-/** A source's reading older than this is asked to be refreshed. The contract drops it at two hours. */
+/** A source's reading older than this is asked to be refreshed. The contract drops it at twelve. */
 export const REFRESH_AFTER_SECS = HOUR;
 /** The page with the last recorded loan, offered while there is no price for a new one. */
 export const RECORDED_LOAN_PATH = "/proof";

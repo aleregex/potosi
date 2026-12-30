@@ -19,7 +19,7 @@ const NETWORK = "testnet";
 const HORIZON = "https://horizon-testnet.stellar.org";
 /** Issuer of the test bond and admin of the vault. */
 export const ISSUER = "potosi-issuer";
-/** Admin of the stand-in oracles, once they have one of their own (scripts/handover-sources.ts). */
+/** Admin of the stand-in oracles. */
 const SOURCES = "potosi-sources";
 const CALL_TIMEOUT_MS = 180_000;
 

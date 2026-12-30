@@ -25,6 +25,7 @@ export type AttackId =
 export const REJECTIONS: Record<number, { name: string; why: string }> = {
   1: { name: "NotAuthorized", why: "This key is not allowed to do that." },
   4: { name: "AboveLimit", why: "Above the current limit." },
+  6: { name: "PriceDeviation", why: "The price sources disagree with the official value, so nobody can get dollars." },
   8: {
     name: "PositionFrozen",
     why: "The bond issuer froze or clawed back this collateral. The position can still repay.",

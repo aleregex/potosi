@@ -86,17 +86,22 @@ function Readings({ title, readings, testId }: { title: string; readings: Record
 }
 
 export function Oracles({ oracles, rowId, priceId }: { oracles: RecordedOracles; rowId: string; priceId: string }) {
-  const moved = BigInt(oracles.mintPriceDuring) - BigInt(oracles.mintPriceBefore);
+  const moved = oracles.mintPriceDuring === null ? null : BigInt(oracles.mintPriceDuring) - BigInt(oracles.mintPriceBefore);
   return (
     <div className="mt-3">
       <Readings title="Before the lie" readings={oracles.before} testId={rowId} />
       <Readings title="During the lie" readings={oracles.during} testId={rowId} />
       <p className="mt-3" data-testid={priceId}>
         Price used for getting dollars: <span className="numeric font-semibold">{price7(oracles.mintPriceBefore)}</span>{" "}
-        before, <span className="numeric font-semibold">{price7(oracles.mintPriceDuring)}</span> during the lie
-        {moved === 0n
-          ? " (unchanged)."
-          : ` (it rose by $${formatAmount(moved, { minDecimals: 7 })}, the interest earned in those seconds).`}
+        before
+        {oracles.mintPriceDuring === null || moved === null ? (
+          ". During the lie the contract gave no price, so nobody could get dollars."
+        ) : (
+          <>
+            , <span className="numeric font-semibold">{price7(oracles.mintPriceDuring)}</span> during the lie
+            {moved === 0n ? " (unchanged)." : ` (it rose by $${formatAmount(moved, { minDecimals: 7 })}, the interest earned in those seconds).`}
+          </>
+        )}
       </p>
       <p className="mt-2 text-muted">
         At the honest price the account in the vault could take{" "}

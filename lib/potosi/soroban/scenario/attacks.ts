@@ -48,7 +48,7 @@ import { ORACLES, oraclePrice, u32, u64 } from "./plan";
 const ONE = SCALE;
 /** Bonds taken from the faucet at a time, so that most runs need no faucet call. */
 const HANDFUL = 1_000n * ONE;
-/** Republish the three sources when a reading is older than this: they stop counting after 2 hours. */
+/** Republish the three sources when a reading is older than this: they stop counting after 12 hours. */
 const RENEW_AFTER_SECS = 90 * 60;
 
 const exact = (value: bigint) => formatAmount(value, { maxDecimals: 7 });
@@ -248,20 +248,23 @@ interface Observed {
   readings: Reading[];
   accrued: bigint;
   median: bigint;
-  price: bigint;
-  ltvBps: number;
   age: number;
 }
 
 async function observe(context: ScenarioContext): Promise<Observed> {
-  const [readings, accrued, median, terms, age] = await Promise.all([
+  const [readings, accrued, median, age] = await Promise.all([
     context.readings(),
     context.amount("price", "nav_accrued"),
     context.amount("price", "oracle_median"),
-    context.terms(),
     context.age(),
   ]);
-  return { readings, accrued, median, ...terms, age };
+  return { readings, accrued, median, age };
+}
+
+/** The error with which the price contract refuses a price for getting dollars, or null when it gives one. */
+async function priceRefusal(context: ScenarioContext): Promise<number | null> {
+  const found = await context.network.refusal(context.owner.publicKey(), { contractId: context.id("price"), method: "mint_price", args: [] });
+  return found === null ? null : contractErrorCode(found);
 }
 
 /** One side of the table. The contract does not report who counted: this applies its rule. */
@@ -273,36 +276,42 @@ function table(seen: Observed, reported: number, params: PriceParams): RecordedR
   }));
 }
 
+/**
+ * One source reports 5% above the others and dates it now, as a liar would. The
+ * contract drops the reading, which is too far from the official value, and
+ * then gives no price at all: the newest reading has to agree with that value.
+ */
 async function lyingOracle(attempt: Attempt): Promise<void> {
   const { context } = attempt;
   const user = context.attacker.publicKey();
   await makeRoom(attempt, 10n * ONE);
-  const [params, report, { collateral, debt }, before] = await Promise.all([
+  const [params, report, { collateral, debt }, before, terms] = await Promise.all([
     context.params(),
     context.report(),
     context.position(user),
     observe(context),
+    context.terms(),
   ]);
   const honestTable = table(before, report.timestamp, params);
   attempt.check(honestTable.every((row) => row.counted), "a source was already not counted before the lie");
 
   const honest = before.readings.find((reading) => reading.name === LIAR)!;
   const others = before.readings.filter((reading) => reading !== honest);
-  const lie = { ...honest, price: lyingPrice(others, before.accrued, honest.decimals) };
-  const room = (price: bigint) => maxDebt(collateral, price, before.ltvBps) - debt;
+  const lie = { ...honest, price: lyingPrice(others, before.accrued, honest.decimals), timestamp: report.timestamp + before.age };
+  const room = (price: bigint) => maxDebt(collateral, price, terms.ltvBps) - debt;
   try {
     await publish(attempt, `The ${LIAR} stand-in reports a price 5% above the others`, lie);
-    const during = await observe(context);
+    const [during, refusal] = await Promise.all([observe(context), priceRefusal(context)]);
     const lyingTable = table(during, report.timestamp, params);
     const dreamed = room(normalize(lie.price, lie.decimals));
     attempt.show({
       before: honestTable,
       during: lyingTable,
-      mintPriceBefore: `${before.price}`,
-      mintPriceDuring: `${during.price}`,
+      mintPriceBefore: `${terms.price}`,
+      mintPriceDuring: refusal === null ? `${(await context.terms()).price}` : null,
       medianBefore: `${before.median}`,
       medianDuring: `${during.median}`,
-      honestLimit: `${room(during.price)}`,
+      honestLimit: `${room(terms.price)}`,
       lieAllowed: `${dreamed}`,
     });
     const told = during.readings.find((reading) => reading.name === LIAR)!;
@@ -311,16 +320,17 @@ async function lyingOracle(attempt: Attempt): Promise<void> {
       lyingTable.every((row) => row.counted === (row.name !== LIAR)),
       "the lying source was not the one dropped",
     );
-    const moved = during.price - before.price;
-    const tolerance = accrualTolerance(report.nav, during.age - before.age, params);
-    attempt.check(moved >= 0n && moved <= tolerance, "the lie moved the price for getting dollars");
+    attempt.check(refusal === ErrorCode.PriceDeviation, "the contract did not refuse to give a price during the lie");
     attempt.check(during.median === before.median, "the lie moved the median");
-    await attempt.refused(`The attacker asks for the ${exact(dreamed)} PTSI the lying price would allow`, "AboveLimit", context.attacker, "mint", amounts(user, dreamed));
-    await mintAllowed(attempt, "Getting 1.00 PTSI at the honest price still works during the lie", ONE);
+    await attempt.refused(`The attacker asks for the ${exact(dreamed)} PTSI the lying price would allow`, "PriceDeviation", context.attacker, "mint", amounts(user, dreamed));
   } finally {
     // If this fails too, the next attack finds the lie and removes it.
     await publish(attempt, `The ${LIAR} stand-in goes back to its honest price`, honest);
   }
+  const [after, age] = await Promise.all([context.terms(), context.age()]);
+  const moved = after.price - terms.price;
+  attempt.check(moved >= 0n && moved <= accrualTolerance(report.nav, age - before.age, params), "the lie moved the price for getting dollars");
+  await mintAllowed(attempt, "Getting 1.00 PTSI works again, at the honest price", ONE);
 }
 
 async function frozenCollateral(attempt: Attempt): Promise<void> {
