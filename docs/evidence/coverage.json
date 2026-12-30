@@ -490,8 +490,8 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2026-12-30T19:55:16.772Z",
-    "seconds": 63,
+    "date": "2026-12-30T20:25:17.524Z",
+    "seconds": 75,
     "totals": {
       "lines": {
         "total": 3201,
@@ -2901,7 +2901,7 @@
       "tests/unit/deployments.test.ts": 6,
       "tests/unit/february-source.test.ts": 5,
       "tests/unit/findings.test.ts": 2,
-      "tests/unit/first-screens-copy.test.ts": 66,
+      "tests/unit/first-screens-copy.test.ts": 67,
       "tests/unit/freshness.test.ts": 9,
       "tests/unit/issuer-rules.test.ts": 34,
       "tests/unit/judge-net.test.ts": 15,

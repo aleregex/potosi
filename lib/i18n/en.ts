@@ -75,6 +75,7 @@ export const en: Copy = {
   },
   enter: {
     coin: "Potosí · Vale un Potosí · ",
+    picture: "The Cerro Rico of Potosí over the colonial town, with a silver coin above it",
     title: "Your Treasury bonds earn. Take out dollars without selling them.",
     lead: "Potosí lends you dollars and your bonds stay as backing. They are still yours, and you give the dollars back whenever you want.",
     example: {

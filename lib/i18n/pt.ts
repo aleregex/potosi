@@ -75,6 +75,7 @@ export const pt: Copy = {
   },
   enter: {
     coin: "Potosí · Vale un Potosí · ",
+    picture: "O Cerro Rico de Potosí sobre a vila colonial, com uma moeda de prata acima",
     title: "Seus títulos do Tesouro rendem. Saque dólares sem vendê-los.",
     lead: "O Potosí empresta dólares a você e seus títulos ficam como garantia. Eles continuam sendo seus, e você devolve os dólares quando quiser.",
     example: {

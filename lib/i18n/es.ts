@@ -103,6 +103,7 @@ export const es = {
   },
   enter: {
     coin: "Potosí · Vale un Potosí · ",
+    picture: "El Cerro Rico de Potosí sobre la villa colonial, con una moneda de plata encima",
     title: "Tus bonos del Tesoro rinden. Saca dólares sin venderlos.",
     lead: "Potosí te presta dólares y tus bonos quedan como respaldo. Siguen siendo tuyos, y devuelves los dólares cuando quieras.",
     /** What a test account does, drawn: worth, yield, and what can be taken. */

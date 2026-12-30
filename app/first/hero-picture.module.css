@@ -1,0 +1,172 @@
+/* The picture at the top of the first screen: drawings placed over each other, a few of them moving slowly. */
+
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  isolation: isolate;
+  user-select: none;
+}
+
+.layer {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: center;
+}
+
+.drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* The mark of Potosí struck on the coin: it moves with it. */
+.mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 39%;
+  height: 55%;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  mix-blend-mode: multiply;
+  opacity: 0.88;
+}
+
+.still {
+  animation: none;
+}
+
+.cloud {
+  animation: cloud-drift 16s ease-in-out infinite alternate;
+}
+
+.ribbon {
+  animation: ribbon-float 9s ease-in-out infinite;
+}
+
+.mist {
+  animation: mist-drift 12s ease-in-out infinite alternate;
+}
+
+.coin {
+  animation: coin-float 7s ease-in-out infinite;
+}
+
+.wheel {
+  animation: wheel-spin 26s linear infinite;
+}
+
+.water {
+  animation: water-flow 2.4s ease-in-out infinite;
+}
+
+.glint {
+  animation: silver-glint 5s ease-in-out infinite;
+}
+
+.stroke {
+  animation: stroke-pulse 8s ease-in-out infinite;
+}
+
+.glow {
+  mix-blend-mode: screen;
+  animation: amber-glow 4.3s ease-in-out infinite alternate;
+}
+
+@keyframes cloud-drift {
+  from {
+    transform: translateX(-3%);
+  }
+  to {
+    transform: translateX(3%);
+  }
+}
+
+@keyframes ribbon-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1%);
+  }
+}
+
+@keyframes mist-drift {
+  from {
+    transform: translateX(-5%);
+    opacity: 0.82;
+  }
+  to {
+    transform: translateX(5%);
+    opacity: 1;
+  }
+}
+
+@keyframes coin-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-4%) rotate(2deg);
+  }
+}
+
+@keyframes wheel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes water-flow {
+  0%,
+  100% {
+    opacity: 0.86;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes silver-glint {
+  0%,
+  65%,
+  100% {
+    opacity: 0.12;
+    transform: scale(0.8);
+  }
+  80% {
+    opacity: 0.95;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes stroke-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes amber-glow {
+  from {
+    opacity: 0.14;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Whoever asked for less motion gets the picture still. */
+@media (prefers-reduced-motion: reduce) {
+  .layer {
+    animation: none;
+  }
+}
