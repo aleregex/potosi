@@ -231,6 +231,7 @@ const OFFLINE: Check[] = [
   { id: "admin-signers", title: "admin signers record", criteria: OWNER_RUNS.admin.criteria, run: OWNER_RUNS.admin.offline },
   { id: "paid", title: "PTSI paid as a dollar record", criteria: OWNER_RUNS.paid.criteria, run: OWNER_RUNS.paid.offline },
   { id: "real-runs", title: "real wallet and passkey records", criteria: OWNER_RUNS.real.criteria, run: OWNER_RUNS.real.offline },
+  { id: "builders", title: "who builds on the client", criteria: OWNER_RUNS.builders.criteria, run: OWNER_RUNS.builders.offline },
 ];
 
 const TESTS: Check = { id: "tests-now", title: "the app's tests pass now", criteria: ["code quality"], run: testsNow };

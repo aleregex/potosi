@@ -2,10 +2,12 @@
  * The checks of `pnpm judge` for what only the owner can run with other people.
  * Each record is optional. While one is missing, its check without a network
  * passes and says "not recorded yet", it counts for no criterion, and `--live`
- * has no line for it.
+ * has no line for it. The list of builders is such a record while it is empty.
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { builderProblems, BUILDERS_FILE, recheckBuilders, recordedBuilders, type Builder } from "./builders.ts";
+import { NoAnswer } from "./claims.ts";
 import { ADMIN_FILE, adminProblems, liveSignerProblems, type AdminRecord } from "./admin-record.ts";
 import type { AccountSigners } from "./admin-two-of-three.ts";
 import { contractCodeHash, horizonTransaction, horizonUrl, request, twice } from "./judge-net.ts";
@@ -104,18 +106,44 @@ async function realRunsOnNetwork(): Promise<string> {
   return `the transactions of ${runs.length} recorded run${runs.length === 1 ? "" : "s"} are on testnet as recorded`;
 }
 
+/** The list is always there; empty, it counts for no criterion and `--live` has no line for it. */
+function builders(): Builder[] {
+  const list = json<Builder[]>(BUILDERS_FILE);
+  demand(builderProblems(list, json<{ repository: string }>("package.json").repository));
+  return list;
+}
+
+const anyBuilder = () => recorded(BUILDERS_FILE) && json<unknown[]>(BUILDERS_FILE).length > 0;
+
+function buildersChecked(): string {
+  const list = builders();
+  if (list.length === 0) return `${recordedBuilders(0)} (pnpm builders:add)`;
+  return `${recordedBuilders(list.length)}: ${list.map(({ name, relation }) => `${name} (${relation})`).join(", ")}; who they are is as stated`;
+}
+
+async function buildersOnNetwork(): Promise<string> {
+  const list = builders();
+  const { problems, unread } = recheckBuilders(list);
+  demand(problems);
+  if (unread.length > 0) throw new NoAnswer(`could not check ${unread.join("; ")}`);
+  return `${recordedBuilders(list.length)}, and each public repository still names and imports the client package`;
+}
+
 export const OWNER_RUNS = {
   admin: { criteria: counts(ADMIN_FILE), offline: adminSigners },
   paid: { criteria: counts(PAID_FILE), offline: paid },
   real: { criteria: counts(REAL_RUNS_FILE), offline: realRunsChecked },
+  builders: { criteria: (anyBuilder() ? ["market fit"] : []) as Criterion[], offline: buildersChecked },
 };
 
 /** The checks against testnet, one for each record there is. */
 export function ownerRunsLive() {
   const criteria: Criterion[] = ["working product"];
-  return [
+  const runs = [
     { file: ADMIN_FILE, id: "admin-signers-live", title: "admin signers agree with testnet", criteria, run: adminSignersOnNetwork },
     { file: PAID_FILE, id: "paid-live", title: "PTSI payment is on testnet", criteria, run: paidOnNetwork },
     { file: REAL_RUNS_FILE, id: "real-runs-live", title: "real runs are on testnet", criteria, run: realRunsOnNetwork },
   ].filter(({ file }) => recorded(file));
+  const market: Criterion[] = ["market fit"];
+  return anyBuilder() ? [...runs, { file: BUILDERS_FILE, id: "builders-live", title: "builders still import the client", criteria: market, run: buildersOnNetwork }] : runs;
 }
