@@ -114,6 +114,11 @@ function Drawn({ visit, read }: { visit: Visit; read: Shown["earning"]["read"] }
           {fill(copy.account.rate, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}
         </p>
       </div>
+      {known === "all" ? null : (
+        <p className="text-small leading-[1.4]" data-testid={known === "new" ? "growth-empty" : "growth-unknown"}>
+          {known === "new" ? t.fresh : copy.yield.noHistory}
+        </p>
+      )}
       <figcaption className="flex flex-col">
         <span data-testid="growth-caption" className="text-note text-muted">
           {captionOf(shown)}
@@ -167,11 +172,6 @@ function Drawn({ visit, read }: { visit: Visit; read: Shown["earning"]["read"] }
         ))}
       </div>
       {single ? <p className="text-note text-muted">{t.one}</p> : null}
-      {known === "all" ? null : (
-        <p className="text-small leading-[1.4]" data-testid={known === "new" ? "growth-empty" : "growth-unknown"}>
-          {known === "new" ? t.fresh : copy.yield.noHistory}
-        </p>
-      )}
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-note text-muted" data-testid="growth-legend">
         {known === "all" ? (
           <li className="flex items-center gap-2">

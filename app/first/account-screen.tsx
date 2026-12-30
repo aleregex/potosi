@@ -203,6 +203,19 @@ function Worth({ visit, sheet }: { visit: Visit; sheet: SheetState }) {
           </div>
         ) : null}
       </div>
+      {/* A debt is told beside what the bonds are worth, before anything else. */}
+      {statement.owed === 0n ? null : (
+        <dl className="grid grid-cols-2 divide-x divide-line border border-edge bg-surface">
+          {(["owed", "available"] as const).map((name) => (
+            <div key={name} className="px-4 py-2.5">
+              <dt className="text-note text-muted">{t[name]}</dt>
+              <dd className="numeric text-head font-semibold leading-[1.2]" data-testid={name}>
+                {money(statement[name])}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <GrowthChart visit={visit} earning={earning} />
     </section>
   );
@@ -314,7 +327,7 @@ function dollarsText(statement: Statement): "noBonds" | "canTake" | "notNow" | "
   return situation === "blocked" ? "notNow" : situation;
 }
 
-/** The optional part: dollars without selling. What it is for while nothing is owed; then what is owed, and how far the limit is. */
+/** The optional part: dollars without selling. What it is for while nothing is owed; then how far the limit is. What is owed is at the top of the screen. */
 function Dollars({ visit }: { visit: Visit }) {
   const { copy, locale } = useCopy();
   const { money } = useFigures();
@@ -334,7 +347,7 @@ function Dollars({ visit }: { visit: Visit }) {
           {fill(t.dollars.about, { share: formatShare(price.maxLtvBps, locale) })}
         </p>
       ) : null}
-      {/* While more can be taken, the two figures below say it all. */}
+      {/* While more can be taken, the two figures at the top say it all. */}
       {situation === "owing" ? null : (
         <p className="flex bg-desk px-3 py-2 text-small font-medium leading-[1.4] text-ink" data-testid="row-dollars-text">
           {text}
@@ -342,16 +355,6 @@ function Dollars({ visit }: { visit: Visit }) {
       )}
       {owing ? (
         <>
-          <dl className="grid grid-cols-2 gap-3">
-            {(["owed", "available"] as const).map((name) => (
-              <div key={name}>
-                <dt className="text-small text-muted">{t[name]}</dt>
-                <dd className="numeric text-title font-semibold leading-[1.2]" data-testid={name}>
-                  {money(statement[name])}
-                </dd>
-              </div>
-            ))}
-          </dl>
           <LimitBar visit={visit} />
           <p className="text-small font-medium" data-testid="loan-terms">
             {t.dollars.terms}
