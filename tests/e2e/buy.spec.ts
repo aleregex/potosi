@@ -9,7 +9,7 @@ import { fill, type Locale } from "../../lib/i18n";
 import { SCALE, TEST_USDC, bondsFor, formatCount, formatWhole } from "../../lib/potosi";
 import { INITIAL_NAV } from "../../lib/potosi/mock/world";
 import { LIVE, bondsOf } from "./mode";
-import { fits, receiptHash, solidOnes, tid } from "./nav";
+import { enterTest, fits, receiptHash, solidOnes, tid } from "./nav";
 
 test.skip(LIVE, "The desk is not part of the testnet suite.");
 
@@ -38,8 +38,7 @@ for (const locale of ["es", "en"] as const) {
 
     test("somebody with no bonds buys some with test USDC, and one press also deposits them", async ({ page }) => {
       const t = COPY[locale];
-      await page.goto("/");
-      await tid(page, "enter-test").click();
+      await enterTest(page);
       await expect(tid(page, "get-bonds")).toBeVisible();
       await expect(tid(page, "main-buy")).toHaveText(t.bonds.buy);
       await looksRight(page);
@@ -97,8 +96,7 @@ for (const locale of ["es", "en"] as const) {
 
     test("bonds are bought from the round button and from the first step, and deposited both times", async ({ page }) => {
       const t = COPY[locale];
-      await page.goto("/");
-      await tid(page, "enter-test").click();
+      await enterTest(page);
       await tid(page, "buy-bonds").click();
       await tid(page, "get-usdc").click();
       await tid(page, "buy-submit").click();
@@ -113,6 +111,7 @@ for (const locale of ["es", "en"] as const) {
       // Whoever is on the first of the three steps can buy as well.
       await tid(page, "leave").click();
       await tid(page, "leave-confirm").click();
+      await tid(page, "enter-start").click();
       await tid(page, "enter-test").click();
       await expect(page).toHaveURL(/\/account$/);
       await page.goto("/start");
@@ -128,8 +127,7 @@ for (const locale of ["es", "en"] as const) {
 }
 
 test("the back link of the desk leads to the bonds it was opened from", async ({ page }) => {
-  await page.goto("/");
-  await tid(page, "enter-test").click();
+  await enterTest(page);
   await tid(page, "get-bonds").click();
   await expect(tid(page, "main-get")).toBeVisible();
   await page.goto("/bonds");

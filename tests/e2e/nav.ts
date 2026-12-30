@@ -1,7 +1,20 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /** Next.js keeps visited screens mounted but hidden, so only the visible one counts. */
 export const tid = (page: Page, id: string) => page.getByTestId(id).filter({ visible: true });
+
+/** From the landing's one button to the page with the ways in. */
+export async function openLogin(page: Page): Promise<void> {
+  await page.goto("/");
+  await tid(page, "enter-start").click();
+  await expect(page).toHaveURL(/\/login$/);
+}
+
+/** Enters as a visitor with nothing does: the landing's button, and the test account. */
+export async function enterTest(page: Page): Promise<void> {
+  await openLogin(page);
+  await tid(page, "enter-test").click();
+}
 
 /** Opens a page from the Advanced index, which every page links to at its foot. */
 export async function goTo(page: Page, name: string): Promise<void> {

@@ -8,7 +8,7 @@ import { SCALE, type Locale } from "../../lib/potosi";
 import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE, bondsOf } from "./mode";
-import { fits, pressMore, receiptHash, solidOnes, tid } from "./nav";
+import { enterTest, fits, pressMore, receiptHash, solidOnes, tid } from "./nav";
 
 test.skip(LIVE, "the same rules on testnet are in first-path.spec.ts");
 
@@ -17,8 +17,7 @@ const units = (whole: number) => BigInt(whole) * SCALE;
 
 /** An account with 1,000 bonds in its wallet, at its home. */
 async function withBonds(page: Page) {
-  await page.goto("/");
-  await tid(page, "enter-test").click();
+  await enterTest(page);
   await expect(page).toHaveURL(/\/account$/);
   await tid(page, "get-bonds").click();
   await expect(tid(page, "main-get")).toBeVisible();
@@ -45,8 +44,11 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
     test(`the three steps lead, with one button each, to the receipt and the account in ${locale}`, async ({ page }) => {
       await page.goto("/");
       await expect(await solidOnes(page)).toHaveCount(1);
-      await expect(tid(page, "enter-test")).toBeInViewport({ ratio: 1 });
+      await expect(tid(page, "enter-start")).toBeInViewport({ ratio: 1 });
       await expect(tid(page, "questions").getByRole("heading")).toHaveText([copy.enter.questions.yield.title, copy.enter.questions.cost.title, copy.enter.questions.risk.title]);
+      await tid(page, "enter-start").click();
+      await expect(await solidOnes(page)).toHaveCount(1);
+      await expect(tid(page, "enter-test")).toBeInViewport({ ratio: 1 });
       await tid(page, "enter-test").click();
       await expect(page).toHaveURL(/\/account$/);
       await page.goto("/start");

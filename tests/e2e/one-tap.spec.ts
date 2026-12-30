@@ -1,6 +1,7 @@
 /**
  * The way in for whoever has nothing: no wallet, no fingerprint reader, no
- * dialog. From that one press to the refused attempt, against the clock, and
+ * dialog. From the landing's one button, and one press where one enters, to the
+ * refused attempt, against the clock, and
  * what the visitor sees when the service that creates accounts does not answer.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -8,15 +9,13 @@ import { TEST_WALLET_BONDS, formatWhole, type Locale } from "../../lib/potosi";
 import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE, bondsOf, chainPosition, chainPtsi, sourceOf, succeededOnTestnet } from "./mode";
-import { fits, pressMore, receiptHash, tid } from "./nav";
+import { enterTest, fits, pressMore, receiptHash, tid } from "./nav";
 
 /** The longest the whole path may take on testnet. */
 const PATH_LIMIT_MS = 90_000;
 /** The first sign that the press was heard. */
 const ANSWER_LIMIT_MS = 300;
 const FRIENDBOT = "https://friendbot.stellar.org/**";
-/** The one button, and the quiet line with the other ways in. */
-const WAYS = ["enter-test", "enter-own"];
 
 /** Notes in the page how long after a press the button says that it is working. */
 async function watchAnswer(page: Page): Promise<() => Promise<number>> {
@@ -45,11 +44,16 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       page.on("dialog", (dialog) => errors.push(`dialog: ${dialog.message()}`));
 
       await page.goto("/");
-      for (const id of WAYS) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
+      await expect(tid(page, "enter-start")).toBeInViewport({ ratio: 1 });
       expect(await fits(page)).toBe(true);
-      const answeredIn = await watchAnswer(page);
 
       const started = Date.now();
+      await tid(page, "enter-start").click();
+      await expect(tid(page, "enter-test")).toBeInViewport({ ratio: 1 });
+      // Beside it are the app's other ways in, or Pollar's on a site that has its key.
+      await expect(tid(page, "enter-own").or(tid(page, "enter-google"))).toBeInViewport({ ratio: 1 });
+      expect(await fits(page)).toBe(true);
+      const answeredIn = await watchAnswer(page);
       const marks: string[] = [];
       const mark = (name: string) => marks.push(`${name} ${((Date.now() - started) / 1000).toFixed(1)}`);
 
@@ -125,14 +129,13 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
         asked += 1;
         return down ? route.fulfill({ status: 503, body: "" }) : route.continue();
       });
-      await page.goto("/");
-      await tid(page, "enter-test").click();
+      await enterTest(page);
       await expect(tid(page, "enter-progress")).toHaveText(fill(copy.enter.progress.creating, { step: 1, total: 2 }));
       await expect(tid(page, "enter-progress")).toHaveText(copy.enter.progress.retrying);
       await expect(tid(page, "enter-test-problem")).toHaveText(copy.enter.testFailed);
       expect(asked).toBe(2);
       await expect(tid(page, "enter-test")).toHaveText(copy.common.retry);
-      await expect(page).toHaveURL(/\/$/);
+      await expect(page).toHaveURL(/\/login$/);
       down = false;
       await tid(page, "enter-test").click();
       await expect(tid(page, "get-bonds")).toBeVisible();
@@ -147,8 +150,7 @@ test("one failure of the account service is not the visitor's business", async (
     asked += 1;
     return asked === 1 ? route.fulfill({ status: 503, body: "" }) : route.continue();
   });
-  await page.goto("/");
-  await tid(page, "enter-test").click();
+  await enterTest(page);
   await expect(tid(page, "get-bonds")).toBeVisible();
   expect(asked).toBe(2);
 });

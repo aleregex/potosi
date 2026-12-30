@@ -93,7 +93,8 @@ async function letDaysPass(page: Page): Promise<void> {
 async function walk(page: Page, url: string, prefix: string): Promise<void> {
   const step = (name: string, sign: string) => shoot(page, `${prefix}-${name}`, tid(page, sign));
   await page.goto(url);
-  await step("1-enter", "enter-test");
+  await step("1-enter", "enter-start");
+  await tid(page, "enter-start").click();
   await tid(page, "enter-test").click();
   await step("2-bonds", "get-bonds");
   await tid(page, "get-bonds").click();

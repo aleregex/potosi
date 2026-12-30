@@ -34,17 +34,25 @@ async function fetched(request: APIRequestContext, path: string, language: strin
 for (const locale of ["es", "en"] as const) {
   test(`the first screen says what this is in ${locale}`, async ({ request, isMobile }) => {
     test.skip(isMobile, "there is no window to be narrow");
-    const { text } = await fetched(request, "/", locale);
+    const { text, inside } = await fetched(request, "/", locale);
     const t = COPY[locale].enter;
+    expect(inside).toContain("/login");
     // The whole of each answer, what is behind "read more" included, with the figures of the contracts in place.
     const share = (bps: number) => formatShare(bps, locale);
     const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = LIVE_PARAMS;
     const figures = { sell: share(sellFeeBps), line: share(closeLtvBps), delay: COPY[locale].common.wholeDays.one };
     const full = Object.entries(t.questions).flatMap(([id, { text, more }]) => [text, more].map((words) => fill(words, { ...figures, swap: share(id === "risk" ? redeemFromMinLtvBps : redeemFeeBps) })));
-    for (const said of [t.title, t.lead, ...Object.values(t.questions).map(({ title }) => title), ...full, t.start, t.wallet, t.passkey, t.proof]) expect(text).toContain(said);
+    for (const said of [t.title, t.lead, ...Object.values(t.questions).map(({ title }) => title), ...full, t.begin, t.proof]) expect(text).toContain(said);
     // The example's two amounts: what 1,000 bonds are worth and what can be taken against them.
     expect(text).toMatch(locale === "es" ? /\$1\.\d{3},\d{2}/ : /\$1,\d{3}\.\d{2}/);
     expect(text).toMatch(locale === "es" ? /\$\d{3},\d{2}/ : /\$\d{3}\.\d{2}/);
+  });
+
+  test(`the page where one enters has every way in in ${locale}`, async ({ request, isMobile }) => {
+    test.skip(isMobile, "there is no window to be narrow");
+    const { text } = await fetched(request, "/login", locale);
+    const { login, enter: t } = COPY[locale];
+    for (const said of [login.title, t.start, t.own, t.wallet, t.passkey]) expect(text).toContain(said);
   });
 
   test(`the proof page has the loan, the refusal, the contracts and the code in ${locale}`, async ({ request, isMobile }) => {

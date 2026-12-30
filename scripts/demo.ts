@@ -327,7 +327,7 @@ async function demo(options: DemoOptions): Promise<number> {
   }
   if (options.check) return code;
 
-  console.log(`\nOpen ${url} and press "Start with a test account". Ctrl+C stops the server.`);
+  console.log(`\nOpen ${url} and press "Start". Ctrl+C stops the server.`);
   let asked = false;
   await new Promise<void>((resolve) => {
     onStop = () => {

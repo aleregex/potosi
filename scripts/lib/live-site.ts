@@ -8,7 +8,7 @@ import { parseClaims } from "./claims.ts";
 import { longDate } from "./readme.ts";
 
 export interface SiteState {
-  /** The home page has the button that opens a test account. */
+  /** The home page or `/login` has the button that opens a test account. */
   oneTap: boolean;
   /** `/proof` and `/accounts` answer. */
   proof: boolean;
@@ -36,11 +36,14 @@ export function siteUrl(claimsFile: string): string {
   return url.replace(/\/+$/, "");
 }
 
-/** What the four pages say. `get` fetches one path in English. */
+/** The button that opens a test account, by its two names: with a key of Pollar's, and without. */
+const TEST_ACCOUNT = /Start with a test account|Enter without signing in/;
+
+/** What the five pages say. `get` fetches one path in English. */
 export async function siteState(get: (path: string) => Promise<Page>): Promise<SiteState> {
-  const [home, proof, accounts, breakIt] = [await get("/"), await get("/proof"), await get("/accounts"), await get("/break-it")];
+  const [home, login, proof, accounts, breakIt] = [await get("/"), await get("/login"), await get("/proof"), await get("/accounts"), await get("/break-it")];
   return {
-    oneTap: home.status === 200 && home.text.includes("Start with a test account"),
+    oneTap: [home, login].some(({ status, text }) => status === 200 && TEST_ACCOUNT.test(text)),
     proof: proof.status === 200,
     accounts: accounts.status === 200,
     attacks: (breakIt.status === 200 && /\bTry (\w+) attacks\b/.exec(breakIt.text)?.[1]) || "no",
