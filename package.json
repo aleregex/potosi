@@ -11,6 +11,8 @@
     "preinstall": "node scripts/check-node.mjs",
     "dev": "next dev",
     "build": "next build && node tests/bundle-secrets.mts",
+    "client:pack": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/client-pack.ts",
+    "client:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/client-check.ts",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",

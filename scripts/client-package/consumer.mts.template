@@ -1,0 +1,56 @@
+// The consumer of `pnpm client:check`: it is copied into an empty project and
+// knows the client by its package name alone.
+import assert from "node:assert/strict";
+import { formatAmount, memoryStore, mockBackend, SCALE, type PotosiClient } from "@aleregex/potosi-client";
+import { SorobanClient, testnetBackend } from "@aleregex/potosi-client/testnet";
+import { SorobanNetwork, type TransactionSigner } from "@aleregex/potosi-client/testnet/network";
+import type { AccountSigner } from "@aleregex/potosi-client/testnet/signer";
+import { SessionStore } from "@aleregex/potosi-client/testnet/store";
+
+/** A wallet that signs with its own key, as the README of the package shows it. Only reads are run with it here. */
+export function clientFor(wallet: TransactionSigner): PotosiClient {
+  const network = new SorobanNetwork();
+  const session = new SessionStore(memoryStore(), network.deployment.vault);
+  const signer: AccountSigner = {
+    address: wallet.address,
+    dryRun: (invocation) => network.dryRun(wallet.address, invocation),
+    send: (invocation, beforeSending) => network.invoke(wallet, invocation, beforeSending),
+  };
+  return new SorobanClient(network, session, wallet.address, undefined, (address) => (address === wallet.address ? signer : null));
+}
+
+// A whole loan on the simulation.
+const backend = mockBackend();
+const holder = await backend.enter(100n * SCALE);
+const client: PotosiClient = backend.client(holder);
+const start = await client.balances(holder);
+assert.deepEqual(start, { bond: 100n * SCALE, ptsi: 0n });
+
+await client.deposit(holder, 10n * SCALE);
+assert.equal((await client.position(holder)).collateral, 10n * SCALE);
+assert.equal((await client.balances(holder)).bond, 90n * SCALE);
+
+await client.mint(holder, 5n * SCALE);
+assert.equal((await client.position(holder)).debt, 5n * SCALE);
+assert.equal((await client.balances(holder)).ptsi, 5n * SCALE);
+
+await client.repay(holder, 5n * SCALE);
+assert.equal((await client.position(holder)).debt, 0n);
+assert.equal((await client.balances(holder)).ptsi, 0n);
+
+await client.withdraw(holder, 10n * SCALE);
+assert.equal((await client.position(holder)).collateral, 0n);
+assert.deepEqual(await client.balances(holder), start);
+console.log("ok  simulated loan: deposit 10, take out 5, give back 5, withdraw 10; balances back to the start");
+
+if (process.argv.includes("--testnet")) {
+  const reader = testnetBackend({ sponsorUrl: null }).client(null);
+  const [price, health] = await Promise.all([reader.price(), reader.health()]);
+  assert.ok(price.nav > 0n, "no official value");
+  assert.ok(health.bondsHeld >= 0n);
+  const limit = price.mintPrice === null ? `no mint price (${price.mintPriceError})` : `mint price ${formatAmount(price.mintPrice)}`;
+  console.log(`ok  testnet read: official value ${formatAmount(price.nav)}, ${limit}, the vault holds ${formatAmount(health.bondsHeld)} bonds`);
+  const nobody = clientFor({ address: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF", validSecs: 60, sign: async () => assert.fail("nothing is signed here") });
+  assert.equal((await nobody.position(nobody.signer)).debt, 0n);
+  console.log("ok  testnet read through a client with a signer of its own");
+}
