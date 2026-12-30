@@ -4,7 +4,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { DESK_COLUMNS, Footer, Header, PLACE_PATH, TestMark, useCameFrom } from "@/app/ui/frame";
+import { DESK_COLUMNS, Footer, Header, PLACE_PATH, useCameFrom } from "@/app/ui/frame";
+import { NetworkBar } from "@/app/ui/network-bar";
 import { BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
 import { useGo, useInSheet } from "./sheet";
 
@@ -63,9 +64,10 @@ export function Page({ children, gap = "gap-4" }: { children: ReactNode; gap?: s
   return (
     <div className="mx-auto w-full max-w-[440px] leading-[1.3] lg:max-w-[1200px]">
       <div className={`flex min-h-svh flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
-        <Header>
-          <TestMark />
-        </Header>
+        <div className="flex flex-col gap-2.5">
+          <Header />
+          <NetworkBar />
+        </div>
         {readProblem === null ? null : (
           <p role="alert" data-testid="first-read-problem" className="border border-ink bg-surface px-3 py-2 text-[13px]">
             {copy.common.readFailed}

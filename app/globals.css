@@ -2,7 +2,8 @@
 
 /*
  * Paper, ink and two exceptions: green for what the visitor's bonds earn and
- * red for a refused request. Documents are white on a grey desk.
+ * red for a refused request. Documents are white on a grey desk. Yellow says
+ * that the money is not real.
  */
 @theme {
   --color-desk: #edeeec;
@@ -16,6 +17,8 @@
   --color-silver: #c5cad1;
   --color-positive: #0b5d3b;
   --color-danger: #b3261e;
+  --color-test: #ffe066;
+  --color-test-line: #c9a227;
 
   /* Names by role. */
   --color-accent: var(--color-ink);

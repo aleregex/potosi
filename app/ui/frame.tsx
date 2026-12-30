@@ -141,13 +141,6 @@ const listenToRoom = (listener: () => void) => {
 /** The address of the room the visitor came from: the account after opening a link. */
 export const useCameFrom = (): string => useSyncExternalStore(listenToRoom, () => room, () => PLACE_PATH.account);
 
-/** Says on every screen that no money here is real. Nothing where it is. */
-export function TestMark() {
-  const { copy } = useCopy();
-  const { mode } = usePotosi();
-  return mode === "mainnet" ? null : <span data-testid="test-mark">{copy.header.note[mode]}</span>;
-}
-
 /** The one line at the top of every page: the brand, the language and what the page says at the right. */
 export function Header({ children }: { children?: ReactNode }) {
   return (
