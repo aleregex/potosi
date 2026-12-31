@@ -28,7 +28,7 @@ export const en: Copy = {
     proof: "The last complete loan",
     accounts: "Accounts that used Potosí",
     profile: "Profile",
-    operations: "Your operations",
+    operations: "Your activity",
   },
   header: {
     note: { mock: "Simulation, no real money", testnet: "Demo with test money" },
@@ -48,7 +48,7 @@ export const en: Copy = {
     dark: "Dark mode",
     /** The bar of places: the name of the bar, and one word for each. */
     menu: "Sections",
-    nav: { home: "Home", account: "Account", yield: "Earnings", profile: "Profile" },
+    nav: { home: "Home", account: "Account", activity: "Activity", profile: "Profile" },
   },
   footer: {
     label: "More of Potosí",
@@ -293,8 +293,6 @@ export const en: Copy = {
   account: {
     title: "Your bonds are worth",
     about: "This page shows the bonds, the dollars and the operations of the account you use in this browser, so without one there is nothing to show. What anybody can look at:",
-    today: "+{amount} today · {rate} a year",
-    perDay: "{rate} a year · about {amount} a day",
     rate: "{rate} a year",
     since: "{amount} earned",
     how: "How it earns",
@@ -321,7 +319,6 @@ export const en: Copy = {
       soFar: "{when}, so far",
       past: "{when}",
       ahead: "{when}, expected",
-      whole: "expected by its end: {amount}",
       said: "{caption}: {amount}",
       chart: "What your bonds earn, in bars. {read}.",
       chartOne: "What one bond earns, in bars. {read}.",
@@ -399,7 +396,7 @@ export const en: Copy = {
     },
     certificate: "Investment certificate",
     operations: "Your operations",
-    noneYet: "There are none yet. Everything you do with your account will appear here, like buying or selling bonds and taking out or giving back dollars, each with its receipt.",
+    noneYet: "Everything you do with your account will appear here, like buying or selling bonds and taking out or giving back dollars, each with its receipt.",
     noOperations: "We could not read your operations.",
   },
   bonds: {
@@ -450,7 +447,6 @@ export const en: Copy = {
     day: "Each day",
     month: "Each month",
     year: "Each year",
-    since: "Earned so far",
     tiny: "less than a cent",
   },
   amount: {
@@ -843,7 +839,8 @@ export const en: Copy = {
   },
   /** Every operation of the account, by day. */
   history: {
-    title: "Your operations",
+    title: "Your activity",
+    none: "Nothing yet",
     today: "Today",
     yesterday: "Yesterday",
     done: "Done",

@@ -24,6 +24,8 @@ const DRAWN = {
   withdraw: <path d="M4 4v16M9 4v16M13 12h7M17 8.5l3.5 3.5-3.5 3.5" />,
   // A certificate with its seal.
   bonds: <path d="M12 17H4V4h16v8M8 8h8M8 12h3M15 15h5v6l-2.5-2-2.5 2z" />,
+  // A list with its marks.
+  activity: <path d="M4 6h1M10 6h10M4 12h1M10 12h10M4 18h1M10 18h10" />,
   yield: <path d="M5 20v-4M12 20v-9M19 20V4" strokeWidth="4" />,
   exit: <path d="M13 4H4v16h9M10 12h10M17 8.5l3.5 3.5-3.5 3.5" />,
   account: <path d="M4 6h16v13H4zM14 11h6v3h-6z" />,

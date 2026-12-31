@@ -28,7 +28,7 @@ export const pt: Copy = {
     proof: "O último empréstimo completo",
     accounts: "Contas que usaram o Potosí",
     profile: "Perfil",
-    operations: "Suas operações",
+    operations: "Sua atividade",
   },
   header: {
     note: { mock: "Simulação, sem dinheiro real", testnet: "Demo com dinheiro de teste" },
@@ -48,7 +48,7 @@ export const pt: Copy = {
     dark: "Modo escuro",
     /** The bar of places: the name of the bar, and one word for each. */
     menu: "Seções",
-    nav: { home: "Início", account: "Conta", yield: "Rendimento", profile: "Perfil" },
+    nav: { home: "Início", account: "Conta", activity: "Atividade", profile: "Perfil" },
   },
   footer: {
     label: "Mais do Potosí",
@@ -293,8 +293,6 @@ export const pt: Copy = {
   account: {
     title: "Seus títulos valem",
     about: "Esta página mostra os títulos, os dólares e as operações da conta que você usa neste navegador, então sem uma conta não há nada para mostrar. O que qualquer pessoa pode ver:",
-    today: "+{amount} hoje · {rate} ao ano",
-    perDay: "{rate} ao ano · cerca de {amount} por dia",
     rate: "{rate} ao ano",
     since: "{amount} ganhos",
     how: "Como rende?",
@@ -321,7 +319,6 @@ export const pt: Copy = {
       soFar: "{when}, até agora",
       past: "{when}",
       ahead: "{when}, esperado",
-      whole: "esperado ao fechar: {amount}",
       said: "{caption}: {amount}",
       chart: "O que seus títulos rendem, em barras. {read}.",
       chartOne: "O que um título rende, em barras. {read}.",
@@ -399,7 +396,7 @@ export const pt: Copy = {
     },
     certificate: "Certificado de investimento",
     operations: "Suas operações",
-    noneYet: "Ainda não há nenhuma. Aqui vai aparecer tudo o que você fizer com sua conta, como comprar ou vender títulos e sacar ou devolver dólares, cada coisa com seu recibo.",
+    noneYet: "Aqui vai aparecer tudo o que você fizer com sua conta, como comprar ou vender títulos e sacar ou devolver dólares, cada coisa com seu recibo.",
     noOperations: "Não conseguimos ler suas operações.",
   },
   bonds: {
@@ -450,7 +447,6 @@ export const pt: Copy = {
     day: "A cada dia",
     month: "A cada mês",
     year: "A cada ano",
-    since: "Ganho até agora",
     tiny: "menos de um centavo",
   },
   amount: {
@@ -843,7 +839,8 @@ export const pt: Copy = {
   },
   /** Every operation of the account, by day. */
   history: {
-    title: "Suas operações",
+    title: "Sua atividade",
+    none: "Ainda não há nada",
     today: "Hoje",
     yesterday: "Ontem",
     done: "Feita",

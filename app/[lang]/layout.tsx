@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 import { CopyProvider } from "@/app/copy";
@@ -32,6 +32,9 @@ const plexMono = localFont({
 });
 
 export const generateStaticParams = () => LOCALES.map((lang) => ({ lang }));
+
+/** Up to the edges of the display: only then a phone tells how much of its foot is its own, which the bar of places stays clear of. */
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;

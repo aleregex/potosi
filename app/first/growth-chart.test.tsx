@@ -68,7 +68,7 @@ describe("the growth of the bonds", () => {
     expect(await text("growth-empty")).toContain("Tus bonos acaban de llegar.");
     expect(screen.getByTestId("growth").dataset).toMatchObject({ of: "yours", known: "new" });
     expect(bars().every(({ kind }) => kind === "expected")).toBe(true);
-    expect(await text("growth-caption")).toBe("Hoy, esperado");
+    expect(await text("growth-caption")).toBe("Cada día, esperado");
     expect(await text("growth-legend")).toBe("Esperado al ritmo de hoy, no garantizado");
   });
 
@@ -80,8 +80,10 @@ describe("the growth of the bonds", () => {
     expect(bars().map(({ when }) => when)).toEqual(["past", "past", "past", "past", "now", "ahead", "ahead", "ahead", "ahead", "ahead"]);
     expect(bars().every(({ when, kind }) => (kind === "expected") === (when === "ahead"))).toBe(true);
     expect(await text("growth-caption")).toBe("Hoy, hasta ahora");
-    expect(await text("growth-whole")).toMatch(/^esperado al cerrar: \+\$0,\d{4}$/);
-    expect(await text("growth-rate")).toMatch(/^2,\d\d% /);
+    expect(await text("growth-whole")).toMatch(/^Cada día, esperado\+\$0,\d{4}$/);
+    // The rate is said once, under the value.
+    expect(await text("yearly-rate")).toMatch(/^2,\d\d% /);
+    expect(screen.getByRole("main").textContent!.match(/2,\d\d% anual/g)).toHaveLength(1);
     expect(screen.getByRole("img", { name: /^Lo que rinden tus bonos, en barras\. Hoy, hasta ahora: \+\$0,\d{4}\.$/ })).toBeTruthy();
     expect(await text("growth-legend")).toBe("GanadoEsperado al ritmo de hoy, no garantizado");
   });
@@ -141,6 +143,31 @@ describe("the growth of the bonds", () => {
     show();
     expect(await text("growth-unknown")).toBe("La red todavía no guarda historia para comparar.");
     expect(bars().every(({ kind }) => kind === "expected")).toBe(true);
-    expect(await text("growth-caption")).toBe("Hoy, esperado");
+    expect(await text("growth-caption")).toBe("Cada día, esperado");
+  });
+
+  it("has beside what was earned what a whole day, month or year brings, once", async () => {
+    after(4);
+    show();
+    const whole = async () => [...(await screen.findByTestId("growth-whole")).children].map(({ textContent }) => textContent);
+    expect(await whole()).toEqual(["Cada día, esperado", expect.stringMatching(/^\+\$0,08\d\d$/)]);
+    fireEvent.click(screen.getByTestId("growth-by-month"));
+    expect(await whole()).toEqual(["Cada mes, esperado", expect.stringMatching(/^\+\$2,6\d$/)]);
+    fireEvent.click(screen.getByTestId("growth-by-year"));
+    expect(await whole()).toEqual(["Cada año, esperado", expect.stringMatching(/^\+\$31,\d\d$/)]);
+    // A bar that is itself only expected stands alone.
+    pick(5);
+    expect(await text("growth-caption")).toMatch(/, esperado$/);
+    expect(screen.queryByTestId("growth-whole")).toBeNull();
+  });
+
+  it("leads to how the bonds earn, over the account", async () => {
+    after(4);
+    show();
+    fireEvent.click(await screen.findByTestId("growth-how"));
+    expect(screen.getByTestId<HTMLDialogElement>("sheet").open).toBe(true);
+    expect(await text("yield-year")).toMatch(/^\+\$31,\d\d$/);
+    // The chart is the account's alone.
+    expect(screen.getAllByTestId("growth")).toHaveLength(1);
   });
 });

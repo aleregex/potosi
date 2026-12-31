@@ -57,12 +57,21 @@ describe("the operations of an account", () => {
     expect(screen.getByTestId<HTMLDialogElement>("sheet").open).toBe(false);
   });
 
+  it("are not there yet for a new account, whose activity says what will be and leads to the account", async () => {
+    renderScreen(<OperationsScreen />, { world: new MockWorld(), account: ME, locale: "en" });
+    const empty = await screen.findByTestId("activity-empty");
+    expect(within(empty).getByRole("heading").textContent).toBe("Nothing yet");
+    expect(empty.textContent).toContain("will appear here");
+    expect(within(empty).getByRole("link").getAttribute("href")).toBe("/account");
+    expect(screen.queryByTestId("operation")).toBeNull();
+  });
+
   it("are grey rows while they are read, never a list that looks empty", async () => {
     vi.spyOn(MockClient.prototype, "activityOf").mockReturnValue(new Promise(() => {}));
     show();
     const loading = await screen.findByTestId("operations-loading");
     expect(within(loading).getByRole("status").textContent).toBe("Reading your account");
-    expect(within(screen.getByTestId("operations")).queryByText(/yet/)).toBeNull();
+    expect(within(screen.getByTestId("operations")).queryByText(/will appear here/)).toBeNull();
   });
 });
 
