@@ -6,14 +6,13 @@
 import { expect, test } from "@playwright/test";
 import { SCALE } from "../../lib/potosi";
 import { LIVE, bondsOf } from "./mode";
-import { fits, pressMore, receiptHash, solidOnes, tid } from "./nav";
+import { enterTest, fits, pressMore, receiptHash, solidOnes, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 
 test.beforeEach(async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await tid(page, "enter-test").click();
+  await enterTest(page);
   await expect(tid(page, "get-bonds")).toBeVisible();
 });
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
+import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
 import { formatYearlyRate, growthOver, moveBonds } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
@@ -156,12 +157,13 @@ function Keep({ visit, had, head, onAsk }: StepProps & { onAsk: () => void }) {
   const { client, account, statement, price } = visit;
   const send = useSend(visit);
   const t = copy.start.keep;
+  const { pollar } = usePotosi();
   return (
     <Screen
       intro={
         <>
           {head(fill(t.title, { bonds: bonds(statement.bonds) }))}
-          <Lead>{t.text}</Lead>
+          <Lead>{pollar?.active && pollar.active !== "wallet" ? t.managed : t.text}</Lead>
         </>
       }
     >

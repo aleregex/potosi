@@ -12,7 +12,7 @@ import { COPY } from "../../lib/i18n/load";
 import { fill } from "../../lib/i18n";
 import deployment from "../../deployments/testnet.json";
 import { LIVE, bondsOf, chainPosition, chainPtsi, chainTerms, sourceOf, succeededOnTestnet } from "./mode";
-import { fits, pressMore, receiptHash, solidOnes, tid } from "./nav";
+import { enterTest, fits, openLogin, pressMore, receiptHash, solidOnes, tid } from "./nav";
 import { startSponsor, virtualAuthenticator, type RunningSponsor } from "./passkey-setup";
 
 const BROWSER: Record<Locale, string> = { es: "es-AR", en: "en-US", pt: "pt-BR" };
@@ -282,8 +282,11 @@ for (const locale of ["es", "en"] as const) {
           await expect(tid(page, "example-available")).toHaveText(formatMoney(maxDebt(1_000n * SCALE, mintPrice, maxLtvBps), locale), { timeout: 1_000 });
         }).toPass({ timeout: 60_000 });
       } else await expect(tid(page, "example-available")).toHaveText(formatMoney(TEST_WALLET.most, locale));
+      await expect(tid(page, "enter-start")).toHaveText(copy.enter.begin);
+      await expectScreen(page, /\/$/, "enter-start");
+      await tid(page, "enter-start").click();
       await expect(tid(page, "enter-test")).toHaveText(copy.enter.start);
-      await expectScreen(page, /\/$/, "enter-test");
+      await expectScreen(page, /\/login$/, "enter-test");
       if (LIVE) await tid(page, "enter-own").locator("summary").click();
       await tid(page, way).click();
       const received = await getTestBonds(page, locale, () => passkeyAccount(page), LIVE ? "start" : "account");
@@ -327,8 +330,7 @@ for (const locale of ["es", "en"] as const) {
         expect(new Set(places).size).toBe(1);
       };
 
-      await page.goto("/");
-      await tid(page, "enter-test").click();
+      await enterTest(page);
       await expect(tid(page, "get-bonds")).toBeVisible(LONG);
       await expect(page).toHaveURL(/\/account$/);
       // Both ways to have bonds are in the first screenful, with what will be drawn there.
@@ -397,8 +399,7 @@ for (const locale of ["es", "en"] as const) {
       if (isMobile) await page.setViewportSize({ width: 380, height: 800 });
       const errors = errorsOf(page);
       const t = COPY[locale].instead;
-      await page.goto("/");
-      await tid(page, "enter-test").click();
+      await enterTest(page);
       await expect(tid(page, "get-bonds")).toBeVisible();
 
       // The account shows each form with what is missing. These are what a link to one leads to.
@@ -432,8 +433,7 @@ for (const locale of ["es", "en"] as const) {
 
     test(`from nothing to dollars without leaving the screen that gives them in ${locale}`, async ({ page }) => {
       test.skip(LIVE, "says nothing about the network");
-      await page.goto("/");
-      await tid(page, "enter-test").click();
+      await enterTest(page);
       await expect(tid(page, "get-bonds")).toBeVisible();
       await page.goto("/get");
       await expect(tid(page, "instead-get")).toBeVisible();
@@ -509,7 +509,8 @@ test("a wide window has the words at the left and the documents at the right, a 
   };
 
   // The screens with an address of their own. The account has a layout of its own, checked in sheet.spec.ts.
-  await check("enter-test");
+  await check("enter-start");
+  await tid(page, "enter-start").click();
   await tid(page, "enter-test").click();
   await expect(page).toHaveURL(/\/account$/);
   await page.goto("/start");
@@ -587,12 +588,17 @@ test("the path works with the keyboard alone, and leaving ends the visit", async
   test.skip(LIVE, "says nothing about the network");
   await page.goto("/");
   await expect(tid(page, "enter-rate")).not.toBeEmpty();
+  await tid(page, "enter-start").focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/login$/);
   await tid(page, "enter-test").focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/account$/);
   await tid(page, "get-bonds").focus();
   await page.keyboard.press("Enter");
   await expect(tid(page, "go-get")).not.toHaveAttribute("aria-disabled", "true");
+  // The dialog of the operation keeps the keyboard until it closes, a moment after the figures change.
+  await expect(tid(page, "progress")).toHaveCount(0);
   await tid(page, "main-get").focus();
   await page.keyboard.press("Enter");
   await tid(page, "get-amount").focus();
@@ -615,7 +621,7 @@ test("the path works with the keyboard alone, and leaving ends the visit", async
   const other = await page.context().newPage();
   await other.goto("/account");
   await expect(other).toHaveURL(/\/$/);
-  await expect(tid(other, "enter-test")).toBeVisible();
+  await expect(tid(other, "enter-start")).toBeVisible();
   await other.close();
   await tid(page, "leave-confirm").click();
   await expect(page).toHaveURL(/\/$/);
@@ -632,6 +638,9 @@ test("every screen says that the money is not real, and each form goes back to w
     expect(await fits(page)).toBe(true);
   };
   await page.goto("/");
+  await marked();
+  await tid(page, "enter-start").click();
+  await expect(tid(page, "enter-test")).toBeVisible();
   await marked();
   await tid(page, "enter-test").click();
   await expect(tid(page, "get-bonds")).toBeVisible();
@@ -672,7 +681,7 @@ test("every screen says that the money is not real, and each form goes back to w
 
 test("a visitor with no wallet extension is told so", async ({ page }) => {
   test.skip(!LIVE, "the simulation has nothing for a wallet to sign");
-  await page.goto("/");
+  await openLogin(page);
   await tid(page, "enter-own").locator("summary").click();
   await tid(page, "enter-wallet").click();
   await expect(tid(page, "enter-wallet-problem")).toHaveText(`${COPY.en.errors.WalletMissing} ${COPY.en.enter.withoutWallet}`);
@@ -713,7 +722,7 @@ test("a connected wallet signs every operation itself", async ({ page }) => {
     { publicKey: key.publicKey(), networkPassphrase: Networks.TESTNET },
   );
 
-  await page.goto("/");
+  await openLogin(page);
   await tid(page, "enter-own").locator("summary").click();
   await tid(page, "enter-wallet").click();
   // Connecting signs nothing: the bonds are a request of their own.

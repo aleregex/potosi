@@ -62,6 +62,14 @@ export const ErrorCode = {
   WalletMissing: 0,
   WalletDeclined: 0,
   WalletWrongNetwork: 0,
+  SignInCancelled: 0,
+  SignInUnavailable: 0,
+  SignInEnded: 0,
+  SignInRefused: 0,
+  AccountNotReady: 0,
+  FeeNotCovered: 0,
+  SignatureDeclined: 0,
+  PasskeyNotAccepted: 0,
 } as const;
 
 export type ErrorName = keyof typeof ErrorCode;
@@ -121,6 +129,14 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   WalletMissing: "No Stellar wallet was found in this browser.",
   WalletDeclined: "The wallet did not approve this. Nothing was sent.",
   WalletWrongNetwork: "The wallet is on another network than this site.",
+  SignInCancelled: "The sign-in was not finished. Nothing was done.",
+  SignInUnavailable: "Pollar, the service people sign in with, is not answering. Nothing was sent. Entering without signing in still works.",
+  SignInEnded: "The session ended. Sign in again to go on. Nothing was sent.",
+  SignInRefused: "Pollar, the service people sign in with, did not allow this. Nothing was sent.",
+  AccountNotReady: "The wallet that Pollar makes for this account is not ready. Nothing was sent. Try again in a moment.",
+  FeeNotCovered: "Nobody paid the network fee, and this account has no XLM to pay it. Nothing was sent.",
+  SignatureDeclined: "You did not confirm it. Nothing was sent.",
+  PasskeyNotAccepted: "That passkey does not sign for this account. Nothing was sent.",
 };
 
 export class PotosiError extends Error {

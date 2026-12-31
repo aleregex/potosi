@@ -14,6 +14,7 @@ import { sponsorUrl } from "./passkey/config";
 import { loadPasskeyKit } from "./passkey/kit";
 import { SponsorClient } from "./passkey/sponsor";
 import { PasskeyStore, browserStore } from "./passkey/store";
+import { pollarAccounts, type PollarSdk } from "./pollar";
 import { TestnetScenario } from "./scenario/scenario";
 import { sessionKeySigners, type Signers } from "./signer";
 import { walletAccount } from "./wallet";
@@ -33,6 +34,8 @@ export interface TestnetOptions extends NetworkOptions {
   sponsorUrl?: string | null;
   /** Where the passkey account's public ids are remembered. */
   passkeyStorage?: KeyValueStore;
+  /** Loads the client people sign in with through Pollar. Without it nobody does. */
+  pollar?: () => Promise<PollarSdk>;
 }
 
 /** The mode in which everything is a real transaction on Stellar testnet. */
@@ -123,8 +126,18 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
   }
 
   const wallet = walletAccount({ network, session, prepare: prepareWallet });
+
+  /** The account's test XLM, in stroops. */
+  async function xlm(address: Address): Promise<bigint> {
+    const response = await network.retry(() => get(`${horizonUrl}/accounts/${address}`));
+    const { balances } = (await response.json()) as { balances: Array<{ asset_type: string; balance: string }> };
+    const [whole, decimals = ""] = (balances.find(({ asset_type }) => asset_type === "native")?.balance ?? "0").split(".");
+    return BigInt(whole) * SCALE + BigInt(decimals.padEnd(7, "0"));
+  }
+
+  const pollar = options.pollar === undefined ? null : pollarAccounts({ network, session, load: options.pollar, exists, xlm });
   const sessionSigners = sessionKeySigners(network, session);
-  const signers: Signers = (address) => sessionSigners(address) ?? passkeys?.signers(address) ?? wallet.signers(address);
+  const signers: Signers = (address) => sessionSigners(address) ?? pollar?.signers(address) ?? passkeys?.signers(address) ?? wallet.signers(address);
 
   async function takeTestBonds(address: Address, amount: bigint): Promise<void> {
     const signer = signers(address);
@@ -187,6 +200,7 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
     takeTestBonds,
     passkey: passkeys,
     wallet,
+    pollar,
     helperKey: {
       current: () => {
         const helper = session.helper();
@@ -201,6 +215,12 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
     },
     breakIt,
     restore: () => {
+      const signedIn = pollar?.current();
+      if (signedIn) {
+        // Its session may have ended meanwhile: `onEnd` says so.
+        void pollar!.load().catch(() => {});
+        return signedIn.address;
+      }
       const passkey = passkeys?.current();
       if (passkey) return passkey;
       const connected = wallet.current();
@@ -210,6 +230,7 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
     },
     reset: () => {
       void passkeys?.signOut();
+      if (pollar?.current()) void pollar.signOut();
       session.clear();
       breakIt.forget();
       return testnetBackend(options);

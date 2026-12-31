@@ -74,8 +74,7 @@ test.describe("prices nobody refreshed for over twelve hours", () => {
     await expect(tid(page, "prices-updating")).toHaveText(copy.prices.updating);
     await page.screenshot({ path: "test-results/prices-updating.png" });
     // Nothing else waits for it.
-    await tid(page, "enter-own").locator("summary").click();
-    await expect(tid(page, "enter-passkey")).toBeVisible();
+    await expect(tid(page, "enter-start")).toBeVisible();
     await expect(tid(page, "prices-updating")).toHaveCount(0, { timeout: 60_000 });
     console.log(`prices updated in ${Math.round((Date.now() - started) / 1000)} s, answered ${seen.join(", ")}`);
     expect(seen).toEqual([200]);
@@ -84,6 +83,8 @@ test.describe("prices nobody refreshed for over twelve hours", () => {
     const now = await report();
     console.log(`official value now ${now.nav} of ${now.timestamp}`);
 
+    await tid(page, "enter-start").click();
+    await tid(page, "enter-own").locator("summary").click();
     await tid(page, "enter-passkey").click();
     await tid(page, "get-bonds").click({ timeout: 120_000 });
     await tid(page, "deposit-submit").click({ timeout: 120_000 });
@@ -114,6 +115,7 @@ test.describe("prices nobody refreshed for over twelve hours", () => {
     await tid(page, "prices-retry").click();
     await expect(async () => expect(seen).toEqual([503, 503])).toPass();
     await expect(tid(page, "prices-late")).toBeVisible();
+    await tid(page, "enter-start").click();
     await tid(page, "enter-own").locator("summary").click();
     await expect(tid(page, "enter-passkey")).toBeVisible();
   });

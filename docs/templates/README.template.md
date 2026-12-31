@@ -4,13 +4,13 @@
 
 **Potosí puts tokenized Treasury bonds to work on Stellar. You deposit your bonds and take out digital dollars (PTSI, our own token) against them, without selling them and without interest. You give the dollars back and withdraw your bonds, which never stopped earning.**
 
-**https://potosi-lemon.vercel.app** opens an account on testnet, Stellar's test network, in one tap, with no wallet and with test money ([limits today](#limits-today)).
+**https://potosi-lemon.vercel.app** opens an account on testnet, Stellar's test network, in two taps, with no wallet and with test money ([limits today](#limits-today)).
 
 ![The walk through the app: the first screen, the account with nothing, depositing bonds and taking out dollars in a sheet over it, the receipt, the account with dollars out, giving them back, and a request over the limit that is refused](docs/img/walk.gif)
 
 The simulated app on a desktop, one picture per step. Below, the same app on a phone (`pnpm readme:shots` takes them).
 
-| Three ways in | The account, on one screen | The receipt | Over the limit: refused |
+| The first screen | The account, on one screen | The receipt | Over the limit: refused |
 |---|---|---|---|
 | ![First screen on a phone: an example with what some bonds are worth, what they earn in a year and the dollars that can be taken out at no interest](docs/img/phone-enter.png) | ![Account screen with dollars out: what the bonds are worth and earn, how they grew, what is owed, and the actions](docs/img/phone-account.png) | ![Receipt over the account, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
 
@@ -23,8 +23,9 @@ Outside use so far, on testnet: of the {{accounts-total}} accounts that had used
 
 ## Try it
 
-Press **Start with a test account** on **https://potosi-lemon.vercel.app**: it opens a real testnet account, with nothing to install ([the ways in](docs/app.md#the-ways-in)). {{site-state}} On your computer, `pnpm dev` opens the simulated app, with no keys ([how to run](#how-to-run)).
+Open **https://potosi-lemon.vercel.app** and enter with a test account: it is a real testnet account, with nothing to install and no sign-up ([the ways in](docs/app.md#the-ways-in)). {{site-state}} On your computer, `pnpm dev` opens the simulated app, with no keys ([how to run](#how-to-run)).
 
+- **The ways in.** With a key of [Pollar](https://docs.pollar.xyz/), a wallet service, the app offers Google, your own wallet or a passkey, and entering without signing in ([who holds the key, and who pays](docs/entry.md#signing-in-through-pollar)).
 - **A loan recorded on {{loan-date}}:** {{loan-links}}. In the same loan, {{loan-refused}}, which our script sent on purpose: the site asks by simulation and sends nothing when refused ([why](docs/simulated.md)).
 - **The last loan on testnet** has a page of text that needs no scripts, [`/proof`](https://potosi-lemon.vercel.app/proof): {{site-proof}}.
 - **Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts and attacks it, live. This repository's version has {{break-it-attacks}} [attacks](docs/break-it.md); {{site-attacks}}.
@@ -60,11 +61,11 @@ The three loans of that day under two rules, on [Break It](docs/break-it.md). Th
 
 | | What there is | See it |
 |---|---|---|
-| The whole loan | {{built-screens}} screens in English and Spanish. A test walks from one tap to the bonds back with real transactions, and fails above {{one-tap-limit}} | [The screens](docs/app.md#the-fourteen-screens), [the test](tests/e2e/one-tap.spec.ts) |
+| The whole loan | {{built-screens}} screens in English and Spanish. A test walks from the first tap to the bonds back with real transactions, and fails above {{one-tap-limit}} | [The screens](docs/app.md#the-fifteen-screens), [the test](tests/e2e/one-tap.spec.ts) |
 | Contracts | {{built-contracts}} of ours: vault, PTSI, price and test bond. Also {{built-price-sources}} stand-in price sources and a desk that sells test bonds | [Addresses](docs/running.md#what-is-deployed-on-testnet) |
 | Attacks | {{attacks-recorded}} recorded, all refused | `pnpm break-it` |
 | PTSI in other protocols | A swap pool on Soroswap and a lending pool on Blend, with our own liquidity | [Markets](docs/markets.md) |
-| Around it | Passkey accounts whose fees we pay, a helper with a narrow key, an API paid per call | [Entry](docs/entry.md), [helper](docs/agent.md), [API](docs/x402.md) |
+| Around it | Signing in through Pollar, passkey accounts of our own whose fees we pay where there is no key of Pollar's, a helper with a narrow key, an API paid per call | [Entry](docs/entry.md), [helper](docs/agent.md), [API](docs/x402.md) |
 
 On testnet the contracts and transactions are real. The bond is a test token that nothing backs, the price sources are ours, and the dollars can be sent and swapped, not spent in a shop ([every stand-in](docs/simulated.md)). The rest of what is built, with its numbers: [the full table](docs/verification.md#what-is-built-and-what-checks-it).
 
@@ -74,7 +75,7 @@ When a public report looked, lenders had put {{terms-supplied}} into the lending
 
 ## Limits today
 
-- **Testnet, and no audit.** Nobody outside the project has audited it. From our own review {{findings-open}} findings are open, {{findings-levels}} ([in detail](docs/security.md#open-findings)): {{findings-links}}. Testnet has all the open ones but [S-11](docs/security.md#s-11), which needs a Stellar asset as the bond.
+- **Testnet, and no audit.** Nobody outside the project has audited it. From our own review {{findings-open}} findings are open, {{findings-levels}} ([in detail](docs/security.md#open-findings)): {{findings-links}}. Testnet has all the open ones but [S-11](docs/security.md#s-11), which needs a Stellar asset as the bond. Where the site has a key of Pollar's, its main entry depends on Pollar's service, and entering without signing in does not ([entry](docs/entry.md#signing-in-through-pollar)).
 - **One key is still the admin** of the price and the vault, and the bond's issuer. Its changes to the price rules wait five days on chain, inside bounds ([S-15](docs/security.md#s-15)), and the price reporter's key can no longer drain the reserve ([S-14](docs/security.md#s-14), [rehearsed](docs/evidence/release-rehearsal.txt)); [the contracts before](docs/release.md) have both faults. Whoever copies the admin's key can cancel its replacement for ever ([S-18](docs/security.md#s-18)). The [mainnet plan](docs/mainnet.md#keys) asks for two signatures of three.
 - **New dollars stop without two price readings under {{reading-age}} old.** On the only two feeds of the real bond's price, that would have left dollars available {{freshness-now}} of the time, against {{freshness-before}} with the {{freshness-before-age}} of the contracts before ([the table](docs/freshness.md)). On testnet we write the readings ourselves. Only one of the two feeds could contradict a wrong official value ([prices](docs/mainnet.md#prices)).
 - **The issuer can freeze the bonds or take them back**, and no code can prevent it. The loss falls on a frozen holder first, the reserve next and whoever leaves last after that ([freeze.md](docs/freeze.md)).
@@ -83,7 +84,7 @@ When a public report looked, lenders had put {{terms-supplied}} into the lending
 ## What is not finished
 
 - **Closing a loan** above {{close-line}} of its bonds' value ran on testnet only [on separate contracts, with a delay of a minute instead of a day](docs/security.md#shown-on-testnet).
-- **No run with a real wallet extension or a real passkey is recorded**: both were tested with stand-ins. A lost passkey loses the account ([entry](docs/entry.md#not-done)).
+- **No loan made with a real wallet extension or a real passkey is recorded**: the app's own were tested with stand-ins. A lost passkey loses the account ([entry](docs/entry.md#not-done)).
 - **One dollar for several bonds** needs a new release: a vault holds one bond ([the design](docs/several-bonds.md)).
 - **Who may hold the bond** through a contract is an open question for its issuer and a lawyer ([mainnet.md](docs/mainnet.md#the-bond)).
 - **There is no mainnet deployment**, only [a plan](docs/mainnet.md), whose {{mainnet-steps}} steps were rehearsed on testnet.
@@ -101,7 +102,7 @@ NEXT_PUBLIC_POTOSI_MODE=testnet pnpm dev   # the same app, with real testnet tra
 pnpm test                                  # the app's tests
 ```
 
-On testnet, new dollars need price readings under {{reading-age}} old: if they are older, the app refuses until somebody with the price keys refreshes them ([what keeps testnet alive](docs/running.md#what-keeps-testnet-alive)). Settings go in `.env` ([`.env.example`](.env.example)). Every command, setting and fix: [docs/running.md](docs/running.md).
+On testnet, new dollars need price readings under {{reading-age}} old: if they are older, the app refuses until somebody with the price keys refreshes them ([what keeps testnet alive](docs/running.md#what-keeps-testnet-alive)). Settings go in `.env` ([`.env.example`](.env.example)). On testnet, `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY` (a `pub_testnet_` key) turns on signing in through Pollar; without it `/login` offers a test account, a wallet and a passkey of the app's own ([entry](docs/entry.md#signing-in-through-pollar)). Every command, setting and fix: [docs/running.md](docs/running.md).
 
 ## Licence
 

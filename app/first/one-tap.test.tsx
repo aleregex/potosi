@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CopyProvider } from "@/app/copy";
@@ -8,6 +9,7 @@ import { COPY } from "@/lib/i18n/load";
 import { MockWorld, PotosiError, mockBackend, type Backend, type EntryStep, type Locale } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
 import { EnterScreen } from "./enter-screen";
+import { LoginScreen } from "./login-screen";
 
 const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
@@ -57,7 +59,7 @@ function controlled(locale: Locale) {
   });
   const wallet = { networkName: "Testnet", connect: async () => "", disconnect: () => {}, current: () => null };
   const backend: Backend = { ...mock, mode: "testnet", demo: null, wallet, enter };
-  renderScreen(<EnterScreen />, { backend, account: null, locale });
+  renderScreen(<LoginScreen />, { backend, account: null, locale });
   return { tries, enter, line: () => screen.getByTestId("enter-progress").textContent, button: () => screen.getByTestId("enter-test") };
 }
 
@@ -65,26 +67,26 @@ describe.each(LOCALES)("the three ways in, in %s", (locale) => {
   it("are offered on testnet, the test account first", () => {
     controlled(locale);
     expect(Object.entries(ways())).toEqual(Object.entries(WAYS[locale]));
-    expect(screen.getByTestId("enter-proof").getAttribute("href")).toBe("/proof");
   });
 
   it("are shown in the simulation, where only the first works", () => {
-    renderScreen(<EnterScreen />, { world: new MockWorld(), account: null, locale });
+    renderScreen(<LoginScreen />, { world: new MockWorld(), account: null, locale });
     expect(Object.entries(ways())).toEqual(Object.entries(WAYS[locale]));
     expect(screen.getByTestId("enter-test").getAttribute("aria-disabled")).toBeNull();
     for (const id of ["enter-wallet", "enter-passkey"]) expect(screen.getByTestId(id).getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("are in the HTML of the server, with the headline and the three answers", () => {
-    const html = renderToString(
-      <CopyProvider locale={locale} copy={COPY[locale]}>
-        <PotosiProvider>
-          <EnterScreen />
-        </PotosiProvider>
-      </CopyProvider>,
-    );
+  it("are in the HTML of the server, and the landing's headline and three answers in its own", () => {
+    const html = (screen: ReactElement) =>
+      renderToString(
+        <CopyProvider locale={locale} copy={COPY[locale]}>
+          <PotosiProvider>{screen}</PotosiProvider>
+        </CopyProvider>,
+      );
     const t = COPY[locale].enter;
-    for (const text of [t.title, t.own, ...Object.values(t.questions).map(({ title }) => title), t.questions.yield.text, t.questions.yield.more, t.questions.cost.text, ...Object.values(WAYS[locale])]) expect(html).toContain(text);
+    const [landing, login] = [html(<EnterScreen />), html(<LoginScreen />)];
+    for (const text of [t.title, t.begin, ...Object.values(t.questions).map(({ title }) => title), t.questions.yield.text, t.questions.yield.more, t.questions.cost.text]) expect(landing).toContain(text);
+    for (const text of [COPY[locale].login.title, t.own, ...Object.values(WAYS[locale])]) expect(login).toContain(text);
   });
 });
 
@@ -140,7 +142,7 @@ it("does not lose a press that comes before the app has loaded", async () => {
   render(
     <CopyProvider locale="en" copy={COPY.en}>
       <PotosiProvider>
-        <EnterScreen />
+        <LoginScreen />
       </PotosiProvider>
     </CopyProvider>,
   );

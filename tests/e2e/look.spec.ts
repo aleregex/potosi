@@ -2,7 +2,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE } from "./mode";
-import { fits, tid } from "./nav";
+import { enterTest, fits, openLogin, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 test.use({ locale: "en-US" });
@@ -13,8 +13,7 @@ const DAY = "rgb(237, 238, 236)";
 const NIGHT = "rgb(18, 19, 17)";
 
 async function enter(page: Page) {
-  await page.goto("/");
-  await tid(page, "enter-test").click();
+  await enterTest(page);
   await tid(page, "get-bonds").click();
   await expect(tid(page, "main-get")).toBeVisible();
 }
@@ -78,7 +77,7 @@ test("the band says one line, and the network is behind a press", async ({ page 
 
 test("the drawings of the first screen are named, are asked for late, and none is missing", async ({ page, isMobile }) => {
   await page.goto("/");
-  await expect(tid(page, "enter-test")).toBeInViewport({ ratio: 1 });
+  await expect(tid(page, "enter-start")).toBeInViewport({ ratio: 1 });
   const names = Object.values(t.enter.pictures);
   for (const name of names) {
     const picture = page.getByRole("img", { name, exact: true });
@@ -101,7 +100,7 @@ test("the picture of the first screen has every drawing and is in the first view
   const hero = tid(page, "hero-picture");
   await expect(hero).toHaveAccessibleName(t.enter.picture);
   await expect.poll(() => hero.locator("img").evaluateAll((images: HTMLImageElement[]) => images.filter(({ naturalWidth }) => naturalWidth === 0).length)).toBe(0);
-  for (const seen of [page.getByRole("heading", { level: 1 }), hero, tid(page, "enter-test")]) await expect(seen).toBeInViewport({ ratio: 1 });
+  for (const seen of [page.getByRole("heading", { level: 1 }), hero, tid(page, "enter-start")]) await expect(seen).toBeInViewport({ ratio: 1 });
   // The places are an account's: before entering there is no bar to stand over the button.
   await expect(tid(page, "place-bar")).toHaveCount(0);
 });
@@ -149,8 +148,27 @@ test("scrolling the first screen never puts its sections over the words and butt
   }
 });
 
-test("one button starts, and the other ways in open under one quiet line", async ({ page }) => {
+test("the ways in are in the first view with their picture, by day and by night", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/login");
+    for (const seen of [page.getByRole("heading", { level: 1 }), tid(page, "hero-picture"), tid(page, "enter-test"), tid(page, "enter-own"), tid(page, "enter-note")]) await expect(seen).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+    expect(await fits(page)).toBe(true);
+  }
+});
+
+test("whoever is inside is taken from the ways in to the account", async ({ page }) => {
+  await enter(page);
+  await page.goto("/login");
+  await expect(page).toHaveURL(/\/account$/);
   await page.goto("/");
+  await expect(tid(page, "enter-resume")).toBeVisible();
+});
+
+test("one button starts, and the other ways in open under one quiet line", async ({ page }) => {
+  await openLogin(page);
   const own = tid(page, "enter-own");
   await expect(tid(page, "enter-wallet")).toBeHidden();
   await expect(own.locator("summary")).toHaveText(t.enter.own);

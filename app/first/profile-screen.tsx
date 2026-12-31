@@ -19,15 +19,15 @@ const shows = (path: string) => path === HOW;
 /** Who is here, how the app looks, and the way to everything that is not done every day. */
 export function ProfileScreen() {
   const { copy } = useCopy();
-  const { client, account } = usePotosi();
+  const { client, account, ended } = usePotosi();
   const sheet = useSheet(shows, "/profile");
   const t = copy.profile;
-  // The profile is an account's: without one the visitor goes back to the first screen.
+  // The profile is an account's: without one the visitor goes back to the first screen, or to where one enters when the session ended by itself.
   const router = useRouter();
   const nobody = client !== null && account === null;
   useEffect(() => {
-    if (nobody) router.replace("/");
-  }, [router, nobody]);
+    if (nobody) router.replace(ended ? "/login" : "/");
+  }, [router, nobody, ended]);
   return (
     <>
       <Page leaves={false}>
@@ -109,10 +109,12 @@ const Setting = ({ name, children }: { name: string; children: ReactNode }) => (
   </div>
 );
 
+const POLLAR_KIND = { google: "google", wallet: "pollarWallet", passkey: "pollarPasskey" } as const;
+
 /** The address in full, how one comes back to it, and the way out. */
 function Account({ address }: { address: string }) {
   const { copy } = useCopy();
-  const { mode, wallet, passkey } = usePotosi();
+  const { mode, wallet, passkey, pollar } = usePotosi();
   const t = copy.profile;
   const text = useRef<HTMLParagraphElement>(null);
   const [state, setState] = useState<"ready" | "copied" | "byHand">("ready");
@@ -138,8 +140,13 @@ function Account({ address }: { address: string }) {
     <>
       <div className="flex flex-col gap-3 p-4">
         <p className="text-body font-medium" data-testid="profile-kind">
-          {wallet?.active ? t.kinds.wallet : passkey?.active ? t.kinds.passkey : t.kinds.test}
+          {pollar?.active ? t.kinds[POLLAR_KIND[pollar.active]] : wallet?.active ? t.kinds.wallet : passkey?.active ? t.kinds.passkey : t.kinds.test}
         </p>
+        {pollar?.active ? (
+          <p className="text-small leading-[1.45] text-muted" data-testid="profile-custody">
+            {t.through} {t.custody[pollar.active]}
+          </p>
+        ) : null}
         <p ref={text} className="code select-text break-all text-small leading-[1.5] text-muted" data-testid="profile-address">
           {address}
         </p>

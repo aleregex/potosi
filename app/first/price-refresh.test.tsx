@@ -54,7 +54,7 @@ describe("prices that are being updated", () => {
     route.mockImplementation(() => new Promise((resolve) => (finish = () => ((age = 0), resolve(new Response("{}"))))));
     enter(locale);
     expect((await screen.findByTestId("prices-updating")).textContent).toBe(COPY[locale].prices.updating);
-    expect(screen.getByTestId("enter-passkey")).toBeTruthy();
+    expect(screen.getByTestId("enter-start")).toBeTruthy();
     await waitFor(() => expect(route).toHaveBeenCalledTimes(1));
     finish();
     await waitFor(() => expect(screen.queryByTestId("prices-updating")).toBeNull());

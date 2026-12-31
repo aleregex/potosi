@@ -12,6 +12,7 @@ import { MoveScreen } from "./move-screen";
 import { FreeScreen } from "./free-screen";
 import { GetScreen } from "./get-screen";
 import { GiveBackScreen } from "./give-back-screen";
+import { LoginScreen } from "./login-screen";
 import { ReceiptScreen } from "./receipt-screen";
 import { RefusedScreen } from "./refused-screen";
 import { YieldScreen } from "./yield-screen";
@@ -54,16 +55,23 @@ const take = (dollars: number) => {
 };
 
 describe("screen 0, enter", () => {
-  it("shows the rate, what can be taken and the cost, and offers only what works", async () => {
+  it("shows the rate, what can be taken and the cost, and leads to the ways in", async () => {
     show(<EnterScreen />, "es", null);
     await waitFor(async () => expect(await text("enter-rate")).toBe("Rinden 2,92% al año"));
     expect(await text("example-year")).toBe("+$31,68");
     expect(await text("enter-cost")).toBe("$0");
+    expect(await text("enter-note")).toContain("Nada de esto es dinero real");
+    expect(screen.getByTestId("enter-start").getAttribute("href")).toBe("/login");
+  });
+
+  it("offers only the ways in that work", async () => {
+    show(<LoginScreen />, "es", null);
     for (const id of ["enter-passkey", "enter-wallet"]) expect(screen.getByTestId(id).getAttribute("aria-disabled")).toBe("true");
     expect(await text("enter-why")).toContain("solo funciona la cuenta de prueba");
     expect(await text("enter-note")).toContain("Nada de esto es dinero real");
+    await waitFor(() => expect(screen.getByTestId("enter-test").getAttribute("aria-disabled")).toBeNull());
     await userEvent.click(screen.getByTestId("enter-test"));
-    expect(router.push).toHaveBeenCalledWith("/account");
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
   });
 
   it("draws an example, marked as one, with figures read through the client", async () => {
@@ -116,8 +124,17 @@ describe("screen 0, enter", () => {
     expect(screen.queryByTestId("test-mark")).toBeNull();
   });
 
-  it("has one main button, and the other ways in behind one quiet line", async () => {
+  it("has one button, and no way in of its own", async () => {
     show(<EnterScreen />, "es", null);
+    const main = within(await screen.findByRole("main"));
+    expect([...main.queryAllByRole("button", { hidden: true }), ...main.getAllByRole("link", { hidden: true })].filter(({ className }) => className.includes("bg-ink"))).toEqual([screen.getByTestId("enter-start")]);
+    expect(screen.getByTestId("enter-start").textContent).toBe("Empezar");
+    expect(screen.getByTestId("enter-proof").getAttribute("href")).toBe("/proof");
+    for (const id of ["enter-test", "enter-own", "enter-wallet", "enter-passkey", "enter-google"]) expect(screen.queryByTestId(id)).toBeNull();
+  });
+
+  it("has one main way in where there is no key of Pollar's, and the others behind one quiet line", async () => {
+    show(<LoginScreen />, "es", null);
     const main = within(await screen.findByRole("main"));
     expect(main.getAllByRole("button", { hidden: true }).filter(({ className }) => className.includes("bg-ink"))).toEqual([screen.getByTestId("enter-test")]);
     const own = screen.getByTestId<HTMLDetailsElement>("enter-own");
@@ -128,14 +145,19 @@ describe("screen 0, enter", () => {
   it("leads whoever already has an account back to it", async () => {
     show(<EnterScreen />);
     expect((await screen.findByTestId("enter-resume")).getAttribute("href")).toBe("/account");
-    expect(screen.queryByTestId("enter-test")).toBeNull();
+    expect(screen.queryByTestId("enter-start")).toBeNull();
   });
 
-  /** The first screen on testnet, with a wallet and a passkey under the test's control. */
+  it("takes whoever is inside from the ways in to the account", async () => {
+    show(<LoginScreen />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/account"));
+  });
+
+  /** The ways in on testnet, with a wallet and a passkey under the test's control. */
   function onTestnet({ connect = async () => ME, create = async () => ME, sponsored = true }: { connect?: () => Promise<string>; create?: () => Promise<string>; sponsored?: boolean } = {}) {
     const passkey = { create: vi.fn(create), signIn: vi.fn(async () => ME), signOut: async () => {}, current: () => null, known: () => false, offered: async () => sponsored };
     const wallet = { networkName: "Futurenet", connect: vi.fn(connect), disconnect: () => {}, current: () => null };
-    renderScreen(<EnterScreen />, { backend: { ...mockBackend(world), mode: "testnet", demo: null, passkey, wallet }, account: null, locale: "es" });
+    renderScreen(<LoginScreen />, { backend: { ...mockBackend(world), mode: "testnet", demo: null, passkey, wallet }, account: null, locale: "es" });
     return { passkey, wallet };
   }
   const fails = (name: ErrorName) => async () => {
@@ -330,14 +352,14 @@ describe("where the bonds come from", () => {
     await screen.findByTestId("certificate");
     expect(screen.queryByTestId("bonds-from")).toBeNull();
     account.unmount();
-    on(<EnterScreen />, "mainnet", locale, null);
+    on(<LoginScreen />, "mainnet", locale, null);
     await screen.findByTestId("enter-wallet");
     expect(screen.getByText(WALLET_NOTE[locale])).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/de prueba para|test bonds/);
   });
 
-  it.each(["es", "en"] as const)("says in %s on the first screen whose bonds it means", async (locale) => {
-    on(<EnterScreen />, "testnet", locale, null);
+  it.each(["es", "en"] as const)("says in %s where one enters whose bonds it means", async (locale) => {
+    on(<LoginScreen />, "testnet", locale, null);
     await screen.findByTestId("enter-wallet");
     expect(screen.getByText(WALLET_NOTE[locale])).toBeTruthy();
   });
@@ -481,7 +503,7 @@ describe("screen 1, without bonds", () => {
     const fresh = new MockWorld();
     const backend = mockBackend(fresh);
     const enter = vi.fn(backend.enter);
-    renderScreen(<EnterScreen />, { backend: { ...backend, enter }, account: null, locale: "es" });
+    renderScreen(<LoginScreen />, { backend: { ...backend, enter }, account: null, locale: "es" });
     expect((await screen.findByTestId("enter-test")).closest("main")!.textContent).toContain("Con dinero de prueba y sin registro.");
     await waitFor(() => expect(screen.getByTestId("enter-test").getAttribute("aria-disabled")).toBeNull());
     await userEvent.click(screen.getByTestId("enter-test"));

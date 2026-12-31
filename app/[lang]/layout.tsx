@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 import { CopyProvider } from "@/app/copy";
+import { PollarQuestion } from "@/app/ui/pollar-question";
 import { PotosiProvider } from "@/app/potosi-provider";
 import { resolveMode } from "@/lib/potosi";
 import { LOCALES, isLocale } from "@/lib/i18n";
@@ -51,7 +52,10 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
       </head>
       <body>
         <CopyProvider locale={lang} copy={COPY[lang]}>
-          <PotosiProvider>{children}</PotosiProvider>
+          <PotosiProvider>
+            {children}
+            <PollarQuestion />
+          </PotosiProvider>
         </CopyProvider>
       </body>
     </html>

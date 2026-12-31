@@ -73,6 +73,10 @@
     "sponsor": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env services/sponsor/main.ts"
   },
   "dependencies": {
+    "@creit.tech/stellar-wallets-kit": "2.8.0",
+    "@pollar/core": "0.12.1-rc.46",
+    "@pollar/react": "0.12.1-rc.46",
+    "@pollar/stellar-wallets-kit-adapter": "0.12.1-rc.46",
     "@stellar/stellar-sdk": "^17.5.0",
     "@stellar/varial-sdk": "7.0.0",
     "next": "16.5.3",
@@ -81,11 +85,7 @@
     "smart-account-kit": "0.11.1"
   },
   "devDependencies": {
-    "@creit.tech/stellar-wallets-kit": "2.8.0",
     "@playwright/test": "^1.66.1",
-    "@pollar/core": "0.12.1-rc.46",
-    "@pollar/react": "0.12.1-rc.46",
-    "@pollar/stellar-wallets-kit-adapter": "0.12.1-rc.46",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",

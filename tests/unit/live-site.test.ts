@@ -9,12 +9,21 @@ const old: SiteState = { oneTap: false, proof: false, accounts: true, attacks: "
 describe("the published site", () => {
   it("is described by what its pages answer", async () => {
     const pages: Record<string, { status: number; text: string }> = {
-      "/": { status: 200, text: "Start with a test account" },
+      "/": { status: 200, text: "Start" },
+      "/login": { status: 200, text: "Start with a test account" },
       "/proof": { status: 404, text: "" },
       "/accounts": { status: 200, text: "" },
       "/break-it": { status: 200, text: "Try five attacks and see" },
     };
     expect(await siteState(async (path) => pages[path])).toEqual({ oneTap: true, proof: false, accounts: true, attacks: "five" });
+    // Where people sign in through Pollar the button has another name.
+    pages["/login"].text = "Continue with Google Enter without signing in";
+    expect((await siteState(async (path) => pages[path])).oneTap).toBe(true);
+    pages["/login"] = { status: 404, text: "" };
+    expect((await siteState(async (path) => pages[path])).oneTap).toBe(false);
+    // And it was on the first page before there was one for entering.
+    pages["/"].text = "Start with a test account";
+    expect((await siteState(async (path) => pages[path])).oneTap).toBe(true);
   });
 
   it("is said to be behind, with what it lacks and the day", () => {

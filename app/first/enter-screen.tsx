@@ -1,33 +1,26 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
 import {
   BPS,
   COST_OF_DOLLARS,
-  bondsFromFaucet,
-  enterTwice,
   exampleStatement,
   formatMoney,
   formatWhole,
   formatYearlyRate,
   growthOver,
-  isPotosiError,
-  type EntryProgress,
   type PriceInfo,
 } from "@/lib/potosi";
-import { ActionButton } from "./action-button";
 import { Coin } from "./coin";
 import { HeroPicture } from "./hero-picture";
-import { Chevron } from "@/app/ui/icons";
-import { Block, ButtonLink, Document, Lead, Note, Screen, Title } from "./parts";
+import { Block, ButtonLink, Document, Lead, Screen, Title } from "./parts";
 import { Questions, Steps, TheName } from "./landing";
 import { PriceNotice } from "./price-refresh";
 
 /**
- * Screen 0: what this is, what it does with a thousand bonds, and one button.
+ * Screen 0: what this is, what it does with a thousand bonds, and one button, which leads to the ways in (login-screen.tsx).
  * `price` is what the server read, for the example until the browser has its
  * own. Under them, over the whole width: how it works, the three things a
  * person asks before trying, and where the name comes from.
@@ -36,10 +29,6 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
   const { copy } = useCopy();
   const { mode, account } = usePotosi();
   const t = copy.enter;
-  const faucet = bondsFromFaucet(mode);
-  // Entering makes the account before the next screen is there, and the button stays until then.
-  const [entering, setEntering] = useState(false);
-  useLayoutEffect(() => () => setEntering(false), []);
 
   return (
     <Screen
@@ -52,34 +41,14 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
       actions={
         <>
           <PriceNotice />
-          {account !== null && !entering ? (
+          {account !== null ? (
             <ButtonLink href="/account" look="primary" testId="enter-resume">
               {t.resume}
             </ButtonLink>
           ) : (
-            <>
-              {faucet ? <TestEntry onEntering={setEntering} /> : null}
-              {faucet ? (
-                <details
-                  className="text-body"
-                  data-testid="enter-own"
-                  onToggle={(event) => {
-                    if (event.currentTarget.open) event.currentTarget.scrollIntoView?.({ block: "nearest" });
-                  }}
-                >
-                  <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 px-3 text-small font-medium text-muted hover:text-ink lg:mx-0 lg:px-0 [&::-webkit-details-marker]:hidden">
-                    <span>{t.own}</span>
-                    <Chevron />
-                  </summary>
-                  <div className="flex flex-col gap-2.5 border border-edge bg-surface p-4" data-testid="enter-own-ways">
-                    <p className="font-serif text-lead font-semibold">{t.ownTitle}</p>
-                    <OwnEntries first={false} onEntering={setEntering} />
-                  </div>
-                </details>
-              ) : (
-                <OwnEntries first onEntering={setEntering} />
-              )}
-            </>
+            <ButtonLink href="/login" look="primary" testId="enter-start">
+              {t.begin}
+            </ButtonLink>
           )}
           <p className="text-center text-note leading-[1.4] text-muted lg:text-pretty lg:text-left" data-testid="enter-note">
             {mode === "mock" ? t.simulated : t.network}
@@ -100,108 +69,6 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
         <Example read={price} />
       </div>
     </Screen>
-  );
-}
-
-const STEPS: readonly EntryProgress[] = ["creating", "confirming"];
-
-/**
- * The way in for whoever has nothing: one press, no wallet, no fingerprint and
- * no dialog. The line under the button tells what is happening meanwhile.
- */
-function TestEntry({ onEntering }: { onEntering: (entering: boolean) => void }) {
-  const { copy } = useCopy();
-  const { enterDemo } = usePotosi();
-  const [progress, setProgress] = useState<EntryProgress | null>(null);
-  const t = copy.enter;
-  return (
-    <>
-      <ActionButton
-        testId="enter-test"
-        explain={(error, text) => (isPotosiError(error) && error.errorName === "NetworkUnavailable" ? t.testFailed : text)}
-        action={async () => {
-          onEntering(true);
-          try {
-            await enterTwice((onStep) => enterDemo(0n, onStep), setProgress);
-          } catch (error) {
-            onEntering(false);
-            throw error;
-          } finally {
-            setProgress(null);
-          }
-          return "/account";
-        }}
-      >
-        {t.start}
-      </ActionButton>
-      <div aria-live="polite" data-testid="enter-progress">
-        <Note>{progress === null ? t.startNote : fill(t.progress[progress], { step: STEPS.indexOf(progress) + 1, total: STEPS.length })}</Note>
-      </div>
-    </>
-  );
-}
-
-/** The visitor's own wallet and a passkey. The simulation has nothing to sign, so there they are only shown. */
-function OwnEntries({ first, onEntering }: { first: boolean; onEntering: (entering: boolean) => void }) {
-  const { copy } = useCopy();
-  const { mode, client, wallet, passkey } = usePotosi();
-  const t = copy.enter;
-  const why = mode === "mock" ? t.onlyTest : client !== null && passkey === null ? t.noPasskey : null;
-
-  /** The buttons stay until the next screen is there, or come back when nobody got in. */
-  const entering = (enter: () => Promise<string>) => async () => {
-    onEntering(true);
-    try {
-      return await enter();
-    } catch (error) {
-      onEntering(false);
-      throw error;
-    }
-  };
-
-  function explain(error: unknown, text: string): string {
-    if (!isPotosiError(error)) return text;
-    if (error.errorName === "WalletWrongNetwork") return fill(text, { network: wallet!.networkName });
-    // Without a wallet there is still a way in, where it is switched on.
-    return error.errorName === "WalletMissing" && passkey !== null ? `${text} ${t.withoutWallet}` : text;
-  }
-
-  return (
-    <>
-      <ActionButton
-        testId="enter-wallet"
-        look={first ? "primary" : "outlined"}
-        disabled={wallet === null}
-        explain={explain}
-        action={entering(async () => {
-          await wallet!.connect();
-          return "/account";
-        })}
-      >
-        {t.wallet}
-      </ActionButton>
-      <Note>{t.walletNote}</Note>
-      <ActionButton
-        testId="enter-passkey"
-        look="outlined"
-        disabled={passkey === null}
-        action={entering(async () => {
-          if (passkey!.known()) {
-            await passkey!.signIn();
-            return "/account";
-          }
-          await passkey!.create();
-          return "/start";
-        })}
-      >
-        {t.passkey}
-      </ActionButton>
-      {why === null ? null : (
-        <Note>
-          <span data-testid="enter-why">{why}</span>
-        </Note>
-      )}
-    </>
   );
 }
 
