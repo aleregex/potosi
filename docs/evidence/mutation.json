@@ -65,25 +65,27 @@
   "vault": {
     "tool": "cargo-mutants",
     "version": "27.1.0",
+    "command": "pnpm mutants --only vault",
     "passes": [
       "cargo test -- --skip property",
       "cargo test"
     ],
-    "command": "pnpm mutants --only vault",
-    "date": "2026-12-28T01:40:19.340Z",
-    "seconds": 2301,
+    "date": "2026-12-31T04:43:47.809Z",
+    "seconds": 2522,
     "jobs": 4,
-    "mutants": 398,
-    "caught": 373,
+    "machine": "linux x64, 4 processors, GitHub Actions",
+    "parts": 8,
+    "mutants": 413,
+    "caught": 388,
     "missed": 5,
     "timeout": 0,
     "unviable": 20,
     "sources": {
       "contracts/vault/src/admin.rs": "1d81799069f08665f611c262a00edfcbc1ea4e428033fc7d276c480d497249a9",
       "contracts/vault/src/agent.rs": "59602a4c80eb51cfbbe1ae7fea494039950a31a0ff442e63d9f955b6bee78710",
-      "contracts/vault/src/external.rs": "65fa24d39afa8d5c91545979289d8db990df75bb84e7d7587b5906a16160fa49",
+      "contracts/vault/src/external.rs": "50793320648b26b2a000b80fc65a504b4f1706fb544b97657de55c1e71cd66d8",
       "contracts/vault/src/freeze.rs": "1188882016b484af35c8e479dfec2cf5a60c74392973705f4415ec8b40b33189",
-      "contracts/vault/src/lib.rs": "5581735e417a4e7340456fb03a83429b761f55acedd585b15be770ceee3d96a8",
+      "contracts/vault/src/lib.rs": "8deb4071834b4cecaab83347a591619998b6a0541f59580e5fa98fdc5b44df74",
       "contracts/vault/src/math.rs": "3d3b0bd663873046b00801d2db15fff1c5fbf91dcdc9c10a0e57eaf4b84d16f0",
       "contracts/vault/src/storage.rs": "2439f523d38c7098fd588eefda3d2ab5df515c4cca0063de0ee3ea1a52c777ab",
       "contracts/vault/src/types.rs": "57e1b63782c89823334b90eb381147acae31bc98ae0f9e54ead01d7186625ff4"
@@ -94,15 +96,16 @@
       "contracts/vault/src/test/asset.rs": "83f68bdedccf8ce6e7dd1eb38b777f8801aadeec868ef34aee943147134db7e1",
       "contracts/vault/src/test/auth.rs": "708a13c017d6b9b4abdb8aa8161be0a06fccbe4ea14fda5fa76339bcd6a7e515",
       "contracts/vault/src/test/caps.rs": "a65ab686d879a48a6d7ddc0195f8071c59d54011153ebcbe452b8611e35d22b6",
-      "contracts/vault/src/test/close.rs": "b8e1cda1ad0be279ef4418f7131af075842b76bc7ab8a85dcfdb7b4df9595514",
+      "contracts/vault/src/test/close.rs": "cb11cf3341077d8dcb069f5d863a8befa914d4b195b08331cbedc2723c19c0e0",
       "contracts/vault/src/test/february.rs": "00138eb7c94550c705731817f8d9dc291933bd57d49fee02f6fdb0ec9e53a87c",
       "contracts/vault/src/test/freeze.rs": "d35acee32a675e102bb37471c1a947caa8e76e0630d112bc2c0f004621a642c3",
       "contracts/vault/src/test/halted.rs": "deac60c0d2c4f73527467cd5b3004e588217ec777dd0e4c98d6fc4500c197b3e",
-      "contracts/vault/src/test/mod.rs": "886080d1aab450e7327e7483305c0ac5637694853102bda7c6620f4a72d3873b",
+      "contracts/vault/src/test/mod.rs": "2468e8ef266c01caa32c9f3cb15e2ecde1d4e190a565082b8c14b12dd1423074",
+      "contracts/vault/src/test/one_feed.rs": "c64503b7f1c407670cfe61c6ee6b8123ada6e57c24a49c028c23f339be42d1dd",
       "contracts/vault/src/test/operations.rs": "87b3be2553e9ca69bfd1d54f2b656dd6ca3a7ba35b4a24085d5af724dd261ab1",
       "contracts/vault/src/test/oracle.rs": "ae9975ebff9feac86d649e3b98328adec635e8d5fa9b52ff909a74f498d72237",
-      "contracts/vault/src/test/price.rs": "f0d77a3a5c95d79206ef5106a98379bc9289efdc180cf6d3fe251e724d5ba5b9",
-      "contracts/vault/src/test/property.rs": "8e7554a74dd617ce1d826dd8b4ba3b2ecac94eff6d21899abf836c236901cc97",
+      "contracts/vault/src/test/price.rs": "570a12b7d7cf34e6ddd59e6ce1ab284276060b145d66553bb1b907f23f3edf8f",
+      "contracts/vault/src/test/property.rs": "b223a9fa995133a68b57b6c76f3cf6bd15e5583a5d8a538b712c1079f450ba22",
       "contracts/vault/src/test/redeem.rs": "84be6a834719e08aad9817ca5752321c8a465e5a1d8be59379f39ce9d991fdc2",
       "contracts/vault/src/test/redeem_from.rs": "180a1cd52e2cdee71d1ba01eb3e32f73a73a29715b43c8937345247bbfeb0512",
       "contracts/vault/src/test/report_limits.rs": "678a6bc9738d353836f6449be19c6a5746991166f4b83d98fd6f1cacc26bf4f0",
@@ -128,7 +131,7 @@
       },
       {
         "file": "contracts/vault/src/external.rs",
-        "line": 33,
+        "line": 34,
         "column": 9,
         "mutation": "delete match arm Ok(Ok(authorized)) in is_frozen",
         "outcome": "missed",
@@ -137,7 +140,7 @@
       },
       {
         "file": "contracts/vault/src/external.rs",
-        "line": 35,
+        "line": 36,
         "column": 14,
         "mutation": "delete ! in is_frozen",
         "outcome": "missed",
@@ -155,14 +158,15 @@
       },
       {
         "file": "contracts/vault/src/lib.rs",
-        "line": 819,
+        "line": 836,
         "column": 34,
         "mutation": "replace > with >= in require_eligible",
         "outcome": "missed",
         "source": "let has_both = position.debt > 0 && position.collateral > 0;",
         "reason": "Without debt a position is never above the lowest share that can be redeemed from: `debt_above` compares zero with a number that is zero or more. It is refused with the same error."
       }
-    ]
+    ],
+    "rerun": []
   },
   "pricing": {
     "tool": "scripts/lib/mutation-ts.ts",

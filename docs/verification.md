@@ -194,7 +194,7 @@ The lying oracle writes to the shared stand-in for the seconds the reads take, a
 | Attacks | <!-- figure:attacks-recorded -->5<!-- /figure --> recorded on testnet, all refused, and the replay of February. Anybody can run them on their own copy of the contracts | [Break It](https://potosi-lemon.vercel.app/break-it), `pnpm break-it` |
 | Evidence that checks itself | <!-- figure:judge-checks -->15<!-- /figure --> checks without a network, and <!-- figure:claims -->126<!-- /figure --> claims, most of them against testnet | `pnpm judge`, `pnpm proof` |
 | Tests | <!-- figure:tests-app -->2,347<!-- /figure --> of the app and <!-- figure:tests-contracts -->602<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->29<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
-| Mutation testing | Small faults put in the code on purpose, and caught by the tests: price contract <!-- figure:mutants-price -->316 of 318<!-- /figure -->, vault <!-- figure:mutants-vault -->373 of 378<!-- /figure -->, the app's copy of the price rules <!-- figure:mutants-pricing -->223 of 237<!-- /figure --> | [Each one left](#mutation-testing), `pnpm mutants` |
+| Mutation testing | Small faults put in the code on purpose, and caught by the tests: price contract <!-- figure:mutants-price -->316 of 318<!-- /figure -->, vault <!-- figure:mutants-vault -->388 of 393<!-- /figure -->, the app's copy of the price rules <!-- figure:mutants-pricing -->223 of 237<!-- /figure --> | [Each one left](#mutation-testing), `pnpm mutants` |
 | Coverage | Tests run <!-- figure:coverage-lines -->98.6%<!-- /figure --> of the lines of the price and vault contracts, and <!-- figure:coverage-app -->86.7%<!-- /figure --> of the app's data layer | [By file](#coverage), `pnpm coverage` |
 | Reproducible builds | The source gives the <!-- figure:built-compiled -->5<!-- /figure --> compiled contracts that testnet runs, byte for byte, on a Mac with Apple silicon. On Linux the vault may differ | [How](security.md#reproducible-builds), `pnpm wasm:hashes` |
 | A price rule tried on a real bond | Replayed over <!-- figure:accrual-updates -->643<!-- /figure --> official values of USTRY, a tokenized Treasury bond | [Method](accrual.md), `pnpm accrual --offline` |
@@ -263,13 +263,13 @@ pnpm mutants --merge <folder>           # joins the parts into the record; runs 
 | Changed | With | Mutants | Do not compile | Caught | Missed | Timed out | Took | Run on |
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | `price` contract | cargo-mutants 27.1.0 | 347 | 29 | 316 | 2 | 0 | 65 min | 2026-12-31 |
-| `vault` contract | cargo-mutants 27.1.0 | 398 | 20 | 373 | 5 | 0 | 38 min | 2026-12-28 |
+| `vault` contract | cargo-mutants 27.1.0 | 413 | 20 | 388 | 5 | 0 | 42 min, the longest of 8 parts | 2026-12-31 |
 | `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 237 | 0 | 223 | 14 | 0 | 2 min | 2026-12-30 |
 | `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 662 | 0 | 627 | 29 | 6 | 12 min | 2026-12-30 |
 
 <!-- /figure -->
 
-The time of `price` is from one of GitHub's machines (Ubuntu 24.04), and the others are from an Apple silicon laptop, all with 4 mutants at a time. It needs several GB of disk for as long as it runs, and keeps none. Nothing in the working tree is changed except the record, [evidence/mutation.json](evidence/mutation.json): the contracts are changed in a temporary copy, and TypeScript in the memory of the test runner.
+The time of `price` is from one of GitHub's machines (Ubuntu 24.04), that of `vault` from eight of them, and the others are from an Apple silicon laptop, all with 4 mutants at a time on each. It needs several GB of disk for as long as it runs, and keeps none. Nothing in the working tree is changed except the record, [evidence/mutation.json](evidence/mutation.json): the contracts are changed in a temporary copy, and TypeScript in the memory of the test runner.
 
 - **Contracts.** [cargo-mutants](https://mutants.rs) (`cargo install --locked cargo-mutants`), with its default changes, on every source file of `price` and `vault`. Their tests run the changed crate natively; the tests that load the compiled contract load the unchanged one, so those catch nothing here.
 - **`lib/potosi/pricing.ts` and `lib/potosi/mock/world.ts`**, the app's copy of the money rules and the simulation. Our own [`scripts/lib/mutation-ts.ts`](../scripts/lib/mutation-ts.ts), about 100 lines on the TypeScript compiler that is already installed, with the same kinds of change plus rounding turned around. StrykerJS, the usual tool, would have added 27 packages, and what those need, for two files.
@@ -285,10 +285,10 @@ What is left, each with its reason. The reasons are written by hand, and `pnpm j
 | `contracts/price/src/oracle.rs:88` | `` replace < with <= in insert_sorted `` | It only changes on which side of an equal price a price goes in. The list is the same. |
 | `contracts/price/src/pricing.rs:212` | `` replace < with <= in nearer `` | Two readings at the same distance are both inside the band or both outside it, so either one gives the same answer. |
 | `contracts/vault/src/agent.rs:86` | `` replace > with >= in spend `` | An amount of zero passes this check and is refused by the next one with the same error: `add_collateral` and `burn_debt` ask for more than zero too, and the whole call is undone. |
-| `contracts/vault/src/external.rs:33` | `` delete match arm Ok(Ok(authorized)) in is_frozen `` | The last arm asks the bond the same question again and gets the same answer. It costs one more call and changes no result. |
-| `contracts/vault/src/external.rs:35` | `` delete ! in is_frozen `` | This arm runs only after the bond failed to answer. The same question fails again and ends the call, so there is no answer to turn around. |
+| `contracts/vault/src/external.rs:34` | `` delete match arm Ok(Ok(authorized)) in is_frozen `` | The last arm asks the bond the same question again and gets the same answer. It costs one more call and changes no result. |
+| `contracts/vault/src/external.rs:36` | `` delete ! in is_frozen `` | This arm runs only after the bond failed to answer. The same question fails again and ends the call, so there is no answer to turn around. |
 | `contracts/vault/src/freeze.rs:47` | `` replace > with >= in sync `` | With exactly zero bonds missing, `charge_position` takes the smaller of zero and the collateral, sees zero and returns without a change. |
-| `contracts/vault/src/lib.rs:819` | `` replace > with >= in require_eligible `` | Without debt a position is never above the lowest share that can be redeemed from: `debt_above` compares zero with a number that is zero or more. It is refused with the same error. |
+| `contracts/vault/src/lib.rs:836` | `` replace > with >= in require_eligible `` | Without debt a position is never above the lowest share that can be redeemed from: `debt_above` compares zero with a number that is zero or more. It is refused with the same error. |
 | `lib/potosi/pricing.ts:19` | `` replace <= with < in maxLtvBps `` | At exactly freshSecs the straight line has fallen by zero, so it gives the same limit. The contract refuses parameters in which the line has no length. |
 | `lib/potosi/pricing.ts:21` | `` replace >= with > in maxLtvBps `` | At exactly agedSecs the straight line has fallen by the whole range, so it gives the same limit. |
 | `lib/potosi/pricing.ts:61` | `` replace > with >= in tooFarFrom `` | When the two are equal, both ways of taking the distance give zero. |
