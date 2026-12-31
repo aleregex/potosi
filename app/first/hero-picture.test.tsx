@@ -1,7 +1,7 @@
 /** The picture of the first screen: its drawings, their files and what the pointer does to them. */
 import { existsSync, readdirSync, statSync } from "node:fs";
-import { fireEvent, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { COPY } from "@/lib/i18n/load";
 import { renderScreen } from "@/tests/render";
 import { HeroPicture } from "./hero-picture";
@@ -53,5 +53,56 @@ describe("the picture of the first screen", () => {
     expect(pushed()).toEqual(["9px", "6px"]);
     fireEvent.pointerLeave(picture());
     expect(pushed()).toEqual(["0px", "0px"]);
+  });
+});
+
+describe("the drawings move for a while, and rest", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const moving = () => picture().dataset.moving === "true";
+
+  it("moves for twenty seconds, stops where it is, and goes on at a touch", () => {
+    vi.useFakeTimers();
+    renderScreen(<HeroPicture />);
+    expect(moving()).toBe(true);
+    act(() => void vi.advanceTimersByTime(19_999));
+    expect(moving()).toBe(true);
+    act(() => void vi.advanceTimersByTime(1));
+    expect(moving()).toBe(false);
+    fireEvent.pointerDown(picture());
+    expect(moving()).toBe(true);
+    act(() => void vi.advanceTimersByTime(20_000));
+    expect(moving()).toBe(false);
+    fireEvent.pointerEnter(picture());
+    expect(moving()).toBe(true);
+  });
+
+  it("moves only while it is in view", () => {
+    let seen: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: typeof seen) {
+          seen = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    renderScreen(<HeroPicture />);
+    expect(moving()).toBe(false);
+    act(() => seen([{ isIntersecting: true }]));
+    expect(moving()).toBe(true);
+    act(() => seen([{ isIntersecting: false }]));
+    expect(moving()).toBe(false);
+  });
+
+  it("is paused by the stylesheet whenever it is not marked as moving", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("app/first/hero-picture.module.css", "utf8");
+    expect(css).toMatch(/\.stage:not\(\[data-moving\]\) \.layer > \* \{\s*animation-play-state: paused;/);
   });
 });

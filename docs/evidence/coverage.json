@@ -492,8 +492,8 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2026-12-31T19:43:04.993Z",
-    "seconds": 97,
+    "date": "2026-12-31T20:20:53.191Z",
+    "seconds": 91,
     "totals": {
       "lines": {
         "total": 3723,
@@ -2816,7 +2816,7 @@
       "app/first/confirm-step.test.tsx": "e31dcd43db644246447b9bb348b6e7a78006c55f4746b344156b29fd27fc1a1a",
       "app/first/growth-chart.test.tsx": "de4d7cff68cb23b9741e26a0cf461c0bfe1f18b0a910176cb6f8e2e3cc3707c5",
       "app/first/helper-sheet.test.tsx": "effa105f519dc14ec01c26c158a80818869884bf1ac569f03fb3aff3eeaf393a",
-      "app/first/hero-picture.test.tsx": "3dadd291b64195bd82616580f9a66696f61c562cc55ddbcc29cd2b9a937ad584",
+      "app/first/hero-picture.test.tsx": "457f72ed0046d5f435d936fc12ed2023f4bd1ad2855f37b807381443a5df8e73",
       "app/first/landing.test.tsx": "911e2de21ad64f6a5f489e23db01e019e455c834aa1af60b22326813a12e69c2",
       "app/first/leading.test.tsx": "4ed3f4866cfe7363acb783508759e83ac1efccc89dd193bb96f920db91ccde98",
       "app/first/login-screen.test.tsx": "77b8ea08a70125438302d3d5c4da3e27730b75aac8bd72c6a9f69b3259c5741e",
@@ -3010,7 +3010,7 @@
       "app/first/confirm-step.test.tsx": 40,
       "app/first/growth-chart.test.tsx": 12,
       "app/first/helper-sheet.test.tsx": 17,
-      "app/first/hero-picture.test.tsx": 7,
+      "app/first/hero-picture.test.tsx": 10,
       "app/first/landing.test.tsx": 7,
       "app/first/leading.test.tsx": 21,
       "app/first/login-screen.test.tsx": 31,

@@ -133,6 +133,11 @@
   }
 }
 
+/* They move only for a while after somebody sees or touches the picture, and wait where they are otherwise: moving them keeps the processor at work. */
+.stage:not([data-moving]) .layer > * {
+  animation-play-state: paused;
+}
+
 /* Whoever asked for less motion gets the picture still, under the pointer too. */
 @media (prefers-reduced-motion: reduce) {
   .layer {

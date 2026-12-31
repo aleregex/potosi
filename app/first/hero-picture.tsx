@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, PointerEvent } from "react";
+import { useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
 import { useCopy } from "@/app/copy";
 import styles from "./hero-picture.module.css";
 
@@ -63,6 +63,45 @@ function push(stage: HTMLElement, x: number, y: number) {
   stage.style.setProperty("--push-y", `${y}px`);
 }
 
+/** How long the drawings move by themselves once somebody can see them, or points at them. */
+const MOVES_FOR_MS = 20_000;
+
+/**
+ * Lets the drawings move only for a while, and only in view. Moving them takes
+ * a third of a processor for as long as it lasts, so a page left open rests:
+ * they stop where they are, and go on from there at the next look or touch.
+ */
+function useMoving() {
+  const stage = useRef<HTMLDivElement>(null);
+  const wake = useRef<() => void>(() => {});
+  useEffect(() => {
+    const element = stage.current;
+    if (element === null) return;
+    let rest: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      clearTimeout(rest);
+      delete element.dataset.moving;
+    };
+    wake.current = () => {
+      clearTimeout(rest);
+      element.dataset.moving = "true";
+      rest = setTimeout(stop, MOVES_FOR_MS);
+    };
+    // Where nothing says what is in view, it moves from the start, as it did.
+    if (typeof IntersectionObserver === "undefined") {
+      wake.current();
+      return stop;
+    }
+    const watch = new IntersectionObserver(([entry]) => (entry.isIntersecting ? wake.current() : stop()));
+    watch.observe(element);
+    return () => {
+      watch.disconnect();
+      stop();
+    };
+  }, []);
+  return { stage, wake: () => wake.current() };
+}
+
 /**
  * The Villa Imperial of Potosí at the foot of its hill, and a coin of its
  * silver, at the top of the first screen. It says nothing that the words do
@@ -70,12 +109,16 @@ function push(stage: HTMLElement, x: number, y: number) {
  */
 export function HeroPicture({ className = "" }: { className?: string }) {
   const { copy } = useCopy();
+  const { stage, wake } = useMoving();
   return (
     <div
+      ref={stage}
       role="img"
       aria-label={copy.enter.picture}
       data-testid="hero-picture"
       className={`${styles.stage} ${className}`}
+      onPointerEnter={wake}
+      onPointerDown={wake}
       onPointerMove={follow}
       onPointerLeave={({ currentTarget }) => push(currentTarget, 0, 0)}
     >
