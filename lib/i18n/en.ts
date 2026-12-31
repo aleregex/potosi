@@ -37,11 +37,9 @@ export const en: Copy = {
     toAccount: "Potosí, go to your account",
     language: "Language",
     network: {
-      label: "Network",
       mock: "Simulation",
       testnet: "Testnet",
       mainnet: "Mainnet",
-      soon: "Mainnet is not available yet: this is still test money.",
     },
     places: { account: "Your account", bonds: "Your bonds", dollars: "Your dollars" },
     /** The name of the button that turns the page dark. */

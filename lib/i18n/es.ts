@@ -62,13 +62,11 @@ export const es = {
     toAccount: "Potosí, ir a tu cuenta",
     /** The name of the menu that changes the language. */
     language: "Idioma",
-    /** The bar under the header: which network this is, and the switch between the two. Mainnet is not connected yet. */
+    /** The name of the network, beside the account on the profile. */
     network: {
-      label: "Red",
       mock: "Simulación",
       testnet: "Testnet",
       mainnet: "Mainnet",
-      soon: "Mainnet todavía no está disponible: sigues con dinero de prueba.",
     },
     places: { account: "Tu cuenta", bonds: "Tus bonos", dollars: "Tus dólares" },
     /** The name of the button that turns the page dark. */
