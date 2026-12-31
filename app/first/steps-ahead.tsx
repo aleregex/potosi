@@ -10,8 +10,8 @@ export function StepsAhead({ steps, reserve = false }: { steps: readonly StepNam
   if (steps.length < 2) {
     return reserve ? (
       <div aria-hidden="true" className={LINES}>
-        <span>&nbsp;</span>
-        <span>&nbsp;</span>
+        <span className="h-[1lh]" />
+        <span className="h-[1lh]" />
       </div>
     ) : null;
   }
