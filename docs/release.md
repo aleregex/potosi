@@ -31,7 +31,7 @@ It closes [S-14](security.md#s-14), [S-15](security.md#s-15), [S-5](security.md#
 
 **What it costs holders.**
 
-- `redeem` stops when the price sources fail or disagree. Before, it never did. `exit` takes its place, at 0.50% more. In the app it is **Emergency exit**, under **More** in the account, and is paid from the reserve. With a `target`, for when the reserve is empty, it is called with the `stellar` CLI. The fee sponsor does not pay for it yet, so a passkey account cannot use it.
+- `redeem` stops when the price sources fail or disagree. Before, it never did. `exit` takes its place, at 0.50% more. In the app it is **Emergency exit**, in **Loan** while the prices fail, and is paid from the reserve. With a `target`, for when the reserve is empty, it is called with the `stellar` CLI. The fee sponsor does not pay for it yet, so a passkey account cannot use it.
 - After a fall of the official value, a redemption pays the value from before it for thirty days.
 - Whoever repairs something, a source that broke for example, waits the same five days.
 

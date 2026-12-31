@@ -237,7 +237,7 @@ The rules in short: borrow up to 90% of the bonds' value while the official pric
 
 ### Prices that refresh themselves
 
-When a visitor opens the first screen, the account or **Take out dollars** and a source's reading is over 60 minutes old, the page asks the app's own `POST /api/prices`. The route does one round of `scripts/report-nav.ts`, with the same code (`mirrorRound` in `scripts/lib/report-nav.ts`): it copies USTRY's newest official value if it is newer, and refreshes the three stand-in sources. The first screen says "Updating prices" in one quiet line under its button and goes on; the account says it to a screen reader only, and **Take out dollars** says it while there is no price to take them at. If it fails, the page says that prices are being updated and offers another try and the recorded loan. It needs no `stellar` CLI: `services/prices` signs with the SDK.
+When a visitor opens the first screen, one of the three places or **Borrow** and a source's reading is over 60 minutes old, the page asks the app's own `POST /api/prices`. The route does one round of `scripts/report-nav.ts`, with the same code (`mirrorRound` in `scripts/lib/report-nav.ts`): it copies USTRY's newest official value if it is newer, and refreshes the three stand-in sources. The first screen says "Updating prices" in one quiet line under its button and goes on; the places say it to a screen reader only, and **Borrow** says it while there is no price to lend at. If it fails, the page says that prices are being updated and offers another try and the recorded loan. It needs no `stellar` CLI: `services/prices` signs with the SDK.
 
 **Who may write what, on testnet** (the contracts deployed on 2026-12-30):
 
@@ -408,8 +408,8 @@ The automated tests use a stand-in that answers in the place of the wallet exten
 On https://potosi-lemon.vercel.app/login, once for each of the three:
 
 1. Enter with the button of the table. For **Use my wallet**, set the extension to testnet first, and choose it in the list. For **Use my fingerprint or face**, choose **Create one** the first time.
-2. Get test bonds, **Deposit bonds**, **Take out dollars**, then **Give dollars back** with **Max**, then **More options**, **Withdraw bonds** with **Max**. All four after the bonds are needed, in one account.
-3. Copy the account's address, which starts with `G` (**Copy the address**, on the profile), and run the one that fits, in a clone:
+2. **Get 1,000 test bonds**. In **Loan**, **Borrow**, which sets the bonds aside and then lends: two confirmations. Then **Give back** with **Max**, and on that receipt **Release my bonds** with **Max**. All of it is needed, in one account.
+3. Copy the account's address, which starts with `G` (**Account**, **Receive**, **Copy the address**), and run the one that fits, in a clone:
 
    ```bash
    pnpm real-run:record --kind pollar-google --account <G...> --by "<name or handle>" --device "<phone, browser>" --site https://potosi-lemon.vercel.app
@@ -467,14 +467,14 @@ Then also correct the same statement in [simulated.md](simulated.md#testnet) (th
 
 For the owner. It needs a network and no key.
 
-What to ask of a tester, on https://potosi-lemon.vercel.app. The last three steps are easy to miss, and without step 4 the loan is not complete and the command below refuses it:
+What to ask of a tester, on https://potosi-lemon.vercel.app. Without step 5 the loan is not complete, and the command below refuses it:
 
-1. **Start**, **Enter without signing in**, **Get 1,000 test bonds**.
-2. **More**, **Deposit bonds**; then **Take out dollars**.
-3. **Give back**, all of it.
-4. On that receipt, **Withdraw bonds** and not **Done**.
-5. On the next receipt, **What if somebody asks for too much? Try it** and not **Done**. Whoever pressed **Done** opens `/free` by its address, in the same browser.
-6. At the foot of that page, **Say it on GitHub**. It needs a GitHub account: GitHub asks whoever is not signed in to do so first, and then opens a new issue of this repository with their account and their agreement already written. They press the button that creates it.
+1. **Start**, then **Enter without signing in**.
+2. **Get 1,000 test bonds**.
+3. **Loan**, **Borrow**, and the button with the amount. It takes two steps, which the screen names: the bonds are set aside, and the dollars arrive. Then **Done**.
+4. **Give back**, all of it.
+5. On that receipt, **Release my bonds** and not **Done**; then **Release 1,000 bonds**.
+6. On the last receipt, **Say it on GitHub**. Whoever closed it finds the same link at the foot of `/free`, in the same browser. It needs a GitHub account: GitHub asks whoever is not signed in to do so first, and then opens a new issue of this repository with their account and their agreement already written. They press the button that creates it.
 
 Then, with the number of that issue:
 

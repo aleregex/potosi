@@ -74,7 +74,7 @@ On testnet, without a key of Pollar's, `/login` offers a test account, the visit
 
 1. The browser asks the sponsor whether it is there, so that no passkey is made that cannot get an account.
 2. Smart Account Kit creates the passkey and deploys an OpenZeppelin smart account with it as its only signer. The kit's shared deployer authorizes the deployment; its address derives from the credential id.
-3. The account opens, with no bonds: one passkey prompt so far. On `/account` the visitor asks for 1,000 test bonds, which is a call to the bond's faucet signed with the passkey and paid by the sponsor like any other. **Create an account with a passkey** on an Advanced page does both at once and takes 10,000, as those pages say: two prompts.
+3. The account opens, with no bonds: one passkey prompt so far. On `/bonds` the visitor asks for 1,000 test bonds, which is a call to the bond's faucet signed with the passkey and paid by the sponsor like any other. **Create an account with a passkey** on an Advanced page does both at once and takes 10,000, as those pages say: two prompts.
 4. For every vault operation the app dry-runs the call, the passkey signs the authorization, and the browser posts `{ func, auth }` to the sponsor. The sponsor is the source of the transaction and pays.
 
 | Where | What |

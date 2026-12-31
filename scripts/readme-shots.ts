@@ -95,20 +95,19 @@ async function walk(page: Page, url: string, prefix: string): Promise<void> {
   await tid(page, "enter-test").click();
   await step("2-bonds", "get-bonds");
   await tid(page, "get-bonds").click();
-  // Every action opens over the account.
-  await tid(page, "main-get").waitFor();
-  await tid(page, "go-more").click();
-  await tid(page, "go-deposit").click();
-  await step("3-deposit", "deposit-submit");
-  await tid(page, "deposit-submit").click();
-  await tid(page, "back-to-account").click();
+  await tid(page, "go-sell").waitFor();
+  // Every action opens over its place.
+  await tid(page, "place-loan").click();
+  await step("3-loan", "go-get");
   await tid(page, "go-get").click();
   await step("4-amount", "get-submit");
   await tid(page, "get-submit").click();
   await step("5-receipt", "receipt-amount");
   await tid(page, "back-to-account").click();
+  await tid(page, "place-bonds").click();
   await letDaysPass(page);
-  await step("6-account", "growth-bars");
+  await step("6-bonds", "growth-bars");
+  await tid(page, "place-loan").click();
   await tid(page, "go-give-back").click();
   await step("7-give-back", "give-back-submit");
   await tid(page, "give-back-submit").click();

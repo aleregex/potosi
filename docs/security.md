@@ -348,7 +348,7 @@ The same six rounds, now:
 - `vault/src/test/report_limits.rs::whoever_holds_ptsi_can_leave_while_both_keys_are_stolen`
 - `vault/src/test/report_limits.rs::a_higher_value_does_not_leave_the_exit_without_loans`: a false rise does not close it.
 - `vault/src/test/price.rs::one_source_that_uses_up_the_budget_stops_what_needs_a_price`: `exit` goes on.
-- In the app it is **Emergency exit**, under **More** in the account (`app/first/exit-sheet.tsx`, [app.md](app.md)). It names no `target`, so there it needs a reserve; with a `target` it is called with the `stellar` CLI. Guest accounts, wallets and accounts of Pollar need nothing of our fee sponsor to send it. The app's own passkey accounts send everything through the sponsor, so they can use it only where the sponsor pays for `exit`: see finding R1-3 of the [outside review](https://github.com/aleregex/potosi/issues/1).
+- In the app it is **Emergency exit**, in **Loan** and only while the prices fail (`app/first/exit-sheet.tsx`, [app.md](app.md)). It names no `target`, so there it needs a reserve; with a `target` it is called with the `stellar` CLI. Guest accounts, wallets and accounts of Pollar need nothing of our fee sponsor to send it. The app's own passkey accounts send everything through the sponsor, so they can use it only where the sponsor pays for `exit`: see finding R1-3 of the [outside review](https://github.com/aleregex/potosi/issues/1).
 
 ### S-18
 

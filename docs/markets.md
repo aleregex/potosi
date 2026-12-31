@@ -137,7 +137,7 @@ stellar keys generate payee --network testnet --fund   # a testnet account of th
 stellar keys public-key payee                          # send this address, G..., to the payer
 ```
 
-**The payer**, on https://potosi-lemon.vercel.app, with any way in: **Get 1,000 test bonds**, **Deposit bonds**, then open [`/pay`](https://potosi-lemon.vercel.app/pay), put the payee's address as the recipient, an amount such as 5, and **Confirm payment**. The dollars go from the vault straight to the payee, and the payer owes them. Then send the payee nothing else, and copy the payer's own address (**Copy account address**).
+**The payer**, on https://potosi-lemon.vercel.app, with any way in: **Get 1,000 test bonds**, then **Send** in **Account**, with the payee's address and an amount such as 5. It is two steps, and a wallet asks for each: the first sets the bonds aside, the second sends. The dollars go from the vault straight to the payee, and the payer owes them. Then send the payee nothing else, and copy the payer's own address (**Receive**, **Copy the address**).
 
 **The payee**, when the payment is made:
 
