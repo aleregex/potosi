@@ -4,11 +4,12 @@
  * and how many tests of each passed. Here it is held against the files as they
  * are, and against docs/evidence/test-counts.json. Reads files, runs nothing.
  */
-import { globSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import type { PartCoverage } from "./coverage.ts";
 import { changedFiles, hashesOf } from "./mutation.ts";
+import { filesIn } from "./paths.ts";
 
 /** What vitest.config.mts includes. */
 const TEST_FILES = ["{lib,services}/**/*.test.ts", "app/**/*.test.tsx", "tests/unit/**/*.test.{ts,tsx}"];
@@ -16,8 +17,8 @@ const TEST_FILES = ["{lib,services}/**/*.test.ts", "app/**/*.test.tsx", "tests/u
 const TEST_HELPERS = ["tests/*.{ts,tsx}", "tests/unit/*fixtures.ts", "lib/potosi/__tests__/**/*.ts", "vitest.config.mts"];
 const AGAIN = "Run pnpm coverage --only app";
 
-export const appTestFiles = (root: string): string[] => globSync(TEST_FILES, { cwd: root }).sort();
-export const appTests = (root: string) => hashesOf(root, [...new Set([...appTestFiles(root), ...globSync(TEST_HELPERS, { cwd: root })])]);
+export const appTestFiles = (root: string): string[] => filesIn(root, TEST_FILES);
+export const appTests = (root: string) => hashesOf(root, filesIn(root, [...TEST_FILES, ...TEST_HELPERS]));
 
 const some = (files: string[]) => `${files.slice(0, 3).join(", ")}${files.length > 3 ? ` and ${files.length - 3} more` : ""}`;
 
@@ -57,7 +58,7 @@ export function appRunProblems(app: PartCoverage, root: string): string[] {
 
 /** The files `pnpm coverage` measures: lib/potosi without its tests. */
 export const measuredFiles = (root: string): string[] =>
-  globSync("lib/potosi/**/*.ts", { cwd: root }).filter((file) => !file.endsWith(".test.ts") && !file.startsWith("lib/potosi/__tests__/") && file !== "lib/potosi/soroban/testing.ts").sort();
+  filesIn(root, "lib/potosi/**/*.ts").filter((file) => !file.endsWith(".test.ts") && !file.startsWith("lib/potosi/__tests__/") && file !== "lib/potosi/soroban/testing.ts");
 
 /** Whether the counts the pages show are those of the recorded run and of the tests that are written. */
 export function countProblems(app: PartCoverage, counted: { app: number; contracts: number }, root: string): string[] {
@@ -70,7 +71,7 @@ export function countProblems(app: PartCoverage, counted: { app: number; contrac
   }
   const total = Object.values(passed).reduce((sum, count) => sum + count, 0);
   if (total !== counted.app) problems.push(`the app's tests: ${total} passed in the recorded run, and docs/evidence/test-counts.json says ${counted.app}. Run pnpm readme:figures --update`);
-  const contracts = globSync("contracts/{bond,desk,price,ptsi,test-oracle,vault}/{src,tests}/**/*.rs", { cwd: root }).reduce((sum, file) => sum + writtenRustTests(readFileSync(join(root, file), "utf8")), 0);
+  const contracts = filesIn(root, "contracts/{bond,desk,price,ptsi,test-oracle,vault}/{src,tests}/**/*.rs").reduce((sum, file) => sum + writtenRustTests(readFileSync(join(root, file), "utf8")), 0);
   if (contracts !== counted.contracts) problems.push(`the contracts' tests: ${contracts} are written, and docs/evidence/test-counts.json says ${counted.contracts} passed. Run pnpm readme:figures --update`);
   return problems;
 }

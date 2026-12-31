@@ -99,6 +99,11 @@ It can propose another reporter, other sources and other parameters, or another 
 - A passkey account has one signer and no recovery. Whoever loses the passkey loses the account.
 - The sponsor has not been audited. Any script can use up its 500 calls a day, at up to 2 XLM each. Run inside the web app on serverless hosting, that cap is per instance, so the total can be higher ([entry.md](entry.md#on-the-hosted-site)).
 
+**The web app in a browser**
+
+- No other site can show the app in a frame, and it sends `X-Content-Type-Options` and `Referrer-Policy` (`next.config.ts`, `tests/e2e/headers.spec.ts`).
+- **Open: there is no policy for scripts.** The `Content-Security-Policy` says only who may frame the app. The key of a guest account is in the browser's `localStorage`, so a script that got into the page could read it. Such a policy has to be tried with the wallets and with Pollar, which load code and open connections of their own, before it is switched on.
+
 ## Keys on the hosted site
 
 A site that [refreshes the prices itself](running.md#prices-that-refresh-themselves) holds two testnet keys on its server. The route refuses to start if either is the key that administers the contracts. No answer or log line contains a key (`services/prices/in-app.test.ts`), and `pnpm build` fails if the built files do.
@@ -343,7 +348,7 @@ The same six rounds, now:
 - `vault/src/test/report_limits.rs::whoever_holds_ptsi_can_leave_while_both_keys_are_stolen`
 - `vault/src/test/report_limits.rs::a_higher_value_does_not_leave_the_exit_without_loans`: a false rise does not close it.
 - `vault/src/test/price.rs::one_source_that_uses_up_the_budget_stops_what_needs_a_price`: `exit` goes on.
-- The app has no button for it yet. It is called with the `stellar` CLI.
+- In the app it is **Emergency exit**, under **More** in the account (`app/first/exit-sheet.tsx`, [app.md](app.md)). It names no `target`, so there it needs a reserve; with a `target` it is called with the `stellar` CLI. Guest accounts, wallets and accounts of Pollar need nothing of our fee sponsor to send it. The app's own passkey accounts send everything through the sponsor, so they can use it only where the sponsor pays for `exit`: see finding R1-3 of the [outside review](https://github.com/aleregex/potosi/issues/1).
 
 ### S-18
 

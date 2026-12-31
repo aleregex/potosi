@@ -9,6 +9,14 @@ describe("docs/security.md", () => {
     expect(cited.length).toBeGreaterThan(0);
   });
 
+  /** Finding 10 of the outside review by dexalien (issue 1). */
+  it("says of the emergency exit what the app has", () => {
+    const [part] = /^### S-17$[\s\S]*?(?=^### )/m.exec(text)!;
+    expect(readFileSync("app/first/account-sheet.tsx", "utf8")).toContain('"/exit": { name: "exit", body: <ExitSheet /> }');
+    expect(part).not.toMatch(/no button/i);
+    expect(part).toContain("app/first/exit-sheet.tsx");
+  });
+
   it.each(cited)("%s exists", (test) => {
     const [file, name] = test.split("::");
     const path = `contracts/${file}`;

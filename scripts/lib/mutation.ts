@@ -4,8 +4,9 @@
  * `pnpm judge` can use it. `pnpm mutants` writes it.
  */
 import { createHash } from "node:crypto";
-import { globSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { filesIn, slashed } from "./paths.ts";
 
 export const MUTATION_FILE = "docs/evidence/mutation.json";
 export const SUITES = ["price", "vault", "pricing", "world"] as const;
@@ -57,13 +58,13 @@ export interface SuiteRecord {
 
 export type MutationRecord = Record<Suite, SuiteRecord>;
 
-/** SHA-256 of each file, by name. */
+/** SHA-256 of each file, by its name with "/". */
 export const hashesOf = (root: string, files: string[]): Record<string, string> =>
-  Object.fromEntries([...files].sort().map((file) => [file, createHash("sha256").update(readFileSync(join(root, file))).digest("hex")]));
+  Object.fromEntries(files.map(slashed).sort().map((file) => [file, createHash("sha256").update(readFileSync(join(root, file))).digest("hex")]));
 
 /** Every source file of a contract, apart from its tests, which live beside them. */
 export function crateFiles(root: string, crate: string): { sources: string[]; tests: string[] } {
-  const files = globSync(`contracts/${crate}/src/**/*.rs`, { cwd: root });
+  const files = filesIn(root, `contracts/${crate}/src/**/*.rs`);
   const isTest = (file: string) => /\/test(\/|\.rs$)/.test(file);
   return { sources: files.filter((file) => !isTest(file)), tests: files.filter(isTest) };
 }
@@ -73,7 +74,7 @@ export const sourcesOf = (root: string, suite: Suite) => hashesOf(root, suite ==
 
 /** The files of the tests that a suite runs, and of what they share. */
 export const testsOf = (root: string, suite: Suite) =>
-  hashesOf(root, suite === "price" || suite === "vault" ? crateFiles(root, suite).tests : [...new Set(globSync(["lib/potosi/**/*.test.ts", "lib/potosi/__tests__/**/*.ts"], { cwd: root }))]);
+  hashesOf(root, suite === "price" || suite === "vault" ? crateFiles(root, suite).tests : filesIn(root, ["lib/potosi/**/*.test.ts", "lib/potosi/__tests__/**/*.ts"]));
 
 /** The files that are not the ones recorded: changed, added or gone. */
 export function changedFiles(recorded: Record<string, string> | undefined, now: Record<string, string>): string[] {

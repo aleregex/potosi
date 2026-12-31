@@ -8,7 +8,8 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { nameIn } from "./paths.ts";
 
 export const PACKAGE_NAME = "@aleregex/potosi-client";
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -136,7 +137,7 @@ export function pack(out: string): Packed {
       const declaration = file.endsWith(".d.ts");
       const code = rewriteModule(readFileSync(file, "utf8"), (path) => existsSync(resolve(dirname(file), path)), declaration);
       const missing = importedPackages(code).filter((name) => !declared.has(name) && !builtinModules.includes(name));
-      if (missing.length > 0) throw new Error(`${relative(dist, file)} imports ${missing.join(", ")}, which the package does not declare`);
+      if (missing.length > 0) throw new Error(`${nameIn(dist, file)} imports ${missing.join(", ")}, which the package does not declare`);
       writeFileSync(file, code);
     }
 

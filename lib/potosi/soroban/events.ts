@@ -30,6 +30,8 @@ interface Shape {
   /** Fields of the data. */
   amount?: string;
   other?: string;
+  /** The field with the bonds of the account in the second topic, and whether it got them or lost them. */
+  counterpart?: { field: string; gets: boolean };
 }
 
 const SHAPES: Record<string, Shape> = {
@@ -41,11 +43,12 @@ const SHAPES: Record<string, Shape> = {
   minted: { kind: "mint", account: true, amount: "amount" },
   paid: { kind: "pay", account: true, amount: "amount" },
   repaid: { kind: "repay", account: true, amount: "amount" },
+  settled: { kind: "settle", account: true, amount: "amount", other: "bonds" },
   withdrawn: { kind: "withdraw", account: true, amount: "amount" },
   sold: { kind: "sell", account: true, amount: "amount", other: "paid" },
   redeemed: { kind: "redeem", account: true, amount: "amount", other: "bonds" },
-  redeemed_from: { kind: "redeem_from", account: true, amount: "amount", other: "bonds" },
-  position_closed: { kind: "close", account: true, amount: "debt", other: "seized" },
+  redeemed_from: { kind: "redeem_from", account: true, amount: "amount", other: "bonds", counterpart: { field: "collateral_taken", gets: false } },
+  position_closed: { kind: "close", account: true, amount: "debt", other: "seized", counterpart: { field: "seized", gets: true } },
   over_limit_started: { kind: "over_limit_started", account: true },
   over_limit_cleared: { kind: "over_limit_cleared", account: true },
   agent_set: { kind: "agent_set", account: true },
@@ -70,21 +73,23 @@ type EventReply = Pick<rpc.Api.EventResponse, "id" | "topic" | "value" | "ledger
 
 /** null for an event this app does not know, or whose data is not what the vault writes. */
 export function decodeEvent({ id, topic, value, ledgerClosedAt, txHash }: EventReply): Activity | null {
-  const [name, subject] = topic.map((item) => scValToNative(item) as unknown);
+  const [name, subject, second] = topic.map((item) => scValToNative(item) as unknown);
   if (typeof name !== "string" || !Object.hasOwn(SHAPES, name)) return null;
-  const { kind, account, amount, other } = SHAPES[name];
+  const { kind, account, amount, other, counterpart } = SHAPES[name];
   const data = (scValToNative(value) ?? {}) as Record<string, unknown>;
   const read = (field: string | undefined) => (field === undefined ? null : data[field]);
   const main = read(amount);
-  const second = read(other);
+  const exchanged = read(other);
+  const bonds = read(counterpart?.field);
   if (account && typeof subject !== "string") return null;
-  if ((amount !== undefined && typeof main !== "bigint") || (other !== undefined && typeof second !== "bigint")) return null;
+  if ((amount !== undefined && typeof main !== "bigint") || (other !== undefined && typeof exchanged !== "bigint")) return null;
   return {
     id,
     kind,
     account: account ? (subject as string) : null,
     amount: main as bigint | null,
-    other: second as bigint | null,
+    other: exchanged as bigint | null,
+    ...(counterpart && typeof second === "string" && typeof bonds === "bigint" ? { counterpart: { account: second, bonds: counterpart.gets ? bonds : -bonds } } : {}),
     on: kind === "exit_only" ? data.on === true : null,
     time: Math.floor(Date.parse(ledgerClosedAt) / 1000),
     hash: txHash,

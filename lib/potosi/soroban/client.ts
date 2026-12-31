@@ -1,6 +1,6 @@
 import { CCTP_USDC, RECORDED_TRANSFER, type Bridge } from "../bridge";
 import type { Desk, Purchase } from "../desk";
-import { activityOfPurchase, activityOfReceipt, summarize, type Activity, type ActivityFeed, type Usage } from "../activity";
+import { activityOfPurchase, activityOfReceipt, listOf, summarize, type Activity, type ActivityFeed, type Usage } from "../activity";
 import {
   BaseClient,
   type Address,
@@ -314,8 +314,8 @@ export class SorobanClient extends BaseClient {
     const { items, now, windowStart } = await this.past.account(user);
     const known = new Set(items.map(({ hash }) => hash));
     const receipts = this.session.history().flatMap((receipt, index) => activityOfReceipt(receipt, index) ?? []);
-    const recent = [...receipts, ...this.session.purchases().map(activityOfPurchase)].filter(({ account, hash }) => account === user && !known.has(hash));
-    const all = [...items, ...recent].reverse().sort((a, b) => b.time - a.time);
+    const recent = [...receipts, ...this.session.purchases().map(activityOfPurchase)].filter(({ hash }) => !known.has(hash));
+    const all = listOf([...items, ...recent], user).reverse().sort((a, b) => b.time - a.time);
     return { items: all, now: Math.max(now, all[0]?.time ?? 0), windowStart, simulated: false };
   }
 
