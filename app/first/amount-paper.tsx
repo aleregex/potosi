@@ -12,6 +12,8 @@ interface Paper {
   field: ReactNode;
   /** What will happen: three lines at most. */
   lines: ReactNode;
+  /** The operations it will take, when there is more than one. */
+  before?: ReactNode;
   action: ReactNode;
   /** One short line under the button. */
   help?: ReactNode;
@@ -22,7 +24,7 @@ interface Paper {
 }
 
 /** The one paper of every amount: the field, the lines that say what will happen, and the button right under them. */
-export function AmountPaper({ first, field, lines, action, help, signatures = 0, details }: Paper) {
+export function AmountPaper({ first, field, lines, before, action, help, signatures = 0, details }: Paper) {
   return (
     <Document gap="gap-4" flat>
       {first}
@@ -30,6 +32,7 @@ export function AmountPaper({ first, field, lines, action, help, signatures = 0,
       <div className="flex flex-col gap-2" aria-live="polite" data-testid="lines">
         {lines}
       </div>
+      {before}
       <div className="flex flex-col gap-2.5">
         <OneProblem>{action}</OneProblem>
         {help ? <p className="text-balance text-center text-small leading-[1.4] text-muted">{help}</p> : null}

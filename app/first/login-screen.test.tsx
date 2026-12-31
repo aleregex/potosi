@@ -23,7 +23,8 @@ import { renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
 import { EnterScreen } from "./enter-screen";
 import { LoginScreen } from "./login-screen";
-import { ProfileScreen } from "./profile-screen";
+import { LoanScreen } from "./loan-screen";
+import { SettingsScreen } from "./settings-screen";
 import { PageProgress } from "./progress";
 
 const router = { push: vi.fn(), replace: vi.fn() };
@@ -106,7 +107,7 @@ describe("where one enters, with a key of Pollar's", () => {
     const t = COPY[locale].login;
     expect(entries()).toEqual(["enter-google", "enter-wallets", "enter-passkeys", "enter-test"]);
     expect(["enter-google", "enter-wallets", "enter-passkeys", "enter-test"].map((id) => screen.getByTestId(id).textContent)).toEqual([t.google, t.wallet, t.passkey, t.without]);
-    expect(screen.getByTestId("enter-google").className).toContain("bg-ink");
+    expect(screen.getByTestId("enter-google").className).toContain("bg-primary");
     expect(screen.getByTestId("enter-wallets").className).toBe(screen.getByTestId("enter-passkeys").className);
     expect(screen.getByRole("main").textContent).toContain(t.apart);
     // The app's own wallet and passkey are other accounts, and are not offered beside these.
@@ -135,7 +136,7 @@ describe("where one enters, with a key of Pollar's", () => {
     expect(now()).toBe(t.now.entering);
     // There is an account already: nothing is left to cancel.
     expect(screen.queryByTestId("login-cancel")).toBeNull();
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
     // It is not taken there twice, nor can the ways in be pressed again meanwhile.
     expect(router.replace).not.toHaveBeenCalled();
     expect(screen.getByTestId("enter-google").closest("[inert]")).toBeTruthy();
@@ -179,7 +180,7 @@ describe("where one enters, with a key of Pollar's", () => {
     expect(screen.getByTestId<HTMLDialogElement>("entering").open).toBe(true);
     expect(screen.getByTestId("login-page").hasAttribute("inert")).toBe(true);
     await act(async () => pass());
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
   });
 
   it("cancels with Esc what its button cancels", async () => {
@@ -195,7 +196,7 @@ describe("where one enters, with a key of Pollar's", () => {
     renderScreen(<LoginScreen />, { backend: standIn("google").backend, account: ME });
     expect(screen.getByTestId("login-now").textContent).toBe(COPY.en.login.now.entering);
     expect(screen.getByTestId("login-page").hasAttribute("inert")).toBe(true);
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/bonds"));
   });
 
   it("says that the service does not answer, and lets one try again or enter without it", async () => {
@@ -208,7 +209,7 @@ describe("where one enters, with a key of Pollar's", () => {
     await settle().fail("SignInUnavailable");
     await press("login-other");
     await press("enter-test");
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
   });
 
   it.each(["SignInCancelled", "PasskeyCancelled", "WalletDeclined"] as const)("is calm about %s", async (name) => {
@@ -258,7 +259,7 @@ describe("where one enters, with a key of Pollar's", () => {
 });
 
 describe("an account that came in through Pollar", () => {
-  const inside = (way: PollarSession["way"], ui = <ProfileScreen />, locale: Locale = "en") => {
+  const inside = (way: PollarSession["way"], ui = <SettingsScreen />, locale: Locale = "en") => {
     const at = standIn(way);
     renderScreen(
       <>
@@ -270,14 +271,15 @@ describe("an account that came in through Pollar", () => {
     return at;
   };
 
-  it.each(["google", "wallet", "passkey"] as const)("says how it came in and who holds its key: %s", async (way) => {
-    inside(way);
-    const { through, custody, kinds } = COPY.en.profile;
-    expect((await screen.findByTestId("profile-custody")).textContent).toBe(`${through} ${custody[way]}`);
-    // Behind the button beside the account, and not on the page.
-    expect(screen.getByTestId<HTMLDetailsElement>("profile-info").open).toBe(false);
-    expect(screen.getByTestId("profile-info").contains(screen.getByTestId("profile-custody"))).toBe(true);
-    expect(screen.getByTestId("profile-kind").textContent).toBe(kinds[way]);
+  it.each(["google", "wallet", "passkey"] as const)("says where the dollars are and who holds the key: %s", async (way) => {
+    inside(way, <AccountScreen />);
+    const { through, custody, where } = COPY.en.money;
+    expect((await screen.findByTestId("account-custody")).textContent).toBe(`${through} ${custody[way]}`);
+    // Behind the button beside the title, and not on the page.
+    expect(screen.getByTestId<HTMLDetailsElement>("held-info").open).toBe(false);
+    expect(screen.getByTestId("held-info").contains(screen.getByTestId("account-custody"))).toBe(true);
+    // A session of before the names were kept does not have the one of its wallet.
+    expect(screen.getByTestId("held-where").textContent).toBe(`${ME} · ${way === "wallet" ? where.wallet : where.potosi}`);
   });
 
   it("leaves Pollar too when it leaves the account, with no warning that it is lost", async () => {
@@ -291,7 +293,7 @@ describe("an account that came in through Pollar", () => {
 
   it("goes back to where one enters, and says so, when the session ends by itself", async () => {
     const { end } = inside("google");
-    await screen.findByTestId("profile-address");
+    await screen.findByTestId("settings-theme");
     end();
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/login"));
   });
@@ -306,8 +308,8 @@ describe("an account that came in through Pollar", () => {
   /** Sends a deposit that never ends, and gives what is said meanwhile. */
   async function sending(way: PollarSession["way"]) {
     vi.spyOn(MockClient.prototype, "submit").mockImplementation(() => new Promise(() => {}));
-    const at = inside(way, <PageProgress><AccountScreen /></PageProgress>);
-    await userEvent.click(await screen.findByTestId("go-more"));
+    const at = inside(way, <PageProgress><LoanScreen /></PageProgress>);
+    await userEvent.click(await screen.findByTestId("go-adjust"));
     await userEvent.click(await screen.findByTestId("go-deposit"));
     fireEvent.change(await screen.findByTestId("deposit-amount"), { target: { value: "400" } });
     await press("deposit-submit");

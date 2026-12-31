@@ -28,7 +28,7 @@ Whole loans on the published site, each read from the ledger by [`pnpm real-run:
 |---|---|
 | Google | Not recorded yet |
 | The visitor's own wallet | Not recorded yet |
-| Pollar's passkey | Not recorded yet |
+| Pollar's passkey | One, by the author, on 31 December 2026, on the contracts of that day, with a MacBook, Touch ID and Chrome: bonds set aside [`54075325…`](https://stellar.expert/explorer/testnet/tx/540753256c441a6c955ec469b05034e8daa36652b0752156543af2b413d5bae5), dollars out [`5b520e56…`](https://stellar.expert/explorer/testnet/tx/5b520e56bf6617cdef0b0912385df945bd81c01862c570623f27da140199b685), given back [`4ad1a125…`](https://stellar.expert/explorer/testnet/tx/4ad1a12513d75f23430b3f27cec7c4d501dbe5d05363a2e1404b22543e71062e), bonds released [`4b9b8fe4…`](https://stellar.expert/explorer/testnet/tx/4b9b8fe4125d1260e9526c2966336e07ac7b5b79db4af2066dbd087381bd57b8). Pollar's account paid every fee ([the record](evidence/real-runs.json)) |
 
 Calls made at `localhost`, which are no loan and do not count as one. On 30 December 2026, by hand, on the development-only page `/dev/pollar` at `http://localhost:3000`, four calls to our testnet contracts signed through Pollar, each paid by Pollar in a fee-bump:
 
@@ -74,7 +74,7 @@ On testnet, without a key of Pollar's, `/login` offers a test account, the visit
 
 1. The browser asks the sponsor whether it is there, so that no passkey is made that cannot get an account.
 2. Smart Account Kit creates the passkey and deploys an OpenZeppelin smart account with it as its only signer. The kit's shared deployer authorizes the deployment; its address derives from the credential id.
-3. The account opens, with no bonds: one passkey prompt so far. On `/account` the visitor asks for 1,000 test bonds, which is a call to the bond's faucet signed with the passkey and paid by the sponsor like any other. **Create an account with a passkey** on an Advanced page does both at once and takes 10,000, as those pages say: two prompts.
+3. The account opens, with no bonds: one passkey prompt so far. On `/bonds` the visitor asks for 1,000 test bonds, which is a call to the bond's faucet signed with the passkey and paid by the sponsor like any other. **Create an account with a passkey** on an Advanced page does both at once and takes 10,000, as those pages say: two prompts.
 4. For every vault operation the app dry-runs the call, the passkey signs the authorization, and the browser posts `{ func, auth }` to the sponsor. The sponsor is the source of the transaction and pays.
 
 | Where | What |
@@ -184,9 +184,9 @@ One run, 24 December 2026, account `CDJYSZ4EEGNA2EL25QL6ZYKRMD7UCPITTU3MH2DSPBND
 
 Not proven:
 
-- No real fingerprint reader, phone or security key was used, and no browser but Chromium.
+- No real fingerprint reader, phone or security key was used with these accounts, and no browser but Chromium. The one loan recorded with a real reader went [through Pollar's passkey](#signing-in-through-pollar), which is another way in.
 - Signing in on a second device (which depends on the indexer) was not tried.
-- Only deposit, mint, repay and withdraw were run with a passkey. Pay, sell, redeem and exit go through the same code but were not run that way. No screen of the app sends `settle`.
+- Only deposit, mint, repay and withdraw were run with a passkey. Send, sell, redeem and exit go through the same code but were not run that way. No screen of the app sends `settle`.
 - Neither the kit nor the sponsor has been audited. The kit says so about itself.
 
 ## Not done

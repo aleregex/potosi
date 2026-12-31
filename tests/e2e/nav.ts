@@ -16,10 +16,18 @@ export async function enterTest(page: Page): Promise<void> {
   await tid(page, "enter-test").click();
 }
 
-/** Presses the way out of the account, which is on the profile. A test account asks once more. */
+/** Goes to one of the three places with the bar of the app, which is there on them. */
+export async function goPlace(page: Page, place: "bonds" | "loan" | "account"): Promise<void> {
+  await tid(page, `place-${place}`).click();
+  await expect(page).toHaveURL(new RegExp(`/${place}$`));
+}
+
+/** Presses the way out of the account, which is in the settings. A test account asks once more. */
 export async function pressLeave(page: Page): Promise<void> {
-  await tid(page, "place-profile").click();
-  await expect(page).toHaveURL(/\/profile$/);
+  // The gear is in the three places. The other pages have a way back instead.
+  if ((await tid(page, "go-settings").count()) === 0) await page.goto("/account");
+  await tid(page, "go-settings").click();
+  await expect(page).toHaveURL(/\/settings$/);
   await tid(page, "leave").click();
 }
 
@@ -30,9 +38,10 @@ export async function goTo(page: Page, name: string): Promise<void> {
   await link.click();
 }
 
-/** Presses an action of the account that is behind its "More" button. */
-export async function pressMore(page: Page, id: "go-deposit" | "go-withdraw" | "go-yield" | "go-exit" | "get-bonds"): Promise<void> {
-  await tid(page, "go-more").click();
+/** Opens the form that sets bonds aside or releases them by hand, from the quiet line of the loan. */
+export async function pressAdjust(page: Page, id: "go-deposit" | "go-withdraw"): Promise<void> {
+  await goPlace(page, "loan");
+  await tid(page, "go-adjust").click();
   await tid(page, "sheet").getByTestId(id).click();
 }
 
@@ -42,10 +51,10 @@ export async function receiptHash(page: Page): Promise<string> {
   return (await tid(page, "receipt").getAttribute("data-hash"))!;
 }
 
-/** The solid buttons that can be reached: those of the sheet when one is open, those of the page otherwise. */
+/** The buttons in copper that can be reached: those of the sheet when one is open, those of the page otherwise. */
 export async function solidOnes(page: Page) {
   const sheet = tid(page, "sheet");
-  return ((await sheet.count()) > 0 ? sheet : page.locator("main")).locator(":is(a, button).bg-ink").filter({ visible: true });
+  return ((await sheet.count()) > 0 ? sheet : page.locator("main")).locator(":is(a, button).bg-primary").filter({ visible: true });
 }
 
 /** Whether nothing is wider than the window. */

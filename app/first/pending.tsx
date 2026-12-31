@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { Cross, Striking } from "@/app/ui/icons";
+import { useCameFrom } from "@/app/ui/places";
 import { fill } from "@/lib/i18n";
-import { landed, receiptOf, type Pending, type PendingKind } from "@/lib/potosi";
+import { landed, receiptOf, type Pending } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { useFigures } from "./figures";
 import { ButtonLink, Screen, Title } from "./parts";
@@ -60,6 +61,7 @@ function useName(): (pending: Pending) => string {
   return ({ kind, amount }) => {
     if (kind === "deposit" || kind === "withdraw") return fill(copy.move[kind].submit, { bonds: exactBonds(amount) });
     if (kind === "sell") return fill(copy.sell.submit, { bonds: exactBonds(amount) });
+    if (kind === "send") return fill(copy.send.submit, { amount: exactMoney(amount) });
     if (kind === "exit") return fill(copy.exit.submit, { amount: exactMoney(amount) });
     if (kind === "buy") return fill(copy.buy.submit, { usdc: usdc(amount) });
     return fill(kind === "mint" ? copy.get.submit : copy.giveBack.submit, { amount: exactMoney(amount) });
@@ -79,6 +81,7 @@ export function PendingGate({ visit, stay = false, children }: { visit: Visit; s
 function OnItsWay({ pending, visit, stay }: { pending: Pending; visit: Visit; stay: boolean }) {
   const { copy } = useCopy();
   const go = useGo();
+  const room = useCameFrom();
   const forget = useForget();
   const name = useName();
   const t = copy.pending;
@@ -103,8 +106,8 @@ function OnItsWay({ pending, visit, stay }: { pending: Pending; visit: Visit; st
             {t.again}
           </ActionButton>
         ) : (
-          <ButtonLink href="/account" look="outlined">
-            {copy.receipt.back}
+          <ButtonLink href={room} look="outlined">
+            {copy.header.back}
           </ButtonLink>
         )
       }
@@ -113,7 +116,7 @@ function OnItsWay({ pending, visit, stay }: { pending: Pending; visit: Visit; st
 }
 
 /** Where each kind of operation is sent from: its screen says how it goes while nobody knows. */
-const PATH: Record<PendingKind, string> = { deposit: "/deposit", withdraw: "/withdraw", mint: "/get", repay: "/give-back", buy: "/buy", sell: "/sell", exit: "/exit" };
+const PATH: Record<Pending["kind"], string> = { deposit: "/deposit", withdraw: "/withdraw", mint: "/get", repay: "/give-back", buy: "/buy", sell: "/sell", exit: "/exit", send: "/send" };
 
 /** The same in one thin line, on the account. A press opens it. Once it is found the figures say it. */
 export function PendingLine({ visit, open }: { visit: Visit; open: (path: string, from: HTMLElement) => void }) {

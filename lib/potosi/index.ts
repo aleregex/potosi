@@ -1,4 +1,5 @@
 export * from "./activity";
+export * from "./address";
 export * from "./backend";
 export * from "./bridge";
 export * from "./client";

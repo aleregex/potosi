@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { Glyph, Mark, Striking, type MarkName } from "@/app/ui/icons";
+import { fill } from "@/lib/i18n";
 import { isPotosiError } from "@/lib/potosi";
 import { BUTTON, BUTTON_SHAPE, failureText } from "./button-look";
 import { Shell } from "./shell";
@@ -125,10 +126,17 @@ export interface Row {
   state: "done" | "now" | "next";
 }
 
+/** Several steps by their names, each with its number. */
+export function useNumbered(steps: readonly StepName[]): string[] {
+  const { steps: names, numbered } = useCopy().copy.progress;
+  return steps.map((step, index) => fill(numbered, { step: index + 1, total: steps.length, name: names[step] }));
+}
+
 function useRows({ doing: { steps }, at }: Run, asked: ReturnType<typeof useAsked>): Row[] {
   const { copy } = useCopy();
   const signer = useSigner();
   const { steps: names, states } = copy.progress;
+  const numbered = useNumbered(steps);
   const waits = signer === "wallet" && asked !== "answered";
   if (steps.length === 1) {
     // One operation has two moments when somebody approves it, and one when nobody does.
@@ -137,7 +145,7 @@ function useRows({ doing: { steps }, at }: Run, asked: ReturnType<typeof useAske
   }
   const now = steps.indexOf(at);
   return steps.map((step, index) => ({
-    name: names[step],
+    name: numbered[index],
     state: index < now ? "done" : index === now ? "now" : "next",
     said: index < now ? states.done : index > now ? states.next : waits ? states.wallet : states.network,
   }));

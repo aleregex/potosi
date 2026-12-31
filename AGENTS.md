@@ -52,6 +52,7 @@ pnpm testers:add      # name somebody who tried it and agreed, after checking th
 pnpm reviews:add      # record a review from outside from its issue, and the state of each finding (--source <issue> --name --relation, --set <id>=<state>, --check, --dry-run; docs/running.md)
 pnpm record:judge-loan # make the loan pnpm judge decodes, on testnet with a throwaway account
 pnpm record:wasm      # save the code testnet runs in deployments/wasm; after a redeploy
+pnpm one-feed:rehearse # testnet: a bond with one price feed and the end of S-2, on contracts of its own built from this tree (--record; docs/release.md)
 pnpm release:rehearse # testnet: the deployed release on contracts of its own, a loan and both attacks (--record; docs/release.md)
 pnpm proof            # check docs/claims.json against testnet (needs the stellar CLI and a network; --record saves the answers for pnpm judge)
 pnpm accrual          # the accrual rule against USTRY's real history, read from mainnet (--offline, --latest; docs/accrual.md)

@@ -48,7 +48,7 @@ export interface SheetState {
   giveBackFocus: () => void;
 }
 
-/** The one sheet of a screen. `shows` says which addresses it can hold; going to the account, or to one of the screen's own, only closes it. */
+/** The one sheet of a screen. `shows` says which addresses it can hold; going to the screen itself, or to the account, only closes it. */
 export function useSheet(shows: (path: string) => boolean, home: string): SheetState {
   const progress = useProgress();
   const { clear } = progress;
@@ -123,7 +123,7 @@ export function Sheet({ state, label, children }: { state: SheetState; label: st
             <div key={view.turn} hidden={run !== null}>
               {children}
             </div>
-            {run === null ? null : <ProgressView key={run.id} run={run} clear={clear} onDone={close} />}
+            {run === null ? null : <ProgressView key={`run-${run.id}`} run={run} clear={clear} onDone={close} />}
           </ProgressContext.Provider>
         </SheetContext.Provider>
       )}

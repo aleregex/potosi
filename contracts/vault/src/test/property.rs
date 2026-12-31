@@ -546,9 +546,7 @@ impl Model {
         let from = &mut self.accounts[target];
         from.collateral -= taken;
         from.debt -= lowered;
-        if from.debt == 0 {
-            from.over_limit_since = None;
-        }
+        self.clear_if_healthy(target);
         self.reserve = gross - out;
         self.cancel_sales(amount - lowered);
         self.accounts[caller].ptsi -= amount;
@@ -589,12 +587,20 @@ impl Model {
         }
         account.collateral -= bonds;
         account.debt -= amount;
-        if account.debt == 0 {
-            account.over_limit_since = None;
-        }
+        self.clear_if_healthy(user);
         self.reserve += bonds;
         self.surplus -= amount;
         Ok(())
+    }
+
+    /// At most 90% with its bonds at 1% under the official value, the most that
+    /// any rules of the price contract let `close` go under it.
+    fn clear_if_healthy(&mut self, user: usize) {
+        let least = self.accrued() * 99 / 100;
+        let account = &mut self.accounts[user];
+        if account.debt * UNIT * 10 <= account.collateral * least * 9 {
+            account.over_limit_since = None;
+        }
     }
 
     fn close(&mut self, caller: usize, user: usize) -> Result<(), Refusal> {
@@ -610,9 +616,13 @@ impl Model {
             self.accounts[user].over_limit_since = None;
             return Ok(());
         }
-        let Some(since) = self.accounts[user].over_limit_since else {
-            self.accounts[user].over_limit_since = Some(self.now);
-            return Ok(());
+        // A day to react, and two to act on the report.
+        let since = match self.accounts[user].over_limit_since {
+            Some(since) if self.now <= since + 3 * DAY => since,
+            _ => {
+                self.accounts[user].over_limit_since = Some(self.now);
+                return Ok(());
+            }
         };
         if self.now < since + DAY {
             return refuse(Error::NotClosable);
@@ -729,11 +739,13 @@ impl Model {
         }
         // `mint`, `pay` and `withdraw` have just proved it is within a limit
         // that is never above the close line.
-        let proved = matches!(op, Op::Mint | Op::Pay | Op::Withdraw);
-        if proved || next.debt == 0 {
+        if matches!(op, Op::Mint | Op::Pay | Op::Withdraw) {
             next.over_limit_since = None;
         }
         self.accounts[user] = next;
+        if matches!(op, Op::Deposit | Op::Repay) {
+            self.clear_if_healthy(user);
+        }
         Ok(())
     }
 }

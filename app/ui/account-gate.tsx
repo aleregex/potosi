@@ -122,8 +122,8 @@ export function NoBondsNotice() {
     <div className="mb-5">
       <Notice title="No bonds yet" testId="no-bonds-notice">
         This account holds no bonds, and these pages need some.{" "}
-        <Link href="/account" className="underline underline-offset-2">
-          Get test bonds on your account page
+        <Link href="/bonds" className="underline underline-offset-2">
+          Get test bonds on your bonds page
         </Link>
       </Notice>
     </div>

@@ -96,7 +96,7 @@ describe("buying bonds", () => {
     expect(screen.getByTestId("mark").dataset.mark).toBe("done");
   });
 
-  it("leads to depositing while the bonds wait in the wallet, and to the account once they are deposited", async () => {
+  it("leads to setting them aside while the bonds wait in the wallet, and to the bonds once they are", async () => {
     world.usdcFaucet(ME, TEST_USDC);
     const receiptOf = async (hash: string) => {
       const params = Promise.resolve({ hash });
@@ -114,8 +114,8 @@ describe("buying bonds", () => {
     const first = world.buyBonds(ME, ME, 100n * SCALE, 0n);
     const shown = await receiptOf(first.hash);
     const next = screen.getByTestId("receipt-next");
-    expect([next.textContent, next.getAttribute("href")]).toEqual(["Guardarlos", "/deposit"]);
-    expect(screen.getByTestId("back-to-account").className).not.toContain("bg-ink");
+    expect([next.textContent, next.getAttribute("href")]).toEqual(["Apartarlos", "/deposit"]);
+    expect(screen.getByTestId("back-to-account").className).not.toContain("bg-primary");
     shown.unmount();
 
     const second = world.buyBonds(ME, ME, 100n * SCALE, 0n);
@@ -123,7 +123,7 @@ describe("buying bonds", () => {
     for (const { hash } of [first, second]) {
       const later = await receiptOf(hash);
       expect(screen.queryByTestId("receipt-next")).toBeNull();
-      expect(screen.getByTestId("back-to-account").className).toContain("bg-ink");
+      expect(screen.getByTestId("back-to-account").className).toContain("bg-primary");
       later.unmount();
     }
   });
@@ -202,14 +202,14 @@ describe("the ways to the desk", () => {
   it("are a button on the first step and one on the bonds", async () => {
     const { unmount } = show(<StartScreen />);
     const link = await screen.findByTestId("buy-bonds");
-    expect(link.textContent).toBe("Comprar bonos con USDC de prueba");
+    expect(link.textContent).toBe("Comprar con USDC de prueba");
     expect(link.getAttribute("href")).toBe("/buy");
     // The free test bonds stay the main button of the step.
-    expect(screen.getByTestId("get-bonds").className).toContain("bg-ink");
+    expect(screen.getByTestId("get-bonds").className).toContain("bg-primary");
     unmount();
     world.faucet(ME, TEST_WALLET_BONDS);
     show(<BondsScreen />);
-    expect(within(await screen.findByTestId("bond-source")).getByTestId("buy-bonds").textContent).toBe("Comprar bonos con USDC de prueba");
+    expect(within(await screen.findByTestId("main-buttons")).getByTestId("buy-bonds").textContent).toBe("Comprar");
   });
 
   it.each(["es", "en"] as const)("are not there without a desk, and no screen speaks of one (%s)", async (locale) => {
@@ -219,7 +219,7 @@ describe("the ways to the desk", () => {
     start.unmount();
     world.faucet(ME, TEST_WALLET_BONDS);
     const bonds = without(<BondsScreen />, locale);
-    await screen.findByTestId("bond-source");
+    await screen.findByTestId("main-buttons");
     expect(document.body.textContent).not.toMatch(/USDC|puesto|\bdesk\b/i);
     bonds.unmount();
     without(<BuyScreen />, locale);

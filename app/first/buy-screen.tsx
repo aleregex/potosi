@@ -226,7 +226,7 @@ export function BuyLink() {
   if (client?.sellsBonds !== true) return null;
   return (
     <ButtonLink href="/buy" look="outlined" testId="buy-bonds">
-      {copy.bonds.buy}
+      {copy.bonds.withUsdc}
     </ButtonLink>
   );
 }

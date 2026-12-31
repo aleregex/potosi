@@ -109,8 +109,14 @@ fn inside(p: &Params) -> bool {
         && p.oracle_range_bps <= 500
         && p.oracle_max_age_secs >= 3_600
         && p.oracle_max_age_secs <= 172_800
-        && p.min_oracles >= 2
+        && p.min_oracles >= 1
         && p.min_oracles <= 10
+        && (p.min_oracles >= 2
+            || p.ltv_fresh_bps <= 7_000
+                && p.pause_secs <= 345_600
+                && p.max_deviation_bps <= 50
+                && p.oracle_max_age_secs <= 86_400
+                && p.max_nav_jump_bps <= 50)
         && p.max_nav_jump_bps >= 10
         && p.max_nav_jump_bps <= 200
         && p.accrual_rate_per_day >= 0
@@ -118,6 +124,57 @@ fn inside(p: &Params) -> bool {
         && p.accrual_cap_secs <= 1_209_600
         && p.min_report_gap_secs >= 3_600
         && p.min_report_gap_secs <= 86_400
+}
+
+/// The highest value of every bound that is tighter with one source.
+fn one_feed_highest() -> Params {
+    Params {
+        ltv_fresh_bps: 7_000,
+        ltv_aged_bps: 7_000,
+        fresh_secs: 96 * HOUR - 1,
+        aged_secs: 96 * HOUR,
+        pause_secs: 96 * HOUR,
+        max_deviation_bps: 50,
+        accrual_rate_per_day: 2_000,
+        accrual_cap_secs: 14 * DAY,
+        oracle_max_age_secs: 24 * HOUR,
+        oracle_range_bps: 500,
+        min_oracles: 1,
+        max_nav_jump_bps: 50,
+        min_report_gap_secs: DAY,
+    }
+}
+
+#[test]
+fn one_source_is_accepted_up_to_its_own_bounds() {
+    let s = Setup::new();
+    let params = one_feed_highest();
+    assert_eq!(propose(&s, params.clone()), Ok(Ok(())));
+    s.at(DELAY);
+    assert_eq!(s.client.params(), params);
+    assert_eq!(s.client.oracles().len(), 1);
+}
+
+/// Each of these is accepted with two sources, and refused with one.
+#[test]
+fn one_source_is_refused_past_each_of_its_bounds() {
+    let changes: [fn(&mut Params); 5] = [
+        |p| p.ltv_fresh_bps = 7_001,
+        |p| p.pause_secs = 96 * HOUR + 1,
+        |p| p.max_deviation_bps = 51,
+        |p| p.oracle_max_age_secs = 24 * HOUR + 1,
+        |p| p.max_nav_jump_bps = 51,
+    ];
+    let s = Setup::new();
+    for (i, change) in changes.iter().enumerate() {
+        let mut params = one_feed_highest();
+        change(&mut params);
+        let outcome = propose(&s, params.clone());
+        assert!(outcome.is_err(), "set {i} was accepted");
+        assert_rejected(outcome, Error::InvalidParams);
+        params.min_oracles = 2;
+        assert_eq!(propose(&s, params), Ok(Ok(())), "set {i} with two sources");
+    }
 }
 
 /// Usually inside the bound, sometimes just past it, sometimes anything.
@@ -130,7 +187,35 @@ fn number(low: u64, high: u64) -> impl Strategy<Value = u64> {
     ]
 }
 
+/// Any set, and often one that takes a single source, inside its bounds or at
+/// most one step past one of them.
 fn any_params() -> impl Strategy<Value = Params> {
+    prop_oneof![2 => wide_params(), 1 => one_feed_params()]
+}
+
+fn one_feed_params() -> impl Strategy<Value = Params> {
+    let tight = (
+        number(0, 7_000),
+        number(300_000, 345_600),
+        number(25, 50),
+        number(3_600, 86_400),
+        number(10, 50),
+    );
+    (wide_params(), tight).prop_map(|(wide, (ltv, pause, band, age, jump))| Params {
+        ltv_fresh_bps: ltv as u32,
+        ltv_aged_bps: wide.ltv_aged_bps.min(ltv as u32),
+        fresh_secs: 0,
+        aged_secs: 1,
+        pause_secs: pause,
+        max_deviation_bps: band as u32,
+        oracle_max_age_secs: age,
+        max_nav_jump_bps: jump as u32,
+        min_oracles: 1,
+        ..wide
+    })
+}
+
+fn wide_params() -> impl Strategy<Value = Params> {
     let limits = (number(0, 9_000), number(0, 9_000));
     let ages = (
         number(0, 300_000),
@@ -141,7 +226,7 @@ fn any_params() -> impl Strategy<Value = Params> {
         number(25, 100),
         number(100, 500),
         number(3_600, 172_800),
-        number(2, 10),
+        number(1, 10),
     );
     let official = (
         number(10, 200),

@@ -6,6 +6,7 @@ import { useCopy } from "@/app/copy";
 import { MODE_NOTE, resolveMode } from "@/lib/potosi";
 import { DemoClock } from "./demo-clock";
 import { Footer, Header } from "./frame";
+import { SETTINGS } from "./places";
 import { TestBand } from "./network-bar";
 import { NETWORK_NOTE_ID, NetworkChip } from "./network-chip";
 import { PasskeyBar } from "./passkey-bar";
@@ -13,6 +14,9 @@ import { ReadProblem } from "./read-problem";
 
 /** Pages written in both languages. The others are in English only. */
 const TRANSLATED = ["advanced", "about", "builders"];
+
+/** The ones that the settings lead to. The rest are reached from the index of tools. */
+const FROM_SETTINGS = ["advanced", "about", "break-it"];
 
 /** The plain frame of every page outside the first screens. */
 export function AdvancedFrame({ children }: { children: ReactNode }) {
@@ -26,7 +30,7 @@ export function AdvancedFrame({ children }: { children: ReactNode }) {
     <div className="flex min-h-svh flex-col">
       <TestBand />
       <div className={`mx-auto w-full px-5 pt-5 ${width}`}>
-        <Header />
+        <Header back={FROM_SETTINGS.includes(page) ? { mine: SETTINGS, anyone: "/" } : "/advanced"} />
         {translated ? null : (
           <div lang="en" className="flex min-h-11 items-center justify-between gap-3 border-b border-line py-1">
             <NetworkChip />

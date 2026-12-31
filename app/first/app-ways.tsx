@@ -71,7 +71,7 @@ export function TestEntry({ onEntering, quiet = false }: { onEntering: (entering
           } finally {
             setProgress(null);
           }
-          return "/account";
+          return "/bonds";
         }}
       >
         {quiet ? <span className="underline decoration-line decoration-2 underline-offset-[6px]">{copy.login.without}</span> : t.start}
@@ -120,7 +120,7 @@ function OwnEntries({ first, onEntering }: { first: boolean; onEntering: (enteri
         explain={explain}
         action={entering("wallet", async () => {
           await wallet!.connect();
-          return "/account";
+          return "/bonds";
         })}
       >
         {t.wallet}
@@ -133,7 +133,7 @@ function OwnEntries({ first, onEntering }: { first: boolean; onEntering: (enteri
         action={entering("passkey", async () => {
           if (passkey!.known()) {
             await passkey!.signIn();
-            return "/account";
+            return "/bonds";
           }
           await passkey!.create();
           return "/start";

@@ -32,7 +32,7 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
         <>
           <PriceNotice at="first" />
           {account !== null ? (
-            <ButtonLink href="/account" look="primary" testId="enter-resume">
+            <ButtonLink href="/bonds" look="primary" testId="enter-resume">
               {t.resume}
             </ButtonLink>
           ) : (

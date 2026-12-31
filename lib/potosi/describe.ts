@@ -40,6 +40,7 @@ const OPERATION_TITLES: Record<Operation["kind"], string> = {
   repay: "Pay back",
   withdraw: "Take bonds out",
   pay: "Pay",
+  send: "Send dollars",
   sell: "Sell to the vault",
   redeem: "Swap PTSI for bonds",
   redeem_from: "Swap PTSI for someone's locked bonds",
@@ -68,6 +69,8 @@ export function describeCall(operation: Operation): string {
       return `${operation.kind}(${operation.user}, ${amount(operation.amount)})`;
     case "pay":
       return `pay(${operation.user}, ${operation.to}, ${amount(operation.amount)})`;
+    case "send":
+      return `transfer(${operation.user}, ${operation.to}, ${amount(operation.amount)})`;
     case "sell":
       return `sell(${operation.user}, ${amount(operation.bondAmount)})`;
     case "redeem":

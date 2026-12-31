@@ -4,8 +4,8 @@
  * chain and bigint here, with no floating point in between.
  */
 import { Address, StrKey, nativeToScVal, scValToNative, type SorobanEvent, type xdr } from "@stellar/stellar-sdk";
-import type { AgentLimits, Balances, Effects, Health, Operation, Position, PositionState } from "../client";
-import { ErrorCode, PotosiError, type ErrorName } from "../errors";
+import type { AgentLimits, Balances, CloseClock, Effects, Health, Operation, Position, PositionState } from "../client";
+import { ErrorCode, PotosiError, isPotosiError, type ErrorName } from "../errors";
 import { DEFAULT_PARAMS, type Params } from "../params";
 import type { Reserves } from "../pool";
 
@@ -55,8 +55,8 @@ export function encodeAgentLimits({ maxPerOp, maxPerDay, expiresAt }: AgentLimit
 }
 
 export interface ContractCall {
-  /** Which contract is called. Only the allowance goes to the bond. */
-  contract: "vault" | "bond";
+  /** Which contract is called: the allowance goes to the bond, and dollars that are sent to their token. */
+  contract: "vault" | "bond" | "ptsi";
   method: string;
   args: xdr.ScVal[];
   /** Whose signature the contract asks for. null when anyone may call it. */
@@ -97,6 +97,11 @@ export function encodeOperation(operation: Operation, approval?: Approval): Cont
         encodeAddress(operation.to),
         encodeAmount(operation.amount),
       ]);
+    case "send": {
+      // SEP-41's `transfer(from, to, amount)`, which PTSI implements.
+      const args = [encodeAddress(operation.user), encodeAddress(operation.to), encodeAmount(operation.amount)];
+      return { contract: "ptsi", method: "transfer", args, authorizer: operation.user, event: "transfer" };
+    }
     case "sell":
       return call("sell", operation.user, "sold", [encodeAddress(operation.user), encodeAmount(operation.bondAmount)]);
     case "redeem":
@@ -196,6 +201,14 @@ export function readPosition(value: unknown): Position {
   return { collateral: big("collateral"), debt: big("debt"), state };
 }
 
+/** The vault's `over_limit_since`, which is nothing for a loan nobody reported, and the wait in its `config`. */
+export function readCloseClock(since: unknown, config: unknown): CloseClock {
+  return {
+    since: since === null || since === undefined ? null : asNumber(since, "over_limit_since"),
+    delaySecs: reader(config, "Config").int("close_delay_secs"),
+  };
+}
+
 export function readHealth(value: unknown): Health {
   const { big, flag } = reader(value, "Health");
   const bondsExpected = big("bonds_expected");
@@ -263,6 +276,11 @@ export function readPriceParams(value: unknown): Params {
     maxNavJumpBps: int("max_nav_jump_bps"),
     minReportGapSecs: hasGap ? int("min_report_gap_secs") : 0,
   };
+}
+
+/** The amount of a token's `transfer` event: the number alone, or beside the id of a muxed address. */
+export function readTransferred(value: unknown): bigint {
+  return typeof value === "bigint" ? value : reader(value, "transfer").big("amount");
 }
 
 /** The data of the desk's `bought` event. */
@@ -384,6 +402,11 @@ export function contractError(code: number): PotosiError {
   return name === undefined ? new PotosiError("TransactionRejected", `Contract error ${code}.`) : new PotosiError(name);
 }
 
+/** The token answers 100 when whoever sends has too little. From the vault the same number means that the vault is short of bonds. */
+export function tokenError(error: unknown): unknown {
+  return isPotosiError(error) && error.errorName === "VaultShort" ? new PotosiError("InsufficientBalance") : error;
+}
+
 /** Maps the text a rejected simulation comes with, such as `HostError: Error(Contract, #4)`. */
 export function hostError(text: string): PotosiError {
   // The first error is the one the call ended in; the event log below repeats inner ones.
@@ -452,6 +475,10 @@ export function applyEvent(
   const plain = (priceUsed: bigint | null): Outcome => ({ after, fee: 0n, feeAsset: null, priceUsed });
   // Neither call says anything when there was nothing to do.
   if (event === null && (operation.kind === "sync_freeze" || operation.kind === "revoke_agent")) return plain(null);
+  if (operation.kind === "send") {
+    balances.ptsi -= readTransferred(event);
+    return plain(null);
+  }
   const { big } = reader(event, "event");
   // A grant or an allowance moves no money.
   if (operation.kind === "set_agent" || operation.kind === "revoke_agent" || operation.kind === "approve_topups") {
@@ -512,7 +539,7 @@ export function subjectOf(operation: Operation): string {
 /** The change between two readings of the account an operation is about. */
 export function buildEffects(operation: Operation, before: AccountState, outcome: Outcome): Effects {
   const { after } = outcome;
-  const paid = operation.kind === "pay";
+  const paid = operation.kind === "pay" || operation.kind === "send";
   return {
     subject: subjectOf(operation),
     bondDelta: after.balances.bond - before.balances.bond,

@@ -5,7 +5,7 @@ Commands to run in a clone, in this order.
 | Command | Needs | How long |
 |---|---|---|
 | `pnpm install` | Node 22 or 24, pnpm, a network | depends on the network |
-| `pnpm judge` | nothing more: no network, wallet or key | <!-- figure:judge-time -->3.6 seconds<!-- /figure --> on <!-- figure:judge-date -->31 December 2026<!-- /figure --> |
+| `pnpm judge` | nothing more: no network, wallet or key | <!-- figure:judge-time -->8.3 seconds<!-- /figure --> on <!-- figure:judge-date -->31 December 2026<!-- /figure --> |
 | `pnpm judge --live` | a network | seconds more, for the requests |
 | `pnpm demo` | a network, and the `stellar` CLI for the testnet part | minutes: it builds the app and waits for the network |
 | `pnpm proof` | a network and the `stellar` CLI | minutes when the public services are slow |
@@ -54,6 +54,6 @@ web app     started, checked and stopped
 | Working product | The app and [its contracts on testnet](docs/running.md#what-is-deployed-on-testnet) | `pnpm judge --live`, `pnpm demo` |
 | Innovation | [A limit that falls as the price ages](docs/vault.md#when-the-price-gets-old), and a rule that refuses the pushed price of [February](docs/february.md) | `pnpm february --offline`, `pnpm accrual --offline` (the small daily amount added between two official values) |
 | Market fit | [Three rings](docs/market.md), two measured on the network and one taken from a public page, what selling costs by size, the alternatives, what it earns and [the evidence against us](docs/market.md#the-evidence-against-us) | `pnpm market:assets --check` reads the network again |
-| Code quality | Of <!-- figure:mutants-viable -->678<!-- /figure --> small changes made to the price and vault contracts to break them, the tests caught <!-- figure:mutants-caught -->671<!-- /figure -->; of <!-- figure:mutants-pricing-viable -->237<!-- /figure --> made to the app's copy of the price rules, <!-- figure:mutants-pricing-caught -->223<!-- /figure --> ([each of the others](docs/verification.md#mutation-testing)) | `pnpm test`, `pnpm test:contracts` |
+| Code quality | Of <!-- figure:mutants-viable -->711<!-- /figure --> small changes made to the price and vault contracts to break them, the tests caught <!-- figure:mutants-caught -->704<!-- /figure -->; of <!-- figure:mutants-pricing-viable -->237<!-- /figure --> made to the app's copy of the price rules, <!-- figure:mutants-pricing-caught -->223<!-- /figure --> ([each of the others](docs/verification.md#mutation-testing)) | `pnpm test`, `pnpm test:contracts` |
 
 What each check reads and when it passes: [docs/verification.md](docs/verification.md#the-offline-check). What is simulated or recorded: [docs/simulated.md](docs/simulated.md).

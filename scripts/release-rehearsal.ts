@@ -23,99 +23,18 @@
  * A call that a contract refuses is simulated, so it has no transaction hash.
  * Exits non-zero at the first unexpected result.
  */
-import "./lib/keeper-resolve.ts";
-import "./lib/json-modules.ts";
-import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { Keypair, Networks, Operation, TransactionBuilder, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
-import { recordedHashes } from "./lib/wasm-hashes.ts";
+import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { account, amounts, check, create, network, refused, rehearse, say, send, show, struct, title, upload } from "./lib/rehearsal.ts";
 
-// After the hooks above, which let lib/potosi load.
-const { SorobanNetwork, sleep } = await import("../lib/potosi/soroban/network.ts");
+// After the hooks of the import above, which let lib/potosi load.
+const { sleep } = await import("../lib/potosi/soroban/network.ts");
 const plan = await import("../lib/potosi/soroban/scenario/plan.ts");
-const { contractError, encodeAddress, encodeAmount, encodeAsset, readAmount, readPosition } = await import("../lib/potosi/soroban/codec.ts");
-const { TESTNET_URLS, transactionUrl } = await import("../lib/potosi/soroban/deployment.ts");
+const { encodeAddress, encodeAmount, encodeAsset, readAmount, readPosition } = await import("../lib/potosi/soroban/codec.ts");
 const { DAY, DEFAULT_PARAMS, HOUR } = await import("../lib/potosi/params.ts");
-const { SCALE: ONE, formatAmount } = await import("../lib/potosi/units.ts");
+const { SCALE: ONE } = await import("../lib/potosi/units.ts");
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const REPORT = "docs/evidence/release-rehearsal.txt";
 /** What the contracts wait for before a change. */
 const DELAY = 5 * DAY;
-
-const network = new SorobanNetwork();
-const server = new rpc.Server(TESTNET_URLS.rpc, { timeout: 30_000 });
-const lines: string[] = [];
-const say = (text: string) => {
-  console.log(text);
-  lines.push(text);
-};
-const title = (text: string) => say(`\n## ${text}`);
-const show = (amount: bigint) => formatAmount(amount, { maxDecimals: 7 });
-
-function check(ok: boolean, what: string): void {
-  if (!ok) throw new Error(`unexpected result: ${what}`);
-}
-
-/** A map with its names in order, as the contracts expect a struct. */
-const struct = (fields: Record<string, xdr.ScVal>) =>
-  xdr.ScVal.scvMap(Object.keys(fields).sort().map((name) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name), val: fields[name] })));
-
-async function account(role: string): Promise<Keypair> {
-  const key = Keypair.random();
-  const response = await fetch(`${TESTNET_URLS.friendbot}?addr=${key.publicKey()}`, { signal: AbortSignal.timeout(90_000) });
-  check(response.ok, `Friendbot answered ${response.status}`);
-  await network.waitForAccount(key.publicKey());
-  say(`account ${role}: ${key.publicKey()}`);
-  return key;
-}
-
-/** The Wasm this tree built, if it is the recorded one. */
-function builtWasm(crate: "price" | "vault"): Buffer {
-  const read = (path: string): unknown => JSON.parse(readFileSync(join(ROOT, path), "utf8"));
-  const wasm = readFileSync(join(ROOT, `contracts/${crate}/target/wasm32v1-none/release/potosi_${crate}.wasm`));
-  const recorded = recordedHashes(read("deployments/testnet.json"), read("docs/claims.json")).find((entry) => entry.crate === crate)!.sha256;
-  check(createHash("sha256").update(wasm).digest("hex") === recorded, `${crate} is not the code testnet runs: run pnpm wasm:hashes`);
-  return wasm;
-}
-
-async function upload(crate: "price" | "vault", signer: Keypair): Promise<string> {
-  const wasm = builtWasm(crate);
-  const hash = createHash("sha256").update(wasm).digest("hex");
-  const transaction = await server.prepareTransaction(
-    new TransactionBuilder(await server.getAccount(signer.publicKey()), { fee: "100000", networkPassphrase: Networks.TESTNET })
-      .addOperation(Operation.uploadContractWasm({ wasm }))
-      .setTimeout(120)
-      .build(),
-  );
-  transaction.sign(signer);
-  const sent = await server.sendTransaction(transaction);
-  const done = await network.confirm(sent.hash, Math.floor(Date.now() / 1000) + 180);
-  say(`code of ${crate}: ${hash}\n  tx ${done.hash}`);
-  return hash;
-}
-
-async function create(name: string, signer: Keypair, wasmHash: string, args: xdr.ScVal[]): Promise<string> {
-  const { hash, contractId } = await network.create(signer, { wasmHash, args });
-  say(`${name}: ${contractId}\n  tx ${hash}`);
-  return contractId;
-}
-
-async function send(label: string, signer: Keypair, contractId: string, method: string, args: xdr.ScVal[]): Promise<void> {
-  const { hash } = await network.invoke(signer, { contractId, method, args });
-  say(`${label}\n  tx ${hash}\n  ${transactionUrl(hash)}`);
-}
-
-async function refused(label: string, code: number, signer: Keypair, contractId: string, method: string, args: xdr.ScVal[]): Promise<void> {
-  const found = await network.refusal(signer.publicKey(), { contractId, method, args });
-  const seen = Number(found?.match(/Error\(Contract, #(\d+)\)/)?.[1] ?? NaN);
-  check(seen === code, `${label}: expected ${code}, got ${found ?? "success"}`);
-  say(`${label}\n  refused: Error(Contract, #${code})${code < 100 ? ` ${contractError(code).errorName}` : ""}, in simulation, not sent`);
-}
-
-const amounts = (user: Keypair, amount: bigint) => [encodeAddress(user.publicKey()), encodeAmount(amount)];
 
 async function main(): Promise<void> {
   say(`Rehearsal of the release of docs/release.md on Stellar testnet, ${new Date().toISOString()}`);
@@ -127,7 +46,7 @@ async function main(): Promise<void> {
   const thief = await account("thief");
 
   title("Contracts");
-  const code = { price: await upload("price", admin), vault: await upload("vault", admin) };
+  const code = { price: await upload("price", admin, { deployed: true }), vault: await upload("vault", admin, { deployed: true }) };
   const nav = plan.FIRST_NAV;
   const oracles: string[] = [];
   const publish = async (value: bigint) => {
@@ -291,14 +210,4 @@ async function main(): Promise<void> {
   await refused("the reporter reports again", 22, reporter, price, "report_nav", [encodeAmount(low), plan.u64(await network.ledgerTime())]);
 }
 
-try {
-  await main();
-  say("\nEvery step gave the expected result.");
-  if (process.argv.includes("--record")) {
-    writeFileSync(join(ROOT, REPORT), `${lines.join("\n")}\n`);
-    console.log(`written ${REPORT}`);
-  }
-} catch (error) {
-  console.error(`release-rehearsal: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-}
+await rehearse("release-rehearsal", "docs/evidence/release-rehearsal.txt", main);

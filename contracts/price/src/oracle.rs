@@ -22,7 +22,8 @@ trait Sep40Oracle {
 /// From `min_oracles` to `MAX_ORACLES`, no duplicates, and every one a deployed
 /// Wasm contract. `min_oracles` is more than half of them: readings are dropped
 /// by their distance from the reporter's value, and otherwise a few that follow
-/// a false one could be all that is left. Calling an address that is not a contract cannot be caught
+/// a false one could be all that is left. So with a `min_oracles` of 1 the list
+/// is that one source. Calling an address that is not a contract cannot be caught
 /// with `try_`.
 pub fn list_valid(oracles: &Vec<Address>, min_oracles: u32) -> bool {
     (min_oracles..=MAX_ORACLES).contains(&oracles.len())

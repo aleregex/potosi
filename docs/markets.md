@@ -137,7 +137,7 @@ stellar keys generate payee --network testnet --fund   # a testnet account of th
 stellar keys public-key payee                          # send this address, G..., to the payer
 ```
 
-**The payer**, on https://potosi-lemon.vercel.app, with any way in: **Get 1,000 test bonds**, **Deposit bonds**, then open [`/pay`](https://potosi-lemon.vercel.app/pay), put the payee's address as the recipient, an amount such as 5, and **Confirm payment**. The dollars go from the vault straight to the payee, and the payer owes them. Then send the payee nothing else, and copy the payer's own address (**Copy account address**).
+**The payer**, on https://potosi-lemon.vercel.app, with any way in: **Get 1,000 test bonds**, then **Borrow** in **Loan**, and then **Send** in **Account**, with the payee's address and an amount such as 5. A wallet asks three times: to set the bonds aside, to borrow and to send. The payer keeps owing what was borrowed. Then send the payee nothing else, and copy the payer's own address (**Receive**, **Copy the address**).
 
 **The payee**, when the payment is made:
 
@@ -155,7 +155,7 @@ pnpm paid:record \
   --payee <G...> --payee-name "<name or handle>" --payee-relation "<relation to the author>"
 ```
 
-It reads testnet, finds the payer's PTSI from the vault, the payment and the swap after it, and writes `docs/evidence/paid-as-a-dollar.json`; or it says which step is missing and writes nothing. All six options are needed, and a missing one is named (`paid-record: --payer is missing`). There is no dry run: `--out <another file>` tries it without touching the record. With the vault's `pay`, what the app sends, the first two are one transaction. A mint followed by a transfer of PTSI is accepted too. Commit the file.
+It reads testnet, finds the payer's PTSI from the vault, the payment and the swap after it, and writes `docs/evidence/paid-as-a-dollar.json`; or it says which step is missing and writes nothing. All six options are needed, and a missing one is named (`paid-record: --payer is missing`). There is no dry run: `--out <another file>` tries it without touching the record. What the app does, a mint and then a transfer of PTSI of the same amount or less, is accepted. With the vault's `pay`, which the Pay screen under **Advanced** sends, the first two are one transaction. Commit the file.
 
 **What the checks can tell.** `pnpm judge` decodes the recorded transactions: who signed them, the amounts in the events the ledger hashed, and the order. `pnpm judge --live` compares them with testnet. **What they cannot tell:** that the two accounts belong to two people, who those are, what their relation to the author is, or that anything was bought: those are as stated on the command line. The USDC is a test token and the pool's liquidity is ours.
 

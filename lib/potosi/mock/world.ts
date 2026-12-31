@@ -12,6 +12,7 @@ import type {
   AgentLimits,
   AgentStatus,
   Balances,
+  CloseClock,
   Effects,
   Health,
   Limit,
@@ -25,7 +26,7 @@ import type {
   ValueHistory,
 } from "../client";
 import type { ClosedLoan } from "../activity";
-import { closeLine, closeSeizes } from "../close-line";
+import { closeLine, closeSeizes, closeTerms } from "../close-line";
 import { TEST_USDC_CAP, deskQuote, type DeskTerms, type Purchase } from "../desk";
 import { PotosiError, isPotosiError, type ErrorName } from "../errors";
 import type { ExitTerms } from "../exiting";
@@ -468,6 +469,10 @@ export class MockWorld {
 
   price(): PriceInfo {
     return readPrice(this.state, this.params);
+  }
+
+  closeClock(user: Address): CloseClock {
+    return { since: this.state.overLimitSince.get(user) ?? null, delaySecs: this.params.closeDelaySecs };
   }
 
   limit(user: Address): Limit {
@@ -1026,6 +1031,8 @@ function doMint(state: State, params: Params, user: Address, to: Address, amount
     throw new PotosiError("AboveLimit");
   }
   position.debt += amount;
+  // Within the limit is under the close line, so the vault forgets a report.
+  state.overLimitSince.delete(user);
   credit(state.ptsi, to, amount);
   state.ptsiSupply += amount;
   return price;
@@ -1045,6 +1052,8 @@ function doRepay(state: State, user: Address, asked: bigint): void {
   debit(state.ptsi, user, amount);
   position.debt -= amount;
   state.ptsiSupply -= amount;
+  // Only with nothing owed: a report goes on counting for an owner who gave a part back (S-2 in docs/security.md).
+  if (position.debt === 0n) state.overLimitSince.delete(user);
 }
 
 function doWithdraw(state: State, params: Params, user: Address, amount: bigint): bigint | null {
@@ -1061,6 +1070,7 @@ function doWithdraw(state: State, params: Params, user: Address, amount: bigint)
     if (position.debt > maxDebt(position.collateral - amount, price, ltvBps)) {
       throw new PotosiError("AboveLimit");
     }
+    state.overLimitSince.delete(user);
   }
   position.collateral -= amount;
   sendBonds(state, user, amount);
@@ -1080,12 +1090,12 @@ function doClose(state: State, params: Params, caller: Address, user: Address): 
     state.overLimitSince.delete(user);
     return { result: "healthy" };
   }
-  const since = state.overLimitSince.get(user);
-  if (since === undefined) {
+  const terms = closeTerms({ since: state.overLimitSince.get(user) ?? null, delaySecs: params.closeDelaySecs }, state.now);
+  if (terms === null) {
     state.overLimitSince.set(user, state.now);
     return { result: "reported", since: state.now };
   }
-  if (state.now - since < params.closeDelaySecs) throw new PotosiError("NotClosable");
+  if (!terms.due) throw new PotosiError("NotClosable");
 
   const paid = position.debt;
   const seized = closeSeizes(position, price);
@@ -1162,6 +1172,7 @@ function doRedeem(
     }
     position.collateral -= rest;
     position.debt -= mulDivFloor(rest, price, SCALE);
+    if (position.debt === 0n) state.overLimitSince.delete(target);
   }
 
   debit(state.ptsi, caller, ptsiAmount);
@@ -1258,6 +1269,19 @@ function applyOperation(state: State, signer: Address, operation: Operation, par
         throw new PotosiError("InvalidRecipient");
       }
       detail.priceUsed = doMint(state, params, operation.user, operation.to, operation.amount);
+      detail.paidTo = operation.to;
+      detail.paidAmount = operation.amount;
+      break;
+
+    case "send":
+      // The token's own transfer: the vault, its pauses and the price have no part in it.
+      requireAuth(signer, operation.user);
+      requirePositive(operation.amount);
+      if (operation.to.trim() === "" || operation.to === operation.user || operation.to === VAULT_ADDRESS) {
+        throw new PotosiError("InvalidRecipient");
+      }
+      debit(state.ptsi, operation.user, operation.amount);
+      credit(state.ptsi, operation.to, operation.amount);
       detail.paidTo = operation.to;
       detail.paidAmount = operation.amount;
       break;

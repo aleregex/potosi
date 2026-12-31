@@ -8,6 +8,9 @@
  * system's; the button in the header sets `data-theme` on the page.
  * Green is only for what the visitor's bonds earn, red for what was refused
  * or puts them at stake, yellow says that the money is not real.
+ * Copper is the Cerro Rico's, taken from the mountain in public/hero: it is only
+ * for the main button of a screen, one at a time, so that it is never taken for
+ * the bar of places, which is ink.
  *
  * Shape: no curves. Every corner is square, like a printed bill.
  *
@@ -28,6 +31,10 @@
   --ink-soft: light-dark(#2e2e2e, #d5d3cc);
   /* What is written on ink. */
   --paper: light-dark(#ffffff, #121311);
+  /* The main button, the same under a pointer, and what is written on it. */
+  --primary: light-dark(#a04e2c, #d98d63);
+  --primary-soft: light-dark(#8a4327, #e09a73);
+  --on-primary: light-dark(#ffffff, #121311);
   --muted: light-dark(#555b57, #a7aba4);
   --edge: light-dark(#121212, #7d817a);
   --line: light-dark(#c9ccc8, #3b3d39);
@@ -53,6 +60,9 @@
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-paper: var(--paper);
+  --color-primary: var(--primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
   --color-muted: var(--muted);
   --color-edge: var(--edge);
   --color-line: var(--line);
@@ -254,15 +264,19 @@ body {
 }
 
 /*
- * On a phone the places of the app are in a bar along the foot of the window,
- * 60px under its border and over the phone's own edge. Whatever is scrolled into view, by a script or by the keyboard, stays above it.
+ * On a phone the three places of the app have a bar along the foot of the window,
+ * 60px under its border and over the phone's own edge. Every other page has none.
+ * `with-bar` makes the room for it from the first paint, and `data-bar` says that
+ * it is there to what is outside: whatever is scrolled into view, by a script or
+ * by the keyboard, stays above it.
  */
 :root {
   --bar: 0px;
 }
 
 @media (max-width: 63.99rem) {
-  :root {
+  :root[data-bar],
+  .with-bar {
     --bar: calc(61px + env(safe-area-inset-bottom));
   }
 }

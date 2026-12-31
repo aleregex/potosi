@@ -3,9 +3,15 @@
  * checks that a test fails. Writes docs/evidence/mutation.json.
  *
  * Usage: pnpm mutants [--only price|vault|pricing|world] [--jobs <n>]
+ *        pnpm mutants --only price|vault --shard <k>/<n> [--jobs <n>]
+ *        pnpm mutants --merge <folder>
  *
  *   --only   run one suite and keep the record of the others
  *   --jobs   how many mutants to test at once; 4 if not given
+ *   --shard  run part k of n of a contract, k from 0, and write only
+ *            mutation-parts/mutation-part-<suite>-<k>-of-<n>.json
+ *   --merge  join the parts found in a folder, and in those inside it, into the
+ *            record. It runs nothing, and refuses parts that are not one whole run
  *
  * `price` and `vault` are the contracts and need cargo-mutants
  * (`cargo install --locked cargo-mutants`); `pricing` is lib/potosi/pricing.ts,
@@ -17,36 +23,38 @@
  * runs all of them on what the first did not catch: what a part of the tests
  * catches, all of them catch.
  *
- * A test of TypeScript that only ran out of time did not notice the change. Those
- * mutants run again at the end, one at a time, and the second outcome counts.
- * A run that stopped at a failed test without naming it is made again in full.
+ * A test that only ran out of time did not notice the change. Those mutants run
+ * again at the end, one at a time, and the second outcome counts.
+ * A run of Vitest that stopped at a failed test without naming it is made again in
+ * full.
  *
  * Exit status: 0 when every mutant left has a written reason, 1 when one has
  * none, 2 when it could not run.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { availableParallelism, tmpdir } from "node:os";
+import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { exactly, mergeParts, parseShard, partFile, type MutationPart } from "./lib/mutation-parts.ts";
 import { mutantsOf } from "./lib/mutation-ts.ts";
 import {
-  lineOf,
   MUTATION_FILE,
   nameOf,
   readOutcomes,
   settledOutcome,
   sourcesOf,
+  suiteRecord,
   SUITES,
   testsOf,
   TYPESCRIPT_FILES,
-  withReasons,
-  type Mutant,
+  type Found,
   type MutationRecord,
   type Outcome,
   type Suite,
   type SuiteRecord,
+  type Survivor,
   type TypescriptSuite,
 } from "./lib/mutation.ts";
 
@@ -54,16 +62,33 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** A property test that fails looks for a smaller case before it says so, which can take minutes. */
 const TEST_TIMEOUT_SECS = 240;
 
-type Found = Map<string, Mutant & { outcome: Outcome }>;
 type Ran = Pick<SuiteRecord, "tool" | "version" | "passes" | "rerun"> & { found: Found };
+type Contract = "price" | "vault";
+type Shard = ReturnType<typeof parseShard>;
 
-function quickTests(crate: "price" | "vault"): string[] {
+const isContract = (suite: Suite): suite is Contract => suite === "price" || suite === "vault";
+const machine = () => `${process.platform} ${process.arch}, ${availableParallelism()} processors${process.env.GITHUB_ACTIONS ? ", GitHub Actions" : ""}`;
+/** How the mutants are dealt out: one in turn to each part, so that the slow ones, which are neighbours, are spread. */
+const shardArgs = ({ part, of }: Shard) => ["--shard", `${part}/${of}`, "--sharding", "round-robin"];
+
+/** The names of all the mutants of a contract, or of a part. It compiles nothing. */
+function listed(crate: Contract, shard?: Shard): string[] {
+  const { status, stdout, stderr } = spawnSync("cargo", ["mutants", "--dir", join(ROOT, "contracts", crate), "--list", "--colors", "never", ...(shard ? shardArgs(shard) : [])], {
+    cwd: join(ROOT, "contracts"),
+    encoding: "utf8",
+    maxBuffer: 1 << 26,
+  });
+  if (status !== 0) throw new Error(`cargo mutants --list ended with ${status}: ${stderr.trim()}`);
+  return stdout.split("\n").filter(Boolean).map((name) => `contracts/${crate}/${name}`);
+}
+
+function quickTests(crate: Contract): string[] {
   // The two long property tests of the vault take 35 of its 40 seconds.
   return crate === "vault" ? ["--skip", "property"] : [];
 }
 
 /** cargo-mutants on a copy that holds the crate, what it compiles for its tests and what those read. */
-function contract(crate: "price" | "vault", jobs: number): Ran {
+function contract(crate: Contract, jobs: number, shard?: Shard): Ran {
   const version = spawnSync("cargo", ["mutants", "--version"], { cwd: join(ROOT, "contracts"), encoding: "utf8" });
   if (version.status !== 0) throw new Error("cargo-mutants is not installed: cargo install --locked cargo-mutants");
   const copy = realpathSync(mkdtempSync(join(tmpdir(), "potosi-mutants-")));
@@ -74,8 +99,8 @@ function contract(crate: "price" | "vault", jobs: number): Ran {
     }
     const out = join(copy, "out");
     mkdirSync(out);
-    const pass = (extra: string[], tests: string[]): Found => {
-      const args = ["mutants", "--dir", join(contracts, crate), "--output", out, "--jobs", String(jobs), "--colors", "never", "--minimum-test-timeout", String(TEST_TIMEOUT_SECS), ...extra];
+    const pass = (extra: string[], tests: string[], atOnce = jobs): Found => {
+      const args = ["mutants", "--dir", join(contracts, crate), "--output", out, "--jobs", String(atOnce), "--colors", "never", "--minimum-test-timeout", String(TEST_TIMEOUT_SECS), ...extra];
       const { status, error } = spawnSync("cargo", tests.length > 0 ? [...args, "--", "--", ...tests] : args, {
         cwd: contracts,
         stdio: "inherit",
@@ -88,17 +113,23 @@ function contract(crate: "price" | "vault", jobs: number): Ran {
       return readOutcomes(readFileSync(join(out, "mutants.out", "outcomes.json"), "utf8"), `contracts/${crate}`);
     };
     const quick = quickTests(crate);
-    const found = pass([], quick);
+    const found = pass(shard ? shardArgs(shard) : [], quick);
+    /** Runs some mutants again, by name: `--iterate` would leave out others before it deals out the parts. */
+    const again = (outcomes: Outcome[], atOnce: number): Found => {
+      const names = [...found].filter(([, { outcome }]) => outcomes.includes(outcome)).map(([name]) => name);
+      const second: Found = names.length === 0 ? new Map() : pass(names.flatMap((name) => ["--re", exactly(name, crate)]), [], atOnce);
+      if (second.size !== names.length || names.some((name) => !second.has(name))) throw new Error("the second pass ran other mutants");
+      for (const [name, mutant] of second) found.set(name, mutant);
+      return second;
+    };
     const passes = [`cargo test${quick.length > 0 ? ` -- ${quick.join(" ")}` : ""}`];
     if (quick.length > 0) {
       // Tests again only what was neither caught nor impossible to compile.
-      for (const [name, mutant] of pass(["--iterate"], [])) {
-        if (!found.has(name)) throw new Error(`the second pass made another mutant: ${name}`);
-        found.set(name, mutant);
-      }
+      again(["missed", "timeout"], jobs);
       passes.push("cargo test");
     }
-    return { tool: "cargo-mutants", version: version.stdout.trim().split(" ").at(-1)!, passes, found };
+    const rerun = [...again(["timeout"], 1).values()];
+    return { tool: "cargo-mutants", version: version.stdout.trim().split(" ").at(-1)!, passes, rerun, found };
   } finally {
     rmSync(copy, { recursive: true, force: true });
   }
@@ -179,47 +210,48 @@ async function typescript(suite: TypescriptSuite, jobs: number): Promise<Ran> {
   }
 }
 
-async function run(suite: Suite, jobs: number): Promise<SuiteRecord> {
+/** Runs a suite, or a part of a contract, and fails if a file it is about changed meanwhile. */
+async function run(suite: Suite, jobs: number, shard?: Shard) {
   const started = Date.now();
   const files = () => ({ sources: sourcesOf(ROOT, suite), tests: testsOf(ROOT, suite) });
   const before = files();
-  const { found, ...how } = suite === "price" || suite === "vault" ? contract(suite, jobs) : await typescript(suite, jobs);
+  const { found, rerun, tool, version, passes } = isContract(suite) ? contract(suite, jobs, shard) : await typescript(suite, jobs);
   if (JSON.stringify(before) !== JSON.stringify(files())) throw new Error("the source or a test changed during the run");
-  const all = [...found.values()].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column || a.mutation.localeCompare(b.mutation));
-  const count = (outcome: Outcome) => all.filter((mutant) => mutant.outcome === outcome).length;
-  const survivors = all.flatMap(({ outcome, ...mutant }) =>
-    outcome === "missed" || outcome === "timeout" ? [{ ...mutant, outcome, source: lineOf(ROOT, mutant), reason: "" }] : [],
-  );
-  return {
-    ...how,
-    command: `pnpm mutants --only ${suite}`,
-    date: new Date(started).toISOString(),
-    seconds: Math.round((Date.now() - started) / 1000),
-    jobs,
-    mutants: all.length,
-    caught: count("caught"),
-    missed: count("missed"),
-    timeout: count("timeout"),
-    unviable: count("unviable"),
-    ...before,
-    survivors,
-  };
+  const seconds = Math.round((Date.now() - started) / 1000);
+  return { found, how: { tool, version, command: `pnpm mutants --only ${suite}`, date: new Date(started).toISOString(), seconds, jobs, machine: machine(), passes, ...before, rerun: rerun ?? [] } };
+}
+
+async function runPart(suite: Contract, jobs: number, shard: Shard): Promise<void> {
+  const [all, mine] = [listed(suite), listed(suite, shard)];
+  const { found, how } = await run(suite, jobs, shard);
+  if (found.size !== mine.length || mine.some((name) => !found.has(name))) throw new Error("the part ran other mutants than its list");
+  const part: MutationPart = { suite, ...shard, ...how, all, found: [...found.values()] };
+  mkdirSync(join(ROOT, "mutation-parts"), { recursive: true });
+  writeFileSync(join(ROOT, "mutation-parts", partFile(part)), `${JSON.stringify(part, null, 2)}\n`);
+  const count = (outcome: Outcome) => part.found.filter((mutant) => mutant.outcome === outcome).length;
+  console.log(`${suite}, part ${shard.part} of ${shard.of}: ${found.size} of ${all.length} mutants, ${count("caught")} caught, ${count("missed")} missed, ${count("timeout")} timed out, ${count("unviable")} do not compile; ${how.seconds} s`);
+  console.log(`written mutation-parts/${partFile(part)}`);
 }
 
 async function main(): Promise<number> {
-  const { values } = parseArgs({ options: { only: { type: "string" }, jobs: { type: "string", default: "4" } } });
+  const { values } = parseArgs({ options: { only: { type: "string" }, jobs: { type: "string", default: "4" }, shard: { type: "string" }, merge: { type: "string" } } });
   const jobs = Number(values.jobs);
   if (!Number.isInteger(jobs) || jobs < 1) throw new Error("--jobs needs a whole number above 0");
   const suites = SUITES.filter((suite) => values.only === undefined || suite === values.only);
   if (suites.length === 0) throw new Error(`--only can be ${SUITES.join(", ")}`);
+  if (values.shard !== undefined) {
+    const [suite] = suites;
+    if (values.merge !== undefined || suites.length !== 1 || !isContract(suite)) throw new Error("--shard needs --only price or --only vault");
+    await runPart(suite, jobs, parseShard(values.shard));
+    return 0;
+  }
   const path = join(ROOT, MUTATION_FILE);
   const recorded = () => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {}) as Partial<MutationRecord>;
   let unexplained = 0;
-  for (const suite of suites) {
-    const result = await run(suite, jobs);
+  const save = (suite: Suite, make: (earlier: Survivor[]) => SuiteRecord) => {
     // Read after the run: it is long, and a reason may have been written meanwhile.
     const record = recorded();
-    result.survivors = withReasons(result.survivors, record[suite]?.survivors ?? []);
+    const result = make(record[suite]?.survivors ?? []);
     record[suite] = result;
     const ordered = Object.fromEntries(SUITES.flatMap((name) => (record[name] ? [[name, record[name]]] : [])));
     writeFileSync(path, `${JSON.stringify(ordered, null, 2)}\n`);
@@ -228,6 +260,21 @@ async function main(): Promise<number> {
     for (const survivor of result.survivors.filter(({ reason }) => !reason)) {
       unexplained += 1;
       console.log(`  no reason written: ${nameOf(survivor)}`);
+    }
+  };
+  if (values.merge !== undefined) {
+    if (values.only !== undefined) throw new Error("--merge takes the suite from the parts, without --only");
+    const folder = resolve(values.merge);
+    const parts = globSync("**/mutation-part-*.json", { cwd: folder }).map((file) => JSON.parse(readFileSync(join(folder, file), "utf8")) as MutationPart);
+    if (parts.length === 0) throw new Error(`no mutation-part-*.json in ${folder}`);
+    for (const suite of new Set(parts.map((part) => part.suite))) {
+      const own = parts.filter((part) => part.suite === suite);
+      save(suite, (earlier) => mergeParts(own, ROOT, earlier));
+    }
+  } else {
+    for (const suite of suites) {
+      const { found, how } = await run(suite, jobs);
+      save(suite, (earlier) => suiteRecord(ROOT, how, found, earlier));
     }
   }
   if (unexplained > 0) console.log(`Kill each with a test, or write its reason in ${MUTATION_FILE}.`);

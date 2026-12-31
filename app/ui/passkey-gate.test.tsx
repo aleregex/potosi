@@ -61,7 +61,7 @@ describe("the account gate with passkeys", () => {
     await userEvent.click(screen.getByTestId("passkey-create"));
     expect(parts.access.create).toHaveBeenCalledWith(FAUCET_AMOUNT);
     // This stand-in made the account without them.
-    expect((await screen.findByTestId("no-bonds-notice")).querySelector("a")?.getAttribute("href")).toBe("/account");
+    expect((await screen.findByTestId("no-bonds-notice")).querySelector("a")?.getAttribute("href")).toBe("/bonds");
     await act(async () => void parts.world.faucet(ACCOUNT));
     await waitFor(() => expect(screen.queryByTestId("no-bonds-notice")).toBeNull());
   });

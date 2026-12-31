@@ -15,11 +15,12 @@ import { PendingGate } from "./pending";
 import type { StepName } from "./progress";
 import { PriceGate, PriceNotice } from "./price-refresh";
 import { useInSheet } from "./sheet";
+import { StepsAhead } from "./steps-ahead";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
 /**
- * Screen 2: how much, and what that means, before anything is sent. With
+ * Borrowing: how much, against every bond of the account, and what that means, before anything is sent. Bonds that are not set aside yet are, as a first step that the form names. With
  * nothing to take, a sheet shows the same form with what is missing over it,
  * and the address of its own says what to do instead.
  */
@@ -99,6 +100,7 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
           </Line>
         </>
       }
+      before={off ? null : <StepsAhead steps={steps} />}
       action={
         <>
           <PriceNotice at="form" />
@@ -110,11 +112,12 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
             doing={{ title: fill(copy.progress.doing.get, { amount: shortMoney(amount) }), steps }}
             action={(step) =>
               hold(() =>
-                send({ kind: "mint", amount }, () => {
+                send({ kind: "mint", amount }, (last) => {
                   // The same two operations as always, each told as it starts.
                   const told: Parameters<typeof getDollars>[0] = {
                     balances: (address) => client.balances(address),
                     submit: (operation) => {
+                      if (operation.kind !== "deposit") last();
                       step(operation.kind === "deposit" ? "deposit" : "mint");
                       return client.submit(operation);
                     },

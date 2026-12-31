@@ -25,6 +25,13 @@ export interface Position {
   state: PositionState;
 }
 
+/** The wait before a loan over the close line can be closed. `closeTerms` says what it means at a moment. */
+export interface CloseClock {
+  /** When the loan was reported over the line, or null. It can be on for a loan that is under the line again. */
+  since: number | null;
+  delaySecs: number;
+}
+
 export interface Balances {
   bond: bigint;
   ptsi: bigint;
@@ -151,6 +158,7 @@ export type Operation =
   | { kind: "repay"; user: Address; amount: bigint }
   | { kind: "withdraw"; user: Address; amount: bigint }
   | { kind: "pay"; user: Address; to: Address; amount: bigint }
+  | { kind: "send"; user: Address; to: Address; amount: bigint }
   | { kind: "sell"; user: Address; bondAmount: bigint }
   | { kind: "redeem"; caller: Address; ptsiAmount: bigint }
   | { kind: "redeem_from"; caller: Address; ptsiAmount: bigint; target: Address }
@@ -215,7 +223,10 @@ export interface PotosiClient {
   mint(user: Address, amount: bigint): Promise<Receipt>;
   repay(user: Address, amount: bigint): Promise<Receipt>;
   withdraw(user: Address, amount: bigint): Promise<Receipt>;
+  /** Borrows `amount` and delivers it to somebody else: it is owed, and the dollars held stay. */
   pay(user: Address, to: Address, amount: bigint): Promise<Receipt>;
+  /** Moves dollars that the account holds to somebody else. The token's own transfer: no debt, no bond and no price take part. */
+  send(user: Address, to: Address, amount: bigint): Promise<Receipt>;
   sell(user: Address, bondAmount: bigint): Promise<Receipt>;
   /** Redeems against the reserve only. */
   redeem(caller: Address, ptsiAmount: bigint): Promise<Receipt>;
@@ -236,6 +247,8 @@ export interface PotosiClient {
   agentRepay(agent: Address, user: Address, amount: bigint): Promise<Receipt>;
 
   position(user: Address): Promise<Position>;
+  /** Whether somebody reported the loan of `user` over the close line, and the wait that the vault has. */
+  closeClock(user: Address): Promise<CloseClock>;
   balances(address: Address): Promise<Balances>;
   price(): Promise<PriceInfo>;
   limit(user: Address): Promise<Limit>;
@@ -285,6 +298,7 @@ export abstract class BaseClient implements PotosiClient {
   abstract simulate(operation: Operation): Promise<Effects>;
   abstract submit(operation: Operation): Promise<Receipt>;
   abstract position(user: Address): Promise<Position>;
+  abstract closeClock(user: Address): Promise<CloseClock>;
   abstract balances(address: Address): Promise<Balances>;
   abstract price(): Promise<PriceInfo>;
   abstract limit(user: Address): Promise<Limit>;
@@ -321,6 +335,9 @@ export abstract class BaseClient implements PotosiClient {
   }
   pay(user: Address, to: Address, amount: bigint) {
     return this.submit({ kind: "pay", user, to, amount });
+  }
+  send(user: Address, to: Address, amount: bigint) {
+    return this.submit({ kind: "send", user, to, amount });
   }
   sell(user: Address, bondAmount: bigint) {
     return this.submit({ kind: "sell", user, bondAmount });

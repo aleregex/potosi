@@ -138,6 +138,16 @@ describe("reads", () => {
     expect(network.calls).toEqual(["views", "views"]);
   });
 
+  it("reads when a loan was reported over the line, and the wait the vault has", async () => {
+    const config = nativeToScVal({ close_delay_secs: 86_400n }, { type: { close_delay_secs: ["symbol", "u64"] } });
+    network.views.config = config.toXdr("base64");
+    network.views.over_limit_since = nativeToScVal(1_767_000_000n, { type: "u64" }).toXdr("base64");
+    const client = backend.client(null);
+    expect(await client.closeClock(recorded.account)).toEqual({ since: 1_767_000_000, delaySecs: 86_400 });
+    network.views.over_limit_since = xdr.ScVal.scvVoid().toXdr("base64");
+    expect(await client.closeClock(recorded.account)).toEqual({ since: null, delaySecs: 86_400 });
+  });
+
   it("applies the limit rule to the values on chain", async () => {
     const limit = await backend.client(null).limit(recorded.account);
     // floor(999 bonds x 1.0850077 x 90%)

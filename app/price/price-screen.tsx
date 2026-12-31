@@ -108,8 +108,9 @@ export function PriceScreen() {
             The locked bonds are Treasury bonds, whose official price rises a little at a time. What can go wrong is that the
             information gets old, so Potosí reacts by lowering how many new PTSI dollars you can get. If what you owe ends up above
             that lower limit, you cannot get more dollars or take bonds out until you pay back or the limit rises, and that alone
-            never closes an account. An account can be closed only if what it owes stays above{" "}
-            {formatBps(DEFAULT_PARAMS.closeLtvBps)} of its locked bonds&apos; value for more than 24 hours after someone reports it.
+            never closes an account. An account can be closed only if what it owes is above{" "}
+            {formatBps(DEFAULT_PARAMS.closeLtvBps)} of its locked bonds&apos; value 24 hours or more after someone reported it above that line. A
+            report can go on counting after the account recovers.
             A fall of the bond&apos;s price can cause that; a weekend or a missing price report cannot. Then anyone can pay back
             what it owes and take locked bonds worth that amount plus 2%.
           </p>

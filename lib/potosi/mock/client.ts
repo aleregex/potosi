@@ -4,6 +4,7 @@ import {
   type Address,
   type AgentStatus,
   type Balances,
+  type CloseClock,
   type Effects,
   type Health,
   type Limit,
@@ -54,6 +55,10 @@ export class MockClient extends BaseClient {
 
   async position(user: Address): Promise<Position> {
     return this.world.position(user);
+  }
+
+  async closeClock(user: Address): Promise<CloseClock> {
+    return this.world.closeClock(user);
   }
 
   async balances(address: Address): Promise<Balances> {
@@ -129,9 +134,14 @@ export class MockClient extends BaseClient {
     };
   }
 
-  private activity(): Activity[] {
+  private everything(): Activity[] {
     const operations = this.world.history().flatMap((receipt, index) => activityOfReceipt(receipt, index + 1) ?? []);
     return [...operations, ...this.world.closedLoans().map(activityOfClosed)].sort(newestFirst);
+  }
+
+  /** What the vault did. Dollars sent from one account to another are the token's. */
+  private activity(): Activity[] {
+    return this.everything().filter(({ kind }) => kind !== "send");
   }
 
   private feed(items: Activity[]): ActivityFeed {
@@ -144,8 +154,8 @@ export class MockClient extends BaseClient {
 
   async activityOf(user: Address): Promise<ActivityFeed> {
     const grants = this.world.grantsTo(user).map(activityOfGrant);
-    // The faucet belongs to the bond, and the desk is no part of the vault, so only the account's own list has it.
-    return this.feed(listOf([...this.activity(), ...grants], user).sort(newestFirst));
+    // The faucet belongs to the bond, dollars that are sent to their token, and the desk is no part of the vault: only the account's own list has them.
+    return this.feed(listOf([...this.everything(), ...grants], user).sort(newestFirst));
   }
 
   async officialValues(): Promise<ValueHistory> {

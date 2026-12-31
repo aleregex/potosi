@@ -107,6 +107,7 @@ describe("rule 1: deposit and mint", () => {
       { kind: "repay", user: "alice", amount: 1n },
       { kind: "withdraw", user: "alice", amount: 1n },
       { kind: "pay", user: "alice", to: "mallory", amount: 1n },
+      { kind: "send", user: "alice", to: "mallory", amount: 1n },
       { kind: "sell", user: "alice", bondAmount: units(1) },
     ] as const) {
       expectReject(() => world.execute("mallory", operation), "NotAuthorized");
@@ -164,6 +165,59 @@ describe("repay and withdraw", () => {
     expectReject(() => world.execute("alice", { kind: "withdraw", user: "alice", amount: units(1_000) + 1n }), "InsufficientCollateral");
     expectReject(() => world.execute("alice", { kind: "withdraw", user: "alice", amount: 0n }), "InvalidAmount");
     expectReject(() => world.execute("alice", { kind: "withdraw", user: "alice", amount: -1n }), "InvalidAmount");
+  });
+});
+
+describe("sending dollars that one holds", () => {
+  /** alice with 1,000 bonds locked, 500 owed and 500 in her wallet. */
+  function holder() {
+    const world = aliceWithCollateral();
+    world.execute("alice", { kind: "mint", user: "alice", amount: units(500) });
+    return world;
+  }
+  const send = (to: string, amount: bigint) => ({ kind: "send", user: "alice", to, amount }) as const;
+
+  it("moves exactly that from one wallet to the other, and no debt, bond or supply with it", () => {
+    const world = holder();
+    world.execute("alice", { kind: "pay", user: "alice", to: "bob", amount: units(7) });
+    const before = { position: world.position("alice"), bonds: world.balances("alice").bond, supply: world.ptsiSupply(), health: world.health() };
+    const receipt = world.execute("alice", send("bob", units(120)));
+    expect(receipt.effects).toEqual({
+      subject: "alice", bondDelta: 0n, ptsiDelta: -units(120), collateralDelta: 0n, debtDelta: 0n,
+      fee: 0n, feeAsset: null, priceUsed: null, paidTo: "bob", paidAmount: units(120),
+    });
+    expect([world.balances("alice").ptsi, world.balances("bob").ptsi]).toEqual([units(380), units(127)]);
+    expect({ position: world.position("alice"), bonds: world.balances("alice").bond, supply: world.ptsiSupply(), health: world.health() }).toEqual(before);
+    expect(world.position("bob")).toMatchObject({ collateral: 0n, debt: 0n });
+  });
+
+  it("never sends more than the wallet holds, however much could be borrowed", () => {
+    const world = holder();
+    expect(world.limit("alice").available).toBeGreaterThan(units(400));
+    expectReject(() => world.execute("alice", send("bob", units(500) + 1n)), "InsufficientBalance");
+    expect([world.balances("alice").ptsi, world.balances("bob").ptsi, world.history().length]).toEqual([units(500), 0n, 2]);
+    world.execute("alice", send("bob", units(500)));
+    expect([world.balances("alice").ptsi, world.balances("bob").ptsi]).toEqual([0n, units(500)]);
+    expectReject(() => world.execute("alice", send("bob", 1n)), "InsufficientBalance");
+  });
+
+  it("refuses oneself, nobody, the vault, and nothing at all", () => {
+    const world = holder();
+    for (const to of ["alice", "", "  ", VAULT_ADDRESS]) expectReject(() => world.execute("alice", send(to, 1n)), "InvalidRecipient");
+    for (const amount of [0n, -1n]) expectReject(() => world.execute("alice", send("bob", amount)), "InvalidAmount");
+    expect(world.balances("alice").ptsi).toBe(units(500));
+  });
+
+  it("needs no price and no permission of the vault, as a token's transfer does not", () => {
+    const world = holder();
+    world.issuerFreeze("alice");
+    world.issuerFreeze(VAULT_ADDRESS);
+    world.adminSetExitOnly(true);
+    world.setReporterHalted(true);
+    world.advance(30 * 24 * 3_600);
+    expect(world.price()).toMatchObject({ sellPrice: null, maxLtvBps: 0 });
+    world.execute("alice", send("bob", units(1)));
+    expect(world.balances("bob").ptsi).toBe(units(1));
   });
 });
 

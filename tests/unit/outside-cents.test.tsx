@@ -1,9 +1,12 @@
 /** Finding 7 of the outside review by dexalien (issue 1): a loan of 0.0000001 was allowed, and the account said that it owed $0.00. */
 import { fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AccountScreen } from "@/app/first/account-screen";
+import { BondsScreen } from "@/app/first/bonds-screen";
 import { GetScreen } from "@/app/first/get-screen";
 import { GiveBackScreen } from "@/app/first/give-back-screen";
+import { LoanScreen } from "@/app/first/loan-screen";
+import { fill } from "@/lib/i18n";
+import { COPY } from "@/lib/i18n/load";
 import { MockWorld, SCALE, TEST_WALLET_BONDS, formatMoney, type Locale } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
 
@@ -20,9 +23,9 @@ const text = async (id: string) => (await screen.findByTestId(id)).textContent;
 
 describe("outside review: the smallest loan", () => {
   it.each([
-    ["en", "0.0000001", "0.0099999", "0.01", "The least you can take out is $0.01.", "Type a larger amount"],
-    ["es", "0,0000001", "0,0099999", "0,01", "Lo mínimo que puedes sacar es $0,01.", "Escribe una cantidad mayor"],
-    ["pt", "0,0000001", "0,0099999", "0,01", "O mínimo que você pode sacar é $0,01.", "Digite uma quantidade maior"],
+    ["en", "0.0000001", "0.0099999", "0.01", "The least you can borrow is $0.01.", "Type a larger amount"],
+    ["es", "0,0000001", "0,0099999", "0,01", "Lo mínimo que puedes pedir es $0,01.", "Escribe una cantidad mayor"],
+    ["pt", "0,0000001", "0,0099999", "0,01", "O mínimo que você pode pedir é $0,01.", "Digite uma quantidade maior"],
   ] as const)("is one cent on the screen, in %s", async (locale, unit, under, cent, problem, button) => {
     show(<GetScreen />, locale);
     const field = await screen.findByTestId<HTMLInputElement>("get-amount");
@@ -56,9 +59,12 @@ describe("outside review: a debt under a cent", () => {
     world.execute(ME, { kind: "mint", user: ME, amount: 1n });
   });
 
-  it.each([["en", "less than $0.01"], ["es", "menos de $0,01"], ["pt", "menos de $0,01"]] as const)("is not shown as nothing on the account, in %s", async (locale, said) => {
-    show(<AccountScreen />, locale);
-    expect(await text("owed")).toBe(said);
+  it.each([["en", "less than $0.01"], ["es", "menos de $0,01"], ["pt", "menos de $0,01"]] as const)("is not shown as nothing in the places that say it, in %s", async (locale, said) => {
+    const loan = show(<LoanScreen />, locale);
+    expect(await text("owed")).toBe(fill(COPY[locale].loan.owed, { owed: said }));
+    loan.unmount();
+    show(<BondsScreen />, locale);
+    expect(await text("owed")).toBe(fill(COPY[locale].bonds.owing, { owed: said }));
   });
 
   it("is not shown as nothing where it is given back", async () => {

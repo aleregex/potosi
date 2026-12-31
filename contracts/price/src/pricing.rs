@@ -42,8 +42,8 @@ pub const MAX_DEVIATION_BPS: u32 = 100;
 pub const MAX_ORACLE_RANGE_BPS: u32 = 500;
 pub const MIN_ORACLE_AGE_SECS: u64 = 3_600;
 pub const MAX_ORACLE_AGE_SECS: u64 = 2 * DAY;
-/// One source alone never sets a price.
-pub const MIN_ORACLES: u32 = 2;
+/// One source sets a price only inside the bounds below.
+pub const MIN_ORACLES: u32 = 1;
 pub const MIN_NAV_JUMP_BPS: u32 = 10;
 pub const MAX_NAV_JUMP_BPS: u32 = 200;
 /// 0.02% per day, 2.5 times the default of 800.
@@ -53,6 +53,15 @@ pub const MAX_ACCRUAL_CAP_SECS: u64 = 14 * DAY;
 /// reports, at most 25 values are kept.
 pub const MIN_REPORT_GAP_SECS: u64 = 3_600;
 pub const MAX_REPORT_GAP_SECS: u64 = DAY;
+
+// On top of those, the bounds of a set that takes its price from one source:
+// one failure can hide a fall there, so it lends less and moves slower.
+
+pub const ONE_FEED_MAX_LTV_BPS: u32 = 7_000;
+pub const ONE_FEED_MAX_PAUSE_SECS: u64 = 4 * DAY;
+pub const ONE_FEED_MAX_DEVIATION_BPS: u32 = 50;
+pub const ONE_FEED_MAX_ORACLE_AGE_SECS: u64 = DAY;
+pub const ONE_FEED_MAX_NAV_JUMP_BPS: u32 = 50;
 
 pub fn params_valid(p: &Params) -> bool {
     p.fresh_secs < p.aged_secs
@@ -68,6 +77,17 @@ pub fn params_valid(p: &Params) -> bool {
         && (0..=MAX_ACCRUAL_RATE_PER_DAY).contains(&p.accrual_rate_per_day)
         && p.accrual_cap_secs <= MAX_ACCRUAL_CAP_SECS
         && (MIN_REPORT_GAP_SECS..=MAX_REPORT_GAP_SECS).contains(&p.min_report_gap_secs)
+        && (p.min_oracles > 1 || one_feed_valid(p))
+}
+
+/// The rest of the bounds when one source is enough. `ltv_aged_bps` is never
+/// above `ltv_fresh_bps`.
+fn one_feed_valid(p: &Params) -> bool {
+    p.ltv_fresh_bps <= ONE_FEED_MAX_LTV_BPS
+        && p.pause_secs <= ONE_FEED_MAX_PAUSE_SECS
+        && p.max_deviation_bps <= ONE_FEED_MAX_DEVIATION_BPS
+        && p.oracle_max_age_secs <= ONE_FEED_MAX_ORACLE_AGE_SECS
+        && p.max_nav_jump_bps <= ONE_FEED_MAX_NAV_JUMP_BPS
 }
 
 /// Checks that hold for every data point, including the first one.

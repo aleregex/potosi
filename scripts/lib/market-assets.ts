@@ -280,6 +280,27 @@ export function ringTwoTotals(assets: Pick<MeasuredAsset, "dollars" | "lending" 
   };
 }
 
+export interface Lendable {
+  /** Dollars of bonds with two prices a contract can read: the limits of two feeds. */
+  twoFeeds: number;
+  /** The same with one, for the lower limits of one feed (docs/parameters.md). */
+  oneFeed: number;
+  total: number;
+}
+
+/**
+ * The bonds of ring 2 that the rules can lend against: the vault can hold them
+ * as they are, and a contract can read at least one price of them. The official
+ * value has to be reported besides, for each. It says nothing about permission.
+ */
+export function lendable(assets: Pick<MeasuredAsset, "dollars" | "verdict" | "wraps" | "feeds">[]): Lendable {
+  const held = assets.filter((asset) => asset.wraps === null && asset.verdict === "as-is");
+  const withFeeds = (count: number) =>
+    held.filter(({ feeds }) => [feeds.official, feeds.market].filter((feed) => feed !== null).length === count).reduce((sum, { dollars }) => sum + dollars, 0);
+  const [oneFeed, twoFeeds] = [withFeeds(1), withFeeds(2)];
+  return { twoFeeds, oneFeed, total: twoFeeds + oneFeed };
+}
+
 /** Whether an issuer's page names this token at this address. */
 export function pageNames(kind: IssuerPage["kind"], text: string, code: string, token: AssetEntry["token"]): boolean {
   const address = "issuer" in token ? token.issuer : token.contract;
@@ -335,6 +356,7 @@ export function assetDrift(recorded: MeasuredAsset, live: MeasuredAsset): string
     revocable: asset.flags.revocable,
     clawback: asset.flags.clawback,
     "official price on chain": asset.feeds.official !== null,
+    "market price on chain": asset.feeds.market !== null,
     verdict: asset.verdict,
   });
   const before = facts(recorded);

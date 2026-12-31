@@ -23,12 +23,14 @@ export function useFigures() {
     usdc: (value: bigint) => `${formatExact(value, locale)} ${copy.amount.usdc}`,
     shortUsdc: (value: bigint) => `${short(value)} ${copy.amount.usdc}`,
     shortBonds: (value: bigint) => counted(value, short(value)),
+    /** The same with no unit, where the words before it say what is counted. */
+    count: (value: bigint) => formatCount(value, locale),
     bonds: (value: bigint) => counted(value, formatCount(value, locale)),
     exactBonds: (value: bigint) => counted(value, formatExact(value, locale)),
   };
 }
 
-/** How long a debt has to stay over the line before bonds can be used, as the live contracts have it: "un día entero". */
+/** How long after a loan is reported over the line bonds can be used, as the live contracts have it: "un día entero". */
 export function useCloseDelay(): string {
   const { copy } = useCopy();
   const { one, many } = copy.common.wholeDays;

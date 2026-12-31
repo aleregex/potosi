@@ -13,6 +13,7 @@ import type { Offer } from "./instead";
 import { Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
 import type { StepName } from "./progress";
+import { StepsAhead } from "./steps-ahead";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
@@ -53,10 +54,11 @@ function SellForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeo
   async function sell(step: (at: StepName) => void): Promise<string> {
     withdrew.current = false;
     let last: "withdraw" | "sell" | null = null;
-    return send({ kind: "sell", amount }, () =>
+    return send({ kind: "sell", amount }, (sending) =>
       sellBonds(client, account.address, amount, (next) => {
         withdrew.current = last === "withdraw";
         last = next;
+        if (next === "sell") sending();
         step(next);
       }),
     );
@@ -86,6 +88,7 @@ function SellForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeo
             </Line>
           </>
         }
+        before={off ? null : <StepsAhead steps={steps} />}
         help={off ? null : t.happens}
         signatures={off ? 0 : steps.length}
         action={
