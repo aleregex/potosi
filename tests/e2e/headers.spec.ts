@@ -17,10 +17,10 @@ for (const path of ["/", "/account", "/es/proof", "/llms.txt"]) {
   });
 }
 
-test("a page that frames the app shows nothing of it", async ({ page, baseURL }) => {
-  await page.route("https://attacker.test/", (route) => route.fulfill({ contentType: "text/html", body: `<iframe src="${baseURL}/account"></iframe>` }));
-  const refused = page.waitForEvent("console", (message) => /frame/i.test(message.text()) && message.type() === "error");
-  await page.goto("https://attacker.test/");
-  expect((await refused).text()).toContain("frame-ancestors 'none'");
-  await expect(page.frameLocator("iframe").locator("[data-testid]")).toHaveCount(0);
+test("a page that frames the app shows nothing of it", async ({ page }) => {
+  // A page of the same address: another one could not frame localhost with or without the header. 'none' refuses both.
+  await page.route("**/frames-the-app", (route) => route.fulfill({ contentType: "text/html", body: '<iframe src="/account"></iframe>' }));
+  await page.goto("/frames-the-app");
+  // Chromium puts its own error page where the app would be.
+  await expect.poll(() => page.frames()[1]?.url()).toBe("chrome-error://chromewebdata/");
 });

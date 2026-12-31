@@ -98,6 +98,11 @@ It can propose another reporter, other sources and other parameters, or another 
 - A passkey account has one signer and no recovery. Whoever loses the passkey loses the account.
 - The sponsor has not been audited. Any script can use up its 500 calls a day, at up to 2 XLM each. Run inside the web app on serverless hosting, that cap is per instance, so the total can be higher ([entry.md](entry.md#on-the-hosted-site)).
 
+**The web app in a browser**
+
+- No other site can show the app in a frame, and it sends `X-Content-Type-Options` and `Referrer-Policy` (`next.config.ts`, `tests/e2e/headers.spec.ts`).
+- **Open: there is no policy for scripts.** The `Content-Security-Policy` says only who may frame the app. The key of a guest account is in the browser's `localStorage`, so a script that got into the page could read it. Such a policy has to be tried with the wallets and with Pollar, which load code and open connections of their own, before it is switched on.
+
 ## Keys on the hosted site
 
 A site that [refreshes the prices itself](running.md#prices-that-refresh-themselves) holds two testnet keys on its server. The route refuses to start if either is the key that administers the contracts. No answer or log line contains a key (`services/prices/in-app.test.ts`), and `pnpm build` fails if the built files do.
