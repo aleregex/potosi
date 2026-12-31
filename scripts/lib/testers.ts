@@ -25,6 +25,12 @@ const AGREEMENTS = [en, es, pt].map(({ free }) => words(free.tell.issue.agreemen
 
 const ownerOf = (repository: string) => new URL(repository).pathname.split("/")[1];
 
+/** Why whoever opened an issue cannot be somebody from outside, or null. */
+export function authorProblem({ url, login }: Pick<Issue, "url" | "login">, repository: string): string | null {
+  if (!LOGIN.test(login)) return `${url} has no author any more`;
+  return login.toLowerCase() === ownerOf(repository).toLowerCase() ? `${url} is by ${login}, who owns the repository` : null;
+}
+
 /** The number of an issue of this repository, or null for any other place. */
 export function issueNumber(repository: string, place: string | undefined): number | null {
   const found = place?.startsWith(`${repository}/issues/`) ? /^[1-9]\d*$/.exec(place.slice(`${repository}/issues/`.length)) : null;
@@ -43,8 +49,8 @@ export function requireAddress(account: string): void {
 /** What an issue says, or why it cannot name a tester. */
 export function readCandidate(issue: Issue, repository: string, relation = NOT_STATED): Candidate {
   const { url, login, createdAt, body } = issue;
-  if (!LOGIN.test(login)) throw new Error(`${url} has no author any more`);
-  if (login.toLowerCase() === ownerOf(repository).toLowerCase()) throw new Error(`${url} is by ${login}, who owns the repository`);
+  const author = authorProblem(issue, repository);
+  if (author !== null) throw new Error(author);
   const accounts = accountsNamed(body);
   if (accounts.length === 0) throw new Error(`${url} has no line "Account: G…"`);
   if (accounts.length > 1) throw new Error(`${url} names ${accounts.length} accounts, and one is needed`);
