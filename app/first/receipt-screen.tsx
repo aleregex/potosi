@@ -11,7 +11,7 @@ import { addressEnds, formatWhen } from "@/lib/potosi";
 import { NETWORK_ACCOUNT } from "@/lib/potosi/accounts";
 import { useFigures } from "./figures";
 import { WITH_RECEIPT, hasReceipt } from "./operations";
-import { ButtonLink, Document, Ending, Fold, Folds, Lead, Line, Rows, Screen, Stamp, Title, Waiting, figureLook } from "./parts";
+import { ButtonLink, Document, BigFigure, Ending, Fold, Folds, Lead, Line, Rows, Screen, Stamp, Title, Waiting } from "./parts";
 import { useInSheet } from "./sheet";
 import { Outcome } from "./shell";
 import { TellAuthor } from "./tell-author";
@@ -21,17 +21,17 @@ import { useVisit } from "./use-statement";
 
 /** The things an account does on these screens, each with its receipt: what it counts, and whether it reached the wallet or left it. */
 const SHOWN = {
-  faucet: { inBonds: true, toWallet: true, title: "givenTitle", did: "given" },
-  sell: { inBonds: true, toWallet: false, title: "soldTitle", did: "sold" },
-  buy: { inBonds: true, toWallet: true, title: "boughtTitle", did: "bought" },
-  deposit: { inBonds: true, toWallet: false, title: "depositedTitle", did: "deposited" },
-  mint: { inBonds: false, toWallet: true, title: "title", did: "took" },
-  pay: { inBonds: false, toWallet: false, title: "sentTitle", did: "sent" },
-  send: { inBonds: false, toWallet: false, title: "sentTitle", did: "sent" },
-  receive: { inBonds: false, toWallet: true, title: "receivedTitle", did: "arrived" },
-  repay: { inBonds: false, toWallet: false, title: "returnedTitle", did: "returned" },
-  withdraw: { inBonds: true, toWallet: true, title: "withdrawnTitle", did: "withdrawn" },
-  redeem: { inBonds: false, toWallet: true, title: "swappedTitle", did: "swapped" },
+  faucet: { inBonds: true, toWallet: true, did: "given" },
+  sell: { inBonds: true, toWallet: false, did: "sold" },
+  buy: { inBonds: true, toWallet: true, did: "bought" },
+  deposit: { inBonds: true, toWallet: false, did: "deposited" },
+  mint: { inBonds: false, toWallet: true, did: "took" },
+  pay: { inBonds: false, toWallet: false, did: "sent" },
+  send: { inBonds: false, toWallet: false, did: "sent" },
+  receive: { inBonds: false, toWallet: true, did: "arrived" },
+  repay: { inBonds: false, toWallet: false, did: "returned" },
+  withdraw: { inBonds: true, toWallet: true, did: "withdrawn" },
+  redeem: { inBonds: false, toWallet: true, did: "swapped" },
 } as const satisfies Record<(typeof WITH_RECEIPT)[number], object>;
 
 /** Screen 3: proof of one operation, found again by its transaction. */
@@ -75,7 +75,7 @@ export function Receipt({ hash }: { hash: string }) {
       />
     );
   }
-  const { inBonds, toWallet, title, did } = SHOWN[operation.kind];
+  const { inBonds, toWallet, did } = SHOWN[operation.kind];
   const amount = (inBonds ? shortBonds : shortMoney)(operation.amount);
   /** Every digit of it, for whoever points at the figure. */
   const whole = (inBonds ? exactBonds : exactMoney)(operation.amount);
@@ -118,9 +118,9 @@ export function Receipt({ hash }: { hash: string }) {
   const figure = (
     <p className="flex min-w-0 flex-col gap-2">
       <span className="text-small text-muted">{t[did]}</span>
-      <span className={figureLook(amount)} data-testid="receipt-amount" title={whole === amount ? undefined : whole}>
+      <BigFigure testId="receipt-amount" title={whole === amount ? undefined : whole}>
         {amount}
-      </span>
+      </BigFigure>
     </p>
   );
   const notes = (
@@ -133,7 +133,7 @@ export function Receipt({ hash }: { hash: string }) {
     <Screen
       intro={
         <>
-          <Ending mark="done">{settled ? t.returnedAllTitle : allBack && statement.bonds > 0n ? t.allFreeTitle : t[title]}</Ending>
+          <Ending mark="done">{t.title}</Ending>
           {inSheet ? null : notes}
         </>
       }

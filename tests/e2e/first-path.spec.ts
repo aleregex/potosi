@@ -232,7 +232,7 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
 
   // 5. Nothing is owed, and the bonds are where they were: taking them out is the next step, not something that happened.
   await expectScreen(page, /\/receipt\/[\w-]+$/, "receipt-withdraw");
-  await expect(headline(page)).toHaveText(copy.receipt.returnedAllTitle);
+  await expect(headline(page)).toHaveText(copy.receipt.title);
   await expect(tid(page, "receipt-free")).toContainText(countOf(bonds, locale));
   expect(await bondsOf(page, account)).toEqual({ wallet: 0n, kept: bonds, owed: 0n });
   await reload(page, "receipt-withdraw");
@@ -242,7 +242,7 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   await expect(tid(page, "withdraw-bonds")).toHaveText(countOf(bonds, locale));
   await tid(page, "withdraw-submit").click();
   await expectScreen(page, /\/receipt\/[\w-]+$/, "go-free");
-  await expect(headline(page)).toHaveText(copy.receipt.allFreeTitle);
+  await expect(headline(page)).toHaveText(copy.receipt.title);
   // The end of a tester's path on testnet: saying so is here, and does not have to be looked for. What it writes would not be true of the simulation.
   await expect(tid(page, "tell-author")).toHaveCount(LIVE ? 1 : 0);
   if (LIVE) await expect(tid(page, "tell-author").getByRole("link")).toBeVisible();

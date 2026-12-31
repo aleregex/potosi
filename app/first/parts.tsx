@@ -186,9 +186,12 @@ export function Caps({ children, as: Tag = "p" }: { children: ReactNode; as?: "p
 
 /** What something is, and its figure at the right. The figure never breaks in two. */
 export function Line({ label, children, testId, title, size = "text-body", figure = "font-medium" }: { label: string; children: ReactNode; testId?: string; title?: string; size?: string; figure?: string }) {
+  // In a sheet, which is narrow, a long pair is written smaller: neither side goes to a second line.
+  const length = label.length + (typeof children === "string" ? children.length : 0);
+  const fit = useInSheet() === null || length <= 32 ? size : length <= 38 ? "text-small" : "text-note";
   return (
-    <div className={`flex items-baseline justify-between gap-3 ${size}`}>
-      <span className="text-muted">{label}</span>
+    <div className={`flex items-baseline justify-between gap-3 ${fit}`}>
+      <span className={`text-muted ${length <= 44 ? "whitespace-nowrap" : ""}`}>{label}</span>
       <span className={`numeric whitespace-nowrap text-right ${figure}`} data-testid={testId} title={title}>
         {children}
       </span>
@@ -207,14 +210,27 @@ export const Rows = ({ children, testId, as: Tag = "div" }: { children: ReactNod
 export const Main = ({ label, children, testId, tone = "" }: { label: ReactNode; children: string; testId?: string; tone?: string }) => (
   <p className="flex flex-col gap-2 text-center">
     <span className="text-small text-muted">{label}</span>
-    <span className={`${figureLook(children)} ${tone}`} data-testid={testId}>
+    <BigFigure testId={testId} tone={tone}>
       {children}
-    </span>
+    </BigFigure>
   </p>
 );
-/** Smaller for a longer one: it stays in one line on a phone, also with a sign beside it. */
-export const figureLook = ({ length }: string) =>
-  `numeric break-words font-semibold leading-[1.1] tracking-[-0.02em] ${length <= 11 ? "text-[40px]" : length <= 14 ? "text-[32px]" : length <= 17 ? "text-[26px]" : "text-[20px]"}`;
+/** Smaller for a longer one, whose unit counts for less: it stays in one line on a phone, also with a sign beside it. */
+const figureSize = (length: number) => (length <= 11 ? "text-[40px]" : length <= 14 ? "text-[32px]" : length <= 17 ? "text-[26px]" : length <= 22 ? "text-[20px]" : "text-[16px]");
+const UNIT = 0.6;
+
+/** The one strong figure: the number, and after it a smaller unit when it has one. The two never part. */
+export function BigFigure({ children, testId, title, tone = "" }: { children: string; testId?: string; title?: string; tone?: string }) {
+  const cut = children.lastIndexOf(" ");
+  const number = cut < 0 ? children : children.slice(0, cut);
+  const unit = cut < 0 ? "" : children.slice(cut + 1);
+  return (
+    <span className={`numeric whitespace-nowrap font-semibold leading-[1.1] tracking-[-0.02em] ${figureSize(number.length + (unit.length + 1) * UNIT)} ${tone}`} data-testid={testId} title={title}>
+      {number}
+      {unit === "" ? null : <span className="text-[0.6em]">{`\u00a0${unit}`}</span>}
+    </span>
+  );
+}
 
 export const Hairline = ({ className = "my-1.5" }: { className?: string }) => <div aria-hidden="true" className={`shrink-0 border-t border-line ${className}`} />;
 

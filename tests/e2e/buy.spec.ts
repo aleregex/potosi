@@ -75,14 +75,14 @@ for (const locale of ["es", "en"] as const) {
       await tid(page, "buy-submit").click();
 
       await expect(tid(page, "receipt")).toHaveAttribute("data-hash", /^sim-buy-/);
-      await expect(tid(page, "sheet-title")).toHaveText(fill(t.receipt.boughtTitle, { amount: received }));
+      await expect(tid(page, "sheet-title")).toHaveText(t.receipt.title);
       await expect(tid(page, "receipt-paid")).toHaveText("400 USDC");
       // Both operations happened: every bond that was bought is deposited.
       await expect(tid(page, "receipt-deposited")).toHaveText(t.receipt.earning);
       await expect(tid(page, "receipt-kept")).toHaveText(received);
       const after = await bondsOf(page, null);
       expect(after).toMatchObject({ wallet: 0n, owed: 0n });
-      expect(formatCount(after.kept, locale)).toBe(received.split(" ")[0]);
+      expect(formatCount(after.kept, locale)).toBe(received.split(/\s/)[0]);
       await looksRight(page);
       // The receipt has an address too, which a reload keeps: the account and what it did are still there.
       await page.goto(`/receipt/${await receiptHash(page)}`);
