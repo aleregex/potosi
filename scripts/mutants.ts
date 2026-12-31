@@ -19,6 +19,7 @@
  *
  * A test of TypeScript that only ran out of time did not notice the change. Those
  * mutants run again at the end, one at a time, and the second outcome counts.
+ * A run that stopped at a failed test without naming it is made again in full.
  *
  * Exit status: 0 when every mutant left has a written reason, 1 when one has
  * none, 2 when it could not run.
@@ -35,11 +36,11 @@ import {
   MUTATION_FILE,
   nameOf,
   readOutcomes,
+  settledOutcome,
   sourcesOf,
   SUITES,
   testsOf,
   TYPESCRIPT_FILES,
-  vitestOutcome,
   withReasons,
   type Mutant,
   type MutationRecord,
@@ -116,10 +117,11 @@ async function typescript(suite: TypescriptSuite, jobs: number): Promise<Ran> {
     const source = readFileSync(join(ROOT, target), "utf8");
     let runs = 0;
     /** Whether the tests notice, or run out of time. */
-    const test = (file: string, tests: string[]): Promise<Outcome> =>
+    const test = (file: string, tests: string[]): Promise<Outcome> => settledOutcome((bail) => vitest(file, tests, bail));
+    const vitest = (file: string, tests: string[], bail: boolean): Promise<{ code: number | null; report: string | null }> =>
       new Promise((done, fail) => {
         const report = join(dir, `run-${(runs += 1)}.json`);
-        const args = ["exec", "vitest", "run", "--config", "scripts/mutated.config.mts", "--bail=1", "--reporter=json", `--outputFile=${report}`, ...tests];
+        const args = ["exec", "vitest", "run", "--config", "scripts/mutated.config.mts", ...(bail ? ["--bail=1"] : []), "--reporter=json", `--outputFile=${report}`, ...tests];
         const child = spawn("pnpm", args, { cwd: ROOT, stdio: "ignore", env: { ...process.env, POTOSI_MUTATED: target, POTOSI_MUTANT: file }, detached: true });
         let late = false;
         const timer = setTimeout(() => {
@@ -130,7 +132,7 @@ async function typescript(suite: TypescriptSuite, jobs: number): Promise<Ran> {
         child.on("close", (code) => {
           clearTimeout(timer);
           try {
-            done(vitestOutcome(late ? null : code, existsSync(report) ? readFileSync(report, "utf8") : null));
+            done({ code: late ? null : code, report: existsSync(report) ? readFileSync(report, "utf8") : null });
           } catch (error) {
             fail(error);
           }

@@ -179,6 +179,20 @@ export function vitestOutcome(code: number | null, report: string | null): Outco
   return caught ? "caught" : "timeout";
 }
 
+/**
+ * The outcome of a mutant, from `run`, which runs the tests and stops at the
+ * first failed one if told to. Stopped that way, Vitest can end before it writes
+ * down which test failed. Such a run says nothing of why it failed, so the tests
+ * run again to the end. One that had to be stopped is a timeout at once.
+ */
+export async function settledOutcome(run: (bail: boolean) => Promise<{ code: number | null; report: string | null }>): Promise<Outcome> {
+  const first = await run(true);
+  const outcome = vitestOutcome(first.code, first.report);
+  if (outcome !== "timeout" || first.code === null) return outcome;
+  const whole = await run(false);
+  return vitestOutcome(whole.code, whole.report) === "caught" ? "caught" : "timeout";
+}
+
 // ---- cargo-mutants ----
 
 interface CargoOutcome {
