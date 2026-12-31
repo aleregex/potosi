@@ -26,21 +26,22 @@ Potosí runs on testnet, over a test bond. None of the companies named here take
 
 ### Selling instead
 
-What Stellar's own exchange quoted for USTRY on <!-- figure:selling-day -->Sunday, 27 December 2026<!-- /figure -->, against the official value and with one USDC taken as one dollar:
+What Stellar's own exchange quoted for USTRY on <!-- figure:selling-day -->Thursday, 31 December 2026<!-- /figure -->, against the official value and with one USDC taken as one dollar:
 
 <!-- figure:selling-table -->
 
 | Bonds sold at once | Dollars at the official value | USDC received | Lost |
 |---:|---:|---:|---:|
-| 1,000 | 1,084.95 | 1,084.69 | 0.02% |
-| 100,000 | 108,495.00 | 108,398.04 | 0.09% |
-| 250,000 | 271,237.50 | 270,905.67 | 0.12% |
-| 500,000 | 542,475.00 | 272,338.04 | 49.80% |
+| 1,000 | 1,085.34 | 1,067.05 | 1.68% |
+| 100,000 | 108,533.60 | 228.15 | 99.79% |
+| 250,000 | 271,334.00 | 228.30 | 99.92% |
+| 500,000 | 542,668.00 | 123.87 | 99.98% |
 
 <!-- /figure -->
 
-- **For most holders, selling is cheap and works on a weekend.** This is the first alternative to Potosí, and for whoever does not want the bond back it is the better one.
-- **It has a size.** Past what the exchange had on offer that day, more bonds bring almost nothing more. Pools outside the exchange hold bonds and dollars too, and are not in this quote.
+- **What it costs depends on the day.** On that day almost nobody on the exchange was buying: a few hundred bonds near the official value, and almost nothing past about two thousand. The same question on Sunday, 27 December 2026, gave 108,398 USDC for 100,000 USTRY, 0.09% under the official value, and 272,338 for 500,000. We do not know why it changed, or for how long.
+- **With buyers there, selling is cheap and works on a weekend.** Then it is the first alternative to Potosí, and for whoever does not want the bond back the better one. Without them, only a small amount can be sold near the official value.
+- **It has a size.** Past what the exchange has on offer, more bonds bring almost nothing more. Pools outside the exchange hold bonds and dollars too, and are not in this quote.
 - **What it leaves out:** the way back. Somebody who wants the bond again pays the difference between buying and selling, about 0.05% for a small amount ([mainnet.md](mainnet.md#the-bond)), and loses what the bond earned meanwhile.
 
 `pnpm market:figure --selling` asks again and records the answer. It is a quote: nothing is sold.
@@ -49,7 +50,7 @@ What Stellar's own exchange quoted for USTRY on <!-- figure:selling-day -->Sunda
 
 | | What you get | What becomes of the bond |
 |---|---|---|
-| Sell it on Stellar's exchange | <!-- figure:selling-usdc -->108,398<!-- /figure --> USDC for <!-- figure:selling-bonds -->100,000<!-- /figure --> USTRY, also on a weekend, and <!-- figure:selling-most-usdc -->272,338<!-- /figure --> for <!-- figure:selling-most-bonds -->500,000<!-- /figure --> ([while there is enough liquidity](https://support.etherfuse.com/articles/7757063545-+how-on-chain-purchases-and-redemptions-work)) | It is gone, and so is what it would have earned |
+| Sell it on Stellar's exchange | <!-- figure:selling-usdc -->228<!-- /figure --> USDC for <!-- figure:selling-bonds -->100,000<!-- /figure --> USTRY when we last asked, and <!-- figure:selling-most-usdc -->123<!-- /figure --> for <!-- figure:selling-most-bonds -->500,000<!-- /figure --> ([while there is enough liquidity](https://support.etherfuse.com/articles/7757063545-+how-on-chain-purchases-and-redemptions-work); [days before there was far more](#selling-instead)) | It is gone, and so is what it would have earned |
 | Redeem it with the issuer | Bank money, [on business days](https://etherfuse.com/products/stablebonds). Approved customers can also do it at once, by [the report quoted below](#the-reasons-the-report-gives) | The same |
 | Borrow in a lending pool | USDC that lenders put in, up to <!-- figure:terms-max -->~90%<!-- /figure --> of what the bonds are worth in the one that takes USTRY, with interest ([the two compared](#the-lending-market-that-exists)) | It comes back when you repay. The loan can be closed when the bonds are worth under <!-- figure:terms-liquidates -->111%<!-- /figure --> of the debt |
 | Potosí, on testnet | PTSI, up to <!-- figure:limit-fresh -->90%<!-- /figure --> of what the bonds are worth, with no interest and no lender to put dollars in first. The vault exchanges PTSI for bonds, less <!-- figure:fee-redeem -->0.10%<!-- /figure -->; in a market, after the pool's own fee too, that brings its price back to about <!-- figure:ptsi-floor -->0.996<!-- /figure --> dollars ([why](markets.md#why-the-price-returns-to-1)) | It keeps earning and comes back when you repay. The loan can be closed when the debt is above <!-- figure:close-line -->92%<!-- /figure --> of the bonds, a day after somebody reports it |
@@ -297,7 +298,7 @@ The issuer keeps every power it has: it can freeze the vault or a holder, and ta
 
 | Question | Short answer | More |
 |---|---|---|
-| Why not just sell the bond? | Often that is better: <!-- figure:selling-bonds -->100,000<!-- /figure --> bonds would have lost <!-- figure:selling-cost -->0.09%<!-- /figure --> on <!-- figure:selling-day -->Sunday, 27 December 2026<!-- /figure -->. Selling suits whoever does not want the bond back. Potosí is for spending on a day when the issuer is closed, or for a few weeks, and keeping the bond and its yield | [Selling instead](#selling-instead), [vault.md](vault.md) |
+| Why not just sell the bond? | When somebody is buying, that is often better, but it depends on the day: <!-- figure:selling-bonds -->100,000<!-- /figure --> bonds would have lost <!-- figure:selling-cost -->99.79%<!-- /figure --> on <!-- figure:selling-day -->Thursday, 31 December 2026<!-- /figure -->, and [0.09% four days before](#selling-instead). Selling suits whoever does not want the bond back. Potosí is for spending on a day when the issuer is closed, or for a few weeks, and keeping the bond and its yield | [Selling instead](#selling-instead), [vault.md](vault.md) |
 | Lending against this bond already exists. Why is almost none used? | We measured that it is so, not why. The report gives reasons, and [some hold for Potosí too](#the-reasons-the-report-gives). **Demand may simply be weak**: the dollars to borrow were there and almost nobody took them ([the evidence against us](#the-evidence-against-us)). What differs here is that no lender has to deposit dollars first, there is no interest, and a pushed market price does not raise what can be borrowed. Nothing shows yet that this is enough | [The two compared](#the-lending-market-that-exists), [ring 1](#ring-1-ustry), [february.md](february.md) |
 | What if the issuer freezes the vault? | No bonds leave until it is unfrozen. Debts can still be repaid. It is a risk that code cannot remove | [freeze.md](freeze.md), [security.md](security.md#whose-freeze-counts) |
 | Who buys the dollars? | Today nobody: PTSI has only a test pool that we filled. The reason to accept it is that anybody can exchange it for bonds at the official value less <!-- figure:fee-redeem -->0.10%<!-- /figure -->. That stops when the reserve is empty and no loan is above 80% | [markets.md](markets.md#why-the-price-returns-to-1), [vault.md](vault.md#redeeming-from-a-position) |
@@ -306,7 +307,7 @@ The issuer keeps every power it has: it can freeze the vault or a holder, and ta
 ### The reasons the report gives
 
 - **The issuer's controls.** <!-- figure:quote-controls -->"But a lending market only works if anyone can seize and sell collateral, and those controls prevent exactly that."<!-- /figure --> It means the approval of holders, the freeze and the power to take bonds back. **The bonds Potosí would hold have the last two**, so this reason holds here as well: a frozen vault pays out no bonds ([freeze.md](freeze.md)). USTRY needs no approval.
-- **Few ways out.** <!-- figure:quote-few-exits -->"83% of RWA value has no onchain market at all."<!-- /figure --> USTRY is an exception, by our own [quote](#selling-instead) and by the report: <!-- figure:quote-good-exit -->"Etherfuse is the only issuer here whose tokens a liquidator can turn into USDC in seconds at close to par, onchain or through instant redemption."<!-- /figure --> The same fact makes selling, or redeeming at once for approved customers, a strong alternative to Potosí.
+- **Few ways out.** <!-- figure:quote-few-exits -->"83% of RWA value has no onchain market at all."<!-- /figure --> USTRY is an exception by the report, and by our own quote of 27 December 2026, but not by [our last one](#selling-instead), when almost nobody was buying: <!-- figure:quote-good-exit -->"Etherfuse is the only issuer here whose tokens a liquidator can turn into USDC in seconds at close to par, onchain or through instant redemption."<!-- /figure --> While that holds, selling, or redeeming at once for approved customers, is a strong alternative to Potosí.
 
 ### The evidence against us
 
