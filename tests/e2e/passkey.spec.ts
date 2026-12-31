@@ -7,7 +7,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SCALE, TEST_WALLET_BONDS, formatAmount } from "../../lib/potosi";
 import { LIVE, bondsOf, chainPosition, chainPtsi, expectChainLimit, succeededOnTestnet } from "./mode";
-import { expectDollars, goPlace, pressConfirm, takeBonds } from "./nav";
+import { expectDollars, goPlace, pressConfirm, receiptHash, takeBonds } from "./nav";
 import { startSponsor, virtualAuthenticator, type RunningSponsor } from "./passkey-setup";
 
 test.skip(!LIVE, "Passkey accounts exist on testnet only.");
@@ -114,6 +114,7 @@ test("a passkey account: create, lock bonds, get dollars, sign out, sign back in
 test("the first screens with a fingerprint: enter, get test bonds, get dollars, give them back", async ({ page }) => {
   await virtualAuthenticator(page);
   await page.goto("/");
+  await tid(page, "enter-start").click();
   await tid(page, "enter-own").locator("summary").click();
   await tid(page, "enter-passkey").click();
   // The account opens with nothing. Its test bonds are a signature of their own.
@@ -129,7 +130,8 @@ test("the first screens with a fingerprint: enter, get test bonds, get dollars, 
   await tid(page, "get-amount").fill("300");
   await pressConfirm(page, "get");
   await expect(tid(page, "receipt-amount")).toHaveText("$300", { timeout: 120_000 });
-  expect(await sourceOf(page.url().split("/").pop()!)).toBe(sponsorAddress);
+  // The receipt is in the sheet, and its transaction with it.
+  expect(await sourceOf(await receiptHash(page))).toBe(sponsorAddress);
   await tid(page, "back-to-account").click();
   await tid(page, "go-give-back").click();
   await pressConfirm(page, "give-back");

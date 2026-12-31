@@ -36,8 +36,11 @@ export async function startSponsor(baseURL: string): Promise<RunningSponsor> {
       POTOSI_SPONSOR_SECRET: keypair.secret(),
       POTOSI_SPONSOR_PORT: String(SPONSOR_PORT),
       POTOSI_SPONSOR_ORIGINS: new URL(baseURL).origin,
-      // Every test of a file asks from this machine's one address: it may have the whole day of this sponsor,
-      // which lives as long as the file. The minute stays as anybody's: a walk sends well under ten calls in one.
+      // Every test of a file asks from this machine's one address, one after the other and as fast as the
+      // network confirms, which is a call every five seconds: more than a person's part of the minute, and
+      // of the day. Here that address stands for everybody, so it has the minute of the readable requests
+      // and the whole day of this sponsor, which lives as long as the file.
+      POTOSI_SPONSOR_PAID_PER_MINUTE: "20",
       POTOSI_SPONSOR_DAILY_PER_ADDRESS: "500",
     },
     stdio: ["ignore", "pipe", "pipe"],
