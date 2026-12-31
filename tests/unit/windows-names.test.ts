@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { appTestFiles, appTests, measuredFiles } from "../../scripts/lib/app-tests";
 import { crateSources, crateTests } from "../../scripts/lib/coverage";
 import { crateFiles, hashesOf, sourcesOf, testsOf } from "../../scripts/lib/mutation";
+import { filesIn, nameIn, slashed } from "../../scripts/lib/paths";
 import { propertyTests } from "../../scripts/lib/readme-pages";
 
 vi.mock("node:fs", async (original) => {
@@ -40,6 +41,14 @@ describe("names of files on Windows", () => {
     const names = list();
     expect(names).toContain(one);
     expect(names.filter((name) => name.includes("\\"))).toEqual([]);
+  });
+
+  it("are written with / whatever they came with", () => {
+    expect(slashed("contracts\\vault\\src\\lib.rs")).toBe("contracts/vault/src/lib.rs");
+    expect(slashed("docs/app.md")).toBe("docs/app.md");
+    expect(nameIn(ROOT, join(ROOT, "docs", "app.md"))).toBe("docs/app.md");
+    // Two patterns that find the same file name it once.
+    expect(filesIn(ROOT, ["docs/app.md", "docs/ap*.md"])).toEqual(["docs/app.md"]);
   });
 
   it("does not take the tests of a contract for its sources", () => {
