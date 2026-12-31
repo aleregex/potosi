@@ -76,6 +76,16 @@ Anybody can exchange PTSI at the vault for bonds, less {{fee-redeem}}, with a bo
 
 Shown on testnet on {{peg-date}}, in the pool of today: {{peg-steps}} ([the whole run](docs/evidence/markets-demo.txt), [what it leaves out](docs/markets.md#what-this-shows-and-what-it-does-not)). The dollars in that pool are ours, and the account that bought was the demo's own. The app shows that price, in colour, on [its overview](https://potosi-lemon.vercel.app/vault).
 
+## Ideas from the organizers' list that this covers
+
+| Idea, as the Ideas tab names it | Level | What Potosí has | Where |
+|---|---|---|---|
+| Put tokenized assets to work | Medium | Deposit bonds, take out dollars without selling them, with no interest. Testnet. | [the vault](docs/vault.md) |
+| Price guard | Mild | A price contract: the official value plus accrual, and readings from more than one source that must agree. Testnet. | [the price](docs/price.md) |
+| Paid API, your choice of dollar | Mild | An API paid per call in PTSI. Testnet. | `pnpm x402:demo`, [how](docs/x402.md) |
+| Deposit from any chain | Mild | USDC brought from Ethereum's test network. One transfer is recorded; the app shows it and does not use it yet. | [how](docs/cctp.md) |
+| No seed phrase, no fees | Mild | An account in two taps, a passkey, fees paid for the user. One loan with a real passkey is recorded. | [entry](docs/entry.md) |
+
 ## What works on testnet today
 
 | | What there is | See it |

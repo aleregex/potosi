@@ -76,6 +76,16 @@ Anybody can exchange PTSI at the vault for bonds, less 0.10%, with a bond counte
 
 Shown on testnet on 31 December 2026, in the pool of today: [a sale left PTSI at 0.946 dollars in the pool](https://stellar.expert/explorer/testnet/tx/2332c7ba1a952dbb8c9526c6439a117b66996e005a782866ca6c57e7e7b257b1), [another account bought it there](https://stellar.expert/explorer/testnet/tx/a714ea23162b133bc2f55cdaa1877e7956b7a49c4e9eaccb0a54d7bc854990b5) and [exchanged it at the vault for bonds](https://stellar.expert/explorer/testnet/tx/a0dd01195ab5074156f683d07e4de995a4471c46953e72ce390110b2b1289131), and the pool was back at 0.996 ([the whole run](docs/evidence/markets-demo.txt), [what it leaves out](docs/markets.md#what-this-shows-and-what-it-does-not)). The dollars in that pool are ours, and the account that bought was the demo's own. The app shows that price, in colour, on [its overview](https://potosi-lemon.vercel.app/vault).
 
+## Ideas from the organizers' list that this covers
+
+| Idea, as the Ideas tab names it | Level | What Potosí has | Where |
+|---|---|---|---|
+| Put tokenized assets to work | Medium | Deposit bonds, take out dollars without selling them, with no interest. Testnet. | [the vault](docs/vault.md) |
+| Price guard | Mild | A price contract: the official value plus accrual, and readings from more than one source that must agree. Testnet. | [the price](docs/price.md) |
+| Paid API, your choice of dollar | Mild | An API paid per call in PTSI. Testnet. | `pnpm x402:demo`, [how](docs/x402.md) |
+| Deposit from any chain | Mild | USDC brought from Ethereum's test network. One transfer is recorded; the app shows it and does not use it yet. | [how](docs/cctp.md) |
+| No seed phrase, no fees | Mild | An account in two taps, a passkey, fees paid for the user. One loan with a real passkey is recorded. | [entry](docs/entry.md) |
+
 ## What works on testnet today
 
 | | What there is | See it |
