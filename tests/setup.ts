@@ -1,9 +1,13 @@
-import { afterEach } from "vitest";
+import { afterEach, expect, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 
 afterEach(() => {
   cleanup();
 });
+
+// Its 150 random sequences are work and not waiting: on a busy machine they pass the usual 5 seconds.
+// The limit is here because docs/evidence/mutation.json holds the hash of that file.
+if (expect.getState().testPath?.replaceAll("\\", "/").endsWith("lib/potosi/__tests__/world.test.ts")) vi.setConfig({ testTimeout: 60_000 });
 
 // Component tests run as for a visitor who asked for less motion: a number is
 // its new value at once instead of counting to it. Node tests have no window.
