@@ -433,6 +433,8 @@ export const es = {
     more: "Pedir más",
     owing: "Debes",
     of: "de {limit} de límite",
+    raise: "Puedes subirlo a {limit} bloqueando tus bonos sin usar.",
+    notice: { lock: "Estás cerca de tu límite. Bloquea más bonos o devuelve una parte.", helper: "Estás cerca de tu límite. La protección automática puede bloquear tus bonos sin usar.", back: "Estás cerca de tu límite. Devuelve una parte para alejarte.", over: "Debes más que tu límite. Devuelve dólares para que no se use ninguno de tus bonos.", lockBonds: "Bloquear bonos", what: "Qué pasa si llego al límite" },
     bonds: "Tus bonos",
     locked: "{bonds} bloqueados",
     unused: "{bonds} sin usar",

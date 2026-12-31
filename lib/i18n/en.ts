@@ -386,6 +386,8 @@ export const en: Copy = {
     more: "Borrow more",
     owing: "You owe",
     of: "of {limit} limit",
+    raise: "You can raise it to {limit} by locking your unused bonds.",
+    notice: { lock: "You are close to your limit. Lock more bonds or pay part of it back.", helper: "You are close to your limit. Auto-protect can lock your unused bonds.", back: "You are close to your limit. Pay part of it back to move away.", over: "You owe more than your limit. Pay dollars back so that none of your bonds are used.", lockBonds: "Lock bonds", what: "What happens if I reach the limit" },
     bonds: "Your bonds",
     locked: "{bonds} locked",
     unused: "{bonds} unused",

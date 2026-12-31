@@ -385,6 +385,8 @@ export const pt: Copy = {
     more: "Pedir mais",
     owing: "Você deve",
     of: "de {limit} de limite",
+    raise: "Você pode subir para {limit} bloqueando seus títulos sem uso.",
+    notice: { lock: "Você está perto do seu limite. Bloqueie mais títulos ou devolva uma parte.", helper: "Você está perto do seu limite. A proteção automática pode bloquear seus títulos sem uso.", back: "Você está perto do seu limite. Devolva uma parte para se afastar.", over: "Você deve mais que o seu limite. Devolva dólares para que nenhum título seja usado.", lockBonds: "Bloquear títulos", what: "O que acontece se eu chegar ao limite" },
     bonds: "Seus títulos",
     locked: "{bonds} bloqueados",
     unused: "{bonds} sem uso",

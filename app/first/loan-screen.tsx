@@ -9,6 +9,7 @@ import { formatShare, limitUse, percentOf } from "@/lib/potosi";
 import { BUTTON, BUTTON_SHAPE } from "./action-button";
 import { useFigures } from "./figures";
 import { HelperRow } from "./helper-row";
+import { useHelper } from "./use-helper";
 import { Meter, useLimit } from "./limit-bar";
 import { missingOf } from "./missing";
 import { PlaceButton, PlaceFigure, PlaceRow, PlaceScreen, PlaceWords, type AtPlaceNow } from "./place-screen";
@@ -80,35 +81,75 @@ function Room({ now, none }: { now: AtPlaceNow; none: boolean }) {
   );
 }
 
-/** What is owed, of how much, and the limit as a bar: the part in use, counted over every bond of the account. */
+/**
+ * What is owed, of how much, and the limit as a bar. The limit and the bar are
+ * of the bonds that are locked, the same ones the notice under them is about;
+ * what the unused bonds would add is said apart. Near the limit the notice is
+ * one calm sentence and one thing to do, in copper; red is for a debt over the
+ * limit or one that was reported. What happens at the limit is told in full
+ * behind the line under it.
+ */
 function Debt({ now }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
   const { money } = useFigures();
-  const { statement } = now.visit;
-  const { state, text, reported } = useLimit(now.visit);
-  const { percent } = limitUse(statement, { maxDebt: statement.owed + statement.available });
+  const { status } = useHelper();
+  const { statement, account, price } = now.visit;
+  const { state, percent, text, reported } = useLimit(now.visit);
   const paused = isPaused(now);
   const atStake = state === "near" || state === "over";
+  const grave = state === "over" || reported;
   const t = copy.loan;
+  const locked = account.limit.maxDebt;
+  const spare = statement.wallet > 0n && statement.limit > locked;
+  const protectedNow = status ? price.now <= status.limits.expiresAt : false;
   const about = <About now={now}>{state === "calm" && !reported ? <p data-testid="limit-calm">{text}</p> : null}</About>;
+  // One short sentence. A report has dates to tell, and a pause is already short: those keep their own.
+  const short = reported || paused ? null : state === "over" ? t.notice.over : !spare ? t.notice.back : protectedNow ? t.notice.helper : t.notice.lock;
   return (
     <PlaceFigure now={now} title={t.owing} about={about} testId="owed" figure={money(statement.owed)}>
       <div data-testid="limit" data-state={state} className="flex flex-col gap-3">
         <p className="flex items-baseline justify-between gap-3 text-body leading-[1.4] text-muted empty:hidden">
-          {paused ? null : <span data-testid="limit-of">{fill(t.of, { limit: money(statement.limit) })}</span>}
+          {paused ? null : <span data-testid="limit-of">{fill(t.of, { limit: money(locked) })}</span>}
           {reported ? (
             <span data-testid="limit-word" className="text-small font-medium text-danger">
               {copy.account.limit.reported.word}
             </span>
           ) : null}
         </p>
-        {paused ? null : <Meter percent={percent} />}
-        {/* What puts the bonds at stake is never behind a button. */}
-        {reported || atStake || paused ? (
-          <p className={`text-small leading-[1.4] ${reported || atStake ? "text-danger" : "text-muted"}`} data-testid="limit-text">
-            {text}
-            {atStake ? ` ${copy.account.limit.swap}` : ""}
+        {paused ? null : <Meter percent={percent} tone={state === "over" ? "bg-danger" : state === "near" ? "bg-primary" : "bg-ink"} />}
+        {paused || !spare ? null : (
+          <p className="text-small leading-[1.4] text-muted" data-testid="limit-raise">
+            {fill(t.raise, { limit: money(statement.limit) })}
           </p>
+        )}
+        {/* What puts the bonds at stake is never behind a button: the notice is here, and its long form one press away. */}
+        {reported || atStake || paused ? (
+          <div data-testid="limit-notice" data-tone={grave ? "danger" : "calm"} className={`flex flex-col gap-2.5 border bg-surface p-3 ${grave ? "border-danger" : "border-primary"}`}>
+            <p className="flex items-start gap-2.5 text-small leading-[1.4] text-ink">
+              <svg viewBox="0 0 20 20" aria-hidden="true" className={`mt-px size-[18px] shrink-0 ${grave ? "text-danger" : "text-primary"}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
+                <path d="M10 3 18 17H2Z" />
+                <path d="M10 8.5v4M10 14.6v.2" />
+              </svg>
+              <span data-testid="limit-short">{short ?? text}</span>
+            </p>
+            {short === t.notice.lock ? (
+              <button type="button" data-testid="notice-lock" aria-haspopup="dialog" onClick={(event) => now.sheet.show("/adjust", event.currentTarget)} className="inline-flex min-h-9 items-center gap-2 self-start border border-edge bg-surface px-3 text-small font-medium text-ink hover:bg-desk">
+                <Glyph name="deposit" />
+                {t.notice.lockBonds}
+              </button>
+            ) : null}
+            {short === null || !atStake ? null : (
+              <details data-testid="limit-more" className="group text-small leading-[1.4] text-muted">
+                <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1 font-medium hover:text-ink [&::-webkit-details-marker]:hidden">
+                  {t.notice.what}
+                  <Next className="group-open:rotate-90" />
+                </summary>
+                <p data-testid="limit-text">
+                  {text} {copy.account.limit.swap}
+                </p>
+              </details>
+            )}
+          </div>
         ) : null}
       </div>
     </PlaceFigure>
