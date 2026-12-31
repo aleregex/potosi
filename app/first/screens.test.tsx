@@ -7,6 +7,7 @@ import { accountsNamed } from "@/lib/tester-issue";
 import { renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
 import { BondsScreen } from "./bonds-screen";
+import { COPY as TEXTS } from "@/lib/i18n/load";
 import { EnterScreen } from "./enter-screen";
 import { MoveScreen } from "./move-screen";
 import { FreeScreen } from "./free-screen";
@@ -58,7 +59,7 @@ const take = (dollars: number) => {
 describe("screen 0, enter", () => {
   it("shows the rate and that the dollars cost nothing, and leads to the ways in", async () => {
     show(<EnterScreen />, "es", null);
-    await waitFor(async () => expect(await text("enter-rate")).toBe("Rinden 2,92% al año"));
+    await waitFor(async () => expect(await text("enter-rate")).toBe("Tus bonos rinden 2,92% al año."));
     expect(await text("question-cost")).toContain("no tiene interés ni comisión");
     expect(await text("enter-note")).toContain("Nada de esto es dinero real");
     expect(screen.getByTestId("enter-start").getAttribute("href")).toBe("/login");
@@ -74,15 +75,25 @@ describe("screen 0, enter", () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
   });
 
-  it("has no example of an account, and the seal with the saying is beside the story of the name", async () => {
+  it("has no example of an account, and the coin of its picture is at its end", async () => {
     show(<EnterScreen />, "es", null);
-    const story = within(await screen.findByTestId("the-name"));
-    expect(story.getByTestId("coin").textContent).toBe("Potosí · Vale un Potosí · ");
-    expect(screen.getAllByTestId("coin")).toHaveLength(1);
+    const end = within(await screen.findByTestId("enter-end"));
+    expect(end.getByTestId("silver-coin").querySelectorAll("img")).toHaveLength(2);
     for (const id of ["example", "certificate"]) expect(screen.queryByTestId(id)).toBeNull();
   });
 
-  it("answers three questions whole, a short sentence or two first, with nothing behind a tap", async () => {
+  it("says who pays the yield in one statement with its figure, and nothing twice", async () => {
+    show(<EnterScreen />, "es", null);
+    const answer = await screen.findByTestId("question-yield");
+    await waitFor(() => expect(answer.querySelector("h2")!.textContent).toBe("Tus bonos rinden 2,92% al año. Lo paga el Tesoro de EE. UU."));
+    expect(answer.querySelector("p")!.textContent).toBe("Cada bono es una parte de letras del Tesoro, que pagan interés. Potosí no se queda con nada.");
+    expect(answer.children).toHaveLength(2);
+    const { title, lead, questions } = TEXTS.es.enter;
+    const page = screen.getByRole("main").textContent!;
+    for (const once of [title, lead, questions.yield.text, ...TEXTS.es.account.strip.steps.map(({ text }) => text)]) expect(page.split(once)).toHaveLength(2);
+  });
+
+  it("answers what it costs and what can go wrong whole, a short sentence or two first, with nothing behind a tap", async () => {
     show(<EnterScreen />, "es", null);
     const read = async (id: string) => {
       const answer = await screen.findByTestId(`question-${id}`);
@@ -93,9 +104,7 @@ describe("screen 0, enter", () => {
       for (const one of [said, ...also]) expect(one.length).toBeLessThan(150);
       return { said, also: also.join(" ") };
     };
-    const [gains, cost, risk] = [await read("yield"), await read("cost"), await read("risk")];
-    expect(gains.said).toContain("letras del Tesoro");
-    expect(gains.also).toContain("lo paga el Tesoro, no Potosí, y Potosí no se queda con nada");
+    const [cost, risk] = [await read("cost"), await read("risk")];
     expect(cost.said).toContain("devuelves lo mismo que sacaste");
     expect(cost.also).toContain("si le vendes bonos (0,2%) o si le cambias dólares por bonos (0,1%)");
     for (const also of ["No te los presta otra persona", "La red cobra aparte"]) expect(cost.also).toContain(also);
@@ -124,11 +133,11 @@ describe("screen 0, enter", () => {
     expect(screen.queryByTestId("test-mark")).toBeNull();
   });
 
-  it("has one button, and no way in of its own", async () => {
+  it("has one action, at its top and again at its end, and no way in of its own", async () => {
     show(<EnterScreen />, "es", null);
     const main = within(await screen.findByRole("main"));
-    expect([...main.queryAllByRole("button", { hidden: true }), ...main.getAllByRole("link", { hidden: true })].filter(({ className }) => className.includes("bg-primary"))).toEqual([screen.getByTestId("enter-start")]);
-    expect(screen.getByTestId("enter-start").textContent).toBe("Empezar");
+    expect([...main.queryAllByRole("button", { hidden: true }), ...main.getAllByRole("link", { hidden: true })].filter(({ className }) => className.includes("bg-primary"))).toEqual([screen.getByTestId("enter-start"), screen.getByTestId("enter-end-start")]);
+    for (const id of ["enter-start", "enter-end-start"]) expect([screen.getByTestId(id).textContent, screen.getByTestId(id).getAttribute("href")]).toEqual(["Empezar", "/login"]);
     expect(screen.getByTestId("enter-proof").getAttribute("href")).toBe("/proof");
     for (const id of ["enter-test", "enter-own", "enter-wallet", "enter-passkey", "enter-google"]) expect(screen.queryByTestId(id)).toBeNull();
   });
@@ -267,11 +276,11 @@ describe("the three places", () => {
     const free = show(<LoanScreen />, "en");
     expect(await text("available")).toBe("$976.50");
     expect(await text("loan-terms")).toBe("No interest and no due date.");
-    expect([await text("owed"), await text("limit-share"), await text("limit-left"), await text("aside")]).toEqual(["You owe nothing", "Used: 0%", "Available: $976.50", "Bonds set aside: 0"]);
+    expect([await text("owed"), await text("limit-share"), await text("limit-left"), await text("aside")]).toEqual(["You owe nothing", "Used: 0%", "Available: $976.50", "0"]);
     free.unmount();
     take(300);
     show(<LoanScreen />, "en");
-    expect([await text("owed"), await text("limit-share"), await text("limit-left"), await text("aside")]).toEqual(["You owe $300.00", "Used: 31%", "Available: $676.50", "Bonds set aside: 1,000"]);
+    expect([await text("owed"), await text("limit-share"), await text("limit-left"), await text("aside")]).toEqual(["You owe $300.00", "Used: 31%", "Available: $676.50", "1,000"]);
     expect(screen.getByTestId("used-bar").style.width).toBe("31%");
     expect(screen.queryByTestId("go-exit")).toBeNull();
   });
@@ -886,6 +895,22 @@ describe("what the loan says is owed", () => {
       else expect(said?.startsWith(limit)).toBe(true);
       shown.unmount();
     }
+  });
+
+  it.each<[string, () => unknown, string]>([
+    ["nothing is owed", () => run("deposit", 1_000), "go-get"],
+    ["there is more to borrow", () => take(300), "go-get"],
+    ["a cent is left", () => { all(); world.execute(ME, { kind: "repay", user: ME, amount: 100_000n }); }, "go-get"],
+    ["all of it is borrowed", all, "go-give-back"],
+    ["less than a cent is left, which cannot be borrowed", () => { all(); world.execute(ME, { kind: "repay", user: ME, amount: 50_000n }); }, "go-give-back"],
+    ["there is no price to lend at", () => { take(300); oldPrice(); vi.spyOn(MockClient.prototype, "limit").mockResolvedValue({ maxDebt: 0n, available: 0n, overLimit: false } as never); }, "go-give-back"],
+  ])("has in copper what can be done when %s, and both in their place", async (_, prepare, main) => {
+    prepare();
+    show(<LoanScreen />, "en");
+    await screen.findByTestId("owed");
+    const buttons = [...screen.getByTestId("main-buttons").querySelectorAll("button")];
+    expect(buttons.map(({ dataset }) => dataset.testid)).toEqual(["go-get", "go-give-back"]);
+    expect(buttons.filter(({ className }) => /(^| )bg-primary( |$)/.test(className)).map(({ dataset }) => dataset.testid)).toEqual([main]);
   });
 
   it("tells whoever owes a little how far the bonds are from being used, beside the figure", async () => {

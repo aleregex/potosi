@@ -53,7 +53,9 @@ export function LoginScreen() {
           </div>
           <aside className="relative hidden flex-col justify-center gap-[clamp(8px,3vh,36px)] overflow-hidden border-r border-edge px-[clamp(24px,3vw,64px)] py-10 lg:order-1 lg:flex">
             <HeroPicture className="mx-auto max-w-[calc((100svh-15rem)*4/3)]" />
-            <p className="mx-auto max-w-[520px] text-balance text-center font-serif text-[clamp(26px,2.3vw,38px)] font-semibold leading-[1.15]">{copy.footer.line}</p>
+            <p className="text-center font-serif text-[clamp(40px,4vw,64px)] font-semibold leading-none" data-testid="login-name">
+              Potosí
+            </p>
           </aside>
         </div>
       </div>

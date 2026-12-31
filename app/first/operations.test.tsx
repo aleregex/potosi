@@ -27,10 +27,10 @@ const show = () => renderScreen(<AccountScreen />, { world, account: ME, locale:
 const rows = async () => (await screen.findAllByTestId("operation")).length;
 
 describe("the operations of an account", () => {
-  it("are the last five, by day, with the way to all of them", async () => {
-    operations(8);
+  it("are the last twenty, by day, with the way to all of them", async () => {
+    operations(25);
     show();
-    expect(await rows()).toBe(5);
+    expect(await rows()).toBe(20);
     expect(screen.getAllByTestId("operations-day").map((day) => within(day).getByRole("heading").textContent)).toEqual(["Today"]);
     const more = screen.getByTestId("operations-all");
     expect([more.textContent, more.getAttribute("href")]).toEqual(["See all", "/movements"]);
@@ -96,7 +96,8 @@ describe("what a place cannot do yet", () => {
     operations(2);
     const some = renderScreen(<BondsScreen />, { world, account: ME, locale: "en" });
     await screen.findByTestId("growth");
-    expect(order()).toEqual(["certificate", "growth", "main-buttons", "row-bonds"]);
+    // How many they are is beside what they are worth.
+    expect(order()).toEqual(["certificate", "row-bonds", "growth", "main-buttons"]);
     some.unmount();
     renderScreen(<BondsScreen />, { world: new MockWorld(), account: ME, locale: "en" });
     await screen.findByTestId("growth-empty");

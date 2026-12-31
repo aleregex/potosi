@@ -126,15 +126,10 @@ export const es = {
       yield: "Un edificio con columnas y la bandera de Estados Unidos, con un certificado y monedas delante",
       cost: "Dos pilas iguales de monedas a los lados de un libro de cuentas, con una flecha de una a la otra",
       risk: "Una balanza inclinada: las monedas pesan más que el certificado",
-      mint: "Un martillo sobre un cuño y monedas de plata, una con la marca de Potosí",
     },
-    name: {
-      title: "Por qué se llama Potosí",
-      text: "Potosí es la ciudad de Bolivia donde se acuñó el real de a ocho, la moneda de plata que circuló por América, Europa y Asia. De ella tomamos el nombre, y no callamos su otra parte: esa plata tuvo un costo humano enorme.",
-      more: "Sobre el nombre",
-    },
+    closing: { title: "Empieza con dinero de prueba.", back: "Sigue donde lo dejaste." },
     title: "Tus bonos del Tesoro rinden. Saca dólares sin venderlos.",
-    lead: "Potosí te presta dólares y tus bonos quedan como respaldo. Siguen siendo tuyos, y devuelves los dólares cuando quieras.",
+    lead: "Potosí te presta dólares, sin interés y sin fecha para devolverlos.",
     begin: "Empezar",
     start: "Empezar con una cuenta de prueba",
     startNote: "Con dinero de prueba y sin registro.",
@@ -162,12 +157,9 @@ export const es = {
     /** Each with its answer in a sentence, and under it what else is true. */
     questions: {
       yield: {
-        title: "¿De dónde sale el rendimiento?",
-        text: "Cada bono es una parte de letras del Tesoro de EE. UU., que pagan interés. Por eso vale un poco más cada día.",
-        rate: "Rinden {rate} al año",
-        also: [
-          "Ese rendimiento lo paga el Tesoro, no Potosí, y Potosí no se queda con nada.",
-        ],
+        rate: "Tus bonos rinden {rate} al año.",
+        title: "Lo paga el Tesoro de EE. UU.",
+        text: "Cada bono es una parte de letras del Tesoro, que pagan interés. Potosí no se queda con nada.",
       },
       cost: {
         title: "¿Qué me cuesta?",
@@ -341,7 +333,7 @@ export const es = {
     /** How the bonds grew. The year ahead is a projection and always says so. */
     growth: {
       title: "Lo que rinden",
-      units: { day: "Por día", month: "Por mes", year: "Por año" },
+      units: { day: "Día", month: "Mes", year: "Año" },
       label: "Período",
       loading: "Leyendo tu historia",
       empty: "Aquí verás crecer tus bonos, día a día.",
@@ -365,7 +357,7 @@ export const es = {
       steps: [
         { name: "Compra bonos", text: "Son letras del Tesoro de EE. UU." },
         { name: "Míralos rendir", text: "Valen un poco más cada día." },
-        { name: "Pide dólares, si quieres", text: "Sin vender tus bonos, sin interés y sin fecha." },
+        { name: "Pide dólares, si quieres", text: "Tus bonos quedan de respaldo y siguen siendo tuyos." },
       ],
       yield: "El rendimiento lo paga el gobierno de EE. UU. Potosí no se queda con nada.",
     },
@@ -441,7 +433,7 @@ export const es = {
     about: "Es un préstamo contra tus bonos: siguen siendo tuyos y siguen rindiendo mientras debes.",
     first: "Primero van los bonos: lo que pides se presta contra ellos.",
     toBonds: "Ir a mis bonos",
-    aside: "Bonos apartados: {count}",
+    aside: "Bonos de respaldo",
     adjust: "Ajustar",
     exit: "Para cuando fallan los precios. Cuesta un poco más.",
   },
@@ -483,7 +475,8 @@ export const es = {
     owe: "Sigues debiendo",
     none: "No tienes dólares para enviar.",
     toLoan: "Ir a Préstamo",
-    empty: "Escribe la dirección",
+    empty: "Falta la dirección de quien recibe.",
+    emptyAmount: "Falta la cantidad.",
     submit: "Enviar {amount}",
   },
   receive: {
@@ -491,6 +484,8 @@ export const es = {
     text: "Comparte esta dirección: los dólares de Potosí que te envíen llegan a tu cuenta.",
     network: "Solo sirve en la red de prueba de Stellar.",
     simulated: "Es una cuenta simulada: nadie más puede enviarle nada.",
+    qr: "Código QR con la dirección de tu cuenta",
+    qrSimulated: "QR de una cuenta simulada",
     copy: "Copiar la dirección",
     copied: "Copiada",
     byHand: "No se pudo copiar. Selecciona la dirección y cópiala.",

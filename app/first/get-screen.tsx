@@ -49,7 +49,7 @@ export function GetScreen() {
 /** The form itself, which is also the last of the first three steps. */
 export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; lacks?: Missing | null }) {
   const { copy, locale } = useCopy();
-  const { money, exactMoney, shortMoney, bonds } = useFigures();
+  const { money, typed, shortMoney, bonds } = useFigures();
   const { client, account, statement, price } = visit;
   const send = useSend(visit);
   const t = copy.get;
@@ -59,14 +59,17 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
   const input = useAmount(off ? null : proposedAmount(most), most, CENT);
   const { amount } = input;
   // The bonds in the wallet stay there when the deposited ones are enough.
-  const depositing = statement.wallet > 0n && amount > statement.ready;
+  const depositing = statement.wallet > 0n && (amount === 0n ? 1n : amount) > statement.ready;
+  const mayTakeTwo = !off && statement.wallet > 0n && most > statement.ready;
   const steps: StepName[] = depositing ? ["deposit", "mint"] : ["mint"];
   const after = statementOf(accountAfter(depositing ? accountAfter(account, "deposit", statement.wallet) : account, "mint", amount), price);
   const use = (what: typeof after) => limitUse(what, { maxDebt: what.owed + what.ready });
   const { state, percent, fall } = use(after);
   const near = state === "near" || state === "over";
   const share = (whole: number) => formatShare(whole * 100, locale);
-  const oneStep = <span data-testid="get-one-step">{depositing ? fill(t.oneStep, { bonds: bonds(statement.wallet) }) : t.already}</span>;
+  const oneStepText = fill(t.oneStep, { bonds: bonds(statement.wallet) });
+  const nearText = fill(t.near, { fall: share(fall), delay });
+  const oneStep = <span data-testid="get-one-step">{depositing ? oneStepText : t.already}</span>;
 
   return (
     <AmountPaper
@@ -100,7 +103,7 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
           </Line>
         </>
       }
-      before={off ? null : <StepsAhead steps={steps} />}
+      before={off ? null : <StepsAhead steps={steps} reserve={mayTakeTwo} />}
       action={
         <>
           <PriceNotice at="form" />
@@ -127,16 +130,18 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
               )
             }
           >
-            {off ? copy.account.actions.get : input.fault === "above" ? copy.amount.less : input.fault === "below" ? copy.amount.more : amount === 0n ? t.submitEmpty : fill(t.submit, { amount: exactMoney(amount) })}
+            {off ? copy.account.actions.get : input.fault === "above" ? copy.amount.less : input.fault === "below" ? copy.amount.more : amount === 0n ? t.submitEmpty : fill(t.submit, { amount: typed.dollars(amount) })}
           </ActionButton>
         </>
       }
       // What puts the bonds at stake comes first, then what else the press does.
-      help={off ? null : near ? <span className="text-ink" data-testid="get-near">{fill(t.near, { fall: share(fall), delay })}</span> : depositing ? oneStep : null}
+      help={off ? null : near ? <span className="text-ink" data-testid="get-near">{nearText}</span> : oneStep}
+      helps={off ? [] : [nearText, ...(statement.wallet > 0n ? [oneStepText] : [])]}
       signatures={off ? 0 : steps.length}
+      mayTakeTwo={mayTakeTwo}
       details={
         <>
-          {!off && depositing && !near ? null : <p>{oneStep}</p>}
+          {!off && !near ? null : <p>{oneStep}</p>}
           {state === "calm" ? <p data-testid="get-distance">{fill(t.distance, { fall: share(fall), delay })}</p> : null}
           {price.maxLtvBps > 0 ? <p data-testid="get-limit">{fill(copy.account.limit.what, { share: formatShare(price.maxLtvBps, locale) })}</p> : null}
         </>

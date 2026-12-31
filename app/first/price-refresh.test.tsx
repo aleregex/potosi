@@ -78,10 +78,10 @@ describe("prices that are being updated", () => {
   it("asks nothing at 60 minutes, nor in the simulation", async () => {
     age = HOUR;
     enter();
-    await waitFor(() => expect(screen.getByTestId("enter-rate").textContent).toBe("They earn 2.92% a year"));
+    await waitFor(() => expect(screen.getByTestId("enter-rate").textContent).toBe("Your bonds earn 2.92% a year."));
     age = 13 * HOUR;
     renderScreen(<EnterScreen />, { world, account: null });
-    await waitFor(() => expect(screen.getAllByTestId("enter-rate")[1].textContent).toBe("They earn 2.92% a year"));
+    await waitFor(() => expect(screen.getAllByTestId("enter-rate")[1].textContent).toBe("Your bonds earn 2.92% a year."));
     expect(route).not.toHaveBeenCalled();
   });
 

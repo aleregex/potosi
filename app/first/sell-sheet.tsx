@@ -36,7 +36,7 @@ export function SellSheet() {
 
 function SellForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; lacks: NoSale | null }) {
   const { copy, locale } = useCopy();
-  const { money, fineMoney, bonds, exactBonds } = useFigures();
+  const { money, fineMoney, bonds, typed } = useFigures();
   const { client, account, statement, price } = visit;
   const send = useSend(visit);
   // Whether the bonds already left Potosí for the wallet: a failure after that did move something.
@@ -48,8 +48,9 @@ function SellForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeo
   const { amount } = input;
   const sale = saleOf(amount, price.sellPrice ?? 0n);
   // What is deposited is withdrawn first.
-  const steps: StepName[] = amount > statement.wallet ? ["withdraw", "sell"] : ["sell"];
-  const limits = { bonds: exactBonds(most), owed: money(statement.owed) };
+  const steps: StepName[] = (amount === 0n ? 1n : amount) > statement.wallet ? ["withdraw", "sell"] : ["sell"];
+  const mayTakeTwo = most > statement.wallet;
+  const limits = { bonds: typed.bonds(most), owed: money(statement.owed) };
 
   async function sell(step: (at: StepName) => void): Promise<string> {
     withdrew.current = false;
@@ -88,12 +89,13 @@ function SellForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeo
             </Line>
           </>
         }
-        before={off ? null : <StepsAhead steps={steps} />}
+        before={off ? null : <StepsAhead steps={steps} reserve={mayTakeTwo} />}
         help={off ? null : t.happens}
         signatures={off ? 0 : steps.length}
+        mayTakeTwo={mayTakeTwo}
         action={
           <ActionButton testId="sell-submit" replace look={off ? "off" : "primary"} disabled={off || sale.out === 0n} explain={(error, text) => (withdrew.current && !(isPotosiError(error) && error.errorName === "Unconfirmed") ? t.halfway : text)} doing={{ title: fill(copy.progress.doing.sell, { bonds: bonds(amount) }), steps }} action={(step) => hold(() => sell(step))}>
-            {off ? copy.meta.sell : input.fault === "above" ? copy.amount.less : sale.out === 0n ? t.empty : fill(t.submit, { bonds: exactBonds(amount) })}
+            {off ? copy.meta.sell : input.fault === "above" ? copy.amount.less : sale.out === 0n ? t.empty : fill(t.submit, { bonds: typed.bonds(amount) })}
           </ActionButton>
         }
       />

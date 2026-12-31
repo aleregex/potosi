@@ -6,8 +6,8 @@ import { formatShare } from "@/lib/potosi";
 import type { AmountInput } from "./amount-field";
 
 const TICKS = [25, 50, 75, 100];
-/** Where the middle of the thumb is. Half a thumb is left free at both ends, as the browser does. */
-const at = (percent: number) => `calc(14px + (100% - 28px) * ${percent / 100})`;
+/** Where the middle of the handle is. Half of it is left free at both ends. */
+const at = (percent: number) => `calc(6px + (100% - 12px) * ${percent / 100})`;
 
 export interface Track {
   /** Whole percent of the bar that is taken before anything is chosen. */
@@ -48,7 +48,7 @@ export function ShareSlider({ id, label, input, said, disabled, track = { before
         <div aria-hidden="true" className="absolute inset-x-0 top-[17px] h-2.5 overflow-hidden bg-line">
           <div className={`h-full ${tone}`} style={{ width: percent === 0 ? 0 : at(percent) }} />
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute top-2 size-7 -translate-x-1/2 border-2 border-ink bg-surface peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink peer-disabled:border-line" style={{ left: at(percent) }} />
+        <div aria-hidden="true" className="pointer-events-none absolute top-2 h-7 w-3 -translate-x-1/2 bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink peer-disabled:bg-line" style={{ left: at(percent) }} />
         {TICKS.map((tick) => (
           <span
             key={tick}

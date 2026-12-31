@@ -94,3 +94,15 @@ export function HeroPicture({ className = "" }: { className?: string }) {
     </div>
   );
 }
+
+/** The coin of the picture alone, still. It says nothing by itself. */
+export function SilverCoin({ className = "" }: { className?: string }) {
+  return (
+    <div aria-hidden="true" data-testid="silver-coin" className={`relative select-none ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a drawing with a transparent ground, already in its final format */}
+      <img src={src("blank-silver-coin")} alt="" width={223} height={226} loading="lazy" draggable={false} decoding="async" className={styles.drawing} />
+      {/* eslint-disable-next-line @next/next/no-img-element -- the same */}
+      <img src={src("potosi-mark")} alt="" width={163} height={234} loading="lazy" draggable={false} decoding="async" className={styles.mark} />
+    </div>
+  );
+}

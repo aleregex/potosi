@@ -6,13 +6,13 @@
 
 **https://potosi-lemon.vercel.app** opens an account on testnet, Stellar's test network, in two taps, with no wallet and with test money ([limits today](#limits-today)).{{video}}
 
-![The walk through the app: the first screen, the account with nothing, depositing bonds and taking out dollars in a sheet over it, the receipt, the account with dollars out, giving them back, and a request over the limit that is refused](docs/img/walk.gif)
+![The walk through the app: the first screen, Bonds with nothing in it, Loan, borrowing dollars in a sheet over it, the receipt, Bonds some days later, Account with its movements, giving the dollars back, and a request over the limit that is refused](docs/img/walk.gif)
 
 The simulated app on a desktop, one picture per step. Below, the same app on a phone (`pnpm readme:shots` takes them).
 
-| The first screen | The account, on one screen | The receipt | Over the limit: refused |
+| The first screen | Bonds, one of the three places | The receipt | Over the limit: refused |
 |---|---|---|---|
-| ![First screen on a phone: an example with what some bonds are worth, what they earn in a year and the dollars that can be taken out at no interest](docs/img/phone-enter.png) | ![Account screen with dollars out: what the bonds are worth and earn, how they grew, what is owed, and the actions](docs/img/phone-account.png) | ![Receipt over the account, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
+| ![First screen on a phone: bonds earn, dollars are taken out without selling them, a drawing of the hill of Potosí, and Start](docs/img/phone-enter.png) | ![Bonds with dollars out: what the bonds are worth, how many there are, what they earn day by day, what is owed, and the buttons Buy and Sell](docs/img/phone-account.png) | ![Receipt over Loan, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
 
 ## Who it is for
 
