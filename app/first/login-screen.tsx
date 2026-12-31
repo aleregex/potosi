@@ -44,7 +44,7 @@ export function LoginScreen() {
         <TestBand />
         <div className={`flex flex-col leading-[1.3] ${mode === "mainnet" ? "min-h-svh" : "min-h-[calc(100svh-2rem-1px)]"} lg:grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]`}>
           <div className="flex flex-1 flex-col px-5 pb-6 pt-5 lg:order-2 lg:px-10 lg:pb-10">
-            <Header />
+            <Header outside />
             <div className="mx-auto w-full max-w-[270px] py-1 min-[390px]:max-w-[300px] lg:hidden [@media(max-height:780px)]:max-w-[240px] [@media(max-height:680px)]:max-w-[180px]">
               <HeroPicture />
             </div>

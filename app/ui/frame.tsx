@@ -145,16 +145,17 @@ const UNSCRIPTED = "hidden [@media(scripting:none)]:block";
  * where there is an account, the light and the language are in the settings, and
  * so is everything the foot of the page leads to. The pages for everybody keep
  * their foot. The page of an account shows neither while the account is read,
- * so nothing comes and goes.
+ * so nothing comes and goes. `outside` is a page from before entering, which has
+ * no way to the settings: it shows the two controls to everybody.
  */
-function useAround(): { controls: Shown; foot: Shown } {
+function useAround(outside = false): { controls: Shown; foot: Shown } {
   const entered = usePotosi().account !== null;
   const inside = useInside();
-  return { controls: entered ? "no" : inside ? "unscripted" : "yes", foot: !inside ? "yes" : entered ? "no" : "unscripted" };
+  return { controls: outside ? "yes" : entered ? "no" : inside ? "unscripted" : "yes", foot: !inside ? "yes" : entered ? "no" : "unscripted" };
 }
 
-function Controls() {
-  const { controls } = useAround();
+function Controls({ outside }: { outside?: boolean }) {
+  const { controls } = useAround(outside);
   if (controls === "no") return null;
   return (
     <div className={controls === "yes" ? "" : UNSCRIPTED}>
@@ -199,8 +200,9 @@ export const useTitlePlace = () => useContext(TitlePlace);
  * page's title in the middle, which `titlePlace` receives the element of. On any
  * other page the brand. Whoever has no account also has the light and the language.
  * `bare` has no line under it: the first screen, where nothing begins there.
+ * `outside` shows the light and the language with an account too: the first screen and the login.
  */
-export function Header({ back, bare = false, titlePlace }: { back?: Back; bare?: boolean; titlePlace?: (place: HTMLElement | null) => void }) {
+export function Header({ back, bare = false, outside = false, titlePlace }: { back?: Back; bare?: boolean; outside?: boolean; titlePlace?: (place: HTMLElement | null) => void }) {
   useKeptTheme();
   const { copy } = useCopy();
   const place = useAtPlace();
@@ -238,7 +240,7 @@ export function Header({ back, bare = false, titlePlace }: { back?: Back; bare?:
   return (
     <header className={`${HEADER} ${bare ? "" : RULE}`}>
       <Brand />
-      <Controls />
+      <Controls outside={outside} />
     </header>
   );
 }
