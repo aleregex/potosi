@@ -178,7 +178,7 @@ export function ProgressView({ run, clear }: { run: Run; clear: () => void }) {
   // What was pressed is covered: the keyboard and the reading go on from here.
   useEffect(() => box.current?.focus({ preventScroll: true }), [run.state]);
   return (
-    <div ref={box} tabIndex={-1} data-testid="progress" data-state={run.state} className="flex flex-col gap-4 !outline-none">
+    <div ref={box} tabIndex={-1} data-testid="progress" data-state={run.state} className="flex flex-col gap-6 !outline-none">
       {run.state === "working" ? <Under run={run} /> : <Failed run={run} clear={clear} />}
     </div>
   );
@@ -204,7 +204,7 @@ function Under({ run }: { run: Run }) {
     <>
       <div role="status" className="contents">
         <SheetHead testId="progress-title">{run.doing.title}</SheetHead>
-        <p data-testid={asking ? "progress-ask" : "progress-hint"} className={`order-last min-h-[1lh] pb-3 text-center text-body leading-[1.4] ${asking ? "font-medium" : "text-muted"}`}>
+        <p data-testid={asking ? "progress-ask" : "progress-hint"} className={`order-last min-h-[1lh] text-center text-body leading-[1.4] ${asking ? "font-medium" : "text-muted"}`}>
           {hint}
         </p>
       </div>
@@ -248,7 +248,7 @@ function Failed({ run: { doing, at, problem, again, rest }, clear }: { run: Run;
   const text = !plain ? problem?.text : partly !== null ? (nothing ? partly : `${problem.text} ${partly}`) : cancelled !== null ? t.cancelled.text : problem.text;
   return (
     <>
-      <div role="alert" className="flex flex-col gap-3" data-testid="progress-problem" data-cancelled={cancelled === null ? undefined : true}>
+      <div role="alert" className="flex flex-col gap-6" data-testid="progress-problem" data-cancelled={cancelled === null ? undefined : true}>
         <SheetHead testId="progress-title">{cancelled ?? (name === "Unconfirmed" ? t.unknown : t.failed)}</SheetHead>
         <Outcome mark={mark}>
           <p className="text-pretty text-body leading-[1.4] text-muted">{text}</p>

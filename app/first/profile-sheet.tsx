@@ -115,7 +115,7 @@ function Tokens() {
           </li>
         ))}
       </Rows>
-      <p data-testid="tokens-about" className="pt-1 text-muted">
+      <p data-testid="tokens-about" className="pt-2 text-muted">
         {t.about} <strong className="font-semibold">{t.ticker}</strong>. {mode === "testnet" ? t.aboutContract : mode === "mock" ? t.aboutSimulated : null}
       </p>
       {mode === "testnet" ? <Contract id={ptsi} /> : null}

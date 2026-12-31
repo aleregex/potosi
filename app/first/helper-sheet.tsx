@@ -211,7 +211,7 @@ function Off({ visit: { account, price }, turnedOff, onTurnedOn }: { visit: Visi
               <fieldset className="divide-y divide-line border border-edge" data-testid="helper-choice">
                 <legend className="sr-only">{t.choose}</legend>
                 {offered.map((one) => (
-                  <label key={one} className="flex cursor-pointer items-start gap-3 px-3.5 py-2.5">
+                  <label key={one} className="flex cursor-pointer items-start gap-3 px-4 py-2.5">
                     <input type="radio" name={name} data-testid={`helper-choose-${one}`} checked={one === kind} onChange={() => setPicked(one)} className="mt-1 size-4 accent-current" />
                     <Who kind={one} />
                   </label>
@@ -368,17 +368,19 @@ function On({ visit: { client, account, price }, status, lastCheck, onTurnedOff 
       }
     >
       <About kind={kind} />
-      <Rows>
-        <p data-testid="helper-status" data-kind={kind} className="flex items-baseline justify-between gap-3 text-body">
-          <span className="font-semibold">{ended ? t.ended : t.on}</span>
-          <span className="text-right text-muted">{ended ? when(status.limits.expiresAt) : fill(t.until, { date: when(status.limits.expiresAt) })}</span>
-        </p>
-      </Rows>
-      {lacksPermission ? (
-        <p className="text-small leading-[1.4] text-danger" data-testid="helper-no-allowance">
-          {t.noAllowance}
-        </p>
-      ) : null}
+      <div className="flex flex-col gap-4">
+        <Rows>
+          <p data-testid="helper-status" data-kind={kind} className="flex items-baseline justify-between gap-3 text-body">
+            <span className="font-semibold">{ended ? t.ended : t.on}</span>
+            <span className="text-right text-muted">{ended ? when(status.limits.expiresAt) : fill(t.until, { date: when(status.limits.expiresAt) })}</span>
+          </p>
+        </Rows>
+        {lacksPermission ? (
+          <p className="text-small leading-[1.4] text-danger" data-testid="helper-no-allowance">
+            {t.noAllowance}
+          </p>
+        ) : null}
+      </div>
     </Screen>
   );
 }

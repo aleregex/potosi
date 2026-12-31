@@ -890,7 +890,7 @@ export const es = {
     received: "Recibido",
     operation: "Operación",
     see: "Ver en la red",
-    simulated: "Simulada, no está en ninguna red",
+    simulated: "Simulada",
     account: "Cómo queda tu cuenta",
     kept: "Bonos bloqueados",
     keptNote: "Siguen siendo tuyos y siguen rindiendo.",

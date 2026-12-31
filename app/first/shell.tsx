@@ -35,11 +35,11 @@ export function SheetHead({ children, onBack, testId = "sheet-title" }: { childr
   );
 }
 
-/** How something ended and what there is to say of it, side by side in the middle: nothing stands alone. */
+/** How something ended and what there is to say of it, the words at the left and the sign at the right. */
 export const Outcome = ({ mark, children }: { mark: MarkName; children: ReactNode }) => (
-  <div className="flex items-center justify-center gap-3">
+  <div className="flex items-center justify-between gap-4">
+    <div className="min-w-0">{children}</div>
     <Mark name={mark} className="size-10" />
-    {children}
   </div>
 );
 
@@ -116,11 +116,11 @@ export function Shell({ open, turn, label, testId, onClose, giveBackFocus, child
       onClick={(event) => {
         if (pressedOutside.current && event.target === event.currentTarget) onClose();
       }}
-      className="sheet mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-[520px] flex-col sm:max-w-[460px] overflow-hidden border border-b-0 border-ink bg-surface p-0 leading-[1.3] text-ink open:flex sm:my-auto sm:border-b"
+      className="sheet mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-[520px] flex-col sm:max-w-[420px] overflow-hidden border border-b-0 border-ink bg-surface p-0 leading-[1.3] text-ink open:flex sm:my-auto sm:border-b"
     >
       {shown === null ? null : (
         <>
-          <div ref={content} tabIndex={-1} className="sheet-body min-h-0 overflow-y-auto overscroll-contain p-5 pb-(--sheet-foot) !outline-none [--sheet-foot:calc(20px+env(safe-area-inset-bottom))] [--sheet-side:20px] sm:px-6 sm:pt-6 sm:[--sheet-side:24px]">
+          <div ref={content} tabIndex={-1} className="sheet-body min-h-0 overflow-y-auto overscroll-contain p-5 pb-(--sheet-foot) !outline-none [--sheet-foot:calc(24px+env(safe-area-inset-bottom))] [--sheet-side:20px] sm:px-6 sm:pt-6 sm:[--sheet-side:24px]">
             {shown}
           </div>
           <button type="button" data-testid={`${testId}-close`} aria-label={copy.common.close} onClick={onClose} className="absolute right-2.5 top-2.5 z-10 grid size-11 place-items-center bg-surface hover:bg-desk">

@@ -115,11 +115,11 @@ const MARKS = {
 } as const;
 export type MarkName = keyof typeof MARKS;
 
-/** How something ended, on a full round seal: drawn stroke by stroke, and simply there for whoever asked for less motion. */
+/** How something ended, in a thin ring: drawn stroke by stroke, and simply there for whoever asked for less motion. */
 export const Mark = ({ name, className = "size-16" }: { name: MarkName; className?: string }) => (
   <svg viewBox="0 0 48 48" aria-hidden="true" data-testid="mark" data-mark={name} className={`shrink-0 ${MARKS[name].tone} ${className}`} fill="none" strokeLinecap="square" strokeLinejoin="miter">
-    <circle cx="24" cy="24" r="24" fill="currentColor" />
-    <path d={MARKS[name].path} strokeWidth="4" pathLength="1" strokeDasharray="1" className="animate-draw stroke-surface" />
+    <circle cx="24" cy="24" r="22.5" stroke="currentColor" strokeWidth="2.4" />
+    <path d={MARKS[name].path} stroke="currentColor" strokeWidth="3" pathLength="1" strokeDasharray="1" className="animate-draw" />
   </svg>
 );
 

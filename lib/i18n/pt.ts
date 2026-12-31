@@ -820,7 +820,7 @@ export const pt: Copy = {
     received: "Recebido",
     operation: "Operação",
     see: "Ver na rede",
-    simulated: "Simulada, não está em nenhuma rede",
+    simulated: "Simulada",
     account: "Como fica sua conta",
     kept: "Títulos bloqueados",
     keptNote: "Continuam sendo seus e continuam rendendo.",

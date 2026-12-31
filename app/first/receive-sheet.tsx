@@ -54,7 +54,7 @@ function Address({ address }: { address: string }) {
         </>
       }
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {/* An account of the simulation is no address: its code says so right under it. */}
         <figure className="flex flex-col items-center gap-2">
           <QrCode text={address} label={code} testId="receive-qr" className="w-full max-w-[184px]" />

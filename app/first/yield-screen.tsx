@@ -39,7 +39,7 @@ function Yield({ visit }: { visit: Visit }) {
       intro={
         <>
           <Title>{t.title}</Title>
-          <Document gap="gap-3" flat>
+          <Document gap="gap-6" flat>
             <div className="relative flex flex-col">
               <Main label={`${none ? t.exampleTitle : t.yoursTitle} · ${t.year.toLowerCase()}`} testId="yield-year" tone="text-positive">
                 {gain(year)}
@@ -53,23 +53,25 @@ function Yield({ visit }: { visit: Visit }) {
               )}
             </div>
             {none ? basis : null}
-            <dl className="grid grid-cols-2 divide-x divide-line border border-edge">
-              {[
-                { name: t.month, figure: gain(month), testId: "yield-month" },
-                { name: t.day, figure: gain(day, FINE), testId: "yield-day" },
-              ].map(({ name, figure, testId }) => (
-                <div key={testId} className="px-3.5 py-2.5">
-                  <dt className="text-note text-muted">{name}</dt>
-                  <dd className="numeric text-lead font-medium text-positive" data-testid={testId}>
-                    {figure}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {/* A year ahead is not money that is there. */}
-            <p className="text-center text-note text-muted">
-              <span data-testid="yield-rate">{fill(t.rate, { rate })}</span> · <span data-testid="yield-expected">{copy.account.growth.expected}</span>
-            </p>
+            <div className="flex flex-col gap-4">
+              <dl className="grid grid-cols-2 divide-x divide-line border border-edge">
+                {[
+                  { name: t.month, figure: gain(month), testId: "yield-month" },
+                  { name: t.day, figure: gain(day, FINE), testId: "yield-day" },
+                ].map(({ name, figure, testId }) => (
+                  <div key={testId} className="px-4 py-2.5">
+                    <dt className="text-note text-muted">{name}</dt>
+                    <dd className="numeric text-lead font-medium text-positive" data-testid={testId}>
+                      {figure}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {/* A year ahead is not money that is there. */}
+              <p className="text-center text-note text-muted">
+                <span data-testid="yield-rate">{fill(t.rate, { rate })}</span> · <span data-testid="yield-expected">{copy.account.growth.expected}</span>
+              </p>
+            </div>
           </Document>
         </>
       }

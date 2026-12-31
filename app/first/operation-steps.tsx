@@ -33,7 +33,7 @@ interface Operation {
   faucet?: ReactNode;
   questions: readonly Question[];
   /** What the press is about: the one strong figure of the summary. */
-  main: { label: string; value: ReactNode; testId: string };
+  main: { label: string; value: string; testId: string };
   /** Everything else that it does, line by line. */
   summary: ReactNode;
   /** One short line at most, and only when it may change somebody's mind. */
@@ -79,7 +79,7 @@ export function OperationSteps({ name, faucet, questions, main, summary, note, n
     {/* It stays through the steps: what it asks for is asked once. */}
     {notice}
     <div ref={box} key={at} role="group" aria-label={title || undefined} tabIndex={-1} data-testid="operation-step" data-step={last ? "confirm" : at + 1} className={`!outline-none ${at === 0 ? "" : "motion-safe:animate-appear"}`}>
-      <Document gap="gap-4" flat>
+      <Document gap="gap-6" flat>
         {last && bare ? (
           <div className="flex items-center gap-1">
             {back === undefined ? null : <StepBack onBack={back} />}
@@ -88,17 +88,19 @@ export function OperationSteps({ name, faucet, questions, main, summary, note, n
         ) : null}
         {question?.field}
         {last || question?.result ? (
-          <div className="flex flex-col gap-3" aria-live="polite" data-testid="lines">
-            {last ? (
-              <Main label={main.label} testId={main.testId}>
-                {main.value}
-              </Main>
-            ) : null}
-            <Rows>{last ? summary : question?.result}</Rows>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-6" aria-live="polite" data-testid="lines">
+              {last ? (
+                <Main label={main.label} testId={main.testId}>
+                  {main.value}
+                </Main>
+              ) : null}
+              <Rows>{last ? summary : question?.result}</Rows>
+            </div>
+            {last ? <StepsAhead steps={doing.steps} /> : null}
+            {last && note ? <p className="text-small leading-[1.4] text-muted">{note}</p> : null}
           </div>
         ) : null}
-        {last ? <StepsAhead steps={doing.steps} /> : null}
-        {last && note ? <p className="text-small leading-[1.4] text-muted">{note}</p> : null}
         <SheetFoot>
           {question === undefined ? (
             <Confirm name={name} doing={doing} action={action} explain={explain} disabled={blocked !== undefined}>

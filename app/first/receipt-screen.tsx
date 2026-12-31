@@ -11,7 +11,7 @@ import { addressEnds, formatWhen } from "@/lib/potosi";
 import { NETWORK_ACCOUNT } from "@/lib/potosi/accounts";
 import { useFigures } from "./figures";
 import { WITH_RECEIPT, hasReceipt } from "./operations";
-import { ButtonLink, Document, Ending, FIGURE, Fold, Folds, Lead, Line, Rows, Screen, Stamp, Title, Waiting } from "./parts";
+import { ButtonLink, Document, Ending, Fold, Folds, Lead, Line, Rows, Screen, Stamp, Title, Waiting, figureLook } from "./parts";
 import { useInSheet } from "./sheet";
 import { Outcome } from "./shell";
 import { TellAuthor } from "./tell-author";
@@ -113,16 +113,15 @@ export function Receipt({ hash }: { hash: string }) {
   const lines: Array<{ label: string; value: string; testId: string; whole?: string }> = [...(paid === null ? [] : [paid]), ...(recent ? now : [date])];
   const told = new Set(lines.map(({ testId }) => testId));
   const figure = (
-    <p className="min-w-0">
-      {/* In a sheet the headline has just said it. */}
-      <span className={inSheet ? "sr-only" : "block text-small text-muted"}>{t[did]}</span>
-      <span className={`block ${FIGURE}`} data-testid="receipt-amount" title={whole === amount ? undefined : whole}>
+    <p className="flex min-w-0 flex-col gap-2">
+      <span className="text-small text-muted">{t[did]}</span>
+      <span className={figureLook(amount)} data-testid="receipt-amount" title={whole === amount ? undefined : whole}>
         {amount}
       </span>
     </p>
   );
   const notes = (
-    <div className={inSheet ? "flex flex-col gap-2 text-center empty:hidden" : "contents"}>
+    <div className={inSheet ? "flex flex-col gap-2 empty:hidden" : "contents"}>
       {deposited ? <Lead testId="receipt-deposited">{t.earning}</Lead> : waiting ? <Lead testId="receipt-waiting">{t.notDeposited}</Lead> : null}
       {settled && statement.kept > 0n ? <Lead testId="receipt-free">{fill(t.free, { bonds: bonds(statement.kept) })}</Lead> : null}
     </div>
@@ -160,26 +159,26 @@ export function Receipt({ hash }: { hash: string }) {
         </>
       }
     >
-      <Document gap="gap-3" testId="receipt" hash={hash} flat>
+      <Document gap="gap-6" testId="receipt" hash={hash} flat>
         {inSheet ? (
-          <>
-            <Outcome mark="done">{figure}</Outcome>
-            {notes}
-          </>
+          <Outcome mark="done">{figure}</Outcome>
         ) : (
           <div className="flex items-end justify-between gap-3">
             {figure}
             <Stamp tone="positive">{toWallet ? t.delivered : t.received}</Stamp>
           </div>
         )}
-        <Rows>
-          {lines.map(({ label, value, testId, whole: exact }) => (
-            <Line key={testId} label={label} testId={testId} title={exact === value ? undefined : exact}>
-              {value}
-            </Line>
-          ))}
-          <Transaction hash={hash} url={operation.explorerUrl} />
-        </Rows>
+        <div className="flex flex-col gap-4">
+          <Rows>
+            {lines.map(({ label, value, testId, whole: exact }) => (
+              <Line key={testId} label={label} testId={testId} title={exact === value ? undefined : exact}>
+                {value}
+              </Line>
+            ))}
+            <Transaction hash={hash} url={operation.explorerUrl} />
+          </Rows>
+          {inSheet ? notes : null}
+        </div>
       </Document>
       {inSheet ? null : (
         <Folds>

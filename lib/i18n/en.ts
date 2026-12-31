@@ -821,7 +821,7 @@ export const en: Copy = {
     received: "Received",
     operation: "Operation",
     see: "See on the network",
-    simulated: "Simulated, not on any network",
+    simulated: "Simulated",
     account: "Your account now",
     kept: "Bonds locked",
     keptNote: "They are still yours and keep earning.",

@@ -33,7 +33,7 @@ export function PollarQuestion() {
   return (
     <Shell open={question !== null} turn={undefined} label={t.title} testId="pollar-question" onClose={() => question?.no()}>
       {question === null ? null : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
           <SheetHead>{t.title}</SheetHead>
           <div className="flex flex-col gap-2">
             <p className="text-pretty text-body leading-[1.45] text-muted">{t.text}</p>

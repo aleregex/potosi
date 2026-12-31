@@ -45,8 +45,9 @@ export function Screen(parts: Parts) {
 }
 
 function SheetParts({ intro, children, outro, actions, more }: Parts) {
+  // Apart from each other 24px; what belongs together is closer, inside each part.
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {intro}
       {children}
       {outro}
@@ -197,21 +198,23 @@ export function Line({ label, children, testId, title, size = "text-body", figur
 
 /** Lines that belong together, in one box with a hairline between them. */
 export const Rows = ({ children, testId, as: Tag = "div" }: { children: ReactNode; testId?: string; as?: "div" | "dl" | "ul" }) => (
-  <Tag data-testid={testId} className="divide-y divide-line border border-edge bg-surface empty:hidden [&>*]:px-3.5 [&>*]:py-2.5">
+  <Tag data-testid={testId} className="divide-y divide-line border border-edge bg-surface empty:hidden [&>*]:min-h-[52px] [&>*]:items-center [&>*]:px-4 [&>*]:py-2.5">
     {children}
   </Tag>
 );
 
 /** The one figure that a sheet is about, in the middle over its rows. */
-export const Main = ({ label, children, testId, tone = "" }: { label: ReactNode; children: ReactNode; testId?: string; tone?: string }) => (
-  <p className="flex flex-col gap-0.5 text-center">
+export const Main = ({ label, children, testId, tone = "" }: { label: ReactNode; children: string; testId?: string; tone?: string }) => (
+  <p className="flex flex-col gap-2 text-center">
     <span className="text-small text-muted">{label}</span>
-    <span className={`${FIGURE} ${tone}`} data-testid={testId}>
+    <span className={`${figureLook(children)} ${tone}`} data-testid={testId}>
       {children}
     </span>
   </p>
 );
-export const FIGURE = "numeric break-words text-[32px] font-semibold leading-[1.15] tracking-[-0.02em]";
+/** Smaller for a longer one: it stays in one line on a phone, also with a sign beside it. */
+export const figureLook = ({ length }: string) =>
+  `numeric break-words font-semibold leading-[1.1] tracking-[-0.02em] ${length <= 11 ? "text-[40px]" : length <= 14 ? "text-[32px]" : length <= 17 ? "text-[26px]" : "text-[20px]"}`;
 
 export const Hairline = ({ className = "my-1.5" }: { className?: string }) => <div aria-hidden="true" className={`shrink-0 border-t border-line ${className}`} />;
 
@@ -325,7 +328,7 @@ export function SheetFoot({ children, free = false }: { children: ReactNode; fre
     <div
       data-testid="sheet-foot"
       data-foot={inSheet || undefined}
-      className={`flex flex-col gap-2.5 ${
+      className={`flex flex-col gap-3 ${
         inSheet
           ? "sticky bottom-0 z-[5] -mx-(--sheet-side) bg-surface px-(--sheet-side) pb-(--sheet-foot) before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-linear-to-t before:from-surface before:to-transparent"
           : ""
