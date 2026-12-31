@@ -75,7 +75,7 @@ describe("the bonds that each kind of operation moves", () => {
     // Four reports, a day apart, bring the value 4% down: the loan is over the close line.
     for (let step = 0; step < 4; step += 1) {
       world.advance(DAY);
-      world.reportNav((world.price().nav * 99n) / 100n, world.now());
+      world.reportNav(world.price().nav - world.price().nav / 100n, world.now());
     }
     expect(world.close("friend", "owner").result).toBe("reported");
     world.advance(DAY);
