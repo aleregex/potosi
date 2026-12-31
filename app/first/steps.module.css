@@ -1,18 +1,20 @@
 /*
- * How it works. As it comes it is a plain section with three still scenes.
- * With `data-moving`, which only the script writes, the track is long and the
- * stage stays in the window while the page scrolls along it.
+ * How it works. As it comes it is a plain section with three still scenes, one
+ * under another. With `data-moving`, which only the script writes, the track is
+ * long, the stage stays in the window while the page scrolls along it, and the
+ * three steps go up through it like one strip.
  */
 
 .stage {
   display: flex;
   flex-direction: column;
-  padding-block: 32px;
+  padding-top: 32px;
 }
 
 .head {
   display: flex;
   min-height: 44px;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -26,20 +28,27 @@
 
 .steps {
   display: grid;
-  gap: 36px;
+  gap: 48px;
   margin-top: 20px;
 }
 
+/* The picture over its words, and beside them where there is room. */
 .step {
-  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 16px;
 }
 
-/* The scene keeps its shape at every size, and what is in it is measured by its width (`cqw`). */
+/*
+ * As wide as the window lets it, over the edges of the column on a tablet. It
+ * keeps its shape at every size, and what is in it is measured by its width (`cqw`).
+ */
 .scene {
+  --widest: min(100vw - 40px, 600px);
   position: relative;
-  width: 100%;
-  max-width: 340px;
-  margin: 0 auto 16px;
+  justify-self: center;
+  width: var(--widest);
   aspect-ratio: 100 / 87;
   container-type: inline-size;
   isolation: isolate;
@@ -61,7 +70,7 @@
   overflow: visible;
   fill: none;
   stroke: var(--metal);
-  stroke-width: 0.35;
+  stroke-width: 0.3;
 }
 
 .spark {
@@ -76,23 +85,15 @@
   transform-origin: 50% 47.1%;
 }
 
-.link {
-  display: none;
-  position: absolute;
-  inset: 0;
-}
-
 .track[data-moving] {
-  height: 720svh;
+  height: 450svh;
 }
 
-/* The bar of places covers the foot of a phone's window. */
 .track[data-moving] .stage {
   position: sticky;
   top: 0;
-  height: calc(100svh - var(--bar));
-  justify-content: center;
-  padding-block: 12px;
+  height: 100svh;
+  padding-top: 12px;
 }
 
 .track[data-moving] .skip {
@@ -107,55 +108,63 @@
   background: linear-gradient(var(--ink) 0 0) 0 / calc(var(--progress, 0) * 100%) 100% no-repeat var(--line);
 }
 
-/* As wide as its column, or as what the window leaves over the words. */
+/* From the line of the progress to the foot of the window. What is over or under it is not seen, but a reader of the screen still has the three texts. */
+.track[data-moving] .steps {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  margin-top: 0;
+  overflow-y: clip;
+}
+
+/* The bar of places covers the foot of a phone's window. */
+.track[data-moving] .step {
+  grid-area: 1 / 1;
+  padding-bottom: var(--bar);
+  translate: 0 calc(var(--place, 0) * 100%);
+  will-change: translate;
+}
+
+/* No taller than what the window leaves over the words. */
 .track[data-moving] .scene {
-  width: min(100%, max(80px, (100svh - var(--bar) - 230px) * 1.15));
+  width: min(var(--widest), max(80px, (100svh - var(--bar) - 200px) * 1.15));
 }
 
 .track[data-moving] [data-part] {
   will-change: translate, scale, opacity;
 }
 
-/* One at a time, in the same place. They are only see-through, so a reader of the screen still has the three texts. */
-@media (max-width: 63.99rem) {
-  .track[data-moving] .steps {
-    gap: 0;
-  }
-
-  .track[data-moving] .step {
-    grid-area: 1 / 1;
-    opacity: var(--turn, 0);
-  }
-}
-
 @media (min-width: 64rem) {
   .stage {
-    padding-block: 56px;
+    padding-top: 56px;
   }
 
   .steps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 32px;
+    gap: 72px;
     margin-top: 40px;
   }
 
+  .step {
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 720px);
+    align-items: center;
+    gap: 56px;
+  }
+
+  .words {
+    grid-area: 1 / 1;
+  }
+
   .scene {
-    max-width: none;
+    --widest: 100%;
+    grid-area: 1 / 2;
   }
 
-  .link {
-    display: block;
-  }
-
-  .track[data-moving] {
-    height: 660svh;
+  .track[data-moving] .stage {
+    padding-top: 24px;
   }
 
   .track[data-moving] .scene {
-    opacity: var(--shown, 1);
-  }
-
-  .track[data-moving] .step:not([data-active]) .name {
-    color: var(--muted);
+    width: min(100%, (100svh - 110px) * 1.15);
   }
 }

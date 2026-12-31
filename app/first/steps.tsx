@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import styles from "./steps.module.css";
-import { ORBIT, STILL, STOPS, TALL, WAITING, clamp, follow, posesAt, shownAt, stepAt, turnsAt, type Pose } from "./steps-timeline";
+import { ORBIT, STILL, STOPS, TALL, WAITING, clamp, follow, placesAt, posesAt, stepAt, type Pose } from "./steps-timeline";
 
 /** The drawings, with their own size in pixels. */
 const PIECES = {
@@ -15,7 +15,6 @@ const PIECES = {
   moon: [253, 290],
   arch: [521, 688],
   dollars: [420, 321],
-  ornament: [212, 195],
 } as const;
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -56,16 +55,6 @@ const Lines = ({ part, children }: { part?: string; children: ReactNode }) => (
   </svg>
 );
 
-/** From one scene to the next, where they are in a row. */
-const Link = ({ part }: { part: string }) => (
-  <div data-part={part} className={styles.link}>
-    <Lines>
-      <path d="M95 50q6.5 3 13 0" />
-    </Lines>
-    <Piece file="ornament" x={101.5} y={51.5} w={3.6} />
-  </div>
-);
-
 const Press = () => (
   <>
     <Lines part="queue">
@@ -80,13 +69,12 @@ const Press = () => (
     {WAITING.map(({ x, y }, index) => (
       <Piece key={index} file="coin" part={`waiting-${index}`} x={x} y={y} w={12} />
     ))}
-    <Link part="to-orbit" />
   </>
 );
 
 const Orbit = () => (
   <>
-    <Lines part="ring">
+    <Lines>
       <ellipse cx={ORBIT.x} cy={ORBIT.y} rx={ORBIT.rx} ry={ORBIT.ry} />
     </Lines>
     <Piece file="sun" part="sun" x={50} y={10.6} w={21} />
@@ -95,7 +83,6 @@ const Orbit = () => (
       <Piece key={stop} file="coin" part={`orbiting-${index}`} x={ORBIT.x} y={ORBIT.y} w={10} />
     ))}
     <Piece file="bond" part="held" x={50} y={44} w={46} />
-    <Link part="to-arch" />
   </>
 );
 
@@ -106,7 +93,7 @@ const Arch = () => (
       <Piece file="bond" part="kept" x={50} y={52.9} w={32} />
     </div>
     <Lines part="exchange">
-      <path d="M48.5 44h6M52.5 42l2 2-2 2" />
+      <path d="M50 44h5.5M53.5 42l2 2-2 2" />
     </Lines>
     <Piece file="dollars" part="dollars" x={50} y={43} w={53} />
   </>
@@ -118,10 +105,9 @@ const SCENES = [Press, Orbit, Arch];
 function draw(track: HTMLElement, progress: number) {
   const poses = posesAt(progress);
   for (const piece of track.querySelectorAll<HTMLElement>("[data-part]")) Object.assign(piece.style, styleOf(poses[piece.dataset.part!]));
-  const [shown, turns, now] = [shownAt(progress), turnsAt(progress), stepAt(progress)];
+  const [places, now] = [placesAt(progress), stepAt(progress)];
   track.querySelectorAll<HTMLElement>("[data-step]").forEach((step, index) => {
-    step.style.setProperty("--shown", `${round(shown[index])}`);
-    step.style.setProperty("--turn", `${round(turns[index])}`);
+    step.style.setProperty("--place", `${round(places[index])}`);
     step.toggleAttribute("data-active", index === now);
   });
   track.style.setProperty("--progress", `${round(progress)}`);
@@ -139,15 +125,16 @@ const distance = (track: HTMLElement) => Math.max(1, track.offsetHeight - (track
 
 /**
  * How it works: a press strikes a bond, coins go around it, and an arch keeps
- * it while dollars come out. The scenes stay in the window while the page
- * scrolls past them, and the scroll moves them: side by side on a desk, one at
- * a time on a phone. It is a metaphor beside the words, never in their place.
- * What the server sends is the three scenes still, one under another on a
- * phone, and so they stay without scripts or for whoever asked for less motion.
+ * it while dollars come out beside it. The stage stays in the window while the
+ * page scrolls past it, and the scroll moves what is on it: one scene at a
+ * time, large, and the next one comes up from below. It is a metaphor beside
+ * the words, never in their place. What the server sends is the three scenes
+ * still, one under another, and so they stay without scripts or for whoever
+ * asked for less motion.
  */
 export function Steps() {
   const { copy } = useCopy();
-  const { title, steps, yield: paid } = copy.account.strip;
+  const { title, steps } = copy.account.strip;
   const track = useRef<HTMLDivElement>(null);
   const jump = useRef(() => {});
 
@@ -224,12 +211,12 @@ export function Steps() {
                   <div aria-hidden="true" className={styles.scene}>
                     <Scene />
                   </div>
-                  <div className="flex flex-col gap-1 border-t border-line pt-4">
-                    <h3 className={`${styles.name} font-serif text-head font-semibold leading-[1.25]`}>
-                      <span className="numeric mr-2 font-medium text-muted">{index + 1}</span>
+                  <div className={`${styles.words} flex flex-col gap-1 lg:gap-3`}>
+                    <h3 className="font-serif text-title font-semibold leading-[1.2] lg:text-[40px] lg:leading-[1.12]">
+                      <span className="numeric mr-2 font-medium text-muted lg:mb-2 lg:block lg:text-[26px]">{index + 1}</span>
                       {name}
                     </h3>
-                    <p className="text-body leading-[1.5] text-muted">{text}</p>
+                    <p className="text-body leading-[1.5] text-muted lg:text-[19px]">{text}</p>
                   </div>
                 </li>
               );
@@ -237,7 +224,6 @@ export function Steps() {
           </ol>
         </div>
       </div>
-      <p className="border-t border-line pt-4 text-body leading-[1.45] text-positive">{paid}</p>
     </section>
   );
 }

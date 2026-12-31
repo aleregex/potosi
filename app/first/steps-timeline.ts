@@ -63,45 +63,46 @@ function press(t: number): Poses {
 /** Coins go around the bond, one more each time, under the sun and the moon. */
 function orbit(t: number): Poses {
   const coins = STOPS.map((stop, index) => {
-    const way = ease(t, 0.13 + index * 0.059, 0.4 + index * 0.064);
+    const way = ease(t, 0.02 + index * 0.062, 0.36 + index * 0.08);
     const angle = (mix(-150, stop, way) * Math.PI) / 180;
     return [
       `orbiting-${index}`,
-      { x: ORBIT.rx * Math.cos(angle), y: ORBIT.ry * Math.sin(angle), rotate: mix(-25, 5, way), scale: mix(0.35, 1, way) * mix(0.75, 1.15, index / 8), opacity: ease(t, 0.1 + index * 0.059, 0.19 + index * 0.059) },
+      { x: ORBIT.rx * Math.cos(angle), y: ORBIT.ry * Math.sin(angle), rotate: mix(-25, 5, way), scale: mix(0.35, 1, way) * mix(0.75, 1.15, index / 8), opacity: ease(t, index * 0.062, 0.1 + index * 0.062) },
     ];
   });
   return {
     ...Object.fromEntries(coins),
-    held: { y: mix(4, 0, ease(t, 0, 0.3)), rotate: -3, scale: mix(0.84, 1, ease(t, 0, 0.25)), opacity: ease(t, 0, 0.24) },
-    ring: { opacity: ease(t, 0.06, 0.35) },
-    sun: { rotate: mix(-18, 0, t), opacity: ease(t, 0.1, 0.33) },
+    held: { rotate: -3, scale: mix(0.92, 1, ease(t, 0, 0.3)) },
+    sun: { rotate: mix(-18, 0, t) },
     moon: { opacity: ease(t, 0.35, 0.65) },
   };
 }
 
-/** The bond is put away in the arch, dollars come out beside it, and at the end they are in the middle alone. */
+/** The bond is put away in the arch, and dollars come out beside it. Both stay. */
 function keep(t: number): Poses {
-  const kept = ease(t, 0.015, 0.17);
-  const aside = ease(t, 0.2, 0.39);
-  const out = ease(t, 0.32, 0.51);
-  const leave = ease(t, 0.73, 0.91);
-  const middle = ease(t, 0.7, 0.96);
+  const kept = ease(t, 0, 0.3);
+  const aside = ease(t, 0.36, 0.7);
+  const out = ease(t, 0.55, 0.95);
   return {
     // The arch and the bond in it move as one, so the bond never leaves its shelf.
-    niche: { x: mix(0, -23, aside), scale: mix(1, 0.76, aside) * mix(1, 0.87, leave), opacity: 1 - leave },
-    kept: { y: mix(-3, 0, kept), rotate: mix(-4, 1.5, kept), scale: mix(0.78, 1, kept), opacity: ease(t, 0.015, 0.13) },
-    exchange: { opacity: ease(t, 0.36, 0.5) * (1 - ease(t, 0.7, 0.77)) },
-    dollars: { x: mix(mix(-7, 23, out), 0, middle), rotate: mix(-6, -3, out), scale: mix(mix(0.54, 0.66, out), 1.07, middle), opacity: ease(t, 0.32, 0.48) },
+    niche: { x: mix(0, -24, aside), scale: mix(1, 0.8, aside) },
+    kept: { y: mix(-5, 0, kept), rotate: mix(-4, 1.5, kept), scale: mix(0.78, 1, kept), opacity: ease(t, 0, 0.2) },
+    exchange: { opacity: ease(t, 0.7, 0.95) },
+    dollars: { x: mix(4, 25, out), rotate: mix(-6, -3, out), scale: mix(0.54, 0.7, out), opacity: ease(t, 0.55, 0.8) },
   };
 }
 
-/** Every drawing at `progress`. */
+/** When one step gives its place to the next one. */
+const CHANGES = [
+  [0.23, 0.39],
+  [0.61, 0.77],
+] as const;
+
+/** Every drawing at `progress`. A scene begins as it arrives, and is whole before it leaves. */
 export const posesAt = (progress: number): Poses => ({
-  ...press(part(progress, 0.015, 0.29)),
-  ...orbit(part(progress, 0.37, 0.6)),
-  ...keep(part(progress, 0.71, 0.94)),
-  "to-orbit": { opacity: ease(progress, 0.335, 0.38) },
-  "to-arch": { opacity: ease(progress, 0.665, 0.71) },
+  ...press(part(progress, 0.01, 0.23)),
+  ...orbit(part(progress, 0.33, 0.6)),
+  ...keep(part(progress, 0.71, 0.9)),
 });
 
 /**
@@ -111,23 +112,25 @@ export const posesAt = (progress: number): Poses => ({
  */
 export const STILL: Poses = {
   ...posesAt(1),
-  ...press(1),
   ...Object.fromEntries(Object.entries(press(0)).filter(([name]) => name === "queue" || name.startsWith("waiting"))),
-  ...keep(0.6),
 };
 
-/** Which of the three steps is being told. */
-export const stepAt = (progress: number): 0 | 1 | 2 => (progress < 0.34 ? 0 : progress < 0.67 ? 1 : 2);
+/** Which of the three steps is being told: the one that fills more of the stage. */
+export const stepAt = (progress: number) => CHANGES.filter(([from, to]) => progress >= (from + to) / 2).length;
 
-/** In a row: how much of each scene is there. What was told stays. */
-export const shownAt = (progress: number) => [1, ease(progress, 0.345, 0.38), ease(progress, 0.675, 0.71)] as const;
-
-/** One at a time: how much of each step is there. One is gone before the next one comes, so two texts are never over each other. */
-export const turnsAt = (progress: number) => [1 - ease(progress, 0.3, 0.335), ease(progress, 0.345, 0.38) * (1 - ease(progress, 0.635, 0.665)), ease(progress, 0.675, 0.71)] as const;
+/**
+ * Where each step is, in heights of the stage: 0 in it, 1 under it, -1 over it.
+ * They go up like one strip: the next one comes from below as the other leaves,
+ * so the stage is never empty and two texts are never over each other.
+ */
+export function placesAt(progress: number): readonly number[] {
+  const gone = CHANGES.reduce((sum, [from, to]) => sum + ease(progress, from, to), 0);
+  return [0, 1, 2].map((step) => clamp(step - gone, -1, 1));
+}
 
 /** What is drawn follows the scroll with a little delay and never faster than this, so that a jump of the wheel is not a jump of the press. The scroll itself is the browser's. */
-const LAG = 200;
-const FASTEST = 0.00048;
+const LAG = 160;
+const FASTEST = 0.0009;
 
 /** The progress to draw next, `elapsed` milliseconds after `shown`, on the way to `target`. */
 export function follow(shown: number, target: number, elapsed: number): number {

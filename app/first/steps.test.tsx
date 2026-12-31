@@ -7,7 +7,7 @@ import { CopyProvider } from "@/app/copy";
 import { COPY } from "@/lib/i18n/load";
 import { renderScreen } from "@/tests/render";
 import { Steps } from "./steps";
-import { STILL, follow, posesAt, shownAt, stepAt, turnsAt } from "./steps-timeline";
+import { STILL, follow, placesAt, posesAt, stepAt } from "./steps-timeline";
 
 const LOCALES = ["es", "en", "pt"] as const;
 const track = () => screen.getByTestId("how-track");
@@ -54,17 +54,16 @@ function movingWindow() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("how it works", () => {
-  it.each(LOCALES)("has its title, the three steps in order and who pays, before any script, in %s", (locale) => {
+  it.each(LOCALES)("has its title and the three steps in order, before any script, in %s", (locale) => {
     const html = renderToString(
       <CopyProvider locale={locale} copy={COPY[locale]}>
         <Steps />
       </CopyProvider>,
     );
     const page = new DOMParser().parseFromString(html, "text/html");
-    const { title, steps, yield: paid } = COPY[locale].account.strip;
+    const { title, steps } = COPY[locale].account.strip;
     expect(page.querySelector("h2")?.textContent).toBe(title);
     expect([...page.querySelectorAll("li")].map((one) => [one.querySelector("h3")?.textContent, one.querySelector("p")?.textContent])).toEqual(steps.map(({ name, text }, index) => [`${index + 1}${name}`, text]));
-    expect(page.body.textContent).toContain(paid);
     // Nothing moves until the script says so, and nothing the still scenes need is out of sight.
     expect(page.querySelector("[data-moving]")).toBeNull();
     for (const name of ["waiting-0", "struck", "held", "orbiting-8", "niche", "kept", "dollars"]) expect(page.querySelector<HTMLElement>(`[data-part="${name}"]`)?.style.opacity, name).toBe("1");
@@ -108,7 +107,7 @@ describe("how it works", () => {
     const second = seen(2_100);
     expect(second[0]).toEqual(["2"]);
     expect(seen(4_200)[0]).toEqual(["3"]);
-    expect(piece("niche").style.opacity).toBe("0");
+    expect(track().querySelector<HTMLElement>('[data-step="3"]')!.style.getPropertyValue("--place")).toBe("0");
     expect(seen(2_100)).toEqual(second);
     expect(seen(0)).toEqual(first);
   });
@@ -147,25 +146,28 @@ describe("the moments of the scroll", () => {
     expect(["waiting-0", "waiting-1", "waiting-2"].map((name) => poses[name].opacity)).toEqual([0, 0, 0]);
     expect(poses.strike.opacity).toBeGreaterThan(0.9);
     expect(poses.struck.opacity).toBe(0);
-    expect(posesAt(0.29).struck).toEqual({ x: 0, y: 0, rotate: -7, scale: 1, opacity: 1 });
+    expect(posesAt(0.23).struck).toEqual({ x: 0, y: 0, rotate: -7, scale: 1, opacity: 1 });
   });
 
-  it("shows the bond in its arch and the dollars together before the dollars are alone", () => {
-    const both = posesAt(0.85);
-    expect([both.niche.opacity, both.kept.opacity, both.dollars.opacity, both.exchange.opacity]).toEqual([1, 1, 1, 1]);
-    expect(both.niche.x! < 0 && both.dollars.x! > 0).toBe(true);
-    expect([posesAt(1).niche.opacity, posesAt(1).dollars.x]).toEqual([0, 0]);
-    expect([STILL.niche.opacity, STILL.kept.opacity, STILL.dollars.opacity]).toEqual([1, 1, 1]);
+  it("ends on the bond in its arch with the dollars beside it, and stays there", () => {
+    const end = posesAt(1);
+    expect([end.niche.opacity ?? 1, end.kept.opacity, end.dollars.opacity, end.exchange.opacity]).toEqual([1, 1, 1, 1]);
+    expect(end.niche.x! < 0 && end.dollars.x! > 0).toBe(true);
+    expect(posesAt(0.9)).toEqual(end);
+    for (const now of moments) if (posesAt(now).dollars.opacity! > 0) expect(posesAt(now).kept.opacity, `${now}`).toBe(1);
+    expect([STILL.niche, STILL.kept, STILL.dollars]).toEqual([end.niche, end.kept, end.dollars]);
   });
 
-  it("never has two steps in the same place, and in a row keeps what was told", () => {
+  it("takes the steps up like one strip: always one stage full of them, and only upwards", () => {
+    let before = placesAt(0);
     for (const now of moments) {
-      const turns = turnsAt(now);
-      expect(turns.filter((turn) => turn > 0).length, `${now}`).toBeLessThanOrEqual(1);
-      const here = turns.findIndex((turn) => turn > 0);
-      if (here >= 0) expect(stepAt(now), `${now}`).toBe(here);
+      const places = placesAt(now);
+      expect(places.reduce((sum, place) => sum + 1 - Math.abs(place), 0), `${now}`).toBeCloseTo(1);
+      expect(Math.abs(places[stepAt(now)]), `${now}`).toBeLessThanOrEqual(0.501);
+      places.forEach((place, step) => expect(place).toBeLessThanOrEqual(before[step]));
+      before = places;
     }
-    expect([shownAt(0), shownAt(0.5), shownAt(1)]).toEqual([[1, 0, 0], [1, 1, 0], [1, 1, 1]]);
+    expect([placesAt(0), placesAt(0.5), placesAt(1)]).toEqual([[0, 1, 1], [-1, 0, 1], [-1, -1, 0]]);
   });
 
   it("follows the scroll without passing it or going faster than its limit", () => {
@@ -173,7 +175,7 @@ describe("the moments of the scroll", () => {
       let [shown, frames] = [from, 0];
       while (shown !== to) {
         const next = follow(shown, to, 16);
-        expect(Math.abs(next - shown)).toBeLessThanOrEqual(0.48 * 0.016 + 0.001);
+        expect(Math.abs(next - shown)).toBeLessThanOrEqual(0.9 * 0.016 + 0.001);
         expect(next >= 0 && next <= 1).toBe(true);
         shown = next;
         expect(++frames).toBeLessThan(1_000);
