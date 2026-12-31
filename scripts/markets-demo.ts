@@ -169,22 +169,25 @@ async function main(): Promise<void> {
   await mintUsdc(arbitrageur.address);
   check(usdcBalance(arbitrageur.address) >= pay, "the faucet gave enough USDC");
   const nav = () => amountOf(PRICE, "nav_accrued");
+  // What the vault counts a bond at when it gives one for PTSI: never under the official value (docs/vault.md).
+  const redeemPrice = () => amountOf(PRICE, "redeem_price");
   const planned = redeemedBonds(amountOut(pay, sold.usdc, sold.ptsi), nav(), feeBps);
   await ensureReserve(planned.gross);
   const usdcBefore = usdcBalance(arbitrageur.address);
   const bought = swapAsQuoted(pair, "arbitrageur", arbitrageur, USDC, pay);
   const spent = usdcBefore - usdcBalance(arbitrageur.address);
 
-  const navBefore = nav();
+  const priceBefore = redeemPrice();
   const bondsBefore = balance(BOND, arbitrageur.address);
   send(`arbitrageur: redeem ${show(bought)} PTSI for bonds`, VAULT, arbitrageur, [
     ...["redeem", "--caller", arbitrageur.address, "--ptsi_amount", `${bought}`],
   ]);
+  const priceAfter = redeemPrice();
   const navAfter = nav();
   const bonds = balance(BOND, arbitrageur.address) - bondsBefore;
   // The official value accrues by the second, so the payout is bounded by both.
-  const most = redeemedBonds(bought, navBefore, feeBps).out;
-  const least = redeemedBonds(bought, navAfter, feeBps).out;
+  const most = redeemedBonds(bought, priceBefore, feeBps).out;
+  const least = redeemedBonds(bought, priceAfter, feeBps).out;
   check(bonds >= least && bonds <= most, `redeem paid ${show(bonds)} bonds, as docs/vault.md says`);
   check(balance(PTSI, arbitrageur.address) === 0n, "the PTSI bought was burned");
 

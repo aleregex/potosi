@@ -4,6 +4,8 @@
 
 **Potosí puts tokenized Treasury bonds to work on Stellar. You deposit your bonds and take out digital dollars (PTSI, our own token) against them, without selling them and without interest. You give the dollars back and withdraw your bonds, which never stopped earning.**
 
+Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). The first commit is from {{first-commit}}, and everything of ours here was written from that day on (`git log --reverse`).
+
 **https://potosi-lemon.vercel.app** opens an account on testnet, Stellar's test network, in two taps, with no wallet and with test money ([limits today](#limits-today)).{{video}}
 
 ![The walk through the app: the first screen, Bonds with nothing in it, Loan, borrowing dollars in a sheet over it, the receipt, Bonds some days later, Account with its movements, giving the dollars back, and a request over the limit that is refused](docs/img/walk.gif)
@@ -18,6 +20,10 @@ The simulated app on a desktop, one picture per step. Below, the same app on a p
 
 - **Somebody who holds tokenized Treasury bonds and needs dollars without selling them** ([how it works](docs/vault.md#how-it-works), [the alternatives](docs/market.md#what-a-holder-who-needs-dollars-can-do)).
 - **A wallet or app developer who wants to offer that**, with [one button](examples/spend-without-selling.tsx) and the client of [`lib/potosi`](lib/potosi), installed from a tarball that `pnpm client:pack` builds; it is not on the npm registry yet ([the wallet's side](docs/market.md#who-adopts-it)).
+
+**What Potosí earns.** No interest: {{fee-sell}} when somebody sells bonds to the vault for PTSI and {{fee-redeem}} when somebody exchanges PTSI for bonds, which is nothing on a loan that is opened and paid back ([what it earns](docs/market.md#what-it-earns)).
+
+**Why somebody would use it.** A holder who wants dollars today finds a lender and pays interest, or sells the bonds. Here no lender has to come first and there is no interest ([the alternatives](docs/market.md#what-a-holder-who-needs-dollars-can-do), [what that leaves open](#limits-today)).
 
 Outside use so far, on testnet: of the {{accounts-total}} accounts that had used the vault on {{accounts-date}}, {{accounts-not-ours}} are confirmed as somebody else's, and {{testers-named}} ([how they are counted](docs/simulated.md#testnet)).
 
@@ -48,14 +54,27 @@ pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 
 ## What is different here
 
+- **No lender and no interest.** The other ways to get dollars out of a tokenized bond on Stellar need somebody else's dollars first: a buyer's, the issuer's or a lender's. Potosí issues its own, PTSI, against bonds you keep ([the two compared](docs/market.md#the-lending-market-that-exists)).
 - **The share you can take out falls as the price gets old**, from {{limit-fresh}} of the bonds' value to {{limit-aged}}, and after {{pause-age}} no new dollars are issued ([the rule](docs/vault.md#when-the-price-gets-old)).
 - **A pushed price lends nothing.** On {{february-date}} one small trade moved the market price of USTRY, a tokenized Treasury bond, from {{february-price-before}} to {{february-price-pushed}}, and a lending pool on Stellar lent {{february-lent}} against {{february-worth}} of bonds. Our contracts, given the same bonds, price and requests, refuse all three loans ([the replay](docs/february.md), [its limits](docs/february.md#what-it-does-not-show), `pnpm february --offline`).
 - **The rule between two official values was tried on a real bond.** Replayed over {{accrual-updates}} values of USTRY, the small amount we add each day left the price at most {{accrual-worst}} basis points too high, and {{accrual-worst-silence}} after any silence in those months. That amount was chosen on that same history ([method and limits](docs/accrual.md)).
-- **No lender has to put dollars in first, and there is no interest** ([the two compared](docs/market.md#the-lending-market-that-exists)).
+
+| | Potosí | Selling the bond | Borrowing in a lending pool |
+|---|---|---|---|
+| [Whose dollars](docs/market.md#the-lending-market-that-exists) | The vault's own: PTSI, issued against your bonds | A buyer's | Lenders' |
+| [Interest](docs/vault.md#how-it-works) | None | None: the bond is sold | Yes |
+| [When no dollars are waiting](docs/market.md#selling-instead) | The loan is made all the same. PTSI becomes other dollars only where somebody buys it ([limits today](#limits-today)) | No sale, or a lower price the larger it is | No loan |
+| [Your bonds](docs/market.md#what-a-holder-who-needs-dollars-can-do) | Stay yours and keep earning | Sold | Stay yours |
 
 ![Table of three loans: a lender that believes the market price grants all three, and Potosí refuses all three](docs/img/desktop-february.png)
 
 The three loans of that day under two rules, on [Break It](docs/break-it.md). The lender in the picture is a model that believes the pushed price.
+
+## What holds PTSI near a dollar
+
+Anybody can exchange PTSI at the vault for bonds, less {{fee-redeem}}, with a bond counted at its official value: the highest of thirty days, or the market's when that is higher. So when PTSI is cheap in a market, buying it there and exchanging it pays, and that buying lifts its price back to about {{ptsi-floor}} dollars ([why it stops there](docs/markets.md#why-the-price-returns-to-1)).
+
+Shown on testnet on {{peg-date}}, in the pool of today: {{peg-steps}} ([the whole run](docs/evidence/markets-demo.txt), [what it leaves out](docs/markets.md#what-this-shows-and-what-it-does-not)). The dollars in that pool are ours, and the account that bought was the demo's own. The app shows that price, in colour, on [its overview](https://potosi-lemon.vercel.app/vault).
 
 ## What works on testnet today
 
@@ -64,16 +83,20 @@ The three loans of that day under two rules, on [Break It](docs/break-it.md). Th
 | The whole loan | {{built-screens}} screens in English and Spanish. A test walks from **Start**, the first of the two taps, to the bonds back with real transactions, and fails above {{one-tap-limit}} | [The screens](docs/app.md#the-fifteen-screens), [the test](tests/e2e/one-tap.spec.ts) |
 | Contracts | {{built-contracts}} of ours: vault, PTSI, price and test bond. Also {{built-price-sources}} stand-in price sources and a desk that sells test bonds | [Addresses](docs/running.md#what-is-deployed-on-testnet), [every deployment](CHANGELOG.md) |
 | Attacks | {{attacks-recorded}} recorded, all refused | `pnpm break-it --no-admin` runs three of them; [the others need two signatures](docs/running.md#what-stops-working) |
+| A helper that can only help | You name one key, usually a program, to look after your loan. Inside limits you set, it adds your bonds to the loan or pays your debt, and takes nothing out. On Break It, a helper's key that tries to is refused | [The screen](https://potosi-lemon.vercel.app/agent), [the rule](docs/agent.md), [Break It](https://potosi-lemon.vercel.app/break-it) |
+| Pay without selling | The Pay screen sends dollars to somebody straight from the bonds you set aside, in one step. You owe those dollars, and the bonds stay yours | [The screen](https://potosi-lemon.vercel.app/pay), [what it does](docs/app.md#what-each-call-must-do) |
 | PTSI in other protocols | A swap pool on Soroswap and a lending pool on Blend, with our own liquidity | [Markets](docs/markets.md) |
-| Around it | Signing in through Pollar, whose passkey is the one the published site offers. The app's own passkey accounts run only where there is no key of Pollar's. A helper with a narrow key, an API paid per call | [Entry](docs/entry.md), [helper](docs/agent.md), [API](docs/x402.md) |
+| Around it | Signing in through Pollar, whose passkey is the one the published site offers. The app's own passkey accounts run only where there is no key of Pollar's. An API paid per call | [Entry](docs/entry.md), [API](docs/x402.md) |
 
 On testnet the contracts and transactions are real. The bond is a test token that nothing backs, the price sources are ours, and the dollars can be sent and swapped, not spent in a shop ([every stand-in](docs/simulated.md)). The rest of what is built, with its numbers: [the full table](docs/verification.md#what-is-built-and-what-checks-it).
+
+### Contracts on testnet{{contracts}}The ones before these, and what changed: [every deployment](CHANGELOG.md).
 
 ## Limits today
 
 - {{reviews-limit}} From our own review {{findings-open}} findings are open, {{findings-levels}} ([in detail](docs/security.md#open-findings)): {{findings-links}}. Testnet has all the open ones but [S-11](docs/security.md#s-11), which needs a Stellar asset as the bond. The main way in depends on Pollar's service, and its packages are a release candidate, pinned to one version. Entering without signing in needs neither ([entry](docs/entry.md#signing-in-through-pollar)).
 - **One person is still the admin** of the price and the vault, and the bond's issuer. That account needs two signatures of three, but the author holds all three keys, on three devices: that protects against one lost or copied device, not against the author ([S-18](docs/security.md#s-18), `pnpm admin:signers --check`). Its changes to the price rules wait five days on chain, inside bounds ([S-15](docs/security.md#s-15)), and the price reporter's key can no longer drain the reserve ([S-14](docs/security.md#s-14), [rehearsed](docs/evidence/release-rehearsal.txt)); [the contracts before](docs/release.md) have both faults. The [mainnet plan](docs/mainnet.md#keys) asks for two signatures of three as well.
-- **New dollars stop without two price readings under {{reading-age}} old.** On the only two feeds of the real bond's price, that would have left dollars available {{freshness-now}} of the time, against {{freshness-before}} with the {{freshness-before-age}} of the contracts before ([the table](docs/freshness.md)). On testnet we write the readings ourselves. Only one of the two feeds could contradict a wrong official value ([prices](docs/mainnet.md#prices)).
+- **New dollars stop without two price readings under {{reading-age}} old.** On the only two feeds of the real bond's price, that would have left dollars available {{freshness-now}} of the time, against {{freshness-before}} with the {{freshness-before-age}} of the contracts before ([the table](docs/freshness.md)). On testnet the official value is copied from USTRY's real one, read from RedStone's feed on Stellar mainnet, whenever that feed stores a newer one, and the market sources are test oracles of ours, refreshed around it (`node scripts/report-nav.ts --check` says whether the value testnet holds is a real one). Only one of the two feeds could contradict a wrong official value ([prices](docs/mainnet.md#prices)).
 - **The issuer can freeze the bonds or take them back**, and no code can prevent it. The loss falls on a frozen holder first, the reserve next and whoever leaves last after that ([freeze.md](docs/freeze.md)).
 - **Use, of loans like this and of ours.** When a public report looked, lenders had put {{terms-supplied}} into the lending market that takes USTRY and {{terms-borrowed}} was borrowed, and on {{market-date}} the lending contracts we checked held {{market-lending}} of USTRY ([the evidence against us](docs/market.md#the-evidence-against-us), and [what Potosí earns](docs/market.md#what-it-earns), which is nothing on a loan that is opened and paid back). Of the {{accounts-total}} accounts on {{accounts-date}}, {{accounts-ours}} are ours, {{accounts-cannot-tell}} cannot be told apart from our own test runs, {{accounts-not-ours}} are confirmed as somebody else's, and {{testers-named}} ([how](docs/simulated.md#testnet)). Selling the bond itself loses more the larger the sale: on {{selling-day}}, {{selling-small-bonds}} USTRY sold at once would have lost {{selling-small-cost}} on Stellar's exchange and {{selling-small-pool-cost}} in the largest swap pool, and {{selling-bonds}} would have lost {{selling-cost}} and {{selling-pool-cost}} ([four days before, the exchange had buyers](docs/market.md#selling-instead)). The only pools that take PTSI are test pools that we filled. The vault also swaps PTSI for bonds, less {{fee-redeem}} and only while it has bonds to give, so turning many PTSI into dollars meets those same losses.
 

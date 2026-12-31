@@ -25,6 +25,7 @@ import { firstScreenFigures, videoLink, type ContractsTime, type JudgeRun, type 
 import { attacksInSource, siteFigures, type SiteRecord } from "./live-site.ts";
 import { findingFigures } from "./findings.ts";
 import { MUTATION_FILE, type MutationRecord } from "./mutation.ts";
+import { PEG_RUN, pegRunFigures } from "./peg-run.ts";
 import { filesIn } from "./paths.ts";
 import { propertyTable, rustProperties, typescriptProperties, type PropertyTest } from "./property-tests.ts";
 import { qualityFigures } from "./quality-page.ts";
@@ -175,6 +176,7 @@ export function collect(): Record<string, string> {
     ...marketFiguresText(assets, quotes, terms),
     ...sellingFigures(JSON.parse(read("docs/evidence/market-selling.json")) as SellingRecord),
     ...roundTripFigures(JSON.parse(read(ROUND_TRIPS_FILE)) as SavedRecord),
+    ...pegRunFigures(read(PEG_RUN)),
     ...findingFigures(read("docs/security.md")),
     ...reviewFigures(JSON.parse(read(REVIEWS_FILE)) as Review[], (JSON.parse(read("package.json")) as { repository: string }).repository),
     ...freshnessFigures(),

@@ -91,13 +91,13 @@ Nothing is left locked in the old vault for this account. It keeps 1.1140812 old
 
 On 27 December 2026 the vault that asks its bond `authorized` was deployed, with a new test bond and PTSI, and the setup created a new pair and a new lending pool. The position and the liquidity in the ones before, the pair `CDD2U4PI…VPWL` and the Blend pool `CCOBT2BE…6LCG`, were left where they are.
 
-On 30 December 2026 the same happened with the vault of [the release](release.md): a new pair and a new lending pool, the ones on this page. The ones before, the pair `CA4N5VGZ…KIOO` and the Blend pool `CA7BH4WW…73DM`, were left where they are. **The demo runs below were made with those**, on 27 December 2026.
+On 30 December 2026 the same happened with the vault of [the release](release.md): a new pair and a new lending pool, the ones on this page. The ones before, the pair `CA4N5VGZ…KIOO` and the Blend pool `CA7BH4WW…73DM`, were left where they are. **The run of `pnpm markets:demo` below was made on the new pair**, on 31 December 2026, and the one of `pnpm blend:demo` on the lending pool before, on 27 December 2026.
 
 ## Why the price returns to 1
 
-`redeem` burns PTSI and pays bonds from the vault's reserve, worth 1 per PTSI at the official value less the 0.1% redemption fee ([vault.md](vault.md)). When PTSI is cheap in the pool, buying it there and redeeming it pays, and the buying raises the price. It stops paying when the next PTSI costs, with the pool's 0.3% fee, what its bonds are worth: at a pool price of about 0.996. That counts a bond at its official value: whoever has to sell it at once [gets less, and much less for a large amount](market.md#selling-instead), and stops sooner. So this mechanism brings the price back to about 40 bps under 1, not to 1.
+`redeem` burns PTSI and pays bonds from the vault's reserve, worth 1 per PTSI less the 0.1% redemption fee, with a bond counted at the highest of its official values of thirty days and the market ([vault.md](vault.md)). On the day of the run that was 0.03% above the official value, so the bonds received were that much fewer. When PTSI is cheap in the pool, buying it there and redeeming it pays, and the buying raises the price. It stops paying when the next PTSI costs, with the pool's 0.3% fee, what its bonds are worth: at a pool price of about 0.996. That counts a bond at its official value: whoever has to sell it at once [gets less, and much less for a large amount](market.md#selling-instead), and stops sooner. So this mechanism brings the price back to about 40 bps under 1, not to 1.
 
-`redeem` needs the reserve. The reserve only holds bonds that somebody sold to the vault (`sell`), less what was redeemed. On the day of the run it held 31.58 bonds from earlier sales, so the demo needed no sale; when it is short, the demo first has another account sell. With an empty reserve, `redeem_from` is the other way, under its own conditions; the demo does not use it.
+`redeem` needs the reserve. The reserve only holds bonds that somebody sold to the vault (`sell`), less what was redeemed. On the day of the run it held 1.01 bonds and the redemption needed 12.00, so the demo first had another account sell 11.99 bonds to the vault; when earlier sales left enough, it needs no sale. With an empty reserve, `redeem_from` is the other way, under its own conditions; the demo does not use it.
 
 ## The demo run
 
@@ -105,10 +105,11 @@ Output: [evidence/markets-demo.txt](evidence/markets-demo.txt), without the pack
 
 | Step | Result |
 |---|---|
+| Pool at the start | Price 0.9960731, 40 bps under 1: where an earlier run on this pair had left it |
 | Swap 2 PTSI for USDC and back | Each received exactly the router's quote. The round trip cost 0.0119347 PTSI |
-| Sell 13.0286056 PTSI | Price 0.9499048, 501 bps under 1. `peg:check` exit 1 |
-| Spend 11.7201895 USDC, redeem 12.0132197 PTSI | 11.0618945 bonds, worth 12.0012064 at 1.0849142: a gain of 0.2810169 |
-| Pool afterwards | Price 0.9960731, 40 bps under 1. `peg:check` exit 0 |
+| Sell 13.0553614 PTSI | Price 0.9461748, 539 bps under 1. `peg:check` exit 1 |
+| Spend 12.6819181 USDC, redeem 13.0245907 PTSI | 11.9885141 bonds, worth 13.0076996 at the official value of 1.0850135: a gain of 0.3257815 |
+| Pool afterwards | Price 0.9960789, 40 bps under 1. `peg:check` exit 0 |
 
 ## What this shows, and what it does not
 

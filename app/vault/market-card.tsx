@@ -46,11 +46,19 @@ function Pool({ market }: { market: Extract<MarketPrice, { available: true }> })
   const { rate, difference, side } = describeRate(market.price);
   return (
     <>
-      <p className="display mt-1 text-head" data-testid="market-rate">
+      <p
+        className={`display mt-1 break-words text-title ${market.ok ? "text-positive" : "text-danger"}`}
+        data-testid="market-rate"
+        data-state={market.ok ? "near" : "far"}
+      >
         1 {PTSI_SYMBOL} = {rate} USDC
       </p>
-      <p className="text-small" data-testid="market-difference">
-        {side === "at" ? "at 1 dollar" : `${difference} ${side} 1 dollar`}
+      <p className="text-small">
+        <span data-testid="market-difference">{side === "at" ? "at 1 dollar" : `${difference} ${side} 1 dollar`}</span>
+        {", "}
+        <span className="font-semibold" data-testid="market-state">
+          {market.ok ? "within 1% of 1 dollar" : "more than 1% from 1 dollar"}
+        </span>
       </p>
       <p className="mt-1 text-small text-muted" data-testid="market-pool">
         {formatAmount(market.ptsiReserve)} {PTSI_SYMBOL} and {formatAmount(market.usdcReserve)} USDC in the pool

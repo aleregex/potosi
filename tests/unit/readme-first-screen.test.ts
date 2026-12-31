@@ -59,10 +59,11 @@ function scoringWords(text: string): string[] {
 
 describe("the page before its reference part", () => {
   it.each([
-    ["Who it is for", ["accounts-total", "accounts-date", "accounts-not-ours", "testers-named"], ["docs/simulated.md#testnet", "docs/vault.md#how-it-works", "docs/market.md#who-adopts-it"]],
+    ["Who it is for", ["accounts-total", "accounts-date", "accounts-not-ours", "testers-named", "fee-sell", "fee-redeem"], ["docs/simulated.md#testnet", "docs/vault.md#how-it-works", "docs/market.md#who-adopts-it", "docs/market.md#what-it-earns"]],
     ["Try it", ["site-state", "loan-date", "loan-links", "loan-refused"], ["https://potosi-lemon.vercel.app/proof"]],
     ["Check it", ["judge-time", "contracts-time", "judge-checks", "claims", "tests-app", "tests-contracts", "mutants-caught", "mutants-viable"], ["JUDGE.md", "docs/verification.md#mutation-testing"]],
     ["What is different here", ["february-lent", "february-worth", "february-price-pushed", "limit-fresh", "limit-aged", "accrual-worst", "accrual-worst-silence"], ["docs/february.md", "docs/february.md#what-it-does-not-show", "docs/vault.md#when-the-price-gets-old", "docs/accrual.md"]],
+    ["What holds PTSI near a dollar", ["fee-redeem", "ptsi-floor", "peg-date", "peg-steps"], ["docs/markets.md#why-the-price-returns-to-1", "docs/evidence/markets-demo.txt", "docs/markets.md#what-this-shows-and-what-it-does-not"]],
     ["What works on testnet today", ["built-screens", "one-tap-limit", "built-contracts", "attacks-recorded"], ["docs/running.md#what-is-deployed-on-testnet", "docs/simulated.md", "docs/verification.md#what-is-built-and-what-checks-it"]],
     ["Limits today", ["terms-supplied", "terms-borrowed", "market-lending", "findings-open", "findings-levels", "findings-links", "fee-redeem", "reading-age", "freshness-now", "freshness-before", "freshness-before-age", "accounts-date", "accounts-total", "accounts-ours", "accounts-cannot-tell", "accounts-not-ours", "testers-named"], ["docs/market.md#the-evidence-against-us", "docs/market.md#what-it-earns", "docs/entry.md#signing-in-through-pollar", "docs/freeze.md", "docs/mainnet.md#prices", "docs/simulated.md#testnet", "docs/mainnet.md#keys", "docs/release.md", "docs/freshness.md", "docs/evidence/release-rehearsal.txt", "docs/security.md#open-findings", "docs/security.md#s-14", "docs/security.md#s-15", "docs/security.md#s-18"]],
     ["What is not finished", ["close-line", "mainnet-steps"], ["docs/running.md#what-is-not-finished", "docs/security.md#not-defended-and-accepted", "docs/security.md#shown-on-testnet"]],
@@ -101,8 +102,8 @@ describe("the page before its reference part", () => {
     expect(places).toEqual([...places].sort((a, b) => a - b));
   });
 
-  it("has the description, the live link, the trial, the check and what is different in its first 60 lines", () => {
-    const lines = readme.split("\n").slice(0, 60);
+  it("has the description, the live link, the trial, the check and what is different in its first 72 lines", () => {
+    const lines = readme.split("\n").slice(0, 72);
     const opening = lines.join("\n");
     for (const mark of ["**Potosí puts tokenized Treasury bonds to work", "**https://potosi-lemon.vercel.app**", section("Try it"), section("Check it"), section("What is different here")]) {
       expect(mark).not.toBe("");
@@ -117,8 +118,8 @@ describe("the page before its reference part", () => {
     expect(names).toEqual([...names].sort((a, b) => a - b));
   });
 
-  it("states no limit in its first 60 lines, only that the link is testnet and test money, with the way to the limits", () => {
-    const opening = readme.split("\n").slice(0, 60).join("\n");
+  it("states no limit in its first 72 lines, only that the link is testnet and test money, with the way to the limits", () => {
+    const opening = readme.split("\n").slice(0, 72).join("\n");
     for (const word of ["testnet", "test money", "](#limits-today)"]) expect(opening).toContain(word);
     expect(opening).not.toMatch(/\]\(docs\/security\.md|\bno audit|not audited|\bstolen\b|not finished|does not show|could not|cannot\b|\bnobody\b/i);
   });
