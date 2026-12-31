@@ -10,9 +10,10 @@ import { BPS, ONE } from "../../lib/potosi/break-it-rules.ts";
 
 export { BPS, contractErrorCode, failures, ONE, type Check } from "../../lib/potosi/break-it-rules.ts";
 
-export const USAGE = `Usage: pnpm break-it [--no-admin] [--record]
+export const USAGE = `Usage: pnpm break-it [--no-admin] [--record] [--json <file>]
   --no-admin   skip the two attacks that need the potosi-issuer identity
-  --record     after a complete run, write docs/evidence/break-it.json for the app`;
+  --record     after a complete run, write docs/evidence/break-it.json for the app
+  --json       write what this run did to that file, however it ends`;
 
 export type AttackId =
   | "over-mint"
@@ -33,7 +34,7 @@ export const REJECTIONS: Record<number, { name: string; why: string }> = {
   15: { name: "AgentLimitExceeded", why: "Over the limit the owner signed for this agent." },
 };
 
-export function parseBreakItArgs(argv: string[]): { noAdmin: boolean; record: boolean; help: boolean } {
+export function parseBreakItArgs(argv: string[]): { noAdmin: boolean; record: boolean; help: boolean; json?: string } {
   // `pnpm break-it -- --no-admin` passes the separator through.
   const args = argv[0] === "--" ? argv.slice(1) : argv;
   const { values } = parseArgs({
@@ -41,10 +42,12 @@ export function parseBreakItArgs(argv: string[]): { noAdmin: boolean; record: bo
     options: {
       "no-admin": { type: "boolean", default: false },
       record: { type: "boolean", default: false },
+      json: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
     },
   });
-  return { noAdmin: values["no-admin"], record: values.record, help: values.help };
+  const json = values.json === undefined ? {} : { json: values.json };
+  return { noAdmin: values["no-admin"], record: values.record, help: values.help, ...json };
 }
 
 /**

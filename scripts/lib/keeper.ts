@@ -10,14 +10,14 @@ import { DAY } from "../../lib/potosi/params.ts";
 import { BPS, mulDivCeil, toInputValue } from "../../lib/potosi/units.ts";
 
 export const USAGE = `Usage:
-  pnpm keeper --demo
+  pnpm keeper --demo [--json <file>]
       a proof run on testnet with two throwaway accounts
   pnpm keeper --user <G...> --helper <CLI identity name> [--once | --every <seconds>]
       run the helper's rule for a user who named that identity as their helper`;
 
 export type KeeperOptions =
   | { mode: "help" }
-  | { mode: "demo" }
+  | { mode: "demo"; json?: string }
   /** `every` is null for a single check. */
   | { mode: "user"; user: string; helper: string; every: number | null };
 
@@ -28,6 +28,7 @@ export function parseKeeperArgs(argv: string[]): KeeperOptions {
     args,
     options: {
       demo: { type: "boolean", default: false },
+      json: { type: "string" },
       user: { type: "string" },
       helper: { type: "string" },
       once: { type: "boolean", default: false },
@@ -36,12 +37,13 @@ export function parseKeeperArgs(argv: string[]): KeeperOptions {
     },
   });
   if (values.help) return { mode: "help" };
-  const { user, helper, every, once, demo } = values;
+  const { user, helper, every, once, demo, json } = values;
+  if (json !== undefined && !demo) throw new Error("--json goes with --demo only");
   if (demo) {
     if (user !== undefined || helper !== undefined || every !== undefined || once) {
       throw new Error("--demo takes no other option");
     }
-    return { mode: "demo" };
+    return json === undefined ? { mode: "demo" } : { mode: "demo", json };
   }
   if (user === undefined || helper === undefined) throw new Error("give --demo, or --user and --helper");
   if (!/^G[A-Z2-7]{55}$/.test(user)) throw new Error("--user is not a Stellar account address (G...)");
@@ -162,6 +164,8 @@ export interface CheckRecord {
   decision: Decision;
   hash: string | null;
   error: string | null;
+  /** Set when the check failed because testnet gave no answer. */
+  unanswered?: boolean;
 }
 
 /**

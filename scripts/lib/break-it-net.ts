@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { RecordedOracles, RecordedStep } from "../../lib/potosi/break-it-record.ts";
 import { sleep, untilTaken } from "./busy.ts";
+import { isSilent } from "./attack-run.ts";
 import { contractErrorCode, describeRejection, plainLabel, REJECTIONS, type Check } from "./break-it.ts";
 
 const NETWORK = "testnet";
@@ -126,14 +127,73 @@ export interface Health {
 
 export const health = () => view(VAULT, "health") as Health;
 
-/** Creates an account with a random name and funds it with Friendbot. */
+/** What the funder starts each throwaway account with, in stroops: 20 XLM. */
+const STARTING_BALANCE = "200000000";
+
+let funding: Signer | null | undefined;
+/** The accounts the funder created in this process, to be merged back into it. */
+const funded: Signer[] = [];
+
+/**
+ * The project's account that creates the throwaway ones, when
+ * POTOSI_ATTACK_FUNDER names its identity of your CLI config; null otherwise.
+ * A transaction then ties each of them to the project, but only if the account
+ * is on our list, so one that is not is refused before anything is sent.
+ */
+export function funder(): Signer | null {
+  if (funding !== undefined) return funding;
+  const name = process.env.POTOSI_ATTACK_FUNDER;
+  if (!name) return (funding = null);
+  const found = cli(["keys", "public-key", name]);
+  if (!found.ok) throw new Error(`the CLI has no identity ${name}, which POTOSI_ATTACK_FUNDER names`);
+  const list = JSON.parse(readFileSync(new URL("../../docs/evidence/our-accounts.json", import.meta.url), "utf8")) as { address: string }[];
+  if (!list.some(({ address }) => address === found.stdout)) {
+    throw new Error(`the funding account ${found.stdout} is not in docs/evidence/our-accounts.json: write it there first`);
+  }
+  return (funding = { name, address: found.stdout, options: [] });
+}
+
+/** The network answered and applied nothing: another transaction took the sequence number, or fees rose above ours. */
+const NOT_TAKEN = /TxBadSeq|TxInsufficientFee/i;
+
+/** Sends a classic operation, again while the network does not take it. */
+function operation(args: string[]) {
+  let result = cli(args);
+  for (let attempt = 1; attempt < 6 && !result.ok && NOT_TAKEN.test(result.stderr); attempt++) {
+    sleep(7_000);
+    result = cli(args);
+  }
+  return result;
+}
+
+/** Creates an account with a random name, funded by the funder or else by Friendbot. */
 export function account(role: string): Signer {
   const name = `potosi-${role}-${randomBytes(3).toString("hex")}`;
   const options = ["--config-dir", configDir()];
-  must(["keys", "generate", name, "--fund", "--network", NETWORK, ...options]);
+  const from = funder();
+  const fund = from ? [] : ["--fund"];
+  must(["keys", "generate", name, ...fund, "--network", NETWORK, ...options]);
   const address = must(["keys", "public-key", name, ...options]).stdout;
+  if (from) {
+    const create = ["tx", "new", "create-account", "--source-account", from.name, "--destination", address];
+    const result = operation([...create, "--starting-balance", STARTING_BALANCE, "--network", NETWORK]);
+    if (!result.ok) throw new Error(`the funder could not create an account:\n${result.stderr}`);
+    funded.push({ name, address, options });
+  }
   console.log(`  account ${role}: ${address}`);
   return { name, address, options };
+}
+
+/** Merges what the funder created back into it. A failure only leaves test XLM behind. */
+export function returnFunds(): void {
+  for (const { name, address, options } of funded.splice(0)) {
+    try {
+      const merge = ["tx", "new", "account-merge", "--source-account", name, "--account", funder()!.address];
+      if (!operation([...merge, "--network", NETWORK, ...options]).ok) console.error(`  ${address} was not merged back into the funder`);
+    } catch (error) {
+      console.error(`  ${address} was not merged back into the funder: ${(error as Error).message}`);
+    }
+  }
 }
 
 /** The issuer, if the CLI has its identity and it is the recorded admin. */
@@ -174,13 +234,9 @@ export function send(
   print: (line: string) => void = console.log,
 ): string {
   const args = invocation(id, signer.name, call, signer.options);
-  let result = cli(args);
-  // The price reporter may sign with the issuer too. A rejected sequence number
-  // means nothing was applied, so the call is sent again.
-  for (let attempt = 1; attempt < 6 && !result.ok && /TxBadSeq/i.test(result.stderr); attempt++) {
-    sleep(7_000);
-    result = cli(args);
-  }
+  // The price reporter may sign with the issuer too, and testnet's fees rise
+  // when it is busy. Nothing was applied then, so the call is sent again.
+  const result = operation(args);
   const hash = result.stderr.match(/Signing transaction: ([0-9a-f]{64})/)?.[1];
   // The CLI can give up waiting on a transaction that is applied all the same.
   const late = !result.ok && /submission timeout/i.test(result.stderr) && hash && applied(hash);
@@ -286,7 +342,10 @@ export async function unsigned(run: Run, what: string, signer: Signer, call: str
   const signed = must(["tx", "sign", "--sign-with-key", signer.name, ...network, simulated]).stdout;
   const hash = must(["tx", "hash", "--network", NETWORK, signed]).stdout;
   const sent = cli(["tx", "send", ...network, signed]);
-  const { successful } = await horizonTransaction(hash);
+  const { successful } = await horizonTransaction(hash).catch((error: Error) => {
+    // A transaction that never arrived is not on Horizon: say why it did not.
+    throw isSilent(sent.stderr) ? new Error(`${error.message}\n${sent.stderr}`) : error;
+  });
   console.log(`    tx ${hash}`);
   run.check(
     successful === false && !/"status":\s*"SUCCESS"/.test(sent.stdout),

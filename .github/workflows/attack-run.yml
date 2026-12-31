@@ -1,0 +1,103 @@
+name: Attack run
+
+# Runs, against the vault on Stellar testnet, the attacks that need no admin
+# signature (`pnpm break-it --no-admin`: over-mint, thieving agent, weekend) and
+# the helper's rule (`pnpm keeper --demo`). The other attacks need the admin's
+# signatures and are run by hand. The job summary lists each attack, what
+# refused it and every transaction; the same is uploaded as JSON. It fails when
+# something did not end as it has to, not when testnet does not answer
+# (scripts/attack-run-summary.ts).
+#
+# It needs one repository secret (Settings > Secrets and variables > Actions),
+# the S... key of a testnet-only account of the project:
+#   POTOSI_ATTACK_FUNDER_SECRET   stellar keys secret potosi-attack-funder
+# It creates every throwaway account of a run, so that a transaction ties each to
+# the project (docs/simulated.md#testnet), and gets what is left back. Its public
+# address has to be in docs/evidence/our-accounts.json, or the run fails.
+# Until the secret exists a run does nothing and says so.
+
+on:
+  schedule:
+    # Every six hours. In a run by hand on 2026-12-31, from a laptop, the three
+    # attacks took 3 minutes and the helper's demo under 3; installing adds about
+    # one. A run is stopped at 20 minutes, so one is over long before the next.
+    # Minute 37 is half an hour after the price reporter. GitHub may start a
+    # scheduled run late.
+    - cron: "37 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: attack-run
+  cancel-in-progress: false
+
+jobs:
+  attack:
+    name: Attack the vault
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # The stellar-cli action verifies the attestation of the downloaded binary.
+      attestations: read
+    steps:
+      - name: Check that the key is set
+        id: keys
+        env:
+          POTOSI_ATTACK_FUNDER_SECRET: ${{ secrets.POTOSI_ATTACK_FUNDER_SECRET }}
+        run: |
+          if [ -z "$POTOSI_ATTACK_FUNDER_SECRET" ]; then
+            echo "::notice::POTOSI_ATTACK_FUNDER_SECRET is not set: nothing was run."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.keys.outputs.ready == 'true'
+      # Reads the pnpm version from `packageManager` in package.json.
+      - uses: pnpm/action-setup@v6
+        if: steps.keys.outputs.ready == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.keys.outputs.ready == 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+      # Packages install before the key is anywhere on disk, and get none.
+      - name: Install the packages
+        if: steps.keys.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile --prod --ignore-scripts
+      - uses: stellar/stellar-cli@v26.1.0
+        if: steps.keys.outputs.ready == 'true'
+      - name: Load the identity
+        if: steps.keys.outputs.ready == 'true'
+        env:
+          POTOSI_ATTACK_FUNDER_SECRET: ${{ secrets.POTOSI_ATTACK_FUNDER_SECRET }}
+        # The key goes in through standard input and is never on a command line.
+        run: printf '%s\n' "$POTOSI_ATTACK_FUNDER_SECRET" | stellar keys add potosi-attack-funder --secret-key > /dev/null
+      # The summary step decides how the run ends, so neither of these two does.
+      - name: Attack the vault
+        if: steps.keys.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          # The name of the identity, not a key.
+          POTOSI_ATTACK_FUNDER: potosi-attack-funder
+        run: pnpm break-it --no-admin --json "$RUNNER_TEMP/break-it.json"
+      - name: Run the helper's demo
+        if: steps.keys.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          POTOSI_ATTACK_FUNDER: potosi-attack-funder
+        run: pnpm keeper --demo --json "$RUNNER_TEMP/keeper.json"
+      - name: Say what happened
+        if: steps.keys.outputs.ready == 'true'
+        run: >-
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/attack-run-summary.ts
+          --break-it "$RUNNER_TEMP/break-it.json" --keeper "$RUNNER_TEMP/keeper.json"
+          --out "$RUNNER_TEMP/attack-run.json"
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.keys.outputs.ready == 'true'
+        with:
+          name: attack-run
+          path: ${{ runner.temp }}/attack-run.json

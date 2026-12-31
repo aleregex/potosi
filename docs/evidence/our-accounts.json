@@ -642,5 +642,9 @@
   {
     "address": "GC42RN4LLUAITAA7OZLKKQTB6ONKD44JFG5RTV5TWVP4T2HZD3HOSNPZ",
     "what": "the author's own account on the published site, signed in with a passkey through Pollar on 31 December 2026 (docs/evidence/real-runs.json)"
+  },
+  {
+    "address": "",
+    "what": "TO FILL IN: public address of the account that funds the scheduled attack runs (.github/workflows/attack-run.yml, secret POTOSI_ATTACK_FUNDER_SECRET). Its owner writes it here"
   }
 ]

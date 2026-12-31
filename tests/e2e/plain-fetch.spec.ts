@@ -152,6 +152,7 @@ test("Break It has the last recorded run, with its date and a link to each trans
     expect(links).toContain(`${EXPLORER}/tx/${hash}`);
     expect(links).toContain(`${HORIZON}${hash}`);
   }
+  expect(links).toContain(`${REPOSITORY}/actions/workflows/attack-run.yml`);
   for (const file of ["docs/february.md", "docs/evidence/february-2026.json"]) expect(links).toContain(`${REPOSITORY}/blob/main/${file}`);
 });
 
