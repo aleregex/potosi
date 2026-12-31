@@ -2,7 +2,8 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MockClient, MockWorld, PotosiError, SCALE, TEST_WALLET_BONDS, heldByDebt, limitUse, mockBackend, saveRefusal, tabStore, type AccountAction, type ErrorName, type Locale } from "@/lib/potosi";
+import { MockClient, MockWorld, PotosiError, SCALE, TEST_WALLET_BONDS, heldByDebt, limitUse, mockBackend, saveRefusal, tabStore, type AccountAction, type ErrorName, type Locale, type PollarAccess } from "@/lib/potosi";
+import { accountsNamed } from "@/lib/tester-issue";
 import { renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
 import { BondsScreen } from "./bonds-screen";
@@ -1197,6 +1198,18 @@ describe("the line for whoever is not the author", () => {
     loan(REAL);
     on("testnet", REAL);
     expect((await screen.findByTestId("tell-sentence")).textContent).toContain(REAL);
+  });
+
+  it.each(["google", "wallet", "passkey"] as const)("opens the issue with the account that signed in through Pollar with %s", async (way) => {
+    loan(REAL);
+    const nothing = () => () => {};
+    const pollar: PollarAccess = {
+      ...{ load: async () => {}, wallets: async () => [], signIn: async () => REAL, cancel: () => {}, signOut: async () => {} },
+      ...{ current: () => ({ address: REAL, way }), onAsk: nothing, onQuestion: nothing, onEnd: nothing },
+    };
+    renderScreen(<FreeScreen />, { backend: { ...mockBackend(world), mode: "testnet", demo: null, pollar }, account: REAL, locale: "en" });
+    const issue = new URL((await screen.findByTestId("tell-github")).getAttribute("href")!);
+    expect(accountsNamed(issue.searchParams.get("body")!)).toEqual([REAL]);
   });
 
   it.each<[string, "testnet" | "mainnet" | "mock", string]>([
