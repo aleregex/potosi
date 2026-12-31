@@ -23,9 +23,9 @@ Outside use so far, on testnet: of the {{accounts-total}} accounts that had used
 
 ## Try it
 
-Open **https://potosi-lemon.vercel.app** and enter with a test account: it is a real testnet account, with nothing to install and no sign-up ([the ways in](docs/app.md#the-ways-in)). {{site-state}} On your computer, `pnpm dev` opens the simulated app, with no keys ([how to run](#how-to-run)).
+Open **https://potosi-lemon.vercel.app** and press **Start**, then **Enter without signing in** on `/login`. Those two taps open a real testnet account, with nothing to install and no sign-up ([the ways in](docs/app.md#the-ways-in)). {{site-state}} On your computer, `pnpm dev` opens the simulated app, with no keys ([how to run](#how-to-run)).
 
-- **The ways in.** With a key of [Pollar](https://docs.pollar.xyz/), a wallet service, the app offers Google, your own wallet or a passkey, and entering without signing in ([who holds the key, and who pays](docs/entry.md#signing-in-through-pollar)).
+- **The other ways in** on `/login` are **Continue with Google**, **Use my wallet** and **Use my fingerprint or face**. They go through [Pollar](https://docs.pollar.xyz/), a wallet service ([who holds the key, and who pays](docs/entry.md#signing-in-through-pollar)).
 - **A loan recorded on {{loan-date}}:** {{loan-links}}. In the same loan, {{loan-refused}}, which our script sent on purpose: the site asks by simulation and sends nothing when refused ([why](docs/simulated.md)).
 - **The last loan on testnet** has a page of text that needs no scripts, [`/proof`](https://potosi-lemon.vercel.app/proof): {{site-proof}}.
 - **Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts and attacks it, live. This repository's version has {{break-it-attacks}} [attacks](docs/break-it.md); {{site-attacks}}.
@@ -61,25 +61,21 @@ The three loans of that day under two rules, on [Break It](docs/break-it.md). Th
 
 | | What there is | See it |
 |---|---|---|
-| The whole loan | {{built-screens}} screens in English and Spanish. A test walks from the first tap to the bonds back with real transactions, and fails above {{one-tap-limit}} | [The screens](docs/app.md#the-fifteen-screens), [the test](tests/e2e/one-tap.spec.ts) |
+| The whole loan | {{built-screens}} screens in English and Spanish. A test walks from **Start**, the first of the two taps, to the bonds back with real transactions, and fails above {{one-tap-limit}} | [The screens](docs/app.md#the-fifteen-screens), [the test](tests/e2e/one-tap.spec.ts) |
 | Contracts | {{built-contracts}} of ours: vault, PTSI, price and test bond. Also {{built-price-sources}} stand-in price sources and a desk that sells test bonds | [Addresses](docs/running.md#what-is-deployed-on-testnet) |
 | Attacks | {{attacks-recorded}} recorded, all refused | `pnpm break-it` |
 | PTSI in other protocols | A swap pool on Soroswap and a lending pool on Blend, with our own liquidity | [Markets](docs/markets.md) |
-| Around it | Signing in through Pollar, passkey accounts of our own whose fees we pay where there is no key of Pollar's, a helper with a narrow key, an API paid per call | [Entry](docs/entry.md), [helper](docs/agent.md), [API](docs/x402.md) |
+| Around it | Signing in through Pollar, whose passkey is the one the published site offers. The app's own passkey accounts run only where there is no key of Pollar's. A helper with a narrow key, an API paid per call | [Entry](docs/entry.md), [helper](docs/agent.md), [API](docs/x402.md) |
 
 On testnet the contracts and transactions are real. The bond is a test token that nothing backs, the price sources are ours, and the dollars can be sent and swapped, not spent in a shop ([every stand-in](docs/simulated.md)). The rest of what is built, with its numbers: [the full table](docs/verification.md#what-is-built-and-what-checks-it).
 
-## The evidence against
-
-When a public report looked, lenders had put {{terms-supplied}} into the lending market that takes USTRY and {{terms-borrowed}} was borrowed, and on {{market-date}} the lending contracts we checked held {{market-lending}} of USTRY ([all the evidence against](docs/market.md#the-evidence-against-us), with [the size of the market](docs/market.md) and [what Potosí earns](docs/market.md#what-it-earns), which is nothing on a loan that is opened and paid back).
-
 ## Limits today
 
-- **Testnet, and no audit.** Nobody outside the project has audited it. From our own review {{findings-open}} findings are open, {{findings-levels}} ([in detail](docs/security.md#open-findings)): {{findings-links}}. Testnet has all the open ones but [S-11](docs/security.md#s-11), which needs a Stellar asset as the bond. Where the site has a key of Pollar's, its main entry depends on Pollar's service, and entering without signing in does not ([entry](docs/entry.md#signing-in-through-pollar)).
+- **Testnet, and no audit.** Nobody outside the project has audited it. From our own review {{findings-open}} findings are open, {{findings-levels}} ([in detail](docs/security.md#open-findings)): {{findings-links}}. Testnet has all the open ones but [S-11](docs/security.md#s-11), which needs a Stellar asset as the bond. The main way in depends on Pollar's service, and its packages are a release candidate, pinned to one version. Entering without signing in needs neither ([entry](docs/entry.md#signing-in-through-pollar)).
 - **One key is still the admin** of the price and the vault, and the bond's issuer. Its changes to the price rules wait five days on chain, inside bounds ([S-15](docs/security.md#s-15)), and the price reporter's key can no longer drain the reserve ([S-14](docs/security.md#s-14), [rehearsed](docs/evidence/release-rehearsal.txt)); [the contracts before](docs/release.md) have both faults. Whoever copies the admin's key can cancel its replacement for ever ([S-18](docs/security.md#s-18)). The [mainnet plan](docs/mainnet.md#keys) asks for two signatures of three.
 - **New dollars stop without two price readings under {{reading-age}} old.** On the only two feeds of the real bond's price, that would have left dollars available {{freshness-now}} of the time, against {{freshness-before}} with the {{freshness-before-age}} of the contracts before ([the table](docs/freshness.md)). On testnet we write the readings ourselves. Only one of the two feeds could contradict a wrong official value ([prices](docs/mainnet.md#prices)).
 - **The issuer can freeze the bonds or take them back**, and no code can prevent it. The loss falls on a frozen holder first, the reserve next and whoever leaves last after that ([freeze.md](docs/freeze.md)).
-- **Use so far.** Of the {{accounts-total}} accounts on {{accounts-date}}, {{accounts-ours}} are ours, {{accounts-cannot-tell}} cannot be told apart from our own test runs, {{accounts-not-ours}} are confirmed as somebody else's, and {{testers-named}} ([how](docs/simulated.md#testnet)). The only pools that take PTSI are test pools that we filled. The vault also swaps PTSI for bonds, less {{fee-redeem}} and only while it has bonds to give.
+- **Use, of loans like this and of ours.** When a public report looked, lenders had put {{terms-supplied}} into the lending market that takes USTRY and {{terms-borrowed}} was borrowed, and on {{market-date}} the lending contracts we checked held {{market-lending}} of USTRY ([the evidence against us](docs/market.md#the-evidence-against-us), and [what Potosí earns](docs/market.md#what-it-earns), which is nothing on a loan that is opened and paid back). Of the {{accounts-total}} accounts on {{accounts-date}}, {{accounts-ours}} are ours, {{accounts-cannot-tell}} cannot be told apart from our own test runs, {{accounts-not-ours}} are confirmed as somebody else's, and {{testers-named}} ([how](docs/simulated.md#testnet)). The only pools that take PTSI are test pools that we filled. The vault also swaps PTSI for bonds, less {{fee-redeem}} and only while it has bonds to give.
 
 ## What is not finished
 
@@ -106,6 +102,6 @@ On testnet, new dollars need price readings under {{reading-age}} old: if they a
 
 ## Licence
 
-Ours, under the [Apache License](LICENSE); the first commit is from {{first-commit}} (`git log --reverse`). Not ours, used unmodified: {{third-party-packages}}; on testnet, the contracts of {{third-party-contracts}}. The fonts are IBM Plex, by IBM, under the [SIL Open Font License](app/fonts/OFL.txt), copied from Fontsource into `app/fonts`.
+Ours, under the [Apache License](LICENSE); the first commit is from {{first-commit}} (`git log --reverse`). Not ours, used unmodified: {{third-party-packages}}; the Pollar ones are a release candidate, pinned to one version ([`package.json`](package.json)); on testnet, the contracts of {{third-party-contracts}}. The fonts are IBM Plex, by IBM, under the [SIL Open Font License](app/fonts/OFL.txt), copied from Fontsource into `app/fonts`.
 
 This page is generated: `pnpm readme:figures` writes it from [its template](docs/templates/README.template.md) and the recorded evidence. Change the template, not this file.

@@ -394,7 +394,7 @@ The line that starts **A wallet of your own** becomes:
 - **A wallet of your own** made a whole loan on testnet with the extension itself ([the record](evidence/real-runs.json), which `pnpm judge --live` compares with testnet). That it was the extension is the word of whoever ran it. The automated test still answers in its place ([what that covers](simulated.md#testnet)).
 ```
 
-The line that starts **Passkey accounts** becomes:
+The line that starts **The app's own passkey accounts** becomes:
 
 ```markdown
 - **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](entry.md#not-done): losing the passkey loses the account. Our sponsor, which pays their fees, is not audited either. One whole loan with a real passkey [is recorded](evidence/real-runs.json); that the reader was real is the word of whoever ran it ([what else is proven](entry.md#what-is-proven-and-what-is-not)).
@@ -479,7 +479,7 @@ No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `
 | Bond, price, PTSI and vault contracts | Deployed on testnet with a test bond and stand-in oracles. The helper permission, a freeze with a clawback and the exit-only mode were [run there](evidence.md) |
 | Break It | Live in the simulation, and on testnet [from the visitor's browser](break-it.md#live-on-testnet), on contracts of their own. A recorded run is shown when testnet does not let the live one finish. `pnpm break-it` runs attacks from the command line |
 | Helper (`/agent`) | Turns the permission on and off and shows its limits. In the simulation **Check now** runs a [fixed rule](agent.md#the-helpers-rule) once. On testnet `pnpm keeper` runs it from the command line; the screen does not |
-| Passkey accounts | Create, deposit, get dollars, sign out and in, with a fee sponsor. Tested with a virtual authenticator only. No backup passkey: losing it loses the account |
+| The app's own passkey accounts | Only where there is no key of Pollar's: the published site offers [Pollar's passkey](entry.md#signing-in-through-pollar). Create, deposit, get dollars, sign out and in, with a fee sponsor. Tested with a virtual authenticator only. No backup passkey: losing it loses the account |
 | Swap market | A PTSI/USDC pool on Soroswap's testnet contracts with a test USDC. [Markets](markets.md) |
 | Lending market | A Blend v2 pool with [assumed prices](markets.md#the-assumed-prices). The Lending screen uses it |
 | USDC from Ethereum | One real transfer over CCTP from Sepolia, command line only. That USDC is not used by anything else here yet |
@@ -495,7 +495,8 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 - **A real weekend.** Break It uses the age the price has at that moment. [The weekend case](break-it.md#live-on-testnet) is only in the contract tests.
 - **New dollars depend on prices we write ourselves.** The three sources on testnet are stand-ins, refreshed by the published site when a visitor finds them over an hour old, with a key that can do nothing else. It has done so with every local process stopped, and the whole path then passed against it ([the record](evidence/live-site-run.json), [what keeps testnet alive](#what-keeps-testnet-alive)). With no visitor for 12 hours, the next one waits for the refresh.
 - **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet only [from the command line](simulated.md#the-helper-on-testnet).
-- **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](entry.md#not-done): losing the passkey loses the account. Our sponsor, which pays their fees, is not audited either. They were tested [only with a simulated reader](entry.md#what-is-proven-and-what-is-not).
+- **The app's own passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](entry.md#not-done): losing the passkey loses the account. They run only where there is no key of Pollar's, so not on the published site. Our sponsor, which pays their fees, is not audited either. They were tested [only with a simulated reader](entry.md#what-is-proven-and-what-is-not).
+- **The main way in is a release candidate.** Pollar's packages are pinned to one version of it, and signing in depends on Pollar's service. [Entering without signing in](entry.md#signing-in-through-pollar) does not.
 - **A wallet of your own** was tested with a stand-in that answers in the extension's place. [No run with the extension itself is recorded](simulated.md#testnet).
 - **One dollar for several bonds.** A vault holds one bond, and PTSI accepts one vault for ever, so each bond would have its own dollar. [The design](several-bonds.md) needs a new release.
 - **Who may hold the bond.** USTRY's terms exclude US persons, and whether a contract may hold it for several people is an open question for the issuer and a lawyer ([mainnet.md](mainnet.md#the-bond)). We have not read the terms of the other bonds: "can hold" is about their code ([the second ring](market.md#ring-2-the-same-network)).

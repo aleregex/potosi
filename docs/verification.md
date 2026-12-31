@@ -201,7 +201,7 @@ The lying oracle writes to the shared stand-in for the seconds the reads take, a
 | A market that is measured | One bond and one network read from mainnet, every network from a public page | [Three rings](market.md), `pnpm market:assets --check` |
 | PTSI in other protocols | A swap pool on Soroswap and a lending pool on Blend, on testnet, with our own liquidity | [Markets](markets.md), `pnpm markets:demo`, `pnpm blend:demo` |
 | An API paid per call | The price, paid in PTSI with the `x402` protocol. Tried only with our own client | [How](x402.md), `pnpm x402:demo` |
-| Entry without a seed phrase | An account opened with a passkey, whose network fees our sponsor pays | [Entry](entry.md), `pnpm sponsor` |
+| Entry without a seed phrase | Signing in through Pollar, whose passkey is the one the published site offers. Where there is no key of Pollar's, an account of the app's own opened with a passkey, whose network fees our sponsor pays | [Entry](entry.md), `pnpm sponsor` |
 | Dollars from Ethereum | One transfer of test USDC into Stellar with Circle's CCTP. The app does not use it yet | [The transfer](cctp.md#what-is-proven-and-what-is-not), `pnpm cctp status` |
 | A helper with a narrow key | It can add your bonds or pay back for you, and nothing else | [The permission](agent.md), `pnpm keeper --demo` |
 | A plan for mainnet | What a small run would cost, read only. Its <!-- figure:mainnet-steps -->27<!-- /figure --> steps were rehearsed on testnet on <!-- figure:mainnet-rehearsed -->27 December 2026<!-- /figure --> | [The plan](mainnet.md), `pnpm mainnet:plan` |
