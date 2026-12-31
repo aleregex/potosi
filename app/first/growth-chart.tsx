@@ -3,19 +3,21 @@
 import { useState, type PointerEvent } from "react";
 import { useCopy } from "@/app/copy";
 import { fill } from "@/lib/i18n";
-import { SCALE, earningBars, formatBar, formatMoney, formatYearlyRate, worthOf, type BarUnit, type EarningBar } from "@/lib/potosi";
+import { SCALE, earningBars, earningsAt, formatBar, formatMoney, worthOf, type BarUnit, type EarningBar } from "@/lib/potosi";
 import type { useEarning } from "./earning";
+import { Next } from "@/app/ui/icons";
 import { FINE } from "./figures";
 import { Info } from "./info";
 import { Block } from "./parts";
 import type { Visit } from "./use-statement";
 
-/** The main thing to see on the account: a card whose height does not depend on what it says, in which the bars take what the words leave. */
+/** The main thing to see on the account: a card whose height does not depend on what it says, in which the bars take what the words leave. On a phone it fills what the first view has left (`FIRST_VIEW` in account-screen.tsx). */
 const CARD = "flex flex-col border border-edge bg-surface";
-const HEIGHT = "h-[clamp(320px,44svh,420px)] lg:h-[clamp(360px,48svh,560px)]";
-/** Two buttons, one over the other, are under it, and are seen without scrolling. */
-const HEIGHT_EMPTY = "h-[clamp(260px,40svh,400px)] lg:h-[clamp(320px,43svh,520px)]";
-const PLACE = "min-h-0 flex-1";
+const HEIGHT = "max-lg:min-h-[216px] max-lg:flex-1 lg:h-[clamp(360px,48svh,560px)]";
+const HEIGHT_EMPTY = "max-lg:min-h-[150px] max-lg:flex-1 lg:h-[clamp(320px,43svh,520px)]";
+const PLACE = "relative min-h-0 flex-1";
+/** Out of the flow, so that the shares of the bars are of the height that is really there. */
+const FILL = "absolute inset-0";
 const UNITS: BarUnit[] = ["day", "month", "year"];
 const COLUMNS = "grid auto-cols-fr grid-flow-col gap-1.5 sm:gap-2.5";
 /** What is not here yet: hardly there, slanted hairlines inside another one. */
@@ -24,15 +26,18 @@ const AHEAD = "border border-line bg-[repeating-linear-gradient(135deg,transpare
 interface Shown {
   visit: Visit;
   earning: ReturnType<typeof useEarning>;
+  /** Opens how the bonds earn. */
+  explain: (from: HTMLElement) => void;
 }
 
 /**
  * What the account's bonds earn, a bar for each day, month or year. A solid
  * bar is what they really earned. What is still to come is a faint outline,
- * and says that it is only expected. While the history is read there are grey
+ * and says that it is only expected. Each unit has its two figures: what was
+ * earned in the running one, and what a whole one brings at today's rate. While the history is read there are grey
  * bars, and an account without bonds has a sentence over bars that are only an outline.
  */
-export function GrowthChart({ visit, earning }: Shown) {
+export function GrowthChart({ visit, earning, explain }: Shown) {
   const { copy } = useCopy();
   const { read, known } = earning;
   if (visit.statement.bonds === 0n) return <Empty />;
@@ -43,16 +48,18 @@ export function GrowthChart({ visit, earning }: Shown) {
           {copy.account.growth.loading}
         </p>
         <Block className="h-5 w-1/2" />
-        <div aria-hidden="true" className={`${COLUMNS} ${PLACE} items-end`}>
-          {[30, 45, 38, 60, 52, 70, 64, 80, 74, 88].map((height) => (
-            <span key={height} className="bg-line motion-safe:animate-pulse" style={{ height: `${height}%` }} />
-          ))}
+        <div aria-hidden="true" className={PLACE}>
+          <div className={`${COLUMNS} ${FILL} items-end`}>
+            {[30, 45, 38, 60, 52, 70, 64, 80, 74, 88].map((height) => (
+              <span key={height} className="bg-line motion-safe:animate-pulse" style={{ height: `${height}%` }} />
+            ))}
+          </div>
         </div>
         <Block className="h-11 w-full" />
       </div>
     );
   }
-  return <Drawn visit={visit} read={read} />;
+  return <Drawn visit={visit} read={read} explain={explain} />;
 }
 
 /** In the chart's place, when there is nothing of the account to draw. */
@@ -63,16 +70,18 @@ function Empty() {
       <p data-testid="growth-empty" className="max-w-[300px] text-balance font-serif text-title font-semibold leading-[1.2] lg:max-w-[420px] lg:text-[30px]">
         {copy.account.growth.empty}
       </p>
-      <div aria-hidden="true" className={`${COLUMNS} ${PLACE} items-end`}>
-        {[18, 22, 27, 32, 38, 45, 53, 62, 72, 84].map((height) => (
-          <span key={height} className="border border-b-0 border-dashed border-line" style={{ height: `${height}%` }} />
-        ))}
+      <div aria-hidden="true" className={PLACE}>
+        <div className={`${COLUMNS} ${FILL} items-end`}>
+          {[18, 22, 27, 32, 38, 45, 53, 62, 72, 84].map((height) => (
+            <span key={height} className="border border-b-0 border-dashed border-line" style={{ height: `${height}%` }} />
+          ))}
+        </div>
       </div>
     </div>
   );
 }
 
-function Drawn({ visit, read }: { visit: Visit; read: Shown["earning"]["read"] }) {
+function Drawn({ visit, read, explain }: Pick<Shown, "visit" | "explain"> & { read: Shown["earning"]["read"] }) {
   const { copy, locale } = useCopy();
   const [unit, setUnit] = useState<BarUnit>("day");
   /** The bar that is being read. null: the one that is running. */
@@ -95,8 +104,12 @@ function Drawn({ visit, read }: { visit: Visit; read: Shown["earning"]["read"] }
     const text = formatMoney(size, locale, size < SCALE ? FINE : 2);
     return value < 0n ? `−${text}` : `+${text}`;
   };
-  const captionOf = (bar: EarningBar) => fill(isAhead(bar) ? t.ahead : bar.when === "now" ? t.soFar : t.past, { when: bar.when === "now" ? t.now[unit] : formatBar(bar.from, unit, locale, true) });
-  const amountOf = (bar: EarningBar) => money(isAhead(bar) ? bar.expected : bar.earned);
+  /** What a whole day, month or year brings at today's rate: the projection of the unit that is shown. */
+  const whole = { caption: fill(t.ahead, { when: copy.yield[unit] }), amount: money(earningsAt(single ? oneBond : statement.value, price.accrual)[unit]) };
+  // With nothing earned yet, the running bar has only that to say.
+  const isWhole = (bar: EarningBar) => bar.when === "now" && known !== "all";
+  const captionOf = (bar: EarningBar) => isWhole(bar) ? whole.caption : fill(isAhead(bar) ? t.ahead : bar.when === "now" ? t.soFar : t.past, { when: bar.when === "now" ? t.now[unit] : formatBar(bar.from, unit, locale, true) });
+  const amountOf = (bar: EarningBar) => isWhole(bar) ? whole.amount : money(isAhead(bar) ? bar.expected : bar.earned);
   const said = (bar: EarningBar) => fill(t.said, { caption: captionOf(bar), amount: amountOf(bar) });
   const shown = bars[index];
 
@@ -126,28 +139,29 @@ function Drawn({ visit, read }: { visit: Visit; read: Shown["earning"]["read"] }
           </ul>
         </Info>
       </div>
-      {known === "all" ? null : (
-        <p className="text-small leading-[1.4]" data-testid={known === "new" ? "growth-empty" : "growth-unknown"}>
-          {known === "new" ? t.fresh : copy.yield.noHistory}
-        </p>
-      )}
-      <figcaption className="flex flex-col">
-        <span data-testid="growth-caption" className="text-note text-muted">
-          {captionOf(shown)}
-        </span>
-        <span className="flex flex-wrap items-baseline gap-x-2.5">
+      <figcaption className="flex items-end justify-between gap-3">
+        <span className="flex shrink-0 flex-col">
+          <span data-testid="growth-caption" className="text-note text-muted">
+            {captionOf(shown)}
+          </span>
           <span data-testid="growth-gained" className={`numeric text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] lg:text-[40px] ${isAhead(shown) ? "text-muted" : "text-positive"}`}>
             {amountOf(shown)}
           </span>
-          {shown.when === "now" && known === "all" ? (
-            <span className="numeric text-note text-muted" data-testid="growth-whole">
-              {fill(t.whole, { amount: money(shown.expected) })}
-            </span>
-          ) : null}
         </span>
+        {/* Beside what is itself only expected the projection would say the same twice. */}
+        {known !== "all" ? (
+          <span className="max-w-[230px] text-note leading-[1.35]" data-testid={known === "new" ? "growth-empty" : "growth-unknown"}>
+            {known === "new" ? t.fresh : copy.yield.noHistory}
+          </span>
+        ) : isAhead(shown) ? null : (
+          <span className="flex flex-col items-end pb-1 text-right text-muted" data-testid="growth-whole">
+            <span className="text-note">{whole.caption}</span>
+            <span className="numeric text-lead font-medium">{whole.amount}</span>
+          </span>
+        )}
       </figcaption>
       <div
-        className={`relative ${PLACE} touch-pan-y border-b border-edge`}
+        className={`${PLACE} touch-pan-y border-b border-edge`}
         data-testid="growth-area"
         onPointerDown={follow}
         onPointerMove={follow}
@@ -156,7 +170,7 @@ function Drawn({ visit, read }: { visit: Visit; read: Shown["earning"]["read"] }
           if (event.pointerType === "mouse") setPicked(null);
         }}
       >
-        <div role="img" aria-label={fill(single ? t.chartOne : t.chart, { read: said(bars[running]) })} data-testid="growth-bars" className={`${COLUMNS} h-full`}>
+        <div role="img" aria-label={fill(single ? t.chartOne : t.chart, { read: said(bars[running]) })} data-testid="growth-bars" className={`${COLUMNS} ${FILL}`}>
           {bars.map((bar, at) => (
             <Bar key={bar.from} bar={bar} ahead={isAhead(bar)} read={at === index} />
           ))}
@@ -184,7 +198,7 @@ function Drawn({ visit, read }: { visit: Visit; read: Shown["earning"]["read"] }
         ))}
       </div>
       {single ? <p className="text-note text-muted">{t.one}</p> : null}
-      <div className="-mb-2 flex items-center justify-between gap-3">
+      <div className="-mb-2 -mt-2 flex items-center justify-between gap-3">
         <div role="group" aria-label={t.label} className="-ml-2 flex">
           {UNITS.map((one) => (
             <button
@@ -202,9 +216,10 @@ function Drawn({ visit, read }: { visit: Visit; read: Shown["earning"]["read"] }
             </button>
           ))}
         </div>
-        <p className="numeric text-note text-muted" data-testid="growth-rate">
-          {fill(copy.account.rate, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}
-        </p>
+        <button type="button" data-testid="growth-how" aria-haspopup="dialog" onClick={(event) => explain(event.currentTarget)} className="-mr-2 flex min-h-11 items-center gap-1.5 px-2 text-note font-medium text-muted hover:text-ink">
+          {copy.account.how}
+          <Next />
+        </button>
       </div>
     </figure>
   );

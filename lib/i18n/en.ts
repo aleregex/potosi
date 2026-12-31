@@ -28,7 +28,7 @@ export const en: Copy = {
     proof: "The last complete loan",
     accounts: "Accounts that used Potosí",
     profile: "Profile",
-    operations: "Your operations",
+    operations: "Your activity",
   },
   header: {
     note: { mock: "Simulation, no real money", testnet: "Demo with test money" },
@@ -48,7 +48,7 @@ export const en: Copy = {
     dark: "Dark mode",
     /** The bar of places: the name of the bar, and one word for each. */
     menu: "Sections",
-    nav: { home: "Home", account: "Account", yield: "Earnings", profile: "Profile" },
+    nav: { home: "Home", account: "Account", activity: "Activity", profile: "Profile" },
   },
   footer: {
     label: "More of Potosí",
@@ -104,14 +104,6 @@ export const en: Copy = {
     },
     title: "Your Treasury bonds earn. Take out dollars without selling them.",
     lead: "Potosí lends you dollars and your bonds stay as backing. They are still yours, and you give the dollars back whenever you want.",
-    example: {
-      mark: "Example",
-      bonds: "{count} bonds are worth",
-      yearly: "They earn {rate} a year",
-      yearlyAmount: "+{amount}",
-      take: "You can take out up to",
-      cost: "Interest on those dollars",
-    },
     begin: "Start",
     start: "Start with a test account",
     startNote: "With test money and no sign-up.",
@@ -135,22 +127,33 @@ export const en: Copy = {
     network: "Stellar test network. None of this is real money.",
     simulated: "A simulation in your browser. None of this is real money.",
     proof: "See the last complete loan on the network",
-    more: "Read more",
     questions: {
       yield: {
         title: "Where does the yield come from?",
         text: "Each bond is a share of United States Treasury bills, which pay interest. That is why it is worth a little more every day.",
-        more: "Potosí does not pay that yield, and does not keep any of it either.",
+        rate: "They earn {rate} a year",
+        also: [
+          "The Treasury pays that yield, not Potosí, and Potosí keeps none of it.",
+        ],
       },
       cost: {
         title: "What does it cost me?",
-        text: "Taking out dollars has no interest and no fee: you give back exactly what you took. Potosí only charges if you sell it bonds or swap for them.",
-        more: "No other person lends them: Potosí creates them against your bonds and erases them when you give them back. It only charges if you sell it bonds ({sell}) or swap dollars for bonds with it ({swap}). The network charges a very small cost of its own for each operation.",
+        text: "Taking out dollars has no interest and no fee: you give back exactly what you took.",
+        also: [
+          "Potosí only charges if you sell it bonds ({sell}) or swap dollars for bonds with it ({swap}).",
+          "No other person lends them: Potosí creates them against your bonds and erases them when you give them back.",
+          "The network charges a very small cost of its own for each operation.",
+        ],
       },
       risk: {
         title: "What can go wrong?",
         text: "If your bonds lose a lot of value and your debt is over {line} of what they are worth for {delay}, part of them can be used to pay it.",
-        more: "Potosí sends no warnings: your account tells you how close you are. Once you owe more than {swap} of what they are worth, somebody else can already swap their dollars for some of your bonds: you lose no value, because your debt goes down by the same. Whoever issues the bonds can freeze them. And this is a test network: it can fail or start again from zero.",
+        also: [
+          "Once you owe more than {swap}, somebody else can already swap their dollars for some of your bonds. You lose no value: your debt goes down by the same.",
+          "Your account tells you how close you are. Potosí sends no warnings.",
+          "Whoever issues the bonds can freeze them.",
+          "This is a test network: it can fail or start again from zero.",
+        ],
       },
     },
   },
@@ -293,8 +296,6 @@ export const en: Copy = {
   account: {
     title: "Your bonds are worth",
     about: "This page shows the bonds, the dollars and the operations of the account you use in this browser, so without one there is nothing to show. What anybody can look at:",
-    today: "+{amount} today · {rate} a year",
-    perDay: "{rate} a year · about {amount} a day",
     rate: "{rate} a year",
     since: "{amount} earned",
     how: "How it earns",
@@ -321,7 +322,6 @@ export const en: Copy = {
       soFar: "{when}, so far",
       past: "{when}",
       ahead: "{when}, expected",
-      whole: "expected by its end: {amount}",
       said: "{caption}: {amount}",
       chart: "What your bonds earn, in bars. {read}.",
       chartOne: "What one bond earns, in bars. {read}.",
@@ -399,7 +399,7 @@ export const en: Copy = {
     },
     certificate: "Investment certificate",
     operations: "Your operations",
-    noneYet: "There are none yet. Everything you do with your account will appear here, like buying or selling bonds and taking out or giving back dollars, each with its receipt.",
+    noneYet: "Everything you do with your account will appear here, like buying or selling bonds and taking out or giving back dollars, each with its receipt.",
     noOperations: "We could not read your operations.",
   },
   bonds: {
@@ -450,7 +450,6 @@ export const en: Copy = {
     day: "Each day",
     month: "Each month",
     year: "Each year",
-    since: "Earned so far",
     tiny: "less than a cent",
   },
   amount: {
@@ -843,7 +842,8 @@ export const en: Copy = {
   },
   /** Every operation of the account, by day. */
   history: {
-    title: "Your operations",
+    title: "Your activity",
+    none: "Nothing yet",
     today: "Today",
     yesterday: "Yesterday",
     done: "Done",

@@ -48,13 +48,21 @@ test("the places of the app are one press away, the one in use is marked, and a 
   const bar = page.getByRole("navigation", { name: t.header.menu });
   await expect(bar).toHaveCount(1);
   const marked = bar.locator("[aria-current=page]");
-  for (const [name, url] of [[t.header.nav.yield, "/yield"], [t.header.nav.profile, "/profile"], [t.header.nav.account, "/account"]] as const) {
+  for (const [name, url] of [[t.header.nav.activity, "/operations"], [t.header.nav.profile, "/profile"], [t.header.nav.account, "/account"]] as const) {
     await bar.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${url}$`));
     await expect(marked).toHaveText(name);
     await expect(bar).toBeInViewport({ ratio: 1 });
   }
   if (!isMobile) return;
+  // From one edge of the window to the other, down to its foot, on a ground that is neither the page's nor a card's.
+  const foot = (await tid(page, "place-bar").boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  expect([foot.x, foot.width, foot.y + foot.height]).toEqual([0, width, height]);
+  expect(foot.height).toBeGreaterThanOrEqual(56);
+  const colour = (one: Element) => getComputedStyle(one).backgroundColor;
+  const ink = await tid(page, "place-bar").evaluate(colour);
+  expect([await ground(page), await tid(page, "row-dollars").evaluate(colour), "rgba(0, 0, 0, 0)"]).not.toContain(ink);
   // The end of the page can be scrolled out from under the bar.
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const [last, place] = [(await tid(page, "operations").boundingBox())!, (await tid(page, "place-bar").boundingBox())!];
@@ -145,6 +153,41 @@ test("the growth of the bonds is the main thing on the account, with the first b
   await seen(tid(page, "growth"), ["main-buy", "main-get"]);
 });
 
+test("on a phone nothing of the account is cut by the bar in the first view", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a desk has no bar");
+  const whole = async (where: string) => {
+    const bar = (await tid(page, "place-bar").boundingBox())!.y;
+    const cut = await page.locator("main button, main section:not([data-testid=first-view])").filter({ visible: true }).evaluateAll((all, y) => all.filter((one) => {
+      const { top, bottom } = one.getBoundingClientRect();
+      return top < y - 1 && bottom > y;
+    }).map((one) => one.outerHTML.slice(0, 80)), bar);
+    expect(cut, where).toEqual([]);
+  };
+  await enterTest(page);
+  for (const height of [667, 740, 844, 932]) {
+    await page.setViewportSize({ width: height === 667 ? 375 : 390, height });
+    await expect(tid(page, "get-bonds")).toBeInViewport({ ratio: 1 });
+    await whole(`empty at ${height}`);
+  }
+  await tid(page, "get-bonds").click();
+  for (const height of [667, 740, 844, 932]) {
+    await page.setViewportSize({ width: height === 667 ? 375 : 390, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(tid(page, "main-get")).toBeInViewport({ ratio: 1 });
+    await whole(`with bonds at ${height}`);
+  }
+  await tid(page, "main-get").click();
+  await tid(page, "get-submit").click();
+  await tid(page, "back-to-account").click();
+  for (const height of [667, 740, 844, 932]) {
+    await page.setViewportSize({ width: height === 667 ? 375 : 390, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(tid(page, "owed")).toBeInViewport({ ratio: 1 });
+    await expect(tid(page, "main-get")).toBeInViewport({ ratio: 1 });
+    await whole(`with a debt at ${height}`);
+  }
+});
+
 test("the band says one line, and the network is behind a press", async ({ page }) => {
   await page.goto("/");
   await expect(tid(page, "test-mark")).toHaveText(t.header.note.mock);
@@ -171,6 +214,17 @@ test("the drawings of the first screen are named, are asked for late, and none i
     if (isMobile) expect(words.y + words.height).toBeLessThanOrEqual(drawing.y);
     else expect(words.x + words.width <= drawing.x || drawing.x + drawing.width <= words.x).toBe(true);
   }
+  expect(await fits(page)).toBe(true);
+});
+
+test("the page about the name has the old mint and the seal, under the title on a phone and beside the text on a desk", async ({ page, isMobile }) => {
+  await page.goto("/about");
+  const picture = tid(page, "about-picture");
+  await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(tid(page, "coin")).toBeVisible();
+  const [drawing, words] = [(await picture.boundingBox())!, (await page.getByText(COPY.en.about.paragraphs[0]).boundingBox())!];
+  if (isMobile) expect(drawing.y + drawing.height).toBeLessThanOrEqual(words.y);
+  else expect(words.x + words.width).toBeLessThanOrEqual(drawing.x);
   expect(await fits(page)).toBe(true);
 });
 
@@ -224,7 +278,7 @@ test("scrolling the first screen never puts its sections over the words and butt
   for (const down of [0, 300, 600, 900]) {
     await page.evaluate((y) => window.scrollTo(0, y), down);
     expect(await bottom("enter-note")).toBeLessThanOrEqual(await top());
-    expect(await bottom("example")).toBeLessThanOrEqual(await top());
+    expect(await bottom("hero-picture")).toBeLessThanOrEqual(await top());
   }
 });
 

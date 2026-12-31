@@ -14,7 +14,7 @@ import { contractCodeHash, horizonTransaction, horizonUrl, request, twice } from
 import type { Criterion } from "./judge-report.ts";
 import { againstHorizon } from "./ledger-record.ts";
 import { PAID_FILE, paidContracts, paidProblems, type PaidRecord } from "./paid.ts";
-import { publishedSite, REAL_RUNS_FILE, runProblems, STEPS, type RealRunsFile } from "./real-run.ts";
+import { feesLine, fileProblems, KINDS, publishedSite, REAL_RUNS_FILE, STEPS, type RealRun, type RealRunsFile } from "./real-run.ts";
 import { read, ROOT } from "./readme-pages.ts";
 
 const json = <T>(path: string) => JSON.parse(read(path)) as T;
@@ -78,20 +78,23 @@ function realRuns(): RealRunsFile {
   const file = json<RealRunsFile>(REAL_RUNS_FILE);
   const contracts = { vault: deployment().vault.contractId };
   const site = publishedSite(read("docs/claims.json"));
-  demand(file.network !== "testnet" || file.runs.length === 0 ? ["it holds no run on testnet"] : file.runs.flatMap((run) => runProblems(run, contracts, site)));
+  demand(fileProblems(file, contracts, site));
   return file;
 }
 
 function realRunsChecked(): string {
   const none = "not recorded yet";
-  if (!recorded(REAL_RUNS_FILE)) return `${none}: a run with a real wallet extension or a real passkey (pnpm real-run:record)`;
-  const { runs } = realRuns();
-  return (["wallet", "passkey"] as const)
-    .map((kind) => {
-      const found = runs.filter((run) => run.kind === kind);
-      return `${kind}: ${found.length === 0 ? none : found.map(({ by, device }) => `a whole loan by ${by} on ${device}, as stated`).join(", ")}`;
-    })
-    .join("; ");
+  if (!recorded(REAL_RUNS_FILE)) return `${none}: a run with a real wallet extension or a real passkey, or through Pollar with Google, an own wallet or a passkey (pnpm real-run:record)`;
+  return realRunsLine(realRuns().runs);
+}
+
+/** Each kind and who made its runs. What is stated is called so, apart from the fees that the ledger shows. */
+export function realRunsLine(runs: readonly RealRun[]): string {
+  const said = (run: RealRun) => {
+    const { by, device } = "stated" in run ? run.stated : run;
+    return `a whole loan by ${by} on ${device}, as stated${"ledger" in run ? ` (on the ledger: ${feesLine(run)})` : ""}`;
+  };
+  return KINDS.map((kind) => `${kind}: ${runs.filter((run) => run.kind === kind).map(said).join(", ") || "not recorded yet"}`).join("; ");
 }
 
 async function realRunsOnNetwork(): Promise<string> {

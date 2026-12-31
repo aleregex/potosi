@@ -51,7 +51,7 @@ export const es = {
     proof: "El último préstamo completo",
     accounts: "Cuentas que usaron Potosí",
     profile: "Perfil",
-    operations: "Tus operaciones",
+    operations: "Tu actividad",
   },
   header: {
     /** On every screen. Without a word where the money is real. */
@@ -75,7 +75,7 @@ export const es = {
     dark: "Modo oscuro",
     /** The bar of places: the name of the bar, and one word for each. */
     menu: "Secciones",
-    nav: { home: "Inicio", account: "Cuenta", yield: "Rendimiento", profile: "Perfil" },
+    nav: { home: "Inicio", account: "Cuenta", activity: "Actividad", profile: "Perfil" },
   },
   footer: {
     label: "Más de Potosí",
@@ -134,15 +134,6 @@ export const es = {
     },
     title: "Tus bonos del Tesoro rinden. Saca dólares sin venderlos.",
     lead: "Potosí te presta dólares y tus bonos quedan como respaldo. Siguen siendo tuyos, y devuelves los dólares cuando quieras.",
-    /** What a test account does, drawn: worth, yield, and what can be taken. */
-    example: {
-      mark: "Ejemplo",
-      bonds: "{count} bonos valen",
-      yearly: "Rinden {rate} al año",
-      yearlyAmount: "+{amount}",
-      take: "Puedes sacar hasta",
-      cost: "Interés por esos dólares",
-    },
     begin: "Empezar",
     start: "Empezar con una cuenta de prueba",
     startNote: "Con dinero de prueba y sin registro.",
@@ -167,22 +158,34 @@ export const es = {
     simulated: "Simulación en tu navegador. Nada de esto es dinero real.",
     proof: "Ver el último préstamo completo en la red",
     /** Each answer in five seconds, and the rest of it behind "Leer más". */
-    more: "Leer más",
+    /** Each with its answer in a sentence, and under it what else is true. */
     questions: {
       yield: {
         title: "¿De dónde sale el rendimiento?",
         text: "Cada bono es una parte de letras del Tesoro de EE. UU., que pagan interés. Por eso vale un poco más cada día.",
-        more: "Ese rendimiento no lo paga Potosí, y Potosí tampoco se queda con una parte.",
+        rate: "Rinden {rate} al año",
+        also: [
+          "Ese rendimiento lo paga el Tesoro, no Potosí, y Potosí no se queda con nada.",
+        ],
       },
       cost: {
         title: "¿Qué me cuesta?",
-        text: "Sacar dólares no tiene interés ni comisión: devuelves lo mismo que sacaste. Potosí solo cobra si le vendes o le cambias bonos.",
-        more: "No te los presta otra persona: Potosí los crea contra tus bonos y los borra cuando los devuelves. Cobra solo si le vendes bonos ({sell}) o si le cambias dólares por bonos ({swap}). La red cobra aparte un costo muy pequeño por cada operación.",
+        text: "Sacar dólares no tiene interés ni comisión: devuelves lo mismo que sacaste.",
+        also: [
+          "Potosí cobra solo si le vendes bonos ({sell}) o si le cambias dólares por bonos ({swap}).",
+          "No te los presta otra persona: Potosí los crea contra tus bonos y los borra cuando los devuelves.",
+          "La red cobra aparte un costo muy pequeño por cada operación.",
+        ],
       },
       risk: {
         title: "¿Qué puede salir mal?",
         text: "Si tus bonos pierden mucho valor y tu deuda pasa del {line} de lo que valen durante {delay}, se puede usar una parte para pagarla.",
-        more: "Potosí no envía avisos: tu cuenta te dice qué tan cerca estás. Desde que debes más del {swap} de lo que valen, otra persona ya puede cambiar sus dólares por algunos de tus bonos: no pierdes valor, porque tu deuda baja lo mismo. Quien emite los bonos puede congelarlos. Y esto es una red de prueba: puede fallar o empezar de cero.",
+        also: [
+          "Desde que debes más del {swap}, otra persona ya puede cambiar sus dólares por algunos de tus bonos. No pierdes valor: tu deuda baja lo mismo.",
+          "Tu cuenta te dice qué tan cerca estás. Potosí no envía avisos.",
+          "Quien emite los bonos puede congelarlos.",
+          "Esto es una red de prueba: puede fallar o empezar de cero.",
+        ],
       },
     },
   },
@@ -327,9 +330,7 @@ export const es = {
   account: {
     title: "Tus bonos valen",
     about: "Esta página muestra los bonos, los dólares y las operaciones de la cuenta que usas en este navegador, así que sin una no hay nada que mostrar. Lo que cualquiera puede ver:",
-    /** Beside the value: what it earned today once that is a cent, or what it earns in a day. */
-    today: "+{amount} hoy · {rate} anual",
-    perDay: "{rate} anual · unos {amount} al día",
+    /** Under the value: the rate of a year, and before it what was earned once that is a cent. */
     rate: "{rate} anual",
     since: "{amount} ganados",
     how: "¿Cómo rinde?",
@@ -360,7 +361,6 @@ export const es = {
       soFar: "{when}, hasta ahora",
       past: "{when}",
       ahead: "{when}, esperado",
-      whole: "esperado al cerrar: {amount}",
       said: "{caption}: {amount}",
       chart: "Lo que rinden tus bonos, en barras. {read}.",
       chartOne: "Lo que rinde un bono, en barras. {read}.",
@@ -447,7 +447,7 @@ export const es = {
     },
     certificate: "Certificado de inversión",
     operations: "Tus operaciones",
-    noneYet: "Todavía no hay ninguna. Aquí aparecerá todo lo que hagas con tu cuenta, como comprar o vender bonos y sacar o devolver dólares, cada cosa con su recibo.",
+    noneYet: "Aquí aparecerá todo lo que hagas con tu cuenta, como comprar o vender bonos y sacar o devolver dólares, cada cosa con su recibo.",
     noOperations: "No pudimos leer tus operaciones.",
   },
   /** The screen behind "Tus bonos". */
@@ -502,7 +502,6 @@ export const es = {
     day: "Cada día",
     month: "Cada mes",
     year: "Cada año",
-    since: "Ganado hasta ahora",
     tiny: "menos de un centavo",
   },
   /** The field of every amount, and why something typed there is not one. */
@@ -910,7 +909,8 @@ export const es = {
   },
   /** Every operation of the account, by day. */
   history: {
-    title: "Tus operaciones",
+    title: "Tu actividad",
+    none: "Todavía no hay nada",
     today: "Hoy",
     yesterday: "Ayer",
     done: "Hecha",

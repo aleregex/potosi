@@ -244,7 +244,7 @@ const OFFLINE: Check[] = [
   { id: "mutants", title: "mutant and coverage records are current", criteria: ["code quality"], run: mutantsAndCoverage },
   { id: "admin-signers", title: "admin signers record", criteria: OWNER_RUNS.admin.criteria, run: OWNER_RUNS.admin.offline },
   { id: "paid", title: "PTSI paid as a dollar record", criteria: OWNER_RUNS.paid.criteria, run: OWNER_RUNS.paid.offline },
-  { id: "real-runs", title: "real wallet and passkey records", criteria: OWNER_RUNS.real.criteria, run: OWNER_RUNS.real.offline },
+  { id: "real-runs", title: "real wallet, passkey and Pollar records", criteria: OWNER_RUNS.real.criteria, run: OWNER_RUNS.real.offline },
   { id: "builders", title: "who builds on the client", criteria: OWNER_RUNS.builders.criteria, run: OWNER_RUNS.builders.offline },
 ];
 

@@ -19,8 +19,6 @@ The simulated app on a desktop, one picture per step. Below, the same app on a p
 - **Somebody who holds tokenized Treasury bonds and needs dollars without selling them** ([how it works](docs/vault.md#how-it-works), [the alternatives](docs/market.md#what-a-holder-who-needs-dollars-can-do)).
 - **A wallet or app developer who wants to offer that**, with [one button](examples/spend-without-selling.tsx) and the client of [`lib/potosi`](lib/potosi), installed from a tarball that `pnpm client:pack` builds; it is not on the npm registry yet ([the wallet's side](docs/market.md#who-adopts-it)).
 
-On Stellar mainnet, in the year to 31 December 2026, the accounts we could read show almost no sign of that need: 2 of 247 that sold such a bond for dollars bought it back within 30 days, for $32.13 in all ([the method and its limits](docs/market.md#sold-and-bought-back), `pnpm market:round-trips --offline`).
-
 Outside use so far, on testnet: of the 159 accounts that had used the vault on 30 December 2026, 0 are confirmed as somebody else's, and no tester is named yet ([how they are counted](docs/simulated.md#testnet)).
 
 ## Try it
@@ -46,7 +44,7 @@ pnpm demo             # a testnet loan (stellar CLI, network), then the simulate
 pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 ```
 
-`pnpm judge` prints PASS or FAIL for each of its 16 checks. It took 21.3 seconds on 31 December 2026. `pnpm proof` asks about 126 claims. At the last count 2,347 tests of the app and 602 of the contracts passed (`pnpm test`; `pnpm test:contracts`, which took 4 minutes with nothing compiled on an Apple M4 Pro, 12 cores, downloads apart). Of 678 small faults put in the price and vault contracts on purpose, the tests caught 671 ([each of the others](docs/verification.md#mutation-testing)). What each command checks, and what a PASS means: [JUDGE.md](JUDGE.md).
+`pnpm judge` prints PASS or FAIL for each of its 15 checks. It took 16.6 seconds on 31 December 2026. `pnpm proof` asks about 126 claims. At the last count 2,404 tests of the app and 602 of the contracts passed (`pnpm test`; `pnpm test:contracts`, which took 4 minutes with nothing compiled on an Apple M4 Pro, 12 cores, downloads apart). Of 678 small faults put in the price and vault contracts on purpose, the tests caught 671 ([each of the others](docs/verification.md#mutation-testing)). What each command checks, and what a PASS means: [JUDGE.md](JUDGE.md).
 
 ## What is different here
 
@@ -64,7 +62,7 @@ The three loans of that day under two rules, on [Break It](docs/break-it.md). Th
 | | What there is | See it |
 |---|---|---|
 | The whole loan | 15 screens in English and Spanish. A test walks from the first tap to the bonds back with real transactions, and fails above 90 seconds | [The screens](docs/app.md#the-fifteen-screens), [the test](tests/e2e/one-tap.spec.ts) |
-| Contracts | 4 of ours: vault, PTSI, price and test bond. Also 3 stand-in price sources and a desk that sells test bonds | [Addresses](docs/running.md#what-is-deployed-on-testnet) |
+| Contracts | 4 of ours: vault, PTSI, price and test bond. Also 3 stand-in price sources and a desk that sells test bonds | [Addresses](docs/running.md#what-is-deployed-on-testnet), [every deployment](CHANGELOG.md) |
 | Attacks | 5 recorded, all refused | `pnpm break-it` |
 | PTSI in other protocols | A swap pool on Soroswap and a lending pool on Blend, with our own liquidity | [Markets](docs/markets.md) |
 | Around it | Signing in through Pollar, passkey accounts of our own whose fees we pay where there is no key of Pollar's, a helper with a narrow key, an API paid per call | [Entry](docs/entry.md), [helper](docs/agent.md), [API](docs/x402.md) |

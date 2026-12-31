@@ -1,3 +1,7 @@
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+
+# One tslib for every package: a wallet library asks for the old one, and a bundler that finds it first cannot build the wallets kit.
+overrides:
+  tslib: ^2.8.1

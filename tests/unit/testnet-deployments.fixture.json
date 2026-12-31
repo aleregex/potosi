@@ -1,0 +1,660 @@
+[
+  {
+    "name": "testnet-01",
+    "commit": "3d6ac20",
+    "committed": "2026-12-23",
+    "contracts": [
+      {
+        "name": "Price",
+        "id": "CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC",
+        "wasm": "e1ce1fbe02115c4bd0bb76a06dd3782ada4718e0cb79b727a5ed873b1a35fcdc",
+        "recordedIn": "3d6ac20",
+        "new": true
+      },
+      {
+        "name": "Reflector stand-in",
+        "id": "CBK6K2VTLUILSYQD7MOENHFGV6OUQMLHGAJKB6CN7SP76L3UPSTBF6UH",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "3d6ac20",
+        "new": true
+      },
+      {
+        "name": "RedStone stand-in",
+        "id": "CCTYGLM7HRVKUVCXOSQDZU3INBRVW2MNN7K4PQEFTYRA3KTRCK3YMRZJ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "3d6ac20",
+        "new": true
+      },
+      {
+        "name": "Chainlink stand-in",
+        "id": "CCQUI4CWFEGXT635PKUBVU7HST5S6LI63JYUIC27WR75UTNCQT7EZOJT",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "3d6ac20",
+        "new": true
+      }
+    ]
+  },
+  {
+    "name": "testnet-02",
+    "commit": "286f1da",
+    "committed": "2026-12-24",
+    "contracts": [
+      {
+        "name": "Bond",
+        "id": "CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY",
+        "wasm": "31b965a4f37e27327dcdbfebf6c293f1ee51066f4fba2ca24a2fdb11e77822de",
+        "recordedIn": "286f1da",
+        "new": true
+      },
+      {
+        "name": "Price",
+        "id": "CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC",
+        "wasm": "e1ce1fbe02115c4bd0bb76a06dd3782ada4718e0cb79b727a5ed873b1a35fcdc",
+        "recordedIn": "3d6ac20",
+        "new": false
+      },
+      {
+        "name": "PTSI",
+        "id": "CBWTG7L6Z4FBUMIGAI4GFQVVBJP6ZFACN2O72HFPQLSURZNCAIA6ZGPH",
+        "wasm": "9a163e852145744b6d2735258ab1d9ecc58a1ee100a4ddab2ed2ab13dde8b967",
+        "recordedIn": "286f1da",
+        "new": true
+      },
+      {
+        "name": "Vault",
+        "id": "CDPZA22OSJPFXAS4WTPGEGYVNLR5OOSMEDRCWBSCM7IDMA3A52EGX26D",
+        "wasm": "f493dc203caf13a15f44919ea369935d7efd7449f2e1c21af47c6a48e4e4a4a0",
+        "recordedIn": "286f1da",
+        "new": true
+      },
+      {
+        "name": "Reflector stand-in",
+        "id": "CBK6K2VTLUILSYQD7MOENHFGV6OUQMLHGAJKB6CN7SP76L3UPSTBF6UH",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "3d6ac20",
+        "new": false
+      },
+      {
+        "name": "RedStone stand-in",
+        "id": "CCTYGLM7HRVKUVCXOSQDZU3INBRVW2MNN7K4PQEFTYRA3KTRCK3YMRZJ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "3d6ac20",
+        "new": false
+      },
+      {
+        "name": "Chainlink stand-in",
+        "id": "CCQUI4CWFEGXT635PKUBVU7HST5S6LI63JYUIC27WR75UTNCQT7EZOJT",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "3d6ac20",
+        "new": false
+      }
+    ]
+  },
+  {
+    "name": "testnet-03",
+    "commit": "7511b29",
+    "committed": "2026-12-24",
+    "contracts": [
+      {
+        "name": "Bond",
+        "id": "CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY",
+        "wasm": "31b965a4f37e27327dcdbfebf6c293f1ee51066f4fba2ca24a2fdb11e77822de",
+        "recordedIn": "286f1da",
+        "new": false
+      },
+      {
+        "name": "Price",
+        "id": "CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC",
+        "wasm": "e1ce1fbe02115c4bd0bb76a06dd3782ada4718e0cb79b727a5ed873b1a35fcdc",
+        "recordedIn": "3d6ac20",
+        "new": false
+      },
+      {
+        "name": "PTSI",
+        "id": "CANZ7X3Z6V6I4EU4YXU4RQBJRHZFHQEB25PZKSSNUXAMSPVLAUKYYAWQ",
+        "wasm": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72",
+        "recordedIn": "7511b29",
+        "new": true
+      },
+      {
+        "name": "Vault",
+        "id": "CCEFDIJ73CCL2PY7EXKIL2TAGDBKESUFPN7FM3E62CEZR2HICI2LG43X",
+        "wasm": "0a13df6a7baa8a9001943f0936b92a8ed825ab257662abba6a0176e81e30eb8c",
+        "recordedIn": "7511b29",
+        "new": true
+      },
+      {
+        "name": "Reflector stand-in",
+        "id": "CBK6K2VTLUILSYQD7MOENHFGV6OUQMLHGAJKB6CN7SP76L3UPSTBF6UH",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "3d6ac20",
+        "new": false
+      },
+      {
+        "name": "RedStone stand-in",
+        "id": "CCTYGLM7HRVKUVCXOSQDZU3INBRVW2MNN7K4PQEFTYRA3KTRCK3YMRZJ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "3d6ac20",
+        "new": false
+      },
+      {
+        "name": "Chainlink stand-in",
+        "id": "CCQUI4CWFEGXT635PKUBVU7HST5S6LI63JYUIC27WR75UTNCQT7EZOJT",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "3d6ac20",
+        "new": false
+      },
+      {
+        "name": "Soroswap pool",
+        "id": "CBGCZ7EIH6EIWHGATIUIASE3BKCBPMYZORQSJS4KO32XEIBQU7TMHBBJ",
+        "wasm": null,
+        "recordedIn": "fe6f954",
+        "new": true
+      },
+      {
+        "name": "Blend pool",
+        "id": "CBOTU5VL7Y6CXFTLDJZKTFM375AIYZZ5F3MLDLFJQCUATLMMZXQI64DX",
+        "wasm": null,
+        "recordedIn": "ab15762",
+        "new": true
+      },
+      {
+        "name": "Blend price stand-in",
+        "id": "CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "ab15762",
+        "new": true
+      }
+    ]
+  },
+  {
+    "name": "testnet-04",
+    "commit": "52bb9b7",
+    "committed": "2026-12-24",
+    "contracts": [
+      {
+        "name": "Bond",
+        "id": "CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY",
+        "wasm": "31b965a4f37e27327dcdbfebf6c293f1ee51066f4fba2ca24a2fdb11e77822de",
+        "recordedIn": "286f1da",
+        "new": false
+      },
+      {
+        "name": "Price",
+        "id": "CC7XWBQGQ356VGBJXWDWHJH6DV4CF56IHCSIUNLYYW4GR3Z57LCF5XIC",
+        "wasm": "e1ce1fbe02115c4bd0bb76a06dd3782ada4718e0cb79b727a5ed873b1a35fcdc",
+        "recordedIn": "3d6ac20",
+        "new": false
+      },
+      {
+        "name": "PTSI",
+        "id": "CDBAWJLVW4XGDXLWWXHE7QKU643G5NDIY3BO7YHGQONZMRZ3O5HB5T6F",
+        "wasm": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72",
+        "recordedIn": "52bb9b7",
+        "new": true
+      },
+      {
+        "name": "Vault",
+        "id": "CB7VIP7GW3ED7JQCDGLTLOSKMZKLDQYR6HS73IMFSCQJOY4XZXI3EZU7",
+        "wasm": "1d0abe17e6f5b846e75339321ca54b1e7ffc7e72a58d030ea1f0e233f9a475af",
+        "recordedIn": "52bb9b7",
+        "new": true
+      },
+      {
+        "name": "Reflector stand-in",
+        "id": "CBK6K2VTLUILSYQD7MOENHFGV6OUQMLHGAJKB6CN7SP76L3UPSTBF6UH",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "3d6ac20",
+        "new": false
+      },
+      {
+        "name": "RedStone stand-in",
+        "id": "CCTYGLM7HRVKUVCXOSQDZU3INBRVW2MNN7K4PQEFTYRA3KTRCK3YMRZJ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "3d6ac20",
+        "new": false
+      },
+      {
+        "name": "Chainlink stand-in",
+        "id": "CCQUI4CWFEGXT635PKUBVU7HST5S6LI63JYUIC27WR75UTNCQT7EZOJT",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "3d6ac20",
+        "new": false
+      },
+      {
+        "name": "Soroswap pool",
+        "id": "CBBTWAS2JBVYKNZLWXCR5ZRH2PTJGJJMBYJHNZXDXU35HKH4EEJ37PDW",
+        "wasm": null,
+        "recordedIn": "1c84646",
+        "new": true
+      },
+      {
+        "name": "Blend pool",
+        "id": "CAZLZTMU3TSXGFTNNAH4T3Z3MV2ZKEWYVGG6ESG2OHZHC6WLU4RA54RD",
+        "wasm": null,
+        "recordedIn": "617e44d",
+        "new": true
+      },
+      {
+        "name": "Blend price stand-in",
+        "id": "CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "ab15762",
+        "new": false
+      }
+    ]
+  },
+  {
+    "name": "testnet-05",
+    "commit": "75ddd92",
+    "committed": "2026-12-24",
+    "contracts": [
+      {
+        "name": "Bond",
+        "id": "CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6VIAY",
+        "wasm": "31b965a4f37e27327dcdbfebf6c293f1ee51066f4fba2ca24a2fdb11e77822de",
+        "recordedIn": "286f1da",
+        "new": false
+      },
+      {
+        "name": "Price",
+        "id": "CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX",
+        "wasm": "2be3820b962d2e31c5b19d091cadbfb3604ebed234c7ddcd401106da18275d00",
+        "recordedIn": "75ddd92",
+        "new": true
+      },
+      {
+        "name": "PTSI",
+        "id": "CD2OXLLM3S7WL6Y65XDIVFRNW4TNKYFCQIQFV7AEIRQUSGCV4JPVZEKX",
+        "wasm": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72",
+        "recordedIn": "75ddd92",
+        "new": true
+      },
+      {
+        "name": "Vault",
+        "id": "CDNL7T5L3H7SNPK4GFJ2RWDURP3UH3LKNMPL3R2P6BELQ52EHMJG655S",
+        "wasm": "5b22076779ef8c6300d445edff5533d1f88b44a8c5a76136d492ba2a7228cb58",
+        "recordedIn": "75ddd92",
+        "new": true
+      },
+      {
+        "name": "Reflector stand-in",
+        "id": "CBBLZT76BDNJBG5F5VUFQGRD5TZFNA6UJOEIQ425Q73AORLCWSHW5DE3",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "75ddd92",
+        "new": true
+      },
+      {
+        "name": "RedStone stand-in",
+        "id": "CBFG5FNLJKIR5ZTWHNJW72JH2TUCWT3Z274AM3WM74WE44NTNFQJFJYP",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "75ddd92",
+        "new": true
+      },
+      {
+        "name": "Chainlink stand-in",
+        "id": "CDN3QL2A5FZC7NDYBCIG5Q7C7G2VYOXNON7TMEDW54CTR6WUG6SQQRJJ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "75ddd92",
+        "new": true
+      },
+      {
+        "name": "Soroswap pool",
+        "id": "CDD2U4PIWARPKOQYDDI3HK2IR22LSSMYHPY22YNBBBT77WHDWB34VPWL",
+        "wasm": null,
+        "recordedIn": "75ddd92",
+        "new": true
+      },
+      {
+        "name": "Blend pool",
+        "id": "CCOBT2BEENVBSXJVOW6KS3R4XLTICQ77QE4HQF4PRYH64ZHGBXZI6LCG",
+        "wasm": null,
+        "recordedIn": "75ddd92",
+        "new": true
+      },
+      {
+        "name": "Blend price stand-in",
+        "id": "CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "ab15762",
+        "new": false
+      }
+    ]
+  },
+  {
+    "name": "testnet-06",
+    "commit": "63e94d7",
+    "committed": "2026-12-27",
+    "contracts": [
+      {
+        "name": "Bond",
+        "id": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
+        "wasm": "d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038",
+        "recordedIn": "63e94d7",
+        "new": true
+      },
+      {
+        "name": "Price",
+        "id": "CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX",
+        "wasm": "2be3820b962d2e31c5b19d091cadbfb3604ebed234c7ddcd401106da18275d00",
+        "recordedIn": "75ddd92",
+        "new": false
+      },
+      {
+        "name": "PTSI",
+        "id": "CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN",
+        "wasm": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72",
+        "recordedIn": "63e94d7",
+        "new": true
+      },
+      {
+        "name": "Vault",
+        "id": "CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT",
+        "wasm": "cc50db74dc8329f7230f477a78e001539ba19f3bb39b8cd6a887d73666bc47b6",
+        "recordedIn": "63e94d7",
+        "new": true
+      },
+      {
+        "name": "Reflector stand-in",
+        "id": "CBBLZT76BDNJBG5F5VUFQGRD5TZFNA6UJOEIQ425Q73AORLCWSHW5DE3",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "75ddd92",
+        "new": false
+      },
+      {
+        "name": "RedStone stand-in",
+        "id": "CBFG5FNLJKIR5ZTWHNJW72JH2TUCWT3Z274AM3WM74WE44NTNFQJFJYP",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "75ddd92",
+        "new": false
+      },
+      {
+        "name": "Chainlink stand-in",
+        "id": "CDN3QL2A5FZC7NDYBCIG5Q7C7G2VYOXNON7TMEDW54CTR6WUG6SQQRJJ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "75ddd92",
+        "new": false
+      },
+      {
+        "name": "Soroswap pool",
+        "id": "CA4N5VGZIKYUHTKQNWIQ53QMPKKMONKX4NINDHGDE2YCAFNX2ZJSKIOO",
+        "wasm": null,
+        "recordedIn": "c704778",
+        "new": true
+      },
+      {
+        "name": "Blend pool",
+        "id": "CA7BH4WW6SLWOBQIONR5BL2NZCCAPBYECM3MDFKMRXSOPLLFZUSK73DM",
+        "wasm": null,
+        "recordedIn": "c704778",
+        "new": true
+      },
+      {
+        "name": "Blend price stand-in",
+        "id": "CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "ab15762",
+        "new": false
+      }
+    ]
+  },
+  {
+    "name": "testnet-07",
+    "commit": "a32e750",
+    "committed": "2026-12-28",
+    "contracts": [
+      {
+        "name": "Bond",
+        "id": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
+        "wasm": "d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038",
+        "recordedIn": "63e94d7",
+        "new": false
+      },
+      {
+        "name": "Price",
+        "id": "CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX",
+        "wasm": "2be3820b962d2e31c5b19d091cadbfb3604ebed234c7ddcd401106da18275d00",
+        "recordedIn": "75ddd92",
+        "new": false
+      },
+      {
+        "name": "PTSI",
+        "id": "CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN",
+        "wasm": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72",
+        "recordedIn": "63e94d7",
+        "new": false
+      },
+      {
+        "name": "Vault",
+        "id": "CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT",
+        "wasm": "cc50db74dc8329f7230f477a78e001539ba19f3bb39b8cd6a887d73666bc47b6",
+        "recordedIn": "63e94d7",
+        "new": false
+      },
+      {
+        "name": "Reflector stand-in",
+        "id": "CBRO3B4VGH255VO5LXZZAX33QLSDGPTTICHKUZSZDQ3MFPLS47FT6LQZ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "a32e750",
+        "new": true
+      },
+      {
+        "name": "RedStone stand-in",
+        "id": "CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "a32e750",
+        "new": true
+      },
+      {
+        "name": "Chainlink stand-in",
+        "id": "CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "a32e750",
+        "new": true
+      },
+      {
+        "name": "Soroswap pool",
+        "id": "CA4N5VGZIKYUHTKQNWIQ53QMPKKMONKX4NINDHGDE2YCAFNX2ZJSKIOO",
+        "wasm": null,
+        "recordedIn": "c704778",
+        "new": false
+      },
+      {
+        "name": "Blend pool",
+        "id": "CA7BH4WW6SLWOBQIONR5BL2NZCCAPBYECM3MDFKMRXSOPLLFZUSK73DM",
+        "wasm": null,
+        "recordedIn": "c704778",
+        "new": false
+      },
+      {
+        "name": "Blend price stand-in",
+        "id": "CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "ab15762",
+        "new": false
+      }
+    ]
+  },
+  {
+    "name": "testnet-08",
+    "commit": "8570f86",
+    "committed": "2026-12-28",
+    "contracts": [
+      {
+        "name": "Bond",
+        "id": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
+        "wasm": "d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038",
+        "recordedIn": "63e94d7",
+        "new": false
+      },
+      {
+        "name": "Price",
+        "id": "CAMZWJNXU4IBIOBXMM4PNNDSLVVLGZQH72YQPNQGS6SUC64B5MCXF3NX",
+        "wasm": "2be3820b962d2e31c5b19d091cadbfb3604ebed234c7ddcd401106da18275d00",
+        "recordedIn": "75ddd92",
+        "new": false
+      },
+      {
+        "name": "PTSI",
+        "id": "CC2PIQ2JL2KIJKLRG2BLWBA66IPSN5OPEDDP4UYWYUDZ6LM6Q53TIHKN",
+        "wasm": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72",
+        "recordedIn": "63e94d7",
+        "new": false
+      },
+      {
+        "name": "Vault",
+        "id": "CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT",
+        "wasm": "cc50db74dc8329f7230f477a78e001539ba19f3bb39b8cd6a887d73666bc47b6",
+        "recordedIn": "63e94d7",
+        "new": false
+      },
+      {
+        "name": "Reflector stand-in",
+        "id": "CBRO3B4VGH255VO5LXZZAX33QLSDGPTTICHKUZSZDQ3MFPLS47FT6LQZ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "a32e750",
+        "new": false
+      },
+      {
+        "name": "RedStone stand-in",
+        "id": "CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "a32e750",
+        "new": false
+      },
+      {
+        "name": "Chainlink stand-in",
+        "id": "CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "a32e750",
+        "new": false
+      },
+      {
+        "name": "Desk stand-in",
+        "id": "CBCAA6WFCJSPLLF2HL5KC2Z2XUMEB3MJGJCIAA6CFYSAD4MNQ2JCQQRF",
+        "wasm": "a21349cec2a69c5d933c2034b61f8be0ae473db1efea1a5ad2e1a6421832ddae",
+        "recordedIn": "8570f86",
+        "new": true
+      },
+      {
+        "name": "Desk test USDC (TUSDC)",
+        "id": "CAM22JJACCV56ER2BU4STVE3HT52RO45XCTA6D2NHYI2KANOBNYRVFPG",
+        "wasm": "d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038",
+        "recordedIn": "8570f86",
+        "new": true
+      },
+      {
+        "name": "Soroswap pool",
+        "id": "CA4N5VGZIKYUHTKQNWIQ53QMPKKMONKX4NINDHGDE2YCAFNX2ZJSKIOO",
+        "wasm": null,
+        "recordedIn": "c704778",
+        "new": false
+      },
+      {
+        "name": "Blend pool",
+        "id": "CA7BH4WW6SLWOBQIONR5BL2NZCCAPBYECM3MDFKMRXSOPLLFZUSK73DM",
+        "wasm": null,
+        "recordedIn": "c704778",
+        "new": false
+      },
+      {
+        "name": "Blend price stand-in",
+        "id": "CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "ab15762",
+        "new": false
+      }
+    ]
+  },
+  {
+    "name": "testnet-09",
+    "commit": "64e7be6",
+    "committed": "2026-12-30",
+    "contracts": [
+      {
+        "name": "Bond",
+        "id": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
+        "wasm": "d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038",
+        "recordedIn": "63e94d7",
+        "new": false
+      },
+      {
+        "name": "Price",
+        "id": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
+        "wasm": "0f6948f325de9d319929fd7f5c5a3ff1d0bb6e9edfdeef5c1dac17668d5c041e",
+        "recordedIn": "64e7be6",
+        "new": true
+      },
+      {
+        "name": "PTSI",
+        "id": "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK",
+        "wasm": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72",
+        "recordedIn": "64e7be6",
+        "new": true
+      },
+      {
+        "name": "Vault",
+        "id": "CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK",
+        "wasm": "51669cfd540c094565183826ba20ae3fbf980d77e506a51a68d4a482a19f5703",
+        "recordedIn": "64e7be6",
+        "new": true
+      },
+      {
+        "name": "Reflector stand-in",
+        "id": "CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7LE",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "64e7be6",
+        "new": true
+      },
+      {
+        "name": "RedStone stand-in",
+        "id": "CATPSDYHRS7ZPTIALRLOFOC44UVNEAAG5THXSJHFCSZASRVRE5SMGM3D",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "64e7be6",
+        "new": true
+      },
+      {
+        "name": "Chainlink stand-in",
+        "id": "CDFYBQYEWD3PTMY33D2JEUSL3SOYL3ROSEKXLMSV2K567A3I2RBDHDHM",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "64e7be6",
+        "new": true
+      },
+      {
+        "name": "Desk stand-in",
+        "id": "CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND",
+        "wasm": "a21349cec2a69c5d933c2034b61f8be0ae473db1efea1a5ad2e1a6421832ddae",
+        "recordedIn": "64e7be6",
+        "new": true
+      },
+      {
+        "name": "Desk test USDC (TUSDC)",
+        "id": "CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW",
+        "wasm": "d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038",
+        "recordedIn": "64e7be6",
+        "new": true
+      },
+      {
+        "name": "Soroswap pool",
+        "id": "CBBYXCCO5TQR6JWXM6FRTWCEE6J5WDI3A2PVMRD6RQL2SDGO5WZC7MKK",
+        "wasm": null,
+        "recordedIn": "ab471c5",
+        "new": true
+      },
+      {
+        "name": "Blend pool",
+        "id": "CCEW2UZNNXYIZXQIEN2YYJVBULIYQWRJW3UUGVMNB4B3JM7EVTGT5PPK",
+        "wasm": null,
+        "recordedIn": "ab471c5",
+        "new": true
+      },
+      {
+        "name": "Blend price stand-in",
+        "id": "CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ",
+        "wasm": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae",
+        "recordedIn": "ab15762",
+        "new": false
+      }
+    ]
+  }
+]

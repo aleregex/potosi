@@ -2,7 +2,8 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MockClient, MockWorld, PotosiError, SCALE, TEST_WALLET_BONDS, heldByDebt, limitUse, mockBackend, saveRefusal, tabStore, type AccountAction, type ErrorName, type Locale } from "@/lib/potosi";
+import { MockClient, MockWorld, PotosiError, SCALE, TEST_WALLET_BONDS, heldByDebt, limitUse, mockBackend, saveRefusal, tabStore, type AccountAction, type ErrorName, type Locale, type PollarAccess } from "@/lib/potosi";
+import { accountsNamed } from "@/lib/tester-issue";
 import { renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
 import { BondsScreen } from "./bonds-screen";
@@ -55,11 +56,10 @@ const take = (dollars: number) => {
 };
 
 describe("screen 0, enter", () => {
-  it("shows the rate, what can be taken and the cost, and leads to the ways in", async () => {
+  it("shows the rate and that the dollars cost nothing, and leads to the ways in", async () => {
     show(<EnterScreen />, "es", null);
     await waitFor(async () => expect(await text("enter-rate")).toBe("Rinden 2,92% al año"));
-    expect(await text("example-year")).toBe("+$31,68");
-    expect(await text("enter-cost")).toBe("$0");
+    expect(await text("question-cost")).toContain("no tiene interés ni comisión");
     expect(await text("enter-note")).toContain("Nada de esto es dinero real");
     expect(screen.getByTestId("enter-start").getAttribute("href")).toBe("/login");
   });
@@ -74,33 +74,33 @@ describe("screen 0, enter", () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
   });
 
-  it("draws an example, marked as one, with figures read through the client", async () => {
+  it("has no example of an account, and the seal with the saying is beside the story of the name", async () => {
     show(<EnterScreen />, "es", null);
-    expect(await text("example-mark")).toBe("Ejemplo");
-    await waitFor(async () => expect(await text("example-value")).toBe("$1.085,00"));
-    expect(await text("example-available")).toBe("$976,50");
-    expect(screen.queryByTestId("certificate")).toBeNull();
+    const story = within(await screen.findByTestId("the-name"));
+    expect(story.getByTestId("coin").textContent).toBe("Potosí · Vale un Potosí · ");
+    expect(screen.getAllByTestId("coin")).toHaveLength(1);
+    for (const id of ["example", "certificate"]) expect(screen.queryByTestId(id)).toBeNull();
   });
 
-  it("answers three questions in at most two sentences without a tap, and the rest is one tap away", async () => {
+  it("answers three questions whole, a short sentence or two first, with nothing behind a tap", async () => {
     show(<EnterScreen />, "es", null);
-    const open = async (id: string) => {
+    const read = async (id: string) => {
       const answer = await screen.findByTestId(`question-${id}`);
-      const more = within(answer).getByTestId<HTMLDetailsElement>(`more-${id}`);
-      expect(more.open).toBe(false);
-      expect(more.querySelector("summary")!.textContent).toBe(`Leer más: ${within(answer).getByRole("heading").textContent}`);
-      const [said, hidden] = [answer.querySelector(":scope > p")!.textContent!, more.querySelector("p")!.textContent!];
+      expect(answer.querySelector("details, summary, button")).toBeNull();
+      const said = answer.querySelector(":scope > p")!.textContent!;
       expect(said.replace("EE. UU.", "EEUU").match(/\.(\s|$)/g)!.length).toBeLessThanOrEqual(2);
-      expect(said.length).toBeLessThan(150);
-      return { said, hidden };
+      const also = within(answer).getAllByRole("listitem").map(({ textContent }) => textContent!);
+      for (const one of [said, ...also]) expect(one.length).toBeLessThan(150);
+      return { said, also: also.join(" ") };
     };
-    const [gains, cost, risk] = [await open("yield"), await open("cost"), await open("risk")];
+    const [gains, cost, risk] = [await read("yield"), await read("cost"), await read("risk")];
     expect(gains.said).toContain("letras del Tesoro");
-    expect(gains.hidden).toContain("Ese rendimiento no lo paga Potosí");
+    expect(gains.also).toContain("lo paga el Tesoro, no Potosí, y Potosí no se queda con nada");
     expect(cost.said).toContain("devuelves lo mismo que sacaste");
-    expect(cost.hidden).toContain("si le vendes bonos (0,2%) o si le cambias dólares por bonos (0,1%)");
+    expect(cost.also).toContain("si le vendes bonos (0,2%) o si le cambias dólares por bonos (0,1%)");
+    for (const also of ["No te los presta otra persona", "La red cobra aparte"]) expect(cost.also).toContain(also);
     expect(risk.said).toContain("tu deuda pasa del 92% de lo que valen durante un día entero");
-    for (const also of ["Desde que debes más del 80%", "no envía avisos", "puede congelarlos", "puede fallar o empezar de cero"]) expect(risk.hidden).toContain(also);
+    for (const also of ["Desde que debes más del 80%", "No pierdes valor", "no envía avisos", "puede congelarlos", "puede fallar o empezar de cero"]) expect(risk.also).toContain(also);
     expect(screen.getByTestId("questions").closest("details")).toBeNull();
   });
 
@@ -295,14 +295,18 @@ describe("screen 1, account", () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
   });
 
-  it("says what the bonds earn: a day's worth at first, then today's and the whole", async () => {
+  it("says what the bonds earn: at what rate, what a day brings at first, and then today's and the whole", async () => {
     const first = show(<AccountScreen />);
-    await waitFor(async () => expect(await text("earned-today")).toBe("2,92% anual · unos $0,08 al día"));
+    expect(await text("growth-caption")).toBe("Cada día, esperado");
+    expect(await text("growth-gained")).toBe("+$0,0868");
+    expect(await text("yearly-rate")).toBe("2,92% anual");
     expect(screen.queryByTestId("earned-since")).toBeNull();
     first.unmount();
     world.advance(3 * 24 * 3_600);
     show(<AccountScreen />);
-    await waitFor(async () => expect(await text("earned-today")).toMatch(/^\+\$0,0\d hoy · 2,92% anual$/));
+    expect(await text("growth-caption")).toBe("Hoy, hasta ahora");
+    expect(await text("growth-gained")).toMatch(/^\+\$0,\d{4}$/);
+    expect(await text("yearly-rate")).toBe("2,92% anual");
     // The official value was reported anew meanwhile: what was earned is what the value went up.
     expect(await text("value")).toBe("$1.085,37");
     expect(await text("earned-since")).toBe("+$0,37 ganados");
@@ -312,7 +316,15 @@ describe("screen 1, account", () => {
     world.advance(12 * 3_600);
     world.faucet("late", TEST_WALLET_BONDS);
     show(<AccountScreen />, "es", "late");
-    await waitFor(async () => expect(await text("earned-today")).toBe("2,92% anual · unos $0,08 al día"));
+    // It came this moment: nothing was earned, neither today nor since then.
+    expect(await text("growth-caption")).toBe("Cada día, esperado");
+    expect(screen.queryByTestId("earned-since")).toBeNull();
+    cleanup();
+    world.advance(6 * 3_600);
+    show(<AccountScreen />, "es", "late");
+    expect(await text("growth-caption")).toBe("Hoy, hasta ahora");
+    // A quarter of a day at 0,0868 a day, and not the three quarters that went by.
+    expect(await text("growth-gained")).toBe("+$0,0217");
   });
 });
 
@@ -449,7 +461,7 @@ describe("screen 1, without bonds", () => {
     expect(live.map(({ dataset }) => dataset.testid)).toEqual(["main-buy", "get-bonds"]);
     expect(live.map(({ className }) => className.includes("bg-ink"))).toEqual([true, false]);
     await allOff(t);
-    for (const id of ["earned-today", "bonds-from", "limit"]) expect(screen.queryByTestId(id)).toBeNull();
+    for (const id of ["yearly-rate", "bonds-from", "limit"]) expect(screen.queryByTestId(id)).toBeNull();
   });
 
   it.each(LOCALES)("offers no test bonds in %s on a network without a faucet", async (locale) => {
@@ -1197,6 +1209,18 @@ describe("the line for whoever is not the author", () => {
     loan(REAL);
     on("testnet", REAL);
     expect((await screen.findByTestId("tell-sentence")).textContent).toContain(REAL);
+  });
+
+  it.each(["google", "wallet", "passkey"] as const)("opens the issue with the account that signed in through Pollar with %s", async (way) => {
+    loan(REAL);
+    const nothing = () => () => {};
+    const pollar: PollarAccess = {
+      ...{ load: async () => {}, wallets: async () => [], signIn: async () => REAL, cancel: () => {}, signOut: async () => {} },
+      ...{ current: () => ({ address: REAL, way }), onAsk: nothing, onQuestion: nothing, onEnd: nothing },
+    };
+    renderScreen(<FreeScreen />, { backend: { ...mockBackend(world), mode: "testnet", demo: null, pollar }, account: REAL, locale: "en" });
+    const issue = new URL((await screen.findByTestId("tell-github")).getAttribute("href")!);
+    expect(accountsNamed(issue.searchParams.get("body")!)).toEqual([REAL]);
   });
 
   it.each<[string, "testnet" | "mainnet" | "mock", string]>([

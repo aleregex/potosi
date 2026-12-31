@@ -85,7 +85,7 @@ pnpm admin:signers    # testnet: who signs for the admin, the commands for 2 of 
 pnpm paid:record      # the record that one person paid another in PTSI, who swapped it; only reads (--payer, --payee; docs/markets.md)
 pnpm paid:swap        # the payee's swap of PTSI for test USDC (--identity <name> --amount <ptsi>)
 pnpm paid:rehearse    # the same path with two throwaway testnet accounts; needs the stellar CLI and a fresh price
-pnpm real-run:record  # the record of a loan made with a real wallet extension or passkey; only reads (docs/running.md)
+pnpm real-run:record  # the record of a loan made with a real wallet extension or passkey, or through Pollar; only reads (docs/running.md)
 ```
 
 The first `pnpm test:e2e` on a machine needs `pnpm exec playwright install chromium`.

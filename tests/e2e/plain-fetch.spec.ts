@@ -37,15 +37,14 @@ for (const locale of ["es", "en"] as const) {
     const { text, inside } = await fetched(request, "/", locale);
     const t = COPY[locale].enter;
     expect(inside).toContain("/login");
-    // The whole of each answer, what is behind "read more" included, with the figures of the contracts in place.
+    // The whole of each answer, with the figures of the contracts in place.
     const share = (bps: number) => formatShare(bps, locale);
     const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = LIVE_PARAMS;
     const figures = { sell: share(sellFeeBps), line: share(closeLtvBps), delay: COPY[locale].common.wholeDays.one };
-    const full = Object.entries(t.questions).flatMap(([id, { text, more }]) => [text, more].map((words) => fill(words, { ...figures, swap: share(id === "risk" ? redeemFromMinLtvBps : redeemFeeBps) })));
+    const full = Object.entries(t.questions).flatMap(([id, { text, also }]) => [text, ...also].map((words) => fill(words, { ...figures, swap: share(id === "risk" ? redeemFromMinLtvBps : redeemFeeBps) })));
     for (const said of [t.title, t.lead, ...Object.values(t.questions).map(({ title }) => title), ...full, t.begin, t.proof]) expect(text).toContain(said);
-    // The example's two amounts: what 1,000 bonds are worth and what can be taken against them.
-    expect(text).toMatch(locale === "es" ? /\$1\.\d{3},\d{2}/ : /\$1,\d{3}\.\d{2}/);
-    expect(text).toMatch(locale === "es" ? /\$\d{3},\d{2}/ : /\$\d{3}\.\d{2}/);
+    // What the bonds earn, from the price that the server read.
+    expect(text).toMatch(locale === "es" ? /Rinden \d+,\d\d% al año/ : /They earn \d+\.\d\d% a year/);
   });
 
   test(`the page where one enters has every way in in ${locale}`, async ({ request, isMobile }) => {

@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CopyProvider } from "@/app/copy";
 import { PotosiProvider } from "@/app/potosi-provider";
 import { PriceNote } from "@/app/price/price-note";
+import { fill } from "@/lib/i18n";
 import { COPY } from "@/lib/i18n/load";
-import { MockClient, MockWorld, PotosiError, exampleStatement, formatMoney, type PriceInfo } from "@/lib/potosi";
+import { MockClient, MockWorld, PotosiError, formatYearlyRate, type PriceInfo } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
 import { EnterScreen } from "./enter-screen";
 import { priceToShow } from "./price";
@@ -45,11 +46,11 @@ describe.each(["es", "en"] as const)("without scripts, in %s", (locale) => {
       </CopyProvider>,
     );
 
-  it("the first screen has the figures of its example", async () => {
+  it("the first screen has the rate of the bonds", async () => {
     const shown = await price();
-    const { value, available } = exampleStatement(shown);
-    for (const amount of [value, available]) expect(html(shown)).toContain(formatMoney(amount, locale));
-    expect(html(null)).not.toContain(formatMoney(value, locale));
+    const said = fill(COPY[locale].enter.questions.yield.rate, { rate: formatYearlyRate(shown.accrual.ratePerDay, locale) });
+    expect(html(shown)).toContain(said);
+    expect(html(null)).not.toContain(said);
   });
 });
 

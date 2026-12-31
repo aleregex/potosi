@@ -3,7 +3,7 @@ import { repository } from "@/package.json";
 
 /** Each one is requested, and its text checked, by tests/e2e/plain-fetch.spec.ts. */
 const PAGES: ReadonlyArray<[path: string, holds: string]> = [
-  ["/", "What Potosí is, the ways in, and an example with the current price of the bond."],
+  ["/", "What Potosí is, how it works, what the bonds earn, what it costs and what can go wrong."],
   ["/proof", "The last complete loan on Stellar testnet with a link to each transaction, two refused attempts that the network stored as failed, the contracts and the repository."],
   ["/accounts", "How many accounts used the contract, which are the project's own, which cannot be told apart, and what was counted."],
   ["/break-it", "Six attacks. The HTML has the last recorded run with its date and transactions; running them again needs a browser."],
