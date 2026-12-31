@@ -31,7 +31,7 @@ function Refused({ visit }: { visit: Visit }) {
 
   return (
     <Screen
-      intro={refusal === null ? <Title>{t.skippedTitle}</Title> : <Ending mark="failed"><Title>{t.title}</Title></Ending>}
+      intro={refusal === null ? <Title>{t.skippedTitle}</Title> : <Ending mark="failed">{t.title}</Ending>}
       actions={
         <>
           <ButtonLink href="/break-it" look="primary" testId="more-attacks">

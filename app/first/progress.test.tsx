@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MockClient, MockWorld, PotosiError, SCALE, TEST_USDC, TEST_WALLET_BONDS, mockBackend, type Backend, type Operation } from "@/lib/potosi";
-import { renderScreen } from "@/tests/render";
+import { confirmIt, goOn, renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
 import { BondsScreen } from "./bonds-screen";
 import { LoanScreen } from "./loan-screen";
@@ -78,7 +78,7 @@ async function deposit(amount: string) {
   await userEvent.click(await screen.findByTestId("go-adjust"));
   await userEvent.click(await screen.findByTestId("go-deposit"));
   fireEvent.change(await screen.findByTestId("deposit-amount"), { target: { value: amount } });
-  await userEvent.click(screen.getByTestId("deposit-submit"));
+  await confirmIt("deposit");
 }
 
 describe("while an operation is sent", () => {
@@ -92,7 +92,7 @@ describe("while an operation is sent", () => {
     expect(within(progress).getByRole("status").textContent).toContain("Bloqueando 400 bonos");
     expect(document.activeElement).toBe(progress);
     // Nothing of the form is left to see, to press or to read out.
-    for (const id of ["deposit-amount", "deposit-amount-slider", "deposit-amount-max", "deposit-submit"]) expect(inSheet().getByTestId(id).closest("[hidden]")).not.toBeNull();
+    for (const id of ["lines", "deposit-submit", "step-back"]) expect(inSheet().getByTestId(id).closest("[hidden]")).not.toBeNull();
     for (const role of ["textbox", "slider"]) expect(inSheet().queryByRole(role)).toBeNull();
     expect(inSheet().getAllByRole("button").map(({ dataset }) => dataset.testid)).toEqual(["sheet-close"]);
     await chain.pass();
@@ -108,7 +108,7 @@ describe("while an operation is sent", () => {
     await deposit("400");
     expect(screen.queryByTestId("progress-ask")).toBeNull();
     act(() => tell(true));
-    expect(screen.getByTestId("progress-ask").textContent).toBe("Confirma en tu billeteraSe abrió tu billetera: aprueba ahí.");
+    expect(screen.getByTestId("progress-ask").textContent).toBe("Confirma en tu billetera");
     expect(states()).toEqual(["now", "next"]);
     act(() => tell(false));
     expect(screen.queryByTestId("progress-ask")).toBeNull();
@@ -123,9 +123,10 @@ describe("while an operation is sent", () => {
     const vault = held("submit");
     show(withWallet(), <BondsScreen />);
     await userEvent.click(await screen.findByTestId("buy-bonds"));
+    await goOn("buy");
     expect((await inSheet().findByTestId("two-signatures")).textContent).toBe("Tu billetera te pedirá dos firmas.");
     await userEvent.click(inSheet().getByTestId("buy-submit"));
-    expect(inSheet().getByTestId("progress-signatures").textContent).toBe("Tu billetera te pedirá dos firmas.");
+    expect(inSheet().getByTestId("progress-hint").textContent).toBe("Paso 1 de 2: Comprar los bonos");
     act(() => tell(true));
     expect(within(screen.getByTestId("steps")).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["Paso 1 de 2: Comprar los bonosEsperando tu billetera", "Paso 2 de 2: Bloquear tus bonos como respaldoDespués"]);
     act(() => tell(false));
@@ -141,8 +142,10 @@ describe("while an operation is sent", () => {
     world.usdcFaucet(ME, TEST_USDC);
     show(undefined, <BondsScreen />);
     await userEvent.click(await screen.findByTestId("buy-bonds"));
+    await goOn("buy");
     await inSheet().findByTestId("buy-submit");
     expect(screen.queryByTestId("two-signatures")).toBeNull();
+    expect(screen.queryByTestId("one-signature")).toBeNull();
   });
 });
 
@@ -159,10 +162,12 @@ describe("when it does not go through", () => {
     expect(within(problem).getByTestId("mark").dataset.mark).toBe("cancelled");
     await userEvent.click(inSheet().getByTestId("progress-back"));
     expect(inSheet().queryByTestId("progress")).toBeNull();
-    const field = inSheet().getByTestId<HTMLInputElement>("deposit-amount");
-    expect([field.value, field.closest("[hidden]")]).toEqual(["400", null]);
+    const amount = inSheet().getByTestId("deposit-bonds");
+    expect([amount.textContent, amount.closest("[hidden]")]).toEqual(["400 bonos", null]);
     await waitFor(() => expect(document.activeElement).toBe(inSheet().getByTestId("deposit-submit")));
     expect(inSheet().queryByRole("alert")).toBeNull();
+    await userEvent.click(inSheet().getByTestId("step-back"));
+    expect(inSheet().getByTestId<HTMLInputElement>("deposit-amount").value).toBe("400");
     expect(world.position(ME).collateral).toBe(100n * SCALE);
   });
 
@@ -207,7 +212,7 @@ describe("when it does not go through", () => {
     });
     show(withWallet());
     await userEvent.click(await screen.findByTestId("go-get"));
-    await userEvent.click(await inSheet().findByTestId("get-submit"));
+    await confirmIt("get");
     expect((await inSheet().findByRole("alert")).textContent).toBe("Cancelaste en tu billetera.El primer paso ya se hizo. Falta el segundo: intenta de nuevo y sigue desde ahí.");
     expect(world.position(ME).collateral).toBe(TEST_WALLET_BONDS);
   });
@@ -246,7 +251,7 @@ describe("an operation of a page", () => {
   it("opens over it, can be put away for one line, and leads to its receipt", async () => {
     const chain = held("submit");
     page();
-    await userEvent.click(await screen.findByTestId("deposit-submit"));
+    await confirmIt("deposit");
     expect(dialog().open).toBe(true);
     await userEvent.click(screen.getByTestId("progress-dialog-close"));
     expect(dialog().open).toBe(false);
@@ -262,7 +267,7 @@ describe("an operation of a page", () => {
   it("comes back by itself with what failed", async () => {
     const chain = held("submit");
     page();
-    await userEvent.click(await screen.findByTestId("deposit-submit"));
+    await confirmIt("deposit");
     await userEvent.click(screen.getByTestId("progress-dialog-close"));
     await chain.fail(new PotosiError("NetworkUnavailable"));
     expect(dialog().open).toBe(true);

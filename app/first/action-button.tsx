@@ -3,6 +3,7 @@
 import { createContext, startTransition, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { Working } from "@/app/ui/icons";
+import { agree, agreementEnds } from "./agreed";
 import { BANNER, BANNER_BUTTON, BUTTON, BUTTON_SHAPE, failureText } from "./button-look";
 import { STILL_WORKING_MS, useProgressHere, type Doing, type StepName } from "./progress";
 import { useGo, useInSheet } from "./sheet";
@@ -50,6 +51,7 @@ export function ActionButton({
   testId,
   explain = (_error, text) => text,
   replace = false,
+  confirmed = false,
 }: {
   children: ReactNode;
   action: (step: (at: StepName) => void) => Promise<string | void>;
@@ -60,6 +62,8 @@ export function ActionButton({
   explain?: (error: unknown, text: string) => string;
   /** The next screen takes the place of this one: going back never returns to a form that was already used. */
   replace?: boolean;
+  /** It is the button of a Confirm step: what is on screen is what will be signed, and nobody is asked again (agreed.ts). */
+  confirmed?: boolean;
 }) {
   const { copy } = useCopy();
   const go = useGo();
@@ -69,6 +73,8 @@ export function ActionButton({
   const problems = useContext(ProblemsContext) ?? own;
   const problem = problems.shown?.testId === testId ? problems.shown.text : null;
   const running = useRef(false);
+  /** What was on screen at the last press. */
+  const agreedTo = useRef<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const here = useProgressHere();
   const progress = doing === undefined ? null : here;
@@ -80,17 +86,24 @@ export function ActionButton({
     return () => clearTimeout(timer);
   }, [working]);
 
-  async function press() {
+  async function press(again = false) {
     // One operation at a time, also when the one that runs was put away.
     if (running.current || disabled || (progress?.run?.state === "working")) return;
     running.current = true;
+    // Something else is asked for now: what an operation that still runs was given is not for this one.
+    if (!confirmed) agreementEnds();
+    if (confirmed && doing) {
+      // From the screen of a failure the summary is not in view: if it changed meanwhile, that is not what was agreed to.
+      if (!again || agreedTo.current === doing.title) agree(doing.signatures ?? doing.steps.length);
+      if (!again) agreedTo.current = doing.title;
+    }
     problems.show(null);
     const press = (problems.newest.current += 1);
     setState("working");
     if (progress && doing) {
       progress.start(
         doing,
-        () => void latest.current(),
+        () => void latest.current(true),
         () => {
           problems.show(null);
           button.current?.focus({ preventScroll: true });
@@ -112,6 +125,7 @@ export function ActionButton({
       progress?.fail(error, text);
       setState("idle");
     } finally {
+      if (confirmed) agreementEnds();
       running.current = false;
       sheet?.working(false);
     }

@@ -9,7 +9,7 @@ import { fill, type Locale } from "../../lib/i18n";
 import { SCALE, TEST_USDC, bondsFor, formatCount, formatWhole } from "../../lib/potosi";
 import { INITIAL_NAV } from "../../lib/potosi/mock/world";
 import { LIVE, bondsOf } from "./mode";
-import { enterEarn, fits, goPlace, pressLeave, receiptHash, solidOnes, takeBonds, tid } from "./nav";
+import { enterEarn, fits, goOn, goPlace, pressConfirm, pressLeave, receiptHash, solidOnes, takeBonds, tid } from "./nav";
 
 test.skip(LIVE, "The desk is not part of the testnet suite.");
 
@@ -52,18 +52,28 @@ for (const locale of ["es", "en"] as const) {
       await tid(page, "buy-bonds").click();
       await expect(page.getByRole("dialog", { name: t.meta.buy })).toBeVisible();
       await expect(page).toHaveURL(/\/bonds$/);
-      await expect(tid(page, "buy-submit")).not.toHaveAttribute("aria-disabled", "true");
-      await tid(page, "details-open").click();
-      await expect(tid(page, "buy-who-sells")).toHaveText(t.buy.text);
+      await expect(tid(page, "buy-continue")).toHaveAttribute("aria-disabled", "true");
+      await expect(tid(page, "get-usdc")).toHaveText(fill(t.buy.getUsdc, { amount: formatWhole(TEST_USDC, locale) }));
+      await looksRight(page);
+      await tid(page, "get-usdc").click();
+
+      await expect(tid(page, "buy-continue")).not.toHaveAttribute("aria-disabled", "true");
       await looksRight(page);
       await tid(page, "buy-amount").fill("9999999");
       await expect(tid(page, "buy-amount-problem")).toBeVisible();
-      await expect(tid(page, "buy-submit")).toHaveAttribute("aria-disabled", "true");
+      await expect(tid(page, "buy-continue")).toHaveAttribute("aria-disabled", "true");
       await tid(page, "buy-amount").fill("400");
       // The simulated value an hour after its report is worth more than the first one by less than a cent's part.
       const about = formatCount(bondsFor(400n * SCALE, INITIAL_NAV), locale).slice(0, 3);
       await expect(tid(page, "buy-receive")).toContainText(about);
       const received = (await tid(page, "buy-receive").textContent())!;
+      await goOn(page, "buy");
+      await expect(tid(page, "sheet-title")).toHaveText(t.steps.confirmTitle);
+      await expect(tid(page, "buy-pay")).toHaveText("400 USDC");
+      await expect(tid(page, "buy-receive")).toHaveText(received);
+      await tid(page, "details-open").click();
+      await expect(tid(page, "buy-who-sells")).toHaveText(t.buy.text);
+      await looksRight(page);
       await tid(page, "buy-submit").click();
 
       await expect(tid(page, "receipt")).toHaveAttribute("data-hash", /^sim-buy-/);
@@ -104,8 +114,7 @@ for (const locale of ["es", "en"] as const) {
       const t = COPY[locale];
       await enterEarn(page);
       await tid(page, "get-usdc").click();
-      await tid(page, "buy-bonds").click();
-      await tid(page, "buy-submit").click();
+      await pressConfirm(page, "buy");
       await expect(tid(page, "receipt-deposited")).toBeVisible();
       await expect(page).toHaveURL(/\/bonds$/);
       await looksRight(page);
@@ -124,7 +133,7 @@ for (const locale of ["es", "en"] as const) {
       await expect(tid(page, "buy-bonds")).toHaveText(t.bonds.withUsdc);
       await tid(page, "buy-bonds").click();
       await tid(page, "get-usdc").click();
-      await tid(page, "buy-submit").click();
+      await pressConfirm(page, "buy");
       await expect(page).toHaveURL(/\/receipt\//);
       await expect(tid(page, "receipt-deposited")).toBeVisible();
       expect(await bondsOf(page, null)).toMatchObject({ wallet: 0n, owed: 0n });
@@ -137,7 +146,7 @@ test("the desk has an address of its own, whose way back leads to Home", async (
   await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   await page.goto("/buy");
-  await expect(tid(page, "buy-submit")).toBeVisible();
+  await expect(tid(page, "buy-continue")).toBeVisible();
   await tid(page, "back").click();
   await expect(page).toHaveURL(/\/account$/);
 });

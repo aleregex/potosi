@@ -5,12 +5,11 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
 import { accountAfter, isNetworkAddress } from "@/lib/potosi";
-import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
-import { AmountPaper, useHeld } from "./amount-paper";
 import { CENT, useFigures } from "./figures";
 import { First } from "./first";
 import { useHandOver } from "./instead";
+import { OperationSteps, useHeld } from "./operation-steps";
 import { ButtonLink, Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
 import { useSend } from "./use-send";
@@ -18,21 +17,41 @@ import { useVisit, type Visit } from "./use-statement";
 
 /** Dollars that the account holds, for somebody else: never more than there are, and what is owed stays owed. */
 export function SendSheet() {
-  const { copy } = useCopy();
   const { shown, sending, hold } = useHeld(useVisit());
   const none = shown !== null && !sending && shown.account.balances.ptsi < CENT;
-  useHandOver(none, "send-submit");
+  useHandOver(none, "send-continue");
   if (shown === null) return <Waiting />;
   return (
     <PendingGate visit={shown}>
-      <Screen intro={<Title>{copy.send.title}</Title>}>
-        <SendForm key={none ? "waiting" : "ready"} visit={shown} hold={hold} none={none} />
-      </Screen>
+      {none ? <NoDollars /> : <SendForm visit={shown} hold={hold} />}
     </PendingGate>
   );
 }
 
-function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; none: boolean }) {
+/** With nothing to send there is no form to fill in: why, and a quiet way to where dollars come from. */
+function NoDollars() {
+  const { copy } = useCopy();
+  return (
+    <Screen
+      back="room"
+      intro={<Title>{copy.meta.send}</Title>}
+      actions={
+        <>
+          <ButtonLink href="/account" look="outlined" testId="send-close">
+            {copy.common.close}
+          </ButtonLink>
+          <ButtonLink href="/loan" look="plain" testId="first-go-loan">
+            {copy.send.toLoan}
+          </ButtonLink>
+        </>
+      }
+    >
+      <First lacks="dollars" text={copy.send.none} />
+    </Screen>
+  );
+}
+
+function SendForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"] }) {
   const { copy } = useCopy();
   const { mode, payee } = usePotosi();
   const figures = useFigures();
@@ -47,42 +66,55 @@ function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof
   // The address of something already sent does not wait in the next form.
   useLayoutEffect(() => () => setTyped(""), []);
   const to = typed.trim();
-  const missing = to === "" ? t.empty : input.text.trim() === "" ? t.emptyAmount : null;
   // In the simulation an account is any name.
   const wrong = to === "" ? null : to === account.address ? t.own : mode !== "mock" && !isNetworkAddress(to) ? t.bad : null;
 
+  const left = (
+    <Line label={t.left} testId="send-left">
+      {money(accountAfter(account, "send", amount).balances.ptsi)}
+    </Line>
+  );
   return (
-    <AmountPaper
-      first={
-        none ? (
-          <First lacks="dollars" text={t.none}>
-            <ButtonLink href="/loan" look="primary" testId="first-go-loan">
-              {t.toLoan}
-            </ButtonLink>
-          </First>
-        ) : null
-      }
-      field={
+    <OperationSteps
+      name="send"
+      questions={[
+        {
+          title: t.title,
+          field: <Recipient value={typed} onChange={setTyped} problem={wrong} test={mode === "mock" ? (payee?.screen ?? null) : null} />,
+          help: to === "" ? <span data-testid="send-missing">{t.empty}</span> : null,
+          ready: to !== "" && wrong === null,
+        },
+        {
+          title: t.howMuch,
+          field: (
+            <AmountField
+              id="send-amount"
+              label={copy.get.amount}
+              unit="dollars"
+              input={input}
+              hint={fill(t.upTo, { amount: money(most) })}
+              above={fill(t.above, { amount: money(most) })}
+              below={fill(t.below, { amount: money(CENT) })}
+            />
+          ),
+          result: left,
+          ready: amount > 0n,
+          cannot: input.fault === "above" ? copy.amount.less : input.fault === "below" ? copy.amount.more : copy.get.submitEmpty,
+        },
+      ]}
+      summary={
         <>
-          <Recipient value={typed} onChange={setTyped} problem={wrong} off={none} test={mode === "mock" ? (payee?.screen ?? null) : null} />
-          <AmountField
-            id="send-amount"
-            label={copy.get.amount}
-            labelled
-            unit="dollars"
-            input={input}
-            hint={fill(t.upTo, { amount: money(most) })}
-            above={fill(t.above, { amount: money(most) })}
-            below={fill(t.below, { amount: money(CENT) })}
-            off={none}
-          />
-        </>
-      }
-      lines={
-        <>
-          <Line label={t.left} testId="send-left">
-            {money(accountAfter(account, "send", amount).balances.ptsi)}
+          <Line label={t.you} testId="send-pay">
+            {figures.typed.dollars(amount)}
           </Line>
+          {/* Whole: it is what gets signed, and there is no way back from a wrong one. */}
+          <div className="flex items-baseline justify-between gap-6 text-body">
+            <span className="text-muted">{copy.receipt.toWhom}</span>
+            <span data-testid="send-whom" className="code min-w-0 break-all text-right font-medium">
+              {to}
+            </span>
+          </div>
+          {left}
           {statement.owed === 0n ? null : (
             <Line label={t.owe} testId="send-owe">
               {money(statement.owed)}
@@ -90,27 +122,15 @@ function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof
           )}
         </>
       }
-      action={
-        <ActionButton
-          testId="send-submit"
-          replace
-          look={none ? "off" : "primary"}
-          disabled={none || amount === 0n || to === "" || wrong !== null}
-          doing={{ title: fill(copy.progress.doing.send, { amount: shortMoney(amount) }), steps: ["network"] }}
-          action={() => hold(() => send({ kind: "send", amount, to }, () => client.send(account.address, to, amount)))}
-        >
-          {none || missing !== null || wrong !== null || amount === 0n ? copy.money.send : fill(t.submit, { amount: figures.typed.dollars(amount) })}
-        </ActionButton>
-      }
-      help={none || missing === null ? null : <span data-testid="send-missing">{missing}</span>}
-      helps={none ? [] : [t.empty, t.emptyAmount]}
-      details={<p>{t.accepts}</p>}
+      note={t.accepts}
+      doing={{ title: fill(copy.progress.doing.send, { amount: shortMoney(amount) }), steps: ["network"] }}
+      action={() => hold(() => send({ kind: "send", amount, to }, () => client.send(account.address, to, amount)))}
     />
   );
 }
 
 /** Who receives. In the simulation a test address is one press away: there is nobody to ask for one. */
-function Recipient({ value, onChange, problem, off, test }: { value: string; onChange: (text: string) => void; problem: string | null; off: boolean; test: string | null }) {
+function Recipient({ value, onChange, problem, test }: { value: string; onChange: (text: string) => void; problem: string | null; test: string | null }) {
   const { copy } = useCopy();
   const said = useId();
   const t = copy.send;
@@ -125,13 +145,12 @@ function Recipient({ value, onChange, problem, off, test }: { value: string; onC
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
-        disabled={off}
         placeholder={t.placeholder}
         value={value}
         aria-describedby={problem === null ? undefined : said}
         aria-invalid={problem === null ? undefined : true}
         onChange={(event) => onChange(event.target.value)}
-        className={`code min-h-14 w-full border bg-field px-3.5 text-body placeholder:text-muted/60 focus:outline-2 focus:!-outline-offset-2 focus:outline-ink ${problem !== null ? "border-danger" : off ? "border-line" : "border-ink"}`}
+        className={`code min-h-14 w-full border bg-field px-3.5 text-body placeholder:text-muted/60 focus:outline-2 focus:!-outline-offset-2 focus:outline-ink ${problem !== null ? "border-danger" : "border-ink"}`}
       />
       {/* The line under the field is always there: what it says changes, and nothing moves. */}
       <div className="flex min-h-11 items-center text-small leading-[1.4]">
@@ -139,7 +158,7 @@ function Recipient({ value, onChange, problem, off, test }: { value: string; onC
           <p id={said} role="alert" data-testid="send-to-problem" className="text-danger">
             {problem}
           </p>
-        ) : value === "" && test !== null && !off ? (
+        ) : value === "" && test !== null ? (
           <button
             type="button"
             data-testid="send-test"

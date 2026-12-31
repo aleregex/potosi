@@ -9,6 +9,7 @@ import { Chevron, Mark, type MarkName } from "@/app/ui/icons";
 import { TestBand } from "@/app/ui/network-bar";
 import { BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
 import { useGo, useInSheet } from "./sheet";
+import { SheetHead } from "./shell";
 
 /**
  * Tells the grid how tall the headline is. With that the headline and the
@@ -122,15 +123,8 @@ function DeskScreen({ intro, children, outro, actions, more, back, gap = "gap-4"
   );
 }
 
-export function Title({ children }: { children: ReactNode }) {
-  // In a sheet it stays at the top beside the button that closes it, with room for it.
-  if (useInSheet() !== null) {
-    return (
-      <h2 data-testid="sheet-title" data-head className="sticky top-0 z-[6] -mx-(--sheet-side) bg-surface pb-1 pl-(--sheet-side) pr-16 pt-(--sheet-side) font-serif text-title font-semibold leading-[1.15]">
-        {children}
-      </h2>
-    );
-  }
+export function Title({ children, mark }: { children: ReactNode; mark?: MarkName }) {
+  if (useInSheet() !== null) return <SheetHead mark={mark}>{children}</SheetHead>;
   return <h1 className="text-wrap font-serif text-[28px] font-semibold leading-[1.15] lg:text-balance lg:text-[clamp(38px,2.5vw,48px)] lg:leading-[1.12]">{children}</h1>;
 }
 
@@ -181,13 +175,13 @@ export function Line({ label, children, testId, title, size = "text-body", figur
 
 export const Hairline = ({ className = "my-1.5" }: { className?: string }) => <div aria-hidden="true" className={`shrink-0 border-t border-line ${className}`} />;
 
-/** How something ended, before its title: the sign and the words, one under the other, or side by side on a desk. */
+/** How something ended: the sign and the title, one under the other, or side by side on a desk. In a sheet they are its head. */
 export function Ending({ mark, children }: { mark: MarkName; children: ReactNode }) {
-  const inSheet = useInSheet() !== null;
+  if (useInSheet() !== null) return <Title mark={mark}>{children}</Title>;
   return (
-    <div data-ending={inSheet || undefined} className={`flex flex-col gap-4 ${inSheet ? "items-center pt-3 text-center [&_h2]:static [&_h2]:m-0 [&_h2]:p-0" : "lg:flex-row lg:items-center lg:gap-5"}`}>
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-5">
       <Mark name={mark} className="size-14 lg:size-16" />
-      {children}
+      <Title>{children}</Title>
     </div>
   );
 }
@@ -251,9 +245,9 @@ function SheetButton({ href, look, children, testId }: Way) {
 }
 
 /** A public explorer, in a tab of its own: a quiet line of words, for whoever wants to check. */
-export function NetworkLink({ href, children, testId }: { href: string; children: ReactNode; testId?: string }) {
+export function NetworkLink({ href, children, testId, fits = false }: { href: string; children: ReactNode; testId?: string; /** Beside something else: only as wide as its words, and in line with what is over it. */ fits?: boolean }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" data-testid={testId} className={`${BUTTON_SHAPE} ${BUTTON.plain}`}>
+    <a href={href} target="_blank" rel="noreferrer" data-testid={testId} className={fits ? "inline-flex min-h-11 items-center gap-1.5 text-left text-small font-medium text-muted hover:text-ink" : `${BUTTON_SHAPE} ${BUTTON.plain}`}>
       {children}
       <span aria-hidden="true">↗</span>
     </a>

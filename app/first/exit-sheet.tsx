@@ -4,14 +4,13 @@ import { useCopy } from "@/app/copy";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import { LIVE_PARAMS, MEMORY_DAYS, exitQuote, formatShare, readExit, type ExitReading } from "@/lib/potosi";
-import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
-import { AmountPaper, useHeld } from "./amount-paper";
 import { useFigures } from "./figures";
 import { First, Way } from "./first";
 import type { Offer } from "./instead";
 import { missingOf } from "./missing";
-import { Line, Screen, Title, Waiting } from "./parts";
+import { OperationSteps, useHeld } from "./operation-steps";
+import { Line, Waiting } from "./parts";
 import { PendingGate } from "./pending";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
@@ -53,44 +52,51 @@ function ExitForm({ visit, hold }: { visit: ExitVisit; hold: ReturnType<typeof u
   // With fewer bonds to pay with than the dollars in the wallet, the most is what those bonds cover.
   const short = most < account.balances.ptsi;
 
+  const receive = (
+    <Line label={t.receive} testId="exit-receive">
+      {bonds(quote.out)}
+    </Line>
+  );
   return (
-    <Screen intro={<Title>{t.title}</Title>}>
-      <AmountPaper
-        first={
-          lacks === null ? null : (
-            <First lacks={lacks} text={t.cannot[lacks]}>
-              <Way offers={[helpFor(visit)]} visit={visit} />
-            </First>
-          )
-        }
-        field={<AmountField id="exit-amount" label={t.amount} unit="dollars" input={input} hint={fill(short ? t.upToBonds : t.upTo, { amount: money(most) })} above={fill(t.above, { amount: money(most) })} off={off} />}
-        lines={
-          <>
-            <Line label={t.give} testId="exit-give">
-              {money(amount)}
-            </Line>
-            <Line label={t.receive} testId="exit-receive">
-              {bonds(quote.out)}
-            </Line>
-            <Line label={t.extra} testId="exit-extra">
-              {quote.extra === null ? t.closed : bonds(quote.extra)}
-            </Line>
-          </>
-        }
-        help={off ? null : fill(t.why, { share })}
-        details={
-          <>
-            <p>{fill(t.how, { days: MEMORY_DAYS, share, fee: formatShare(LIVE_PARAMS.redeemFeeBps, locale) })}</p>
-            <p>{t.normal}</p>
-            <p>{t.owing}</p>
-          </>
-        }
-        action={
-          <ActionButton testId="exit-submit" replace look={off ? "off" : "primary"} disabled={off || quote.out === 0n} doing={{ title: fill(copy.progress.doing.exit, { amount: shortMoney(amount) }), steps: ["network"] }} action={() => hold(() => send({ kind: "exit", amount }, () => client.submit({ kind: "exit", caller: account.address, ptsiAmount: amount, target: null })))}>
-            {off ? t.title : input.fault === "above" ? copy.amount.less : quote.out === 0n ? t.empty : fill(t.submit, { amount: typed.dollars(amount) })}
-          </ActionButton>
-        }
-      />
-    </Screen>
+    <OperationSteps
+      name="exit"
+      first={
+        lacks === null ? null : (
+          <First lacks={lacks} text={t.cannot[lacks]}>
+            <Way offers={[helpFor(visit)]} visit={visit} />
+          </First>
+        )
+      }
+      questions={[
+        {
+          title: t.title,
+          field: <AmountField id="exit-amount" label={t.amount} unit="dollars" input={input} hint={fill(short ? t.upToBonds : t.upTo, { amount: money(most) })} above={fill(t.above, { amount: money(most) })} off={off} />,
+          result: receive,
+          ready: !off && quote.out > 0n,
+          cannot: off ? undefined : input.fault === "above" ? copy.amount.less : t.empty,
+        },
+      ]}
+      summary={
+        <>
+          <Line label={t.give} testId="exit-give">
+            {typed.dollars(amount)}
+          </Line>
+          {receive}
+          <Line label={t.extra} testId="exit-extra">
+            {quote.extra === null ? t.closed : bonds(quote.extra)}
+          </Line>
+        </>
+      }
+      note={fill(t.why, { share })}
+      details={
+        <>
+          <p>{fill(t.how, { days: MEMORY_DAYS, share, fee: formatShare(LIVE_PARAMS.redeemFeeBps, locale) })}</p>
+          <p>{t.normal}</p>
+          <p>{t.owing}</p>
+        </>
+      }
+      doing={{ title: fill(copy.progress.doing.exit, { amount: shortMoney(amount) }), steps: ["network"] }}
+      action={() => hold(() => send({ kind: "exit", amount }, () => client.submit({ kind: "exit", caller: account.address, ptsiAmount: amount, target: null })))}
+    />
   );
 }

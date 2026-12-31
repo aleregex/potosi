@@ -4,14 +4,13 @@ import { useCopy } from "@/app/copy";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import { COST_OF_DOLLARS, accountAfter, earnedWhileKept, giveBack, mostWithdrawable, offeredToWithdraw, statementOf, type Missing } from "@/lib/potosi";
-import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
-import { AmountPaper, useHeld } from "./amount-paper";
 import { CENT, useFigures } from "./figures";
 import { FirstFor } from "./first";
 import { Instead, useHandOver } from "./instead";
 import { missingOf } from "./missing";
-import { Line, Screen, Title, Waiting } from "./parts";
+import { OperationSteps, useHeld } from "./operation-steps";
+import { Line, Waiting } from "./parts";
 import { PendingGate } from "./pending";
 import { useInSheet } from "./sheet";
 import { useSend } from "./use-send";
@@ -22,7 +21,7 @@ export function GiveBackScreen() {
   const inSheet = useInSheet() !== null;
   const { shown, sending, hold } = useHeld(useVisit());
   const lacks = shown === null || sending ? null : missingOf(shown).giveBack;
-  useHandOver(lacks !== null, "give-back-submit");
+  useHandOver(lacks !== null, "give-back-continue");
   if (shown === null) return <Waiting />;
   return (
     <PendingGate visit={shown}>
@@ -51,49 +50,57 @@ function GiveBackForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<t
   const after = statementOf(changed, price);
   const earned = reading?.earned ?? null;
 
+  const left = (
+    <Line label={t.left} testId="give-back-left">
+      {money(after.owed)}
+    </Line>
+  );
   return (
-    <Screen back="room" intro={<Title>{t.title}</Title>}>
-      <AmountPaper
-        first={off ? <FirstFor action="giveBack" lacks={lacks} visit={visit} /> : null}
-        field={
-          <AmountField
-            id="give-back-amount"
-            label={t.amount}
-            unit="dollars"
-            input={input}
-            hint={fill(t.upTo, { owed: money(statement.owed), held: money(account.balances.ptsi) })}
-            above={fill(short ? t.aboveHeld : t.above, { amount: money(most) })}
-            off={off}
-          />
-        }
-        lines={
-          <>
-            <Line label={t.left} testId="give-back-left">
-              {money(after.owed)}
+    <OperationSteps
+      name="give-back"
+      first={off ? <FirstFor action="giveBack" lacks={lacks} visit={visit} /> : null}
+      questions={[
+        {
+          title: t.title,
+          field: (
+            <AmountField
+              id="give-back-amount"
+              label={t.amount}
+              unit="dollars"
+              input={input}
+              hint={fill(t.upTo, { owed: money(statement.owed), held: money(account.balances.ptsi) })}
+              above={fill(short ? t.aboveHeld : t.above, { amount: money(most) })}
+              off={off}
+            />
+          ),
+          result: left,
+          ready: !off && amount > 0n,
+          cannot: off ? undefined : input.fault === "above" ? copy.amount.less : t.submitEmpty,
+        },
+      ]}
+      summary={
+        <>
+          <Line label={t.you} testId="give-back-pay">
+            {typed.dollars(amount)}
+          </Line>
+          {left}
+          <Line label={t.cost} testId="give-back-cost">
+            {money(COST_OF_DOLLARS)}
+          </Line>
+          {reading === null ? null : (
+            <Line label={t.release} testId="give-back-release">
+              {bonds(offeredToWithdraw(mostWithdrawable(changed.position, price, reading.health), after.owed))}
             </Line>
-            <Line label={t.cost} testId="give-back-cost">
-              {money(COST_OF_DOLLARS)}
-            </Line>
-            {reading === null ? null : (
-              <Line label={t.release} testId="give-back-release">
-                {bonds(offeredToWithdraw(mostWithdrawable(changed.position, price, reading.health), after.owed))}
-              </Line>
-            )}
-          </>
-        }
-        help={
-          off ? null : (
-            <span className="text-positive" data-testid="earned-kept">
-              {earned !== null && earned >= CENT ? fill(t.earned, { amount: money(earned) }) : t.earning}
-            </span>
-          )
-        }
-        action={
-          <ActionButton testId="give-back-submit" replace look={off ? "off" : "primary"} disabled={off || amount === 0n} doing={{ title: fill(copy.progress.doing.giveBack, { amount: shortMoney(amount) }), steps: ["network"] }} action={() => hold(() => send({ kind: "repay", amount }, () => giveBack(client, account.address, amount)))}>
-            {off ? copy.account.actions.giveBack : input.fault === "above" ? copy.amount.less : amount === 0n ? t.submitEmpty : fill(t.submit, { amount: typed.dollars(amount) })}
-          </ActionButton>
-        }
-      />
-    </Screen>
+          )}
+        </>
+      }
+      note={
+        <span className="text-positive" data-testid="earned-kept">
+          {earned !== null && earned >= CENT ? fill(t.earned, { amount: money(earned) }) : t.earning}
+        </span>
+      }
+      doing={{ title: fill(copy.progress.doing.giveBack, { amount: shortMoney(amount) }), steps: ["network"] }}
+      action={() => hold(() => send({ kind: "repay", amount }, () => giveBack(client, account.address, amount)))}
+    />
   );
 }

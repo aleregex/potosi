@@ -91,7 +91,7 @@ describe("prices that are being updated", () => {
     route.mockImplementation(() => new Promise((resolve) => (finish = () => ((age = 0), resolve(new Response("{}"))))));
     get();
     expect((await screen.findByTestId("prices-updating")).className).not.toMatch(/border|bg-|sr-only/);
-    expect(screen.queryByTestId("get-submit")).toBeNull();
+    expect(screen.queryByTestId("get-continue")).toBeNull();
     await waitFor(() => expect(route).toHaveBeenCalled());
     finish();
     // The proposed amount is the one of the new price.
@@ -104,7 +104,7 @@ describe("prices that are being updated", () => {
     route.mockImplementation(async () => new Response("{}", { status: 502 }));
     get();
     expect((await screen.findByTestId("prices-late")).textContent).toContain(COPY.en.prices.late);
-    expect(screen.getByTestId("get-submit").getAttribute("aria-disabled")).toBeNull();
+    expect(screen.getByTestId("get-continue").getAttribute("aria-disabled")).toBeNull();
   });
 
   it("is asked for from the account screen too, which shows only what went wrong", async () => {
@@ -136,7 +136,7 @@ describe("prices that could not be updated", () => {
     // It is not asked again by itself for the same readings.
     expect(route).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByTestId("prices-retry"));
-    await screen.findByTestId("get-submit");
+    await screen.findByTestId("get-continue");
     expect(route).toHaveBeenCalledTimes(2);
   });
 });

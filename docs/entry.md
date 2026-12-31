@@ -12,6 +12,8 @@ On testnet a visitor signs in [through Pollar](#signing-in-through-pollar) where
 
 **What is signed.** The app builds each call and dry-runs it, as for any other account. Pollar signs it, or has the wallet sign it (`lib/potosi/soroban/pollar.ts`). The app compares what comes back with what it asked for, and sends nothing if they differ. Pollar sends it, and the app reads the result from the ledger. A call is valid for five minutes, like one that a wallet has to approve: the longest signature measured took 11.9 seconds, with a fingerprint, and a person may need longer. Two operations behind one button are two signatures, and with a passkey the device asks twice.
 
+**Who says yes.** Pollar may ask for a yes before it signs, and always does before a passkey. The press on **Confirm**, right under the summary of the operation, is that yes, for as many signatures as the summary counts and only while that operation runs (`app/first/agreed.ts`). Anything else that asks, such as the test bonds, a retry whose summary changed or one signature too many, opens the app's own question (`app/ui/pollar-question.tsx`). The comparison above runs in both cases.
+
 **Who pays.** Pollar wraps the transaction in a fee-bump and pays the network from an account of its own. If it does not, and the visitor's account has no XLM for the fee, the app says so and sends nothing: it does not ask the test network's faucet behind the visitor's back.
 
 **When Pollar does not answer.** `/login` says so and offers another try. **Enter without signing in** needs nothing of Pollar. When a session ends at Pollar, or in another tab, the visit goes back to `/login`, which says that it ended. Pollar only answers to the addresses its dashboard lists for the app.

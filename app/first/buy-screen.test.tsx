@@ -33,25 +33,29 @@ const type = async (amount: string) => fireEvent.change(await screen.findByTestI
 
 describe("buying bonds", () => {
   it("says who sells here and who would in real life, in both languages", async () => {
+    world.usdcFaucet(ME, TEST_USDC);
     const { unmount } = show(<BuyScreen />);
+    await press("buy-continue");
     expect(await text("buy-who-sells")).toBe("En la vida real te los vende quien los emite. Aquí los vende un puesto de prueba nuestro, al valor oficial del momento.");
     unmount();
     show(<BuyScreen />, "en");
+    await press("buy-continue");
     expect(await text("buy-who-sells")).toBe("In real life whoever issues them sells them to you. Here a test desk of ours sells them, at the official value of the moment.");
   });
 
   it("starts by giving the USDC, and then the form takes its place", async () => {
     show(<BuyScreen />);
     expect(await text("buy-usdc")).toBe("0 USDC");
-    const submit = screen.getByTestId("buy-submit");
+    const submit = screen.getByTestId("buy-continue");
     expect(submit.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByTestId<HTMLInputElement>("buy-amount").disabled).toBe(true);
     fireEvent.click(submit);
     expect(world.grantsTo(ME)).toEqual([]);
     expect(await text("get-usdc")).toBe("Recibir 1.000 USDC de prueba");
     await press("get-usdc");
-    await waitFor(() => expect(screen.getByTestId("buy-submit").getAttribute("aria-disabled")).toBeNull());
+    await waitFor(() => expect(screen.getByTestId("buy-continue").getAttribute("aria-disabled")).toBeNull());
     expect(world.desk(ME).usdc).toBe(TEST_USDC);
+    await press("buy-continue");
     expect(await text("usdc-source")).toContain("no vale dinero");
   });
 
@@ -60,11 +64,15 @@ describe("buying bonds", () => {
     show(<BuyScreen />);
     expect((await screen.findByTestId<HTMLInputElement>("buy-amount")).value).toBe("1.000");
     await type("108,5");
-    expect(await text("buy-pay")).toBe("108,50 USDC");
-    expect(await text("buy-receive")).toBe("99,99 bonos");
-    expect(await text("buy-value")).toBe("$1,0850");
-    expect(await text("buy-submit")).toBe("Comprar con 108,50 USDC");
+    // While it is typed, only what comes.
+    expect(await text("lines")).toBe("Recibes99,99 bonos");
+    await press("buy-continue");
+    expect([await text("buy-pay"), await text("buy-receive"), await text("buy-value"), await text("buy-fee")]).toEqual(["108,50 USDC", "99,99 bonos", "$1,0850", "Ninguna"]);
+    expect([await text("sheet-foot"), world.grantsTo(ME)]).toEqual(["ConfirmarVolver", []]);
+    await press("step-back");
+    expect(screen.getByTestId<HTMLInputElement>("buy-amount").value).toBe("108,5");
     fireEvent.click(screen.getByTestId("buy-amount-max"));
+    await press("buy-continue");
     expect(await text("buy-pay")).toBe("1.000 USDC");
   });
 
@@ -72,6 +80,8 @@ describe("buying bonds", () => {
     world.usdcFaucet(ME, TEST_USDC);
     const { unmount } = show(<BuyScreen />);
     await type("500");
+    await press("buy-continue");
+    expect(world.grantsTo(ME)).toEqual([]);
     await press("buy-submit");
     const [bought] = world.grantsTo(ME);
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(`/receipt/${bought.hash}`));
@@ -133,9 +143,9 @@ describe("buying bonds", () => {
     show(<BuyScreen />);
     await type("1.000,01");
     expect(await text("buy-amount-problem")).toBe("Es más de lo que tienes: 1.000 USDC en tu billetera.");
-    expect(screen.getByTestId("buy-submit").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByTestId("buy-continue").getAttribute("aria-disabled")).toBe("true");
     await type("0,0000001");
-    expect(await text("buy-submit")).toBe("Escribe una cantidad");
+    expect(await text("buy-continue")).toBe("Escribe una cantidad");
   });
 
   it("offers no more than the desk has left", async () => {
@@ -153,6 +163,7 @@ describe("buying bonds", () => {
     world.usdcFaucet(ME, TEST_USDC);
     vi.spyOn(MockClient.prototype, "buyBonds").mockRejectedValue(new PotosiError("BelowMinimum"));
     show(<BuyScreen />);
+    await press("buy-continue");
     await press("buy-submit");
     expect(await text("buy-submit-problem")).toBe("El valor del bono acaba de cambiar y ahora recibirías menos de lo que viste. No se movió nada.");
     expect(router.replace).not.toHaveBeenCalled();
@@ -161,6 +172,7 @@ describe("buying bonds", () => {
   it("says when the faucet has given all it gives", async () => {
     world.usdcFaucet(ME, TEST_USDC_CAP);
     show(<BuyScreen />);
+    await press("buy-continue");
     await press("get-usdc");
     expect(await text("get-usdc-problem")).toBe("Esta cuenta ya recibió todo el USDC de prueba que se le puede dar.");
   });
@@ -170,16 +182,18 @@ describe("buying bonds", () => {
     world.advance(96 * HOUR);
     const { unmount } = show(<BuyScreen />);
     expect((await screen.findByTestId("first")).dataset.lacks).toBe("stale");
-    // No price is shown in the place of the one there is not.
-    expect(await text("buy-value")).toBe("—");
-    await press("buy-submit");
+    // No price is shown where there is none, and there is no way to the summary.
+    expect(await text("buy-receive")).toBe("0 bonos");
+    await press("buy-continue");
+    expect(screen.queryByTestId("buy-submit")).toBeNull();
     expect(world.grantsTo(ME)).toEqual([]);
     unmount();
     world = new MockWorld();
     vi.spyOn(MockClient.prototype, "desk").mockResolvedValue({ available: true, contract: "sim-desk", simulated: true, price: SCALE, stock: 0n, usdc: SCALE });
     show(<BuyScreen />);
     expect((await screen.findByTestId("first")).dataset.lacks).toBe("empty");
-    await press("buy-submit");
+    await press("buy-continue");
+    expect(screen.queryByTestId("buy-submit")).toBeNull();
     expect(world.grantsTo(ME)).toEqual([]);
   });
 

@@ -2,7 +2,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MockWorld, SCALE } from "../../lib/potosi";
 import { LIVE } from "./mode";
-import { enterEarn, goPlace, pressAdjust, takeBonds, tid } from "./nav";
+import { enterEarn, goOn, goPlace, pressAdjust, takeBonds, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 
@@ -84,6 +84,12 @@ test("in every sheet the main button is in view, and nothing moves when a messag
         await goPlace(page, place);
         await tid(page, open).click();
       }
+      // Whom to send to is a step of its own, before how much.
+      if (id === "send") {
+        await tid(page, "send-test").click();
+        await expect(tid(page, "send-continue"), where).toBeInViewport({ ratio: 1 });
+        await goOn(page, id);
+      }
       const field = tid(page, `${id}-amount`);
       await expect(field, where).toBeVisible();
       // It comes up first.
@@ -98,10 +104,15 @@ test("in every sheet the main button is in view, and nothing moves when a messag
         else await field.fill(amount);
         // The longest amount is whole in its field.
         if (amount.length > 9) expect(await field.evaluate((one: HTMLInputElement) => one.scrollWidth - one.clientWidth), where).toBeLessThanOrEqual(0);
-        all.push(await measure(page, `${id}-submit`));
+        all.push(await measure(page, `${id}-continue`));
         await expect(tid(page, "sheet").getByTestId("lines"), where).toBeInViewport({ ratio: 1 });
       }
       for (const one of all) expect(one, where).toEqual(all[0]);
+      // The summary is as tall as what it says, and its button is in view as well, also with the rest unfolded.
+      await field.fill("10");
+      await goOn(page, id);
+      await expect(tid(page, "sheet").getByTestId("lines"), where).toBeInViewport({ ratio: 1 });
+      all.push(await measure(page, `${id}-submit`));
       const details = tid(page, "sheet").getByTestId("details-open");
       if ((await details.count()) > 0) {
         await details.click();

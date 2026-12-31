@@ -12,7 +12,7 @@ import { COPY } from "../../lib/i18n/load";
 import { fill } from "../../lib/i18n";
 import deployment from "../../deployments/testnet.json";
 import { LIVE, bondsOf, chainPosition, chainPtsi, chainTerms, sourceOf, succeededOnTestnet } from "./mode";
-import { enterTest, expectDollars, fits, goPlace, openLogin, pressAdjust, pressLeave, receiptHash, solidOnes, takeBonds, tid } from "./nav";
+import { enterTest, expectDollars, fits, goOn, goPlace, openLogin, pressAdjust, pressConfirm, pressLeave, receiptHash, solidOnes, takeBonds, tid } from "./nav";
 import { startSponsor, virtualAuthenticator, type RunningSponsor } from "./passkey-setup";
 
 const BROWSER: Record<Locale, string> = { es: "es-AR", en: "en-US", pt: "pt-BR" };
@@ -105,13 +105,13 @@ async function getTestBonds(page: Page, locale: Locale, account: () => Promise<s
   await expect(tid(page, "bonds-first")).toHaveText(copy.loan.first);
   await expect(tid(page, "main-buttons").locator("a, button")).toHaveCount(1);
   await tid(page, "loan-to-bonds").click();
-  await expectScreen(page, /\/bonds$/, "get-usdc");
-  // Nothing can be sent from an account with nothing, and its form says why.
+  await expectScreen(page, /\/bonds$/, "get-bonds");
+  // Nothing can be sent from an account with nothing, and its sheet says why.
   await goPlace(page, "account");
   await expect(tid(page, "held")).toHaveText(formatMoney(0n, locale));
   await tid(page, "go-send").click();
   await expect(tid(page, "first-text")).toHaveText(/\S/);
-  await expect(tid(page, "send-submit")).toHaveAttribute("aria-disabled", "true");
+  await expect(tid(page, "send-continue")).toHaveCount(0);
   await tid(page, "sheet-close").click();
   await goPlace(page, "bonds");
   await expect(tid(page, "get-usdc")).toHaveClass(/bg-primary/);
@@ -192,10 +192,10 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   await page.goto("/get");
 
   // 2. How much.
-  await expectScreen(page, /\/get$/, "get-submit");
+  await expectScreen(page, /\/get$/, "get-continue");
   await expect(tid(page, "get-owe")).toHaveText(money(taken));
-  await reload(page, "get-submit");
-  await tid(page, "get-submit").click();
+  await reload(page, "get-continue");
+  await pressConfirm(page, "get");
 
   // 3. The receipt.
   await expectScreen(page, /\/receipt\/[\w-]+$/, "back-to-account");
@@ -224,11 +224,11 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   await page.goto("/give-back");
 
   // 4. Give back.
-  await expectScreen(page, /\/give-back$/, "give-back-submit");
+  await expectScreen(page, /\/give-back$/, "give-back-continue");
   await expect(tid(page, "give-back-amount-hint")).toContainText(money(taken));
   await expect(tid(page, "give-back-left")).toHaveText(money(0n));
-  await reload(page, "give-back-submit");
-  await tid(page, "give-back-submit").click();
+  await reload(page, "give-back-continue");
+  await pressConfirm(page, "give-back");
 
   // 5. Nothing is owed, and the bonds are where they were: taking them out is the next step, not something that happened.
   await expectScreen(page, /\/receipt\/[\w-]+$/, "receipt-withdraw");
@@ -237,8 +237,9 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   expect(await bondsOf(page, account)).toEqual({ wallet: 0n, kept: bonds, owed: 0n });
   await reload(page, "receipt-withdraw");
   await tid(page, "receipt-withdraw").click();
-  await expectScreen(page, /\/withdraw$/, "withdraw-submit");
-  await expect(tid(page, "withdraw-submit")).toHaveText(fill(copy.move.withdraw.submit, { bonds: countOf(bonds, locale) }));
+  await expectScreen(page, /\/withdraw$/, "withdraw-continue");
+  await goOn(page, "withdraw");
+  await expect(tid(page, "withdraw-bonds")).toHaveText(countOf(bonds, locale));
   await tid(page, "withdraw-submit").click();
   await expectScreen(page, /\/receipt\/[\w-]+$/, "go-free");
   await expect(headline(page)).toHaveText(copy.receipt.allFreeTitle);
@@ -392,9 +393,9 @@ for (const locale of ["es", "en"] as const) {
       await takeBonds(page, LONG);
       await look(1_000, 0, 0n);
 
-      await open(page, "go-deposit", "deposit-submit");
+      await open(page, "go-deposit", "deposit-continue");
       await tid(page, "deposit-amount").fill("400");
-      await tid(page, "deposit-submit").click();
+      await pressConfirm(page, "deposit");
       await expect(tid(page, "receipt-amount")).toHaveText(bonds(400), LONG);
       if (LIVE) {
         const hash = await receiptHash(page);
@@ -406,18 +407,18 @@ for (const locale of ["es", "en"] as const) {
       await tid(page, "back-to-account").click();
       await look(600, 400, 0n);
 
-      await open(page, "go-withdraw", "withdraw-submit");
+      await open(page, "go-withdraw", "withdraw-continue");
       await tid(page, "withdraw-amount").fill("150");
-      await tid(page, "withdraw-submit").click();
+      await pressConfirm(page, "withdraw");
       await expect(tid(page, "receipt-amount")).toHaveText(bonds(150), LONG);
       if (LIVE) expect(await succeededOnTestnet(await receiptHash(page))).toBe(true);
       await tid(page, "back-to-account").click();
       await look(750, 250, 0n);
 
       // The deposited bonds are enough for this, so the others stay in the wallet.
-      await open(page, "go-get", "get-submit");
+      await open(page, "go-get", "get-continue");
       await tid(page, "get-amount").fill("100");
-      await tid(page, "details-open").click();
+      await goOn(page, "get");
       await expect(tid(page, "get-one-step")).toHaveText(copy.get.already);
       await tid(page, "get-submit").click();
       await expect(tid(page, "receipt-amount")).toHaveText("$100", LONG);
@@ -425,14 +426,14 @@ for (const locale of ["es", "en"] as const) {
       await tid(page, "back-to-account").click();
       await look(750, 250, 100n * SCALE);
       // Part of the bonds waits for the dollars, and the rest can go: the screen says how many, and the network agrees.
-      await open(page, "go-withdraw", "withdraw-submit");
+      await open(page, "go-withdraw", "withdraw-continue");
       await expect(tid(page, "withdraw-amount")).toHaveValue("");
       await expect(tid(page, "withdraw-amount-hint")).toContainText(formatMoney(100n * SCALE, locale));
       await tid(page, "withdraw-amount-max").click();
       const read = readAmount(await tid(page, "withdraw-amount").inputValue(), locale);
       const most = "amount" in read ? read.amount : 0n;
       expect(most).toBeGreaterThan(0n);
-      await tid(page, "withdraw-submit").click();
+      await pressConfirm(page, "withdraw");
       await expect(tid(page, "receipt-amount")).toHaveText(countOf(most, locale), LONG);
       const after = await bondsOf(page, account);
       expect(after).toEqual({ wallet: 750n * SCALE + most, kept: 250n * SCALE - most, owed: 100n * SCALE });
@@ -480,8 +481,8 @@ for (const locale of ["es", "en"] as const) {
       await tid(page, "instead-go-deposit").click();
       await expect(tid(page, "instead-deposit")).toBeVisible();
       await tid(page, "get-bonds").click();
-      await expectScreen(page, /\/deposit$/, "deposit-submit");
-      await expect(tid(page, "deposit-submit")).toBeFocused();
+      await expectScreen(page, /\/deposit$/, "deposit-continue");
+      await expect(tid(page, "deposit-continue")).toBeFocused();
       expect(errors).toEqual([]);
     });
 
@@ -492,6 +493,7 @@ for (const locale of ["es", "en"] as const) {
       await page.goto("/get");
       await expect(tid(page, "instead-get")).toBeVisible();
       await tid(page, "get-bonds").click();
+      await goOn(page, "get");
       await expect(tid(page, "get-one-step")).toHaveText(fill(COPY[locale].get.oneStep, { bonds: countOf(TEST_WALLET_BONDS, locale) }));
       await tid(page, "get-submit").click();
       await expect(tid(page, "receipt-amount")).toHaveText("$300");
@@ -536,7 +538,7 @@ test("a wide window has the words at the left and the documents at the right, a 
 
   const lefts = new Set<number>();
   /** On these the button acts on the figures of the document, so it is with them: inside, or right under them. */
-  const WITH_FIGURES = ["get-bonds", "deposit-submit", "get-submit", "withdraw-submit", "give-back-submit"];
+  const WITH_FIGURES = ["get-bonds", "deposit-submit", "get-continue", "get-submit", "withdraw-continue", "withdraw-submit", "give-back-continue", "give-back-submit"];
   const check = async (button: string) => {
     const { title, sheet, action } = await placed(page, button);
     const together = WITH_FIGURES.includes(button);
@@ -567,12 +569,12 @@ test("a wide window has the words at the left and the documents at the right, a 
   await tid(page, "enter-test").click();
   await expect(page).toHaveURL(/\/account$/);
   await page.goto("/start");
-  for (const button of ["get-bonds", "deposit-submit", "get-submit", "back-to-account"]) {
+  for (const button of ["get-bonds", "deposit-submit", "get-continue", "get-submit", "back-to-account"]) {
     await check(button);
     await tid(page, button).click();
   }
   await page.goto("/give-back");
-  for (const button of ["give-back-submit", "receipt-withdraw", "withdraw-submit"]) {
+  for (const button of ["give-back-continue", "give-back-submit", "receipt-withdraw", "withdraw-continue", "withdraw-submit"]) {
     await check(button);
     await tid(page, button).click();
   }
@@ -668,6 +670,10 @@ test("the path works with the keyboard alone, and leaving ends the visit", async
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("250");
   await expect(tid(page, "get-owe")).toHaveText("$250.00");
+  await tid(page, "get-continue").focus();
+  await page.keyboard.press("Enter");
+  // The summary takes the focus with it, and the next key goes to its button.
+  await expect(tid(page, "operation-step")).toBeFocused();
   await tid(page, "get-submit").focus();
   const outline = await tid(page, "get-submit").evaluate((element) => getComputedStyle(element).outlineStyle);
   expect(outline).toBe("solid");
@@ -712,7 +718,7 @@ test("every screen says that the money is not real, and each page that is not a 
   await page.goto("/start");
   await tid(page, "get-bonds").click();
   await tid(page, "deposit-submit").click();
-  await tid(page, "get-submit").click();
+  await pressConfirm(page, "get");
   await expect(tid(page, "receipt-amount")).toBeVisible();
   await marked();
   await tid(page, "back-to-account").click();
@@ -797,8 +803,8 @@ test("a connected wallet signs every operation itself", async ({ page }) => {
   expect(await sourceOf(await getTestBonds(page, "en", async () => key.publicKey(), "account"))).toBe(key.publicKey());
   await goPlace(page, "bonds");
   await reload(page, "go-sell");
-  await open(page, "go-get", "get-submit");
-  await tid(page, "get-submit").click();
+  await open(page, "go-get", "get-continue");
+  await pressConfirm(page, "get");
   await expect(tid(page, "receipt-amount")).toHaveText("$300", { timeout: 120_000 });
   const hash = await receiptHash(page);
   expect(await succeededOnTestnet(hash)).toBe(true);

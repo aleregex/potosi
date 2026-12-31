@@ -2,7 +2,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE } from "./mode";
-import { enterEarn, enterTest, fits, goPlace, openLogin, takeBonds, tid } from "./nav";
+import { enterEarn, enterTest, fits, goPlace, openLogin, pressConfirm, takeBonds, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 test.use({ locale: "en-US" });
@@ -161,7 +161,7 @@ test("each place has two buttons at most, and copper is on one button and no mor
   await see({ bonds: "buy-bonds", loan: "go-get", account: "home-get" }, { bonds: 2, loan: 1, account: 2 });
   await goPlace(page, "loan");
   await tid(page, "go-get").click();
-  await tid(page, "get-submit").click();
+  await pressConfirm(page, "get");
   await tid(page, "back-to-account").click();
   await see({ bonds: "buy-bonds", loan: "go-give-back", account: "go-send" }, { bonds: 2, loan: 2, account: 2 });
 });
@@ -232,7 +232,7 @@ test("on a phone nothing of Earn is cut by the bar in the first view", async ({ 
   }
   await goPlace(page, "loan");
   await tid(page, "go-get").click();
-  await tid(page, "get-submit").click();
+  await pressConfirm(page, "get");
   await tid(page, "back-to-account").click();
   await goPlace(page, "bonds");
   for (const height of [667, 740, 844, 932]) {

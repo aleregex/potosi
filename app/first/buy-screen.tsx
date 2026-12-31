@@ -9,10 +9,10 @@ import { fill } from "@/lib/i18n";
 import { TEST_USDC, bondsFor, bondsFromFaucet, formatWhole, isPotosiError, leastBonds, mostToSpend, moveBonds, type Desk } from "@/lib/potosi";
 import { ActionButton, type BUTTON } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
-import { AmountPaper, useHeld } from "./amount-paper";
 import { useFigures } from "./figures";
 import { First, Way } from "./first";
 import { useHandOver } from "./instead";
+import { OperationSteps, useHeld } from "./operation-steps";
 import { ButtonLink, Lead, Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
 import type { StepName } from "./progress";
@@ -39,7 +39,7 @@ export function BuyScreen() {
     if (closed && !inSheet) router.replace("/bonds");
   }, [closed, inSheet, router]);
   const lacks = shown === null ? null : whyNot(shown);
-  useHandOver(lacks === "usdc", "buy-submit");
+  useHandOver(lacks === "usdc", "buy-continue");
 
   if (closed) return inSheet ? <NoDesk /> : <Waiting />;
   if (shown === null) return <Waiting />;
@@ -158,64 +158,62 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
     return receipt;
   }
 
+  const get = (
+    <Line label={t.receive} testId="buy-receive">
+      {bonds(receives)}
+    </Line>
+  );
   return (
-    <Screen
-      back="room"
-      intro={<Title>{t.title}</Title>}
-    >
-      <AmountPaper
-        first={off ? <FirstToBuy lacks={lacks} visit={visit} /> : null}
-        field={
-          <AmountField
-            id="buy-amount"
-            label={t.amount}
-            unit="usdc"
-            input={input}
-            hint={fill(t.upTo, { usdc: typed.usdc(desk.usdc) })}
-            above={fill(most === desk.usdc ? t.above : t.aboveStock, limit)}
-            off={off}
-          />
-        }
-        lines={
-          <>
-            <Line label={t.pay} testId="buy-pay">
-              {typed.usdc(amount)}
-            </Line>
-            <Line label={t.receive} testId="buy-receive">
-              {bonds(receives)}
-            </Line>
-            <Line label={t.value} testId="buy-value">
-              {price === null ? "—" : fineMoney(price)}
-            </Line>
-          </>
-        }
-        help={off ? null : t.happens}
-        signatures={off ? 0 : 2}
-        details={
-          <>
-            <p data-testid="buy-who-sells">{t.text}</p>
-            <p>{t.noFee}</p>
-            <div data-testid="usdc-source" className="flex flex-col gap-2.5">
-              <p>{t.usdcIs}</p>
-              {off ? null : <TestUsdcButton visit={visit} look="quiet" />}
-            </div>
-          </>
-        }
-        action={
-          <ActionButton
-            testId="buy-submit"
-            replace
-            look={off ? "off" : "primary"}
-            disabled={off || receives === 0n}
-            explain={(error, text) => (isPotosiError(error) && error.errorName === "StalePrice" ? t.notNow.stale : text)}
-            doing={{ title: fill(copy.progress.doing.buy, { bonds: bonds(receives) }), steps: ["buy", "deposit"] }}
-            action={(step) => hold(() => buy(step))}
-          >
-            {off ? copy.meta.buy : input.fault === "above" ? copy.amount.less : receives === 0n ? t.empty : fill(t.submit, { usdc: typed.usdc(amount) })}
-          </ActionButton>
-        }
-      />
-    </Screen>
+    <OperationSteps
+      name="buy"
+      first={off ? <FirstToBuy lacks={lacks} visit={visit} /> : null}
+      questions={[
+        {
+          title: t.title,
+          field: (
+            <AmountField
+              id="buy-amount"
+              label={t.amount}
+              unit="usdc"
+              input={input}
+              hint={fill(t.upTo, { usdc: typed.usdc(desk.usdc) })}
+              above={fill(most === desk.usdc ? t.above : t.aboveStock, limit)}
+              off={off}
+            />
+          ),
+          result: get,
+          ready: !off && receives > 0n,
+          cannot: off ? undefined : input.fault === "above" ? copy.amount.less : t.empty,
+        },
+      ]}
+      summary={
+        <>
+          <Line label={t.pay} testId="buy-pay">
+            {typed.usdc(amount)}
+          </Line>
+          {get}
+          <Line label={t.value} testId="buy-value">
+            {price === null ? "—" : fineMoney(price)}
+          </Line>
+          <Line label={t.fee} testId="buy-fee" figure="font-sans font-medium">
+            {t.none}
+          </Line>
+        </>
+      }
+      details={
+        <>
+          <p data-testid="buy-who-sells">{t.text}</p>
+          <p>{t.happens}</p>
+          <div data-testid="usdc-source" className="flex flex-col gap-2.5">
+            <p>{t.usdcIs}</p>
+            <TestUsdcButton visit={visit} look="quiet" />
+          </div>
+        </>
+      }
+      explain={(error, text) => (isPotosiError(error) && error.errorName === "StalePrice" ? t.notNow.stale : text)}
+      doing={{ title: fill(copy.progress.doing.buy, { bonds: bonds(receives) }), steps: ["buy", "deposit"] }}
+      action={(step) => hold(() => buy(step))}
+    />
   );
 }
 

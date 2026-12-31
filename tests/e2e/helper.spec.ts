@@ -5,7 +5,7 @@
  */
 import { expect, test } from "@playwright/test";
 import { LIVE } from "./mode";
-import { enterEarn, fits, goPlace, takeBonds, tid } from "./nav";
+import { enterEarn, fits, goPlace, pressConfirm, takeBonds, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 
@@ -17,7 +17,7 @@ test("a helper is turned on from the loan, gives dollars back, and is turned off
   // Everything there is to borrow, which is above what the helper lets be.
   await tid(page, "go-get").click();
   await tid(page, "get-amount").fill("976.50");
-  await tid(page, "get-submit").click();
+  await pressConfirm(page, "get");
   await tid(page, "back-to-account").click();
 
   await expect(tid(page, "helper-row-state")).toHaveText("Off");

@@ -10,7 +10,7 @@ import { COPY } from "../../lib/i18n/load";
 import { SCALE } from "../../lib/potosi";
 import { RECORDED_LOAN_PATH } from "../../lib/potosi/price-refresh";
 import { chainPosition, chainPtsi, sourceOf, succeededOnTestnet } from "./mode";
-import { tid } from "./nav";
+import { pressConfirm, tid } from "./nav";
 import { startSponsor, virtualAuthenticator } from "./passkey-setup";
 
 const RUN = process.env.E2E_PRICES;
@@ -88,7 +88,7 @@ test.describe("prices nobody refreshed for over twelve hours", () => {
     await tid(page, "enter-passkey").click();
     await tid(page, "get-bonds").click({ timeout: 120_000 });
     await tid(page, "deposit-submit").click({ timeout: 120_000 });
-    await tid(page, "get-submit").click({ timeout: 120_000 });
+    await pressConfirm(page, "get", { timeout: 120_000 });
     await expect(page).toHaveURL(/\/receipt\/[0-9a-f]{64}$/, { timeout: 120_000 });
     const hash = page.url().split("/").pop()!;
     expect(await succeededOnTestnet(hash)).toBe(true);

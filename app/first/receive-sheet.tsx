@@ -41,8 +41,8 @@ function Address({ address }: { address: string }) {
           </button>
           {shares ? (
             // Closing the phone's own sheet is not a failure.
-            <button type="button" data-testid="receive-share" onClick={() => void navigator.share({ text: address }).catch(() => {})} className={`${BUTTON_SHAPE} ${BUTTON.outlined}`}>
-              <Glyph name="share" />
+            <button type="button" data-testid="receive-share" onClick={() => void navigator.share({ text: address }).catch(() => {})} className={`${BUTTON_SHAPE} ${BUTTON.plain}`}>
+              <Glyph name="share" className="size-[18px]" />
               {t.share}
             </button>
           ) : null}

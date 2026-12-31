@@ -4,14 +4,13 @@ import { useCopy } from "@/app/copy";
 import { ACTION_PATH } from "@/app/ui/frame";
 import { fill } from "@/lib/i18n";
 import { accountAfter, heldByDebt, isPotosiError, moveBonds, offeredToWithdraw, statementOf, worthOf, type Missing } from "@/lib/potosi";
-import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
-import { AmountPaper, useHeld } from "./amount-paper";
 import { useFigures } from "./figures";
 import { FirstFor } from "./first";
 import { Instead, useHandOver } from "./instead";
 import { missingOf } from "./missing";
-import { ButtonLink, Line, Screen, Title, Waiting } from "./parts";
+import { OperationSteps, useHeld } from "./operation-steps";
+import { ButtonLink, Line, Waiting } from "./parts";
 import { PendingGate } from "./pending";
 import { useInSheet } from "./sheet";
 import { useSend } from "./use-send";
@@ -25,7 +24,7 @@ export function MoveScreen({ kind }: { kind: Kind }) {
   const inSheet = useInSheet() !== null;
   const { shown, sending, hold } = useHeld(useVisit());
   const lacks = shown === null || sending ? null : missingOf(shown)[kind];
-  useHandOver(lacks !== null, `${kind}-submit`);
+  useHandOver(lacks !== null, `${kind}-continue`);
   if (shown === null) return <Waiting />;
   return (
     <PendingGate visit={shown}>
@@ -70,57 +69,60 @@ function MoveForm({ kind, visit, hold, lacks }: { kind: Kind; visit: Visit; hold
   const after = statementOf(accountAfter(account, kind, amount), price);
   const limits = { bonds: typed.bonds(most), owed: money(statement.owed) };
 
+  const kept = (
+    <Line label={words.kept} testId={`${kind}-kept`}>
+      {bonds(after.kept)}
+    </Line>
+  );
   return (
-    <Screen back="room" intro={<Title>{words.title}</Title>}>
-      <AmountPaper
-        first={off ? <FirstFor action={kind} lacks={lacks} visit={visit} /> : null}
-        field={
-          <AmountField
-            id={`${kind}-amount`}
-            label={t.amount}
-            unit="bonds"
-            input={input}
-            hint={fill(owing ? copy.move.withdraw.upToOwing : words.upTo, limits)}
-            above={fill(owing ? copy.move.withdraw.aboveOwing : words.above, limits)}
-            off={off}
-          />
-        }
-        lines={
-          <>
-            <Line label={words.kept} testId={`${kind}-kept`}>
-              {bonds(after.kept)}
+    <OperationSteps
+      name={kind}
+      first={off ? <FirstFor action={kind} lacks={lacks} visit={visit} /> : null}
+      questions={[
+        {
+          title: words.title,
+          field: (
+            <AmountField
+              id={`${kind}-amount`}
+              label={t.amount}
+              unit="bonds"
+              input={input}
+              hint={fill(owing ? copy.move.withdraw.upToOwing : words.upTo, limits)}
+              above={fill(owing ? copy.move.withdraw.aboveOwing : words.above, limits)}
+              off={off}
+            />
+          ),
+          result: kept,
+          ready: !off && amount > 0n,
+          cannot: off ? undefined : input.fault === "above" ? copy.amount.less : t.empty,
+        },
+      ]}
+      summary={
+        <>
+          <Line label={words.you} testId={`${kind}-bonds`}>
+            {typed.bonds(amount)}
+          </Line>
+          {kept}
+          <Line label={words.wallet} testId={`${kind}-wallet`}>
+            {bonds(after.wallet)}
+          </Line>
+          {kind === "deposit" ? (
+            <Line label={words.then} testId={`${kind}-then`}>
+              {money(after.ready)}
             </Line>
-            <Line label={words.wallet} testId={`${kind}-wallet`}>
-              {bonds(after.wallet)}
+          ) : (
+            <Line label={t.worth} testId={`${kind}-worth`}>
+              {money(worthOf(amount, price))}
             </Line>
-            {kind === "deposit" ? (
-              <Line label={words.then} testId={`${kind}-then`}>
-                {money(after.ready)}
-              </Line>
-            ) : (
-              <Line label={t.worth} testId={`${kind}-worth`}>
-                {money(worthOf(amount, price))}
-              </Line>
-            )}
-          </>
-        }
-        help={off ? null : words.happens}
-        details={held === 0n ? null : <Held held={bonds(held)} owed={money(statement.owed)} />}
-        action={
-          <ActionButton
-            testId={`${kind}-submit`}
-            replace
-            look={off ? "off" : "primary"}
-            disabled={off || amount === 0n}
-            // The most that can be withdrawn moves with the price, which may be newer than the one on screen.
-            explain={(error, text) => (owing && isPotosiError(error) && error.errorName === "AboveLimit" ? copy.move.withdraw.moved : text)}
-            doing={{ title: fill(copy.progress.doing[kind], { bonds: bonds(amount) }), steps: ["network"] }}
-            action={() => hold(() => send({ kind, amount }, () => moveBonds(client, account.address, kind, amount)))}
-          >
-            {off ? copy.account.actions[kind] : input.fault === "above" ? copy.amount.less : amount === 0n ? t.empty : fill(words.submit, { bonds: typed.bonds(amount) })}
-          </ActionButton>
-        }
-      />
-    </Screen>
+          )}
+        </>
+      }
+      note={words.happens}
+      details={held === 0n ? null : <Held held={bonds(held)} owed={money(statement.owed)} />}
+      // The most that can be withdrawn moves with the price, which may be newer than the one on screen.
+      explain={(error, text) => (owing && isPotosiError(error) && error.errorName === "AboveLimit" ? copy.move.withdraw.moved : text)}
+      doing={{ title: fill(copy.progress.doing[kind], { bonds: bonds(amount) }), steps: ["network"] }}
+      action={() => hold(() => send({ kind, amount }, () => moveBonds(client, account.address, kind, amount)))}
+    />
   );
 }
