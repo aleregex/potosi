@@ -202,7 +202,21 @@ describe("the sheet of the three places", () => {
     expect(await text("receipt-amount")).toBe("100 bonos");
     expect(await text("receipt-got")).toBe(formatMoney(quote.out, "es"));
     expect(world.balances(ME)).toEqual({ bond: 0n, ptsi: quote.out });
+    expect(await text("receipt-kept")).toBe("900 bonos");
     expect(world.position(ME)).toMatchObject({ collateral: 900n * SCALE, debt: 0n });
+  });
+
+  it("says nothing of the bonds set aside after a sale from the wallet, which did not touch them: it says the dollars there are now", async () => {
+    world.execute(ME, { kind: "deposit", user: ME, amount: 400n * SCALE });
+    const quote = saleOf(100n * SCALE, world.price().sellPrice!);
+    await show("bonds");
+    await open("go-sell");
+    fireEvent.change(await inSheet().findByTestId("sell-amount"), { target: { value: "100" } });
+    await userEvent.click(inSheet().getByTestId("sell-submit"));
+    expect(await text("receipt-amount")).toBe("100 bonos");
+    expect(await text("receipt-dollars")).toBe(formatMoney(quote.out, "es"));
+    expect(inSheet().queryByTestId("receipt-kept")).toBeNull();
+    expect(world.position(ME)).toMatchObject({ collateral: 400n * SCALE, debt: 0n });
   });
 
   it("says where the bonds are when they left for the wallet and were not sold, and sells them on the second try", async () => {

@@ -82,6 +82,8 @@ export function Receipt({ hash }: { hash: string }) {
   const waiting = operation.kind === "buy" && isLast && statement.wallet >= operation.amount;
   const next = operations.data!.items[operations.data!.items.indexOf(operation) - 1];
   const deposited = operation.kind === "buy" && next?.kind === "deposit" && next.amount === operation.amount;
+  // A sale of bonds that were set aside releases them first. One of bonds from the wallet leaves those set aside as they were.
+  const released = operation.kind === "sell" && operations.data!.items[operations.data!.items.indexOf(operation) + 1]?.kind === "withdraw";
   // Of the account now, a receipt in the sheet says something only right after its operation.
   const recent = isLast || (deposited && operations.data!.items[1] === operation);
   const { party } = operation;
@@ -102,7 +104,7 @@ export function Receipt({ hash }: { hash: string }) {
   const owed = { label: t.owed, value: money(statement.owed), testId: "receipt-owed" };
   const dollars = { label: t.inWallet, value: money(visit.account.balances.ptsi), testId: "receipt-dollars" };
   // The figure and two lines under it: what else moved, and what changed with it.
-  const after = !recent ? [date] : operation.kind === "mint" ? [owed, dollars] : operation.kind === "pay" ? [owed] : operation.kind === "repay" ? [owed, kept] : operation.kind === "redeem" || operation.kind === "send" || operation.kind === "receive" ? [dollars] : [kept];
+  const after = !recent ? [date] : operation.kind === "mint" ? [owed, dollars] : operation.kind === "pay" ? [owed] : operation.kind === "repay" ? [owed, kept] : (operation.kind === "sell" && !released) || operation.kind === "redeem" || operation.kind === "send" || operation.kind === "receive" ? [dollars] : [kept];
   const lines: Array<{ label: string; value: string; testId: string; whole?: string }> = [...(paid === null ? [] : [paid]), ...after].slice(0, 2);
   const told = new Set(lines.map(({ testId }) => testId));
   return (

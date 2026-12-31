@@ -644,7 +644,19 @@
     "what": "the author's own account on the published site, signed in with a passkey through Pollar on 31 December 2026 (docs/evidence/real-runs.json)"
   },
   {
-    "address": "",
-    "what": "TO FILL IN: public address of the account that funds the scheduled attack runs (.github/workflows/attack-run.yml, secret POTOSI_ATTACK_FUNDER_SECRET). Its owner writes it here"
+    "address": "GAXQ4EGGFKSDR7KBQPDJ2FY76BFAJF5CRNHYK2YU5GZNQ6KBXVP47E4K",
+    "what": "the account that funds the scheduled attack runs (.github/workflows/attack-run.yml, secret POTOSI_ATTACK_FUNDER_SECRET)"
+  },
+  {
+    "address": "GBQG6AJ23EV46JFAVKLYL7CE3NSLRKFH67E7EGMVM4IQBQRDRFAFAPLD",
+    "what": "a temporary account that funded the trial runs of the scheduled attacks on 31 December 2026, before the workflow existed on GitHub"
+  },
+  {
+    "address": "GAVSPANHLQWE4B5A6B4XPRX3XFHLLRT2B5NK24D5Y56QXQU545UCCCOI",
+    "what": "a throwaway account of the rehearsal of the hosted helper's round on 31 December 2026 (tests/unit/helper.fixture.json)"
+  },
+  {
+    "address": "GBFLUKYGKBBBYUYX5LT2GHFLZQZD5KVOPZGCYP6H5RUW3LZARTYKQFV3",
+    "what": "a throwaway account of the rehearsal of the hosted helper's round on 31 December 2026 (tests/unit/helper.fixture.json)"
   }
 ]
