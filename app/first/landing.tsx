@@ -1,10 +1,12 @@
 "use client";
 
 import { useCopy } from "@/app/copy";
+import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
-import { LIVE_PARAMS, formatShare } from "@/lib/potosi";
+import { LIVE_PARAMS, formatShare, formatYearlyRate, type PriceInfo } from "@/lib/potosi";
+import { Coin } from "./coin";
 import { useCloseDelay } from "./figures";
-import { ButtonLink, OpenLine } from "./parts";
+import { Block, ButtonLink } from "./parts";
 
 const HEADING = "font-serif text-[26px] font-semibold leading-[1.15] lg:text-[34px]";
 
@@ -47,32 +49,37 @@ export function Steps() {
   );
 }
 
-/** Three answers of a sentence or two, readable without a tap, each beside its picture. What else is true about each is one tap away, and in the page from the start. */
-export function Questions() {
+/** Three questions with their whole answer beside a picture: a sentence, and under it what else is true, one line each. `read` is the price that the server read. */
+export function Questions({ read }: { read: PriceInfo | null }) {
   const { copy, locale } = useCopy();
+  const { snapshot } = usePotosi();
   const t = copy.enter.questions;
+  const price = snapshot?.price ?? read;
   const share = (bps: number) => formatShare(bps, locale);
   const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = LIVE_PARAMS;
   const delay = useCloseDelay();
   const answers = [
-    { id: "yield", ...t.yield },
-    { id: "cost", ...t.cost, more: fill(t.cost.more, { sell: share(sellFeeBps), swap: share(redeemFeeBps) }) },
-    { id: "risk", ...t.risk, text: fill(t.risk.text, { line: share(closeLtvBps), delay }), more: fill(t.risk.more, { swap: share(redeemFromMinLtvBps) }) },
+    { id: "yield", ...t.yield, figures: {} },
+    { id: "cost", ...t.cost, figures: { sell: share(sellFeeBps), swap: share(redeemFeeBps) } },
+    { id: "risk", ...t.risk, figures: { line: share(closeLtvBps), delay, swap: share(redeemFromMinLtvBps) } },
   ] as const;
   return (
     <section className="flex flex-col gap-8 lg:gap-14" data-testid="questions">
-      {answers.map(({ id, title, text, more }) => (
+      {answers.map(({ id, title, text, also, figures }) => (
         <div key={id} className="group grid items-center gap-5 border-t border-edge pt-7 lg:grid-cols-2 lg:gap-x-[72px] lg:pt-14">
           <div className="flex flex-col gap-2.5 lg:group-even:order-2" data-testid={`question-${id}`}>
             <h2 className={HEADING}>{title}</h2>
-            <p className="max-w-[540px] text-lead leading-[1.5]">{text}</p>
-            <details data-testid={`more-${id}`}>
-              <OpenLine className="mt-1.5">
-                {copy.enter.more}
-                <span className="sr-only">: {title}</span>
-              </OpenLine>
-              <p className="max-w-[540px] pb-1 pt-2.5 text-body leading-[1.5] text-muted">{more}</p>
-            </details>
+            <p className="max-w-[540px] text-pretty text-lead leading-[1.5]">{fill(text, figures)}</p>
+            <ul className="mt-1.5 max-w-[540px] divide-y divide-line border-t border-line text-body leading-[1.5] text-muted *:text-pretty *:py-2.5">
+              {id === "yield" ? (
+                <li className="font-medium text-positive" data-testid="enter-rate">
+                  {price ? fill(t.yield.rate, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) }) : <Block className="my-1 inline-block h-3.5 w-40 align-middle" />}
+                </li>
+              ) : null}
+              {also.map((one) => (
+                <li key={one}>{fill(one, figures)}</li>
+              ))}
+            </ul>
           </div>
           <Vignette name={id} className="mx-auto max-w-[340px] lg:max-w-[480px]" />
         </div>
@@ -86,14 +93,17 @@ export function Questions() {
   );
 }
 
-/** Where the name comes from. The picture is of the old mint, not of how digital dollars are made. */
+/** Where the name comes from, with the seal that has the saying on its rim. The picture is of the old mint, not of how digital dollars are made. */
 export function TheName() {
   const { copy } = useCopy();
   const { title, text, more } = copy.enter.name;
   return (
     <section className="grid items-center gap-5 border-t border-edge pt-7 lg:grid-cols-2 lg:gap-x-[72px] lg:pt-14" data-testid="the-name">
       <div className="flex flex-col gap-2.5 lg:order-2">
-        <h2 className={HEADING}>{title}</h2>
+        <div className="flex max-w-[540px] items-center justify-between gap-5">
+          <h2 className={HEADING}>{title}</h2>
+          <Coin legend={copy.enter.coin} className="size-20 shrink-0 lg:size-24" />
+        </div>
         <p className="max-w-[540px] text-lead leading-[1.5]">{text}</p>
         <div className="mt-1.5 w-fit">
           <ButtonLink href="/about" look="quiet" testId="enter-about">

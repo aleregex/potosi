@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-/** The eight-reales coin with the mark in the middle: over the headline on a phone, the certificate's seal on a desk. */
+/** The eight-reales coin with the mark in the middle and the saying on its rim: a small seal beside the story of the name. */
 export function Coin({ legend, className }: { legend: string; className: string }) {
   const rim = useId();
   return (

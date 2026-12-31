@@ -1,14 +1,18 @@
 // @vitest-environment node
 import { Address, StrKey } from "@stellar/stellar-sdk";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { countAccounts, parseTesters, type AccountsRecord, type Tester, type VaultEvent } from "@/lib/potosi/accounts";
 import { COPY } from "@/lib/i18n/load";
-import { accountsNamed, issueBody } from "@/lib/tester-issue";
+import { accountsNamed, issueBody, newIssueUrl } from "@/lib/tester-issue";
 import { repository } from "@/package.json";
 import { NoAnswer } from "../../scripts/lib/claims";
 import { readIssue } from "../../scripts/lib/github-issue";
 import { namedTesters, NOT_STATED, testerProblems, withTester, written } from "../../scripts/lib/testers";
 import { add, candidateOfIssue, recheck, type Files } from "../../scripts/lib/testers-main";
+import { shownBy } from "../../scripts/lib/account-owners";
+import { decode, type LoanFile } from "../../scripts/lib/judge-loan";
+import { sponsor, wrapped } from "./fee-bump-fixtures";
 
 const OURS = "GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA";
 const VISITOR = "GA6ZN5UFMQZLETN7DF5PUBMVGGRYC2CQ5LITP4RQCCOXU7DE4CZ6UBTK";
@@ -160,6 +164,47 @@ describe("adding somebody", () => {
     const both = await add({ ...byName(ANOTHER), name: "Another", date: "2026-12-31" }, files(testers), extending(events));
     expect(both.testers.map(({ name }) => name)).toEqual(["Another", "A fixture"]);
     expect(both.record.totals.notOurs).toBe(2);
+  });
+});
+
+describe("an account that signed in through Pollar, whose fees another account pays", () => {
+  /** The recorded loan of `pnpm judge` stands in for the visitor's, each transaction wrapped by a stand-in that pays. */
+  const recorded = JSON.parse(readFileSync("docs/evidence/judge-loan.json", "utf8")) as LoanFile;
+  const { account } = recorded;
+  const sent = recorded.transactions.filter(({ successful, name }) => successful && name !== "faucet").map((tx) => wrapped(tx));
+  const events = sent.map((tx): VaultEvent => {
+    const seen = decode(tx).events.find(({ contractId, topics }) => contractId === VAULT && topics[1] === account)!;
+    const name = seen.topics[0] as string;
+    return { id: `${String((BigInt(tx.ledger) << 32n) + 4096n).padStart(19, "0")}-0000000001`, name, account, debt: name === "repaid" ? String((seen.data as { debt: bigint }).debt) : null, time: tx.closedAt, hash: tx.hash };
+  });
+  const onHorizon = (hash: string) => {
+    const { ledger, envelopeXdr } = sent.find((tx) => tx.hash === hash)!;
+    return { successful: true, ledger, source_account: account, fee_account: sponsor.publicKey(), envelope_xdr: envelopeXdr };
+  };
+  // The loan is our script's: here another account stands for the one that made it.
+  const theirs = { ...files(), loanAccount: ANOTHER };
+
+  it("goes from the issue of Say it on GitHub to an entry that holds", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const { searchParams } = new URL(newIssueUrl(repository, { title: "x", account, agreement }));
+        const issue = { html_url: URL_7, user: { login: "a-visitor" }, created_at: "2027-01-02T03:04:05Z", body: searchParams.get("body") };
+        return new Response(JSON.stringify(url.startsWith("https://api.github.com/") ? issue : onHorizon(url.split("/").at(-1)!)));
+      }),
+    );
+    const { tester, testers, record } = await add(await candidateOfIssue(7, repository, "a classmate"), theirs, extending(events));
+    expect(tester).toMatchObject({ name: "a-visitor", account, relation: "a classmate", transactions: { setAside: sent[0].hash, gotDollars: sent[1].hash, gaveBack: sent[2].hash } });
+    expect(await recheck({ ...theirs, testers }, record)).toEqual({ problems: [], unread: [] });
+  });
+
+  it("is not tied to us by whoever paid", () => {
+    for (const event of events) expect(shownBy(event, onHorizon(event.hash), new Set([OURS]))).toBeNull();
+    const list = JSON.parse(readFileSync("docs/evidence/our-accounts.json", "utf8")) as Array<{ address: string }>;
+    // The accounts of Pollar's that paid for the calls of docs/entry.md and opened the wallets. On our list, they would make every visitor ours.
+    for (const pollars of ["GB7C7V4XSSIRI4CZGY4JNKMEMZSCXNRW3TRK36CN5DLJQ5X4IXLOXI4W", "GAHXEFGRRJ2DUC2R53QUKGSVTOARZXSOV4MYGO2IWJQLS44HUYWEGBVA"]) {
+      expect(list.map(({ address }) => address)).not.toContain(pollars);
+    }
   });
 });
 

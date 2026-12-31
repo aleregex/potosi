@@ -360,33 +360,61 @@ Keeps working, because it uses other keys or none: the app, its sponsor and its 
 
 ## Records of runs with a wallet extension and a passkey
 
-The automated tests use a stand-in that answers in the wallet extension's place, and a simulated passkey reader. A run by a person with the real thing is recorded from the public ledger. Nothing is signed or sent by the script.
+The automated tests use a stand-in that answers in the place of the wallet extension or of Pollar, and a simulated passkey reader. A run by a person with the real thing is recorded from the public ledger. The script needs no key: nothing is signed or sent. There are five kinds:
 
-**A wallet extension.** On https://potosi-lemon.vercel.app, with the Varial (Freighter) extension set to testnet:
+| `--kind` | How the account entered | Where |
+|---|---|---|
+| `pollar-google` | **Continue with Google** | The published site |
+| `pollar-wallet` | **Use my wallet** | The published site |
+| `pollar-passkey` | **Use my fingerprint or face** | The published site |
+| `wallet` | **Connect my wallet**, the app's own | A run without a key of Pollar's |
+| `passkey` | **Enter with your fingerprint or face**, the app's own | A deployment without a key of Pollar's, at the address of the published site: a passkey signature names its site |
 
-1. **I have a digital wallet, or I prefer my fingerprint**, then **Connect my wallet**, and approve in the extension.
-2. **Get 1,000 test bonds**, **Deposit bonds**, **Take out dollars**, then **Give dollars back** with **Max**, then **More options**, **Withdraw bonds** with **Max**. The extension asks to sign each one.
-3. Copy the account's address (the button **Copy account address**, or the extension's) and run, in a clone:
+### Through Pollar
+
+On https://potosi-lemon.vercel.app/login, once for each of the three:
+
+1. Enter with the button of the table. For **Use my wallet**, set the extension to testnet first, and choose it in the list. For **Use my fingerprint or face**, choose **Create one** the first time.
+2. Get test bonds, **Deposit bonds**, **Take out dollars**, then **Give dollars back** with **Max**, then **More options**, **Withdraw bonds** with **Max**. All four after the bonds are needed, in one account.
+3. Copy the account's address, which starts with `G` (**Copy the address**, on the profile), and run the one that fits, in a clone:
+
+   ```bash
+   pnpm real-run:record --kind pollar-google --account <G...> --by "<name or handle>" --device "<phone, browser>" --site https://potosi-lemon.vercel.app
+   pnpm real-run:record --kind pollar-wallet --account <G...> --by "<name or handle>" --device "<browser, extension and version, computer>" --site https://potosi-lemon.vercel.app
+   pnpm real-run:record --kind pollar-passkey --account <G...> --by "<name or handle>" --device "<phone, browser, what was touched>" --site https://potosi-lemon.vercel.app
+   ```
+
+`--site` is where you say you made it. A run on any other site is refused. The record keeps two things apart:
+
+| In the record | What it holds | Who says so |
+|---|---|---|
+| `transactions`, `ledger.fees` | The four transactions, signed by the account, and for each one who paid the network, how much, and whether that was the account itself or another one | The ledger. `pnpm judge` computes it again from the envelopes and results |
+| `stated` | That it was Google, a wallet or a passkey, that it was through Pollar, that an account which paid for another is Pollar's, who made the run, on what device and on which site | Whoever recorded it. The ledger does not show it |
+
+For Google and the passkey another account has to have paid every fee, as Pollar does for the wallets it keeps. For an own wallet either is accepted, and the record says which. A loan is recorded one way only: the same transactions under a second kind are refused. The deposits that [entry.md](entry.md#signing-in-through-pollar) lists as made at `localhost` never count.
+
+### The app's own ways in
+
+The published site has a key of Pollar's, so it does not offer these two. They need an app [without that key](app.md#the-ways-in):
+
+1. **I have a wallet, or I use my fingerprint**, then **Connect my wallet**, with the Varial (Freighter) extension set to testnet, or **Enter with your fingerprint or face**, on a device with a reader or a security key.
+2. The same loan as above.
+3. Copy the address, which starts with `C` for a passkey, and run:
 
    ```bash
    pnpm real-run:record --kind wallet --account <G...> --by "<name or handle>" --device "<browser, extension and version, computer>"
-   ```
-
-**A passkey.** The same site, on a phone or computer with a fingerprint or face reader, or a security key:
-
-1. **I have a digital wallet, or I prefer my fingerprint**, then **Enter with your fingerprint or face**.
-2. The same steps as above.
-3. Copy the address, which starts with `C`, and run:
-
-   ```bash
    pnpm real-run:record --kind passkey --account <C...> --by "<name or handle>" --device "<phone or computer, browser, what was touched>"
    ```
 
-Each prints the four transactions and `recorded the … run of … in docs/evidence/real-runs.json`, or says which step it did not find. Run it within about seven days of the loan: after that the public RPC no longer has it. Commit the file.
+### What each one prints, and what it shows
 
-**What the checks can tell.** `pnpm judge` decodes the transactions: bonds set aside, dollars out, everything given back and every bond withdrawn, in that order, on the deployed vault, signed. For a wallet, each was sent by the account and was valid for longer than the minute that the app's test account gets. For a passkey, each was paid by a sponsor and its passkey signature was made on the published site, not on a copy on somebody's computer. `pnpm judge --live` compares them with testnet, and checks that the passkey account runs the account code of this project. **What they cannot tell:** that an extension held the key, that a real reader and not a simulated one signed, who did it or on what device. Those are the word of whoever is named.
+Each prints the four transactions and `recorded the … run of … in docs/evidence/real-runs.json`, or says which step it did not find and writes nothing. Run it within about seven days of the loan: after that the public RPC no longer has it. To try a command without touching the record, add `--out <another file>`. Commit `docs/evidence/real-runs.json`.
 
-**After recording**, two lines of this page under [What is not finished](#what-is-not-finished) can be rewritten, each only for the run that was recorded. The README has both in one line, which starts **No run with a real wallet extension**: change it in its template, `docs/templates/README.template.md`, to say only what is still missing, and run `pnpm readme:figures`.
+**What the checks can tell.** `pnpm judge` decodes the transactions: bonds set aside, dollars out, everything given back and every bond withdrawn, in that order, on the deployed vault, signed. For a wallet, and for every run through Pollar, each was sent by the account and was valid for longer than the minute that the app's test account gets. Through Pollar, also who paid. For the app's passkey, each was paid by a sponsor and its passkey signature was made on the published site, not on a copy on somebody's computer. `pnpm judge --live` compares them with testnet, and checks that the passkey account runs the account code of this project. **What they cannot tell:** that an extension held the key, that a real reader and not a simulated one signed, that Google or a passkey opened a wallet that Pollar keeps, who did it or on what device. Those are the word of whoever is named.
+
+**After recording a run through Pollar**, add its row to the table "Whole loans on the published site" of [entry.md](entry.md#signing-in-through-pollar), and correct what the README's template says is not recorded.
+
+**After recording one of the app's own**, two lines of this page under [What is not finished](#what-is-not-finished) can be rewritten, each only for the run that was recorded. The README has both in one line, which starts **No loan made with a real wallet extension or a real passkey is recorded**: change it in its template, `docs/templates/README.template.md`, to say only what is still missing, and run `pnpm readme:figures`.
 
 The line that starts **A wallet of your own** becomes:
 

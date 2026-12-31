@@ -217,6 +217,17 @@ test("the drawings of the first screen are named, are asked for late, and none i
   expect(await fits(page)).toBe(true);
 });
 
+test("the page about the name has the old mint and the seal, under the title on a phone and beside the text on a desk", async ({ page, isMobile }) => {
+  await page.goto("/about");
+  const picture = tid(page, "about-picture");
+  await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(tid(page, "coin")).toBeVisible();
+  const [drawing, words] = [(await picture.boundingBox())!, (await page.getByText(COPY.en.about.paragraphs[0]).boundingBox())!];
+  if (isMobile) expect(drawing.y + drawing.height).toBeLessThanOrEqual(words.y);
+  else expect(words.x + words.width).toBeLessThanOrEqual(drawing.x);
+  expect(await fits(page)).toBe(true);
+});
+
 test("the picture of the first screen has every drawing and is in the first view with the headline and the button", async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -267,7 +278,7 @@ test("scrolling the first screen never puts its sections over the words and butt
   for (const down of [0, 300, 600, 900]) {
     await page.evaluate((y) => window.scrollTo(0, y), down);
     expect(await bottom("enter-note")).toBeLessThanOrEqual(await top());
-    expect(await bottom("example")).toBeLessThanOrEqual(await top());
+    expect(await bottom("hero-picture")).toBeLessThanOrEqual(await top());
   }
 });
 

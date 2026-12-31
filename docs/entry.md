@@ -16,7 +16,17 @@ On testnet a visitor signs in [through Pollar](#signing-in-through-pollar) where
 
 **What is downloaded.** Pollar's code and the wallets' are one separate download (`app/pollar-client.ts`), asked for on `/login` and by whoever is signed in through it. `tests/unit/pollar-loading.test.ts` fails if a page brings it.
 
-**What has been seen.** On 30 December 2026, by hand, on the development-only page `/dev/pollar` at `http://localhost:3000`, four calls to our testnet contracts signed through Pollar, each paid by Pollar in a fee-bump:
+**What has been seen.** Two different things, in two tables: whole loans made on the published site, and single calls made on a development page.
+
+Whole loans on the published site, each read from the ledger by [`pnpm real-run:record`](running.md#through-pollar) and checked by `pnpm judge`. The way in is the word of whoever made the run; the transactions and who paid the fees are on the ledger:
+
+| Way in | Record |
+|---|---|
+| Google | Not recorded yet |
+| The visitor's own wallet | Not recorded yet |
+| Pollar's passkey | Not recorded yet |
+
+Calls made at `localhost`, which are no loan and do not count as one. On 30 December 2026, by hand, on the development-only page `/dev/pollar` at `http://localhost:3000`, four calls to our testnet contracts signed through Pollar, each paid by Pollar in a fee-bump:
 
 | Wallet | Call | Transaction | Signing took |
 |---|---|---|---|

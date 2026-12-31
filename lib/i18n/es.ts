@@ -134,15 +134,6 @@ export const es = {
     },
     title: "Tus bonos del Tesoro rinden. Saca dólares sin venderlos.",
     lead: "Potosí te presta dólares y tus bonos quedan como respaldo. Siguen siendo tuyos, y devuelves los dólares cuando quieras.",
-    /** What a test account does, drawn: worth, yield, and what can be taken. */
-    example: {
-      mark: "Ejemplo",
-      bonds: "{count} bonos valen",
-      yearly: "Rinden {rate} al año",
-      yearlyAmount: "+{amount}",
-      take: "Puedes sacar hasta",
-      cost: "Interés por esos dólares",
-    },
     begin: "Empezar",
     start: "Empezar con una cuenta de prueba",
     startNote: "Con dinero de prueba y sin registro.",
@@ -167,22 +158,34 @@ export const es = {
     simulated: "Simulación en tu navegador. Nada de esto es dinero real.",
     proof: "Ver el último préstamo completo en la red",
     /** Each answer in five seconds, and the rest of it behind "Leer más". */
-    more: "Leer más",
+    /** Each with its answer in a sentence, and under it what else is true. */
     questions: {
       yield: {
         title: "¿De dónde sale el rendimiento?",
         text: "Cada bono es una parte de letras del Tesoro de EE. UU., que pagan interés. Por eso vale un poco más cada día.",
-        more: "Ese rendimiento no lo paga Potosí, y Potosí tampoco se queda con una parte.",
+        rate: "Rinden {rate} al año",
+        also: [
+          "Ese rendimiento lo paga el Tesoro, no Potosí, y Potosí no se queda con nada.",
+        ],
       },
       cost: {
         title: "¿Qué me cuesta?",
-        text: "Sacar dólares no tiene interés ni comisión: devuelves lo mismo que sacaste. Potosí solo cobra si le vendes o le cambias bonos.",
-        more: "No te los presta otra persona: Potosí los crea contra tus bonos y los borra cuando los devuelves. Cobra solo si le vendes bonos ({sell}) o si le cambias dólares por bonos ({swap}). La red cobra aparte un costo muy pequeño por cada operación.",
+        text: "Sacar dólares no tiene interés ni comisión: devuelves lo mismo que sacaste.",
+        also: [
+          "Potosí cobra solo si le vendes bonos ({sell}) o si le cambias dólares por bonos ({swap}).",
+          "No te los presta otra persona: Potosí los crea contra tus bonos y los borra cuando los devuelves.",
+          "La red cobra aparte un costo muy pequeño por cada operación.",
+        ],
       },
       risk: {
         title: "¿Qué puede salir mal?",
         text: "Si tus bonos pierden mucho valor y tu deuda pasa del {line} de lo que valen durante {delay}, se puede usar una parte para pagarla.",
-        more: "Potosí no envía avisos: tu cuenta te dice qué tan cerca estás. Desde que debes más del {swap} de lo que valen, otra persona ya puede cambiar sus dólares por algunos de tus bonos: no pierdes valor, porque tu deuda baja lo mismo. Quien emite los bonos puede congelarlos. Y esto es una red de prueba: puede fallar o empezar de cero.",
+        also: [
+          "Desde que debes más del {swap}, otra persona ya puede cambiar sus dólares por algunos de tus bonos. No pierdes valor: tu deuda baja lo mismo.",
+          "Tu cuenta te dice qué tan cerca estás. Potosí no envía avisos.",
+          "Quien emite los bonos puede congelarlos.",
+          "Esto es una red de prueba: puede fallar o empezar de cero.",
+        ],
       },
     },
   },
