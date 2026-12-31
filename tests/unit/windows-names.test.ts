@@ -6,21 +6,30 @@
  * checks out with the setting that people have there.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { appTestFiles, appTests, measuredFiles } from "../../scripts/lib/app-tests";
 import { crateSources, crateTests } from "../../scripts/lib/coverage";
 import { crateFiles, hashesOf, sourcesOf, testsOf } from "../../scripts/lib/mutation";
-import { filesIn, nameIn, slashed } from "../../scripts/lib/paths";
+import { filesIn, linkFolder, nameIn, slashed } from "../../scripts/lib/paths";
 import { propertyTests } from "../../scripts/lib/readme-pages";
 
 vi.mock("node:fs", async (original) => {
   const real = await original<typeof import("node:fs")>();
   const readFileSync = (path: unknown, ...rest: []) => real.readFileSync((typeof path === "string" ? path.replaceAll("\\", "/") : path) as string, ...rest);
   const globSync = (...asked: Parameters<typeof real.globSync>) => (real.globSync(...asked) as string[]).map((name) => name.replaceAll("/", "\\"));
-  return { ...real, default: real, readFileSync, globSync };
+  // Without the right to make links, which most accounts there lack, only a junction can be made.
+  const symlinkSync = (target: string, path: string, type?: string) => {
+    if (type !== "junction") throw Object.assign(new Error(`EPERM: operation not permitted, symlink '${target}' -> '${path}'`), { code: "EPERM" });
+    real.symlinkSync(target, path, type);
+  };
+  return { ...real, default: real, readFileSync, globSync, symlinkSync };
+});
+vi.mock("node:path", async (original) => {
+  const real = await original<typeof import("node:path")>();
+  return { ...real, default: real, relative: (from: string, to: string) => real.relative(from, to).replaceAll("/", "\\") };
 });
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -46,7 +55,9 @@ describe("names of files on Windows", () => {
   it("are written with / whatever they came with", () => {
     expect(slashed("contracts\\vault\\src\\lib.rs")).toBe("contracts/vault/src/lib.rs");
     expect(slashed("docs/app.md")).toBe("docs/app.md");
+    // As tests/unit/mainnet-plan.test.ts names what the plan reads.
     expect(nameIn(ROOT, join(ROOT, "docs", "app.md"))).toBe("docs/app.md");
+    expect(nameIn(ROOT, join(ROOT, "scripts", "mainnet", "network.ts"))).toBe("scripts/mainnet/network.ts");
     // Two patterns that find the same file name it once.
     expect(filesIn(ROOT, ["docs/app.md", "docs/ap*.md"])).toEqual(["docs/app.md"]);
   });
@@ -60,6 +71,18 @@ describe("names of files on Windows", () => {
     const names = ["LICENSE", "docs/app.md", "docs/running.md"];
     expect(JSON.stringify(hashesOf(ROOT, ["docs\\running.md", "LICENSE", "docs\\app.md"]))).toBe(JSON.stringify(hashesOf(ROOT, names)));
   });
+});
+
+it("a folder is linked in the way that needs no special right on Windows", () => {
+  const dir = mkdtempSync(join(tmpdir(), "potosi-link-"));
+  try {
+    mkdirSync(join(dir, "folder"));
+    writeFileSync(join(dir, "folder", "file"), "inside");
+    linkFolder(join(dir, "folder"), join(dir, "link"));
+    expect(readFileSync(join(dir, "link", "file"), "utf8")).toBe("inside");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 describe("a clone with core.autocrlf=true, as on Windows", () => {
