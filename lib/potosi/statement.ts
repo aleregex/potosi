@@ -4,6 +4,7 @@
  */
 import type { Activity } from "./activity";
 import type { Accrual, Balances, Position, PositionState, PriceInfo, ValueHistory } from "./client";
+import type { Desk } from "./desk";
 import { DAY, DEFAULT_PARAMS } from "./params";
 import { maxDebt, navAccrued } from "./pricing";
 import { BPS, SCALE, mulDivFloor } from "./units";
@@ -80,6 +81,27 @@ export function statementOf({ balances, position }: { balances: Balances; positi
     usedShare: limit === 0n ? (owed > 0n ? 1 : 0) : Math.min(1, Number((owed * BPS) / limit) / Number(BPS)),
     returnable: owed < balances.ptsi ? owed : balances.ptsi,
   };
+}
+
+/** Everything together where the wallet also holds the desk's test USDC: each one counts as one dollar. */
+export const haveWithUsdc = ({ have }: Pick<Statement, "have">, usdc: bigint): bigint => have + usdc;
+
+/** The test USDC of the wallet that the desk read, or nothing where there is no desk. */
+export const usdcOf = (desk: Desk | null): bigint => (desk?.available ? desk.usdc : 0n);
+
+/** How an account with no bonds gets its first ones: test USDC from its faucet, then bonds bought with it, or free test bonds where nobody sells any. */
+export type FirstStep = "usdc" | "buy" | "testBonds";
+
+/**
+ * The first step of an account, or null when it has bonds already or there is
+ * nowhere to get any. `desk` is null where nobody sells bonds; `faucetLeft`
+ * says whether the bond's own faucet still gives this account some. A desk
+ * that sold everything is not a way, so the faucet stands in for it.
+ */
+export function firstStep({ bonds }: Pick<Statement, "bonds">, desk: Desk | null, faucetLeft: boolean): FirstStep | null {
+  if (bonds > 0n) return null;
+  if (desk?.available && desk.stock > 0n) return desk.usdc === 0n ? "usdc" : "buy";
+  return faucetLeft ? "testBonds" : null;
 }
 
 /** The account as it will be once `amount` moved, for the lines over a button. Nothing here is sent. */
