@@ -49,6 +49,8 @@ const DRAWN = {
   how: <path d="M4 4h16v16H4zM12 11v5M12 7.5v.5" />,
   // The settings: a cog with its teeth cut square, and what is in it.
   settings: <path d="M10 3h4v3l2 1 2.6-1.5 2 3.4L18 10.5v3l2.6 1.6-2 3.4L16 17l-2 1v3h-4v-3l-2-1-2.6 1.5-2-3.4L6 13.5v-3L3.4 8.9l2-3.4L8 7l2-1zM10.5 10.5h3v3h-3z" />,
+  // One place, and the two it goes on to.
+  share: <path d="M4 10h4v4H4zM16 4h4v4h-4zM16 16h4v4h-4zM8.5 11L15.5 7M8.5 13l7 4" />,
   copy: <path d="M9 9h11v11H9zM15 9V4H4v11h5" />,
   day: <path d="M8 8h8v8H8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1" />,
   night: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />,
