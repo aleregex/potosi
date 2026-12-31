@@ -41,7 +41,7 @@ export interface Params {
   oracleMaxAgeSecs: number;
   /** An oracle reading further than this from the accrual price is dropped. */
   oracleRangeBps: number;
-  /** Fewer valid readings than this and there is no median. */
+  /** Fewer valid readings than this and there is no median. With 1 the contract accepts only tighter rules: `ONE_FEED_PARAMS`. */
   minOracles: number;
   /** How far a new official price may be from any that was in force during the last 24 hours. */
   maxNavJumpBps: number;
@@ -68,6 +68,20 @@ export const DEFAULT_PARAMS: Params = {
   minOracles: 2,
   maxNavJumpBps: 100,
   minReportGapSecs: HOUR,
+};
+
+/**
+ * For a bond that one feed quotes: it lends less, and its official value moves
+ * slower. They are also the most that the price contract accepts with one
+ * source, except the age of a reading. Why: docs/parameters.md. No vault of
+ * the app uses them.
+ */
+export const ONE_FEED_PARAMS: Params = {
+  ...DEFAULT_PARAMS,
+  ltvFreshBps: 7000,
+  ltvAgedBps: 6000,
+  minOracles: 1,
+  maxNavJumpBps: 50,
 };
 
 /**

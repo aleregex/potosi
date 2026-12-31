@@ -1,9 +1,10 @@
 //! Closing a position that stays over the close line.
 
+use proptest::prelude::*;
 use soroban_sdk::{testutils::Ledger as _, Address};
 
 use super::*;
-use crate::Config;
+use crate::{AgentLimits, Config};
 
 /// When the price falls in these tests.
 const OVER: u64 = 42 * HOUR;
@@ -132,8 +133,8 @@ fn a_position_that_recovered_gets_its_clock_cleared() {
     s.reject_close(&caller, &user, Error::NotClosable);
 }
 
-/// Documented limit: nobody touched the position while it was healthy, so the
-/// old clock still counts.
+/// Known limit (docs/security.md#s-2): nobody touched the position while it was
+/// healthy, so a clock under three days old still counts.
 #[test]
 fn an_unnoticed_recovery_keeps_the_clock() {
     let s = Setup::new();
@@ -263,17 +264,173 @@ fn a_user_can_close_their_own_position() {
     assert_eq!(state.user_ptsi, 0);
 }
 
+/// At 90% of what the bonds are worth with 1% off, which is the least that any
+/// rules of the price contract let `close` count them for: 1,000 bonds at
+/// 1.0692000 carry 962.28. One unit more could be over the line.
+const SURELY_HEALTHY: i128 = 9_622_800_000;
+
+/// Until the debt is surely under the line, and then it does at once.
 #[test]
-fn repaying_everything_clears_the_clock_and_a_part_does_not() {
+fn a_part_of_the_debt_clears_the_clock_once_it_is_enough() {
     let s = Setup::new();
     let (caller, user) = reported(&s);
-    s.accept(Op::Repay, &user, LIMIT_1000 - 1);
-    s.accept(Op::Deposit, &user, 1);
+    s.accept(Op::Repay, &user, LIMIT_1000 - SURELY_HEALTHY - 1);
     assert_eq!(s.vault.over_limit_since(&user), Some(START + OVER));
     s.accept(Op::Repay, &user, 1);
     assert_eq!(s.vault.over_limit_since(&user), None);
+    assert_eq!(s.vault.position(&user).debt, SURELY_HEALTHY);
+
+    // A day after the report, over the line again: the owner has a new day.
+    s.at(OVER + DAY - HOUR);
+    s.move_nav(FALLEN * 98 / 100);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    assert_eq!(
+        s.vault.over_limit_since(&user),
+        Some(START + OVER + DAY + 2 * HOUR)
+    );
+    s.reject_close(&caller, &user, Error::NotClosable);
+}
+
+#[test]
+fn repaying_everything_clears_the_clock() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    s.accept(Op::Repay, &user, LIMIT_1000);
+    assert_eq!(s.vault.over_limit_since(&user), None);
     assert_eq!(s.close(&caller, &user), Ok(()));
     assert_eq!(s.vault.over_limit_since(&user), None);
+}
+
+/// 976.50 is 90% of 1,014.7774037 bonds at 1.0692000, rounded up.
+#[test]
+fn enough_new_bonds_clear_the_clock() {
+    let needed = 10_147_774_037 - 1_000 * UNIT;
+    for by_agent in [false, true] {
+        let s = Setup::new();
+        let (_, user) = reported(&s);
+        let agent = s.user(0);
+        s.approve(&user, needed);
+        let limits = AgentLimits {
+            max_per_op: needed,
+            max_per_day: needed,
+            ..LIMITS
+        };
+        assert_eq!(s.set_agent(&user, &agent, &limits), Ok(()));
+        let add = |amount| match by_agent {
+            true => s.agent_topup(&agent, &user, amount),
+            false => s.run(Op::Deposit, &user, amount),
+        };
+        assert_eq!(add(needed - 1), Ok(()));
+        assert_eq!(s.vault.over_limit_since(&user), Some(START + OVER));
+        assert_eq!(add(1), Ok(()));
+        assert_eq!(s.vault.over_limit_since(&user), None);
+    }
+}
+
+#[test]
+fn a_repayment_by_the_agent_clears_the_clock_too() {
+    let s = Setup::new();
+    let (_, user) = reported(&s);
+    let agent = s.user(0);
+    let limits = AgentLimits {
+        max_per_op: 20 * UNIT,
+        ..LIMITS
+    };
+    assert_eq!(s.set_agent(&user, &agent, &limits), Ok(()));
+    assert_eq!(s.agent_repay(&agent, &user, 15 * UNIT), Ok(()));
+    assert_eq!(s.vault.over_limit_since(&user), None);
+}
+
+/// Somebody else's redemption lowers the debt, and proves as much.
+#[test]
+fn being_redeemed_from_clears_the_clock_once_it_is_enough() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    assert_eq!(s.redeem_from(&caller, UNIT, &user), Ok(()));
+    assert_eq!(s.vault.over_limit_since(&user), Some(START + OVER));
+    assert_eq!(s.redeem_from(&caller, 200 * UNIT, &user), Ok(()));
+    assert!(s.vault.position(&user).debt > 0);
+    assert_eq!(s.vault.over_limit_since(&user), None);
+}
+
+/// The sources do not have to answer, or agree, for the clock to stop.
+#[test]
+fn the_clock_stops_without_asking_any_source() {
+    let s = Setup::new();
+    let (_, user) = reported(&s);
+    s.set_oracles(0);
+    s.accept(Op::Repay, &user, LIMIT_1000 - SURELY_HEALTHY);
+    assert_eq!(s.vault.over_limit_since(&user), None);
+}
+
+/// A report can be used for two days once the first has passed. Then the next
+/// call is a new report, and the owner has a new day.
+#[test]
+fn a_report_nobody_used_stops_counting() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    s.at(OVER + 3 * DAY);
+    assert_eq!(s.vault.over_limit_since(&user), Some(START + OVER));
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, 0);
+
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    let late = OVER + 3 * DAY + 1;
+    s.at(late);
+    s.set_oracles(FALLEN);
+    let before = s.state(&user);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    let after = s.state(&user);
+    assert_eq!(after.position, before.position);
+    assert_eq!(after.over_limit_since, Some(START + late));
+    s.at(late + DAY - 1);
+    s.reject_close(&caller, &user, Error::NotClosable);
+    s.at(late + DAY);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, 0);
+}
+
+/// The life of a report is counted from the end of the delay, however long.
+#[test]
+fn the_two_days_come_after_a_longer_delay() {
+    let s = Setup::with_caps(Config {
+        close_delay_secs: 7 * DAY,
+        ..NO_CAPS
+    });
+    let (caller, user) = reported(&s);
+    s.at(OVER + 9 * DAY);
+    s.set_oracles(FALLEN);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, 0);
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig {
+        failure_persistence: None,
+        ..ProptestConfig::with_cases(128)
+    })]
+
+    /// Repaying a part never takes away a clock that `close` would still need:
+    /// whatever the market then says, inside the widest band there is, a
+    /// position whose clock was cleared is not over the line.
+    #[test]
+    fn a_cleared_clock_is_never_one_that_close_would_start(
+        repaid in 1..LIMIT_1000 / 20,
+        band in 25u32..=100,
+        below_bps in 0..=100i128,
+    ) {
+        let s = Setup::new();
+        let (caller, user) = reported(&s);
+        s.accept(Op::Repay, &user, repaid);
+        if s.vault.over_limit_since(&user).is_none() {
+            s.force_rules(|rules| rules.params.max_deviation_bps = band);
+            let accrued = s.price.nav_accrued();
+            s.set_oracles(accrued - accrued * below_bps.min(i128::from(band)) / 10_000);
+            prop_assert_eq!(s.close(&caller, &user), Ok(()));
+            prop_assert_eq!(s.vault.over_limit_since(&user), None);
+        }
+    }
 }
 
 /// No operation leaves a clock without debt, so the test stores one.

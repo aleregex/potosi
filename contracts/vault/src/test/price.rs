@@ -114,6 +114,34 @@ fn an_unknown_price_failure_reads_as_not_enough_oracles() {
     s.reject(Op::Redeem, &user, 1, Error::NotEnoughOracles);
 }
 
+/// That contract has no `nav_accrued` either. `repay` still works, and leaves the
+/// clock as it was until nothing is owed.
+#[test]
+fn a_price_contract_that_does_not_answer_cannot_stop_a_repayment() {
+    let s = Setup::deploy(NO_CAPS, |env, (admin, bond, ptsi, _, config)| {
+        let broken = env.register(BrokenPrice, ());
+        env.register(crate::Vault, (admin, bond, ptsi, &broken, config))
+    });
+    let user = s.position(UNIT, 0);
+    s.env.as_contract(&s.vault.address, || {
+        let owes = Position {
+            debt: 100,
+            ..crate::storage::position(&s.env, &user)
+        };
+        let totals = Totals {
+            debt: 100,
+            ..crate::storage::totals(&s.env)
+        };
+        crate::storage::save(&s.env, &user, &owes, &totals);
+        crate::storage::start_clock(&s.env, &user, START);
+        s.ptsi.mint(&user, &100);
+    });
+    s.accept(Op::Repay, &user, 60);
+    assert_eq!(s.vault.over_limit_since(&user), Some(START));
+    s.accept(Op::Repay, &user, 40);
+    assert_eq!(s.vault.over_limit_since(&user), None);
+}
+
 /// A price contract from before `exit`, or half of one.
 #[contract]
 struct OldPrice;

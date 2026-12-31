@@ -2,6 +2,7 @@
 
 use soroban_sdk::{contractclient, Address, Env, Error as HostError, InvokeError};
 
+use crate::math::BPS;
 use crate::types::Error;
 
 /// The tokenized bond, with the names a Stellar Asset Contract uses: SEP-41
@@ -50,6 +51,7 @@ trait Ptsi {
 #[contractclient(name = "PriceClient")]
 #[allow(dead_code)]
 trait Price {
+    fn nav_accrued(env: Env) -> i128;
     fn mint_price(env: Env) -> i128;
     fn redeem_price(env: Env) -> i128;
     fn exit_price(env: Env) -> i128;
@@ -62,6 +64,18 @@ trait Price {
 /// data is.
 pub fn floor_price(env: &Env, price: &Address) -> i128 {
     PriceClient::new(env, price).floor_price()
+}
+
+/// `mint_price` is within this much of the official value or fails: the widest
+/// band that the price contract accepts, whatever its rules are later.
+const MAX_BAND_BPS: i128 = 100;
+
+/// A price that `mint_price` cannot be below at this moment, if it answers at
+/// all. It asks no oracle. None when there is no such answer, never an error,
+/// because `repay` must not depend on it.
+pub fn least_mint_price(env: &Env, price: &Address) -> Option<i128> {
+    let accrued = PriceClient::new(env, price).try_nav_accrued().ok()?.ok()?;
+    Some(accrued.checked_mul(BPS - MAX_BAND_BPS)? / BPS)
 }
 
 /// Whether `price` answers the two questions that need no oracle. An older
