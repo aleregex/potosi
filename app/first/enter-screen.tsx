@@ -25,7 +25,7 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
   const t = copy.enter;
 
   return (
-    <Page bare>
+    <Page bare outside>
       <main className="flex flex-1 flex-col">
         <section className={styles.hero}>
           <div className={`flex flex-col gap-3 lg:gap-6 ${styles.intro}`}>
