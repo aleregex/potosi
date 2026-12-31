@@ -8,6 +8,7 @@ import {
   MockClient,
   MockWorld,
   PotosiError,
+  SCALE,
   TEST_WALLET_BONDS,
   mockBackend,
   type Backend,
@@ -307,6 +308,9 @@ describe("an account that came in through Pollar", () => {
 
   /** Sends a deposit that never ends, and gives what is said meanwhile. */
   async function sending(way: PollarSession["way"]) {
+    // The loan offers to move bonds by hand while something is owed.
+    world.execute(ME, { kind: "deposit", user: ME, amount: 100n * SCALE });
+    world.execute(ME, { kind: "mint", user: ME, amount: 10n * SCALE });
     vi.spyOn(MockClient.prototype, "submit").mockImplementation(() => new Promise(() => {}));
     const at = inside(way, <PageProgress><LoanScreen /></PageProgress>);
     await userEvent.click(await screen.findByTestId("go-adjust"));

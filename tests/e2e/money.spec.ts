@@ -65,7 +65,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await expect(tid(page, "receipt-amount")).toHaveText("$300");
       await tid(page, "back-to-account").click();
       for (const id of ["value", "yearly-rate", "growth-empty", "owed"]) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
-      await expect(await solidOnes(page)).toHaveCount(1);
+      await expect(await solidOnes(page)).toHaveCount(0);
       await goPlace(page, "loan");
       await expect(tid(page, "go-give-back")).toBeVisible();
       await expect(await solidOnes(page)).toHaveCount(1);
@@ -82,7 +82,11 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await tid(page, "deposit-amount").fill("400");
       await tid(page, "deposit-submit").click();
       await tid(page, "back-to-account").click();
-      await expect(tid(page, "aside")).toHaveText("400");
+      // The bonds that are locked are enough for this, so the others stay where they are.
+      await send(page, "/get", "get", "50");
+      await tid(page, "back-to-account").click();
+      await goPlace(page, "loan");
+      await expect(tid(page, "aside")).toHaveText(fill(copy.loan.locked, { bonds: "400" }));
       await pressAdjust(page, "go-deposit");
       await expect(tid(page, "deposit-amount")).toHaveValue("600");
       // Neither does what was typed and not sent stay for the next visit.
@@ -99,6 +103,8 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await expect(page).toHaveURL(/\/deposit$/);
       await expect(tid(page, "deposit-amount")).toHaveValue("600");
       await tid(page, "deposit-submit").click();
+      await tid(page, "back-to-account").click();
+      await send(page, "/give-back", "give-back", "50");
       await tid(page, "back-to-account").click();
       await pressAdjust(page, "go-withdraw");
       await expect(tid(page, "withdraw-amount")).toHaveValue(all);
@@ -124,7 +130,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await expect(page).toHaveURL(/\/bonds$/);
       await expect(tid(page, "deposit-submit")).toHaveCount(0);
       await page.goto("/loan");
-      await expect(tid(page, "aside")).toHaveText("400");
+      await expect(tid(page, "available")).toBeVisible();
       expect(await bondsOf(page, null)).toEqual({ wallet: units(600), kept: units(400), owed: 0n });
     });
 
@@ -139,6 +145,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
           },
           [amount, before],
         );
+      await pressAdjust(page, "go-deposit");
       await page.evaluate(() => {
         // The first screen's own record of the last pending operation names the account: take it as it is written.
         const write = Storage.prototype.setItem;
@@ -147,7 +154,6 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
           write.call(this, key, value);
         };
       });
-      await pressAdjust(page, "go-deposit");
       await tid(page, "deposit-amount").fill("400");
       await tid(page, "deposit-submit").click();
       await expect(tid(page, "receipt-amount")).toHaveText(count("400"));
@@ -155,7 +161,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await left("4000000000", "0");
       // The loan finds it by itself, and says nothing once it knows.
       await page.goto("/loan");
-      await expect(tid(page, "aside")).toHaveText("400");
+      await expect(tid(page, "available")).toBeVisible();
       await expect(tid(page, "pending-line")).toHaveCount(0);
       await left("4000000000", "0");
       await page.goto("/deposit");

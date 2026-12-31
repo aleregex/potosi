@@ -81,23 +81,25 @@ describe("the operations of an account", () => {
 
 describe("what a place cannot do yet", () => {
   it("is a button like the others, which opens and tells a screen reader why", async () => {
-    operations(2);
+    // Everything that can be borrowed is owed.
+    world.execute(ME, { kind: "deposit", user: ME, amount: TEST_WALLET_BONDS });
+    world.execute(ME, { kind: "mint", user: ME, amount: 9_765_000_000n });
     renderScreen(<LoanScreen />, { world, account: ME, locale: "en" });
     const buttons = within(await screen.findByTestId("main-buttons")).getAllByRole("button");
-    expect(buttons.map(({ textContent }) => textContent)).toEqual(["Borrow", "Give back"]);
+    expect(buttons.map(({ textContent }) => textContent)).toEqual(["Borrow more", "Pay back"]);
     const why = buttons.map((button) => document.getElementById(button.getAttribute("aria-describedby") ?? ""));
-    expect(why.map((one) => one?.textContent ?? null)).toEqual([null, "Nothing owed"]);
-    expect(why[1]!.hidden).toBe(true);
+    expect(why.map((one) => one?.textContent ?? null)).toEqual(["Not now", null]);
+    expect(why[0]!.hidden).toBe(true);
     for (const button of buttons) expect([button.getAttribute("aria-disabled"), button.hasAttribute("disabled"), button.tabIndex]).toEqual([null, false, 0]);
   });
 
   it("comes after the growth of the bonds, which is the first thing under what they are worth", async () => {
-    const order = () => [...screen.getByRole("main").querySelectorAll<HTMLElement>("[data-testid]")].filter((part) => !part.closest("[data-testid=growth] *")).map(({ dataset }) => dataset.testid).filter((id) => ["certificate", "growth", "growth-empty", "main-buttons", "row-bonds"].includes(id!));
+    const order = () => [...screen.getByRole("main").querySelectorAll<HTMLElement>("[data-testid]")].filter((part) => !part.closest("[data-testid=growth] *")).map(({ dataset }) => dataset.testid).filter((id) => ["certificate", "growth", "growth-empty", "growth-how", "main-buttons", "row-bonds"].includes(id!));
     operations(2);
     const some = renderScreen(<BondsScreen />, { world, account: ME, locale: "en" });
     await screen.findByTestId("growth");
     // How many they are is beside what they are worth.
-    expect(order()).toEqual(["certificate", "row-bonds", "growth", "main-buttons"]);
+    expect(order()).toEqual(["certificate", "row-bonds", "growth", "main-buttons", "growth-how"]);
     some.unmount();
     renderScreen(<BondsScreen />, { world: new MockWorld(), account: ME, locale: "en" });
     await screen.findByTestId("growth-empty");
@@ -106,6 +108,7 @@ describe("what a place cannot do yet", () => {
 
   it("shows each action once, in one place alone", async () => {
     operations(2);
+    world.execute(ME, { kind: "mint", user: ME, amount: SCALE / 2n });
     const ways = { bonds: [<BondsScreen key="bonds" />, ["buy-bonds", "go-sell"]], loan: [<LoanScreen key="loan" />, ["go-get", "go-give-back"]], account: [<AccountScreen key="account" />, ["go-send", "go-receive"]] } as const;
     const all = Object.values(ways).flatMap(([, ids]) => [...ids]);
     for (const [place, ids] of Object.values(ways)) {

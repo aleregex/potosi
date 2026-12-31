@@ -9,7 +9,7 @@ import { TEST_WALLET_BONDS, formatWhole, type Locale } from "../../lib/potosi";
 import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE, bondsOf, chainPosition, chainPtsi, sourceOf, succeededOnTestnet } from "./mode";
-import { enterTest, fits, pressLeave, pressAdjust, receiptHash, tid } from "./nav";
+import { enterTest, fits, goPlace, pressLeave, pressAdjust, receiptHash, tid } from "./nav";
 
 /** The longest the whole path may take on testnet. */
 const PATH_LIMIT_MS = 90_000;
@@ -60,6 +60,8 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await tid(page, "enter-test").click();
       await expect(tid(page, "get-bonds")).toBeVisible();
       mark("account");
+      // Read here: a later page is loaded anew, and the note is in this one.
+      const answered = await answeredIn();
       await tid(page, "get-bonds").click();
       await expect(tid(page, "row-bonds-figure")).toContainText(formatWhole(TEST_WALLET_BONDS, locale));
       mark("bonds");
@@ -68,6 +70,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await expect(tid(page, "receipt-kept")).toContainText(formatWhole(TEST_WALLET_BONDS, locale));
       mark("deposited");
       await tid(page, "back-to-account").click();
+      await goPlace(page, "loan");
       await tid(page, "go-get").click();
       await tid(page, "get-submit").click();
       await expect(tid(page, "receipt-amount")).toBeVisible();
@@ -87,10 +90,10 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await expect(tid(page, "refused-received")).toBeVisible();
       mark("refused");
       const took = Date.now() - started;
-      console.log(`one tap ${locale} ${isMobile ? "phone" : "desktop"}: ${(took / 1000).toFixed(1)} s (${marks.join(", ")}); first answer in ${Math.round(await answeredIn())} ms`);
+      console.log(`one tap ${locale} ${isMobile ? "phone" : "desktop"}: ${(took / 1000).toFixed(1)} s (${marks.join(", ")}); first answer in ${Math.round(answered)} ms`);
 
       await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(copy.refused.title);
-      expect(await answeredIn()).toBeLessThan(ANSWER_LIMIT_MS);
+      expect(answered).toBeLessThan(ANSWER_LIMIT_MS);
       expect(took).toBeLessThan(PATH_LIMIT_MS);
       expect(errors).toEqual([]);
 

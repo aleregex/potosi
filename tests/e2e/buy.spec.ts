@@ -91,7 +91,9 @@ for (const locale of ["es", "en"] as const) {
       await expect(tid(page, "operation").nth(1)).toHaveAttribute("data-kind", "buy");
       await looksRight(page);
       await goPlace(page, "loan");
-      await expect(tid(page, "aside")).toHaveText(received.split(" ")[0]);
+      // With nothing owed the loan says only how much can be borrowed. That the purchase was deposited is the first operation above.
+      await expect(tid(page, "available")).toBeVisible();
+      await expect(tid(page, "backing")).toHaveCount(0);
       await looksRight(page);
     });
 

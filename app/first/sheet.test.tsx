@@ -50,8 +50,13 @@ const show = async (place: keyof typeof PLACES = "loan", account = ME) => {
   await screen.findByTestId("main-buttons");
   return shown;
 };
+/** A small loan, with part of the bonds: only with one does the loan offer to move bonds by hand. */
+const owing = () => {
+  world.execute(ME, { kind: "deposit", user: ME, amount: 100n * SCALE });
+  world.execute(ME, { kind: "mint", user: ME, amount: 10n * SCALE });
+};
 const ADJUST = ["go-deposit", "go-withdraw"];
-/** Presses an action. Moving bonds by hand is behind the quiet line of the loan. */
+/** Presses an action. Moving bonds by hand is behind a row of the loan. */
 const open = async (id: string) => {
   if (ADJUST.includes(id) && !sheet().open && screen.queryByTestId(id) === null) await userEvent.click(screen.getByTestId("go-adjust"));
   await userEvent.click(await screen.findByTestId(id));
@@ -71,9 +76,10 @@ function slowly() {
 
 describe("the sheet of the three places", () => {
   it.each([
-    ["go-deposit", "deposit-submit", "Apartar 1.000 bonos"],
+    ["go-deposit", "deposit-submit", "Apartar 900 bonos"],
     ["go-get", "get-submit", "Pedir $300"],
   ])("opens the form of %s over the place, without leaving it", async (id, submit, label) => {
+    owing();
     await show();
     expect(sheet().open).toBe(false);
     await open(id);
@@ -107,6 +113,7 @@ describe("the sheet of the three places", () => {
   });
 
   it("stays when a press begins inside and ends outside", async () => {
+    owing();
     await show();
     await open("go-deposit");
     fireEvent.pointerDown(await inSheet().findByTestId("deposit-amount"));
@@ -115,15 +122,16 @@ describe("the sheet of the three places", () => {
   });
 
   it("goes from the form to the receipt and back to where it was opened", async () => {
+    owing();
     await show();
     await open("go-deposit");
     await userEvent.click(await inSheet().findByTestId("deposit-submit"));
-    expect(await text("receipt-amount")).toBe("1.000 bonos");
+    expect(await text("receipt-amount")).toBe("900 bonos");
     expect(world.position(ME).collateral).toBe(1_000n * SCALE);
     expect((await screen.findByTestId("back-to-account")).textContent).toBe("Listo");
     await open("back-to-account");
     await waitFor(() => expect(sheet().open).toBe(false));
-    await waitFor(async () => expect(await text("aside")).toBe("1.000"));
+    await waitFor(async () => expect(await text("aside")).toBe("1.000 bloqueados"));
     expect([router.push.mock.calls, router.replace.mock.calls]).toEqual([[], []]);
   });
 
@@ -350,6 +358,7 @@ describe("the sheet of the three places", () => {
   });
 
   it("can be put away while an operation runs, says so, and comes back with the result", async () => {
+    owing();
     const chain = slowly();
     await show();
     await open("go-deposit");
@@ -363,13 +372,14 @@ describe("the sheet of the three places", () => {
     expect(screen.queryByTestId("get-submit")).toBeNull();
     act(() => void fireEvent.click(screen.getByTestId("sheet-close")));
     await act(async () => chain.pass());
-    expect(await text("receipt-amount")).toBe("1.000 bonos");
+    expect(await text("receipt-amount")).toBe("900 bonos");
     await waitFor(() => expect(sheet().open).toBe(true));
     await waitFor(() => expect(screen.queryByTestId("running")).toBeNull());
     expect(world.position(ME).collateral).toBe(1_000n * SCALE);
   });
 
   it("comes back with what failed too, and nothing moved", async () => {
+    owing();
     const chain = slowly();
     await show();
     await open("go-deposit");
@@ -378,7 +388,7 @@ describe("the sheet of the three places", () => {
     await act(async () => chain.fail(new PotosiError("NetworkUnavailable")));
     await waitFor(() => expect(sheet().open).toBe(true));
     expect(await inSheet().findByRole("alert")).toBeTruthy();
-    expect(world.position(ME).collateral).toBe(0n);
+    expect(world.position(ME).collateral).toBe(100n * SCALE);
   });
 
   it("shows how the bonds earn", async () => {
@@ -388,6 +398,7 @@ describe("the sheet of the three places", () => {
   });
 
   it("has one button in copper, and none of its actions is underlined", async () => {
+    owing();
     for (const id of ["go-deposit", "go-get", "buy-bonds", "go-sell", "go-send", "go-receive"]) {
       const shown = await show(placeOf(id));
       await open(id);
@@ -434,9 +445,10 @@ describe("the sheet of the three places", () => {
     prepare();
     const sent = [vi.spyOn(MockClient.prototype, "submit"), vi.spyOn(MockClient.prototype, "buyBonds"), vi.spyOn(MockWorld.prototype, "execute"), vi.spyOn(MockWorld.prototype, "buyBonds")];
     const had = JSON.stringify([world.position(account), world.balances(account)], (_key, value) => (typeof value === "bigint" ? String(value) : value));
-    // With nothing at all the loan only leads to the bonds, and the bonds have the first ones to offer.
-    await show(account === NEW ? "anywhere" : placeOf(id), account);
-    if (!ADJUST.includes(id)) expect(screen.getByTestId(id).getAttribute("aria-disabled")).toBeNull();
+    // The loan offers giving back and moving bonds by hand only while something is owed. With nothing at all it only leads to the bonds.
+    const offered = account !== NEW && (id === "go-get" || placeOf(id) !== "loan" || world.position(ME).debt > 0n);
+    await show(offered ? placeOf(id) : "anywhere", account);
+    if (!offered || !ADJUST.includes(id)) expect(screen.getByTestId(id).getAttribute("aria-disabled")).toBeNull();
     await open(id);
     await waitFor(() => expect(sheet().open).toBe(true));
     expect((await inSheet().findByTestId("first-text")).textContent).toBe(why);

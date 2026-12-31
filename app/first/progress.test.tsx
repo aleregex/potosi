@@ -27,6 +27,12 @@ beforeEach(() => {
   tell = () => {};
 });
 
+/** A small loan, with part of the bonds: only with one does the loan offer to move bonds by hand. */
+const owing = () => {
+  world.execute(ME, { kind: "deposit", user: ME, amount: 100n * SCALE });
+  world.execute(ME, { kind: "mint", user: ME, amount: 10n * SCALE });
+};
+
 const sheet = () => screen.getByTestId<HTMLDialogElement>("sheet");
 const inSheet = () => within(sheet());
 const states = () => within(screen.getByTestId("steps")).getAllByRole("listitem").map(({ dataset }) => dataset.state);
@@ -78,6 +84,7 @@ async function deposit(amount: string) {
 describe("while an operation is sent", () => {
   it("its own screen takes the place of the form, which cannot be used, and is announced", async () => {
     const chain = held("submit");
+    owing();
     show();
     await deposit("400");
     const progress = inSheet().getByTestId("progress");
@@ -96,6 +103,7 @@ describe("while an operation is sent", () => {
 
   it("says when the wallet is open, and when it has answered", async () => {
     const chain = held("submit");
+    owing();
     show(withWallet());
     await deposit("400");
     expect(screen.queryByTestId("progress-ask")).toBeNull();
@@ -141,6 +149,7 @@ describe("while an operation is sent", () => {
 describe("when it does not go through", () => {
   it("cancelled in the wallet, the sheet stays, says so calmly, and goes back to the form with the amount", async () => {
     const chain = held("submit");
+    owing();
     show(withWallet());
     await deposit("400");
     await chain.fail(new PotosiError("WalletDeclined"));
@@ -154,11 +163,12 @@ describe("when it does not go through", () => {
     expect([field.value, field.closest("[hidden]")]).toEqual(["400", null]);
     await waitFor(() => expect(document.activeElement).toBe(inSheet().getByTestId("deposit-submit")));
     expect(inSheet().queryByRole("alert")).toBeNull();
-    expect(world.position(ME).collateral).toBe(0n);
+    expect(world.position(ME).collateral).toBe(100n * SCALE);
   });
 
   it("can be tried again from there, with the same amount", async () => {
     const chain = held("submit");
+    owing();
     show(withWallet());
     await deposit("400");
     await chain.fail(new PotosiError("WalletDeclined"));
@@ -166,11 +176,12 @@ describe("when it does not go through", () => {
     expect(inSheet().getByTestId("progress").dataset.state).toBe("working");
     await chain.pass();
     expect((await inSheet().findByTestId("receipt-amount")).textContent).toBe("400 bonos");
-    expect(world.position(ME).collateral).toBe(400n * SCALE);
+    expect(world.position(ME).collateral).toBe(500n * SCALE);
   });
 
   it("another failure has its own words and its own mark", async () => {
     const chain = held("submit");
+    owing();
     show();
     await deposit("400");
     await chain.fail(new PotosiError("AccountFrozen"));
@@ -181,6 +192,7 @@ describe("when it does not go through", () => {
 
   it("an end that nobody knows is not called a failure", async () => {
     const chain = held("submit");
+    owing();
     show();
     await deposit("400");
     await chain.fail(new PotosiError("Unconfirmed"));

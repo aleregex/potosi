@@ -137,19 +137,19 @@ test("the old addresses lead to where their things are now", async ({ page }) =>
   }
 });
 
-test("each place has two buttons at most, and copper is on one of them alone, by day and by night", async ({ page }) => {
+test("each place has two buttons at most, and copper is on one of them at most, by day and by night", async ({ page }) => {
   const COPPER = { light: "rgb(160, 78, 44)", dark: "rgb(217, 141, 99)" };
   const copper = async (scheme: "light" | "dark") =>
     page.locator("body *").filter({ visible: true }).evaluateAll((all, colour) => all.filter((one) => getComputedStyle(one).backgroundColor === colour).map((one) => (one as HTMLElement).dataset.testid), COPPER[scheme]);
   await enterTest(page);
-  const see = async (mains: Record<"bonds" | "loan" | "account", string>, most: Record<"bonds" | "loan" | "account", number>) => {
+  const see = async (mains: Record<"bonds" | "loan" | "account", string | null>, most: Record<"bonds" | "loan" | "account", number>) => {
     for (const place of ["bonds", "loan", "account"] as const) {
       await goPlace(page, place);
-      await expect(tid(page, mains[place])).toBeVisible();
+      await expect(tid(page, "main-buttons")).toBeVisible();
       await expect(tid(page, "main-buttons").locator("a, button")).toHaveCount(most[place]);
       for (const scheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-        await expect.poll(() => copper(scheme), `${place} ${scheme}`).toEqual([mains[place]]);
+        await expect.poll(() => copper(scheme), `${place} ${scheme}`).toEqual(mains[place] === null ? [] : [mains[place]]);
       }
     }
   };
@@ -157,7 +157,12 @@ test("each place has two buttons at most, and copper is on one of them alone, by
   await goPlace(page, "bonds");
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-sell")).toBeVisible();
-  await see({ bonds: "buy-bonds", loan: "go-get", account: "go-send" }, { bonds: 2, loan: 2, account: 2 });
+  await see({ bonds: null, loan: "go-get", account: "go-send" }, { bonds: 2, loan: 1, account: 2 });
+  await goPlace(page, "loan");
+  await tid(page, "go-get").click();
+  await tid(page, "get-submit").click();
+  await tid(page, "back-to-account").click();
+  await see({ bonds: null, loan: "go-give-back", account: "go-send" }, { bonds: 2, loan: 2, account: 2 });
 });
 
 test("while somebody enters, one line covers the page and the keyboard cannot leave it", async ({ page }) => {

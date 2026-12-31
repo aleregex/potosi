@@ -19,6 +19,9 @@ beforeEach(() => {
   window.sessionStorage.clear();
   world = new MockWorld();
   world.faucet(ME, TEST_WALLET_BONDS);
+  // The loan has the row of the helper while something is owed.
+  world.execute(ME, { kind: "deposit", user: ME, amount: units(100) });
+  world.execute(ME, { kind: "mint", user: ME, amount: units(10) });
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -40,8 +43,8 @@ const turnOn = async (user: ReturnType<typeof userEvent.setup>) => {
 
 /** Owes so much of the limit that the rule has something to do. */
 function closeToTheLimit() {
-  world.execute(ME, { kind: "deposit", user: ME, amount: units(500) });
-  world.execute(ME, { kind: "mint", user: ME, amount: units(450) });
+  world.execute(ME, { kind: "deposit", user: ME, amount: units(400) });
+  world.execute(ME, { kind: "mint", user: ME, amount: units(440) });
   world.advanceToWeekday(0);
 }
 
@@ -55,11 +58,38 @@ function failing(kind: Operation["kind"]) {
 }
 
 describe("the helper on the loan", () => {
-  it("is one row of the loan, off until it is turned on", async () => {
+  it("is one row of the loan, off until it is turned on, and pressing it opens its sheet and turns nothing on", async () => {
+    const submit = vi.spyOn(MockClient.prototype, "submit");
     show();
     const row = await screen.findByTestId("row-helper");
     await waitFor(() => expect(within(row).getByTestId("helper-row-state").textContent).toBe("Off"));
-    expect(within(row).getByTestId("go-helper").textContent).toBe("Turn on");
+    expect(within(row).getByTestId("helper-switch").dataset.on).toBe("false");
+    expect(row.textContent).toBe("Auto-protectOffNear your limit, it uses unused bonds or your dollars.");
+    expect(within(row).getAllByRole("button")).toEqual([screen.getByTestId("go-helper")]);
+    await openSheet();
+    expect(await screen.findByTestId("helper-on")).toBeTruthy();
+    expect(screen.getByTestId("sheet-title").textContent).toBe("Auto-protect");
+    expect(submit).not.toHaveBeenCalled();
+    expect(world.agentOf(ME)).toBeNull();
+  });
+
+  it("is not on a loan with nothing owed, unless it is on: then it can still be turned off", async () => {
+    world.execute(ME, { kind: "repay", user: ME, amount: units(10) });
+    const off = show();
+    await screen.findByTestId("go-get");
+    expect(screen.queryByTestId("row-helper")).toBeNull();
+    off.unmount();
+    world.execute(ME, { kind: "set_agent", user: ME, agent: HOSTED, limits: { maxPerOp: units(1), maxPerDay: units(1), expiresAt: world.now() + 1_000 } });
+    show();
+    expect((await screen.findByTestId("helper-row-state")).textContent).toBe("On");
+  });
+
+  it("says that it ended, and draws it as off", async () => {
+    world.execute(ME, { kind: "set_agent", user: ME, agent: HOSTED, limits: { maxPerOp: units(1), maxPerDay: units(1), expiresAt: world.now() + 1_000 } });
+    world.advance(2_000);
+    show();
+    await waitFor(() => expect(screen.getByTestId("helper-row-state").textContent).toBe("Ended"));
+    expect(screen.getByTestId("helper-switch").dataset.on).toBe("false");
   });
 
   it("offers only the key in the tab while no hosted address is known", async () => {
@@ -100,6 +130,7 @@ describe("the helper on the loan", () => {
     // Nothing records when it last looked, so nothing is said about it.
     expect(screen.queryByTestId("helper-last-check")).toBeNull();
     expect(screen.getByTestId("helper-row-state").textContent).toBe("On");
+    expect(screen.getByTestId("helper-switch").dataset.on).toBe("true");
   });
 
   it("says when the last check was once somebody can tell", async () => {
