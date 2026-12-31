@@ -271,7 +271,7 @@ test("no action of the first screens is underlined, and each is tall enough for 
     );
     expect(wrong, where).toEqual([]);
   };
-  for (const [place, ids] of [["bonds", ["buy-bonds", "go-sell"]], ["loan", ["go-get", "go-give-back", "go-adjust", "go-helper", "loan-how"]], ["account", ["go-send", "go-receive"]]] as const) {
+  for (const [place, ids] of [["bonds", ["buy-bonds", "go-sell", "growth-how"]], ["loan", ["go-get", "go-give-back", "go-adjust", "go-helper", "loan-how"]], ["account", ["go-send", "go-receive", "home-how"]]] as const) {
     await goPlace(page, place);
     await expect(tid(page, "main-buttons")).toBeVisible();
     await check(place);
@@ -339,7 +339,7 @@ test("the operation takes the place of the form, and cannot be missed by the key
   expect(await page.evaluate(() => (window as unknown as { seen: unknown }).seen)).toMatchObject({ formShown: false, status: expect.stringContaining("Borrowing $300"), inDialog: true });
 });
 
-test("the account shows its movements by day, and the whole list is a page of its own", async ({ page }) => {
+test("the account shows its last three movements by day, and the whole list is a page of its own", async ({ page }) => {
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");
@@ -349,14 +349,12 @@ test("the account shows its movements by day, and the whole list is a page of it
     await tid(page, "back-to-account").click();
   }
   await goPlace(page, "account");
-  await expect(tid(page, "operation")).toHaveCount(6);
+  await expect(tid(page, "operation")).toHaveCount(3);
   await expect(tid(page, "operations-day").getByRole("heading")).toHaveText(["Today"]);
   await tid(page, "operation").first().getByRole("button").click();
   await expect(tid(page, "receipt")).toBeVisible();
   await page.keyboard.press("Escape");
-  // With no more than these there is no way to more.
-  await expect(tid(page, "operations-all")).toHaveCount(0);
-  await page.goto("/movements");
+  await tid(page, "operations-all").click();
   await expect(page).toHaveURL(/\/movements$/);
   await expect(tid(page, "operation")).toHaveCount(6);
   await expect(tid(page, "place-bar").or(tid(page, "place-links"))).toHaveCount(0);
@@ -371,9 +369,9 @@ test("the account shows its movements by day, and the whole list is a page of it
 test("the legend of the chart opens with the keyboard", async ({ page }) => {
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-sell")).toBeVisible();
-  const legend = tid(page, "growth-info").getByTestId("growth-legend");
+  const legend = tid(page, "value-info").getByTestId("growth-legend");
   await expect(page.getByTestId("growth-legend")).toBeHidden();
-  await tid(page, "growth-info").locator("summary").focus();
+  await tid(page, "value-info").locator("summary").focus();
   await page.keyboard.press("Enter");
   await expect(legend).toBeVisible();
   await expect(legend).toContainText("not guaranteed");

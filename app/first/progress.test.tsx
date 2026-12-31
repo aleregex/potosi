@@ -273,12 +273,12 @@ describe("an operation of a page", () => {
 describe("what explains a figure", () => {
   it("is in the page, opens with the keyboard's button and closes with Esc", async () => {
     show(undefined, <BondsScreen />);
-    const info = await screen.findByTestId<HTMLDetailsElement>("growth-info");
+    const info = await screen.findByTestId<HTMLDetailsElement>("value-info");
     // Its listeners come with the effects of the same render.
     await act(async () => {});
     expect(within(info).getByTestId("growth-legend").textContent).toContain("Esperado al ritmo de hoy, no garantizado");
     const button = info.querySelector("summary")!;
-    expect(button.getAttribute("aria-label")).toBe("Más sobre: Lo que rinden");
+    expect(button.getAttribute("aria-label")).toBe("Más sobre: Tus bonos valen");
     fireEvent.click(button);
     expect(info.open).toBe(true);
     fireEvent.keyDown(document.body, { key: "Escape" });

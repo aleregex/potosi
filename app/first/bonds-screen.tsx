@@ -7,14 +7,15 @@ import { fill } from "@/lib/i18n";
 import { bondsFromFaucet, formatYearlyRate } from "@/lib/potosi";
 import { useEarning } from "./earning";
 import { CENT, useFigures } from "./figures";
-import { GrowthChart } from "./growth-chart";
+import { GrowthChart, GrowthLegend } from "./growth-chart";
 import { missingOf } from "./missing";
-import { PlaceButton, PlaceFigure, PlaceRow, PlaceScreen, type AtPlaceNow } from "./place-screen";
+import { PlaceButton, PlaceFigure, PlaceScreen, type AtPlaceNow } from "./place-screen";
 import { missingSale } from "./sell-sheet";
 import { TestBondsButton, sellsHere, useBondSource } from "./test-bonds";
 
 /** Earn: what the bonds are worth, how they grew, and buying or selling them. */
 export function BondsScreen() {
+  const { copy } = useCopy();
   return (
     <PlaceScreen path="/bonds">
       {(now) => ({
@@ -24,7 +25,7 @@ export function BondsScreen() {
         buttons: isEmpty(now) ? <FirstBonds now={now} /> : <Trade now={now} />,
         stacked: isEmpty(now),
         quiet: isEmpty(now) ? <Whence now={now} /> : undefined,
-        last: now.visit.statement.bonds === 0n ? undefined : <How now={now} />,
+        how: { path: "/yield", testId: "growth-how", text: copy.account.how },
         narrow: true,
       })}
     </PlaceScreen>
@@ -47,6 +48,7 @@ function Worth({ now }: { now: AtPlaceNow }) {
     <>
       <p>{copy.bonds.about}</p>
       {bondsFromFaucet(mode) ? <p data-testid="bonds-from">{t.faucet}</p> : null}
+      {statement.bonds > 0n ? <GrowthLegend /> : null}
     </>
   );
   return (
@@ -105,14 +107,14 @@ export function FirstBonds({ now: { visit, sheet, operations } }: { now: AtPlace
   );
 }
 
-/** Buying and selling, which weigh the same. */
+/** Buying, which is what most people come for and so in copper, and selling. */
 function Trade({ now: { visit, sheet } }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
   const { lacks } = copy.account;
   const noSale = missingSale(visit);
   return (
     <>
-      <PlaceButton sheet={sheet} path="/buy" testId="buy-bonds" lacks={missingOf(visit).deposit === "stopped" ? lacks.later : null}>
+      <PlaceButton sheet={sheet} path="/buy" testId="buy-bonds" main lacks={missingOf(visit).deposit === "stopped" ? lacks.later : null}>
         <Glyph name="buy" />
         {copy.bonds.buy}
       </PlaceButton>
@@ -121,15 +123,6 @@ function Trade({ now: { visit, sheet } }: { now: AtPlaceNow }) {
         {copy.bonds.sell}
       </PlaceButton>
     </>
-  );
-}
-
-function How({ now: { sheet } }: { now: AtPlaceNow }) {
-  const { copy } = useCopy();
-  return (
-    <PlaceRow sheet={sheet} path="/yield" testId="growth-how">
-      {copy.account.how}
-    </PlaceRow>
   );
 }
 

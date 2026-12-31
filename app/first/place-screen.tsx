@@ -46,8 +46,8 @@ interface Parts {
   fills?: boolean;
   /** What comes after the buttons on a phone, and at the right where the window is wide. */
   after?: ReactNode;
-  /** One quiet row at the end: on a phone right after the first view, and under the buttons where the window is wide. Not together with `after`. */
-  last?: ReactNode;
+  /** The way to how the place works, in few words. It is always the last thing of the page, and opens a sheet. */
+  how: { path: string; testId: string; text: string };
   /** Where the window is wide the two columns stand closer, 960px in all. */
   narrow?: boolean;
 }
@@ -70,7 +70,7 @@ export function PlaceScreen({ path, children }: { path: string; children: (now: 
   const refresh = usePriceRefresh();
   if (visit === null) return <Reading />;
   const updating = refresh.state === "updating";
-  const { figure, saysPrice = false, document, fills = false, buttons, stacked = false, quiet, after, last, narrow = false } = children({ visit, sheet, operations: data, unread: failed, updating });
+  const { figure, saysPrice = false, document, fills = false, buttons, stacked = false, quiet, after, how, narrow = false } = children({ visit, sheet, operations: data, unread: failed, updating });
   return (
     <>
       <Page>
@@ -95,7 +95,11 @@ export function PlaceScreen({ path, children }: { path: string; children: (now: 
             </div>
           </div>
           {after === undefined ? null : <div className={RIGHT}>{after}</div>}
-          {last === undefined ? null : <div className="min-w-0 lg:col-start-1 lg:row-start-3 lg:max-w-[440px]">{last}</div>}
+          <div className="flex justify-center lg:col-span-2 lg:row-start-4">
+            <button type="button" data-testid={how.testId} aria-haspopup="dialog" onClick={(event) => sheet.show(how.path, event.currentTarget)} className={BUTTON.plain}>
+              {how.text}
+            </button>
+          </div>
         </main>
       </Page>
       <AccountSheet state={sheet} />

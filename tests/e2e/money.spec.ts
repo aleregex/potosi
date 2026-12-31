@@ -65,7 +65,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await tid(page, "back-to-account").click();
       await goPlace(page, "bonds");
       for (const id of ["value", "yearly-rate", "growth-empty", "owed"]) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
-      await expect(await solidOnes(page)).toHaveCount(0);
+      await expect(await solidOnes(page)).toHaveCount(1);
       await goPlace(page, "loan");
       await expect(tid(page, "go-give-back")).toBeVisible();
       await expect(await solidOnes(page)).toHaveCount(1);

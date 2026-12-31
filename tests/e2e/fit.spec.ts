@@ -39,7 +39,7 @@ for (const count of [0, 5, 40]) {
       if (place === "movements") await page.goto("/movements");
       else await goPlace(page, place);
       if (count === 40 && place === "account") {
-        await expect(tid(page, "operation")).toHaveCount(20);
+        await expect(tid(page, "operation")).toHaveCount(3);
         await expect(tid(page, "operations-all")).toHaveAttribute("href", "/movements");
       }
       const main = page.locator("main").filter({ visible: true });
@@ -49,7 +49,7 @@ for (const count of [0, 5, 40]) {
       await page.mouse.wheel(0, 20_000);
       const left = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY);
       await expect.poll(left, { message: place }).toBeLessThanOrEqual(1);
-      if (count === 40 && (place === "account" || place === "movements")) expect(await page.evaluate(() => scrollY), place).toBeGreaterThan(300);
+      if (count === 40 && place === "movements") expect(await page.evaluate(() => scrollY), place).toBeGreaterThan(300);
       // The bar of places covers nothing of the last one.
       const last = (await main.boundingBox())!;
       const bar = tid(page, "place-bar");

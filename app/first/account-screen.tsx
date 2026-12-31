@@ -3,20 +3,39 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
+import { usePotosi } from "@/app/potosi-provider";
 import { Glyph, Next } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
-import { formatYearlyRate } from "@/lib/potosi";
+import { bondsFromFaucet, formatYearlyRate } from "@/lib/potosi";
 import { OneProblem } from "./action-button";
 import { CENT, useFigures } from "./figures";
+import { missingOf } from "./missing";
 import { OperationDays, OperationsLoading } from "./operations";
 import { PlaceButton, PlaceFigure, PlaceScreen, type AtPlaceNow } from "./place-screen";
-import { TestBondsButton, useBondSource } from "./test-bonds";
+import { TestBondsButton, sellsHere, useBondSource } from "./test-bonds";
 
 /** How many movements the place shows. The rest are in the full list. */
-export const LAST = 20;
+const LAST = 3;
+
+/**
+ * The next thing to do from Home, which has the one button in copper: the test
+ * bonds of an account without any, or buying some where the faucet has no more
+ * for it; sending while there are dollars, and borrowing while there are none.
+ * null where there is no way to bonds from here.
+ */
+function useNext({ visit, operations }: AtPlaceNow): "bonds" | "buy" | "send" | "borrow" | null {
+  const { client, mode } = usePotosi();
+  const { left } = useBondSource(operations?.items ?? null);
+  const none = visit.statement.bonds === 0n;
+  if (none && left) return "bonds";
+  if (visit.account.balances.ptsi >= CENT) return "send";
+  if (!none) return "borrow";
+  return sellsHere(client, bondsFromFaucet(mode)) ? "buy" : null;
+}
 
 /** Home, where everybody arrives: one figure with everything in it, sending and receiving, the ways to the other two places, and what the account did. */
 export function AccountScreen() {
+  const { copy } = useCopy();
   return (
     <PlaceScreen path="/account">
       {(now) => ({
@@ -29,6 +48,7 @@ export function AccountScreen() {
           </div>
         ),
         after: <Movements now={now} />,
+        how: { path: "/how", testId: "home-how", text: copy.account.strip.title },
         narrow: true,
       })}
     </PlaceScreen>
@@ -46,11 +66,13 @@ function Have({ now }: { now: AtPlaceNow }) {
 /** Less than a cent under zero is written as zero: "-$0.00" says nothing. */
 export const shownHave = (have: bigint): bigint => (have < 0n && have > -CENT ? 0n : have);
 
-function Buttons({ now: { visit, sheet } }: { now: AtPlaceNow }) {
+function Buttons({ now }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
+  const next = useNext(now);
+  const { visit, sheet } = now;
   return (
     <>
-      <PlaceButton sheet={sheet} path="/send" testId="go-send" lacks={visit.account.balances.ptsi < CENT ? copy.account.lacks.dollars : null}>
+      <PlaceButton sheet={sheet} path="/send" testId="go-send" main={next === "send"} lacks={visit.account.balances.ptsi < CENT ? copy.account.lacks.dollars : null}>
         <Glyph name="send" />
         {copy.money.send}
       </PlaceButton>
@@ -90,27 +112,35 @@ function Card({ href, testId, title, text, children }: { href?: string; testId: 
   );
 }
 
-function Earn({ now: { visit, operations } }: { now: AtPlaceNow }) {
+function Earn({ now }: { now: AtPlaceNow }) {
   const { copy, locale } = useCopy();
   const { money } = useFigures();
-  const { statement, price } = visit;
-  const { left } = useBondSource(operations?.items ?? null);
+  const { statement, price } = now.visit;
+  const next = useNext(now);
   const t = copy.money.earn;
   const rate = formatYearlyRate(price.accrual.ratePerDay, locale);
   const none = statement.bonds === 0n;
   return (
     <Card href="/bonds" testId="home-earn" title={t.title} text={none ? fill(t.none, { rate }) : fill(t.some, { value: money(statement.value), rate })}>
-      {none && left ? (
+      {next === "bonds" ? (
         <OneProblem>
           <TestBondsButton statement={statement} look="solid" />
         </OneProblem>
+      ) : next === "buy" ? (
+        <PlaceButton sheet={now.sheet} path="/buy" testId="home-buy" main lacks={missingOf(now.visit).deposit === "stopped" ? copy.account.lacks.later : null}>
+          <Glyph name="buy" />
+          {copy.bonds.withUsdc}
+        </PlaceButton>
       ) : undefined}
     </Card>
   );
 }
 
-function Borrow({ now: { visit } }: { now: AtPlaceNow }) {
+function Borrow({ now }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
+  const next = useNext(now);
+  const { visit, sheet } = now;
+  const { get } = missingOf(visit);
   const { money } = useFigures();
   const { bonds, owed, available, limit } = visit.statement;
   const t = copy.money.borrow;
@@ -118,7 +148,16 @@ function Borrow({ now: { visit } }: { now: AtPlaceNow }) {
   const owes = [fill(t.owed, { owed: money(owed) }), ...(room === null ? [] : [fill(t.more, { amount: room })])].join(" · ");
   // With no price to lend at, or an account that was stopped, there is no amount to say.
   const text = owed > 0n ? owes : bonds === 0n ? t.first : limit === 0n ? copy.account.lacks.later : fill(t.upTo, { amount: money(available) });
-  return <Card href={owed === 0n && bonds === 0n ? undefined : "/loan"} testId="home-borrow" title={t.title} text={text} />;
+  return (
+    <Card href={owed === 0n && bonds === 0n ? undefined : "/loan"} testId="home-borrow" title={t.title} text={text}>
+      {next === "borrow" ? (
+        <PlaceButton sheet={sheet} path="/get" testId="home-get" main lacks={get === null ? null : get === "deposit" ? copy.account.lacks.bonds : copy.account.lacks.later}>
+          <Glyph name="get" />
+          {owed > 0n ? copy.loan.more : copy.loan.get}
+        </PlaceButton>
+      ) : undefined}
+    </Card>
+  );
 }
 
 function Movements({ now: { sheet, operations, unread } }: { now: AtPlaceNow }) {
@@ -126,15 +165,7 @@ function Movements({ now: { sheet, operations, unread } }: { now: AtPlaceNow }) 
   const t = copy.money;
   return (
     <section data-testid="operations" className="flex flex-col gap-3">
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <h2 className="text-lead font-semibold">{t.movements}</h2>
-        {operations !== null && operations.items.length > LAST ? (
-          <Link href="/movements" data-testid="operations-all" className="-mr-2 flex min-h-11 items-center gap-2 px-2 text-small font-medium hover:text-muted">
-            {t.all}
-            <Next />
-          </Link>
-        ) : null}
-      </div>
+      <h2 className="flex min-h-11 items-center text-lead font-semibold">{t.movements}</h2>
       {operations === null ? (
         unread ? (
           <p className="text-body text-muted">{copy.account.noOperations}</p>
@@ -148,6 +179,12 @@ function Movements({ now: { sheet, operations, unread } }: { now: AtPlaceNow }) 
       ) : (
         <OperationDays items={operations.items.slice(0, LAST)} now={operations.now} open={({ hash }, from) => sheet.show(`/receipt/${hash}`, from)} />
       )}
+      {operations !== null && operations.items.length > LAST ? (
+        <Link href="/movements" data-testid="operations-all" className="-ml-2 flex min-h-11 items-center gap-2 self-start px-2 text-small font-medium text-muted hover:text-ink">
+          {t.all}
+          <Next />
+        </Link>
+      ) : null}
     </section>
   );
 }

@@ -155,9 +155,9 @@ export type BarUnit = "day" | "month" | "year";
 export interface EarningBar {
   from: number;
   to: number;
-  /** "past" is over, "now" is running, "ahead" has not begun. */
-  when: "past" | "now" | "ahead";
-  /** What the bonds really gained in it, until now. 0 of what is ahead. */
+  /** "before" was over when what is known begins, "past" is over, "now" is running, "ahead" has not begun. */
+  when: "before" | "past" | "now" | "ahead";
+  /** What the bonds really gained in it, until now. 0 of what is ahead, and of what was before. */
   earned: bigint;
   /** What it is expected to end with: `earned`, and what is left of it at today's rate. The same as `earned` once it is over. */
   expected: bigint;
@@ -174,8 +174,8 @@ export interface EarningBars {
   bars: EarningBar[];
 }
 
-/** How many bars there are, and how many of them may be over already. */
-const BARS: Record<BarUnit, { all: number; past: number }> = { day: { all: 10, past: 6 }, month: { all: 9, past: 5 }, year: { all: 6, past: 3 } };
+/** How many bars there are at each side of the one that is running, which is always in the middle. */
+const SIDE: Record<BarUnit, number> = { day: 5, month: 4, year: 3 };
 
 /** Where the unit that holds `time` begins, or the one `steps` after it. */
 function startOf(unit: BarUnit, time: number, steps = 0): number {
@@ -189,6 +189,8 @@ function startOf(unit: BarUnit, time: number, steps = 0): number {
  * What the bonds earned in each day, month or year since they came, and what
  * the next ones would bring at today's rate. The two are never added up
  * without saying so: a bar that is over has only what was really gained.
+ * The running one is in the middle. The places of the units before the first
+ * bonds came are there and empty ("before"): nothing is made up for them.
  * `history` is null when it could not be read: then nothing is known of the past.
  */
 export function earningBars(unit: BarUnit, account: Account, history: ValueHistory | null, accrual: Accrual, now: number, oneBond: bigint): EarningBars {
@@ -203,12 +205,11 @@ export function earningBars(unit: BarUnit, account: Account, history: ValueHisto
     return gained;
   };
   const first = readings[0]?.time ?? now;
-  const { all, past } = BARS[unit];
-  let before = 0;
-  while (before < past && startOf(unit, now, -before) > first) before += 1;
-  const drafts = Array.from({ length: all }, (_, index) => {
-    const from = startOf(unit, now, index - before);
-    const to = startOf(unit, now, index - before + 1);
+  const side = SIDE[unit];
+  const drafts = Array.from({ length: 2 * side + 1 }, (_, index) => {
+    const from = startOf(unit, now, index - side);
+    const to = startOf(unit, now, index - side + 1);
+    if (to <= now && to <= first) return { from, to, when: "before" as const, earned: 0n, expected: 0n };
     const when = to <= now ? ("past" as const) : from <= now ? ("now" as const) : ("ahead" as const);
     const earned = when === "ahead" ? 0n : gainedBy(Math.min(to, now)) - gainedBy(from);
     const left = to - Math.max(from, now);

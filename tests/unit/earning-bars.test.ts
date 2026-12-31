@@ -26,10 +26,13 @@ describe("the bars of what the bonds earned", () => {
     const { of: whose, known, bars } = earningBars(unit, of, history, accrual, history.now, SCALE);
     expect([whose, known]).toEqual(["yours", "all"]);
     expect(sum(bars.map(({ earned }) => earned))).toBe(growthIn("all", of, history, accrual).gained);
-    expect(bars.filter(({ when }) => when === "now")).toHaveLength(1);
+    const came = of.operations[of.operations.length - 1].time;
+    // The running one is alone, and in the middle.
+    expect(bars.flatMap(({ when }, index) => (when === "now" ? [index] : []))).toEqual([(bars.length - 1) / 2]);
     for (const [index, { from, to, when, earned, expected, earnedShare, expectedShare }] of bars.entries()) {
       if (index > 0) expect(from).toBe(bars[index - 1].to);
-      expect(when).toBe(to <= history.now ? "past" : from <= history.now ? "now" : "ahead");
+      expect(when).toBe(to <= came ? "before" : to <= history.now ? "past" : from <= history.now ? "now" : "ahead");
+      if (when === "before") expect([earned, expected, earnedShare, expectedShare]).toEqual([0n, 0n, 0, 0]);
       if (when === "past") expect(expected).toBe(earned);
       if (when === "now") expect(expected).toBeGreaterThan(earned);
       if (when === "ahead") expect([earned, expected]).toEqual([0n, growthOver(of.value, accrual, (to - from) / DAY)]);
@@ -39,12 +42,14 @@ describe("the bars of what the bonds earned", () => {
     expect(Math.max(...bars.map(({ expectedShare }) => expectedShare))).toBe(1);
   });
 
-  it("starts with the day the bonds came", async () => {
+  it("starts with the day the bonds came, and has empty places before it", async () => {
     const { of, history, accrual } = await old();
     const { bars } = earningBars("day", of, history, accrual, history.now, SCALE);
     const came = of.operations[of.operations.length - 1].time;
-    expect(bars[0].from).toBeLessThanOrEqual(came);
-    expect(bars[0].to).toBeGreaterThan(came);
+    const first = bars.findIndex(({ when }) => when !== "before");
+    expect(first).toBeGreaterThan(0);
+    expect(bars[first].from).toBeLessThanOrEqual(came);
+    expect(bars[first].to).toBeGreaterThan(came);
   });
 
   it("knows nothing of the past without a history, nor of bonds that have just come", async () => {
@@ -55,7 +60,7 @@ describe("the bars of what the bonds earned", () => {
     const fresh = await account((world) => world.faucet(ME, units(1_000)));
     const young = earningBars("month", fresh.of, fresh.history, fresh.accrual, fresh.history.now, SCALE);
     expect(young.known).toBe("new");
-    expect(young.bars[0].when).toBe("now");
+    expect(young.bars.map(({ when }) => when)).toEqual([...Array(4).fill("before"), "now", ...Array(4).fill("ahead")]);
   });
 
   it("is of one bond when the operations do not explain the account's", async () => {

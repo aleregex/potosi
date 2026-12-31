@@ -244,12 +244,12 @@ describe("the three places", () => {
   const buttons = () => within(screen.getByTestId("main-buttons")).getAllByRole("button").map(({ dataset }) => dataset.testid);
   const copper = () => [...document.querySelectorAll<HTMLElement>("a, button")].filter(({ className }) => /(^| )bg-primary( |$)/.test(className)).map(({ dataset }) => dataset.testid);
 
-  it("have one figure each, and two buttons at most, with copper on one of them or on none", async () => {
+  it("have one figure each, and two buttons at most, with copper on one of them", async () => {
     take(300);
     for (const [place, figure, value, two, main] of [
-      [<BondsScreen key="bonds" />, "value", "$1.085,00", ["buy-bonds", "go-sell"], []],
+      [<BondsScreen key="bonds" />, "value", "$1.085,00", ["buy-bonds", "go-sell"], ["buy-bonds"]],
       [<LoanScreen key="loan" />, "owed", "$300,00", ["go-get", "go-give-back"], ["go-give-back"]],
-      [<AccountScreen key="account" />, "held", "$1.085,00", ["go-send", "go-receive"], []],
+      [<AccountScreen key="account" />, "held", "$1.085,00", ["go-send", "go-receive"], ["go-send"]],
     ] as const) {
       const shown = show(place);
       expect(await text(figure)).toBe(value);
@@ -566,7 +566,7 @@ describe("without bonds", () => {
     await act(async () => settle.pass());
     await waitFor(async () => expect(await text("value")).toBe(t.value));
     // Buying and selling take their place. The faucet still gives more, from the settings.
-    for (const id of ["buy-bonds", "go-sell"]) expect(screen.getByTestId(id).className).not.toContain("bg-primary");
+    expect(["buy-bonds", "go-sell"].map((id) => screen.getByTestId(id).className.includes("bg-primary"))).toEqual([true, false]);
     expect([await text("buy-bonds"), await text("go-sell")]).toEqual(locale === "es" ? ["Comprar bonos", "Vender bonos"] : ["Buy bonds", "Sell bonds"]);
     expect(screen.queryByTestId("get-bonds")).toBeNull();
     expect(router.push).not.toHaveBeenCalled();
