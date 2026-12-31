@@ -265,7 +265,7 @@ These names belong to the client and carry code 0, because no contract returns t
 | `NotAvailable` | The app cannot make this call on testnet. Nothing was sent. No call answers it today |
 | `AlreadySending` | This account has another transaction in flight, in this tab or in another one of the same browser |
 | `NetworkUnavailable` | No answer, or the transaction expired without being applied. Nothing changed |
-| `Unconfirmed` | Sent, and still not confirmed after two minutes. It may go through |
+| `Unconfirmed` | Sent, and still not confirmed after two minutes, or handed to the fee sponsor without an answer that can be read. It may go through |
 | `TransactionRejected` | The network refused it for a reason none of the other names covers |
 | `PasskeyCancelled` | The passkey prompt was cancelled, timed out, or there is no passkey for this site here. Nothing was sent |
 | `PasskeyUnsupported` | This browser or address cannot use passkeys |
