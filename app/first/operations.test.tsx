@@ -27,19 +27,19 @@ const show = () => renderScreen(<AccountScreen />, { world, account: ME, locale:
 const rows = async () => (await screen.findAllByTestId("operation")).length;
 
 describe("the operations of an account", () => {
-  it("are the last twenty, by day, with the way to all of them", async () => {
-    operations(25);
+  it("are the last three, by day, with a quiet way to all of them", async () => {
+    operations(4);
     show();
-    expect(await rows()).toBe(20);
+    expect(await rows()).toBe(3);
     expect(screen.getAllByTestId("operations-day").map((day) => within(day).getByRole("heading").textContent)).toEqual(["Today"]);
     const more = screen.getByTestId("operations-all");
     expect([more.textContent, more.getAttribute("href")]).toEqual(["See all", "/movements"]);
   });
 
   it("have no way to more when there are no more", async () => {
-    operations(5);
+    operations(3);
     show();
-    expect(await rows()).toBe(5);
+    expect(await rows()).toBe(3);
     expect(screen.queryByTestId("operations-all")).toBeNull();
   });
 
@@ -103,7 +103,23 @@ describe("what a place cannot do yet", () => {
     some.unmount();
     renderScreen(<BondsScreen />, { world: new MockWorld(), account: ME, locale: "en" });
     await screen.findByTestId("growth-empty");
-    expect(order()).toEqual(["certificate", "growth-empty", "main-buttons"]);
+    expect(order()).toEqual(["certificate", "growth-empty", "main-buttons", "growth-how"]);
+  });
+
+  it("has how it works as the last thing of every place, in the same quiet words", async () => {
+    const looks = [];
+    for (const [place, id, words] of [[<AccountScreen key="account" />, "home-how", "How it works"], [<BondsScreen key="bonds" />, "growth-how", "How it earns"], [<LoanScreen key="loan" />, "loan-how", "How the loan works"]] as const) {
+      const shown = renderScreen(place, { world, account: ME, locale: "en" });
+      const how = await screen.findByTestId(id);
+      expect(how.textContent).toBe(words);
+      expect([...screen.getByRole("main").querySelectorAll("a, button")].at(-1)).toBe(how);
+      expect(how.className).not.toMatch(/border|bg-/);
+      looks.push(how.className);
+      fireEvent.click(how);
+      expect(screen.getByTestId<HTMLDialogElement>("sheet").open).toBe(true);
+      shown.unmount();
+    }
+    expect(new Set(looks).size).toBe(1);
   });
 
   it("shows each action once, in one place alone", async () => {

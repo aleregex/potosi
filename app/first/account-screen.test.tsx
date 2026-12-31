@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COPY } from "@/lib/i18n/load";
@@ -49,14 +49,14 @@ describe("Home", () => {
     expect(copper()).toEqual(["get-bonds"]);
   });
 
-  it("gives the test bonds there, and then has no main button", async () => {
+  it("gives the test bonds there, and then its main button is borrowing", async () => {
     const world = worldWith("nothing");
     await show(world);
     await userEvent.click(screen.getByTestId("get-bonds"));
     await waitFor(() => expect(text("held")).toBe("$1,085.00"));
     expect(world.balances(ME).bond).toBe(TEST_WALLET_BONDS);
     expect(screen.queryByTestId("get-bonds")).toBeNull();
-    expect(copper()).toEqual([]);
+    expect(copper()).toEqual(["home-get"]);
   });
 
   it("offers no test bonds where there is no faucet", async () => {
@@ -72,14 +72,51 @@ describe("Home", () => {
     expect(text("home-earn-text")).toMatch(/^Bonds \$1,085\.00 · \d+\.\d+% a year$/);
     expect(text("home-borrow-text")).toBe("Up to $976.50. No interest.");
     expect(screen.getByTestId("home-borrow-link").getAttribute("href")).toBe("/loan");
-    expect(copper()).toEqual([]);
+    expect(copper()).toEqual(["home-get"]);
   });
 
   it("says with a debt what is owed and what is left to borrow, and borrowing leaves the figure as it was", async () => {
     await show(worldWith("debt"));
     expect(text("held")).toBe("$1,085.00");
     expect(text("home-borrow-text")).toBe("You owe $300.00 · Up to $676.50 more");
-    expect(copper()).toEqual([]);
+    expect(copper()).toEqual(["go-send"]);
+  });
+
+  it("has borrowing in copper while there are no dollars, over the same card, and its form opens there", async () => {
+    await show(worldWith("bonds"));
+    const button = within(screen.getByTestId("home-borrow")).getByTestId("home-get");
+    expect([button.textContent, button.closest("a")]).toEqual(["Borrow", null]);
+    fireEvent.click(button);
+    expect(await within(screen.getByTestId("sheet")).findByTestId("get-submit")).toBeTruthy();
+  });
+
+  it("offers to borrow more when the dollars of a loan are gone, and says why when no more can be", async () => {
+    const world = worldWith("debt");
+    holding(world, 0n, units(300));
+    await show(world);
+    expect([text("home-get"), copper()]).toEqual(["Borrow more", ["home-get"]]);
+    cleanup();
+    holding(world, 0n, worthOf(TEST_WALLET_BONDS, world.price()));
+    await show(world);
+    expect(copper()).toEqual(["home-get"]);
+    expect(document.getElementById(screen.getByTestId("home-get").getAttribute("aria-describedby")!)!.textContent).toBe("Not now");
+  });
+
+  it("never has two buttons in copper without bonds: test bonds, then sending, then buying", async () => {
+    const world = worldWith("nothing");
+    // Dollars that somebody sent, in an account that never had bonds.
+    const balances = vi.spyOn(MockClient.prototype, "balances").mockResolvedValue({ bond: 0n, ptsi: units(5) });
+    await show(world);
+    expect(copper()).toEqual(["get-bonds"]);
+    cleanup();
+    // The faucet has no more for it, and its bonds are gone.
+    world.faucet(ME);
+    await show(world);
+    await waitFor(() => expect(copper()).toEqual(["go-send"]));
+    cleanup();
+    balances.mockResolvedValue({ bond: 0n, ptsi: 0n });
+    await show(world);
+    await waitFor(() => expect(copper()).toEqual(["home-buy"]));
   });
 
   it("shows a figure under zero with its sign and in red, on the page and in the sheet", async () => {
