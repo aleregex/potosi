@@ -27,6 +27,8 @@ import { findingFigures } from "./findings.ts";
 import { MUTATION_FILE, type MutationRecord } from "./mutation.ts";
 import { propertyTable, rustProperties, typescriptProperties, type PropertyTest } from "./property-tests.ts";
 import { qualityFigures } from "./quality-page.ts";
+import { reviewFigures } from "./reviews-page.ts";
+import { REVIEWS_FILE, type Review } from "./reviews.ts";
 import { TESTERS_FILE } from "./testers.ts";
 import { anchors, declaredTests, fill, firstDifference, grouped, longDate, millions, relativeLinks, render, shownFigures, type Shown } from "./readme.ts";
 
@@ -35,7 +37,7 @@ export const README = "README.md";
 /** README.md with a name such as {{claims}} where each figure goes. Its links are those of README.md, from the root. */
 export const TEMPLATE = "docs/templates/README.template.md";
 /** The pages with figures between markers. */
-export const PAGES = ["JUDGE.md", "docs/market.md", "docs/february.md", "docs/verification.md", "docs/running.md"];
+export const PAGES = ["JUDGE.md", "docs/market.md", "docs/february.md", "docs/verification.md", "docs/running.md", "docs/security.md", "docs/review-status.md"];
 const LINKED = [README, ...PAGES, "docs/several-bonds.md", "docs/vault.md"];
 const SNIPPET = "examples/spend-without-selling.tsx";
 export const COUNTS = "docs/evidence/test-counts.json";
@@ -172,6 +174,7 @@ export function collect(): Record<string, string> {
     ...sellingFigures(JSON.parse(read("docs/evidence/market-selling.json")) as SellingRecord),
     ...roundTripFigures(JSON.parse(read(ROUND_TRIPS_FILE)) as SavedRecord),
     ...findingFigures(read("docs/security.md")),
+    ...reviewFigures(JSON.parse(read(REVIEWS_FILE)) as Review[], (JSON.parse(read("package.json")) as { repository: string }).repository),
     ...freshnessFigures(),
     ...qualityFigures(mutation, coverage),
     ...builtFigures({

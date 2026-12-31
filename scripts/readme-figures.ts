@@ -1,6 +1,6 @@
 /**
  * Writes README.md from docs/templates/README.template.md, and the figures of
- * JUDGE.md and four pages of docs/, from their sources, so that no number there is
+ * JUDGE.md and six pages of docs/, from their sources, so that no number there is
  * typed by hand. In the template a figure is `{{name}}`, and README.md gets the
  * number alone. In the other pages it stands between `<!-- figure:name -->` and
  * `<!-- /figure -->`.
