@@ -124,6 +124,28 @@ export function noAnswer(error: unknown): PotosiError {
   return isPotosiError(error) ? error : new PotosiError("NetworkUnavailable");
 }
 
+/**
+ * Runs `work` unless another tab of this browser is sending for the account:
+ * both would use the same sequence number, and one of the two could not enter.
+ * Browsers without the Web Locks API have only the guard of each tab.
+ */
+async function acrossTabs<T>(account: string, work: () => Promise<T>): Promise<T> {
+  const locks = globalThis.navigator?.locks as LockManager | undefined;
+  if (locks === undefined) return work();
+  let answered = false;
+  try {
+    return await locks.request(`potosi.sending.${account}`, { ifAvailable: true }, (lock) => {
+      answered = true;
+      if (lock === null) throw new PotosiError("AlreadySending");
+      return work();
+    });
+  } catch (error) {
+    // A page may be denied the API itself, as in a frame without an origin: nothing has run yet.
+    if (!answered) return work();
+    throw error;
+  }
+}
+
 export class SorobanNetwork {
   readonly deployment: Deployment;
   readonly pollMs: number;
@@ -337,12 +359,12 @@ export class SorobanNetwork {
 
   // -------------------------------------------------------------- sending
 
-  /** Runs `work` unless this account already has a transaction in flight. */
+  /** Runs `work` unless this account already has a transaction in flight, here or in another tab. */
   async exclusively<T>(account: string, work: () => Promise<T>): Promise<T> {
     if (this.sending.has(account)) throw new PotosiError("AlreadySending");
     this.sending.add(account);
     try {
-      return await work();
+      return await acrossTabs(account, work);
     } finally {
       this.sending.delete(account);
     }

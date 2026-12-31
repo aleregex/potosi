@@ -263,7 +263,7 @@ These names belong to the client and carry code 0, because no contract returns t
 | Name | Meaning |
 |---|---|
 | `NotAvailable` | The app cannot make this call on testnet. Nothing was sent. No call answers it today |
-| `AlreadySending` | This account has another transaction in flight |
+| `AlreadySending` | This account has another transaction in flight, in this tab or in another one of the same browser |
 | `NetworkUnavailable` | No answer, or the transaction expired without being applied. Nothing changed |
 | `Unconfirmed` | Sent, and still not confirmed after two minutes. It may go through |
 | `TransactionRejected` | The network refused it for a reason none of the other names covers |
