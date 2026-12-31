@@ -6,7 +6,7 @@ import { Glyph, Next } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
 import { formatShare, limitUse } from "@/lib/potosi";
 import { BUTTON, BUTTON_SHAPE } from "./action-button";
-import { useFigures } from "./figures";
+import { CENT, useFigures } from "./figures";
 import { Meter, useLimit } from "./limit-bar";
 import { missingOf } from "./missing";
 import { PlaceButton, PlaceFigure, PlaceScreen, PlaceWords, type AtPlaceNow } from "./place-screen";
@@ -122,11 +122,10 @@ function ToBonds() {
 /** Borrowing is the main one, until nothing more can be borrowed: then it is giving back. */
 function Buttons({ now: { visit, sheet } }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
-  const { money } = useFigures();
   const { get } = missingOf(visit);
   const { statement } = visit;
-  // Less than a cent reads as nothing in the figure, and counts as nothing here.
-  const back = statement.owed > 0n && money(statement.available) === money(0n);
+  // A cent is the least that can be borrowed.
+  const back = statement.owed > 0n && statement.available < CENT;
   const { lacks } = copy.account;
   return (
     <>

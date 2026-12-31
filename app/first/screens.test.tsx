@@ -902,7 +902,7 @@ describe("what the loan says is owed", () => {
     ["there is more to borrow", () => take(300), "go-get"],
     ["a cent is left", () => { all(); world.execute(ME, { kind: "repay", user: ME, amount: 100_000n }); }, "go-get"],
     ["all of it is borrowed", all, "go-give-back"],
-    ["less than a cent is left, which reads $0.00", () => { all(); world.execute(ME, { kind: "repay", user: ME, amount: 50_000n }); }, "go-give-back"],
+    ["less than a cent is left, which cannot be borrowed", () => { all(); world.execute(ME, { kind: "repay", user: ME, amount: 50_000n }); }, "go-give-back"],
     ["there is no price to lend at", () => { take(300); oldPrice(); vi.spyOn(MockClient.prototype, "limit").mockResolvedValue({ maxDebt: 0n, available: 0n, overLimit: false } as never); }, "go-give-back"],
   ])("has in copper what can be done when %s, and both in their place", async (_, prepare, main) => {
     prepare();
