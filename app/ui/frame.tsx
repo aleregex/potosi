@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { LANG_COOKIE, LOCALES, LOCALE_NAME, isLocale, type Locale } from "@/lib/i18n";
@@ -184,12 +184,23 @@ export function useBack(back: Back | undefined): string | undefined {
 const BACK = "-my-[9px] inline-flex h-11 shrink-0 items-center gap-2 border border-edge bg-surface px-3 text-small font-medium hover:bg-desk";
 
 /**
+ * Where the header of a page with a way back holds the page's title: the title
+ * of the page is drawn there and nowhere else. null: this header has no such
+ * place, and the title stays in the page.
+ */
+const TitlePlace = createContext<HTMLElement | null>(null);
+export const TitlePlaceProvider = TitlePlace.Provider;
+export const useTitlePlace = () => useContext(TitlePlace);
+
+/**
  * The one line at the top of every page. In a place: the brand, the places where
- * the window is wide, and the person of the profile and the settings. On any other page: the way
- * back, and the brand. Whoever has no account also has the light and the language.
+ * the window is wide, and the person of the profile and the settings. On a page
+ * with a way back: the way back at the left, only its arrow on a phone, and the
+ * page's title in the middle, which `titlePlace` receives the element of. On any
+ * other page the brand. Whoever has no account also has the light and the language.
  * `bare` has no line under it: the first screen, where nothing begins there.
  */
-export function Header({ back, bare = false }: { back?: Back; bare?: boolean }) {
+export function Header({ back, bare = false, titlePlace }: { back?: Back; bare?: boolean; titlePlace?: (place: HTMLElement | null) => void }) {
   useKeptTheme();
   const { copy } = useCopy();
   const place = useAtPlace();
@@ -209,15 +220,22 @@ export function Header({ back, bare = false }: { back?: Back; bare?: boolean }) 
       </header>
     );
   }
+  if (target !== undefined) {
+    return (
+      <header data-entered={entered || undefined} className={`grid min-h-[59px] grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-3 pb-3.5 ${bare ? "" : RULE}`}>
+        <Link href={target} aria-label={copy.header.back} className={`${BACK} justify-self-start max-lg:w-11 max-lg:justify-center max-lg:px-0`} data-testid="back">
+          <Chevron className="rotate-90" />
+          <span className="max-lg:hidden">{copy.header.back}</span>
+        </Link>
+        <div ref={titlePlace} data-testid="header-title" className="min-w-0 text-center" />
+        <div className="justify-self-end">
+          <Controls />
+        </div>
+      </header>
+    );
+  }
   return (
     <header className={`${HEADER} ${bare ? "" : RULE}`}>
-      {target === undefined ? null : (
-        <Link href={target} aria-label={copy.header.back} className={BACK} data-testid="back">
-          <Chevron className="rotate-90" />
-          {/* Beside the light and the language there is no room for the word on a phone. */}
-          <span className={entered ? "" : "max-sm:hidden"}>{copy.header.back}</span>
-        </Link>
-      )}
       <Brand />
       <Controls />
     </header>

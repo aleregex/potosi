@@ -53,9 +53,11 @@ function Worth({ now }: { now: AtPlaceNow }) {
       <p className="text-body font-semibold leading-[1.35]" data-testid="row-bonds">
         <span data-testid="row-bonds-figure">{bonds(statement.bonds)}</span>
         {" · "}
-        <span className="text-positive" data-testid="yearly-rate">
-          {fill(t.rate, { rate })}
-        </span>
+        {/* The rate is the way to how the bonds earn. */}
+        <button type="button" data-testid="growth-how" aria-label={`${fill(t.rate, { rate })}. ${t.how}`} aria-haspopup="dialog" onClick={(event) => now.sheet.show("/yield", event.currentTarget)} className="-my-2 inline-flex min-h-9 items-center gap-1 text-positive underline decoration-dotted underline-offset-4 hover:decoration-solid">
+          <span data-testid="yearly-rate">{fill(t.rate, { rate })}</span>
+          <Next />
+        </button>
       </p>
       {earning.since !== null && earning.since >= CENT ? (
         <p className="text-small leading-[1.4] text-positive" data-testid="earned-since">
@@ -77,16 +79,8 @@ function Worth({ now }: { now: AtPlaceNow }) {
   );
 }
 
-/** The chart, with the way to how the bonds earn in its corner. */
-function Growth({ now: { visit, sheet } }: { now: AtPlaceNow }) {
-  const { copy } = useCopy();
-  const how = (
-    <button type="button" data-testid="growth-how" aria-haspopup="dialog" onClick={(event) => sheet.show("/yield", event.currentTarget)} className="-mr-1 -mt-1 flex min-h-9 shrink-0 items-center gap-1 self-start px-1 text-small font-medium text-muted hover:text-ink">
-      {copy.account.how}
-      <Next />
-    </button>
-  );
-  return <GrowthChart visit={visit} earning={useEarning(visit)} how={how} />;
+function Growth({ now: { visit } }: { now: AtPlaceNow }) {
+  return <GrowthChart visit={visit} earning={useEarning(visit)} />;
 }
 
 /** Buying, which is what most people come for and so in copper, and selling. */
@@ -98,11 +92,11 @@ function Trade({ now: { visit, sheet } }: { now: AtPlaceNow }) {
     <>
       <PlaceButton sheet={sheet} path="/buy" testId="buy-bonds" main lacks={missingOf(visit).deposit === "stopped" ? lacks.later : null}>
         <Glyph name="buy" />
-        {copy.bonds.buy}
+        {copy.bonds.buyShort}
       </PlaceButton>
       <PlaceButton sheet={sheet} path="/sell" testId="go-sell" lacks={noSale === null ? null : noSale === "bonds" ? lacks.bonds : lacks.later}>
         <Glyph name="sell" />
-        {copy.bonds.sell}
+        {copy.bonds.sellShort}
       </PlaceButton>
     </>
   );
