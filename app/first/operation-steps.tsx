@@ -1,0 +1,171 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCopy } from "@/app/copy";
+import { ActionButton, OneProblem } from "./action-button";
+import { BUTTON, BUTTON_SHAPE } from "./button-look";
+import { Details, Document, Screen, SheetFoot, Title } from "./parts";
+import { Approval, type Doing, type StepName } from "./progress";
+import { StepsAhead } from "./steps-ahead";
+import type { Visit } from "./use-statement";
+
+/** For so long the button of the last step takes no press: the second tap of a double one on Continue would land on it. */
+const SETTLE_MS = 300;
+
+/** One thing that is asked before the summary: an address, an amount. */
+interface Question {
+  title?: string;
+  field: ReactNode;
+  /** One line at most: what is received, or what is left. */
+  result?: ReactNode;
+  /** One short line over the button. */
+  help?: ReactNode;
+  ready: boolean;
+  /** What the button says while it cannot go on, where that helps. */
+  cannot?: string;
+}
+
+interface Operation {
+  /** Its name in the test ids: `<name>-continue` goes on, and `<name>-submit` is the one press that sends. */
+  name: string;
+  /** What has to happen first, while nothing can be done here. */
+  first?: ReactNode;
+  questions: readonly Question[];
+  /** Everything the press does, line by line. */
+  summary: ReactNode;
+  /** What else has to be known before it, in one line. */
+  note?: ReactNode;
+  /** What few people need, folded. */
+  details?: ReactNode;
+  /** Over every step. */
+  notice?: ReactNode;
+  doing: Doing;
+  action: (step: (at: StepName) => void) => Promise<string>;
+  explain?: (error: unknown, text: string) => string;
+  /** Inside a screen that has a title of its own. */
+  bare?: boolean;
+}
+
+/**
+ * Every form of the app, one step at a time in one place: what is asked, and then
+ * what will happen with the one button that sends it. Continue sends nothing.
+ */
+export function OperationSteps({ name, first, questions, summary, note, details, notice, doing, action, explain, bare = false }: Operation) {
+  const { copy } = useCopy();
+  const [at, setAt] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  // Next.js keeps a screen that was left: the next visit starts at the first step.
+  useLayoutEffect(() => () => setAt(0), []);
+  // The button that was pressed is gone: the keyboard and the reading go on from the new step.
+  useEffect(() => {
+    if (moved.current) box.current?.focus();
+    moved.current = false;
+  }, [at]);
+  const go = (to: number) => {
+    moved.current = true;
+    setAt(to);
+  };
+
+  const question = questions[at] as Question | undefined;
+  const last = question === undefined;
+  const t = copy.steps;
+  const title = question?.title ?? (last ? t.confirmTitle : "");
+  const blocked = questions.find(({ ready }) => !ready);
+  const body = (
+    <>
+    {/* It stays through the steps: what it asks for is asked once. */}
+    {notice}
+    <div ref={box} key={at} role="group" aria-label={title || undefined} tabIndex={-1} data-testid="operation-step" data-step={last ? "confirm" : at + 1} className={`!outline-none ${at === 0 ? "" : "motion-safe:animate-appear"}`}>
+      <Document gap="gap-4" flat>
+        {at === 0 ? first : null}
+        {last && bare ? <h2 className="font-serif text-head font-semibold">{title}</h2> : null}
+        {question?.field}
+        {last || question?.result ? (
+          <div className="flex flex-col gap-2.5" aria-live="polite" data-testid="lines">
+            {last ? summary : question?.result}
+          </div>
+        ) : null}
+        {last ? <StepsAhead steps={doing.steps} /> : null}
+        {last && note ? <p className="text-small leading-[1.4] text-muted">{note}</p> : null}
+        {last && details ? <Details>{details}</Details> : null}
+        <SheetFoot>
+          {question === undefined ? (
+            <Confirm name={name} doing={doing} action={action} explain={explain} disabled={blocked !== undefined}>
+              {blocked?.cannot ?? t.confirm}
+            </Confirm>
+          ) : (
+            <>
+              {question.help ? <p className="text-balance text-center text-small leading-[1.4] text-muted">{question.help}</p> : null}
+              <button
+                type="button"
+                data-testid={`${name}-continue`}
+                aria-disabled={!question.ready || undefined}
+                onClick={() => question.ready && go(at + 1)}
+                className={`${BUTTON_SHAPE} ${BUTTON[first ? "off" : "primary"]} aria-disabled:cursor-default ${question.ready || first ? "" : "opacity-60"}`}
+              >
+                {(question.ready ? undefined : question.cannot) ?? t.next}
+              </button>
+            </>
+          )}
+          {at === 0 ? null : (
+            <button type="button" data-testid="step-back" onClick={() => go(at - 1)} className={`${BUTTON_SHAPE} ${BUTTON.plain}`}>
+              {copy.progress.back}
+            </button>
+          )}
+        </SheetFoot>
+      </Document>
+    </div>
+    </>
+  );
+  return bare ? (
+    body
+  ) : (
+    <Screen back="room" intro={<Title>{title}</Title>}>
+      {body}
+    </Screen>
+  );
+}
+
+function Confirm({ name, children, ...button }: { name: string; children: ReactNode; disabled: boolean } & Pick<Operation, "doing" | "action" | "explain">) {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <>
+      <Approval count={button.doing.steps.length} />
+      <div className={settled ? undefined : "pointer-events-none"}>
+        <OneProblem>
+          <ActionButton testId={`${name}-submit`} replace confirmed {...button}>
+            {children}
+          </ActionButton>
+        </OneProblem>
+      </div>
+    </>
+  );
+}
+
+/**
+ * The visit a form shows. While its operation runs the account already changes
+ * under it, and the form stays as it was sent until the next screen is there.
+ */
+export function useHeld<T extends Visit = Visit>(visit: T | null): { shown: T | null; sending: boolean; hold: (act: () => Promise<string>) => Promise<string> } {
+  const [held, setHeld] = useState<T | null>(null);
+  // Next.js keeps the screen after it is left: the next visit starts with the account as it is then.
+  useLayoutEffect(() => () => setHeld(null), []);
+  return {
+    shown: held ?? visit,
+    sending: held !== null,
+    hold: async (act) => {
+      setHeld(visit);
+      try {
+        return await act();
+      } catch (error) {
+        setHeld(null);
+        throw error;
+      }
+    },
+  };
+}

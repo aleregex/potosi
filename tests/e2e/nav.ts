@@ -63,6 +63,17 @@ export async function pressAdjust(page: Page, id: "go-deposit" | "go-withdraw"):
   await tid(page, "sheet").getByTestId(id).click();
 }
 
+/** From the amount to the summary of a form (`name` as in its test ids). Nothing is sent. */
+export async function goOn(page: Page, name: string, options?: { timeout?: number }): Promise<void> {
+  await tid(page, `${name}-continue`).click(options);
+}
+
+/** Goes on to the summary and confirms it, which is the press that sends. */
+export async function pressConfirm(page: Page, name: string, options?: { timeout?: number }): Promise<void> {
+  await goOn(page, name, options);
+  await tid(page, `${name}-submit`).click();
+}
+
 /** The transaction of the receipt in view, which the account shows without an address of its own. */
 export async function receiptHash(page: Page): Promise<string> {
   await tid(page, "receipt").waitFor();

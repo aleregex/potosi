@@ -7,6 +7,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SCALE, TEST_WALLET_BONDS, formatAmount } from "../../lib/potosi";
 import { LIVE, bondsOf, chainPosition, chainPtsi, expectChainLimit, succeededOnTestnet } from "./mode";
+import { pressConfirm } from "./nav";
 import { startSponsor, virtualAuthenticator, type RunningSponsor } from "./passkey-setup";
 
 test.skip(!LIVE, "Passkey accounts exist on testnet only.");
@@ -125,14 +126,14 @@ test("the first screens with a fingerprint: enter, get test bonds, get dollars, 
   await tid(page, "row-dollars").click();
   await tid(page, "go-get").click();
   await tid(page, "get-amount").fill("300");
-  await tid(page, "get-submit").click();
+  await pressConfirm(page, "get");
   await expect(tid(page, "receipt-amount")).toHaveText("$300", { timeout: 120_000 });
   expect(await sourceOf(page.url().split("/").pop()!)).toBe(sponsorAddress);
   await tid(page, "back-to-account").click();
   await tid(page, "go-give-back").click();
-  await tid(page, "give-back-submit").click();
+  await pressConfirm(page, "give-back");
   await tid(page, "receipt-withdraw").click({ timeout: 120_000 });
-  await tid(page, "withdraw-submit").click();
+  await pressConfirm(page, "withdraw");
   await expect(tid(page, "go-free")).toBeVisible({ timeout: 120_000 });
 
   // The address is on every Advanced page, and the bonds are back in that account.

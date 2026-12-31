@@ -5,29 +5,25 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
 import { accountAfter, isNetworkAddress } from "@/lib/potosi";
-import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
-import { AmountPaper, useHeld } from "./amount-paper";
 import { CENT, useFigures } from "./figures";
 import { First } from "./first";
 import { useHandOver } from "./instead";
-import { ButtonLink, Line, Screen, Title, Waiting } from "./parts";
+import { OperationSteps, useHeld } from "./operation-steps";
+import { ButtonLink, Line, Waiting } from "./parts";
 import { PendingGate } from "./pending";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
 /** Dollars that the account holds, for somebody else: never more than there are, and what is owed stays owed. */
 export function SendSheet() {
-  const { copy } = useCopy();
   const { shown, sending, hold } = useHeld(useVisit());
   const none = shown !== null && !sending && shown.account.balances.ptsi < CENT;
-  useHandOver(none, "send-submit");
+  useHandOver(none, "send-continue");
   if (shown === null) return <Waiting />;
   return (
     <PendingGate visit={shown}>
-      <Screen intro={<Title>{copy.send.title}</Title>}>
-        <SendForm key={none ? "waiting" : "ready"} visit={shown} hold={hold} none={none} />
-      </Screen>
+      <SendForm key={none ? "waiting" : "ready"} visit={shown} hold={hold} none={none} />
     </PendingGate>
   );
 }
@@ -47,12 +43,17 @@ function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof
   // The address of something already sent does not wait in the next form.
   useLayoutEffect(() => () => setTyped(""), []);
   const to = typed.trim();
-  const missing = to === "" ? t.empty : input.text.trim() === "" ? t.emptyAmount : null;
   // In the simulation an account is any name.
   const wrong = to === "" ? null : to === account.address ? t.own : mode !== "mock" && !isNetworkAddress(to) ? t.bad : null;
 
+  const left = (
+    <Line label={t.left} testId="send-left">
+      {money(accountAfter(account, "send", amount).balances.ptsi)}
+    </Line>
+  );
   return (
-    <AmountPaper
+    <OperationSteps
+      name="send"
       first={
         none ? (
           <First lacks="dollars" text={t.none}>
@@ -62,27 +63,44 @@ function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof
           </First>
         ) : null
       }
-      field={
+      questions={[
+        {
+          title: t.title,
+          field: <Recipient value={typed} onChange={setTyped} problem={wrong} off={none} test={mode === "mock" ? (payee?.screen ?? null) : null} />,
+          help: !none && to === "" ? <span data-testid="send-missing">{t.empty}</span> : null,
+          ready: !none && to !== "" && wrong === null,
+        },
+        {
+          title: t.howMuch,
+          field: (
+            <AmountField
+              id="send-amount"
+              label={copy.get.amount}
+              unit="dollars"
+              input={input}
+              hint={fill(t.upTo, { amount: money(most) })}
+              above={fill(t.above, { amount: money(most) })}
+              below={fill(t.below, { amount: money(CENT) })}
+            />
+          ),
+          result: left,
+          ready: amount > 0n,
+          cannot: input.fault === "above" ? copy.amount.less : input.fault === "below" ? copy.amount.more : copy.get.submitEmpty,
+        },
+      ]}
+      summary={
         <>
-          <Recipient value={typed} onChange={setTyped} problem={wrong} off={none} test={mode === "mock" ? (payee?.screen ?? null) : null} />
-          <AmountField
-            id="send-amount"
-            label={copy.get.amount}
-            labelled
-            unit="dollars"
-            input={input}
-            hint={fill(t.upTo, { amount: money(most) })}
-            above={fill(t.above, { amount: money(most) })}
-            below={fill(t.below, { amount: money(CENT) })}
-            off={none}
-          />
-        </>
-      }
-      lines={
-        <>
-          <Line label={t.left} testId="send-left">
-            {money(accountAfter(account, "send", amount).balances.ptsi)}
+          <Line label={t.you} testId="send-pay">
+            {figures.typed.dollars(amount)}
           </Line>
+          {/* Whole: it is what gets signed, and there is no way back from a wrong one. */}
+          <div className="flex items-baseline justify-between gap-6 text-body">
+            <span className="text-muted">{copy.receipt.toWhom}</span>
+            <span data-testid="send-whom" className="code min-w-0 break-all text-right font-medium">
+              {to}
+            </span>
+          </div>
+          {left}
           {statement.owed === 0n ? null : (
             <Line label={t.owe} testId="send-owe">
               {money(statement.owed)}
@@ -90,21 +108,9 @@ function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof
           )}
         </>
       }
-      action={
-        <ActionButton
-          testId="send-submit"
-          replace
-          look={none ? "off" : "primary"}
-          disabled={none || amount === 0n || to === "" || wrong !== null}
-          doing={{ title: fill(copy.progress.doing.send, { amount: shortMoney(amount) }), steps: ["network"] }}
-          action={() => hold(() => send({ kind: "send", amount, to }, () => client.send(account.address, to, amount)))}
-        >
-          {none || missing !== null || wrong !== null || amount === 0n ? copy.money.send : fill(t.submit, { amount: figures.typed.dollars(amount) })}
-        </ActionButton>
-      }
-      help={none || missing === null ? null : <span data-testid="send-missing">{missing}</span>}
-      helps={none ? [] : [t.empty, t.emptyAmount]}
-      details={<p>{t.accepts}</p>}
+      note={t.accepts}
+      doing={{ title: fill(copy.progress.doing.send, { amount: shortMoney(amount) }), steps: ["network"] }}
+      action={() => hold(() => send({ kind: "send", amount, to }, () => client.send(account.address, to, amount)))}
     />
   );
 }

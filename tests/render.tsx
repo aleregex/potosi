@@ -1,4 +1,5 @@
-import { render, type RenderResult } from "@testing-library/react";
+import { render, screen, type RenderResult } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { CopyProvider } from "@/app/copy";
 import { PotosiProvider } from "@/app/potosi-provider";
@@ -136,4 +137,13 @@ export function slowBackend(): SlowBackend {
     entries: () => entries,
     submissions: () => submissions,
   };
+}
+
+/** Goes one step on in a form (`name` as in its test ids). Nothing is sent. */
+export const goOn = async (name: string): Promise<void> => userEvent.click(await screen.findByTestId(`${name}-continue`));
+
+/** From the amount to the summary, and the one press that sends it. */
+export async function confirmIt(name: string): Promise<void> {
+  await goOn(name);
+  await userEvent.click(await screen.findByTestId(`${name}-submit`));
 }

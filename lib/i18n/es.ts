@@ -549,12 +549,13 @@ export const es = {
     above: "Es más de lo que puedes enviar: hasta {amount}.",
     below: "Lo mínimo que puedes enviar es {amount}.",
     left: "En tu cuenta quedan",
+    you: "Envías",
+    howMuch: "¿Cuánto envías?",
     owe: "Sigues debiendo",
     none: "No tienes dólares para enviar.",
+    submit: "Enviar {amount}",
     toLoan: "Ir a Préstamo",
     empty: "Falta la dirección de quien recibe.",
-    emptyAmount: "Falta la cantidad.",
-    submit: "Enviar {amount}",
   },
   receive: {
     title: "Recibir dólares",
@@ -597,6 +598,12 @@ export const es = {
     month: "Cada mes",
     year: "Cada año",
     tiny: "menos de un centavo",
+  },
+  /** Every form, one step at a time: what is asked, and then the summary with the button that sends. */
+  steps: {
+    confirmTitle: "Revisa y confirma",
+    next: "Continuar",
+    confirm: "Confirmar",
   },
   /** The field of every amount, and why something typed there is not one. */
   amount: {
@@ -681,8 +688,8 @@ export const es = {
     upTo: "Puedes pedir hasta {amount}.",
     above: "Es más de lo que puedes pedir: hasta {amount}.",
     below: "Lo mínimo que puedes pedir es {amount}.",
-    review: "Si confirmas",
     use: "Usarás de tu límite",
+    you: "Recibes",
     near: "Al borde de tu límite: si tus bonos pierden {fall}, se podrá usar una parte para pagar tu deuda {delay} después de que alguien lo reporte.",
     owe: "Deberás",
     cost: "Interés y comisión",
@@ -697,10 +704,10 @@ export const es = {
   /** Bonds into Potosí and back to the wallet. */
   move: {
     amount: "Cantidad de bonos",
-    review: "Si confirmas",
     worth: "Lo que desbloqueas vale",
     empty: "Escribe una cantidad",
     deposit: {
+      you: "Bloqueas",
       title: "¿Cuántos bonos quieres bloquear?",
       upTo: "Tienes {bonds} en tu billetera.",
       above: "Es más de lo que tienes: {bonds} en tu billetera.",
@@ -711,6 +718,7 @@ export const es = {
       submit: "Bloquear {bonds}",
     },
     withdraw: {
+      you: "Desbloqueas",
       title: "¿Cuántos bonos quieres desbloquear?",
       upTo: "Tienes {bonds} bloqueados.",
       above: "Es más de lo que tienes bloqueado: {bonds}.",
@@ -735,6 +743,7 @@ export const es = {
     upToOwing: "Puedes vender hasta {bonds}. El resto respalda los {owed} que debes.",
     above: "Es más de lo que puedes vender: hasta {bonds}.",
     fee: "Comisión ({share})",
+    you: "Vendes",
     receive: "Recibes unos",
     value: "Te pagan por bono",
     happens: "El precio final es el del momento en que se confirma.",
@@ -777,7 +786,6 @@ export const es = {
   buy: {
     title: "Compra bonos con USDC.",
     text: "En la vida real te los vende quien los emite. Aquí los vende un puesto de prueba nuestro, al valor oficial del momento.",
-    noFee: "Un botón los compra y los bloquea. El puesto no cobra comisión.",
     have: "Tienes",
     getUsdc: "Recibir {amount} USDC de prueba",
     usdcIs: "USDC es un dólar digital. Este es de prueba: lo creamos nosotros para esta demo y no vale dinero.",
@@ -789,6 +797,8 @@ export const es = {
     pay: "Pagas",
     receive: "Recibes",
     value: "Un bono vale hoy",
+    fee: "Comisión",
+    none: "Ninguna",
     happens: "Quedan bloqueados y rinden desde ese momento.",
     submit: "Comprar con {usdc}",
     empty: "Escribe una cantidad",
@@ -821,11 +831,11 @@ export const es = {
     /** Before the name of each, when there is more than one. */
     numbered: "Paso {step} de {total}: {name}",
     states: { wallet: "Esperando tu billetera", network: "Confirmando", done: "Listo", next: "Después" },
-    ask: { title: "Confirma en tu billetera", text: "Se abrió tu billetera: aprueba ahí." },
+    ask: "Confirma en tu billetera",
     opening: "Ahora se abre tu billetera para que apruebes.",
-    network: "La red tarda unos segundos en confirmar.",
     slow: "Sigue en camino. A veces la red tarda más.",
     two: "Tu billetera te pedirá dos firmas.",
+    one: "Tu billetera te pedirá que lo apruebes.",
     twoPasskey: "Tu dispositivo te pedirá la huella o el rostro dos veces.",
     passkey: "Si tu dispositivo te lo pide, confirma con tu huella o tu rostro.",
     /** Pollar's own question, when the app is set to ask before each signature. */
@@ -836,7 +846,6 @@ export const es = {
       yes: "Confirmar",
       no: "Cancelar",
     },
-    signing: "Estamos firmando la operación por ti. La red tarda unos segundos en confirmar.",
     passkeyAsk: "Tu dispositivo te pedirá la huella o el rostro.",
     cancelled: { wallet: "Cancelaste en tu billetera.", plain: "No la confirmaste.", passkey: "Cancelaste el pedido de huella o rostro.", text: "No se envió nada." },
     /** When the second of two steps fails. */
@@ -906,8 +915,8 @@ export const es = {
     upTo: "Debes {owed} y tienes {held} en tu billetera.",
     above: "Es más de lo que debes: {amount}.",
     aboveHeld: "Es más de lo que tienes en tu billetera: {amount}.",
-    review: "Si confirmas",
     left: "Deberás",
+    you: "Pagas",
     wallet: "Te quedan en tu billetera",
     release: "Podrás desbloquear",
     cost: "Interés y comisión",

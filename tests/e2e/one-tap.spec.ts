@@ -9,7 +9,7 @@ import { TEST_WALLET_BONDS, formatWhole, type Locale } from "../../lib/potosi";
 import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE, bondsOf, chainPosition, chainPtsi, sourceOf, succeededOnTestnet } from "./mode";
-import { enterTest, fits, goPlace, pressAdjust, pressLeave, receiptHash, tid } from "./nav";
+import { enterTest, fits, goPlace, pressAdjust, pressConfirm, pressLeave, receiptHash, tid } from "./nav";
 
 /** The longest the whole path may take on testnet. */
 const PATH_LIMIT_MS = 90_000;
@@ -67,23 +67,23 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await expect(tid(page, "row-bonds-figure")).toContainText(formatWhole(TEST_WALLET_BONDS, locale));
       mark("bonds");
       await pressAdjust(page, "go-deposit");
-      await tid(page, "deposit-submit").click();
+      await pressConfirm(page, "deposit");
       await expect(tid(page, "receipt-kept")).toContainText(formatWhole(TEST_WALLET_BONDS, locale));
       mark("deposited");
       await tid(page, "back-to-account").click();
       await goPlace(page, "loan");
       await tid(page, "go-get").click();
-      await tid(page, "get-submit").click();
+      await pressConfirm(page, "get");
       await expect(tid(page, "receipt-amount")).toBeVisible();
       mark("dollars");
       const receipt = await receiptHash(page);
       await tid(page, "back-to-account").click();
       await tid(page, "go-give-back").click();
-      await tid(page, "give-back-submit").click();
+      await pressConfirm(page, "give-back");
       await expect(tid(page, "receipt-withdraw")).toBeVisible();
       mark("given back");
       await tid(page, "receipt-withdraw").click();
-      await tid(page, "withdraw-submit").click();
+      await pressConfirm(page, "withdraw");
       await tid(page, "go-free").click();
       await expect(tid(page, "ask-too-much")).toBeVisible();
       mark("free");

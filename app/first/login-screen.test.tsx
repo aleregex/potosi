@@ -20,10 +20,12 @@ import {
   type PollarSignIn,
   type PollarStep,
 } from "@/lib/potosi";
-import { renderScreen } from "@/tests/render";
+import { confirmIt, goOn, renderScreen } from "@/tests/render";
 import { EnterScreen } from "./enter-screen";
 import { LoginScreen } from "./login-screen";
+import { agreementEnds } from "./agreed";
 import { LoanScreen } from "./loan-screen";
+import { MoveScreen } from "./move-screen";
 import { SettingsScreen } from "./settings-screen";
 import { PageProgress } from "./progress";
 
@@ -259,6 +261,14 @@ describe("where one enters, with a key of Pollar's", () => {
 });
 
 describe("an account that came in through Pollar", () => {
+  // Some of these leave an operation that never ends.
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    agreementEnds();
+    window.sessionStorage.clear();
+    window.localStorage.clear();
+  });
+
   const inside = (way: PollarSession["way"], ui = <SettingsScreen />, locale: Locale = "en") => {
     const at = standIn(way);
     renderScreen(
@@ -306,6 +316,9 @@ describe("an account that came in through Pollar", () => {
     expect((await screen.findByTestId("login-ended")).textContent).toBe(COPY.en.login.ended);
   });
 
+  /** What the summary says of who will ask for a yes. */
+  let said: string | null = null;
+
   /** Sends a deposit that never ends, and gives what is said meanwhile. */
   async function sending(way: PollarSession["way"]) {
     // The loan offers to move bonds by hand while something is owed.
@@ -316,39 +329,82 @@ describe("an account that came in through Pollar", () => {
     await userEvent.click(await screen.findByTestId("go-adjust"));
     await userEvent.click(await screen.findByTestId("go-deposit"));
     fireEvent.change(await screen.findByTestId("deposit-amount"), { target: { value: "400" } });
+    await goOn("deposit");
+    said = screen.queryByTestId("one-signature")?.textContent ?? null;
     await press("deposit-submit");
     return at;
   }
 
-  it("is told that it is being signed, where nobody has to approve it", async () => {
+  it("is told that it is on its way, where nobody has to approve it", async () => {
     await sending("google");
-    expect(screen.getByTestId("progress-hint").textContent).toBe(COPY.en.progress.signing);
-    expect(screen.queryByTestId("progress-signatures")).toBeNull();
+    expect(said).toBeNull();
+    expect(screen.getByTestId("progress-hint").textContent).toBe(COPY.en.progress.states.network);
   });
 
-  it("is told that the fingerprint will be asked", async () => {
+  it("is told on the summary, before the press, that the fingerprint will be asked", async () => {
     await sending("passkey");
-    expect(screen.getByTestId("progress-signatures").textContent).toBe(COPY.en.progress.passkeyAsk);
+    expect(said).toBe(COPY.en.progress.passkeyAsk);
+    expect(screen.getByTestId("progress").textContent).not.toContain(COPY.en.progress.passkeyAsk);
   });
 
   it("is told to confirm in the wallet only when the key is in one", async () => {
     const { ask } = await sending("wallet");
+    expect(said).toBe(COPY.en.progress.one);
+    expect(screen.queryByTestId("progress-ask")).toBeNull();
     ask(true);
-    expect(screen.getByTestId("progress-ask").textContent).toContain(COPY.en.progress.ask.title);
+    expect(screen.getByTestId("progress-ask").textContent).toBe(COPY.en.progress.ask);
+    ask(false);
+    expect(screen.queryByTestId("progress-ask")).toBeNull();
   });
 
-  it("answers Pollar's question in the app's own dialog, and closing it is a no", async () => {
-    const { question } = inside("passkey");
-    const asked = { passkey: true, yes: vi.fn(), no: vi.fn() };
-    question(asked);
-    const dialog = screen.getByTestId<HTMLDialogElement>("pollar-question");
-    expect(dialog.open).toBe(true);
-    expect(dialog.textContent).toContain(COPY.en.progress.confirm.passkey);
-    await press("pollar-question-yes");
-    expect(asked.yes).toHaveBeenCalledTimes(1);
-    fireEvent(dialog, new Event("cancel", { cancelable: true }));
-    expect(asked.no).toHaveBeenCalledTimes(1);
+  const asked = (passkey = true) => ({ passkey, yes: vi.fn(), no: vi.fn() });
+  const dialog = () => screen.getByTestId<HTMLDialogElement>("pollar-question");
+
+  it.each(["google", "passkey"] as const)("says yes to Pollar with the one press on the summary, once for its one signature, and asks for any other: %s", async (way) => {
+    const { question } = await sending(way);
+    const own = asked(way === "passkey");
+    question(own);
+    expect([own.yes.mock.calls.length, own.no.mock.calls.length, dialog().open]).toEqual([1, 0, false]);
     question(null);
-    expect(dialog.open).toBe(false);
+    // What was on the summary is one signature. A second one was not there.
+    const other = asked();
+    question(other);
+    expect([other.yes.mock.calls.length, dialog().open]).toEqual([0, true]);
+    await press("pollar-question-yes");
+    expect(other.yes).toHaveBeenCalledTimes(1);
+  });
+
+  it("says no yes that is left over once the operation ended", async () => {
+    world.execute(ME, { kind: "deposit", user: ME, amount: 100n * SCALE });
+    const { question } = inside("passkey", <MoveScreen kind="withdraw" />);
+    await confirmIt("withdraw");
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/^\/receipt\//)));
+    const late = asked();
+    question(late);
+    expect([late.yes.mock.calls.length, dialog().open]).toEqual([0, true]);
+  });
+
+  it("does not take going on to the summary for a yes", async () => {
+    world.execute(ME, { kind: "deposit", user: ME, amount: 100n * SCALE });
+    const { question } = inside("passkey", <MoveScreen kind="withdraw" />);
+    await goOn("withdraw");
+    const early = asked();
+    question(early);
+    expect([early.yes.mock.calls.length, dialog().open]).toEqual([0, true]);
+  });
+
+  it("answers any other question of Pollar's in the app's own sheet, and closing it is a no", async () => {
+    const { question } = inside("passkey");
+    const one = asked();
+    question(one);
+    expect(dialog().open).toBe(true);
+    expect(dialog().textContent).toContain(COPY.en.progress.confirm.passkey);
+    expect(one.yes).not.toHaveBeenCalled();
+    await press("pollar-question-yes");
+    expect(one.yes).toHaveBeenCalledTimes(1);
+    fireEvent(dialog(), new Event("cancel", { cancelable: true }));
+    expect(one.no).toHaveBeenCalledTimes(1);
+    question(null);
+    expect(dialog().open).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MockClient, MockWorld, SCALE, TEST_WALLET_BONDS, mockBackend, savePending, tabStore, type Locale, type PendingKind } from "@/lib/potosi";
-import { renderScreen } from "@/tests/render";
+import { confirmIt, goOn, renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
 import { BondsScreen } from "./bonds-screen";
 import { GetScreen } from "./get-screen";
@@ -57,8 +57,11 @@ describe("the first three steps", () => {
     await waitFor(() => expect(title()).toBe(titles[2]));
     expect(await text("start-step")).toBe(steps[2]);
     expect(await text("start-change")).toBe(changes[1]);
-    expect(heavy()).toEqual(["get-submit"]);
+    expect(heavy()).toEqual(["get-continue"]);
     expect(router.replace).not.toHaveBeenCalled();
+    await goOn("get");
+    // The step keeps its own title over the summary.
+    expect([title(), heavy()]).toEqual([titles[2], ["get-submit"]]);
     await userEvent.click(screen.getByTestId("get-submit"));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/^\/receipt\/sim-/)));
     // The debt exists now, and nothing else pulled the visitor away from the receipt.
@@ -88,7 +91,7 @@ describe("the first three steps", () => {
     run("deposit", 1_000);
     vi.spyOn(MockClient.prototype, "submit").mockRejectedValue(new Error("no"));
     show(<StartScreen />);
-    await userEvent.click(await screen.findByTestId("get-submit"));
+    await confirmIt("get");
     expect(await screen.findByTestId("get-submit-problem")).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
   });
@@ -185,10 +188,10 @@ describe("the way back", () => {
     ] as const) {
       (await visit(room, at)).unmount();
       for (const [form, submit] of [
-        [<MoveScreen key="deposit" kind="deposit" />, "deposit-submit"],
-        [<MoveScreen key="withdraw" kind="withdraw" />, "withdraw-submit"],
-        [<GetScreen key="get" />, "get-submit"],
-        [<GiveBackScreen key="give" />, "give-back-submit"],
+        [<MoveScreen key="deposit" kind="deposit" />, "deposit-continue"],
+        [<MoveScreen key="withdraw" kind="withdraw" />, "withdraw-continue"],
+        [<GetScreen key="get" />, "get-continue"],
+        [<GiveBackScreen key="give" />, "give-back-continue"],
       ] as const) {
         const shown = await visit(form, submit);
         expect(back()).toEqual([href, name]);
@@ -216,7 +219,7 @@ describe("a page that was loaded again in the middle of an operation", () => {
     left("deposit", 400, 0);
     show(<MoveScreen kind="deposit" />);
     expect((await screen.findByTestId("pending")).textContent).toBe("Tu operación está en camino.Bloquear 400 bonos. La red tarda unos segundos en confirmarla. No hace falta repetirla.");
-    expect(screen.queryByTestId("deposit-submit")).toBeNull();
+    expect(screen.queryByTestId("deposit-continue")).toBeNull();
     let hash = "";
     act(() => void ({ hash } = run("deposit", 400)));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(`/receipt/${hash}`), { timeout: 4_000 });
@@ -238,18 +241,18 @@ describe("a page that was loaded again in the middle of an operation", () => {
     show(<GetScreen />);
     await waitFor(() => expect(title()).toBe("Esa operación no se hizo."));
     await userEvent.click(screen.getByTestId("pending-again"));
-    expect(await text("get-submit")).toBe("Pedir $300");
+    expect((await screen.findByTestId<HTMLInputElement>("get-amount")).value).toBe("300");
   });
 
   it("is not told about somebody else's", async () => {
     savePending(tabStore(), { account: "another", kind: "deposit", amount: SCALE, before: 0n, sentAt: Date.now() });
     show(<MoveScreen kind="deposit" />);
-    expect(await screen.findByTestId("deposit-submit")).toBeTruthy();
+    expect(await screen.findByTestId("deposit-continue")).toBeTruthy();
   });
 
   it("leaves nothing behind once there was an answer", async () => {
     show(<MoveScreen kind="deposit" />);
-    await userEvent.click(await screen.findByTestId("deposit-submit"));
+    await confirmIt("deposit");
     await waitFor(() => expect(router.replace).toHaveBeenCalled());
     expect(window.sessionStorage.getItem("potosi.pending")).toBeNull();
   });

@@ -107,14 +107,18 @@ export function Receipt({ hash }: { hash: string }) {
   const after = !recent ? [date] : operation.kind === "mint" ? [owed, dollars] : operation.kind === "pay" ? [owed] : operation.kind === "repay" ? [owed, kept] : (operation.kind === "sell" && !released) || operation.kind === "redeem" || operation.kind === "send" || operation.kind === "receive" ? [dollars] : [kept];
   const lines: Array<{ label: string; value: string; testId: string; whole?: string }> = [...(paid === null ? [] : [paid]), ...after].slice(0, 2);
   const told = new Set(lines.map(({ testId }) => testId));
+  const network =
+    operation.explorerUrl === null ? null : (
+      <NetworkLink href={operation.explorerUrl} testId="receipt-link" fits={inSheet}>
+        {t.see}
+      </NetworkLink>
+    );
   return (
     <Screen
       intro={
         <>
-          <Ending mark="done">
-            <Title>{settled ? t.returnedAllTitle : allBack && statement.bonds > 0n ? t.allFreeTitle : t[title]}</Title>
-          </Ending>
-          <div className={inSheet ? "flex flex-col gap-2 text-center empty:hidden" : "contents"}>
+          <Ending mark="done">{settled ? t.returnedAllTitle : allBack && statement.bonds > 0n ? t.allFreeTitle : t[title]}</Ending>
+          <div className={inSheet ? "flex flex-col gap-2 empty:hidden" : "contents"}>
             {deposited ? <Lead testId="receipt-deposited">{t.earning}</Lead> : waiting ? <Lead testId="receipt-waiting">{t.notDeposited}</Lead> : null}
             {settled && statement.kept > 0n ? <Lead testId="receipt-free">{fill(t.free, { bonds: bonds(statement.kept) })}</Lead> : null}
           </div>
@@ -132,14 +136,18 @@ export function Receipt({ hash }: { hash: string }) {
               {t.withdraw}
             </ButtonLink>
           ) : null}
-          {back(waiting || (settled && statement.kept > 0n) ? "outlined" : "primary")}
-          {operation.explorerUrl === null ? null : (
-            <NetworkLink href={operation.explorerUrl} testId="receipt-link">
-              {t.see}
-            </NetworkLink>
+          {inSheet ? (
+            // Closing is no action of money: its button is the size of its word, beside where to check the operation.
+            <div className="flex items-center justify-between gap-4">
+              {network ?? <p className="text-note leading-[1.4] text-muted">{t.simulated}</p>}
+              <div className="min-w-28 shrink-0">{back("outlined")}</div>
+            </div>
+          ) : (
+            <>
+              {back(waiting || (settled && statement.kept > 0n) ? "outlined" : "primary")}
+              {network}
+            </>
           )}
-          {/* Under the button, where it is read last: it is true, and it is not the news. */}
-          {operation.explorerUrl === null && inSheet ? <p className="text-center text-caps text-muted">{t.simulated}</p> : null}
           {allBack && statement.bonds > 0n ? (
             <>
               {/* The end of the way through: borrowed, given back and the bonds free again. */}
@@ -153,7 +161,7 @@ export function Receipt({ hash }: { hash: string }) {
       }
     >
       <Document gap="gap-3" testId="receipt" hash={hash} flat>
-        <div className={inSheet ? "text-center" : "flex items-end justify-between gap-3"}>
+        <div className="flex items-end justify-between gap-3">
           <p className="min-w-0">
             {/* In a sheet the headline has just said it. */}
             <span className={inSheet ? "sr-only" : "block text-small text-muted"}>{t[did]}</span>

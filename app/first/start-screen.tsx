@@ -7,7 +7,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
 import { formatYearlyRate, growthOver, moveBonds } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
-import { useHeld } from "./amount-paper";
+import { useHeld } from "./operation-steps";
 import { CENT, useFigures } from "./figures";
 import { GetPaper } from "./get-screen";
 import { BuyLink } from "./buy-screen";
@@ -219,7 +219,7 @@ function Take({ visit, had, head, hold }: StepProps & { hold: ReturnType<typeof 
           </p>
         </>
       ) : (
-        <GetPaper visit={visit} hold={hold} />
+        <GetPaper visit={visit} hold={hold} bare />
       )}
     </Screen>
   );

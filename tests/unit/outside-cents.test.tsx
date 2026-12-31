@@ -32,14 +32,14 @@ describe("outside review: the smallest loan", () => {
     for (const value of [unit, under]) {
       fireEvent.change(field, { target: { value } });
       expect(await text("get-amount-problem")).toBe(problem);
-      expect(await text("get-submit")).toBe(button);
-      expect(screen.getByTestId("get-submit").getAttribute("aria-disabled")).toBe("true");
+      expect(await text("get-continue")).toBe(button);
+      expect(screen.getByTestId("get-continue").getAttribute("aria-disabled")).toBe("true");
       // What was typed stays, and is not turned into another amount.
       expect(field.value).toBe(value);
     }
     fireEvent.change(field, { target: { value: cent } });
     expect(screen.queryByTestId("get-amount-problem")).toBeNull();
-    expect(screen.getByTestId("get-submit").getAttribute("aria-disabled")).not.toBe("true");
+    expect(screen.getByTestId("get-continue").getAttribute("aria-disabled")).not.toBe("true");
   });
 
   it("asks for an amount, and not for a larger one, while there is none", async () => {
@@ -48,7 +48,7 @@ describe("outside review: the smallest loan", () => {
     for (const value of ["", "0"]) {
       fireEvent.change(field, { target: { value } });
       expect(screen.queryByTestId("get-amount-problem")).toBeNull();
-      expect(await text("get-submit")).toBe("Type an amount");
+      expect(await text("get-continue")).toBe("Type an amount");
     }
   });
 });
