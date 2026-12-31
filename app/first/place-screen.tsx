@@ -196,11 +196,11 @@ function PlaceHeading({ now: { visit, sheet }, title, about, opens, testId, chil
   const how = useContext(HowContext);
   return (
     <section data-testid="certificate" className="flex flex-col gap-1.5">
-      <div className="relative flex min-h-9 flex-wrap items-center justify-between gap-x-3">
-        <div className="flex shrink-0 items-center gap-1">
+      <div className="relative flex min-h-9 flex-wrap items-center justify-between gap-x-1">
+        <div className="flex min-w-0 items-center">
           <h1 className="text-body font-medium text-muted">{title}</h1>
           {opens === undefined ? null : (
-            <button type="button" data-testid={`${testId}-info`} aria-haspopup="dialog" aria-label={fill(copy.common.info, { what: title })} onClick={(event) => sheet.show(opens, event.currentTarget)} className="-my-3 grid size-11 shrink-0 place-items-center text-muted hover:text-ink">
+            <button type="button" data-testid={`${testId}-info`} aria-haspopup="dialog" aria-label={fill(copy.common.info, { what: title })} onClick={(event) => sheet.show(opens, event.currentTarget)} className="-my-3 -mr-1 grid h-11 w-9 shrink-0 place-items-center text-muted hover:text-ink">
               <Glyph name="how" className="size-[18px]" />
             </button>
           )}
@@ -210,10 +210,10 @@ function PlaceHeading({ now: { visit, sheet }, title, about, opens, testId, chil
             </Info>
           )}
         </div>
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="ml-auto flex min-w-0 items-center gap-2">
           <OnItsWay visit={visit} sheet={sheet} />
           {how === undefined ? null : (
-            <button type="button" data-testid={how.testId} aria-haspopup="dialog" onClick={(event) => sheet.show(how.path, event.currentTarget)} className="-mr-1 ml-auto flex min-h-9 shrink-0 items-center gap-1 px-1 text-small font-medium text-muted hover:text-ink">
+            <button type="button" data-testid={how.testId} aria-haspopup="dialog" onClick={(event) => sheet.show(how.path, event.currentTarget)} className="ml-auto flex min-h-9 shrink-0 items-center gap-0.5 whitespace-nowrap text-small font-medium text-muted hover:text-ink">
               {how.text}
               <Next />
             </button>
