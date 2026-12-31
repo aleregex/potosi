@@ -348,6 +348,7 @@ What it does not show:
 - **`bond`, `ptsi`, `test-oracle` and what `lib/potosi` has besides `pricing.ts` and `mock/world.ts`**, which were not mutated.
 - **The compiled contract.** The changes are tried natively, not in the Wasm that is deployed.
 - **The same result every time, to the last mutant.** The property tests draw new random cases on each run, so one that only they catch could be missed in another run. A mutant that makes a loop endless counts as timed out, not as caught.
+- **Why a mutant was caught.** Any failed test counts, also one that fails for a reason nobody foresaw. In TypeScript, a test that only ran out of time does not count, nor does a run that ended without a failed test: the mutant is timed out, runs again at the end with no other beside it, and that second outcome is the one recorded (`rerun` in the record). A slow machine once made changes that no test can see look caught. For the contracts, cargo-mutants tells a run that took too long from one that failed, and does not repeat it.
 
 ## Coverage
 
