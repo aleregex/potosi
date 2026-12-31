@@ -48,9 +48,9 @@ export interface FirstScreen {
 
 const LOAN_STEPS: [name: string, words: string][] = [
   ["faucet", "test bonds received"],
-  ["deposit", "bonds set aside"],
+  ["deposit", "bonds locked"],
   ["mint", "dollars out"],
-  ["repay", "dollars given back"],
+  ["repay", "dollars paid back"],
   ["withdraw", "bonds free"],
 ];
 

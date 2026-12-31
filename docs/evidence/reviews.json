@@ -33,10 +33,15 @@
         "title": "The app promises a day that S-2 does not give (S-2 is known; this is what it says to the borrower)",
         "severity": "Medium. Nothing but PTSI for the debt, and a loan over the close line that was reported once before.",
         "where": "`contracts/vault/src/lib.rs:339-350` and `:615-617`; the texts in `lib/i18n/en.ts:150`, `:374-376`, `:528` and `:534`, and the same in the other languages.",
-        "state": "fixed",
+        "state": "confirmed by the reviewer",
         "commit": "04e94209524396d09189874c52634614404bcd4f",
         "test": "contracts/vault/src/test/close.rs::outside_an_owner_who_gave_a_part_back_gets_a_new_day",
-        "command": "cd contracts/vault && cargo test outside_an_owner"
+        "command": "cd contracts/vault && cargo test outside_an_owner",
+        "confirmed": {
+          "comment": "https://github.com/aleregex/potosi/issues/1#issuecomment-8262452905",
+          "at": "2026-12-31T18:37:42Z",
+          "was": "fixed"
+        }
       },
       {
         "id": "R1-3",
@@ -133,10 +138,15 @@
         "title": "A clean clone on Windows fails its own checks",
         "severity": "Informational. Nobody.",
         "where": "there is no `.gitattributes`; paths are compared with `/` in the records of `scripts/lib` and in `tests/unit`.",
-        "state": "fixed",
+        "state": "confirmed by the reviewer",
         "commit": "bf11921a9294565207645b883ae503040a105839",
         "test": "tests/unit/windows-names.test.ts::a folder is linked in the way that needs no special right on Windows",
-        "command": "pnpm exec vitest run tests/unit/windows-names.test.ts tests/unit/judge.test.ts tests/unit/mainnet-plan.test.ts"
+        "command": "pnpm exec vitest run tests/unit/windows-names.test.ts tests/unit/judge.test.ts tests/unit/mainnet-plan.test.ts",
+        "confirmed": {
+          "comment": "https://github.com/aleregex/potosi/issues/1#issuecomment-8262452905",
+          "at": "2026-12-31T18:37:42Z",
+          "was": "fixed"
+        }
       },
       {
         "id": "R1-10",

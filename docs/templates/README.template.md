@@ -36,7 +36,7 @@ Open **https://potosi-lemon.vercel.app** and press **Start**, then **Enter witho
 - **The last loan on testnet** has a page of text that needs no scripts, [`/proof`](https://potosi-lemon.vercel.app/proof): {{site-proof}}.
 - **Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts and attacks it, live. This repository's version has {{break-it-attacks}} [attacks](docs/break-it.md); {{site-attacks}}.
 
-![The page of the last complete loan, marked as recorded: bonds set aside, dollars received, dollars given back and bonds free, each with its transaction](docs/img/desktop-proof.png)
+![The page of the last complete loan, marked as recorded: bonds locked, dollars received, dollars paid back and bonds free, each with its transaction](docs/img/desktop-proof.png)
 
 The `/proof` page, here with a loan recorded on testnet ([where the loan comes from](docs/app.md#the-page-that-needs-no-browser)).
 
@@ -94,7 +94,7 @@ Shown on testnet on {{peg-date}}, in the pool of today: {{peg-steps}} ([the whol
 | Contracts | {{built-contracts}} of ours: vault, PTSI, price and test bond. Also {{built-price-sources}} stand-in price sources and a desk that sells test bonds | [Addresses](docs/running.md#what-is-deployed-on-testnet), [every deployment](CHANGELOG.md) |
 | Attacks | {{attacks-recorded}} recorded, all refused | `pnpm break-it --no-admin` runs three of them; [the others need two signatures](docs/running.md#what-stops-working) |
 | A helper that can only help | You name one key, usually a program, to look after your loan. Inside limits you set, it adds your bonds to the loan or pays your debt, and takes nothing out. On Break It, a helper's key that tries to is refused. A scheduled job of ours can be that helper, from the Loan screen; no action it sent on a schedule is recorded yet | [The screen](https://potosi-lemon.vercel.app/agent), [the rule](docs/agent.md), [Break It](https://potosi-lemon.vercel.app/break-it) |
-| Pay without selling | The Pay screen sends dollars to somebody straight from the bonds you set aside, in one step. You owe those dollars, and the bonds stay yours | [The screen](https://potosi-lemon.vercel.app/pay), [what it does](docs/app.md#what-each-call-must-do) |
+| Pay without selling | The Pay screen sends dollars to somebody straight from the bonds you locked, in one step. You owe those dollars, and the bonds stay yours | [The screen](https://potosi-lemon.vercel.app/pay), [what it does](docs/app.md#what-each-call-must-do) |
 | PTSI in other protocols | A swap pool on Soroswap and a lending pool on Blend, with our own liquidity | [Markets](docs/markets.md) |
 | Around it | Signing in through Pollar, whose passkey is the one the published site offers. The app's own passkey accounts run only where there is no key of Pollar's. An API paid per call | [Entry](docs/entry.md), [API](docs/x402.md) |
 
