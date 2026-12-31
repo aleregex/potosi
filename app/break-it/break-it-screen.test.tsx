@@ -137,6 +137,7 @@ describe("Break It screen on testnet", () => {
     const links = within(summary).getAllByRole("link", { hidden: true }).map((link) => link.getAttribute("href"));
     expect(links.filter((href) => href?.includes("/explorer/testnet/tx/"))).toHaveLength(sent.length);
     expect(links.slice(-2).map((href) => href?.split("/blob/main/")[1])).toEqual(["docs/february.md", "docs/evidence/february-2026.json"]);
+    expect(links.filter((href) => href === "https://github.com/aleregex/potosi/actions/workflows/attack-run.yml")).toHaveLength(1);
     unmount();
     onTestnet(<BreakItScreen recorded={recorded} summary={record} />);
     expect(screen.getByTestId("recorded-summary")).toBeTruthy();

@@ -4,6 +4,7 @@
  */
 import { decide } from "../../lib/potosi/keeper.ts";
 import { formatAmount } from "../../lib/potosi/units.ts";
+import { isSilent } from "./attack-run.ts";
 import { contractErrorCode } from "./break-it.ts";
 import { BOND, PRICE, PTSI, send, VAULT, view, type Signer } from "./break-it-net.ts";
 import { readViews, shortError, type CheckRecord, type Views } from "./keeper.ts";
@@ -72,6 +73,7 @@ export function check(user: string, helper: Signer, print: (line: string) => voi
     // A signed transaction may be applied although the call failed: keep its hash.
     record.hash = message.match(/Signing transaction: ([0-9a-f]{64})/)?.[1] ?? null;
     record.error = shortError(message);
+    record.unanswered = isSilent(message);
   }
   return record;
 }

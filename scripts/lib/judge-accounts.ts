@@ -55,9 +55,11 @@ export function differences(found: Counts, expected: Counts): string[] {
 export function recordProblems(record: AccountsRecord, vault: string, ours: ReadonlyArray<{ address: string; what: string }>, testers: readonly Tester[]): string[] {
   const problems: string[] = [];
   if (record.network !== "testnet" || record.vault !== vault) problems.push("the record is not of the vault of deployments/testnet.json: run pnpm record:accounts");
-  const listed = new Set(ours.map(({ address }) => address));
-  if (listed.size !== ours.length) problems.push("our list has an address twice");
-  problems.push(...ours.filter(({ address, what }) => !isAccount(address) || !what).map(({ address }) => `our list: ${address} is not an address with a reason`));
+  // An entry with an empty address holds the place of one that is not made yet.
+  const entries = ours.filter(({ address }) => address !== "");
+  const listed = new Set(entries.map(({ address }) => address));
+  if (listed.size !== entries.length) problems.push("our list has an address twice");
+  problems.push(...entries.filter(({ address, what }) => !isAccount(address) || !what).map(({ address }) => `our list: ${address} is not an address with a reason`));
   problems.push(...decisionProblems(record.decided, record.events, listed));
   const mine = new Set([...listed, ...record.decided.map(({ account }) => account)]);
   problems.push(...testers.filter(({ account }) => mine.has(account)).map(({ name, account }) => `${name}'s account ${listed.has(account) ? "is on our list" : "is tied to us by a transaction"}`));

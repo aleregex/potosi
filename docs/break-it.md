@@ -107,6 +107,23 @@ price contract refuses a band over 1%, a fall of more than 2% in a report, and t
 nobody can take a new loan over the line and close it in one visit. The one run on testnet, with a delay of a minute, was
 on [an earlier version of the contracts](security.md#shown-on-testnet), which had no such bounds.
 
+## The scheduled run
+
+The GitHub workflow [`Attack run`](../.github/workflows/attack-run.yml) is set to run every six hours, and by hand from
+the Actions tab, against the shared vault on testnet ([the runs](https://github.com/aleregex/potosi/actions/workflows/attack-run.yml)).
+GitHub may start a scheduled run late. It covers the attacks that need no admin signature: **over-mint, thieving agent
+and weekend** (`pnpm break-it --no-admin`), and the helper's rule (`pnpm keeper --demo`,
+[agent.md](agent.md#what-the-demo-shows)). **The lying price source and the frozen bonds are run by hand**, with the
+admin's two signatures undone first ([what stops working](running.md#what-stops-working)).
+
+Each run's summary gives the time, the vault, each attack's verdict, the contract error that refused it and a link per
+transaction, and the same is kept as a JSON artifact. The run fails when an attack goes through, when an attack or the
+demo does not end as it has to, or when it cannot run for a reason of ours, such as expired prices. It does not fail
+when testnet does not answer: the summary says so.
+
+It does nothing until the repository has the secret `POTOSI_ATTACK_FUNDER_SECRET`, the key of a testnet account of the
+project that creates each run's throwaway accounts.
+
 ## The recorded testnet run
 
 `pnpm break-it --record` writes [`docs/evidence/break-it.json`](evidence/break-it.json): when it ran, the vault it

@@ -44,7 +44,7 @@ export async function accountsToShow(read = readVaultEvents, sources = SOURCES):
   const ours = oursOf(sources.ours, kept.decided);
   const testers = parseTesters(sources.testers);
   const named = new Set(testers.map(({ account }) => account));
-  const base = { testers, listed: sources.ours.length, shown: kept.decided.length, since: kept.deployed.time };
+  const base = { testers, listed: sources.ours.filter(({ address }) => address !== "").length, shown: kept.decided.length, since: kept.deployed.time };
   const recorded = (why: "simulated" | "unread"): ShownAccounts => ({
     ...base,
     counts: countAccounts(kept.events, ours, named, kept.recordedAt),

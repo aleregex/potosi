@@ -22,6 +22,11 @@ export function RecordedSummary({ record }: { record: BreakItRecord }) {
         Recorded on {day} at {time.slice(0, 5)} UTC, on Stellar testnet, by our own command line. It is not live. A call
         refused in simulation was not sent, so it has no transaction.
       </p>
+      <p className="mt-1 max-w-2xl">
+        <a className={LINK} href={`${repository}/actions/workflows/attack-run.yml`} target="_blank" rel="noreferrer">
+          Scheduled runs of the attacks that need no admin signature
+        </a>
+      </p>
       <ul className="mt-2">
         {record.attacks.map(({ id, status, steps }) => (
           <li key={id} className="border-t border-line py-2" data-testid={`summary-${id}`}>

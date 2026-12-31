@@ -7,9 +7,10 @@
 import { allowanceFor } from "../../lib/potosi/keeper.ts";
 import { maxDebt } from "../../lib/potosi/pricing.ts";
 import { BPS, formatBps, mulDivFloor } from "../../lib/potosi/units.ts";
+import type { KeeperReport } from "./attack-run.ts";
 import { ONE, show } from "./break-it.ts";
 import { latestLedger } from "./break-it-agent.ts";
-import { account, BOND, position, send, VAULT, type Signer } from "./break-it-net.ts";
+import { account, BOND, position, Run, send, VAULT, type Signer } from "./break-it-net.ts";
 import { deposit, mintCall, terms } from "./break-it-terms.ts";
 import { demoFailures, logLine, shareBps, type CheckRecord } from "./keeper.ts";
 import { check, readState } from "./keeper-net.ts";
@@ -65,7 +66,7 @@ async function approve(owner: Signer, amount: bigint): Promise<void> {
 }
 
 /** One check, printed. */
-function run(title: string, owner: Signer, helper: Signer) {
+function run(title: string, owner: Signer, helper: Signer, report: KeeperReport) {
   console.log(`\n=== ${title}`);
   const record: CheckRecord = check(owner.address, helper, (line) => console.log(line));
   const { input, decision, hash, error } = record;
@@ -78,6 +79,8 @@ function run(title: string, owner: Signer, helper: Signer) {
   if (error) console.log(`  ERROR: ${error}`);
   const after = readShare(owner.address);
   console.log(`  debt as a share of the limit: before ${share(before)}, after ${share(after)}`);
+  const unanswered = record.unanswered === true;
+  report.checks.push({ title, decision: action, reason: decision.reason, hash, error, unanswered });
   return { action: decision.action, hash, error, shareAfterBps: after };
 }
 
@@ -100,7 +103,10 @@ async function tidy(owner: Signer): Promise<void> {
   }
 }
 
-export async function demo(): Promise<number> {
+/** Fills `report` as it goes, so that a run cut short still says what it did. */
+export async function demo(report: KeeperReport): Promise<number> {
+  // Keeps every transaction sent from here on.
+  report.steps = new Run().steps;
   try {
     terms();
   } catch (error) {
@@ -119,17 +125,18 @@ export async function demo(): Promise<number> {
   const expiresAt = grant(owner, helper, WIDE);
   await approve(owner, allowanceFor({ maxPerDay: WIDE.maxPerDay, expiresAt }, Math.floor(Date.now() / 1_000)));
 
-  const first = run("first check: the debt is close to the limit", owner, helper);
-  const second = run("second check: nothing to do", owner, helper);
+  const first = run("first check: the debt is close to the limit", owner, helper, report);
+  const second = run("second check: nothing to do", owner, helper, report);
 
   console.log("\nSetup for the cap: more debt, and a small most-per-action");
   const { collateral, debt } = position(owner.address);
   const more = closeToLimit(collateral) - debt;
   send("setup: the owner takes more dollars, up to 97% of the limit", VAULT, owner, mintCall(owner.address, more));
   grant(owner, helper, NARROW);
-  const capped = run("third check: the most per action is 10 bonds", owner, helper);
+  const capped = run("third check: the most per action is 10 bonds", owner, helper, report);
 
   const failures = demoFailures({ first, second, capped: { ...capped, cap: NARROW.maxPerOp } });
+  report.failures = failures;
   await tidy(owner);
 
   console.log(failures.length === 0 ? "\nkeeper --demo: PASSED" : `\nkeeper --demo: FAILED\n  ${failures.join("\n  ")}`);
