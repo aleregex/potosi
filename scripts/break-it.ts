@@ -11,7 +11,9 @@
  *
  * Every attack creates and funds its own throwaway accounts. Two attacks need
  * the `potosi-issuer` identity of the CLI (the bond issuer and the admin of the
- * stand-in oracles); without it they are skipped. Both undo what they change,
+ * stand-in oracles); without it they are skipped. That account needs two
+ * signatures since 2026-12-31 and this script gives one, so they fail: use
+ * --no-admin, or see docs/running.md, "What stops working". Both undo what they change,
  * also when they fail. Contract IDs come from deployments/testnet.json.
  *
  * Testnet only. Signing is done by the `stellar` CLI; no secret passes through

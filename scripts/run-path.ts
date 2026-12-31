@@ -15,7 +15,9 @@
  * A second section, "agent and freeze", uses its own new accounts: the agent
  * permission, a freeze and a clawback by the bond issuer, and the exit-only
  * mode. The issuer and the admin of the vault sign as potosi-issuer, so it only
- * runs when the CLI has that identity, and says so when it does not.
+ * runs when the CLI has that identity, and says so when it does not. That
+ * account needs two signatures since 2026-12-31 and this script gives one, so
+ * with the identity the section fails: docs/running.md, "What stops working".
  *
  * For each transaction it prints the hash, the values read back, the fee
  * charged and the authorization entries it carried. Exits non-zero as soon as
