@@ -8,6 +8,7 @@ What can go wrong in Potosí, what stops it, what does not, and how to check eac
 - [Not defended, and accepted](#not-defended-and-accepted)
 - [Keys on the hosted site](#keys-on-the-hosted-site)
 - [Open findings](#open-findings)
+- [Reviewed from outside](#reviewed-from-outside)
 - [Whose freeze counts](#whose-freeze-counts)
 - [Invariants and the tests that check them](#invariants-and-the-tests-that-check-them)
 - [Fuzzing](#fuzzing)
@@ -390,6 +391,16 @@ Informational, not findings of their own:
 - The constructors emit no events, so the first configuration has to be read from the contracts.
 - Calls to the vault do not extend the storage of the price contract. Only a report or a change by its admin does ([vault.md](vault.md#how-long-storage-lives)).
 
+## Reviewed from outside
+
+Somebody outside the project read part of it and filed what they found as an issue. None of these is an audit. The titles and the places are the reviewer's words; the states are ours, except "confirmed by the reviewer", which only a comment of theirs gives. Tests are `path::name`, from the root of the repository. The severities, what each reviewer covered and how to check each answer: [review-status.md](review-status.md). `pnpm readme:figures` writes the tables from [the record](evidence/reviews.json).
+
+<!-- figure:reviews-tables -->
+
+No review from outside is recorded yet.
+
+<!-- /figure -->
+
 ## Whose freeze counts
 
 The vault asks the bond contract `authorized(address)`, the function of the [Stellar Asset Contract](https://developers.stellar.org/docs/tokens/stellar-asset-contract) that says whether an address may use its balance. `false` means frozen. It asks about up to three addresses:
@@ -537,6 +548,8 @@ Problems found in this repository before this page, from its history.
 | The sponsor checked only an account's code, so an account with its owner's own verifier or policy could have it pay for other code | `0f82123` | Fixed: nothing outside Potosí's contracts and the account may be touched. Found by reading the account's code; no such account was built |
 | The vault asked its bond `is_frozen`, which no Stellar asset has, so a vault for the real bond would have refused every deposit | `dfc708c` | Fixed and deployed to testnet: [whose freeze counts](#whose-freeze-counts) |
 | Contract tests failed in a fresh clone | `7216f70`, `e7c18bd` | Fixed |
+
+<!-- figure:reviews-fixed --><!-- /figure -->
 
 ## Reproducible builds
 

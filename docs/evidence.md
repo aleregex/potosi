@@ -510,6 +510,29 @@ does not show:
 - Where the repository belongs to the author on a host or under a name the check
   does not know, that it is not the author's.
 
+### Reviews from outside
+
+[evidence/reviews.json](evidence/reviews.json) lists the reviews that somebody
+outside the project filed as an issue of this repository. It is empty until
+somebody does. Each entry keeps the reviewer's own words on what they read, ran
+and did not cover, the time, the tools, their relation to the author and whether
+they were paid, the commits they name, and each finding with its title, severity
+and place as they wrote them. Beside those it keeps what is ours: the state of
+each finding, with its commit, test and command, or the reason.
+
+`pnpm reviews:add` writes it ([how](running.md#recording-a-review-from-outside)).
+`pnpm judge` checks its shape, that each fixed finding names a test that is
+there, and that the pages say what it says. With `--live`, or with `pnpm
+reviews:add --check`, each issue is read again: same author, same words.
+
+What an entry does not show:
+
+- **That it is an audit.** It is what one person read in the time they say.
+- **That the reviewer is who they say, or is not paid.** Both are as stated. A
+  second account of the author passes, unless it can write to the repository.
+- **That a finding is fixed**, beyond the test it names. "Confirmed by the
+  reviewer" says that they agreed, in a comment linked beside it.
+
 ### Named testers
 
 [evidence/testers.json](evidence/testers.json) is a list, empty until somebody

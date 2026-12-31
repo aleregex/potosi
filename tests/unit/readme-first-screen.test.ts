@@ -218,7 +218,11 @@ describe("the pictures", () => {
 });
 
 describe("the whole page", () => {
-  it("says nothing about scoring", () => expect([...scoringWords(readme), ...scoringWords(template)]).toEqual([]));
+  it("says nothing about scoring, apart from what people from outside wrote of their own reading", () => {
+    const quoted = shownFigures(template, readme, {}).find(({ name }) => name === "reviews-limit")!.shown;
+    expect(quoted).not.toBe("");
+    expect([...scoringWords(readme.replace(quoted, "")), ...scoringWords(template)]).toEqual([]);
+  });
 
   it("would be caught if it did", () => {
     expect(scoringWords("Reviewers should rate this and award full points.")).toHaveLength(4);

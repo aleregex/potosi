@@ -2,7 +2,7 @@
  * The checks of `pnpm judge` for what only the owner can run with other people.
  * Each record is optional. While one is missing, its check without a network
  * passes and says "not recorded yet", it counts for no criterion, and `--live`
- * has no line for it. The list of builders is such a record while it is empty.
+ * has no line for it. The lists of builders and of reviews are such records while they are empty.
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -16,6 +16,7 @@ import { againstHorizon } from "./ledger-record.ts";
 import { PAID_FILE, paidContracts, paidProblems, type PaidRecord } from "./paid.ts";
 import { feesLine, fileProblems, KINDS, publishedSite, REAL_RUNS_FILE, STEPS, type RealRun, type RealRunsFile } from "./real-run.ts";
 import { read, ROOT } from "./readme-pages.ts";
+import { countStates, githubToken, recheckReviews, recordedReviews, REVIEWS_FILE, reviewProblems, type Review } from "./reviews.ts";
 
 const json = <T>(path: string) => JSON.parse(read(path)) as T;
 const recorded = (path: string) => existsSync(join(ROOT, path));
@@ -132,14 +133,39 @@ async function buildersOnNetwork(): Promise<string> {
   return `${recordedBuilders(list.length)}, and each public repository still names and imports the client package`;
 }
 
+/** The same for the reviews from outside. */
+function reviews(): Review[] {
+  const list = json<Review[]>(REVIEWS_FILE);
+  demand(reviewProblems(list, json<{ repository: string }>("package.json").repository, { file: (path) => (recorded(path) ? read(path) : null) }));
+  return list;
+}
+
+const anyReview = () => recorded(REVIEWS_FILE) && json<unknown[]>(REVIEWS_FILE).length > 0;
+
+function reviewsChecked(): string {
+  const list = reviews();
+  if (list.length === 0) return `${recordedReviews(0)} (pnpm reviews:add)`;
+  return `${recordedReviews(list.length)}, none of them an audit: ${list.map(({ name, relation, findings }) => `${name} (${relation}), ${countStates(findings)}`).join("; ")}; who they are is as stated`;
+}
+
+async function reviewsOnGitHub(): Promise<string> {
+  const list = reviews();
+  const { problems, unread, newly, look } = await recheckReviews(list, json<{ repository: string }>("package.json").repository, githubToken());
+  demand(problems);
+  if (unread.length > 0) throw new NoAnswer(`could not check ${unread.join("; ")}`);
+  const left = [...(newly.length === 0 ? [] : [`${newly.join(", ")} confirmed by the reviewer and not recorded yet: pnpm reviews:add --check`]), ...look];
+  return `${recordedReviews(list.length)}, and each issue on GitHub still says what the record says; ${countStates(list.flatMap(({ findings }) => findings))}${left.map((one) => `; ${one}`).join("")}`;
+}
+
 export const OWNER_RUNS = {
   admin: { criteria: counts(ADMIN_FILE), offline: adminSigners },
   paid: { criteria: counts(PAID_FILE), offline: paid },
   real: { criteria: counts(REAL_RUNS_FILE), offline: realRunsChecked },
+  reviews: { criteria: (anyReview() ? ["code quality"] : []) as Criterion[], offline: reviewsChecked },
   builders: { criteria: (anyBuilder() ? ["market fit"] : []) as Criterion[], offline: buildersChecked },
 };
 
-/** The checks against testnet, one for each record there is. */
+/** The checks against testnet, a repository or GitHub, one for each record there is. */
 export function ownerRunsLive() {
   const criteria: Criterion[] = ["working product"];
   const runs = [
@@ -147,6 +173,8 @@ export function ownerRunsLive() {
     { file: PAID_FILE, id: "paid-live", title: "PTSI payment is on testnet", criteria, run: paidOnNetwork },
     { file: REAL_RUNS_FILE, id: "real-runs-live", title: "real runs are on testnet", criteria, run: realRunsOnNetwork },
   ].filter(({ file }) => recorded(file));
-  const market: Criterion[] = ["market fit"];
-  return anyBuilder() ? [...runs, { file: BUILDERS_FILE, id: "builders-live", title: "builders still import the client", criteria: market, run: buildersOnNetwork }] : runs;
+  const [market, quality]: Criterion[][] = [["market fit"], ["code quality"]];
+  if (anyBuilder()) runs.push({ file: BUILDERS_FILE, id: "builders-live", title: "builders still import the client", criteria: market, run: buildersOnNetwork });
+  if (anyReview()) runs.push({ file: REVIEWS_FILE, id: "reviews-live", title: "reviews agree with their issues", criteria: quality, run: reviewsOnGitHub });
+  return runs;
 }
