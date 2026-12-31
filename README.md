@@ -50,7 +50,7 @@ pnpm demo             # a testnet loan (stellar CLI, network), then the simulate
 pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 ```
 
-`pnpm judge` prints PASS or FAIL for each of its 17 checks. It took 3.5 seconds on 31 December 2026. `pnpm proof` asks about 130 claims. At the last count 2,802 tests of the app and 627 of the contracts passed (`pnpm test`; `pnpm test:contracts`, which took 4 minutes with nothing compiled on an Apple M4 Pro, 12 cores, downloads apart). Of 711 small faults put in the price and vault contracts on purpose, the tests caught 704 ([each of the others](docs/verification.md#mutation-testing)). What each command checks, and what a PASS means: [JUDGE.md](JUDGE.md).
+`pnpm judge` prints PASS or FAIL for each of its 17 checks. It took 3.5 seconds on 31 December 2026. `pnpm proof` asks about 130 claims. At the last count 2,816 tests of the app and 627 of the contracts passed (`pnpm test`; `pnpm test:contracts`, which took 4 minutes with nothing compiled on an Apple M4 Pro, 12 cores, downloads apart). Of 711 small faults put in the price and vault contracts on purpose, the tests caught 704 ([each of the others](docs/verification.md#mutation-testing)). What each command checks, and what a PASS means: [JUDGE.md](JUDGE.md).
 
 ## What is different here
 

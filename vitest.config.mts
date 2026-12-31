@@ -8,7 +8,7 @@ export default defineConfig({
     environment: "jsdom",
     include: ["lib/**/*.test.ts", "services/**/*.test.ts", "app/**/*.test.tsx", "tests/unit/**/*.test.{ts,tsx}"],
     exclude: ["node_modules", ".next", "tests/e2e"],
-    setupFiles: ["./tests/setup.ts"],
+    setupFiles: ["./tests/offline.ts", "./tests/setup.ts"],
     restoreMocks: true,
   },
 });
