@@ -27,8 +27,8 @@ export function paceOf(series: readonly SeriesPoint[]): bigint | null {
   return ((last.value - first.value) * SCALE * BigInt(DAY)) / (first.value * BigInt(last.time - first.time));
 }
 
-/** The years the projection of Earn is drawn for. */
-export const PROJECTION_YEARS = [1, 5, 10] as const;
+/** The years the projection of Earn is drawn for: today, and each of the ten after it. */
+export const PROJECTION_YEARS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 export interface Projected {
   years: number;

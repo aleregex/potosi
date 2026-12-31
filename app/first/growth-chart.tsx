@@ -114,7 +114,7 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
 
   return (
     <figure data-testid="growth" data-of={of} data-known={known} data-none={none || undefined} data-unit={unit} aria-label={t.title} className={`${CARD} ${HEIGHT} gap-3 p-4 lg:p-5`}>
-      <div role="group" aria-label={t.label} data-testid="growth-views" className="grid grid-cols-4 border border-edge">
+      <div role="group" aria-label={t.label} data-testid="growth-views" className="grid grid-cols-4 border border-edge lg:inline-grid lg:self-start">
         {VIEWS.map((one) => (
           <button
             key={one}
@@ -125,7 +125,7 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
               setView(one);
               setPicked(null);
             }}
-            className="min-h-9 truncate border-l border-edge px-1.5 text-note font-medium text-ink outline-offset-[-3px] first:border-l-0 hover:bg-desk aria-pressed:bg-ink aria-pressed:text-surface"
+            className="h-8 truncate border-l border-edge px-2 text-[13px] font-medium leading-none text-ink outline-offset-[-3px] first:border-l-0 hover:bg-desk aria-pressed:bg-ink aria-pressed:text-surface lg:px-3"
           >
             {t.units[one]}
           </button>
@@ -211,41 +211,98 @@ function Bar({ bar, ahead, read, further, tall }: { bar: EarningBar; ahead: bool
 }
 
 /**
- * What the bonds would be worth in one, five and ten years at today's rate: a
- * row for each, with the amount and a bar of which the solid part is what they
- * are worth today and the dashed part what the rate would add. The amounts are
- * `projectedWorth`'s; only the widths are worked out here.
+ * What the bonds would be worth year by year at today's rate, as the same bars
+ * in the same place: today solid, the ten years after it dashed and growing.
+ * The figure over them is of the bar that is read, the tenth year unless
+ * another is touched. With no bonds the bars are empty outlines of one height.
+ * The amounts are `projectedWorth`'s; only the heights are worked out here.
  */
 function Projection({ visit }: Pick<Shown, "visit">) {
   const { copy, locale } = useCopy();
-  const t = copy.account.growth.projection;
+  const t = copy.account.growth;
+  const [picked, setPicked] = useState<number | null>(null);
   const { value } = visit.statement;
   const rows = projectedWorth(value, visit.price.accrual);
-  const most = rows[rows.length - 1].worth;
-  const share = (amount: bigint) => (most === 0n ? 0 : Number((amount * 1000n) / most) / 10);
+  const last = rows.length - 1;
+  const index = picked ?? last;
+  const shown = rows[index];
+  const most = rows[last].worth;
+  const none = most === 0n;
+  const share = (amount: bigint) => (none ? LOW * 100 : Number((amount * 1000n) / most) / 10);
+  const nameOf = (years: number) => (years === 0 ? t.now.day : years === 1 ? t.projection.year : fill(t.projection.years, { count: String(years) }));
+  const said = ({ years, worth }: (typeof rows)[number]) => fill(t.said, { caption: nameOf(years), amount: formatMoney(worth, locale) });
+
+  function follow(event: PointerEvent<HTMLElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (box.width === 0) return;
+    setPicked(Math.max(0, Math.min(last, Math.floor(((event.clientX - box.left) / box.width) * rows.length))));
+  }
+
   return (
-    <div data-testid="growth-projection" className="flex min-h-0 flex-1 flex-col gap-3">
-      <ul className="flex flex-1 flex-col justify-around gap-3">
-        {rows.map(({ years, gained, worth }) => (
-          <li key={years} data-testid={`projection-${years}`} className="flex flex-col gap-1.5">
-            <span className="flex items-baseline justify-between gap-3">
-              <span className="text-small font-medium text-ink">{years === 1 ? t.year : fill(t.years, { count: String(years) })}</span>
-              <span className="flex items-baseline gap-2">
-                <span className="numeric text-note text-positive">+{formatMoney(gained, locale)}</span>
-                <span className="numeric text-[20px] font-semibold leading-tight tracking-[-0.02em] lg:text-[24px]">{formatMoney(worth, locale)}</span>
-              </span>
+    <>
+      <div data-testid="growth-projection" className="flex flex-col">
+        <span data-testid="projection-worth" className={`numeric text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] lg:text-[40px] ${shown.years === 0 ? "text-ink" : "text-muted"}`}>
+          {formatMoney(shown.worth, locale)}
+        </span>
+        <span className="text-small font-medium text-ink">
+          <span data-testid="projection-caption">{nameOf(shown.years)}</span>
+          {shown.years === 0 ? null : (
+            <span data-testid="projection-gained" className="numeric text-positive">
+              {" · +"}
+              {formatMoney(shown.gained, locale)}
             </span>
-            <span aria-hidden="true" className="flex h-3">
-              <span className="bg-positive" style={{ width: `${share(value)}%` }} />
-              <span className={`border-l-0 ${GHOST}`} style={{ width: `${most === 0n ? 100 : share(gained)}%` }} />
+          )}
+        </span>
+      </div>
+      <div
+        className={`${PLACE} touch-pan-y border-b border-edge`}
+        data-testid="projection-area"
+        onPointerDown={follow}
+        onPointerMove={follow}
+        onPointerLeave={(event) => {
+          if (event.pointerType === "mouse") setPicked(null);
+        }}
+      >
+        <div role="img" aria-label={said(rows[last])} data-testid="projection-bars" className={`${COLUMNS} ${FILL}`}>
+          {rows.map(({ years, worth }, at) => (
+            <span key={years} data-testid={`projection-${years}`} className={`relative block h-full ${at === index ? "bg-desk" : ""}`}>
+              <span className={`absolute inset-x-0 bottom-0 ${years === 0 && !none ? "bg-positive" : `border-b-0 ${GHOST}`}`} style={{ height: `${share(worth)}%` }} />
             </span>
-          </li>
+          ))}
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={last}
+          step={1}
+          value={index}
+          aria-label={t.pick}
+          aria-valuetext={said(shown)}
+          data-testid="projection-year"
+          onChange={(event) => setPicked(Number(event.target.value))}
+          onBlur={() => setPicked(null)}
+          className="peer pointer-events-none absolute inset-0 m-0 size-full opacity-0"
+        />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ink" />
+      </div>
+      <div aria-hidden="true" className={`${COLUMNS} numeric -mt-3 text-center text-caps`}>
+        {rows.map(({ years }, at) => (
+          <span key={years} className={`whitespace-nowrap border-t-2 pt-1 ${years === 0 ? "border-ink" : "border-transparent"} ${at === index || years === 0 ? "font-semibold text-ink" : "text-muted"}`}>
+            {years === 0 ? t.now.day : years}
+          </span>
         ))}
+      </div>
+      <ul className="flex min-w-0 gap-x-4 whitespace-nowrap text-note leading-[1.35] text-muted" data-testid="projection-note">
+        <li className="flex shrink-0 items-center gap-1.5">
+          <span aria-hidden="true" className="size-2.5 shrink-0 bg-positive" />
+          {t.now.day}
+        </li>
+        <li className="flex min-w-0 items-center gap-1.5">
+          <span aria-hidden="true" className={`size-2.5 shrink-0 ${GHOST}`} />
+          <span className="truncate">{t.projection.note}</span>
+        </li>
       </ul>
-      <p data-testid="projection-note" className="text-note leading-[1.35] text-muted">
-        {t.note}
-      </p>
-    </div>
+    </>
   );
 }
 
