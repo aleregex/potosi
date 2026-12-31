@@ -54,7 +54,7 @@ function Yield({ visit }: { visit: Visit }) {
             </div>
             {none ? basis : null}
             <div className="flex flex-col gap-4">
-              <dl className="grid grid-cols-2 divide-x divide-line border border-edge">
+              <dl className="grid grid-cols-2 divide-x divide-line border border-line">
                 {[
                   { name: t.month, figure: gain(month), testId: "yield-month" },
                   { name: t.day, figure: gain(day, FINE), testId: "yield-day" },

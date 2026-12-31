@@ -356,7 +356,7 @@ function On({ visit: { client, account, price }, status, lastCheck, onTurnedOff 
             ) : record.done.length === 0 ? (
               <p data-testid="helper-done-none">{t.done.none}</p>
             ) : (
-              <ul className="divide-y divide-line border border-edge text-ink" data-testid="helper-done">
+              <ul className="divide-y divide-line border border-line text-ink" data-testid="helper-done">
                 {record.done.map((item) => (
                   <Deed key={item.id} item={item} />
                 ))}

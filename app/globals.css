@@ -15,7 +15,8 @@
  * Shape: no curves. Every corner is square, like a printed bill. The one round
  * thing is the ring that says how an operation ended.
  *
- * Edges: every box, of any kind, has one hairline of `edge`. What divides the
+ * Edges: every box has one hairline of `edge`, but for the rows of a sheet that
+ * are only read: theirs is of `line`, so that they do not look like a field. What divides the
  * inside of a box is a hairline of `line`. Nothing has another border.
  *
  * Space goes in steps of 4px: 8 inside a group, 16 inside a box, 24 between boxes.

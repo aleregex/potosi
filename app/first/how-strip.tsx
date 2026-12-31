@@ -10,7 +10,7 @@ export function HowStrip() {
   const { copy } = useCopy();
   const { steps, yield: paid } = copy.account.strip;
   return (
-    <section data-testid="how-strip" aria-label={copy.account.strip.title} className="border border-edge bg-surface">
+    <section data-testid="how-strip" aria-label={copy.account.strip.title} className="border border-line bg-surface">
       <ol className="divide-y divide-line">
         {steps.map(({ name, text }, index) => (
           <li key={name} className="flex items-center gap-3.5 px-4 py-3">

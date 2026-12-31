@@ -95,7 +95,7 @@ export function OperationSteps({ name, faucet, questions, main, summary, note, n
                   {main.value}
                 </Main>
               ) : null}
-              <Rows>{last ? summary : question?.result}</Rows>
+              {last ? <Rows>{summary}</Rows> : <div className="border-t border-line pt-4">{question?.result}</div>}
             </div>
             {last ? <StepsAhead steps={doing.steps} /> : null}
             {last && note ? <p className="text-small leading-[1.4] text-muted">{note}</p> : null}

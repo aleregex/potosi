@@ -196,9 +196,9 @@ export function Line({ label, children, testId, title, size = "text-body", figur
   );
 }
 
-/** Lines that belong together, in one box with a hairline between them. */
+/** Lines that belong together, in one box with a hairline between them. Its frame is a hairline too: the dark one is for what can be typed in or pressed. */
 export const Rows = ({ children, testId, as: Tag = "div" }: { children: ReactNode; testId?: string; as?: "div" | "dl" | "ul" }) => (
-  <Tag data-testid={testId} className="divide-y divide-line border border-edge bg-surface empty:hidden [&>*]:min-h-[52px] [&>*]:items-center [&>*]:px-4 [&>*]:py-2.5">
+  <Tag data-testid={testId} className="divide-y divide-line border border-line bg-surface empty:hidden [&>*]:min-h-[52px] [&>*]:items-center [&>*]:px-4 [&>*]:py-2.5">
     {children}
   </Tag>
 );

@@ -70,7 +70,7 @@ function Address({ address }: { address: string }) {
   return (
     <section data-testid="have-address" className="flex flex-col gap-1.5">
       <h3 className="text-small font-semibold text-muted">{copy.money.address}</h3>
-      <div className="flex items-center justify-between gap-3 border border-edge py-1 pl-4 pr-1">
+      <div className="flex items-center justify-between gap-3 border border-line py-1 pl-4 pr-1">
         <span ref={whole} title={address} className="code min-w-0 select-text break-all">
           {state === "byHand" ? address : addressEnds(address)}
         </span>
