@@ -8,13 +8,13 @@ Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hac
 
 **https://potosi-lemon.vercel.app** opens an account on testnet, Stellar's test network, in two taps, with no wallet and with test money ([limits today](#limits-today)).{{video}}
 
-![The walk through the app: the first screen, Bonds with nothing in it, Loan, borrowing dollars in a sheet over it, the receipt, Bonds some days later, Account with its movements, giving the dollars back, and a request over the limit that is refused](docs/img/walk.gif)
+![The walk through the app: the first screen, Earn with nothing in it, Loan, confirming a loan in a sheet over it, the receipt, Earn some days later, Home with its movements, paying the dollars back, and a request over the limit that is refused](docs/img/walk.gif)
 
 The simulated app on a desktop, one picture per step. Below, the same app on a phone (`pnpm readme:shots` takes them).
 
-| The first screen | Bonds, one of the three places | The receipt | Over the limit: refused |
+| The first screen | Earn, one of the three places | The receipt | Over the limit: refused |
 |---|---|---|---|
-| ![First screen on a phone: bonds earn, dollars are taken out without selling them, a drawing of the hill of Potosí, and Start](docs/img/phone-enter.png) | ![Bonds with dollars out: what the bonds are worth, how many there are, what they earn day by day, what is owed, and the buttons Buy and Sell](docs/img/phone-account.png) | ![Receipt over Loan, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
+| ![First screen on a phone: bonds earn, dollars are taken out without selling them, a drawing of the hill of Potosí, and Start](docs/img/phone-enter.png) | ![Earn with dollars out: what the bonds are worth, how many there are, what they earn day by day, what is owed, and the buttons Buy and Sell](docs/img/phone-account.png) | ![Receipt over Loan, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
 
 ## Who it is for
 
