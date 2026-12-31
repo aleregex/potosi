@@ -321,7 +321,7 @@ export const en: Copy = {
       steps: [
         { name: "Buy bonds", text: "They are United States Treasury bills." },
         { name: "Watch them earn", text: "They are worth a little more every day." },
-        { name: "Borrow dollars, if you want", text: "Your bonds back them and stay yours. Auto-protect can look after the loan." },
+        { name: "Borrow dollars, if you want", text: "Your bonds back them and stay yours." },
       ],
       yield: "The United States government pays the yield. Potosí keeps none of it.",
     },

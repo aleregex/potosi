@@ -19,15 +19,16 @@ export function Choice({ icon, name, hint }: { icon: IconName; name: string; hin
   );
 }
 
-/** What Potosí is, in three drawings. */
+/** What Potosí is, in three steps. */
 export function HowSheet() {
   const { copy } = useCopy();
   return (
     <Screen
       intro={<Title>{copy.account.strip.title}</Title>}
       actions={
-        <ButtonLink href="/yield" look="outlined" testId="how-yield">
+        <ButtonLink href="/yield" look="plain" testId="how-yield">
           {copy.account.how}
+          <Next />
         </ButtonLink>
       }
     >

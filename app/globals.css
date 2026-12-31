@@ -12,8 +12,8 @@
  * for the main button of a screen, one at a time. The bar of places is light,
  * and marks with ink where one is.
  *
- * Shape: no curves. Every corner is square, like a printed bill. The one round
- * thing is the ring that says how an operation ended.
+ * Shape: no curves. Every corner is square, like a printed bill. The only round
+ * things are the ring that says how an operation ended and the numbers of How it works.
  *
  * Edges: every box has one hairline of `edge`, but for the rows of a sheet that
  * are only read: theirs is of `line`, so that they do not look like a field. What divides the

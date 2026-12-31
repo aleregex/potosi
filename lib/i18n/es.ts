@@ -360,7 +360,7 @@ export const es = {
       steps: [
         { name: "Compra bonos", text: "Son letras del Tesoro de EE. UU." },
         { name: "Míralos rendir", text: "Valen un poco más cada día." },
-        { name: "Pide dólares, si quieres", text: "Tus bonos los respaldan y siguen siendo tuyos. La protección automática puede cuidar el préstamo." },
+        { name: "Pide dólares, si quieres", text: "Tus bonos los respaldan y siguen siendo tuyos." },
       ],
       yield: "El rendimiento lo paga el gobierno de EE. UU. Potosí no se queda con nada.",
     },

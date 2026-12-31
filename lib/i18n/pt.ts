@@ -320,7 +320,7 @@ export const pt: Copy = {
       steps: [
         { name: "Compre títulos", text: "São letras do Tesouro dos EUA." },
         { name: "Veja-os render", text: "Valem um pouco mais a cada dia." },
-        { name: "Peça dólares, se quiser", text: "Seus títulos garantem e continuam seus. A proteção automática pode cuidar do empréstimo." },
+        { name: "Peça dólares, se quiser", text: "Seus títulos os garantem e continuam seus." },
       ],
       yield: "O rendimento é pago pelo governo dos EUA. O Potosí não fica com nada.",
     },
