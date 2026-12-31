@@ -85,11 +85,10 @@ export const pt: Copy = {
   enter: {
     coin: "Potosí · Vale un Potosí · ",
     picture: "A histórica Villa Imperial de Potosí ao pé do Cerro Rico, com uma fita de prata em volta do morro e uma moeda de prata com a marca de Potosí",
+    /** Goes to the end of the moving drawings of how it works. */
+    skip: "Pular animação",
     /** What is drawn beside each text further down. */
     pictures: {
-      buy: "Uma mão oferece três moedas de prata e outra, um certificado com o Cerro Rico",
-      earn: "Uma ampulheta e três pilhas de moedas, cada uma mais alta, diante de um certificado",
-      borrow: "Um certificado guardado em um baú aberto e, ao lado, uma mão com notas de dólar",
       yield: "Um prédio com colunas e a bandeira dos Estados Unidos, com um certificado e moedas na frente",
       cost: "Duas pilhas iguais de moedas aos lados de um livro de contas, com uma seta de uma para a outra",
       risk: "Uma balança inclinada: as moedas pesam mais que o certificado",
