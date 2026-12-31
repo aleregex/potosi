@@ -91,7 +91,7 @@ cp .env.example .env
 
 Key files that `.env` points to by name (Stellar identities made for the project, a Solana keypair) live in `.potosi/`, also ignored by git.
 
-Two identities are **not** in `.env`: the project admin `potosi-issuer` and the price reporter `potosi-reporter`. They live in the `stellar` CLI of whoever deployed the contracts, and scripts sign with them by name. Only the admin scripts need them: deploying, `scripts/report-nav.ts`, and the two admin attacks of `pnpm break-it` (run it with `--no-admin` without them).
+Two identities are **not** in `.env`: the project admin `potosi-issuer` and the price reporter `potosi-reporter`. They live in the `stellar` CLI of whoever deployed the contracts, and scripts sign with them by name. `scripts/report-nav.ts` signs with the reporter, and with `potosi-sources` for the price sources. Deploying and the two admin attacks of `pnpm break-it` sign with `potosi-issuer` alone, **which testnet refuses since 2026-12-31: the admin needs two signatures** ([what stops working](#what-stops-working)). Run `pnpm break-it --no-admin`.
 
 A fresh testnet account for any of the roles above:
 
@@ -172,8 +172,8 @@ pnpm readme:figures      # writes README.md from docs/templates/README.template.
 All need the `stellar` CLI and a fresh price. Each uses throwaway accounts and exits 0 only if every expectation held.
 
 ```bash
-pnpm path:testnet        # the vault path, the helper permission, a freeze, the close line
-pnpm break-it            # five of Break It's six attacks on the deployed contracts (--no-admin without potosi-issuer, --record saves the run)
+pnpm path:testnet        # the vault path, the close line and, with the admin's key, the helper permission and a freeze. That part fails now: the admin needs two signatures (see What stops working)
+pnpm break-it --no-admin # three of Break It's six attacks on the deployed contracts. Without --no-admin, two more and --record, which fail now: the admin needs two signatures
 pnpm record:loan         # save the last complete testnet loan for /proof (read only)
 pnpm keeper --demo       # the helper's rule (--user and --helper for a real grant)
 pnpm x402:demo           # a price API paid per call in PTSI: 402, a paid call, the refusals
@@ -195,7 +195,7 @@ pnpm x402:call           # pay for one call (--identity <name> or --throwaway)
 pnpm markets:setup       # set up the Soroswap and Blend pools; sends nothing when they are set up, and refreshes Blend's price
 pnpm cctp status         # USDC from Ethereum Sepolia: status, send --amount <usdc>, resume (docs/cctp.md). send spends test USDC
 pnpm watch:issuer        # watches the bond issuer's freezes and clawbacks (docs/issuer-monitor.md)
-node scripts/report-nav.ts --once   # copy the real bond's value and refresh the oracles by hand (needs potosi-issuer and potosi-reporter)
+node scripts/report-nav.ts --once   # copy the real bond's value and refresh the oracles by hand (needs potosi-reporter and potosi-sources)
 ```
 
 ## What is deployed on testnet
@@ -278,33 +278,37 @@ pnpm prices:rehearse run --dir <folder> --no-keys                   # what the v
 
 ### The desk that sells test bonds
 
-`/buy` sells test bonds for test USDC at the official value ([what is simulated](simulated.md#testnet)). On testnet the app offers it because `deployments/testnet.json` names a desk, deployed on 2026-12-31. Deploying another takes the identity `potosi-issuer`, the `stellar` CLI, rustup and an official value under 96 hours old:
+`/buy` sells test bonds for test USDC at the official value ([what is simulated](simulated.md#testnet)). On testnet the app offers it because `deployments/testnet.json` names a desk, deployed on 2026-12-31. **Deploying another fails while the admin needs two signatures**, and so does filling this one with one key ([what to do](#what-stops-working)). With the admin's key alone again it takes the identity `potosi-issuer`, the `stellar` CLI, rustup and an official value under 96 hours old:
 
 ```bash
 pnpm desk:deploy             # checks everything and says what it would do. Sends nothing
-pnpm desk:deploy --send      # a test USDC, the desk and its 100,000 test bonds; records them in deployments/testnet.json
+pnpm desk:deploy --send      # fails with two signatures needed. Otherwise: a test USDC, the desk and its 100,000 test bonds; records them in deployments/testnet.json
 ```
 
-Then commit `deployments/testnet.json` and publish the app again. The fee sponsor accepts the desk's two calls from the same file. Nothing else that is deployed changes. If the command stops half way, nothing was recorded and it can be run again. When the bonds run out, the page says so: the issuer creates more in the desk's balance with the bond's `mint`. To take the desk away, delete the entry `desk` and publish. A new bond or price contract hides the old desk by itself: deploy another.
+Then commit `deployments/testnet.json` and publish the app again. The fee sponsor accepts the desk's two calls from the same file. Nothing else that is deployed changes. If the command stops half way, nothing was recorded and it can be run again. When the bonds run out, the page says so: the issuer creates more in the desk's balance with the bond's `mint`, which takes [two signatures](#undoing-it-and-calls-by-the-admin). To take the desk away, delete the entry `desk` and publish. A new bond or price contract hides the old desk by itself: deploy another.
 
 `pnpm desk:rehearse --dir <folder outside the repository>` does it all on throwaway contracts, then buys as a visitor and tries every refusal. The recorded run: [evidence/desk-rehearsal.txt](evidence/desk-rehearsal.txt).
 
 ## Two of three signatures for the admin
 
-The admin of the testnet contracts is a classic account, `potosi-issuer`, with one key ([S-18](security.md#s-18)). These commands make it need 2 of 3. **Nobody has run them on it**: S-18 stays open until [`evidence/admin-signers.json`](evidence) exists. The change was rehearsed on 2026-12-27 on a throwaway account ([transaction `34732fe1…`](https://stellar.expert/explorer/testnet/tx/34732fe17588f7bce055ca8e45acebfb01ed17e36adb0570841450cabc0fbac6)) with the `stellar` CLI 26.1.0.
+The admin of the testnet contracts, `potosi-issuer`, is a classic account that **needs 2 of 3 signatures since 2026-12-31, 08:07 UTC** ([`7811d7a9…`](https://stellar.expert/explorer/testnet/tx/7811d7a913680d64db193bb3d451ef93a2254edaafc8207501caa5c5242a7a7a)). Its own key signed with the second in [`9744093e…`](https://stellar.expert/explorer/testnet/tx/9744093e99494b5c408511e7a8df8e88c53c26bd137dce659797505c73d940aa) and with the third in [`f0c88088…`](https://stellar.expert/explorer/testnet/tx/f0c880885cfc89e529cb01766da2bbe4ddc2c3603d83e21510161d6f88335fe2), two transactions that change nothing.
 
-> **Read this before running it: afterwards the owner's key alone no longer signs for the admin.** `pnpm break-it` without `--no-admin` fails in its freeze attack, `node scripts/run-path.ts` fails in its freeze section, `pnpm desk:deploy --send` and the deploy scripts fail, and every call by hand takes two people ([the list](#what-stops-working)). Do whatever needs the admin first, or undo the change, run it and set it up again, which again takes the others.
+**One person holds the three keys**: they are the author's own, on three different devices, and [the record](evidence/admin-signers.json) says so with neutral labels. This protects against one device lost or copied, because the other two still sign and can replace its key. It does not protect against that person, and nobody else has to agree to anything. That the keys are on three devices is the author's word: the network cannot show it ([S-18](security.md#s-18)).
+
+The rest of this section is how it was done, how to undo it and what it stopped. The commands were rehearsed first, on 2026-12-27, on a throwaway account ([transaction `34732fe1…`](https://stellar.expert/explorer/testnet/tx/34732fe17588f7bce055ca8e45acebfb01ed17e36adb0570841450cabc0fbac6)) with the `stellar` CLI 26.1.0.
+
+> **The owner's key alone no longer signs for the admin.** `pnpm break-it` without `--no-admin` fails in its freeze attack, `node scripts/run-path.ts` fails in its freeze section, `pnpm desk:deploy --send` and the deploy scripts fail, and every call by hand takes two keys ([the list](#what-stops-working)). To run one of them: undo the change, run it and set it up again, which takes two of the three keys each way.
 
 > **The upkeep does not depend on it.** Nothing that runs unattended can collect a second signature. The stand-in price sources have an admin of their own, `potosi-sources`, so [what refreshes them](#prices-that-refresh-themselves) goes on. The script checks that `deployments/testnet.json` records it, and warns if not.
 
 ```bash
 pnpm admin:signers           # the account now, and the commands in order
-pnpm admin:signers --check   # signers, weights and thresholds; exits 0 only with 3 signers and 2 of them needed. Today: "NOT 2 of 3", and 1
+pnpm admin:signers --check   # signers, weights and thresholds; exits 0 only with 3 signers and 2 of them needed. Today: "OK: GCHRG75F… needs 2 of 3 signatures"
 ```
 
 The script only reads the account. It prints what to paste: the two new keys, one `set-options` transaction with all the changes, the check, a transaction per new key that changes nothing and proves that it signs, and the way back.
 
-**With two other people**, each keeping their own key. A signer needs no account and no funds.
+**With two other people**, each keeping their own key, which is safer than what testnet has. With three devices of one person the steps are the same, and that person does each part on its device. A signer needs no account and no funds.
 
 1. Each of them, on their own computer, with the [`stellar` CLI](https://developers.stellar.org/docs/tools/cli/install-cli):
 
@@ -370,7 +374,7 @@ Before that, compare the transaction hash that the CLI prints with the one the L
 
 ### Undoing it, and calls by the admin
 
-**To undo** on testnet, run `pnpm admin:signers` with the same `--second-key` and `--third-key` and paste the block titled **Undo**. It takes two signatures: the second of the three signs the file as in step 3. Then delete `docs/evidence/admin-signers.json`, or `pnpm judge --live` fails.
+**To undo** on testnet, run `pnpm admin:signers` with the same `--second-key` and `--third-key` and paste the block titled **Undo**. It takes two signatures: the second of the three signs the file as in step 3. Then delete `docs/evidence/admin-signers.json`, or `pnpm judge --live` fails, as the claim `admin-two-of-three` of `pnpm proof` does until the change is made again, and set [S-18](security.md#s-18) back to open.
 
 A contract call that asks for the admin's `require_auth` is covered by the signatures of the transaction when the admin is its source, at the account's [medium threshold](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization). So it takes two steps more: build, simulate, sign, sign, send. Exactly two signatures: with one the network answers `TxBadAuth`, with three `TxBadAuthExtra`. To sign on two computers, save the output of the first `tx sign` to a file and send the file. It stops being valid once the admin has sent anything else.
 
@@ -378,7 +382,7 @@ Three keys on one computer protect very little: whoever gets into it has all thr
 
 ### What stops working
 
-Every script below signs as `potosi-issuer` alone, which after the change is refused.
+Every script below signs as `potosi-issuer` alone, which testnet refuses since 2026-12-31.
 
 | What | What it signs | With 2 of 3 | What to do |
 |---|---|---|---|
@@ -386,7 +390,7 @@ Every script below signs as `potosi-issuer` alone, which after the change is ref
 | `node scripts/run-path.ts` (`pnpm path:testnet`) | Freeze, clawback, release and exit-only | Exits 1 in the section "agent and freeze" | Without the identity in its CLI config it skips the section, as `pnpm demo` does |
 | `scripts/deploy-bond.sh`, `deploy-price.sh`, `deploy-vault.sh` | Deploys and setup | Fail at the first transaction | Undo first, or deploy with another admin |
 | `pnpm desk:deploy --send` | A test USDC, the desk and its bonds | Fails at the first transaction. Without `--send` it still passes, since it signs nothing | Undo first. `desk:rehearse` uses its own key and keeps working |
-| More bonds for the desk (`mint`), or the desk's `withdraw_bonds` and `withdraw_usdc` | One call | Refused with one signature: once the desk runs out of bonds, filling it takes two people | The two steps above |
+| More bonds for the desk (`mint`), or the desk's `withdraw_bonds` and `withdraw_usdc` | One call | Refused with one signature: once the desk runs out of bonds, filling it takes two keys | The two steps above |
 | By hand: `pause`, `set_exit_only`, `suspend_reporter`, `propose_rules`, `freeze` and the rest | One call | Refused with one signature | The two steps above |
 
 Keeps working, because it uses other keys or none: the app, its sponsor and its price route (which refuses the admin's key anyway), `pnpm demo`, `pnpm test:e2e` and `test:e2e:testnet`, `pnpm proof`, `pnpm judge`, `accrual`, `peg:check`, `markets:setup`, `markets:demo`, `blend:demo`, `mainnet:rehearse`, `prices:rehearse`, the x402 and CCTP commands, `keeper`, the `record:*` commands and `watch:issuer`. On testnet all of them that need dollars still need fresh prices: [what keeps them so](#what-keeps-testnet-alive).
@@ -643,7 +647,7 @@ What the contracts do not defend against: [security.md](security.md#not-defended
 | `pnpm blend:demo` fails on a stale price | Run `pnpm markets:setup` first |
 | `pnpm test:e2e` cannot find a browser | `pnpm exec playwright install chromium` |
 | A testnet command says `stellar` is missing | Install the `stellar` CLI |
-| `pnpm break-it` cannot sign two attacks | They need `potosi-issuer`. Use `pnpm break-it --no-admin` |
+| `pnpm break-it` cannot sign two attacks | They sign as `potosi-issuer` alone, and the admin needs two signatures. Use `pnpm break-it --no-admin` |
 
 ## Repository layout and documentation
 

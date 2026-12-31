@@ -97,7 +97,7 @@ Only the code of the price contract and the vault changed. No default parameter,
 
 ## Switching the live site
 
-For the owner: it needs the identities `potosi-issuer`, `potosi-reporter` and `potosi-sources`. Do it in one sitting. The site keeps the old contracts until step 8. Steps 3 to 5 were done on 2026-12-30, and again on 2026-12-31. The list stays for another release. If its source is merged before it is deployed, `DEPLOYED_FROM` (`scripts/lib/wasm-hashes.ts`) has to say from which commit the deployed contracts were built. Everybody's runs before a deployment stop counting, so it is done before anybody is sent the link.
+For the owner: it needs the identities `potosi-issuer`, `potosi-reporter` and `potosi-sources`. Do it in one sitting. **The admin needs two signatures since 2026-12-31, and the scripts of steps 3 and 4 and `pnpm break-it --record` sign with one key**, so they fail: [undo the change first](running.md#undoing-it-and-calls-by-the-admin), which takes two of the three devices, and set it up and record it again afterwards ([the list](running.md#what-stops-working)). The site keeps the old contracts until step 8. Steps 3 to 5 were done on 2026-12-30, and again on 2026-12-31. The list stays for another release. If its source is merged before it is deployed, `DEPLOYED_FROM` (`scripts/lib/wasm-hashes.ts`) has to say from which commit the deployed contracts were built. Everybody's runs before a deployment stop counting, so it is done before anybody is sent the link.
 
 1. **Check the source.** On a clean checkout of the merged branch: `pnpm verify`, `scripts/check-contracts.sh --long`, `pnpm wasm:hashes`.
 2. **Tell the holders** of the old vault, and give them time to leave. `pnpm record:accounts` lists who used it.
@@ -161,7 +161,7 @@ Any one of these:
 - A failure in step 1, or a hash in step 5 that is not reproduced.
 - An open finding of high severity in [security.md](security.md#open-findings) that this release is meant to close.
 - A holder of the old vault, not the owner's own test account, who has not left or said that they know.
-- An admin that is a single key, if anybody but the owner is to use the vault: [S-18](security.md#s-18).
+- An admin that is a single key, if anybody but the owner is to use the vault: [S-18](security.md#s-18). `pnpm admin:signers --check` has to pass. Three keys of one person are enough for this list, and are not three people.
 - `mint_price` or `redeem_price` of the new price contract refused after step 7.
 - `pnpm judge --live` not passing in full, or one of the five taps failing for a reason other than the network.
 - For real bonds: no review by somebody outside the project. This release was reviewed only by its author's own tools.

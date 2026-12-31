@@ -45,7 +45,7 @@ testnet     ran: 16 transactions, every step as expected
 web app     started, checked and stopped
 ```
 
-**`pnpm proof`** checks each of the <!-- figure:claims -->126<!-- /figure --> claims of [docs/claims.json](docs/claims.json), also those that read mainnet or a public page. It does not check statements that are not in that file.
+**`pnpm proof`** checks each of the <!-- figure:claims -->130<!-- /figure --> claims of [docs/claims.json](docs/claims.json), also those that read mainnet or a public page. It does not check statements that are not in that file.
 
 ## Where to look
 

@@ -79,7 +79,13 @@ Two calls complete the set: PTSI was told its vault in
 and the desk got 100,000 test bonds in
 [`04907d1ccce93ec497ffffb03d7ff009ade81b3c608431b7d0d83f5535022c55`](https://stellar.expert/explorer/testnet/tx/04907d1ccce93ec497ffffb03d7ff009ade81b3c608431b7d0d83f5535022c55).
 
-Admin of the four: `potosi-issuer`. The three stand-in sources, whose admin is
+Admin of the four: `potosi-issuer`. That account needs 2 of 3 signatures since 08:07 UTC on 31 December
+([`7811d7a913680d64db193bb3d451ef93a2254edaafc8207501caa5c5242a7a7a`](https://stellar.expert/explorer/testnet/tx/7811d7a913680d64db193bb3d451ef93a2254edaafc8207501caa5c5242a7a7a)).
+Two transactions that change nothing carry the signatures of its first and second keys
+([`9744093e99494b5c408511e7a8df8e88c53c26bd137dce659797505c73d940aa`](https://stellar.expert/explorer/testnet/tx/9744093e99494b5c408511e7a8df8e88c53c26bd137dce659797505c73d940aa))
+and of its first and third ([`f0c880885cfc89e529cb01766da2bbe4ddc2c3603d83e21510161d6f88335fe2`](https://stellar.expert/explorer/testnet/tx/f0c880885cfc89e529cb01766da2bbe4ddc2c3603d83e21510161d6f88335fe2)).
+The three keys are the author's, on three devices ([evidence/admin-signers.json](evidence/admin-signers.json), [S-18](security.md#s-18)).
+The three stand-in sources, whose admin is
 `potosi-sources`, and the desk's test USDC are in [running.md](running.md#what-is-deployed-on-testnet).
 `pnpm proof` reads the hashes, the admins, the parameters and the vault's configuration from
 the network ([claims.json](claims.json)). The bond with one feed and the end of an old close
