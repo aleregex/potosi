@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { LANG_COOKIE, LOCALES, LOCALE_NAME, isLocale, type Locale } from "@/lib/i18n";
@@ -10,7 +10,7 @@ import type { AccountAction } from "@/lib/potosi";
 import { Logo } from "./logo";
 import { Chevron, Glyph, Next } from "./icons";
 import { useInside } from "./inside";
-import { PlaceLinks } from "./places";
+import { HOME, PlaceLinks, SETTINGS, useAtPlace, useCameFrom, useLastPlace } from "./places";
 import { ThemeSwitch, useKeptTheme } from "./theme";
 
 export function Brand() {
@@ -18,7 +18,7 @@ export function Brand() {
   // Whoever has an account is taken to it: the first screen has nothing for them any more.
   const inside = usePotosi().account !== null;
   return (
-    <Link href={inside ? "/account" : "/"} aria-label={inside ? copy.header.toAccount : copy.header.home} data-testid="brand" className="-my-[9px] inline-flex min-h-11 items-center gap-2.5">
+    <Link href={inside ? HOME : "/"} aria-label={inside ? copy.header.toAccount : copy.header.home} data-testid="brand" className="-my-[9px] inline-flex min-h-11 items-center gap-2.5">
       <Logo className="h-[26px] w-[20.4px]" />
       <span className="font-serif text-head font-semibold leading-none">Potosí</span>
     </Link>
@@ -110,14 +110,14 @@ function LanguageChoice({ code, path, name = "language", onSame }: { code: Local
 
 const LanguageChoiceHere = (props: { code: Locale; name?: string; onSame?: () => void }) => <LanguageChoice {...props} path={plainPath(usePathname())} />;
 
-/** The same languages as a list, for the profile. `onSame` is told when the one in use is chosen again. */
+/** The same languages as a list, for the settings. `onSame` is told when the one in use is chosen again. */
 export function LanguageList({ onSame }: { onSame: () => void }) {
   return (
     <ul className="divide-y divide-line border border-edge [&_a]:min-h-14 [&_a]:px-4 [&_a]:outline-offset-[-3px]">
       {LOCALES.map((code) => (
         <li key={code}>
-          <Suspense fallback={<LanguageChoice code={code} path="/" name="profile-language" />}>
-            <LanguageChoiceHere code={code} name="profile-language" onSame={onSame} />
+          <Suspense fallback={<LanguageChoice code={code} path="/" name="settings-language" />}>
+            <LanguageChoiceHere code={code} name="settings-language" onSame={onSame} />
           </Suspense>
         </li>
       ))}
@@ -133,32 +133,8 @@ export function LanguageSwitch() {
 /** The two columns of the desk. */
 export const DESK_COLUMNS = "lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-[72px]";
 
-/** The places a form can be opened from. */
-export const PLACE_PATH = { account: "/account", bonds: "/bonds", dollars: "/dollars" } as const;
-export type Place = keyof typeof PLACE_PATH;
-
 /** The address of each action. */
 export const ACTION_PATH: Record<AccountAction, string> = { deposit: "/deposit", withdraw: "/withdraw", get: "/get", giveBack: "/give-back" };
-
-/** The room the visitor was in last, for the way back from what is opened there. Another page load starts from the account. */
-let room: string = PLACE_PATH.account;
-const roomListeners = new Set<() => void>();
-
-/** Notes that the visitor is in a room. Its screen stays mounted while another covers it, and this runs again when it comes back. */
-export function useRoom(place: Place): void {
-  useEffect(() => {
-    room = PLACE_PATH[place];
-    for (const listener of roomListeners) listener();
-  }, [place]);
-}
-
-const listenToRoom = (listener: () => void) => {
-  roomListeners.add(listener);
-  return () => void roomListeners.delete(listener);
-};
-
-/** The address of the room the visitor came from: the account after opening a link. */
-export const useCameFrom = (): string => useSyncExternalStore(listenToRoom, () => room, () => PLACE_PATH.account);
 
 /** "unscripted": only where the browser runs no scripts, because a script takes whoever has no account away from there. */
 type Shown = "yes" | "no" | "unscripted";
@@ -166,7 +142,7 @@ const UNSCRIPTED = "hidden [@media(scripting:none)]:block";
 
 /**
  * What the frame of a page has around it, the one rule for all of them. Inside,
- * where there is an account, the light and the language are in the profile, and
+ * where there is an account, the light and the language are in the settings, and
  * so is everything the foot of the page leads to. The pages for everybody keep
  * their foot. The page of an account shows neither while the account is read,
  * so nothing comes and goes.
@@ -190,17 +166,64 @@ function Controls() {
   );
 }
 
-/** The one line at the top of every page: the brand, the places where the window is wide, and for whoever has no account the light and the language. */
-export function Header() {
+/**
+ * Where the way back in the header of a page leads. "room": to the screen the
+ * visitor came from; "place": to the last of the three places. A page for everybody
+ * names two: where it is reached from inside, and from outside.
+ */
+export type Back = "room" | "place" | { mine: string; anyone: string } | (string & {});
+
+export function useBack(back: Back | undefined): string | undefined {
+  const room = useCameFrom();
+  const place = useLastPlace();
+  const entered = usePotosi().account !== null;
+  if (typeof back === "object") return entered ? back.mine : back.anyone;
+  return back === "room" ? room : back === "place" ? place : back;
+}
+
+const BACK = "-my-[9px] inline-flex h-11 shrink-0 items-center gap-2 border border-edge bg-surface px-3 text-small font-medium hover:bg-desk";
+
+/**
+ * The one line at the top of every page. In a place: the brand, the places where
+ * the window is wide, and the gear of the settings. On any other page: the way
+ * back, and the brand. Whoever has no account also has the light and the language.
+ */
+export function Header({ back }: { back?: Back }) {
   useKeptTheme();
+  const { copy } = useCopy();
+  const place = useAtPlace();
+  const entered = usePotosi().account !== null;
+  const target = useBack(back);
+  if (place) {
+    return (
+      <header className={HEADER}>
+        <Brand />
+        <PlaceLinks />
+        <Controls />
+        {entered ? (
+          <Link href={SETTINGS} aria-label={copy.header.settings} title={copy.header.settings} data-testid="go-settings" className="-my-[9px] grid size-11 shrink-0 place-items-center border border-edge bg-surface text-ink hover:bg-desk">
+            <Glyph name="settings" />
+          </Link>
+        ) : null}
+      </header>
+    );
+  }
   return (
-    <header className="flex min-h-[59px] items-center justify-between gap-3 border-b border-edge pb-3.5">
+    <header className={HEADER}>
+      {target === undefined ? null : (
+        <Link href={target} aria-label={copy.header.back} className={BACK} data-testid="back">
+          <Chevron className="rotate-90" />
+          {/* Beside the light and the language there is no room for the word on a phone. */}
+          <span className={entered ? "" : "max-sm:hidden"}>{copy.header.back}</span>
+        </Link>
+      )}
       <Brand />
-      <PlaceLinks />
       <Controls />
     </header>
   );
 }
+
+const HEADER = "flex min-h-[59px] items-center justify-between gap-3 border-b border-edge pb-3.5";
 
 const LINK = "inline-flex min-h-11 items-center text-small font-medium text-ink hover:text-muted";
 const CHOICE = "inline-flex min-h-11 items-center border border-edge px-3.5 font-medium hover:bg-desk";
@@ -254,7 +277,7 @@ export function Footer({ children, width = "max-w-[1200px] lg:px-10" }: { childr
   const { copy } = useCopy();
   const { account } = usePotosi();
   const { foot } = useAround();
-  // The room for the bar of places, which floats over the end of the page.
+  // The room for the bar of places, which floats over the end of the page. Zero where there is none.
   const room = <div aria-hidden="true" className="h-(--bar)" />;
   if (foot === "no") return room;
   return (

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCopy } from "@/app/copy";
 import { fill, type Copy, type Locale } from "@/lib/i18n";
 import { Glyph, Next, type IconName } from "@/app/ui/icons";
@@ -12,7 +11,7 @@ type Named = (typeof NAMED)[number];
 const IN_BONDS: readonly string[] = ["faucet", "buy", "deposit", "withdraw", "sell"];
 
 /** The ones the receipt can show. */
-export const WITH_RECEIPT = ["faucet", "buy", "deposit", "mint", "repay", "withdraw", "sell", "redeem"] as const;
+export const WITH_RECEIPT = ["faucet", "buy", "deposit", "mint", "pay", "repay", "withdraw", "sell", "redeem"] as const;
 export const hasReceipt = (kind: string): kind is (typeof WITH_RECEIPT)[number] => (WITH_RECEIPT as readonly string[]).includes(kind);
 
 const isNamed = (kind: string): kind is Named => (NAMED as readonly string[]).includes(kind);
@@ -26,26 +25,42 @@ function operationAmount({ kind, amount }: Activity, words: Copy["operations"], 
   return IN_BONDS.includes(kind) ? fill(amount === SCALE ? words.bond : words.bonds, { count: formatCount(amount, locale) }) : formatMoney(amount, locale);
 }
 
-const ICON: Record<Named, IconName> = { faucet: "bonds", buy: "buy", deposit: "deposit", mint: "get", repay: "giveBack", withdraw: "withdraw", pay: "sell", sell: "sell", redeem: "giveBack" };
+const ICON: Record<Named, IconName> = { faucet: "bonds", buy: "buy", deposit: "deposit", mint: "get", repay: "giveBack", withdraw: "withdraw", pay: "send", sell: "sell", redeem: "giveBack" };
 
-/** How many the account shows. */
-export const LAST = 3;
+/** The visitor's own day, which is also the one their clock shows beside each operation. */
+const dayOf = (time: number) => new Date(time * 1000).toDateString();
 
-/** The last few operations, and the way to all of them. Each opens its receipt. */
-export function LastOperations(props: { items: Activity[]; now: number; open: (item: Activity, from: HTMLElement) => void }) {
-  const { copy } = useCopy();
-  const { items } = props;
-  return (
-    <>
-      <Operations {...props} items={items.slice(0, LAST)} />
-      {items.length <= LAST ? null : (
-        <Link href="/operations" data-testid="operations-all" className="-mb-2 flex min-h-11 items-center justify-center gap-2 border-t border-line text-small font-medium hover:bg-desk">
-          {fill(copy.account.list.all, { count: items.length })}
-          <Next />
-        </Link>
-      )}
-    </>
-  );
+function byDay(items: readonly Activity[]): Array<{ day: string; items: Activity[] }> {
+  const days: Array<{ day: string; items: Activity[] }> = [];
+  for (const item of items) {
+    const day = dayOf(item.time);
+    const last = days.at(-1);
+    if (last?.day === day) last.items.push(item);
+    else days.push({ day, items: [item] });
+  }
+  return days;
+}
+
+const clock = (locale: Locale) => (time: number) => new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(time * 1000);
+
+/** Operations, newest first, a list for each day. A press on one opens its receipt. */
+export function OperationDays({ items, now, open }: { items: Activity[]; now: number; open: (item: Activity, from: HTMLElement) => void }) {
+  const { copy, locale } = useCopy();
+  const t = copy.movements;
+  const nameOf = (time: number) => {
+    const day = dayOf(time);
+    if (day === dayOf(now)) return t.today;
+    if (day === dayOf(now - 86_400)) return t.yesterday;
+    return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(time * 1000);
+  };
+  return byDay(items).map((one) => (
+    <section key={one.day} data-testid="operations-day" className="flex flex-col gap-2">
+      <h3 className="text-small font-semibold text-muted first-letter:uppercase">{nameOf(one.items[0].time)}</h3>
+      <div className="border border-edge bg-surface px-4">
+        <Operations items={one.items} now={now} at={clock(locale)} open={open} />
+      </div>
+    </section>
+  ));
 }
 
 /** Rows of the same height, while they are read. */
@@ -87,7 +102,7 @@ export function Operations({ items, now, open, at }: { items: Activity[]; now: n
                   <span className="flex items-center gap-1.5 text-note text-muted">
                     {/* The network only keeps the ones that went through. */}
                     <Glyph name="check" className="size-3.5 text-positive" />
-                    <span className="sr-only">{copy.history.done}.</span>
+                    <span className="sr-only">{copy.movements.done}.</span>
                     {when(item.time)}
                   </span>
                 </span>

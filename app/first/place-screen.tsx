@@ -1,0 +1,204 @@
+"use client";
+
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { useCopy } from "@/app/copy";
+import { usePotosi } from "@/app/potosi-provider";
+import { useRoom } from "@/app/ui/places";
+import { useFollowing } from "@/app/ui/use-reading";
+import type { ActivityFeed } from "@/lib/potosi";
+import { AccountSheet, useAccountSheet } from "./account-sheet";
+import { BANNER, BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
+import { Info } from "./info";
+import { missingOf } from "./missing";
+import { Block, INLINE_LINK, Page, Waiting } from "./parts";
+import { PendingLine } from "./pending";
+import { PriceMessage, usePriceRefresh } from "./price-refresh";
+import type { SheetState } from "./sheet";
+import { StatusLine } from "./status-line";
+import { useVisit, type Visit } from "./use-statement";
+
+/** What a place is drawn from. */
+export interface AtPlaceNow {
+  visit: Visit;
+  sheet: SheetState;
+  /** The operations of the account: null while they are read, and `unread` when they could not be. */
+  operations: ActivityFeed | null;
+  unread: boolean;
+  /** New prices are on their way. */
+  updating: boolean;
+}
+
+interface Parts {
+  /** The one large figure and what goes with it. */
+  figure: ReactNode;
+  /** One or two buttons, side by side. `stacked`: with names too long for that on a phone. */
+  buttons: ReactNode;
+  stacked?: boolean;
+  /** A quiet line under them. */
+  quiet?: ReactNode;
+  /** A document between the figure and the buttons; at the right where the window is wide. `fills`: on a phone it takes the height that is left, so that the buttons end right over the bar. */
+  document?: ReactNode;
+  fills?: boolean;
+  /** What comes after the buttons on a phone, and at the right where the window is wide. */
+  after?: ReactNode;
+}
+
+/** 95px are the header with the space around it, and 16 the gap before the bar. */
+const FIRST_VIEW = "max-lg:min-h-[min(100svh-var(--bar)-var(--band)-95px-16px,820px)]";
+const RIGHT = "min-w-0 lg:col-start-2 lg:row-span-3 lg:row-start-1";
+
+/**
+ * The frame that the three places share: one large figure, two buttons at most,
+ * and one document. On a phone it is one column; where the window is wide the
+ * document stands at the right of the rest. Every operation opens over it.
+ */
+export function PlaceScreen({ path, children }: { path: string; children: (now: AtPlaceNow) => Parts }) {
+  useRoom(path);
+  const { mode } = usePotosi();
+  const visit = useVisit();
+  const { data, failed } = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
+  const sheet = useAccountSheet(path);
+  const refresh = usePriceRefresh();
+  if (visit === null) return <Reading />;
+  const updating = refresh.state === "updating";
+  const { figure, document, fills = false, buttons, stacked = false, quiet, after } = children({ visit, sheet, operations: data, unread: failed, updating });
+  return (
+    <>
+      <Page>
+        <main className="flex flex-1 flex-col gap-6 lg:grid lg:flex-none lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-[72px] lg:gap-y-7 lg:pt-6">
+          <div data-testid="first-view" className={`flex flex-col gap-4 lg:contents ${mode === "mainnet" ? "[--band:0px]" : "[--band:33px]"} ${fills ? FIRST_VIEW : ""}`}>
+            <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
+              {updating ? <PriceMessage {...refresh} at="room" /> : null}
+              <div className="flex flex-col gap-3 empty:hidden">
+                {updating ? null : <PriceMessage {...refresh} at="room" />}
+                <NotNow visit={visit} updating={updating} />
+              </div>
+              {figure}
+            </div>
+            {document === undefined ? null : <div className={`${RIGHT} flex flex-col ${fills ? "max-lg:flex-1" : ""}`}>{document}</div>}
+            <div className="flex min-w-0 flex-col gap-2 lg:col-start-1 lg:row-start-2 lg:max-w-[440px]">
+              <div data-testid="main-buttons">
+                <OneProblem>
+                  <div className={`grid auto-cols-fr gap-2.5 ${stacked ? "lg:[&:has(>:nth-child(2))]:grid-cols-2" : "[&:has(>:nth-child(2))]:grid-cols-2"}`}>{buttons}</div>
+                </OneProblem>
+              </div>
+              {quiet}
+            </div>
+          </div>
+          {after === undefined ? null : <div className={RIGHT}>{after}</div>}
+        </main>
+      </Page>
+      <AccountSheet state={sheet} />
+    </>
+  );
+}
+
+/** The shape of a place while the account is read. */
+function Reading() {
+  const { copy } = useCopy();
+  return (
+    <Waiting
+      blocks={
+        <>
+          <div className="flex flex-col gap-3 border border-edge bg-surface p-4">
+            <Block className="h-5 w-1/3" />
+            <Block className="h-60 w-full" />
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Block className="h-[50px]" />
+            <Block className="h-[50px]" />
+          </div>
+        </>
+      }
+    >
+      <p className="text-small leading-[1.45] text-muted" data-testid="account-about">
+        {copy.account.about}{" "}
+        <Link href="/proof" className={INLINE_LINK}>
+          {copy.enter.proof}
+        </Link>
+        {". "}
+        <Link href="/accounts" className={INLINE_LINK}>
+          {copy.accounts.link}
+        </Link>
+        .
+      </p>
+    </Waiting>
+  );
+}
+
+/** What goes on elsewhere, in the corner of the first line, where it moves nothing: an operation whose sheet was put away, or one that was sent before the page was loaded again. */
+function OnItsWay({ visit, sheet }: { visit: Visit; sheet: SheetState }) {
+  const { copy } = useCopy();
+  if (sheet.away) {
+    return (
+      <StatusLine testId="running" pressId="running-show" onPress={(from) => sheet.show("", from)}>
+        {copy.pending.running}
+      </StatusLine>
+    );
+  }
+  // An open sheet looks for the operation itself.
+  return sheet.view === null ? <PendingLine visit={visit} open={sheet.show} /> : null;
+}
+
+/** What stands in the way from outside the account. While new prices are on their way nothing did yet. */
+function NotNow({ visit, updating }: { visit: Visit; updating: boolean }) {
+  const { copy } = useCopy();
+  const missing = missingOf(visit);
+  const t = copy.account.notNow;
+  const why = missing.deposit === "stopped" ? t.stopped : missing.get === "price" && !updating ? t.price : null;
+  return why === null ? null : (
+    <p className={BANNER} data-testid="not-now">
+      {why}
+    </p>
+  );
+}
+
+/** What the place is about, in one large figure with its cents smaller. A screen reader hears it whole. */
+export function PlaceFigure({ now: { visit, sheet }, title, about, testId, children, figure }: { now: AtPlaceNow; title: string; about?: ReactNode; testId: string; figure: string; children?: ReactNode }) {
+  const [, whole, cents] = /^(.*)([.,]\d\d)$/.exec(figure) ?? ["", figure, ""];
+  return (
+    <section data-testid="certificate" className="flex flex-col gap-2">
+      <div className="relative flex h-9 items-center justify-between gap-3">
+        <div className="flex shrink-0 items-center gap-1">
+          <h1 className="text-body font-medium text-muted">{title}</h1>
+          {about === undefined ? null : (
+            <Info about={title} testId={`${testId}-info`} side="below">
+              {about}
+            </Info>
+          )}
+        </div>
+        <OnItsWay visit={visit} sheet={sheet} />
+      </div>
+      <p className="numeric text-[56px] font-semibold leading-none tracking-[-0.04em] lg:text-[72px]" data-testid={testId}>
+        {whole}
+        <span className="text-[0.5em] tracking-[-0.02em] text-muted">{cents}</span>
+      </p>
+      {children}
+    </section>
+  );
+}
+
+/** A button of a place: it opens its sheet. One that cannot be done yet opens too: a screen reader is told why, and the sheet says what to do about it. */
+export function PlaceButton({ sheet, path, testId, main = false, lacks = null, children }: { sheet: SheetState; path: string; testId: string; main?: boolean; lacks?: string | null; children: ReactNode }) {
+  return (
+    <div className="flex flex-col">
+      <button
+        type="button"
+        data-testid={testId}
+        aria-haspopup="dialog"
+        aria-describedby={lacks === null ? undefined : `${testId}-why`}
+        data-lacks={lacks === null ? undefined : true}
+        onClick={(event) => sheet.show(path, event.currentTarget)}
+        className={`${BUTTON_SHAPE} ${BUTTON[main ? "solid" : "outlined"]}`}
+      >
+        {children}
+      </button>
+      {lacks === null ? null : (
+        <span id={`${testId}-why`} hidden>
+          {lacks}
+        </span>
+      )}
+    </div>
+  );
+}

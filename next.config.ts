@@ -15,12 +15,21 @@ const HEADERS = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 ];
 
+/** Screens that changed their address. The old ones are in links and documents already sent. */
+const MOVED = { "/profile": "/settings", "/operations": "/movements", "/dollars": "/loan" };
+const LANGUAGES = "/:lang(es|en|pt)";
+
 /** Pages in `.dev.tsx` files exist only under `next dev`. A build does not see them, so nothing of theirs is in it. */
 const nextConfig = (phase: string): NextConfig => ({
   pageExtensions: phase === PHASE_DEVELOPMENT_SERVER ? ["dev.tsx", ...PAGES] : PAGES,
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  redirects: () =>
+    Object.entries(MOVED).flatMap(([source, destination]) => [
+      { source, destination, permanent: false },
+      { source: `${LANGUAGES}${source}`, destination: `/:lang${destination}`, permanent: false },
+    ]),
   headers: () => [{ source: "/:path*", headers: HEADERS }],
   turbopack: {
     rules: {

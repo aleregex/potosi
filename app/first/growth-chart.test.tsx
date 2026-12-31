@@ -2,9 +2,9 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MockClient, MockWorld, SCALE, TEST_WALLET_BONDS, type Locale } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
-import { AccountScreen } from "./account-screen";
+import { BondsScreen } from "./bonds-screen";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/account", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/bonds", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
 const ME = "visitor-1";
 const DAY = 24 * 3_600;
@@ -16,7 +16,7 @@ beforeEach(() => {
   world = new MockWorld();
 });
 
-const show = (locale: Locale = "es") => renderScreen(<AccountScreen />, { world, account: ME, locale });
+const show = (locale: Locale = "es") => renderScreen(<BondsScreen />, { world, account: ME, locale });
 const text = async (id: string) => (await screen.findByTestId(id)).textContent;
 const bars = () => screen.getAllByTestId("growth-bar").map(({ dataset: { when, kind } }) => ({ when, kind }));
 const pick = (index: number) => fireEvent.change(screen.getByTestId("growth-day"), { target: { value: String(index) } });

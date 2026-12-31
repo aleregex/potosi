@@ -54,10 +54,10 @@ describe("the words of the first screens", () => {
   });
 
   it.each(["es", "en", "pt"] as const)("%s names PTSI twice on the first screens: beside the dollars of the account, and on their receipt", (locale) => {
-    const { enter, start, bonds, dollars, amount, pending, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common } = COPY[locale];
-    const all = strings({ enter, start, bonds, dollars, yield: COPY[locale].yield, amount, pending, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common });
+    const { enter, start, bonds, loan, adjust, money, send, receive, settings, movements, amount, pending, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common } = COPY[locale];
+    const all = strings({ enter, start, bonds, loan, adjust, money, send, receive, settings, movements, yield: COPY[locale].yield, amount, pending, account, operations, instead, move, get, receipt, giveBack, free, refused, errors, header, footer, common });
     expect(all.join(" ").match(/PTSI/g)).toHaveLength(2);
-    expect(account.dollars.ticker).toBe("PTSI");
+    expect(money.ticker).toBe("PTSI");
     expect(strings(receipt).join(" ")).toContain("PTSI");
   });
 

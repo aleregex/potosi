@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { ACTION_PATH } from "@/app/ui/frame";
+import { useCameFrom } from "@/app/ui/places";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill, type Copy } from "@/lib/i18n";
 import { formatMoney, type AccountAction, type Missing, type Statement } from "@/lib/potosi";
@@ -62,6 +63,7 @@ export function offersFor(action: AccountAction, lacks: Missing, { owed, kept, r
 export function Instead({ action, lacks, visit }: { action: AccountAction; lacks: Missing; visit: Visit }) {
   const { copy, locale } = useCopy();
   const { settle } = usePotosi();
+  const room = useCameFrom();
   const { account, statement } = visit;
   const operations = useFollowing(async (reader, address) => (address === null ? null : reader.activityOf(address)));
   const source = useBondSource(operations.data?.items ?? null);
@@ -101,8 +103,8 @@ export function Instead({ action, lacks, visit }: { action: AccountAction; lacks
             );
           })}
           {offers.length > 0 ? null : (
-            <ButtonLink href="/account" look="primary" testId="back-to-account">
-              {copy.receipt.back}
+            <ButtonLink href={room} look="primary" testId="back-to-account">
+              {copy.header.back}
             </ButtonLink>
           )}
           {asked.includes("testBonds") ? <Note>{source.text}</Note> : null}

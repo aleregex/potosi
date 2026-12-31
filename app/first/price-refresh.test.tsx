@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MockClient, MockWorld, TEST_WALLET_BONDS, mockBackend, type Locale, type PriceInfo } from "@/lib/potosi";
 import { COPY } from "@/lib/i18n/load";
 import { renderScreen } from "@/tests/render";
-import { AccountScreen } from "./account-screen";
+import { BondsScreen } from "./bonds-screen";
 import { EnterScreen } from "./enter-screen";
 import { GetScreen } from "./get-screen";
 
@@ -111,7 +111,7 @@ describe("prices that are being updated", () => {
     age = 13 * HOUR;
     let fail = () => {};
     route.mockImplementation(() => new Promise((resolve) => (fail = () => resolve(new Response("{}", { status: 503 })))));
-    renderScreen(<AccountScreen />, { backend: testnet(), account: ME });
+    renderScreen(<BondsScreen />, { backend: testnet(), account: ME });
     await waitFor(() => expect(route).toHaveBeenCalledTimes(1));
     expect(screen.getByTestId("prices-updating").className).toBe("sr-only");
     expect(screen.queryByTestId("not-now")).toBeNull();

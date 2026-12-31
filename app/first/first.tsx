@@ -49,7 +49,7 @@ export function Way({ offers, visit }: { offers: Offer[]; visit: Visit }) {
   if (offer === "testBonds") {
     return sells ? (
       <ButtonLink href="/buy" look="primary" testId="first-go-buy">
-        {statement.bonds === 0n ? copy.instead.buyFirst : copy.account.buyMore}
+        {statement.bonds === 0n ? copy.instead.buyFirst : copy.meta.buy}
       </ButtonLink>
     ) : (
       <TestBondsButton statement={statement} look="primary" />

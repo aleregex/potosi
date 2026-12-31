@@ -1,75 +1,140 @@
 "use client";
 
 import { useCopy } from "@/app/copy";
-import { ACTION_PATH, useRoom } from "@/app/ui/frame";
-import { useFollowing } from "@/app/ui/use-reading";
-import { ACTION_TEST_ID } from "./account-screen";
-import { BuyLink } from "./buy-screen";
-import { useFigures } from "./figures";
-import { ButtonLink, Document, Hairline, Line, Lead, Screen, Title, Waiting } from "./parts";
-import { TestBondsButton, useBondSource } from "./test-bonds";
-import { useVisit } from "./use-statement";
+import { usePotosi } from "@/app/potosi-provider";
+import { Glyph } from "@/app/ui/icons";
+import { fill } from "@/lib/i18n";
+import { bondsFromFaucet, formatYearlyRate, type Activity } from "@/lib/potosi";
+import { useEarning } from "./earning";
+import { CENT, useFigures } from "./figures";
+import { GrowthChart } from "./growth-chart";
+import { Info } from "./info";
+import { missingOf } from "./missing";
+import { PlaceButton, PlaceFigure, PlaceScreen, type AtPlaceNow } from "./place-screen";
+import { missingSale } from "./sell-sheet";
+import { TestBondsButton, sellsHere, useBondSource } from "./test-bonds";
 
-/** Behind "Your bonds": where they are, and moving them. */
+/** The first place, where everybody arrives: what the bonds are worth, how they grew, and buying or selling them. */
 export function BondsScreen() {
-  useRoom("bonds");
-  const { copy } = useCopy();
-  const { money, bonds } = useFigures();
-  const visit = useVisit();
-  const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
-  const source = useBondSource(operations.data?.items ?? null);
-  if (visit === null) return <Waiting />;
-  const { statement } = visit;
-  const t = copy.bonds;
-  const none = statement.bonds === 0n;
-  // Taking bonds out is there for whoever wants it, not something to push: only depositing is a main button.
-  const first = statement.wallet > 0n ? "deposit" : "withdraw";
   return (
-    <Screen
-      back="/account"
-      intro={
-        <>
-          <Title>{t.title}</Title>
-          <Lead>{t.lead}</Lead>
-        </>
-      }
-      actions={
-        none ? (
-          source.left ? <TestBondsButton statement={statement} look="primary" /> : null
-        ) : (
-          (["deposit", "withdraw"] as const)
-            .toSorted((a) => (a === first ? -1 : 1))
-            .map((action) => (
-              <ButtonLink key={action} href={ACTION_PATH[action]} look={action === first && first === "deposit" ? "primary" : "outlined"} testId={ACTION_TEST_ID[action]}>
-                {action === "withdraw" ? t.withdraw : statement.kept > 0n ? t.more : t.deposit}
-              </ButtonLink>
-            ))
-        )
-      }
-      more={
-        <section data-testid="bond-source" className="mt-2 flex flex-col gap-2.5 border-t border-line pt-3 text-small leading-[1.4] text-muted">
-          {none || !source.faucet ? null : <h2 className="font-medium text-ink">{copy.account.trial.title}</h2>}
-          <p data-testid="where-bonds-come-from">{source.text}</p>
-          {source.left && !none ? <TestBondsButton statement={statement} look="quiet" /> : null}
-          <BuyLink />
-        </section>
-      }
-    >
-      <Document gap="gap-2.5">
-        <Line label={t.kept} testId="kept-bonds">
-          {bonds(statement.kept)}
-        </Line>
-        <Line label={t.wallet} testId="wallet-bonds">
-          {bonds(statement.wallet)}
-        </Line>
-        <Hairline className="" />
-        <Line label={t.worth} testId="bonds-worth">
-          {money(statement.value)}
-        </Line>
-        <ButtonLink href="/yield" look="quiet">
-          {copy.account.how}
-        </ButtonLink>
-      </Document>
-    </Screen>
+    <PlaceScreen path="/bonds">
+      {(now) => ({
+        figure: <Worth now={now} />,
+        document: <Growth now={now} />,
+        fills: true,
+        buttons: <Buttons now={now} />,
+        stacked: isEmpty(now),
+        quiet: <Count now={now} />,
+      })}
+    </PlaceScreen>
+  );
+}
+
+const isEmpty = ({ visit: { statement } }: AtPlaceNow) => statement.bonds === 0n && statement.owed === 0n;
+
+/** What the bonds are worth, what they earned and at what rate, and what is owed against them only when something is. */
+function Worth({ now }: { now: AtPlaceNow }) {
+  const { copy, locale } = useCopy();
+  const { money } = useFigures();
+  const { visit } = now;
+  const { statement } = visit;
+  const earning = useEarning(visit);
+  const rate = formatYearlyRate(visit.price.accrual.ratePerDay, locale);
+  const t = copy.account;
+  return (
+    <PlaceFigure now={now} title={t.title} testId="value" figure={money(statement.value)}>
+      {statement.bonds > 0n ? (
+        <p className="text-body font-semibold leading-[1.35] text-positive">
+          {earning.since !== null && earning.since >= CENT ? (
+            <>
+              <span data-testid="earned-since">+{fill(t.since, { amount: money(earning.since) })}</span>
+              {" · "}
+            </>
+          ) : null}
+          <span data-testid="yearly-rate">{fill(t.rate, { rate })}</span>
+        </p>
+      ) : (
+        <p className="text-body leading-[1.4] text-muted" data-testid="no-bonds">
+          {fill(t.none, { rate })}
+        </p>
+      )}
+      {statement.owed === 0n ? null : (
+        <p className="text-small leading-[1.4] text-muted" data-testid="debt-line">
+          <span data-testid="owed">{fill(copy.bonds.owing, { owed: money(statement.owed) })}</span>
+          {statement.net === 0n ? null : (
+            <>
+              {" · "}
+              <span data-testid="net">{fill(copy.bonds.net, { net: money(statement.net) })}</span>
+            </>
+          )}
+        </p>
+      )}
+    </PlaceFigure>
+  );
+}
+
+const Growth = ({ now: { visit, sheet } }: { now: AtPlaceNow }) => <GrowthChart visit={visit} earning={useEarning(visit)} explain={(from) => sheet.show("/yield", from)} />;
+
+/** Buying and selling. With nothing yet, the first bonds: from the faucet where there is one, and from the desk. */
+function Buttons({ now }: { now: AtPlaceNow }) {
+  const { copy } = useCopy();
+  const { client, mode } = usePotosi();
+  const { visit, sheet, operations } = now;
+  const items: readonly Activity[] | null = operations?.items ?? null;
+  const source = useBondSource(items);
+  const missing = missingOf(visit);
+  const { lacks } = copy.account;
+  if (isEmpty(now)) {
+    const sells = sellsHere(client, bondsFromFaucet(mode));
+    return (
+      <>
+        {source.left ? <TestBondsButton statement={visit.statement} look="solid" /> : null}
+        {sells ? (
+          <PlaceButton sheet={sheet} path="/buy" testId="buy-bonds" main={!source.left} lacks={missing.deposit === "stopped" ? lacks.later : null}>
+            {copy.bonds.withUsdc}
+          </PlaceButton>
+        ) : null}
+      </>
+    );
+  }
+  const noSale = missingSale(visit);
+  return (
+    <>
+      <PlaceButton sheet={sheet} path="/buy" testId="buy-bonds" main lacks={missing.deposit === "stopped" ? lacks.later : null}>
+        <Glyph name="buy" />
+        {copy.bonds.buy}
+      </PlaceButton>
+      <PlaceButton sheet={sheet} path="/sell" testId="go-sell" lacks={noSale === null ? null : noSale === "bonds" ? lacks.bonds : lacks.later}>
+        <Glyph name="sell" />
+        {copy.bonds.sell}
+      </PlaceButton>
+    </>
+  );
+}
+
+/** How many there are. With none, and no faucet to ask, where they come from. */
+function Count({ now }: { now: AtPlaceNow }) {
+  const { copy } = useCopy();
+  const { mode } = usePotosi();
+  const { bonds } = useFigures();
+  const source = useBondSource(now.operations?.items ?? null);
+  const { statement } = now.visit;
+  if (isEmpty(now)) {
+    return source.left ? null : (
+      <p className="text-center text-note leading-[1.35] text-muted lg:text-left" data-testid="where-bonds-come-from">
+        {source.text}
+      </p>
+    );
+  }
+  return (
+    <div className="relative flex min-h-9 items-center justify-center gap-1 text-small text-muted lg:justify-start" data-testid="row-bonds">
+      <p className="numeric" data-testid="row-bonds-figure">
+        {bonds(statement.bonds)}
+      </p>
+      <Info about={copy.bonds.title} testId="bonds-info" side="above">
+        <p>{copy.bonds.about}</p>
+        {bondsFromFaucet(mode) ? <p data-testid="bonds-from">{copy.account.faucet}</p> : null}
+      </Info>
+    </div>
   );
 }

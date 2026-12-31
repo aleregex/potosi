@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { usePotosi } from "@/app/potosi-provider";
-import { PENDING_MS, PotosiError, browserStore, clearPending, isPotosiError, landed, memoryStore, readPending, receiptOf, savePending, tabStore, type KeyValueStore, type Mode, type Pending, type PendingKind } from "@/lib/potosi";
+import { PENDING_MS, PotosiError, browserStore, clearPending, isPotosiError, landed, memoryStore, readPending, receiptOf, savePending, tabStore, type KeyValueStore, type Mode, type Pending } from "@/lib/potosi";
 import type { Visit } from "./use-statement";
 
 export const LOOK_EVERY_MS = 2_500;
@@ -56,7 +56,7 @@ export function useForget(): () => void {
 }
 
 /** What is sent. A purchase says what USDC there was before it, which the statement does not have. */
-type Sent = { kind: Exclude<PendingKind, "buy">; amount: bigint } | { kind: "buy"; amount: bigint; before: bigint };
+type Sent = { kind: Exclude<Pending["kind"], "buy">; amount: bigint } | { kind: "buy"; amount: bigint; before: bigint };
 
 /**
  * Sends one operation of the account and returns the address of its receipt.
@@ -64,8 +64,10 @@ type Sent = { kind: Exclude<PendingKind, "buy">; amount: bigint } | { kind: "buy
  * next try looks at whether it went through before anything is sent again. While
  * it still can, that try waits, looks once more and sends nothing: a passkey's
  * two signatures would both count, as no sequence number tells them apart.
+ * When `act` sends something else first, it calls `last` as it starts with the one
+ * that is written down: the time that one has to go through is counted from there.
  */
-export function useSend({ client, account, statement }: Visit): (what: Sent, act: () => Promise<{ hash: string }>) => Promise<string> {
+export function useSend({ client, account, statement }: Visit): (what: Sent, act: (last: () => void) => Promise<{ hash: string }>) => Promise<string> {
   const { mode, settle } = usePotosi();
   const life = usePendingLife();
 
@@ -94,10 +96,13 @@ export function useSend({ client, account, statement }: Visit): (what: Sent, act
       }
     }
     const before = what.kind === "buy" ? what.before : kind === "deposit" || kind === "withdraw" ? statement.kept : kind === "sell" ? statement.bonds : kind === "exit" ? account.balances.ptsi : statement.owed;
-    live = Date.now();
-    savePending(store, { account: account.address, kind, amount, before, sentAt: live });
+    const write = () => {
+      live = Date.now();
+      savePending(store, { account: account.address, kind, amount, before, sentAt: live });
+    };
+    write();
     try {
-      const { hash } = await act();
+      const { hash } = await act(write);
       clearPending(store);
       await settle();
       return `/receipt/${hash}`;

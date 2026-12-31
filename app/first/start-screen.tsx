@@ -28,7 +28,7 @@ const stepOf = ({ statement: { bonds, kept } }: Visit): Step => (bonds === 0n ? 
 export function StartScreen() {
   const [taking, setTaking] = useState(false);
   useLayoutEffect(() => () => setTaking(false), []);
-  const { shown, hold } = useHeld(useVisit(({ statement }) => (statement.owed > 0n && !taking ? "/account" : null)));
+  const { shown, hold } = useHeld(useVisit(({ statement }) => (statement.owed > 0n && !taking ? "/loan" : null)));
   if (shown === null) return <Waiting />;
   return (
     <PendingGate visit={shown} stay>
@@ -88,7 +88,7 @@ function Head({ step, title, ref }: { step: Step; title: string; ref: React.Ref<
           <p className="font-medium" data-testid="start-step">
             {fill(t.step, { step: step + 1, total: t.steps.length })}
           </p>
-          <Link href="/account" className="-my-3 inline-flex min-h-11 items-center border border-edge bg-surface px-3 font-medium hover:bg-desk" data-testid="start-skip">
+          <Link href="/bonds" className="-my-3 inline-flex min-h-11 items-center border border-edge bg-surface px-3 font-medium hover:bg-desk" data-testid="start-skip">
             {t.skip}
           </Link>
         </div>

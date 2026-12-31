@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { DESK_COLUMNS, Footer, Header, PLACE_PATH, useCameFrom } from "@/app/ui/frame";
+import { DESK_COLUMNS, Footer, Header, type Back } from "@/app/ui/frame";
 import { Chevron, Mark, type MarkName } from "@/app/ui/icons";
 import { TestBand } from "@/app/ui/network-bar";
 import { BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
@@ -34,8 +34,8 @@ interface Parts {
   more?: ReactNode;
   /** Sections under all of it, over the whole width of the page. Only on a page of its own. */
   after?: ReactNode;
-  /** Where the button at the top leads. "room": to the room the visitor came from. */
-  back?: "room" | (string & {});
+  /** Where the way back in the header leads. */
+  back?: Back;
   gap?: string;
 }
 
@@ -61,16 +61,16 @@ function SheetParts({ intro, children, outro, actions, more }: Parts) {
 }
 
 /** The frame of every page here: the header, what went wrong while reading, and the foot. */
-export function Page({ children, gap = "gap-4" }: { children: ReactNode; gap?: string }) {
+export function Page({ children, back, gap = "gap-4" }: { children: ReactNode; back?: Back; gap?: string }) {
   const { copy } = useCopy();
   const { readProblem, mode } = usePotosi();
   return (
     <>
     <TestBand />
     <div className="mx-auto w-full max-w-[440px] leading-[1.3] lg:max-w-[1200px]">
-      {/* The band above takes one line of the window, and under the page there is room for the bar of places. */}
+      {/* The band above takes one line of the window, and under one of the three places there is room for the bar. */}
       <div className={`flex ${mode === "mainnet" ? "min-h-[calc(100svh-var(--bar))]" : "min-h-[calc(100svh-2rem-1px-var(--bar))]"} flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
-        <Header />
+        <Header back={back} />
         {readProblem === null ? null : (
           <p role="alert" data-testid="first-read-problem" className="border border-edge bg-surface px-3 py-2 text-note">
             {copy.common.readFailed}
@@ -94,24 +94,14 @@ export function Page({ children, gap = "gap-4" }: { children: ReactNode; gap?: s
  * in both, so the keyboard goes headline, documents, buttons.
  */
 function DeskScreen({ intro, children, outro, actions, more, after, back, gap = "gap-4" }: Parts) {
-  const { copy } = useCopy();
-  const room = useCameFrom();
-  const target = back === "room" ? room : back;
   // With sections under both columns the words scroll away with the page: held in place, the sections would pass over them.
   const stays = after === undefined ? "desk:sticky desk:top-10" : "";
-  const named = (["account", "bonds", "dollars"] as const).find((one) => PLACE_PATH[one] === target);
   return (
-    <Page gap={gap}>
+    <Page gap={gap} back={back}>
       <main
         className={`flex flex-1 flex-col ${DESK_COLUMNS} lg:min-h-[58vh] lg:flex-none ${more === undefined ? "lg:grid-rows-[var(--intro-height,auto)_1fr]" : "lg:grid-rows-[var(--intro-height,auto)_auto_1fr]"} lg:gap-y-0 lg:pt-(--desk-top) ${gap}`}
       >
         <div ref={measured} className={`contents lg:col-start-1 lg:row-start-1 lg:row-end-[var(--intro-end,2)] lg:flex lg:flex-col lg:gap-5 lg:self-start ${stays}`}>
-          {target === undefined ? null : (
-            <Link href={target} className="-my-1 inline-flex min-h-11 w-fit items-center gap-1.5 border border-edge bg-surface px-3 text-small font-medium hover:bg-desk" data-testid="back">
-              <Chevron className="rotate-90" />
-              {named === undefined ? copy.header.back : copy.header.places[named]}
-            </Link>
-          )}
           {intro}
         </div>
         {children === undefined ? null : (
@@ -325,11 +315,12 @@ export const INLINE_LINK = "underline underline-offset-2 hover:text-positive";
 export const Block = ({ className }: { className: string }) => <span aria-hidden="true" className={`block bg-line motion-safe:animate-pulse ${className}`} />;
 
 /** Shown while the visitor's account is being read. Never a figure that is not known. */
-export function Waiting({ children, blocks }: { children?: ReactNode; blocks?: ReactNode }) {
+export function Waiting({ children, blocks, back }: { children?: ReactNode; blocks?: ReactNode; back?: Back }) {
   const { copy } = useCopy();
   const { readProblem, refresh } = usePotosi();
   return (
     <Screen
+      back={back}
       intro={
         <>
           <p role="status" className="text-body text-muted">

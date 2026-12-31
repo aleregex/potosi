@@ -35,7 +35,7 @@ function Yield({ visit }: { visit: Visit }) {
   );
   return (
     <Screen
-      back="/account"
+      back="room"
       intro={
         <>
           <Title>{t.title}</Title>

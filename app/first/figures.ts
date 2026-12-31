@@ -23,6 +23,8 @@ export function useFigures() {
     usdc: (value: bigint) => `${formatExact(value, locale)} ${copy.amount.usdc}`,
     shortUsdc: (value: bigint) => `${short(value)} ${copy.amount.usdc}`,
     shortBonds: (value: bigint) => counted(value, short(value)),
+    /** The same with no unit, where the words before it say what is counted. */
+    count: (value: bigint) => formatCount(value, locale),
     bonds: (value: bigint) => counted(value, formatCount(value, locale)),
     exactBonds: (value: bigint) => counted(value, formatExact(value, locale)),
   };
