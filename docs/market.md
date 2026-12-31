@@ -101,6 +101,7 @@ Read on <!-- figure:assets-date -->30 December 2026<!-- /figure -->. <!-- figure
 
 - **The verdict is about the token's code, not about permission.** Who may own each one, and whether a contract may hold it for others, is in its issuer's terms. We read those of USTRY only ([mainnet.md](mainnet.md#the-bond)).
 - **Holding is not enough to lend.** The price contract also wants an official value that somebody reports and two market readings that agree with it ([price.md](price.md)). USTRY has two feeds on Stellar. USDY has one, so with today's rules nobody could get dollars against it.
+- **With one feed, for less.** The source has [rules for a bond that one feed quotes](parameters.md#a-bond-with-one-price-feed), up to <!-- figure:limit-one-feed -->70%<!-- /figure -->. **They are not on testnet yet** ([release.md](release.md#the-next-release)). With them the rules could lend against <!-- figure:assets-lendable -->$557.3 million<!-- /figure --> of these bonds: <!-- figure:assets-two-feeds -->$12.1 million<!-- /figure --> with two feeds and <!-- figure:assets-one-feed -->$545.2 million<!-- /figure --> with one. `pnpm market:assets --check` reads them all again and compares. It is a size, not a promise: each bond needs a vault of its own and somebody who reports its official value. USDY's one feed is RedStone's, the one that gives USTRY's official value, and not a market price: beside a value reported by another way it catches a false report, and it does not show a fall that the issuer has not published.
 - **USDY** is the largest. Its issuer's file on Stellar describes it as a yield-bearing bank deposit product; it is listed here because public registries count it among tokenized Treasuries.
 - **deJTRSY** is a wrapped JTRSY. It is in the table and not in the total, because the shares it wraps may be counted already.
 
@@ -159,7 +160,7 @@ An example, for <!-- figure:earn-example -->$1,000,000<!-- /figure --> of bonds 
 
 The first line is a loan that is opened and paid back: it earns nothing. One turn a year is <!-- figure:earn-once -->$2,400<!-- /figure -->.
 
-The same arithmetic on the rings, for one turn a year. It is a size, not a forecast: nobody has said that they would use it. The first two lines are the part of ring 1 that is not in one hand or in a contract. The lines of ring 2 are further from today: <!-- figure:assets-largest-share -->98%<!-- /figure --> of what the vault can hold as it is is <!-- figure:assets-largest -->USDY<!-- /figure -->, and with one price feed [nobody could get dollars against it](#ring-2-the-same-network).
+The same arithmetic on the rings, for one turn a year. It is a size, not a forecast: nobody has said that they would use it. The first two lines are the part of ring 1 that is not in one hand or in a contract. The lines of ring 2 are further from today: <!-- figure:assets-largest-share -->98%<!-- /figure --> of what the vault can hold as it is is <!-- figure:assets-largest -->USDY<!-- /figure -->, and with one price feed [nobody could get dollars against it](#ring-2-the-same-network) on the contracts testnet runs.
 
 <!-- figure:earn-rings -->
 
@@ -213,7 +214,7 @@ It is [`examples/spend-without-selling.tsx`](../examples/spend-without-selling.t
 
 - 7 decimals, and the functions `balance`, `transfer`, `transfer_from` and `authorized`. Every asset issued the usual way on Stellar has them.
 - If holders need approval, approval for one more address, the vault's.
-- An official value that somebody reports, and two market readings on chain.
+- An official value that somebody reports, and two market readings on chain. One is enough in the source, [for less](parameters.md#a-bond-with-one-price-feed), and not yet on testnet.
 
 The issuer keeps every power it has: it can freeze the vault or a holder, and take bonds back ([freeze.md](freeze.md)).
 

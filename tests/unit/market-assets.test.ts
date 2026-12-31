@@ -6,6 +6,7 @@ import {
   decimal,
   dollarsOf,
   judge,
+  lendable,
   LENDING,
   pageNames,
   parseAllNetworks,
@@ -46,6 +47,25 @@ const OPEN = made("OPEN", 1_000, { decimals: 7, functions: everything, approvalR
 const GATED = made("GATED", 200, { decimals: 7, functions: everything, approvalRequired: true });
 const OTHER = made("OTHER", 30, { decimals: 18, functions: ["decimals", "balance", "transfer"], approvalRequired: true });
 const WRAPPER = made("WRAPPER", 4, { decimals: 7, functions: everything, approvalRequired: false }, "OPEN");
+
+describe("what the rules can lend against", () => {
+  const feed = { contract: "C-FEED", value: "1", at: "2026-01-01T00:00:00.000Z" };
+  const quoted = (asset: MeasuredAsset, official: boolean, market: boolean): MeasuredAsset => ({
+    ...asset,
+    feeds: { official: official ? feed : null, market: market ? feed : null },
+  });
+
+  it("is what the vault can hold, by how many prices a contract can read", () => {
+    const two = quoted(OPEN, true, true);
+    const official = quoted({ ...OPEN, dollars: 50 }, true, false);
+    const market = quoted({ ...OPEN, dollars: 7 }, false, true);
+    expect(lendable([two, official, market, OPEN])).toEqual({ twoFeeds: 1_000, oneFeed: 57, total: 1_057 });
+  });
+
+  it("leaves out what needs approval, what the vault cannot hold and what wraps another", () => {
+    expect(lendable([GATED, OTHER, WRAPPER].map((asset) => quoted(asset, true, true)))).toEqual({ twoFeeds: 0, oneFeed: 0, total: 0 });
+  });
+});
 
 describe("the verdict", () => {
   it("has one answer for each kind of token", () => {
@@ -146,6 +166,10 @@ describe("the recorded rings", () => {
   it("adds up, largest first, with every asset we look for", () => {
     const { total, assets } = recorded.ringTwo;
     expect(ringTwoTotals(assets)).toEqual(total);
+    const can = lendable(assets);
+    expect(can.twoFeeds).toBeGreaterThan(0);
+    expect(can.oneFeed).toBeGreaterThan(0);
+    expect(can.total).toBeLessThanOrEqual(total.byVerdict["as-is"]);
     expect(assets.map((asset) => asset.dollars)).toEqual(assets.map((asset) => asset.dollars).sort((a, b) => b - a));
     expect(assets.map((asset) => asset.code).sort()).toEqual(ASSETS.map((asset) => asset.code).sort());
   });
@@ -184,6 +208,7 @@ describe("the check", () => {
     expect(assetDrift(OPEN, { ...OPEN, flags: { ...OPEN.flags, approval: true } })).toHaveLength(1);
     expect(assetDrift(OPEN, { ...OPEN, verdict: "not-possible" })).toHaveLength(1);
     expect(assetDrift(OPEN, { ...OPEN, feeds })).toHaveLength(1);
+    expect(assetDrift(OPEN, { ...OPEN, feeds: { official: null, market: feeds.official } })).toHaveLength(1);
   });
 
   it("reports a moved total, a changed fee and an asset its issuer no longer names", () => {
