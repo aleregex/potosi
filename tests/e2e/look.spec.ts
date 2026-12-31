@@ -1,5 +1,5 @@
 /** How the app looks and is walked through: day and night, the places of the app, and the drawings of the first screen. */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE } from "./mode";
 import { enterTest, fits, goPlace, openLogin, tid } from "./nav";
@@ -257,11 +257,11 @@ test("the drawings of the first screen are named, are asked for late, and none i
     await picture.scrollIntoViewIfNeeded();
     await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   }
-  // On a phone each answer is read before its picture. On a desk they are side by side.
+  // Each picture is over its words. The yield is as large as a step, so on a desk its picture is beside them.
   for (const id of ["yield", "cost", "risk"] as const) {
     const [words, drawing] = [(await tid(page, `question-${id}`).boundingBox())!, (await page.getByRole("img", { name: t.enter.pictures[id], exact: true }).boundingBox())!];
-    if (isMobile) expect(words.y + words.height).toBeLessThanOrEqual(drawing.y);
-    else expect(words.x + words.width <= drawing.x || drawing.x + drawing.width <= words.x).toBe(true);
+    if (isMobile || id !== "yield") expect(drawing.y + drawing.height).toBeLessThanOrEqual(words.y);
+    else expect(drawing.x + drawing.width).toBeLessThanOrEqual(words.x);
   }
   expect(await fits(page)).toBe(true);
 });
@@ -381,6 +381,60 @@ test("the picture of the first screen has every drawing and is in the first view
   for (const seen of [page.getByRole("heading", { level: 1 }), hero, tid(page, "enter-start")]) await expect(seen).toBeInViewport({ ratio: 1 });
   // The places are an account's: before entering there is no bar to stand over the button.
   await expect(tid(page, "place-bar")).toHaveCount(0);
+});
+
+test("the first view is the window's: whole, with nothing of the next section, and the page ends on its one action", async ({ page, isMobile }) => {
+  for (const [width, height] of isMobile ? [[390, 844], [360, 740]] : [[1440, 900], [1280, 720], [1290, 670], [1512, 982], [1024, 768], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    for (const seen of [page.getByRole("heading", { level: 1 }), tid(page, "hero-picture"), tid(page, "enter-start"), tid(page, "enter-note")]) await expect(seen, `${width}`).toBeInViewport({ ratio: 1 });
+    expect((await tid(page, "how-strip").boundingBox())!.y, `${width}`).toBeGreaterThanOrEqual(height - 1);
+    // On a desk the picture is the larger half.
+    if (!isMobile) expect((await tid(page, "hero-picture").boundingBox())!.width / width).toBeGreaterThan(0.4);
+  }
+  const end = tid(page, "enter-end-start");
+  await end.scrollIntoViewIfNeeded();
+  await expect(end).toHaveAttribute("href", /\/login$/);
+  expect((await end.boundingBox())!.y).toBeGreaterThan((await tid(page, "question-risk").boundingBox())!.y);
+});
+
+test("every section of the first screen begins at the same left edge", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const left = (part: Locator) => part.evaluate((element) => element.getBoundingClientRect().left);
+  for (const width of isMobile ? [390, 360] : [1280, 1290, 1440, 1728]) {
+    await page.setViewportSize({ width, height: 900 });
+    const edge = await left(page.getByRole("banner").getByRole("link").first());
+    const step = (number: number) => tid(page, "how-track").locator(`[data-step="${number}"]`);
+    const parts: Record<string, Locator> = {
+      headline: page.getByRole("heading", { level: 1 }),
+      start: tid(page, "enter-start"),
+      how: page.locator("#how-title"),
+      "step 1": step(1).getByRole("heading", { level: 3 }),
+      "step 3": step(3).getByRole("heading", { level: 3 }),
+      cost: tid(page, "question-cost").getByRole("heading"),
+      end: tid(page, "enter-end").getByRole("heading"),
+      "end button": tid(page, "enter-end-start"),
+      proof: tid(page, "enter-proof"),
+      foot: page.getByRole("contentinfo").getByRole("link").first(),
+    };
+    for (const [name, part] of Object.entries(parts)) expect(Math.abs((await left(part)) - edge), `${name} at ${width}`).toBeLessThanOrEqual(1);
+    // In the second step the picture is at the left: its orbit begins at the edge, not the empty ground around it.
+    if (!isMobile) expect(Math.abs((await left(step(2).locator("ellipse"))) - edge), `step 2 at ${width}`).toBeLessThanOrEqual(8);
+  }
+});
+
+test("on a desk the pictures of the steps change sides, and on a phone each is over its words", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  for (const step of [1, 2, 3]) {
+    const one = tid(page, "how-track").locator(`[data-step="${step}"]`);
+    const [scene, words] = [(await one.locator("> div").first().boundingBox())!, (await one.locator("> div").last().boundingBox())!];
+    if (isMobile) expect(scene.y + scene.height).toBeLessThanOrEqual(words.y);
+    // The last tenth of the second scene has nothing drawn but half a coin.
+    else if (step === 2) expect(scene.x + scene.width * 0.96).toBeLessThanOrEqual(words.x);
+    else expect(words.x + words.width).toBeLessThanOrEqual(scene.x);
+  }
 });
 
 test("the picture of the first screen makes no width of its own", async ({ page }) => {

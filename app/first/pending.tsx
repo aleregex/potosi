@@ -57,14 +57,14 @@ function useWatch(pending: Pending | null, { client }: Visit, found: (receipt: s
 /** What the operation was, in the words of its own button. */
 function useName(): (pending: Pending) => string {
   const { copy } = useCopy();
-  const { exactMoney, exactBonds, usdc } = useFigures();
+  const { typed } = useFigures();
   return ({ kind, amount }) => {
-    if (kind === "deposit" || kind === "withdraw") return fill(copy.move[kind].submit, { bonds: exactBonds(amount) });
-    if (kind === "sell") return fill(copy.sell.submit, { bonds: exactBonds(amount) });
-    if (kind === "send") return fill(copy.send.submit, { amount: exactMoney(amount) });
-    if (kind === "exit") return fill(copy.exit.submit, { amount: exactMoney(amount) });
-    if (kind === "buy") return fill(copy.buy.submit, { usdc: usdc(amount) });
-    return fill(kind === "mint" ? copy.get.submit : copy.giveBack.submit, { amount: exactMoney(amount) });
+    if (kind === "deposit" || kind === "withdraw") return fill(copy.move[kind].submit, { bonds: typed.bonds(amount) });
+    if (kind === "sell") return fill(copy.sell.submit, { bonds: typed.bonds(amount) });
+    if (kind === "send") return fill(copy.send.submit, { amount: typed.dollars(amount) });
+    if (kind === "exit") return fill(copy.exit.submit, { amount: typed.dollars(amount) });
+    if (kind === "buy") return fill(copy.buy.submit, { usdc: typed.usdc(amount) });
+    return fill(kind === "mint" ? copy.get.submit : copy.giveBack.submit, { amount: typed.dollars(amount) });
   };
 }
 

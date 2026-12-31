@@ -11,7 +11,7 @@ import { OperationDays, OperationsLoading } from "./operations";
 import { PlaceButton, PlaceFigure, PlaceScreen, type AtPlaceNow } from "./place-screen";
 
 /** How many movements the place shows. The rest are in the full list. */
-export const LAST = 5;
+export const LAST = 20;
 
 /** The third place: the dollars and where they are, sending and receiving them, and everything the account did. */
 export function AccountScreen() {

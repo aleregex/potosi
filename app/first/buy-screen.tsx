@@ -81,7 +81,7 @@ function NoDesk() {
 /** What has to happen before anything can be bought, over the form. */
 function FirstToBuy({ lacks, visit }: { lacks: NoPurchase; visit: BuyVisit }) {
   const { copy } = useCopy();
-  const { usdc } = useFigures();
+  const { typed } = useFigures();
   const t = copy.buy;
   if (lacks === "usdc") {
     return (
@@ -89,7 +89,7 @@ function FirstToBuy({ lacks, visit }: { lacks: NoPurchase; visit: BuyVisit }) {
         lacks={lacks}
         text={
           <>
-            {t.have} <span data-testid="buy-usdc">{usdc(visit.desk.usdc)}</span>.
+            {t.have} <span data-testid="buy-usdc">{typed.usdc(visit.desk.usdc)}</span>.
           </>
         }
       >
@@ -131,7 +131,7 @@ function TestUsdcButton({ visit, look }: { visit: BuyVisit; look: keyof typeof B
 
 function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: NoPurchase | null }) {
   const { copy } = useCopy();
-  const { usdc, bonds, fineMoney } = useFigures();
+  const { typed, bonds, fineMoney } = useFigures();
   const { client, account, desk } = visit;
   const send = useSend(visit);
   const t = copy.buy;
@@ -141,7 +141,7 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
   const input = useAmount(off ? null : most, most);
   const { amount } = input;
   const receives = price === null ? 0n : bondsFor(amount, price);
-  const limit = { usdc: usdc(most) };
+  const limit = { usdc: typed.usdc(most) };
 
   /** Buys, and then deposits what was bought. The receipt of the purchase says whether the second one happened. */
   async function buy(step: (at: StepName) => void): Promise<string> {
@@ -171,7 +171,7 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
             label={t.amount}
             unit="usdc"
             input={input}
-            hint={fill(t.upTo, { usdc: usdc(desk.usdc) })}
+            hint={fill(t.upTo, { usdc: typed.usdc(desk.usdc) })}
             above={fill(most === desk.usdc ? t.above : t.aboveStock, limit)}
             off={off}
           />
@@ -179,7 +179,7 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
         lines={
           <>
             <Line label={t.pay} testId="buy-pay">
-              {usdc(amount)}
+              {typed.usdc(amount)}
             </Line>
             <Line label={t.receive} testId="buy-receive">
               {bonds(receives)}
@@ -211,7 +211,7 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
             doing={{ title: fill(copy.progress.doing.buy, { bonds: bonds(receives) }), steps: ["buy", "deposit"] }}
             action={(step) => hold(() => buy(step))}
           >
-            {off ? copy.meta.buy : input.fault === "above" ? copy.amount.less : receives === 0n ? t.empty : fill(t.submit, { usdc: usdc(amount) })}
+            {off ? copy.meta.buy : input.fault === "above" ? copy.amount.less : receives === 0n ? t.empty : fill(t.submit, { usdc: typed.usdc(amount) })}
           </ActionButton>
         }
       />

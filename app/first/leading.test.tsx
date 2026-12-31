@@ -228,7 +228,7 @@ describe("a page that was loaded again in the middle of an operation", () => {
     expect(await text("pending-line")).toBe("On its way: Set aside 400 bonds. ");
     act(() => void run("deposit", 400));
     await waitFor(() => expect(screen.queryByTestId("pending-line")).toBeNull(), { timeout: 4_000 });
-    expect(await text("aside")).toBe("Bonds set aside: 400");
+    expect(await text("aside")).toBe("400");
   });
 
   it("gives the form back when it can no longer happen", async () => {

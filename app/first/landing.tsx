@@ -4,17 +4,16 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
 import { LIVE_PARAMS, formatShare, formatYearlyRate, type PriceInfo } from "@/lib/potosi";
-import { Coin } from "./coin";
 import { useCloseDelay } from "./figures";
+import { SilverCoin } from "./hero-picture";
+import styles from "./landing.module.css";
 import { Block, ButtonLink } from "./parts";
 
-const HEADING = "font-serif text-[26px] font-semibold leading-[1.15] lg:text-[34px]";
-
-/** The drawings under the first view. Each is a metaphor beside its text, never in its place: rates, costs and limits are only in words. */
-const PICTURES = { yield: "treasury-source", cost: "loan-cost", risk: "risk-collateral", mint: "minting-process" } as const;
+/** The drawings under the steps. Each is a metaphor beside its text, never in its place: rates, costs and limits are only in words. */
+const PICTURES = { yield: "treasury-source", cost: "loan-cost", risk: "risk-collateral" } as const;
 
 /** One of them, without a frame. It is asked for when it is about to be seen. */
-function Vignette({ name, className = "" }: { name: keyof typeof PICTURES; className?: string }) {
+function Vignette({ name, className }: { name: keyof typeof PICTURES; className: string }) {
   const { copy } = useCopy();
   return (
     // eslint-disable-next-line @next/next/no-img-element -- already in its final size and format
@@ -22,7 +21,11 @@ function Vignette({ name, className = "" }: { name: keyof typeof PICTURES; class
   );
 }
 
-/** Three questions with their whole answer beside a picture: a sentence, and under it what else is true, one line each. `read` is the price that the server read. */
+/**
+ * What a person asks once the steps are clear. First who pays the yield: one
+ * statement with its figure, as large as a step. Then, side by side, what it
+ * costs and what can go wrong, whole and in sight. `read` is the price that the server read.
+ */
 export function Questions({ read }: { read: PriceInfo | null }) {
   const { copy, locale } = useCopy();
   const { snapshot } = usePotosi();
@@ -32,59 +35,63 @@ export function Questions({ read }: { read: PriceInfo | null }) {
   const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = LIVE_PARAMS;
   const delay = useCloseDelay();
   const answers = [
-    { id: "yield", ...t.yield, figures: {} },
     { id: "cost", ...t.cost, figures: { sell: share(sellFeeBps), swap: share(redeemFeeBps) } },
     { id: "risk", ...t.risk, figures: { line: share(closeLtvBps), delay, swap: share(redeemFromMinLtvBps) } },
   ] as const;
   return (
-    <section className="flex flex-col gap-8 lg:gap-14" data-testid="questions">
-      {answers.map(({ id, title, text, also, figures }) => (
-        <div key={id} className="group grid items-center gap-5 border-t border-edge pt-7 lg:grid-cols-2 lg:gap-x-[72px] lg:pt-14">
-          <div className="flex flex-col gap-2.5 lg:group-even:order-2" data-testid={`question-${id}`}>
-            <h2 className={HEADING}>{title}</h2>
-            <p className="max-w-[540px] text-pretty text-lead leading-[1.5]">{fill(text, figures)}</p>
-            <ul className="mt-1.5 max-w-[540px] divide-y divide-line border-t border-line text-body leading-[1.5] text-muted *:text-pretty *:py-2.5">
-              {id === "yield" ? (
-                <li className="font-medium text-positive" data-testid="enter-rate">
-                  {price ? fill(t.yield.rate, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) }) : <Block className="my-1 inline-block h-3.5 w-40 align-middle" />}
-                </li>
-              ) : null}
-              {also.map((one) => (
-                <li key={one}>{fill(one, figures)}</li>
-              ))}
-            </ul>
-          </div>
-          <Vignette name={id} className="mx-auto max-w-[340px] lg:max-w-[480px]" />
+    <section className="flex flex-col gap-[inherit]" data-testid="questions">
+      <div className={`grid items-center gap-6 ${styles.yield}`}>
+        <Vignette name="yield" className="" />
+        <div className="flex flex-col gap-4 lg:gap-6" data-testid="question-yield">
+          <h2 className={`font-serif font-semibold ${styles.statement}`}>
+            <span className="text-positive" data-testid="enter-rate">
+              {price ? fill(t.yield.rate, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) }) : <Block className="inline-block h-[0.7em] w-[8em] max-w-full" />}
+            </span>{" "}
+            {t.yield.title}
+          </h2>
+          <p className="max-w-[460px] text-pretty text-lead leading-[1.5] text-muted lg:text-[21px]">{t.yield.text}</p>
         </div>
-      ))}
-      <div className="lg:max-w-[360px]">
-        <ButtonLink href="/proof" look="outlined" testId="enter-proof">
-          {copy.enter.proof}
-        </ButtonLink>
+      </div>
+      <div className="grid gap-[72px] lg:grid-cols-2 lg:gap-12">
+        {answers.map(({ id, title, text, also, figures }) => (
+          <div key={id} className="flex flex-col gap-5 lg:gap-7">
+            <Vignette name={id} className="-translate-x-[4.3%] max-w-[260px] lg:max-w-[340px]" />
+            <div className="flex flex-col gap-3" data-testid={`question-${id}`}>
+              <h2 className="font-serif text-[26px] font-semibold leading-[1.15] lg:text-[32px]">{title}</h2>
+              <p className="text-pretty text-lead leading-[1.5]">{fill(text, figures)}</p>
+              <ul className="mt-1 flex flex-col gap-3 text-body leading-[1.5] text-muted *:text-pretty">
+                {also.map((one) => (
+                  <li key={one}>{fill(one, figures)}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   );
 }
 
-/** Where the name comes from, with the seal that has the saying on its rim. The picture is of the old mint, not of how digital dollars are made. */
-export function TheName() {
+/** The end of the page: the same one action as at its top, beside the coin of the first view. */
+export function Closing() {
   const { copy } = useCopy();
-  const { title, text, more } = copy.enter.name;
+  const { account } = usePotosi();
+  const t = copy.enter;
+  const entered = account !== null;
   return (
-    <section className="grid items-center gap-5 border-t border-edge pt-7 lg:grid-cols-2 lg:gap-x-[72px] lg:pt-14" data-testid="the-name">
-      <div className="flex flex-col gap-2.5 lg:order-2">
-        <div className="flex max-w-[540px] items-center justify-between gap-5">
-          <h2 className={HEADING}>{title}</h2>
-          <Coin legend={copy.enter.coin} className="size-20 shrink-0 lg:size-24" />
-        </div>
-        <p className="max-w-[540px] text-lead leading-[1.5]">{text}</p>
-        <div className="mt-1.5 w-fit">
-          <ButtonLink href="/about" look="quiet" testId="enter-about">
-            {more}
+    <section className={styles.closing} data-testid="enter-end">
+      <div className="flex w-full flex-col gap-6 max-lg:order-2 lg:gap-8">
+        <h2 className={`font-serif font-semibold ${styles.statement}`}>{entered ? t.closing.back : t.closing.title}</h2>
+        <div className="flex flex-col gap-2.5 lg:max-w-[360px]">
+          <ButtonLink href={entered ? "/bonds" : "/login"} look="primary" testId="enter-end-start">
+            {entered ? t.resume : t.begin}
+          </ButtonLink>
+          <ButtonLink href="/proof" look="outlined" testId="enter-proof">
+            {t.proof}
           </ButtonLink>
         </div>
       </div>
-      <Vignette name="mint" className="mx-auto max-w-[340px] lg:max-w-[480px]" />
+      <SilverCoin className="w-40 lg:w-[280px]" />
     </section>
   );
 }

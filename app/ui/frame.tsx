@@ -187,8 +187,9 @@ const BACK = "-my-[9px] inline-flex h-11 shrink-0 items-center gap-2 border bord
  * The one line at the top of every page. In a place: the brand, the places where
  * the window is wide, and the gear of the settings. On any other page: the way
  * back, and the brand. Whoever has no account also has the light and the language.
+ * `bare` has no line under it: the first screen, where nothing begins there.
  */
-export function Header({ back }: { back?: Back }) {
+export function Header({ back, bare = false }: { back?: Back; bare?: boolean }) {
   useKeptTheme();
   const { copy } = useCopy();
   const place = useAtPlace();
@@ -196,7 +197,7 @@ export function Header({ back }: { back?: Back }) {
   const target = useBack(back);
   if (place) {
     return (
-      <header className={HEADER}>
+      <header className={`${HEADER} ${RULE}`}>
         <Brand />
         <PlaceLinks />
         <Controls />
@@ -209,7 +210,7 @@ export function Header({ back }: { back?: Back }) {
     );
   }
   return (
-    <header className={HEADER}>
+    <header className={`${HEADER} ${bare ? "" : RULE}`}>
       {target === undefined ? null : (
         <Link href={target} aria-label={copy.header.back} className={BACK} data-testid="back">
           <Chevron className="rotate-90" />
@@ -223,7 +224,8 @@ export function Header({ back }: { back?: Back }) {
   );
 }
 
-const HEADER = "flex min-h-[59px] items-center justify-between gap-3 border-b border-edge pb-3.5";
+const HEADER = "flex min-h-[59px] items-center justify-between gap-3 pb-3.5";
+const RULE = "border-b border-edge";
 
 const LINK = "inline-flex min-h-11 items-center text-small font-medium text-ink hover:text-muted";
 const CHOICE = "inline-flex min-h-11 items-center border border-edge px-3.5 font-medium hover:bg-desk";

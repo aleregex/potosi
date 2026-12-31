@@ -74,8 +74,10 @@ async function shoot(page: Page, name: string, sign: Locator, margin?: typeof MA
   await page.screenshot({ path, animations: "disabled", fullPage: true, clip: { x: x - margin.x, y: y - margin.y, width: width + 2 * margin.x, height: height + 2 * margin.y } });
 }
 
-/** The simulated clock goes on for some days, so that the bonds have a history of their own. */
+/** The simulated clock goes on for some days, so that the bonds have a history of their own. From Bonds, and back to it. */
 async function letDaysPass(page: Page): Promise<void> {
+  // Until its address is there, going back would lead to the place before it.
+  await page.waitForURL("**/bonds");
   await page.goto(new URL("/price", page.url()).href);
   for (const day of ["monday", "friday", "monday"]) {
     await tid(page, `clock-${day}`).click();
@@ -90,33 +92,35 @@ async function letDaysPass(page: Page): Promise<void> {
 async function walk(page: Page, url: string, prefix: string): Promise<void> {
   const step = (name: string, sign: string) => shoot(page, `${prefix}-${name}`, tid(page, sign));
   await page.goto(url);
-  await step("1-enter", "enter-start");
+  await step("01-enter", "enter-start");
   await tid(page, "enter-start").click();
   await tid(page, "enter-test").click();
-  await step("2-bonds", "get-bonds");
+  await step("02-bonds", "get-bonds");
   await tid(page, "get-bonds").click();
   await tid(page, "go-sell").waitFor();
   // Every action opens over its place.
   await tid(page, "place-loan").click();
-  await step("3-loan", "go-get");
+  await step("03-loan", "go-get");
   await tid(page, "go-get").click();
-  await step("4-amount", "get-submit");
+  await step("04-amount", "get-submit");
   await tid(page, "get-submit").click();
-  await step("5-receipt", "receipt-amount");
+  await step("05-receipt", "receipt-amount");
   await tid(page, "back-to-account").click();
   await tid(page, "place-bonds").click();
   await letDaysPass(page);
-  await step("6-bonds", "growth-bars");
+  await step("06-bonds", "growth-bars");
+  await tid(page, "place-account").click();
+  await step("07-account", "operations-day");
   await tid(page, "place-loan").click();
   await tid(page, "go-give-back").click();
-  await step("7-give-back", "give-back-submit");
+  await step("08-give-back", "give-back-submit");
   await tid(page, "give-back-submit").click();
   await tid(page, "receipt-withdraw").click();
   await tid(page, "withdraw-submit").click();
   await tid(page, "go-free").click();
-  await step("8-free", "ask-too-much");
+  await step("09-free", "ask-too-much");
   await tid(page, "ask-too-much").click();
-  await step("9-refused", "refused-received");
+  await step("10-refused", "refused-received");
 }
 
 async function open(browser: Browser, viewport: typeof DESKTOP, scale: number): Promise<Page> {
@@ -140,9 +144,16 @@ async function photograph(url: string): Promise<void> {
   }
 }
 
-/** Few colours, no dithering: the screens are flat, so the text stays as sharp as it was. */
+/** Few colours, no dithering: the screens are flat, so the text stays as sharp as it was. One with a large drawing takes fewer until it is light enough. */
 function reduce(from: string, to: string): void {
-  run("ffmpeg", ["-v", "error", "-y", "-i", join(raw, `${from}.png`), "-vf", "split[a][b];[a]palettegen=max_colors=64:reserve_transparent=0[p];[b][p]paletteuse=dither=none", "-frames:v", "1", "-update", "1", "-compression_level", "100", "-pred", "mixed", join(ROOT, IMAGES, to)]);
+  for (const colors of [64, 56, 48]) {
+    quantize(from, to, colors);
+    if (statSync(join(ROOT, IMAGES, to)).size <= MAX_PICTURE_BYTES) return;
+  }
+}
+
+function quantize(from: string, to: string, colors: number): void {
+  run("ffmpeg", ["-v", "error", "-y", "-i", join(raw, `${from}.png`), "-vf", `split[a][b];[a]palettegen=max_colors=${colors}:reserve_transparent=0[p];[b][p]paletteuse=dither=none`, "-frames:v", "1", "-update", "1", "-compression_level", "100", "-pred", "mixed", join(ROOT, IMAGES, to)]);
 }
 
 function animate(): void {

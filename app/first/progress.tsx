@@ -9,6 +9,7 @@ import { isPotosiError } from "@/lib/potosi";
 import { BUTTON, BUTTON_SHAPE, failureText } from "./button-look";
 import { Shell } from "./shell";
 import { StatusLine } from "./status-line";
+import { SamePlace } from "./same-place";
 
 /** After this long the wait says that it is still at it. */
 export const STILL_WORKING_MS = 15_000;
@@ -96,10 +97,12 @@ export function useSignatures(count: number): string | null {
   return signer === "wallet" ? copy.progress.two : copy.progress.twoPasskey;
 }
 
-/** The same in a line under a button. */
-export function TwoSignatures({ count }: { count: number }) {
+/** The same in a line over a button. `reserve`: another amount may need two, and the line has its room already. */
+export function TwoSignatures({ count, reserve = false }: { count: number; reserve?: boolean }) {
   const text = useSignatures(count);
-  return text === null ? null : (
+  const other = useSignatures(reserve ? 2 : count);
+  if (text === null) return other === null ? null : <SamePlace texts={[other]} className="text-balance text-center text-small font-medium leading-[1.4]">{null}</SamePlace>;
+  return (
     <p data-testid="two-signatures" className="text-balance text-center text-small font-medium leading-[1.4]">
       {text}
     </p>

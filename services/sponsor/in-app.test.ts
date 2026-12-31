@@ -73,7 +73,7 @@ beforeEach(() => {
   vi.stubEnv("POTOSI_SPONSOR_NETWORK_PASSPHRASE", "");
   fake.chain = {
     wasmHashOf: vi.fn(async () => ACCOUNT_WASM),
-    send: vi.fn(async () => ({ hash: "ab".repeat(32), validUntil: 123 })),
+    send: vi.fn<Chain["send"]>(async (_func, _auth, _account, passed) => (passed(), { hash: "ab".repeat(32), validUntil: 123 })),
   };
 });
 

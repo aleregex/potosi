@@ -8,10 +8,10 @@ export const ANIMATION = "walk.gif";
 
 /** File in docs/img, and the step of scripts/readme-shots.ts it comes from. */
 export const PICTURES: Record<string, string> = {
-  "phone-enter.png": "phone-1-enter",
-  "phone-account.png": "phone-6-bonds",
-  "phone-receipt.png": "phone-5-receipt",
-  "phone-refused.png": "phone-9-refused",
+  "phone-enter.png": "phone-01-enter",
+  "phone-account.png": "phone-06-bonds",
+  "phone-receipt.png": "phone-05-receipt",
+  "phone-refused.png": "phone-10-refused",
   "desktop-february.png": "desktop-february",
   "desktop-proof.png": "desktop-proof",
 };

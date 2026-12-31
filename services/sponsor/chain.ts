@@ -1,5 +1,5 @@
 /** The sponsor's side of testnet: it is the source of the transaction and pays for it. */
-import { Networks, Operation, TransactionBuilder, rpc, xdr, type Account, type Keypair } from "@stellar/stellar-sdk";
+import { Account, Networks, Operation, TransactionBuilder, rpc, xdr, type Keypair, type Transaction } from "@stellar/stellar-sdk";
 import { Refusal } from "./refusal.ts";
 import { strangerIn } from "./rules.ts";
 
@@ -16,8 +16,12 @@ export interface Sent {
 export interface Chain {
   /** The code a contract runs, or null when there is no such contract. */
   wasmHashOf(contractId: string): Promise<string | null>;
-  /** `account` is the passkey account the call is for: the one contract of its own it may touch. */
-  send(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], account: string): Promise<Sent>;
+  /**
+   * `account` is the passkey account the call is for: the one contract of its own it may touch.
+   * `passed` is called once, when the network's simulation has accepted the call with its
+   * signature and before anything is sent. What it throws stops the call.
+   */
+  send(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], account: string, passed: () => void): Promise<Sent>;
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -35,9 +39,9 @@ export function testnetChain(rpcUrl: string, keypair: Keypair, maxFee: bigint): 
     return account;
   }
 
-  async function sendOne(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], account: string): Promise<{ sent: Sent; settled: Promise<void> }> {
-    const validUntil = Math.floor(Date.now() / 1000) + VALID_SECS;
-    const draft = new TransactionBuilder(await source(), { fee: INCLUSION_FEE, networkPassphrase: Networks.TESTNET })
+  /** The transaction of a call that the network accepts and the sponsor may pay for, not signed yet. */
+  async function prepare(from: Account, validUntil: number, func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], account: string): Promise<Transaction> {
+    const draft = new TransactionBuilder(from, { fee: INCLUSION_FEE, networkPassphrase: Networks.TESTNET })
       .addOperation(Operation.invokeHostFunction({ func, auth }))
       .setTimebounds(0, validUntil)
       .build();
@@ -50,6 +54,12 @@ export function testnetChain(rpcUrl: string, keypair: Keypair, maxFee: bigint): 
     }
     const transaction = rpc.assembleTransaction(draft, simulation).build();
     if (BigInt(transaction.fee) > maxFee) throw new Refusal(422, "This call costs more than the sponsor pays for one.");
+    return transaction;
+  }
+
+  async function sendOne(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], account: string): Promise<{ sent: Sent; settled: Promise<void> }> {
+    const validUntil = Math.floor(Date.now() / 1000) + VALID_SECS;
+    const transaction = await prepare(await source(), validUntil, func, auth, account);
     transaction.sign(keypair);
 
     const sent = { hash: Buffer.from(transaction.hash()).toString("hex"), validUntil };
@@ -90,7 +100,12 @@ export function testnetChain(rpcUrl: string, keypair: Keypair, maxFee: bigint): 
         return null;
       }
     },
-    send(func, auth, account) {
+    async send(func, auth, account, passed) {
+      // Simulated before it waits in line, where one that the network refuses would hold up the
+      // others, and again when its turn comes: what it reads may have changed. A simulation does
+      // not look at the sequence number.
+      await prepare(new Account(keypair.publicKey(), "0"), 0, func, auth, account);
+      passed();
       const sending = queue.then(() => sendOne(func, auth, account));
       queue = sending.then(({ settled }) => settled).catch(() => {});
       return sending.then(({ sent }) => sent);

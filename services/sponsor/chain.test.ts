@@ -8,6 +8,7 @@ import { NOT_FOUND, recorded, stubNetwork } from "../../lib/potosi/soroban/testi
 import { testnetChain, type Chain } from "./chain.ts";
 import { sponsorHandler } from "./handler.ts";
 import { Meter } from "./limits.ts";
+import { Refusal } from "./refusal.ts";
 import { ACCOUNT_WASM } from "./rules.ts";
 
 const ACCOUNT = StrKey.encodeContract(new Uint8Array(32).fill(7));
@@ -65,8 +66,8 @@ it("no answer to the sending is told as sent, with the hash to look it up by", a
 });
 
 it("the next transaction waits until that one is found", async () => {
-  void chain.send(func, [auth], ACCOUNT).catch(() => {});
-  const next = chain.send(func, [auth], ACCOUNT);
+  void chain.send(func, [auth], ACCOUNT, () => {}).catch(() => {});
+  const next = chain.send(func, [auth], ACCOUNT, () => {});
   await vi.advanceTimersByTimeAsync(10_000);
   expect(sendings()).toBe(1);
   stub.transaction = [recorded.transactions.deposit];
@@ -76,8 +77,8 @@ it("the next transaction waits until that one is found", async () => {
 });
 
 it("or until it can no longer be applied", async () => {
-  void chain.send(func, [auth], ACCOUNT).catch(() => {});
-  void chain.send(func, [auth], ACCOUNT).catch(() => {});
+  void chain.send(func, [auth], ACCOUNT, () => {}).catch(() => {});
+  void chain.send(func, [auth], ACCOUNT, () => {}).catch(() => {});
   await vi.advanceTimersByTimeAsync(50_000);
   expect(sendings()).toBe(1);
   await vi.advanceTimersByTimeAsync(20_000);
@@ -87,5 +88,43 @@ it("or until it can no longer be applied", async () => {
 it("a transaction that the network refused is still told as not sent", async () => {
   dropped = 0;
   stub.send = { status: "TRY_AGAIN_LATER", hash: "", latestLedger: 1, latestLedgerCloseTime: 1 };
-  await expect(chain.send(func, [auth], ACCOUNT)).rejects.toMatchObject({ status: 503 });
+  await expect(chain.send(func, [auth], ACCOUNT, () => {})).rejects.toMatchObject({ status: 503 });
+});
+
+it("a call that the simulation refuses is not sent, does not count as passed and does not wait in line", async () => {
+  void chain.send(func, [auth], ACCOUNT, () => {}).catch(() => {});
+  await vi.advanceTimersByTimeAsync(100);
+  expect(sendings()).toBe(1);
+  // The first one is still looked for, which keeps the line busy.
+  stub.simulation = { error: "HostError: Error(Auth, InvalidAction)" };
+  const passed = vi.fn();
+  const refused = expect(chain.send(func, [auth], ACCOUNT, passed)).rejects.toMatchObject({ status: 422, contractError: "HostError: Error(Auth, InvalidAction)" });
+  await vi.advanceTimersByTimeAsync(100);
+  await refused;
+  expect(passed).not.toHaveBeenCalled();
+  expect(sendings()).toBe(1);
+});
+
+it("a call that passed and is over a limit is not sent", async () => {
+  const send = chain.send(func, [auth], ACCOUNT, () => {
+    throw new Refusal(429, "Too many requests in a minute.");
+  });
+  const refused = expect(send).rejects.toMatchObject({ status: 429 });
+  await vi.advanceTimersByTimeAsync(5_000);
+  await refused;
+  expect(sendings()).toBe(0);
+});
+
+it("a call that stopped being valid while it waited is not sent, and counted once", async () => {
+  void chain.send(func, [auth], ACCOUNT, () => {}).catch(() => {});
+  const passed = vi.fn();
+  const refused = expect(chain.send(func, [auth], ACCOUNT, passed)).rejects.toMatchObject({ status: 422 });
+  await vi.advanceTimersByTimeAsync(100);
+  expect(passed).toHaveBeenCalledTimes(1);
+  stub.simulation = { error: "HostError: Error(Contract, #4)" };
+  stub.transaction = [recorded.transactions.deposit];
+  await vi.advanceTimersByTimeAsync(5_000);
+  await refused;
+  expect(passed).toHaveBeenCalledTimes(1);
+  expect(sendings()).toBe(1);
 });
