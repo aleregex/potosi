@@ -29,7 +29,7 @@ export function FreeScreen() {
   // Receiving test bonds is where everybody starts, not something to be done with.
   const nothingDone = operations?.items.every(({ kind }) => kind === "faucet");
   const visit = useVisit(({ statement }) =>
-    statement.owed > 0n || statement.bonds === 0n || (statement.kept === 0n && nothingDone) ? "/account" : null,
+    statement.owed > 0n || statement.bonds === 0n || (statement.kept === 0n && nothingDone) ? "/bonds" : null,
   );
   const kept = visit !== null && visit.statement.kept > 0n && !asking;
 

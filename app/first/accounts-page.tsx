@@ -20,7 +20,7 @@ export function AccountsPage({ copy, locale, shown }: { copy: Copy; locale: Loca
   const values = { when: formatMoment(time, locale), since: formatMoment(since, locale) };
   return (
     <Screen
-      back="/proof"
+      back={{ mine: "/settings", anyone: "/proof" }}
       intro={
         <>
           <Title>{t.title}</Title>

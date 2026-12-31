@@ -3,18 +3,20 @@
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import type { Copy } from "@/lib/i18n";
+import { AdjustSheet } from "./adjust-sheet";
 import { BuyScreen } from "./buy-screen";
 import { ExitSheet } from "./exit-sheet";
 import { GetScreen } from "./get-screen";
 import { GiveBackScreen } from "./give-back-screen";
-import { HowSheet, MoreSheet } from "./more-sheet";
 import { MoveScreen } from "./move-screen";
+import { ReceiveSheet } from "./receive-sheet";
 import { Receipt } from "./receipt-screen";
 import { SellSheet } from "./sell-sheet";
+import { SendSheet } from "./send-sheet";
 import { Sheet, useSheet, type SheetState } from "./sheet";
 import { YieldScreen } from "./yield-screen";
 
-/** What the account opens over itself: the same screens that have an address of their own, and four that live only here. */
+/** What a place opens over itself: the same screens that have an address of their own, and five that live only here. */
 const SHOWN: Record<string, { name: keyof Copy["meta"]; body: ReactNode }> = {
   "/buy": { name: "buy", body: <BuyScreen /> },
   "/deposit": { name: "deposit", body: <MoveScreen kind="deposit" /> },
@@ -23,15 +25,17 @@ const SHOWN: Record<string, { name: keyof Copy["meta"]; body: ReactNode }> = {
   "/give-back": { name: "giveBack", body: <GiveBackScreen /> },
   "/sell": { name: "sell", body: <SellSheet /> },
   "/exit": { name: "exit", body: <ExitSheet /> },
-  "/more": { name: "more", body: <MoreSheet /> },
-  "/how": { name: "how", body: <HowSheet /> },
+  "/adjust": { name: "adjust", body: <AdjustSheet /> },
+  "/send": { name: "send", body: <SendSheet /> },
+  "/receive": { name: "receive", body: <ReceiveSheet /> },
   "/yield": { name: "yield", body: <YieldScreen /> },
 };
 const RECEIPT = "/receipt/";
 
 const shows = (path: string) => Object.hasOwn(SHOWN, path) || path.startsWith(RECEIPT);
 
-export const useAccountSheet = (): SheetState => useSheet(shows, "/account");
+/** `home` is the address of the screen the sheet is on. */
+export const useAccountSheet = (home: string): SheetState => useSheet(shows, home);
 
 export function AccountSheet({ state }: { state: SheetState }) {
   const { copy } = useCopy();

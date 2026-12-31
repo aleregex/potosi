@@ -10,7 +10,7 @@ import { TellAuthor } from "./tell-author";
 const ACCOUNT = "GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA";
 const WORDS = {
   es: {
-    ask: "¿Lo probaste y no eres el autor? Avísale.",
+    ask: "¿Lo probaste y Potosí no es tuyo? Cuéntalo.",
     sentence: `Probé Potosí en la red de prueba y no soy su autor. Mi cuenta: ${ACCOUNT}`,
     copy: "Copiar",
     copied: "Copiado",
@@ -21,7 +21,7 @@ const WORDS = {
     nothing: "Esta página no envía ni guarda nada.",
   },
   en: {
-    ask: "Tried it and are not the author? Tell him.",
+    ask: "Tried it, and you did not make it? Say so.",
     sentence: `I tried Potosí on testnet and I am not its author. My account: ${ACCOUNT}`,
     copy: "Copy",
     copied: "Copied",

@@ -2,13 +2,17 @@
 
 import { use } from "react";
 import { useCopy } from "@/app/copy";
+import { usePotosi } from "@/app/potosi-provider";
+import { useCameFrom } from "@/app/ui/places";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { formatWhen } from "@/lib/potosi";
+import { addressEnds, formatWhen } from "@/lib/potosi";
+import { NETWORK_ACCOUNT } from "@/lib/potosi/accounts";
 import { useFigures } from "./figures";
 import { WITH_RECEIPT, hasReceipt } from "./operations";
 import { ButtonLink, Document, Ending, Fold, Folds, Lead, Line, NetworkLink, Screen, Stamp, Title, Waiting } from "./parts";
 import { useInSheet } from "./sheet";
+import { TellAuthor } from "./tell-author";
 import { useVisit } from "./use-statement";
 
 /** The things an account does on these screens, each with its receipt: what it counts, and whether it reached the wallet or left it. */
@@ -18,6 +22,9 @@ const SHOWN = {
   buy: { inBonds: true, toWallet: true, title: "boughtTitle", did: "bought" },
   deposit: { inBonds: true, toWallet: false, title: "depositedTitle", did: "deposited" },
   mint: { inBonds: false, toWallet: true, title: "title", did: "took" },
+  pay: { inBonds: false, toWallet: false, title: "sentTitle", did: "sent" },
+  send: { inBonds: false, toWallet: false, title: "sentTitle", did: "sent" },
+  receive: { inBonds: false, toWallet: true, title: "receivedTitle", did: "arrived" },
   repay: { inBonds: false, toWallet: false, title: "returnedTitle", did: "returned" },
   withdraw: { inBonds: true, toWallet: true, title: "withdrawnTitle", did: "withdrawn" },
   redeem: { inBonds: false, toWallet: true, title: "swappedTitle", did: "swapped" },
@@ -31,16 +38,20 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
 /** The same in a sheet, right after the operation: three lines at most, and the way on closes it. */
 export function Receipt({ hash }: { hash: string }) {
   const inSheet = useInSheet() !== null;
+  const { mode } = usePotosi();
+  const room = useCameFrom();
   const { copy, locale } = useCopy();
   const { money, bonds, exactMoney, exactBonds, usdc, shortMoney, shortBonds, shortUsdc } = useFigures();
   const visit = useVisit();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
   if (visit === null || (operations.data === null && !operations.failed)) return <Waiting />;
   const t = copy.receipt;
+  // What it writes says that it was done on testnet, by an account that the network knows. Of the simulation that would not be true.
+  const tells = mode === "testnet" && NETWORK_ACCOUNT.test(visit.account.address);
   const { statement } = visit;
   const operation = operations.data?.items.find((item) => item.hash === hash && hasReceipt(item.kind));
   const back = (look: "primary" | "outlined") => (
-    <ButtonLink href="/account" look={look} testId="back-to-account">
+    <ButtonLink href={inSheet ? room : "/bonds"} look={look} testId="back-to-account">
       {inSheet ? t.done : t.back}
     </ButtonLink>
   );
@@ -73,8 +84,11 @@ export function Receipt({ hash }: { hash: string }) {
   const deposited = operation.kind === "buy" && next?.kind === "deposit" && next.amount === operation.amount;
   // Of the account now, a receipt in the sheet says something only right after its operation.
   const recent = isLast || (deposited && operations.data!.items[1] === operation);
+  const { party } = operation;
   const paid =
-    operation.other === null
+    party !== undefined
+      ? { label: operation.kind === "receive" ? t.fromWhom : t.toWhom, value: addressEnds(party), testId: "receipt-party", whole: party }
+      : operation.other === null
       ? null
       : operation.kind === "buy"
         ? { label: t.paid, value: shortUsdc(operation.other), testId: "receipt-paid", whole: usdc(operation.other) }
@@ -88,7 +102,7 @@ export function Receipt({ hash }: { hash: string }) {
   const owed = { label: t.owed, value: money(statement.owed), testId: "receipt-owed" };
   const dollars = { label: t.inWallet, value: money(visit.account.balances.ptsi), testId: "receipt-dollars" };
   // The figure and two lines under it: what else moved, and what changed with it.
-  const after = !recent ? [date] : operation.kind === "mint" ? [owed, dollars] : operation.kind === "repay" ? [owed, kept] : operation.kind === "redeem" ? [dollars] : [kept];
+  const after = !recent ? [date] : operation.kind === "mint" ? [owed, dollars] : operation.kind === "pay" ? [owed] : operation.kind === "repay" ? [owed, kept] : operation.kind === "redeem" || operation.kind === "send" || operation.kind === "receive" ? [dollars] : [kept];
   const lines: Array<{ label: string; value: string; testId: string; whole?: string }> = [...(paid === null ? [] : [paid]), ...after].slice(0, 2);
   const told = new Set(lines.map(({ testId }) => testId));
   return (
@@ -96,7 +110,7 @@ export function Receipt({ hash }: { hash: string }) {
       intro={
         <>
           <Ending mark="done">
-            <Title>{settled ? t.returnedAllTitle : t[title]}</Title>
+            <Title>{settled ? t.returnedAllTitle : allBack && statement.bonds > 0n ? t.allFreeTitle : t[title]}</Title>
           </Ending>
           <div className={inSheet ? "flex flex-col gap-2 text-center empty:hidden" : "contents"}>
             {deposited ? <Lead testId="receipt-deposited">{t.earning}</Lead> : waiting ? <Lead testId="receipt-waiting">{t.notDeposited}</Lead> : null}
@@ -125,9 +139,13 @@ export function Receipt({ hash }: { hash: string }) {
           {/* Under the button, where it is read last: it is true, and it is not the news. */}
           {operation.explorerUrl === null && inSheet ? <p className="text-center text-caps text-muted">{t.simulated}</p> : null}
           {allBack && statement.bonds > 0n ? (
-            <ButtonLink href="/free" look="quiet" testId="go-free">
-              {t.trap}
-            </ButtonLink>
+            <>
+              {/* The end of the way through: borrowed, given back and the bonds free again. */}
+              {tells ? <TellAuthor account={visit.account.address} button /> : null}
+              <ButtonLink href="/free" look="quiet" testId="go-free">
+                {t.trap}
+              </ButtonLink>
+            </>
           ) : null}
         </>
       }

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VaultScreen } from "@/app/vault/vault-screen";
 import { DAY, HOUR, MockWorld, SCALE, TEST_WALLET_BONDS, closeLine, type Locale } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
-import { AccountScreen } from "./account-screen";
+import { LoanScreen } from "./loan-screen";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
@@ -28,15 +28,15 @@ beforeEach(() => {
 const giveBack = (part: bigint) => world.execute(ME, { kind: "repay", user: ME, amount: world.position(ME).debt / part });
 
 async function said(locale: Locale): Promise<string> {
-  renderScreen(<AccountScreen />, { world, account: ME, locale });
+  renderScreen(<LoanScreen />, { world, account: ME, locale });
   const text = (await screen.findByTestId("limit-text")).textContent!;
   cleanup();
   return text;
 }
 
-describe("what the account says of a loan reported over the line", () => {
+describe("what the loan's place says of a loan reported over the line", () => {
   it("promises no day by itself: the wait is counted from a report", async () => {
-    expect(await said("en")).toBe(
+    expect(await said("en")).toContain(
       "You owe too much for what your bonds are worth. Somebody can report it, and a whole day later part of them can be used to pay your debt. Give dollars back to avoid it.",
     );
   });
@@ -61,8 +61,26 @@ describe("what the account says of a loan reported over the line", () => {
     for (const [locale, atOnce] of [["en", "at once, with no new wait"], ["es", "en el acto, sin otra espera"], ["pt", "na hora, sem outra espera"]] as const) {
       expect(await said(locale)).toContain(atOnce);
     }
-    renderScreen(<AccountScreen />, { world, account: ME, locale: "en" });
+    renderScreen(<LoanScreen />, { world, account: ME, locale: "en" });
     expect((await screen.findByTestId("limit-word")).textContent).toBe("Reported");
+  });
+
+  it("does not say that a calm loan is fine while a report counts, and says it once none does", async () => {
+    world.close("anybody", ME);
+    giveBack(2n);
+    world.setReporterHalted(false);
+    world.advance(DAY);
+    const shown = renderScreen(<LoanScreen />, { world, account: ME, locale: "en" });
+    expect((await screen.findByTestId("limit")).dataset.state).toBe("calm");
+    expect(screen.getByTestId("limit-word").textContent).toBe("Reported");
+    expect(screen.getByTestId("limit-text").textContent).toContain("that report still counts");
+    expect(document.body.textContent).not.toContain("You are fine");
+    shown.unmount();
+    world.close("anybody", ME);
+    renderScreen(<LoanScreen />, { world, account: ME, locale: "en" });
+    await screen.findByTestId("limit");
+    expect(screen.queryByTestId("limit-word")).toBeNull();
+    expect(screen.queryByTestId("limit-text")).toBeNull();
   });
 
   it("says it beside the pause while no price is fresh", async () => {
@@ -75,8 +93,8 @@ describe("what the account says of a loan reported over the line", () => {
   it("says nothing of it once everything was given back", async () => {
     world.close("anybody", ME);
     giveBack(1n);
-    renderScreen(<AccountScreen />, { world, account: ME, locale: "en" });
-    await screen.findByTestId("row-dollars");
+    renderScreen(<LoanScreen />, { world, account: ME, locale: "en" });
+    await screen.findByTestId("limit");
     expect(document.body.textContent).not.toContain("report");
   });
 

@@ -6,6 +6,7 @@
 import { scValToNative, type rpc } from "@stellar/stellar-sdk";
 import type { Activity, ActivityKind } from "../activity";
 import type { OfficialValue } from "../client";
+import { readTransferred } from "./codec";
 import { transactionUrl } from "./deployment";
 
 /** How many ledgers one request is asked to cover. The public RPC looks through no more than this. */
@@ -70,6 +71,24 @@ const SHAPES: Record<string, Shape> = {
 };
 
 type EventReply = Pick<rpc.Api.EventResponse, "id" | "topic" | "value" | "ledgerClosedAt" | "txHash">;
+
+/** Dollars sent from one account to another: the `transfer` event of PTSI, by SEP-41. */
+export function decodeTransfer({ id, topic, value, ledgerClosedAt, txHash }: EventReply): Activity | null {
+  const [name, from, to] = topic.map((item) => scValToNative(item) as unknown);
+  if (name !== "transfer" || typeof from !== "string" || typeof to !== "string") return null;
+  return {
+    id,
+    kind: "send",
+    account: from,
+    party: to,
+    amount: readTransferred(scValToNative(value)),
+    other: null,
+    on: null,
+    time: Math.floor(Date.parse(ledgerClosedAt) / 1000),
+    hash: txHash,
+    explorerUrl: transactionUrl(txHash),
+  };
+}
 
 /** null for an event this app does not know, or whose data is not what the vault writes. */
 export function decodeEvent({ id, topic, value, ledgerClosedAt, txHash }: EventReply): Activity | null {

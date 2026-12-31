@@ -88,6 +88,8 @@ export interface PotosiContextValue {
   /** The visitor's own wallet extension, on testnet. null in mock mode and while the mode is starting. */
   wallet: {
     networkName: string;
+    /** What the extension is called, when only one can be behind it. */
+    name: string | null;
     connect: () => Promise<void>;
     /** Whether the account on screen is the wallet's. */
     active: boolean;
@@ -98,6 +100,8 @@ export interface PotosiContextValue {
   pollar: {
     /** How the account on screen came in, or null when it is not one of Pollar's. */
     active: PollarWay | null;
+    /** The wallet chosen at the way in, when it is one. */
+    walletName: string | null;
     load: PollarAccess["load"];
     wallets: PollarAccess["wallets"];
     signIn: (what: PollarSignIn, onStep?: (step: PollarStep) => void) => Promise<void>;
@@ -329,6 +333,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     if (!access) return null;
     return {
       networkName: access.networkName,
+      name: access.name ?? null,
       connect: async () => {
         const address = await access.connect();
         setSnapshot(null);
@@ -346,6 +351,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     const current = access.current();
     return {
       active: account !== null && current?.address === account ? current.way : null,
+      walletName: current?.wallet ?? null,
       load: access.load,
       wallets: access.wallets,
       signIn: async (what, onStep) => {

@@ -7,16 +7,16 @@ import { accountsNamed } from "@/lib/tester-issue";
 import { renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
 import { BondsScreen } from "./bonds-screen";
-import { DollarsScreen } from "./dollars-screen";
 import { EnterScreen } from "./enter-screen";
 import { MoveScreen } from "./move-screen";
 import { FreeScreen } from "./free-screen";
 import { GetScreen } from "./get-screen";
 import { GiveBackScreen } from "./give-back-screen";
+import { LoanScreen } from "./loan-screen";
 import { LoginScreen } from "./login-screen";
 import { ReceiptScreen } from "./receipt-screen";
 import { RefusedScreen } from "./refused-screen";
-import { YieldScreen } from "./yield-screen";
+import { SettingsScreen } from "./settings-screen";
 
 const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
@@ -71,7 +71,7 @@ describe("screen 0, enter", () => {
     expect(await text("enter-note")).toContain("Nada de esto es dinero real");
     await waitFor(() => expect(screen.getByTestId("enter-test").getAttribute("aria-disabled")).toBeNull());
     await userEvent.click(screen.getByTestId("enter-test"));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
   });
 
   it("has no example of an account, and the seal with the saying is beside the story of the name", async () => {
@@ -119,15 +119,15 @@ describe("screen 0, enter", () => {
   });
 
   it("is not marked as test money where the money would be real", async () => {
-    renderScreen(<AccountScreen />, { backend: { ...mockBackend(world), mode: "mainnet", demo: null }, account: ME, locale: "es" });
-    await screen.findByTestId("rows");
+    renderScreen(<BondsScreen />, { backend: { ...mockBackend(world), mode: "mainnet", demo: null }, account: ME, locale: "es" });
+    await screen.findByTestId("main-buttons");
     expect(screen.queryByTestId("test-mark")).toBeNull();
   });
 
   it("has one button, and no way in of its own", async () => {
     show(<EnterScreen />, "es", null);
     const main = within(await screen.findByRole("main"));
-    expect([...main.queryAllByRole("button", { hidden: true }), ...main.getAllByRole("link", { hidden: true })].filter(({ className }) => className.includes("bg-ink"))).toEqual([screen.getByTestId("enter-start")]);
+    expect([...main.queryAllByRole("button", { hidden: true }), ...main.getAllByRole("link", { hidden: true })].filter(({ className }) => className.includes("bg-primary"))).toEqual([screen.getByTestId("enter-start")]);
     expect(screen.getByTestId("enter-start").textContent).toBe("Empezar");
     expect(screen.getByTestId("enter-proof").getAttribute("href")).toBe("/proof");
     for (const id of ["enter-test", "enter-own", "enter-wallet", "enter-passkey", "enter-google"]) expect(screen.queryByTestId(id)).toBeNull();
@@ -136,7 +136,7 @@ describe("screen 0, enter", () => {
   it("has one main way in where there is no key of Pollar's, and the others behind one quiet line", async () => {
     show(<LoginScreen />, "es", null);
     const main = within(await screen.findByRole("main"));
-    expect(main.getAllByRole("button", { hidden: true }).filter(({ className }) => className.includes("bg-ink"))).toEqual([screen.getByTestId("enter-test")]);
+    expect(main.getAllByRole("button", { hidden: true }).filter(({ className }) => className.includes("bg-primary"))).toEqual([screen.getByTestId("enter-test")]);
     const own = screen.getByTestId<HTMLDetailsElement>("enter-own");
     expect(own.open).toBe(false);
     for (const id of ["enter-wallet", "enter-passkey"]) expect(own.contains(screen.getByTestId(id))).toBe(true);
@@ -144,13 +144,13 @@ describe("screen 0, enter", () => {
 
   it("leads whoever already has an account back to it", async () => {
     show(<EnterScreen />);
-    expect((await screen.findByTestId("enter-resume")).getAttribute("href")).toBe("/account");
+    expect((await screen.findByTestId("enter-resume")).getAttribute("href")).toBe("/bonds");
     expect(screen.queryByTestId("enter-start")).toBeNull();
   });
 
   it("takes whoever is inside from the ways in to the account", async () => {
     show(<LoginScreen />);
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/bonds"));
   });
 
   /** The ways in on testnet, with a wallet and a passkey under the test's control. */
@@ -168,8 +168,8 @@ describe("screen 0, enter", () => {
     const { passkey, wallet } = onTestnet();
     await screen.findByTestId("enter-wallet");
     expect(screen.getAllByRole("button").map(({ dataset }) => dataset.testid).filter((id) => id?.startsWith("enter-"))).toEqual(["enter-test", "enter-wallet", "enter-passkey"]);
-    expect(screen.getByTestId("enter-test").className).toContain("bg-ink");
-    for (const id of ["enter-wallet", "enter-passkey"]) expect(screen.getByTestId(id).className).not.toContain("bg-ink");
+    expect(screen.getByTestId("enter-test").className).toContain("bg-primary");
+    for (const id of ["enter-wallet", "enter-passkey"]) expect(screen.getByTestId(id).className).not.toContain("bg-primary");
     await userEvent.click(screen.getByTestId("enter-passkey"));
     expect(passkey.create).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByTestId("enter-wallet"));
@@ -231,79 +231,125 @@ describe("screen 0, enter", () => {
   });
 });
 
-describe("screen 1, account", () => {
-  /** The one solid button of the account. */
-  const go = () => [...screen.getByRole("main").querySelectorAll<HTMLElement>("a, button")].filter(({ className }) => className.includes("bg-ink")).map(({ dataset }) => dataset.testid);
+describe("the three places", () => {
+  /** The buttons of a place, the ones in copper among them, and what is in its quiet line. */
+  const buttons = () => within(screen.getByTestId("main-buttons")).getAllByRole("button").map(({ dataset }) => dataset.testid);
+  const copper = () => [...document.querySelectorAll<HTMLElement>("a, button")].filter(({ className }) => /(^| )bg-primary( |$)/.test(className)).map(({ dataset }) => dataset.testid);
 
-  it("states the account before anything is taken", async () => {
-    show(<AccountScreen />);
-    expect(await text("value")).toBe("$1.085,00");
-    expect(await text("row-bonds-figure")).toBe("1.000 bonos");
-    expect(await text("row-dollars-figure")).toBe("$0,00");
-    expect(await text("row-dollars-text")).toBe("Puedes sacar hasta $976,50.");
-    expect(await text("row-dollars-offer")).toBe("Dólares sin vender tus bonos");
-    expect(await text("row-dollars-about")).toContain("90%");
-    // Nothing deposited and nothing owed: there is no limit in use to speak of.
-    expect(screen.queryByTestId("limit")).toBeNull();
-    await waitFor(() => expect(screen.getByTestId("operations").textContent).toContain("Recibiste bonos de prueba"));
-    expect(screen.getAllByTestId("operation").map((row) => row.dataset.kind)).toEqual(["faucet"]);
-    expect(go()).toEqual(["main-buy"]);
-    expect(await text("main-get")).toBe("Sacar dólares");
+  it("have one figure each, and two buttons at most, the first one in copper", async () => {
+    take(300);
+    for (const [place, figure, value, two] of [
+      [<BondsScreen key="bonds" />, "value", "$1.085,00", ["buy-bonds", "go-sell"]],
+      [<LoanScreen key="loan" />, "available", "$676,50", ["go-get", "go-give-back"]],
+      [<AccountScreen key="account" />, "held", "$300,00", ["go-send", "go-receive"]],
+    ] as const) {
+      const shown = show(place);
+      expect(await text(figure)).toBe(value);
+      expect(buttons()).toEqual(two);
+      expect(copper()).toEqual([two[0]]);
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      expect(screen.queryByTestId("go-more")).toBeNull();
+      shown.unmount();
+    }
   });
 
-  it("lists the operations, newest first, and offers to give back", async () => {
+  it("say what is owed by the bonds only when something is, with what is left once it is paid", async () => {
+    const free = show(<BondsScreen />);
+    expect(await text("row-bonds-figure")).toBe("1.000 bonos");
+    expect(screen.queryByTestId("debt-line")).toBeNull();
+    free.unmount();
+    take(300);
+    show(<BondsScreen />);
+    expect(await text("debt-line")).toBe("Debes $300,00 · Tuyo, neto $785,00");
+  });
+
+  it("draw the loan as a bar over all the bonds, set aside or not", async () => {
+    const free = show(<LoanScreen />, "en");
+    expect(await text("available")).toBe("$976.50");
+    expect(await text("loan-terms")).toBe("No interest and no due date.");
+    expect([await text("owed"), await text("limit-share"), await text("limit-left"), await text("aside")]).toEqual(["You owe nothing", "Used: 0%", "Available: $976.50", "Bonds set aside: 0"]);
+    free.unmount();
+    take(300);
+    show(<LoanScreen />, "en");
+    expect([await text("owed"), await text("limit-share"), await text("limit-left"), await text("aside")]).toEqual(["You owe $300.00", "Used: 31%", "Available: $676.50", "Bonds set aside: 1,000"]);
+    expect(screen.getByTestId("used-bar").style.width).toBe("31%");
+    expect(screen.queryByTestId("go-exit")).toBeNull();
+  });
+
+  it("lead from the loan to the bonds when there are none, with that one button", async () => {
+    show(<LoanScreen />, "en", "visitor-2");
+    expect((await screen.findByTestId("loan-to-bonds")).getAttribute("href")).toBe("/bonds");
+    expect(await text("bonds-first")).toBe("Bonds come first: what you borrow is lent against them.");
+    expect(within(screen.getByTestId("main-buttons")).queryAllByRole("button")).toEqual([]);
+    expect(copper()).toEqual(["loan-to-bonds"]);
+    for (const id of ["go-adjust", "go-exit", "limit"]) expect(screen.queryByTestId(id)).toBeNull();
+  });
+
+  it("keep moving bonds by hand behind one quiet line of the loan, and nowhere else", async () => {
+    take(300);
+    for (const place of [<BondsScreen key="bonds" />, <AccountScreen key="account" />]) {
+      const shown = show(place, "en");
+      await screen.findByTestId("main-buttons");
+      expect(screen.queryByTestId("go-adjust")).toBeNull();
+      shown.unmount();
+    }
+    show(<LoanScreen />, "en");
+    fireEvent.click(await screen.findByTestId("go-adjust"));
+    expect([await text("kept-bonds"), await text("wallet-bonds")]).toEqual(["1,000 bonds", "0 bonds"]);
+    fireEvent.click(screen.getByTestId("go-withdraw"));
+    expect(await screen.findByTestId("withdraw-submit")).toBeTruthy();
+  });
+
+  it("say on the account where the dollars are, and what the account did, newest first", async () => {
     take(300);
     show(<AccountScreen />, "en");
-    expect(await text("row-dollars-figure")).toBe("$300.00");
-    expect([await text("owed"), await text("available")]).toEqual(["$300.00", "$676.50"]);
-    expect(await text("limit-share")).toBe("You are using 31% of your limit");
+    expect(await text("held-where")).toBe(`${ME} · in this browser`);
     await waitFor(() => expect(screen.getAllByTestId("operation").map((row) => row.dataset.kind)).toEqual(["mint", "deposit", "faucet"]));
-    expect(go()).toEqual(["main-buy"]);
-    expect(screen.getByTestId("go-give-back").getAttribute("aria-disabled")).toBeNull();
-    expect(await text("loan-terms")).toBe("No interest and no due date.");
-    cleanup();
-    // What a day, a month and a year bring is told where the yield is explained.
-    show(<YieldScreen />, "en");
-    expect([await text("yield-day"), await text("yield-month"), await text("yield-year")]).toEqual(["+$0.0868", "+$2.64", "+$31.68"]);
+    expect(within(screen.getByTestId("operations")).getByTestId("operations-day").textContent).toContain("Today");
   });
 
-  it("counts the bonds and what they allow the same when they are back in the wallet", async () => {
+  it("count the bonds and what they allow the same when they are back in the wallet", async () => {
     freed();
-    show(<AccountScreen />);
+    const bonds = show(<BondsScreen />);
     expect(await text("value")).toBe("$1.085,00");
-    expect(await text("row-dollars-text")).toContain("$976,50");
-    await waitFor(() => expect(screen.getAllByTestId("operation")[0].textContent).toContain("Retiraste bonos"));
-    expect(go()).toEqual(["main-buy"]);
+    bonds.unmount();
+    show(<LoanScreen />);
+    expect(await text("available")).toBe("$976,50");
   });
 
-  it("says that nothing can be taken when the price is too old", async () => {
+  it("say that nothing can be borrowed when the price is too old, and only then show the way out", async () => {
     world.advance(5 * 24 * 3_600);
     run("deposit", 1_000);
     vi.spyOn(MockClient.prototype, "price").mockImplementation(async function (this: MockClient) {
       return { ...this.world.price(), mintPrice: null, mintPriceError: "StalePrice" as const, maxLtvBps: 0 };
     });
-    show(<AccountScreen />);
-    expect(await text("not-now")).toContain("no se pueden sacar dólares");
-    expect(await text("row-dollars-text")).toBe("Ahora no se pueden sacar.");
+    vi.spyOn(MockClient.prototype, "limit").mockResolvedValue({ maxDebt: 0n, available: 0n, overLimit: false } as never);
+    show(<LoanScreen />);
+    // In words, once, where the figure would be.
+    expect(await text("available")).toBe("Ahora no se pueden pedir dólares: el precio oficial es demasiado viejo o no coincide con las otras fuentes.");
+    expect(screen.queryByTestId("not-now")).toBeNull();
+    expect(screen.getByRole("main").textContent).not.toContain("—");
+    expect(screen.getByTestId("go-exit")).toBeTruthy();
+    expect(screen.queryByTestId("limit-share")).toBeNull();
     fireEvent.click(screen.getByTestId("go-get"));
-    expect(await text("first-text")).toBe("Ahora no se pueden sacar dólares.");
+    expect(await text("first-text")).toBe("Ahora no se pueden pedir dólares.");
     expect(screen.getByTestId("get-submit").getAttribute("aria-disabled")).toBe("true");
   });
 
   it("sends whoever has no account to the start", async () => {
-    show(<AccountScreen />, "es", null);
+    show(<BondsScreen />, "es", null);
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
   });
 
   it("says what the bonds earn: at what rate, what a day brings at first, and then today's and the whole", async () => {
-    const first = show(<AccountScreen />);
+    const first = show(<BondsScreen />);
     expect(await text("growth-caption")).toBe("Cada día, esperado");
     expect(await text("growth-gained")).toBe("+$0,0868");
     expect(await text("yearly-rate")).toBe("2,92% anual");
     expect(screen.queryByTestId("earned-since")).toBeNull();
     first.unmount();
     world.advance(3 * 24 * 3_600);
-    show(<AccountScreen />);
+    show(<BondsScreen />);
     expect(await text("growth-caption")).toBe("Hoy, hasta ahora");
     expect(await text("growth-gained")).toMatch(/^\+\$0,\d{4}$/);
     expect(await text("yearly-rate")).toBe("2,92% anual");
@@ -315,13 +361,13 @@ describe("screen 1, account", () => {
   it("never claims more for today than since the bonds arrived", async () => {
     world.advance(12 * 3_600);
     world.faucet("late", TEST_WALLET_BONDS);
-    show(<AccountScreen />, "es", "late");
+    show(<BondsScreen />, "es", "late");
     // It came this moment: nothing was earned, neither today nor since then.
     expect(await text("growth-caption")).toBe("Cada día, esperado");
     expect(screen.queryByTestId("earned-since")).toBeNull();
     cleanup();
     world.advance(6 * 3_600);
-    show(<AccountScreen />, "es", "late");
+    show(<BondsScreen />, "es", "late");
     expect(await text("growth-caption")).toBe("Hoy, hasta ahora");
     // A quarter of a day at 0,0868 a day, and not the three quarters that went by.
     expect(await text("growth-gained")).toBe("+$0,0217");
@@ -334,8 +380,8 @@ describe("where the bonds come from", () => {
     en: "These are test bonds.",
   };
   const ONE_STEP = {
-    es: "También se guardan los 1.000 bonos de tu billetera.",
-    en: "The 1,000 bonds in your wallet are deposited too.",
+    es: "Se apartan los 1.000 bonos que tienes libres: siguen siendo tuyos y rindiendo.",
+    en: "The 1,000 bonds you have free are set aside: they are still yours and keep earning.",
   };
   const ALREADY = {
     es: "Los devuelves cuando quieras, todo o una parte.",
@@ -352,15 +398,15 @@ describe("where the bonds come from", () => {
   };
 
   it.each(["es", "en"] as const)("says in %s that the bonds are test ones, in the simulation and on testnet", async (locale) => {
-    const simulated = show(<AccountScreen />, locale);
+    const simulated = show(<BondsScreen />, locale);
     expect(await text("bonds-from")).toBe(FAUCET[locale]);
     simulated.unmount();
-    on(<AccountScreen />, "testnet", locale);
+    on(<BondsScreen />, "testnet", locale);
     expect(await text("bonds-from")).toBe(FAUCET[locale]);
   });
 
   it.each(["es", "en"] as const)("says nothing in %s about test bonds on a network without a faucet", async (locale) => {
-    const account = on(<AccountScreen />, "mainnet", locale);
+    const account = on(<BondsScreen />, "mainnet", locale);
     await screen.findByTestId("certificate");
     expect(screen.queryByTestId("bonds-from")).toBeNull();
     account.unmount();
@@ -386,96 +432,84 @@ describe("where the bonds come from", () => {
   });
 });
 
-describe("screen 1, without bonds", () => {
+describe("without bonds", () => {
   const NEW = "visitor-2";
   const COPY = {
     es: {
       title: "Tus bonos valen",
       none: "Todavía no tienes bonos. Cuando los tengas, rinden 2,92% al año.",
-      row: "Todavía no puedes sacar: primero compra bonos.",
-      off: { "go-sell": "Todavía no tienes bonos para vender.", "go-get": "Para sacar dólares hacen falta bonos.", "go-give-back": "No debes nada." },
-      desk: "Comprar bonos con USDC de prueba",
+      send: "No tienes dólares para enviar.",
+      loan: "Ir a Préstamo",
+      desk: "Comprar con USDC de prueba",
       test: "En la red real comprarías bonos con dólares. Aquí puedes recibir unos de prueba.",
       buy: "Los bonos se compran con dólares, a quien los emite o en un mercado, y después aparecen aquí.",
       submit: "Recibir 1.000 bonos de prueba",
       working: "Trabajando",
       retry: "Intentar de nuevo",
       failed: "La red de prueba no respondió a tiempo y no se movió nada.",
-      received: "Recibiste bonos de prueba",
       zero: "$0,00",
       value: "$1.085,00",
     },
     en: {
       title: "Your bonds are worth",
       none: "You have no bonds yet. Once you do, they earn 2.92% a year.",
-      row: "You cannot take out yet: buy bonds first.",
-      off: { "go-sell": "You have no bonds to sell yet.", "go-get": "Taking out dollars needs bonds.", "go-give-back": "You owe nothing." },
-      desk: "Buy bonds with test USDC",
+      send: "You have no dollars to send.",
+      loan: "Go to Loan",
+      desk: "Buy with test USDC",
       test: "On the real network you would buy bonds with dollars. Here you can get test ones.",
       buy: "Bonds are bought with dollars, from whoever issues them or on a market, and then they appear here.",
       submit: "Get 1,000 test bonds",
       working: "Working",
       retry: "Try again",
       failed: "The test network did not answer in time and nothing moved.",
-      received: "You received test bonds",
       zero: "$0.00",
       value: "$1,085.00",
     },
   };
   const title = () => screen.getByRole("heading", { level: 1 }).textContent;
   const LOCALES = ["es", "en"] as const;
-  const FORMS: Record<string, string> = { "go-sell": "sell", "go-get": "get", "go-give-back": "give-back" };
-  /** Every action opens its form, which says what is missing and cannot be sent. */
-  const allOff = async (t: { off: Record<string, string> }) => {
-    const sheet = screen.getByTestId<HTMLDialogElement>("sheet");
-    for (const [id, why] of Object.entries(t.off)) {
-      const button = screen.getByTestId(id);
-      expect(button.getAttribute("aria-disabled")).toBeNull();
-      fireEvent.click(button);
-      expect(sheet.open).toBe(true);
-      expect(await text("first-text")).toBe(why);
-      const submit = screen.getByTestId(`${FORMS[id]}-submit`);
-      expect(submit.getAttribute("aria-disabled")).toBe("true");
-      expect(screen.getByTestId<HTMLInputElement>(`${FORMS[id]}-amount`).disabled).toBe(true);
-      await act(async () => fireEvent.click(submit));
-      expect(submit.getAttribute("aria-busy")).toBeNull();
-      fireEvent.click(screen.getByTestId("sheet-close"));
-      expect(sheet.open).toBe(false);
-    }
-  };
 
-  it.each(LOCALES)("shows in %s the account at zero: the value, what it can do, and buying bonds as the one main button", async (locale) => {
+  it.each(LOCALES)("shows in %s the bonds at zero, with the test ones as the main button and buying beside it", async (locale) => {
     const t = COPY[locale];
-    show(<AccountScreen />, locale, NEW);
+    show(<BondsScreen />, locale, NEW);
     expect(await text("get-bonds")).toBe(t.submit);
     expect(title()).toBe(t.title);
     expect(await text("no-bonds")).toBe(t.none);
     expect(await text("value")).toBe(t.zero);
-    expect([await text("row-dollars-text"), await text("row-dollars-figure")]).toEqual([t.row, t.zero]);
-    expect(await text("main-buy")).toBe(t.desk);
+    expect(await text("buy-bonds")).toBe(t.desk);
     // Nothing of its own to draw yet: a sentence, and nothing that looks like data.
     expect(await screen.findByTestId("growth-empty")).toBeTruthy();
     expect(screen.queryByTestId("growth-line")).toBeNull();
-    // Two ways to have bonds can be pressed. Buying is the solid one.
-    const live = within(screen.getByTestId("main-buttons")).getAllByRole("button").filter((button) => button.getAttribute("aria-disabled") !== "true");
-    expect(live.map(({ dataset }) => dataset.testid)).toEqual(["main-buy", "get-bonds"]);
-    expect(live.map(({ className }) => className.includes("bg-ink"))).toEqual([true, false]);
-    await allOff(t);
-    for (const id of ["yearly-rate", "bonds-from", "limit"]) expect(screen.queryByTestId(id)).toBeNull();
+    const live = within(screen.getByTestId("main-buttons")).getAllByRole("button");
+    expect(live.map(({ dataset }) => dataset.testid)).toEqual(["get-bonds", "buy-bonds"]);
+    expect(live.map(({ className }) => className.includes("bg-primary"))).toEqual([true, false]);
+    for (const id of ["yearly-rate", "bonds-from", "row-bonds", "debt-line", "go-sell"]) expect(screen.queryByTestId(id)).toBeNull();
+  });
+
+  it.each(LOCALES)("says in %s, on the account, that there is nothing to send and where dollars come from, and receiving works", async (locale) => {
+    const t = COPY[locale];
+    show(<AccountScreen />, locale, NEW);
+    expect(await text("held")).toBe(t.zero);
+    expect(await screen.findByTestId("activity-empty")).toBeTruthy();
+    const send = screen.getByTestId("go-send");
+    expect(send.getAttribute("aria-disabled")).toBeNull();
+    fireEvent.click(send);
+    expect(await text("first-text")).toBe(t.send);
+    expect(await text("first-go-loan")).toBe(t.loan);
+    expect(screen.getByTestId("send-submit").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByTestId<HTMLInputElement>("send-amount").disabled).toBe(true);
+    expect(screen.getByTestId<HTMLInputElement>("send-to").disabled).toBe(true);
+    fireEvent.click(screen.getByTestId("sheet-close"));
+    fireEvent.click(screen.getByTestId("go-receive"));
+    expect(await text("receive-address")).toBe(NEW);
   });
 
   it.each(LOCALES)("offers no test bonds in %s on a network without a faucet", async (locale) => {
     const t = COPY[locale];
-    renderScreen(<AccountScreen />, { backend: { ...mockBackend(world), mode: "mainnet", demo: null }, account: NEW, locale });
+    renderScreen(<BondsScreen />, { backend: { ...mockBackend(world), mode: "mainnet", demo: null }, account: NEW, locale });
     expect(await text("where-bonds-come-from")).toBe(t.buy);
     expect(title()).toBe(t.title);
-    expect(screen.queryByTestId("get-bonds")).toBeNull();
-    expect(screen.queryByTestId("main-buy")).toBeNull();
-    await allOff(t);
-    // Nobody sells them here: its button says where they come from.
-    fireEvent.click(screen.getByTestId("buy-bonds"));
-    expect(await text("buy-elsewhere")).toBe(t.buy);
-    expect(screen.queryByTestId("buy-submit")).toBeNull();
+    for (const id of ["get-bonds", "buy-bonds", "go-sell"]) expect(screen.queryByTestId(id)).toBeNull();
     expect(router.replace).not.toHaveBeenCalled();
     expect(screen.getByRole("main").textContent).not.toMatch(/prueba|test/i);
   });
@@ -488,7 +522,7 @@ describe("screen 1, without bonds", () => {
       await new Promise<void>((pass, fail) => (settle = { pass, fail }));
       return mock.takeTestBonds(account, amount);
     });
-    renderScreen(<AccountScreen />, { backend: { ...mock, mode: "testnet", demo: null, takeTestBonds }, account: NEW, locale });
+    renderScreen(<BondsScreen />, { backend: { ...mock, mode: "testnet", demo: null, takeTestBonds }, account: NEW, locale });
     const button = await screen.findByTestId("get-bonds");
     await userEvent.click(button);
     expect(button.textContent).toBe(t.working);
@@ -504,10 +538,9 @@ describe("screen 1, without bonds", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     await act(async () => settle.pass());
     await waitFor(async () => expect(await text("value")).toBe(t.value));
-    // The next step is the solid one now. The faucet still gives more.
-    expect(screen.getByTestId("main-buy").className).toContain("bg-ink");
+    // Buying and selling take their place. The faucet still gives more, from the settings.
+    expect(screen.getByTestId("buy-bonds").className).toContain("bg-primary");
     expect(screen.queryByTestId("get-bonds")).toBeNull();
-    await waitFor(() => expect(screen.getAllByTestId("operation").map(({ textContent }) => textContent)).toEqual([expect.stringContaining(t.received)]));
     expect(router.push).not.toHaveBeenCalled();
   });
 
@@ -519,12 +552,12 @@ describe("screen 1, without bonds", () => {
     expect((await screen.findByTestId("enter-test")).closest("main")!.textContent).toContain("Con dinero de prueba y sin registro.");
     await waitFor(() => expect(screen.getByTestId("enter-test").getAttribute("aria-disabled")).toBeNull());
     await userEvent.click(screen.getByTestId("enter-test"));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
     expect(fresh.balances(await enter.mock.results[0].value)).toEqual({ bond: 0n, ptsi: 0n });
   });
 });
 
-describe("screen 1, the step it offers and the four actions", () => {
+describe("what each place offers", () => {
   const FULL = 9_765_000_000n;
   const stopped = () => {
     take(300);
@@ -540,49 +573,41 @@ describe("screen 1, the step it offers and the four actions", () => {
   };
 
   it.each<[string, () => unknown, string]>([
-    ["bonds in the wallet, none deposited", () => {}, "main-buy main-get"],
-    ["bonds deposited, no dollars out", () => run("deposit", 1_000), "main-buy main-get"],
-    ["dollars out", () => take(300), "main-buy main-get"],
-    ["every dollar out", allTaken, "main-buy main-give-back"],
-    ["dollars out and spent", spent, "main-buy main-get"],
-    ["every dollar out and spent", () => {
-      run("deposit", 1_000);
-      world.execute(ME, { kind: "pay", user: ME, to: "shop", amount: FULL });
-    }, "main-buy main-give-back"],
-    ["everything given back", freed, "main-buy main-get"],
-    ["an account stopped by the issuer, with dollars out", stopped, "main-give-back"],
-  ])("is in the wide buttons of the account, the first one solid, and every other action is there too: %s", async (_, prepare, main) => {
+    ["bonds in the wallet, none set aside", () => {}, "go-give-back go-send"],
+    ["bonds set aside, no dollars out", () => run("deposit", 1_000), "go-give-back go-send"],
+    ["dollars out", () => take(300), ""],
+    ["every dollar out", allTaken, "go-get go-sell"],
+    ["dollars out and spent", spent, "go-send"],
+    ["everything given back", freed, "go-give-back go-send"],
+    ["an account stopped by the issuer, with dollars out", stopped, "buy-bonds go-sell go-get"],
+  ])("is always the same two buttons in each place, and one that cannot be done yet opens too and says why: %s", async (_, prepare, lacking) => {
     prepare();
     for (const locale of ["es", "en"] as const) {
-      const shown = show(<AccountScreen />, locale);
-      await screen.findByTestId("rows");
-      const heavy = [...screen.getByRole("main").querySelectorAll<HTMLElement>("a, button")].filter(({ className }) => className.includes("bg-ink"));
-      expect(within(screen.getByTestId("main-buttons")).getAllByRole("button").map(({ dataset }) => dataset.testid).join(" ")).toBe(main);
-      expect(heavy.map(({ dataset }) => dataset.testid)).toEqual([main.split(" ")[0]]);
-      expect(heavy[0].getAttribute("aria-disabled")).toBeNull();
-      // One that cannot be done yet can be pressed too.
-      fireEvent.click(screen.getByTestId("go-more"));
-      await screen.findByTestId("go-withdraw");
-      for (const id of ["buy-bonds", "go-sell", "go-deposit", "go-withdraw", "go-get", "go-give-back"]) expect(screen.getByTestId(id).getAttribute("aria-disabled")).toBeNull();
-      shown.unmount();
-      const reachable: string[] = [];
-      for (const room of [<BondsScreen key="bonds" />, <DollarsScreen key="dollars" />]) {
-        const open = show(room, locale);
-        await screen.findByRole("heading", { level: 1 });
-        const actions = screen.getAllByRole("link").filter(({ dataset }) => dataset.testid?.startsWith("go-"));
-        expect(actions.filter(({ className }) => className.includes("bg-ink")).length).toBeLessThanOrEqual(1);
-        reachable.push(...actions.map(({ dataset }) => dataset.testid!));
-        open.unmount();
+      const lacks: string[] = [];
+      for (const [place, two] of [
+        [<BondsScreen key="bonds" />, ["buy-bonds", "go-sell"]],
+        [<LoanScreen key="loan" />, ["go-get", "go-give-back"]],
+        [<AccountScreen key="account" />, ["go-send", "go-receive"]],
+      ] as const) {
+        const shown = show(place, locale);
+        await screen.findByTestId("main-buttons");
+        const pair = within(screen.getByTestId("main-buttons")).getAllByRole("button");
+        expect(pair.map(({ dataset }) => dataset.testid)).toEqual(two);
+        for (const button of pair) {
+          expect(button.getAttribute("aria-disabled")).toBeNull();
+          const why = button.getAttribute("aria-describedby");
+          expect(why !== null).toBe(button.dataset.lacks !== undefined);
+          if (why !== null) lacks.push(button.dataset.testid!);
+        }
+        shown.unmount();
       }
-      // Giving back is offered to whoever owes something.
-      const owes = world.position(ME).debt > 0n;
-      expect(reachable.sort()).toEqual(["go-deposit", "go-get", ...(owes ? ["go-give-back"] : []), "go-withdraw"]);
+      expect(lacks.sort()).toEqual(lacking.split(" ").filter(Boolean).sort());
     }
   });
 
   it("says by the buttons when the issuer stopped the account", async () => {
     stopped();
-    show(<AccountScreen />, "en");
+    show(<LoanScreen />, "en");
     expect(await text("not-now")).toBe("Whoever issues the bonds has stopped this account. For now you can only give dollars back.");
   });
 
@@ -601,18 +626,18 @@ describe("screen 1, the step it offers and the four actions", () => {
   /** The screen of an action with nothing to do: what it says, and what can be pressed there, the main one first. */
   it.each<[string, AccountAction, () => unknown, string, string, string, string[]]>([
     ["no bonds at all", "deposit", () => {}, NEW, "Todavía no tienes bonos en tu billetera.", "You have no bonds in your wallet yet.", ["get-bonds"]],
-    ["no bonds at all", "withdraw", () => {}, NEW, "No tienes bonos guardados.", "You have no bonds deposited.", ["instead-go-deposit"]],
-    ["no bonds at all", "get", () => {}, NEW, "Para sacar dólares hacen falta bonos.", "Taking out dollars needs bonds.", ["get-bonds"]],
+    ["no bonds at all", "withdraw", () => {}, NEW, "No tienes bonos apartados.", "You have no bonds set aside.", ["instead-go-deposit"]],
+    ["no bonds at all", "get", () => {}, NEW, "Para pedir dólares hacen falta bonos.", "Borrowing dollars needs bonds.", ["get-bonds"]],
     ["no bonds at all", "giveBack", () => {}, NEW, "No debes nada.", "You owe nothing.", ["instead-go-deposit"]],
-    ["bonds in the wallet", "withdraw", () => {}, ME, "No tienes bonos guardados.", "You have no bonds deposited.", ["instead-go-deposit"]],
+    ["bonds in the wallet", "withdraw", () => {}, ME, "No tienes bonos apartados.", "You have no bonds set aside.", ["instead-go-deposit"]],
     ["bonds in the wallet", "giveBack", () => {}, ME, "No debes nada.", "You owe nothing.", ["instead-go-get"]],
-    ["bonds deposited", "deposit", () => run("deposit", 1_000), ME, "Ya guardaste todos tus bonos.", "You have deposited all your bonds.", ["instead-go-get", "get-bonds"]],
+    ["bonds deposited", "deposit", () => run("deposit", 1_000), ME, "Ya apartaste todos tus bonos.", "All your bonds are set aside.", ["instead-go-get", "get-bonds"]],
     ["bonds deposited", "giveBack", () => run("deposit", 1_000), ME, "No debes nada.", "You owe nothing.", ["instead-go-withdraw", "instead-go-get"]],
-    ["every dollar out", "withdraw", allTaken, ME, "Ahora no puedes retirar bonos.", "You cannot withdraw bonds right now.", ["instead-go-giveBack"]],
-    ["every dollar out", "get", allTaken, ME, "No te queda nada por sacar.", "There is nothing left to take out.", ["instead-go-giveBack", "get-bonds"]],
+    ["every dollar out", "withdraw", allTaken, ME, "Ahora no puedes liberar bonos.", "You cannot release bonds right now.", ["instead-go-giveBack"]],
+    ["every dollar out", "get", allTaken, ME, "No te queda nada por pedir.", "There is nothing left to borrow.", ["instead-go-giveBack", "get-bonds"]],
     ["dollars spent", "giveBack", spent, ME, "No tienes dólares en esta billetera.", "You have no dollars in this wallet.", ["check-again"]],
     ["a stopped account", "deposit", stopped, ME, "Quien emite los bonos detuvo esta cuenta.", "Whoever issues the bonds has stopped this account.", ["instead-go-giveBack", "check-again"]],
-    ["an old price", "get", oldPrice, ME, "Ahora no se pueden sacar dólares.", "Dollars cannot be taken out right now.", ["check-again"]],
+    ["an old price", "get", oldPrice, ME, "Ahora no se pueden pedir dólares.", "Dollars cannot be borrowed right now.", ["check-again"]],
   ])("with %s, %s says what is missing and offers it", async (_, action, prepare, account, es, en, offers) => {
     prepare();
     for (const [locale, title] of [["es", es], ["en", en]] as const) {
@@ -621,7 +646,7 @@ describe("screen 1, the step it offers and the four actions", () => {
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
       const pressed = [...screen.getByRole("main").querySelectorAll<HTMLElement>("a, button")].filter(({ dataset }) => dataset.testid !== "back");
       expect(pressed.map(({ dataset }) => dataset.testid)).toEqual(offers);
-      expect(pressed.map(({ className }) => className.includes("bg-ink"))).toEqual(offers.map((_, index) => index === 0));
+      expect(pressed.map(({ className }) => className.includes("bg-primary"))).toEqual(offers.map((_, index) => index === 0));
       expect(screen.getByRole("main").querySelector("[aria-disabled]")).toBeNull();
       expect(router.replace).not.toHaveBeenCalled();
       shown.unmount();
@@ -650,51 +675,39 @@ describe("screen 1, the step it offers and the four actions", () => {
     cleanup();
     run("repay", 500);
     show(<MoveScreen kind="withdraw" />, "en");
-    expect(await text("withdraw-submit")).toBe("Withdraw 1,000 bonds");
+    expect(await text("withdraw-submit")).toBe("Release 1,000 bonds");
     expect(screen.queryByTestId("withdraw-held")).toBeNull();
   });
 
   it("opens the form in the same place once the test bonds arrive, and the keyboard goes on from it", async () => {
     show(<MoveScreen kind="deposit" />, "en", NEW);
     await userEvent.click(await screen.findByTestId("get-bonds"));
-    expect(await text("deposit-submit")).toBe("Deposit 1,000 bonds");
+    expect(await text("deposit-submit")).toBe("Set aside 1,000 bonds");
     expect(document.activeElement).toBe(screen.getByTestId("deposit-submit"));
     cleanup();
     show(<GetScreen />, "en", "visitor-3");
     await userEvent.click(await screen.findByTestId("get-bonds"));
-    expect(await text("get-one-step")).toBe("The 1,000 bonds in your wallet are deposited too.");
+    expect(await text("get-one-step")).toBe("The 1,000 bonds you have free are set aside: they are still yours and keep earning.");
   });
 
   it("offers no test bonds where there is no faucet, and says that they are bought", async () => {
+    show(<BondsScreen />).unmount();
     renderScreen(<MoveScreen kind="deposit" />, { backend: { ...mockBackend(world), mode: "mainnet", demo: null }, account: NEW, locale: "en" });
     expect(await text("instead-deposit")).toContain("When you do");
     expect(screen.queryByTestId("get-bonds")).toBeNull();
-    expect(screen.getByTestId("back-to-account").getAttribute("href")).toBe("/account");
+    expect(screen.getByTestId("back-to-account").getAttribute("href")).toBe("/bonds");
     expect(screen.getByRole("main").textContent).toContain("Bonds are bought with dollars");
     expect(screen.getByRole("main").textContent).not.toMatch(/test/i);
   });
 
-  it("states the figures of bonds in both places", async () => {
-    run("deposit", 400);
-    const account = show(<AccountScreen />);
-    expect(await text("row-bonds-text")).toBe("400 bonos guardados y 600 bonos en tu billetera. Todos rinden.");
-    account.unmount();
-    const bonds = show(<BondsScreen />);
-    expect([await text("kept-bonds"), await text("wallet-bonds"), await text("bonds-worth")]).toEqual(["400 bonos", "600 bonos", "$1.085,00"]);
-    bonds.unmount();
-    show(<DollarsScreen />);
-    expect([await text("held"), await text("owed"), await text("available")]).toEqual(["$0,00", "$0,00", "$976,50"]);
-  });
-
   it("gives a thousand test bonds at a time until the account has had its share", async () => {
-    show(<BondsScreen />);
-    // Small here: the account already has bonds.
-    expect((await screen.findByTestId("get-bonds")).className).not.toContain("bg-ink");
-    await userEvent.click(screen.getByTestId("get-bonds"));
-    await waitFor(async () => expect(await text("wallet-bonds")).toBe("2.000 bonos"));
+    show(<SettingsScreen />);
+    await userEvent.click(await screen.findByTestId("get-bonds"));
+    await waitFor(() => expect(world.balances(ME).bond).toBe(2_000n * SCALE));
     act(() => void world.faucet(ME, 8_000n * SCALE));
-    await waitFor(() => expect(screen.queryByTestId("get-bonds")).toBeNull());
-    expect(await text("where-bonds-come-from")).toBe("Esta cuenta ya recibió todos los bonos de prueba que se le pueden dar.");
+    // The row stays in the list, and says why it gives no more.
+    await waitFor(async () => expect(await text("get-bonds")).toContain("Esta cuenta ya recibió todos los bonos de prueba que se le pueden dar."));
+    expect(screen.getByTestId("get-bonds").getAttribute("aria-disabled")).toBe("true");
   });
 });
 
@@ -717,7 +730,7 @@ describe("depositing and withdrawing on their own", () => {
     fireEvent.change(field, { target: { value: "" } });
     expect(screen.getByTestId("deposit-submit").getAttribute("aria-disabled")).toBe("true");
     fireEvent.change(field, { target: { value: "400" } });
-    expect(await text("deposit-submit")).toBe("Guardar 400 bonos");
+    expect(await text("deposit-submit")).toBe("Apartar 400 bonos");
     await userEvent.click(screen.getByTestId("deposit-submit"));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/^\/receipt\/sim-/)));
     expect(router.push).not.toHaveBeenCalled();
@@ -727,11 +740,11 @@ describe("depositing and withdrawing on their own", () => {
   it("withdraws all of them, and the form stays as it was until the receipt opens", async () => {
     run("deposit", 1_000);
     show(<MoveScreen kind="withdraw" />, "en");
-    expect(await text("withdraw-submit")).toBe("Withdraw 1,000 bonds");
+    expect(await text("withdraw-submit")).toBe("Release 1,000 bonds");
     await userEvent.click(screen.getByTestId("withdraw-submit"));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/^\/receipt\/sim-/)));
     expect(router.push).not.toHaveBeenCalled();
-    expect(await text("withdraw-submit")).toBe("Withdraw 1,000 bonds");
+    expect(await text("withdraw-submit")).toBe("Release 1,000 bonds");
     expect(await text("withdraw-kept")).toBe("0 bonds");
     expect(world.balances(ME).bond).toBe(TEST_WALLET_BONDS);
   });
@@ -761,7 +774,7 @@ describe("depositing and withdrawing on their own", () => {
     world.execute(ME, { kind: "mint", user: ME, amount: 9_765_000_000n });
     show(<MoveScreen kind="withdraw" />);
     expect((await screen.findByTestId("instead-go-giveBack")).getAttribute("href")).toBe("/give-back");
-    expect(await text("instead-withdraw")).toBe("Todos los que guardaste respaldan los $976,50 que debes. Devuelve dólares, todo o una parte, y podrás retirarlos.");
+    expect(await text("instead-withdraw")).toBe("Todos los que apartaste respaldan los $976,50 que debes. Devuelve dólares, todo o una parte, y podrás liberarlos.");
     expect(router.replace).not.toHaveBeenCalled();
   });
 
@@ -773,7 +786,7 @@ describe("depositing and withdrawing on their own", () => {
     expect(field.value).toBe("");
     expect(await text("withdraw-submit")).toBe("Escribe una cantidad");
     const told = (await text("withdraw-amount-hint"))!;
-    expect(told).toBe("Puedes retirar hasta 487,96 bonos. El resto respalda los $500,00 que debes.");
+    expect(told).toBe("Puedes liberar hasta 487,96 bonos. El resto respalda los $500,00 que debes.");
     fireEvent.change(field, { target: { value: "487,97" } });
     expect(await text("withdraw-amount-problem")).toContain("El resto tiene que quedarse mientras debas $500,00.");
     expect(screen.getByTestId("withdraw-submit").getAttribute("aria-disabled")).toBe("true");
@@ -802,10 +815,10 @@ describe("depositing and withdrawing on their own", () => {
   });
 
   it.each([
-    ["es", "1,234", "Guardar 1,234 bonos", 12_340_000n],
-    ["en", "1,000", "Deposit 1,000 bonds", 1_000n * SCALE],
-    ["es", "1", "Guardar 1 bono", SCALE],
-    ["en", "0.0000001", "Deposit 0.0000001 bonds", 1n],
+    ["es", "1,234", "Apartar 1,234 bonos", 12_340_000n],
+    ["en", "1,000", "Set aside 1,000 bonds", 1_000n * SCALE],
+    ["es", "1", "Apartar 1 bono", SCALE],
+    ["en", "0.0000001", "Set aside 0.0000001 bonds", 1n],
   ] as const)("in %s, deposits for %j exactly what the button says", async (locale, typed, says, moved) => {
     show(<MoveScreen kind="deposit" />, locale);
     fireEvent.change(await screen.findByTestId("deposit-amount"), { target: { value: typed } });
@@ -819,9 +832,9 @@ describe("depositing and withdrawing on their own", () => {
     run("deposit", 400);
     show(<GetScreen />);
     fireEvent.change(await screen.findByTestId("get-amount"), { target: { value: "300" } });
-    expect(await text("get-one-step")).not.toContain("se guardan");
+    expect(await text("get-one-step")).not.toContain("Se apartan");
     fireEvent.change(screen.getByTestId("get-amount"), { target: { value: "500" } });
-    expect(await text("get-one-step")).toBe("También se guardan los 600 bonos de tu billetera.");
+    expect(await text("get-one-step")).toBe("Se apartan los 600 bonos que tienes libres: siguen siendo tuyos y rindiendo.");
     fireEvent.change(screen.getByTestId("get-amount"), { target: { value: "300" } });
     await userEvent.click(screen.getByTestId("get-submit"));
     await waitFor(() => expect(router.replace).toHaveBeenCalled());
@@ -830,7 +843,7 @@ describe("depositing and withdrawing on their own", () => {
   });
 });
 
-describe("screen 1, what the account says it has", () => {
+describe("what the loan says is owed", () => {
   const oldPrice = () =>
     vi.spyOn(MockClient.prototype, "price").mockImplementation(async function (this: MockClient) {
       return { ...this.world.price(), mintPrice: null, mintPriceError: "StalePrice" as const, maxLtvBps: 0 };
@@ -841,61 +854,51 @@ describe("screen 1, what the account says it has", () => {
   };
 
   it.each<[string, () => unknown, string, string, string | null, string | null]>([
+    ["nothing borrowed", () => run("deposit", 1_000), "No debes nada", "You owe nothing", null, null],
+    ["something owed", () => take(300), "Debes $300,00", "You owe $300.00", null, null],
     [
-      "nothing taken",
-      () => run("deposit", 1_000),
-      "Puedes sacar hasta $976,50.",
-      "You can take out up to $976.50.",
-      // One line while nothing is owed: there is no limit in use.
-      null,
-      null,
-    ],
-    [
-      "something owed",
-      () => take(300),
-      // The two figures of the card say it.
-      "$300,00 / $676,50",
-      "$300.00 / $676.50",
-      "Usas 31% de tu límite: Vas bien. Solo si tus bonos guardados valieran menos de $326,09 se podría usar una parte para pagar tu deuda, un día entero después de que alguien lo reporte.",
-      "You are using 31% of your limit: You are fine. Only if your deposited bonds were worth less than $326.09 could part of them be used to pay your debt, a whole day after somebody reports it.",
-    ],
-    [
-      "everything taken",
+      "everything borrowed",
       all,
-      "Debes $976,50. No te queda nada por sacar.",
-      "You owe $976.50. There is nothing left to take out.",
-      "Usas 100% de tu límite: Estás al borde de tu límite. Si tus bonos pierden 2% de su valor, se podrá usar una parte para pagar tu deuda un día entero después de que alguien lo reporte. Devuelve algo para alejarte.",
-      "You are using 100% of your limit: You are at the edge of your limit. If your bonds lose 2% of their value, part of them can be used to pay your debt a whole day after somebody reports it. Give something back to move away.",
+      "Debes $976,50",
+      "You owe $976.50",
+      "Estás al borde de tu límite. Si tus bonos pierden 2% de su valor, se podrá usar una parte para pagar tu deuda un día entero después de que alguien lo reporte. Devuelve algo para alejarte.",
+      "You are at the edge of your limit. If your bonds lose 2% of their value, part of them can be used to pay your debt a whole day after somebody reports it. Give something back to move away.",
     ],
-    ["nothing can be taken", oldPrice, "Ahora no se pueden sacar.", "They cannot be taken out right now.", null, null],
     [
-      "owed while nothing can be taken",
+      "owed while nothing can be borrowed",
       () => {
         take(300);
         oldPrice();
         vi.spyOn(MockClient.prototype, "limit").mockResolvedValue({ maxDebt: 0n, available: 0n, overLimit: false } as never);
       },
-      "Debes $300,00. Ahora no se puede sacar más.",
-      "You owe $300.00. No more can be taken out right now.",
-      "Tu límite está en pausa: Ahora no hay un precio al día, así que no se puede sacar más. Devolver sí se puede.",
-      "Your limit is paused: There is no fresh price right now, so no more can be taken out. You can still give back.",
+      "Debes $300,00",
+      "You owe $300.00",
+      "Ahora no hay un precio al día, así que no se puede pedir más. Devolver sí se puede.",
+      "There is no fresh price right now, so no more can be borrowed. You can still give back.",
     ],
   ])("%s", async (_, prepare, es, en, limitEs, limitEn) => {
     prepare();
     for (const [locale, sentence, limit] of [["es", es, limitEs], ["en", en, limitEn]] as const) {
-      const shown = show(<AccountScreen />, locale);
-      await screen.findByTestId("row-dollars");
-      expect(screen.queryByTestId("row-dollars-text")?.textContent ?? `${await text("owed")} / ${await text("available")}`).toBe(sentence);
-      expect(screen.queryByTestId("limit") === null ? null : `${await text("limit-share")}: ${await text("limit-text")}`).toBe(limit);
+      const shown = show(<LoanScreen />, locale);
+      expect(await text("owed")).toBe(sentence);
+      const said = screen.queryByTestId("limit-text")?.textContent ?? null;
+      if (limit === null) expect(said).toBeNull();
+      else expect(said?.startsWith(limit)).toBe(true);
       shown.unmount();
     }
   });
 
-  it("explains by the dollars what else can happen at the edge of the limit", async () => {
+  it("tells whoever owes a little how far the bonds are from being used, beside the figure", async () => {
+    take(300);
+    show(<LoanScreen />, "en");
+    expect(await text("limit-calm")).toBe("You are fine. Only if your bonds set aside were worth less than $326.09 could part of them be used to pay your debt, a whole day after somebody reports it.");
+  });
+
+  it("explains by the loan what else can happen at the edge of the limit", async () => {
     all();
-    show(<DollarsScreen />, "en");
+    show(<LoanScreen />, "en");
     expect(await text("limit-text")).toContain("somebody else can already swap their dollars for some of your bonds");
-    expect(await text("limit-what")).toBe("Your limit is the most you can owe: 90% of what your deposited bonds are worth.");
+    expect(await text("limit-what")).toBe("Your limit is the most you can owe: 90% of what your bonds set aside are worth.");
   });
 });
 
@@ -905,12 +908,12 @@ describe("screen 2, get", () => {
   it("refuses an amount over the limit, and does not lower it", async () => {
     show(<GetScreen />);
     await screen.findByTestId("get-amount");
-    expect(await text("get-amount-hint")).toBe("Puedes sacar hasta $976,50.");
-    expect(await text("get-limit")).toBe("Tu límite es lo más que puedes deber: el 90% de lo que valen tus bonos guardados.");
-    expect([await text("get-submit"), await text("get-owe"), await text("get-use"), await text("get-cost")]).toEqual(["Sacar $300", "$300,00", "31%", "$0,00"]);
+    expect(await text("get-amount-hint")).toBe("Puedes pedir hasta $976,50.");
+    expect(await text("get-limit")).toBe("Tu límite es lo más que puedes deber: el 90% de lo que valen tus bonos apartados.");
+    expect([await text("get-submit"), await text("get-owe"), await text("get-use"), await text("get-cost")]).toEqual(["Pedir $300", "$300,00", "31%", "$0,00"]);
     fireEvent.change(amount(), { target: { value: "5000" } });
     expect(amount().value).toBe("5000");
-    expect(await text("get-amount-problem")).toBe("Es más de lo que puedes sacar: hasta $976,50.");
+    expect(await text("get-amount-problem")).toBe("Es más de lo que puedes pedir: hasta $976,50.");
     expect(screen.getByTestId("get-submit").getAttribute("aria-disabled")).toBe("true");
     expect(screen.queryByTestId("get-near")).toBeNull();
     await userEvent.click(screen.getByTestId("get-amount-max"));
@@ -965,19 +968,19 @@ describe("screen 3, receipt", () => {
     expect(await text("stamp")).toBe("Entregado");
     expect(await text("receipt-kept")).toBe("1.000 bonos");
     expect(await text("receipt-owed")).toBe("$300,00");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Sacaste dólares.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Te prestaron dólares.");
   });
 
   it("has one for bonds deposited and one for bonds withdrawn", async () => {
     const { hash } = run("deposit", 1_000);
     await open(hash);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Guardaste bonos.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Apartaste bonos.");
     expect(await text("receipt-amount")).toBe("1.000 bonos");
     expect(await text("stamp")).toBe("Recibido");
     expect(await text("receipt-kept")).toBe("1.000 bonos");
     cleanup();
     await open(run("withdraw", 400).hash);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Retiraste bonos.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Liberaste bonos.");
     expect(await text("stamp")).toBe("Entregado");
     expect(await text("receipt-kept")).toBe("600 bonos");
   });
@@ -991,7 +994,7 @@ describe("screen 3, receipt", () => {
     cleanup();
     await open(run("repay", 200).hash);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Ya no debes nada.");
-    expect(await text("receipt-free")).toBe("Tus 1.000 bonos siguen guardados y rindiendo. Ya puedes retirarlos todos.");
+    expect(await text("receipt-free")).toBe("Tus 1.000 bonos siguen apartados. Ya no respaldan nada: libéralos y vuelven a tu billetera.");
     expect(screen.getByTestId("receipt-withdraw").getAttribute("href")).toBe("/withdraw");
     cleanup();
     // The first one keeps saying what it was.
@@ -999,7 +1002,10 @@ describe("screen 3, receipt", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. Devolviste dólares.");
     cleanup();
     await open(run("withdraw", 1_000).hash);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. No debes nada y tus bonos están libres.");
     expect(screen.getByTestId("go-free").getAttribute("href")).toBe("/free");
+    // What it writes says that it was on testnet, which here would not be true.
+    expect(screen.queryByTestId("tell-author")).toBeNull();
   });
 
   it("does not make one up", async () => {
@@ -1093,7 +1099,7 @@ describe("screen 4, give back", () => {
 
   it("has nothing to give back without a debt", async () => {
     show(<GiveBackScreen />);
-    expect(await text("instead-giveBack")).toContain("Si sacas dólares, los devuelves aquí");
+    expect(await text("instead-giveBack")).toContain("Si pides dólares, los devuelves aquí");
     expect(screen.queryByTestId("give-back-submit")).toBeNull();
     expect(router.replace).not.toHaveBeenCalled();
   });
@@ -1104,7 +1110,7 @@ describe("screens 5 and 6, free and refused", () => {
     freed();
     const before = world.balances(ME).ptsi;
     show(<FreeScreen />);
-    expect(await text("trap")).toBe("Con bonos que valen $1.085 se puede sacar hasta $976. Prueba pedir $1.074 y mira qué pasa.");
+    expect(await text("trap")).toBe("Con bonos que valen $1.085 se puede pedir hasta $976. Prueba pedir $1.074 y mira qué pasa.");
     await userEvent.click(screen.getByTestId("ask-too-much"));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/refused"));
     expect(world.balances(ME)).toMatchObject({ ptsi: before, bond: TEST_WALLET_BONDS });
@@ -1147,14 +1153,14 @@ describe("screens 5 and 6, free and refused", () => {
     run("repay", 300);
     const network = failing("withdraw");
     show(<FreeScreen />);
-    expect(await text("release")).toBe("Retirar bonos");
+    expect(await text("release")).toBe("Liberar mis bonos");
     const title = () => screen.getByRole("heading", { level: 1 }).textContent;
-    expect(title()).toBe("Ya no debes nada. Tus bonos siguen guardados.");
+    expect(title()).toBe("Ya no debes nada. Tus bonos siguen apartados.");
     expect(screen.queryByTestId("ask-too-much")).toBeNull();
     expect(screen.queryByTestId("skip")).toBeNull();
     await userEvent.click(screen.getByTestId("release"));
     expect(await screen.findByTestId("release-problem")).toBeTruthy();
-    expect(title()).toBe("Ya no debes nada. Tus bonos siguen guardados.");
+    expect(title()).toBe("Ya no debes nada. Tus bonos siguen apartados.");
     network.mockRestore();
     await userEvent.click(screen.getByTestId("release"));
     await screen.findByTestId("ask-too-much");
@@ -1172,25 +1178,26 @@ describe("screens 5 and 6, free and refused", () => {
     expect(world.position(ME).collateral).toBe(TEST_WALLET_BONDS);
   });
 
-  it("shows the way to kept bonds on their screen and on the last screen", async () => {
+  it("shows the way to bonds set aside on the loan and on the last screen", async () => {
     take(300);
     run("repay", 300);
-    const bonds = show(<BondsScreen />);
-    expect((await screen.findByTestId("go-withdraw")).getAttribute("href")).toBe("/withdraw");
-    bonds.unmount();
+    const loan = show(<LoanScreen />);
+    fireEvent.click(await screen.findByTestId("go-adjust"));
+    expect(await screen.findByTestId("go-withdraw")).toBeTruthy();
+    loan.unmount();
     show(<RefusedScreen />);
     expect((await screen.findByTestId("go-free")).getAttribute("href")).toBe("/withdraw");
   });
 
   it("has nothing to say to whoever did nothing yet", async () => {
     show(<FreeScreen />);
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/bonds"));
   });
 
   it("goes back to the account while something is owed", async () => {
     take(300);
     show(<FreeScreen />);
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/bonds"));
   });
 });
 
@@ -1232,6 +1239,32 @@ describe("the line for whoever is not the author", () => {
     on(mode, account);
     await screen.findByTestId("ask-too-much");
     expect(screen.queryByTestId("tell-author")).toBeNull();
+  });
+
+  const receipt = async (mode: "testnet" | "mainnet" | "mock", account: string) => {
+    loan(account);
+    const { hash } = world.history().at(-1)!;
+    await act(async () => {
+      renderScreen(
+        <Suspense>
+          <ReceiptScreen params={Promise.resolve({ hash })} />
+        </Suspense>,
+        { backend: { ...mockBackend(world), mode, demo: null }, account, locale: "en" },
+      );
+    });
+    expect((await screen.findByTestId("go-free")).getAttribute("href")).toBe("/free");
+  };
+
+  it("is on the receipt that ends the way through on testnet, with the account in the issue", async () => {
+    await receipt("testnet", REAL);
+    expect(screen.getByTestId("tell-github").textContent).toBe("Say it on GitHub");
+    expect(accountsNamed(new URL(screen.getByTestId("tell-github").getAttribute("href")!).searchParams.get("body")!)).toEqual([REAL]);
+  });
+
+  it.each([["mock", REAL], ["mock", ME], ["mainnet", REAL], ["testnet", ME]] as const)("is not on that receipt in %s for %s", async (mode, account) => {
+    await receipt(mode, account);
+    expect(screen.queryByTestId("tell-author")).toBeNull();
+    expect(screen.getByRole("main").textContent).not.toContain("GitHub");
   });
 
   it("is not there while the bonds are still kept", async () => {

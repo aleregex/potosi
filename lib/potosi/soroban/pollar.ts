@@ -381,7 +381,8 @@ export function pollarAccounts({
         halfway = null;
         // Another account's operations are not this one's.
         session.clearHistory();
-        session.savePollar({ address, way: what.way });
+        const wallet = what.way === "wallet" ? sdk.listWalletAdapters().find(({ id }) => id === what.id)?.meta.label : undefined;
+        session.savePollar({ address, way: what.way, ...(wallet === undefined ? {} : { wallet }) });
         return address;
       } catch (error) {
         throw thrown(error);

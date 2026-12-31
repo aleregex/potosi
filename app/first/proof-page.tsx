@@ -46,7 +46,7 @@ export function ProofPage({ copy, locale, shown, refused, overLimit }: { copy: C
   const when = formatMoment(time, locale);
   return (
     <Screen
-      back="/"
+      back={{ mine: "/settings", anyone: "/" }}
       intro={
         <>
           <Title>{t.title}</Title>

@@ -37,12 +37,12 @@ describe("the visitor's statement", () => {
   });
 
   it("tells before each operation what the account will be after it", async () => {
-    const steps = [["deposit", 1_000], ["mint", 300], ["repay", 100], ["withdraw", 400]] as const;
+    const steps = [["deposit", 1_000], ["mint", 300], ["repay", 100], ["withdraw", 400], ["send", 50]] as const;
     for (const [kind, whole] of steps) {
       const amount = BigInt(whole) * SCALE;
       const account = { balances: await client.balances(ME), position: await client.position(ME) };
       const told = accountAfter(account, kind, amount);
-      await client.submit({ kind, user: ME, amount });
+      await client.submit(kind === "send" ? { kind, user: ME, to: "somebody else", amount } : { kind, user: ME, amount });
       expect(told).toEqual({ balances: await client.balances(ME), position: await client.position(ME) });
     }
   });

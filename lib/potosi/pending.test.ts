@@ -7,7 +7,7 @@ import { SCALE } from "./units";
 
 const ME = "visitor";
 const units = (whole: number) => BigInt(whole) * SCALE;
-const sent = (kind: PendingKind, amount: bigint, before: bigint): Pending => ({ account: ME, kind, amount, before, sentAt: 1_000 });
+const sent = (kind: Pending["kind"], amount: bigint, before: bigint): Pending => ({ account: ME, kind, amount, before, sentAt: 1_000 });
 
 describe("an operation without an answer", () => {
   it("is kept for its own account until it is cleared", () => {
@@ -95,5 +95,49 @@ describe("an operation without an answer", () => {
     expect(await landed(client, pending)).toBe(true);
     expect(await receiptOf(client, pending)).toBe(`/receipt/${hash}`);
     expect(await landed(client, sent("buy", units(399), units(1_000)))).toBe(false);
+  });
+
+  describe("when dollars were sent", () => {
+    async function holding() {
+      const world = new MockWorld();
+      for (const who of [ME, "friend"]) {
+        world.faucet(who, units(1_000));
+        world.execute(who, { kind: "deposit", user: who, amount: units(1_000) });
+        world.execute(who, { kind: "mint", user: who, amount: units(300) });
+      }
+      const pending: Pending = { ...sent("send", units(25), units(300)), to: "shop", sentAt: Date.now() };
+      return { world, client: new MockClient(world, ME), pending };
+    }
+
+    it("is found by what left the wallet, and its receipt by who received it", async () => {
+      const { client, pending } = await holding();
+      const storage = memoryStore();
+      savePending(storage, pending);
+      expect(readPending(storage, ME)).toEqual(pending);
+      expect(await landed(client, pending)).toBe(false);
+      const { hash } = await client.send(ME, "shop", units(25));
+      expect(await landed(client, pending)).toBe(true);
+      expect(await receiptOf(client, pending)).toBe(`/receipt/${hash}`);
+      expect(await receiptOf(client, { ...pending, to: "another shop" })).toBe("/account");
+    });
+
+    it("is found in the list when somebody else sent dollars meanwhile, which hide what left", async () => {
+      const { world, client, pending } = await holding();
+      world.execute("friend", { kind: "send", user: "friend", to: ME, amount: units(10) });
+      expect(await landed(client, pending)).toBe(false);
+      await client.send(ME, "shop", units(25));
+      expect((await client.balances(ME)).ptsi).toBe(units(285));
+      expect(await landed(client, pending)).toBe(true);
+      expect(await landed(client, { ...pending, to: "another shop" })).toBe(false);
+      expect(await landed(client, { ...pending, amount: units(24) })).toBe(false);
+    });
+
+    it("does not take an earlier one like it for this one", async () => {
+      const { world, client, pending } = await holding();
+      await client.send(ME, "shop", units(25));
+      world.advance(3_600);
+      world.execute("friend", { kind: "send", user: "friend", to: ME, amount: units(10) });
+      expect(await landed(client, { ...pending, before: units(275) })).toBe(false);
+    });
   });
 });

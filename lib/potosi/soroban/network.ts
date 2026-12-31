@@ -13,6 +13,7 @@ import {
   StrKey,
   TransactionBuilder,
   humanizeEvents,
+  nativeToScVal,
   rpc,
   scValToNative,
   xdr,
@@ -409,13 +410,18 @@ export class SorobanNetwork {
    * `end`, oldest first. The RPC looks through a limited number of ledgers per
    * request, so this follows its cursor until it has reached `end`. `account`
    * keeps only the events whose first or second topic after the name is that
-   * address: its own, and those of others that name it.
+   * address: its own, and those of others that name it. `token` adds that
+   * token's transfers from it and to it.
    */
-  async contractEvents(contractId: string | string[], start: number, end: number, account?: string): Promise<ContractEvents> {
-    // "**" stands for any further topics. An event that fits both comes once. The RPC takes up to five of these.
+  async contractEvents(contractId: string | string[], start: number, end: number, account?: string, token?: string): Promise<ContractEvents> {
+    // "**" stands for any further topics. An event that fits several comes once. The RPC takes up to five of these.
     const who = account === undefined ? null : new Address(account).toScVal().toXdr("base64");
     const topics = who === null ? {} : { topics: [["*", who, "**"], ["*", "*", who, "**"]] };
     const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [contractId].flat(), ...topics }];
+    if (who !== null && token !== undefined) {
+      const transfer = nativeToScVal("transfer", { type: "symbol" }).toXdr("base64");
+      filters.push({ type: "contract", contractIds: [token], topics: [[transfer, who, "**"], [transfer, "*", who, "**"]] });
+    }
     const page = async (request: rpc.Api.GetEventsRequest) => {
       const [reply] = await this.fresh(async () => [await this.retry(() => this.server.getEvents(request))]);
       return reply;

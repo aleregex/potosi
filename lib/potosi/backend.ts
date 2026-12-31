@@ -32,6 +32,8 @@ export interface PasskeyAccess {
 export interface WalletAccess {
   /** The network the wallet has to be on, as wallets write it. */
   readonly networkName: string;
+  /** What the wallet is called. */
+  readonly name?: string;
   /** Asks the wallet for its address. The account keeps what it holds: usually no bonds. */
   connect(): Promise<Address>;
   disconnect(): void;
@@ -48,6 +50,8 @@ export type PollarWay = "google" | "wallet" | "passkey";
 export interface PollarSession {
   address: Address;
   way: PollarWay;
+  /** What the visitor's own wallet is called. */
+  wallet?: string;
 }
 
 /** What to sign in with. `create` makes a new passkey, which is always a new account. */

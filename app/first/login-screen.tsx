@@ -33,7 +33,7 @@ export function LoginScreen() {
   useLayoutEffect(() => () => setEntering(null), []);
   const inside = client !== null && account !== null && entering === null;
   useEffect(() => {
-    if (inside) router.replace("/account");
+    if (inside) router.replace("/bonds");
   }, [router, inside]);
 
   const over = entering ?? (inside ? { text: copy.login.now.entering, step: "entering" } : null);
@@ -156,7 +156,7 @@ function Ways({ onEntering }: { onEntering: (entering: Entering | null) => void 
       if (!here()) return;
       // There is an account now: nothing is left to cancel.
       onEntering({ text: copy.login.now.entering, step: "entering" });
-      startTransition(() => router.push("/account"));
+      startTransition(() => router.push("/bonds"));
     } catch (error) {
       if (!here()) return;
       onEntering(null);

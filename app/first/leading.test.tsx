@@ -7,11 +7,11 @@ import { MockClient, MockWorld, SCALE, TEST_WALLET_BONDS, mockBackend, savePendi
 import { renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
 import { BondsScreen } from "./bonds-screen";
-import { DollarsScreen } from "./dollars-screen";
 import { GetScreen } from "./get-screen";
 import { GiveBackScreen } from "./give-back-screen";
+import { LoanScreen } from "./loan-screen";
 import { MoveScreen } from "./move-screen";
-import { ProfileScreen } from "./profile-screen";
+import { SettingsScreen } from "./settings-screen";
 import { StartScreen } from "./start-screen";
 import { YieldScreen } from "./yield-screen";
 
@@ -32,18 +32,18 @@ const text = async (id: string) => (await screen.findByTestId(id)).textContent;
 const show = (ui: ReactElement, locale: Locale = "es", account: string | null = ME) => renderScreen(ui, { world, account, locale });
 const run = (kind: "deposit" | "mint" | "repay" | "withdraw", whole: number) => world.execute(ME, { kind, user: ME, amount: BigInt(whole) * SCALE });
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;
-const heavy = () => [...screen.getByRole("main").querySelectorAll<HTMLElement>("a, button")].filter(({ className }) => className.includes("bg-ink")).map(({ dataset }) => dataset.testid);
+const heavy = () => [...screen.getByRole("main").querySelectorAll<HTMLElement>("a, button")].filter(({ className }) => className.includes("bg-primary")).map(({ dataset }) => dataset.testid);
 
 describe("the first three steps", () => {
   it.each([
-    ["es", ["Paso 1 de 3", "Paso 2 de 3", "Paso 3 de 3"], ["Primero, recibe unos bonos.", "Ya tienes 1.000 bonos.", "Ya están guardados. Ahora saca dólares."], ["Antes0 bonosAhora1.000 bonos", "Guardados en Potosí: 0 bonos → 1.000 bonos"]],
-    ["en", ["Step 1 of 3", "Step 2 of 3", "Step 3 of 3"], ["First, get some bonds.", "You now have 1,000 bonds.", "They are deposited. Now take out dollars."], ["Before0 bondsNow1,000 bonds", "Deposited in Potosí: 0 bonds → 1,000 bonds"]],
+    ["es", ["Paso 1 de 3", "Paso 2 de 3", "Paso 3 de 3"], ["Primero, recibe unos bonos.", "Ya tienes 1.000 bonos.", "Ya están apartados. Ahora pide dólares."], ["Antes0 bonosAhora1.000 bonos", "Apartados en Potosí: 0 bonos → 1.000 bonos"]],
+    ["en", ["Step 1 of 3", "Step 2 of 3", "Step 3 of 3"], ["First, get some bonds.", "You now have 1,000 bonds.", "They are set aside. Now borrow dollars."], ["Before0 bondsNow1,000 bonds", "Set aside in Potosí: 0 bonds → 1,000 bonds"]],
   ] as const)("lead in %s from no bonds to the receipt, with one button each and what changed", async (locale, steps, titles, changes) => {
     show(<StartScreen />, locale);
     expect(await text("start-step")).toBe(steps[0]);
     expect(title()).toBe(titles[0]);
     expect(heavy()).toEqual(["get-bonds"]);
-    expect(screen.getByTestId("start-skip").getAttribute("href")).toBe("/account");
+    expect(screen.getByTestId("start-skip").getAttribute("href")).toBe("/bonds");
     await userEvent.click(screen.getByTestId("get-bonds"));
 
     await waitFor(() => expect(title()).toBe(titles[1]));
@@ -80,7 +80,7 @@ describe("the first three steps", () => {
     third.unmount();
     run("mint", 100);
     show(<StartScreen />);
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/loan"));
   });
 
   it("stay on the last one, with the reason, when it fails", async () => {
@@ -120,15 +120,16 @@ describe("the yield", () => {
     expect(screen.getByRole("main").textContent).not.toContain("menos de un centavo");
   });
 
-  it("repeats neither the chart of the account nor what was earned, and leads back to it", async () => {
+  it("repeats neither the chart of the bonds nor what was earned, and leads back to them", async () => {
     world.faucet(ME, TEST_WALLET_BONDS);
     world.advance(3 * 86_400);
+    show(<BondsScreen />).unmount();
     show(<YieldScreen />, "en");
     await screen.findByTestId("chart-pace");
     expect(await text("yield-year")).toMatch(/^\+\$31\.\d\d$/);
     expect(screen.queryByTestId("growth")).toBeNull();
     expect(screen.getByRole("main").textContent).not.toMatch(/\$0\.37|less than a cent/);
-    expect(screen.getByTestId("back").getAttribute("href")).toBe("/account");
+    expect(screen.getByTestId("back").getAttribute("href")).toBe("/bonds");
   });
 
   it("shows what a thousand bonds would earn to whoever has none, and says so", async () => {
@@ -166,9 +167,9 @@ describe("the way back", () => {
   };
 
   it.each([
-    ["es", "Tus bonos", "Tus dólares", "Tu cuenta"],
-    ["en", "Your bonds", "Your dollars", "Your account"],
-  ] as const)("leads in %s to the room the visitor came from", async (locale, bonds, dollars, account) => {
+    ["es", "Volver"],
+    ["en", "Back"],
+  ] as const)("is in the header, and leads in %s to the place the visitor came from", async (locale, name) => {
     world.faucet(ME, TEST_WALLET_BONDS);
     run("deposit", 500);
     run("mint", 100);
@@ -177,10 +178,10 @@ describe("the way back", () => {
       await screen.findByTestId(id);
       return shown;
     };
-    for (const [room, at, href, name] of [
-      [<BondsScreen key="bonds" />, "kept-bonds", "/bonds", bonds],
-      [<DollarsScreen key="dollars" />, "owed", "/dollars", dollars],
-      [<AccountScreen key="account" />, "rows", "/account", account],
+    for (const [room, at, href] of [
+      [<BondsScreen key="bonds" />, "main-buttons", "/bonds"],
+      [<LoanScreen key="loan" />, "main-buttons", "/loan"],
+      [<AccountScreen key="account" />, "main-buttons", "/account"],
     ] as const) {
       (await visit(room, at)).unmount();
       for (const [form, submit] of [
@@ -191,17 +192,18 @@ describe("the way back", () => {
       ] as const) {
         const shown = await visit(form, submit);
         expect(back()).toEqual([href, name]);
+        expect(within(screen.getByRole("banner")).getByTestId("back")).toBeTruthy();
         shown.unmount();
       }
     }
   });
 
-  it("is the account after opening a link", async () => {
+  it("is the first place after opening a link", async () => {
     vi.resetModules();
-    const { useCameFrom } = await import("@/app/ui/frame");
+    const { useCameFrom } = await import("@/app/ui/places");
     const From = () => <p data-testid="from">{useCameFrom()}</p>;
     render(<From />);
-    expect(await text("from")).toBe("/account");
+    expect(await text("from")).toBe("/bonds");
   });
 });
 
@@ -213,20 +215,20 @@ describe("a page that was loaded again in the middle of an operation", () => {
   it("says that it is on its way instead of offering the form, and opens the receipt once it is there", async () => {
     left("deposit", 400, 0);
     show(<MoveScreen kind="deposit" />);
-    expect((await screen.findByTestId("pending")).textContent).toBe("Tu operación está en camino.Guardar 400 bonos. La red tarda unos segundos en confirmarla. No hace falta repetirla.");
+    expect((await screen.findByTestId("pending")).textContent).toBe("Tu operación está en camino.Apartar 400 bonos. La red tarda unos segundos en confirmarla. No hace falta repetirla.");
     expect(screen.queryByTestId("deposit-submit")).toBeNull();
     let hash = "";
     act(() => void ({ hash } = run("deposit", 400)));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(`/receipt/${hash}`), { timeout: 4_000 });
   });
 
-  it("says it on the account too, until the figures do", async () => {
+  it("says it on the places too, until the figures do", async () => {
     left("deposit", 400, 0);
-    show(<AccountScreen />, "en");
-    expect(await text("pending-line")).toBe("On its way: Deposit 400 bonds. ");
+    show(<LoanScreen />, "en");
+    expect(await text("pending-line")).toBe("On its way: Set aside 400 bonds. ");
     act(() => void run("deposit", 400));
     await waitFor(() => expect(screen.queryByTestId("pending-line")).toBeNull(), { timeout: 4_000 });
-    expect(await text("row-bonds-text")).toContain("400 bonds deposited");
+    expect(await text("aside")).toBe("Bonds set aside: 400");
   });
 
   it("gives the form back when it can no longer happen", async () => {
@@ -234,7 +236,7 @@ describe("a page that was loaded again in the middle of an operation", () => {
     show(<GetScreen />);
     await waitFor(() => expect(title()).toBe("Esa operación no se hizo."));
     await userEvent.click(screen.getByTestId("pending-again"));
-    expect(await text("get-submit")).toBe("Sacar $300");
+    expect(await text("get-submit")).toBe("Pedir $300");
   });
 
   it("is not told about somebody else's", async () => {
@@ -264,11 +266,11 @@ describe("the field of an amount", () => {
 
 describe("leaving", () => {
   beforeEach(() => void world.faucet(ME, TEST_WALLET_BONDS));
-  /** The row of the profile, and not the foot of a page for everybody. */
+  /** The row of the settings, and not the foot of a page for everybody. */
   const leave = () => within(screen.getByRole("main")).getByTestId("leave");
 
   it("says first that a test account ends with it, and can be thought over", async () => {
-    show(<ProfileScreen />, "en");
+    show(<SettingsScreen />, "en");
     await userEvent.click(leave());
     expect(router.replace).not.toHaveBeenCalled();
     expect(await text("leaving")).toContain("This test account only exists in this tab.");
@@ -282,11 +284,11 @@ describe("leaving", () => {
   it("says on testnet that only this browser opens it, and lets a wallet leave at once", async () => {
     const wallet = { networkName: "Testnet", connect: async () => ME, disconnect: vi.fn(), current: (): string | null => null };
     const backend = { ...mockBackend(world), mode: "testnet" as const, demo: null, wallet };
-    const test = renderScreen(<ProfileScreen />, { backend, account: ME, locale: "es" });
+    const test = renderScreen(<SettingsScreen />, { backend, account: ME, locale: "es" });
     await userEvent.click(leave());
     expect(await text("leaving")).toContain("solo se abre desde este navegador");
     test.unmount();
-    renderScreen(<ProfileScreen />, { backend: { ...backend, wallet: { ...wallet, current: () => ME } }, account: ME, locale: "es" });
+    renderScreen(<SettingsScreen />, { backend: { ...backend, wallet: { ...wallet, current: () => ME } }, account: ME, locale: "es" });
     await userEvent.click(leave());
     expect(wallet.disconnect).toHaveBeenCalledTimes(1);
   });

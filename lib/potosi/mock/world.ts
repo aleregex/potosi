@@ -1273,6 +1273,19 @@ function applyOperation(state: State, signer: Address, operation: Operation, par
       detail.paidAmount = operation.amount;
       break;
 
+    case "send":
+      // The token's own transfer: the vault, its pauses and the price have no part in it.
+      requireAuth(signer, operation.user);
+      requirePositive(operation.amount);
+      if (operation.to.trim() === "" || operation.to === operation.user || operation.to === VAULT_ADDRESS) {
+        throw new PotosiError("InvalidRecipient");
+      }
+      debit(state.ptsi, operation.user, operation.amount);
+      credit(state.ptsi, operation.to, operation.amount);
+      detail.paidTo = operation.to;
+      detail.paidAmount = operation.amount;
+      break;
+
     case "repay":
       requireAuth(signer, operation.user);
       doRepay(state, operation.user, operation.amount);

@@ -3,9 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MockClient, MockWorld, PotosiError, SCALE, TEST_USDC, TEST_WALLET_BONDS, mockBackend, type Backend, type Operation } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
-import { AccountScreen } from "./account-screen";
+import { BondsScreen } from "./bonds-screen";
+import { LoanScreen } from "./loan-screen";
 import { MoveScreen } from "./move-screen";
 import { PageProgress } from "./progress";
+import { SettingsScreen } from "./settings-screen";
 
 const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ usePathname: () => "/account", useRouter: () => router }));
@@ -47,10 +49,10 @@ function withWallet(): Backend {
   };
 }
 
-const show = (backend?: Backend) =>
+const show = (backend?: Backend, place = <LoanScreen />) =>
   renderScreen(
     <PageProgress>
-      <AccountScreen />
+      {place}
     </PageProgress>,
     { world, backend, account: ME, locale: "es" },
   );
@@ -67,7 +69,7 @@ function held(method: "submit" | "buyBonds") {
 }
 
 async function deposit(amount: string) {
-  await userEvent.click(await screen.findByTestId("go-more"));
+  await userEvent.click(await screen.findByTestId("go-adjust"));
   await userEvent.click(await screen.findByTestId("go-deposit"));
   fireEvent.change(await screen.findByTestId("deposit-amount"), { target: { value: amount } });
   await userEvent.click(screen.getByTestId("deposit-submit"));
@@ -80,7 +82,7 @@ describe("while an operation is sent", () => {
     await deposit("400");
     const progress = inSheet().getByTestId("progress");
     expect(progress.dataset.state).toBe("working");
-    expect(within(progress).getByRole("status").textContent).toContain("Guardando 400 bonos");
+    expect(within(progress).getByRole("status").textContent).toContain("Apartando 400 bonos");
     expect(document.activeElement).toBe(progress);
     // Nothing of the form is left to see, to press or to read out.
     for (const id of ["deposit-amount", "deposit-amount-slider", "deposit-amount-max", "deposit-submit"]) expect(inSheet().getByTestId(id).closest("[hidden]")).not.toBeNull();
@@ -111,26 +113,26 @@ describe("while an operation is sent", () => {
     world.usdcFaucet(ME, TEST_USDC);
     const desk = held("buyBonds");
     const vault = held("submit");
-    show(withWallet());
-    await userEvent.click(await screen.findByTestId("main-buy"));
+    show(withWallet(), <BondsScreen />);
+    await userEvent.click(await screen.findByTestId("buy-bonds"));
     expect((await inSheet().findByTestId("two-signatures")).textContent).toBe("Tu billetera te pedirá dos firmas.");
     await userEvent.click(inSheet().getByTestId("buy-submit"));
     expect(inSheet().getByTestId("progress-signatures").textContent).toBe("Tu billetera te pedirá dos firmas.");
     act(() => tell(true));
-    expect(within(screen.getByTestId("steps")).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["Comprar los bonosEsperando tu billetera", "Guardarlos en PotosíDespués"]);
+    expect(within(screen.getByTestId("steps")).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["Paso 1 de 2: Comprar los bonosEsperando tu billetera", "Paso 2 de 2: Apartar tus bonos como respaldoDespués"]);
     act(() => tell(false));
     await desk.pass();
     await waitFor(() => expect(states()).toEqual(["done", "now"]));
     // The second time the wallet opens is a new one.
-    expect(screen.getByTestId("steps").textContent).toContain("Guardarlos en PotosíEsperando tu billetera");
+    expect(screen.getByTestId("steps").textContent).toContain("Apartar tus bonos como respaldoEsperando tu billetera");
     await vault.pass();
     expect(await inSheet().findByTestId("receipt-deposited")).toBeTruthy();
   });
 
   it("nothing is said of two signatures where nobody signs", async () => {
     world.usdcFaucet(ME, TEST_USDC);
-    show();
-    await userEvent.click(await screen.findByTestId("main-buy"));
+    show(undefined, <BondsScreen />);
+    await userEvent.click(await screen.findByTestId("buy-bonds"));
     await inSheet().findByTestId("buy-submit");
     expect(screen.queryByTestId("two-signatures")).toBeNull();
   });
@@ -192,22 +194,22 @@ describe("when it does not go through", () => {
       return submit.call(this, operation);
     });
     show(withWallet());
-    await userEvent.click(await screen.findByTestId("main-get"));
+    await userEvent.click(await screen.findByTestId("go-get"));
     await userEvent.click(await inSheet().findByTestId("get-submit"));
-    expect((await inSheet().findByRole("alert")).textContent).toBe("Cancelaste en tu billetera.El primer paso sí se hizo. Falta el segundo.");
+    expect((await inSheet().findByRole("alert")).textContent).toBe("Cancelaste en tu billetera.El primer paso ya se hizo. Falta el segundo: intenta de nuevo y sigue desde ahí.");
     expect(world.position(ME).collateral).toBe(TEST_WALLET_BONDS);
   });
 });
 
-describe("the test bonds of the other options", () => {
+describe("the test bonds of the settings", () => {
   it("have the same screen, and say at the end that they came", async () => {
-    show();
-    await userEvent.click(await screen.findByTestId("go-more"));
-    await userEvent.click(await inSheet().findByTestId("get-bonds"));
-    expect((await inSheet().findByTestId("progress-done-text")).textContent).toBe("Recibiste 1.000 bonos de prueba.");
-    expect(inSheet().getByTestId("mark").dataset.mark).toBe("done");
-    await userEvent.click(inSheet().getByTestId("progress-done"));
-    expect(sheet().open).toBe(false);
+    show(undefined, <SettingsScreen />);
+    await userEvent.click(await screen.findByTestId("get-bonds"));
+    const dialog = screen.getByTestId<HTMLDialogElement>("progress-dialog");
+    expect((await within(dialog).findByTestId("progress-done-text")).textContent).toBe("Recibiste 1.000 bonos de prueba.");
+    expect(within(dialog).getByTestId("mark").dataset.mark).toBe("done");
+    await userEvent.click(within(dialog).getByTestId("progress-done"));
+    expect(dialog.open).toBe(false);
   });
 });
 
@@ -250,8 +252,10 @@ describe("an operation of a page", () => {
 
 describe("what explains a figure", () => {
   it("is in the page, opens with the keyboard's button and closes with Esc", async () => {
-    show();
+    show(undefined, <BondsScreen />);
     const info = await screen.findByTestId<HTMLDetailsElement>("growth-info");
+    // Its listeners come with the effects of the same render.
+    await act(async () => {});
     expect(within(info).getByTestId("growth-legend").textContent).toContain("Esperado al ritmo de hoy, no garantizado");
     const button = info.querySelector("summary")!;
     expect(button.getAttribute("aria-label")).toBe("Más sobre: Lo que rinden");

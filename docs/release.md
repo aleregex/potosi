@@ -31,7 +31,7 @@ It closes [S-14](security.md#s-14), [S-15](security.md#s-15), [S-5](security.md#
 
 **What it costs holders.**
 
-- `redeem` stops when the price sources fail or disagree. Before, it never did. `exit` takes its place, at 0.50% more. In the app it is **Emergency exit**, under **More** in the account, and is paid from the reserve. With a `target`, for when the reserve is empty, it is called with the `stellar` CLI. The fee sponsor does not pay for it yet, so a passkey account cannot use it.
+- `redeem` stops when the price sources fail or disagree. Before, it never did. `exit` takes its place, at 0.50% more. In the app it is **Emergency exit**, in **Loan** while the prices fail, and is paid from the reserve. With a `target`, for when the reserve is empty, it is called with the `stellar` CLI. The fee sponsor pays for it too, so a passkey account can use it.
 - After a fall of the official value, a redemption pays the value from before it for thirty days.
 - Whoever repairs something, a source that broke for example, waits the same five days.
 
@@ -124,7 +124,7 @@ For the owner: it needs the identities `potosi-issuer`, `potosi-reporter` and `p
    The loan's transactions and date are also typed in [evidence.md](evidence.md#the-loan-that-pnpm-judge-decodes), `verification.md` and `simulated.md`: write the new ones there after `record:judge-loan`. The app does not build before `record:loan` and `record:accounts` name the new vault.
 
 8. **Publish** the site with the new `deployments/testnet.json`. Its two price keys stay the same: `POTOSI_SOURCES_SECRET` of `potosi-sources` and `POTOSI_REPORTER_SECRET` of `potosi-reporter`.
-9. **The whole path, five times**, on the live site and with a new browser profile each time: the account opens, dollars arrive, they are paid back and the bonds come out. Then `pnpm readme:figures --site` and `pnpm judge --live` again.
+9. **The whole path, five times**, on the live site and with a new browser profile each time: **Get 1,000 test bonds** in **Bonds**, **Borrow** in **Loan**, **Give back** all of it, and **Release my bonds** on that receipt. Then `pnpm readme:figures --site` and `pnpm judge --live` again.
 
 To go back, publish the site from the commit before step 8. The old contracts have not changed.
 

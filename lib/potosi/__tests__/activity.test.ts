@@ -40,6 +40,20 @@ describe("activity of the simulated world", () => {
     expect((await client.recentActivity(20)).items.some(({ kind }) => kind === "faucet")).toBe(false);
   });
 
+  it("lists dollars that were sent for both, each from their side, and not as the vault's", async () => {
+    const { client } = await used();
+    const { hash } = await client.send("demo-A", "demo-B", units(5));
+    const [sent] = (await client.activityOf("demo-A")).items;
+    const received = (await client.activityOf("demo-B")).items;
+    expect(sent).toMatchObject({ kind: "send", account: "demo-A", party: "demo-B", amount: units(5), moved: 0n, hash });
+    expect(received).toMatchObject([{ kind: "receive", account: "demo-B", party: "demo-A", amount: units(5), moved: 0n, hash }]);
+    expect([sent, received[0]].map(activityText)).toEqual(["Sent 5.00 dollars", "Received 5.00 dollars"]);
+    expect((await client.activityOf("somebody else")).items).toEqual([]);
+    expect((await client.recentActivity(20)).items.some(({ kind }) => kind === "send" || kind === "receive")).toBe(false);
+    // They were issued before: nothing is counted again.
+    expect((await client.usage()).counted.issued).toBe((await used().then((other) => other.client.usage())).counted.issued);
+  });
+
   it("takes the current figures from the world and counts the rest from its history", async () => {
     const { world, client } = await used();
     const usage = await client.usage();

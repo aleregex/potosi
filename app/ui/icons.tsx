@@ -17,8 +17,14 @@ const DRAWN = {
   // Dollars come out of the tray, and go back into it.
   get: <path d="M12 3v11M7.5 10.5L12 15l4.5-4.5M4 16v5h16v-5" />,
   giveBack: <path d="M12 15V4M7.5 7.5L12 3l4.5 4.5M4 16v5h16v-5" />,
-  sell: <path d="M6 18L18 6M9 6h9v9" />,
-  more: <path d="M5 11.5v1M12 11.5v1M19 11.5v1" strokeWidth="3" />,
+  sell: <path d="M5 12h14" />,
+  // Dollars go to somebody else, or arrive from them.
+  send: <path d="M6 18L18 6M9 6h9v9" />,
+  receive: <path d="M18 6L6 18M15 18H6V9" />,
+  // What was lent and what is given back.
+  loan: <path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" />,
+  // A bill.
+  dollars: <path d="M3 6h18v12H3zM10 10h4v4h-4z" />,
   // The two pillars, and an arrow that goes in or out.
   deposit: <path d="M4 4v16M9 4v16M21 12h-7M17 8.5L13.5 12l3.5 3.5" />,
   withdraw: <path d="M4 4v16M9 4v16M13 12h7M17 8.5l3.5 3.5-3.5 3.5" />,
@@ -41,7 +47,8 @@ const DRAWN = {
   tools: <path d="M4 7h16M4 12h16M4 17h9" />,
   breakIt: <path d="M4 4h16v16H4zM12 4l-3 6 5 3-3 7" />,
   how: <path d="M4 4h16v16H4zM12 11v5M12 7.5v.5" />,
-  // The settings of the profile.
+  // The settings: a cog with its teeth cut square, and what is in it.
+  settings: <path d="M10 3h4v3l2 1 2.6-1.5 2 3.4L18 10.5v3l2.6 1.6-2 3.4L16 17l-2 1v3h-4v-3l-2-1-2.6 1.5-2-3.4L6 13.5v-3L3.4 8.9l2-3.4L8 7l2-1zM10.5 10.5h3v3h-3z" />,
   copy: <path d="M9 9h11v11H9zM15 9V4H4v11h5" />,
   day: <path d="M8 8h8v8H8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1" />,
   night: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />,

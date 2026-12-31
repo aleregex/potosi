@@ -96,7 +96,7 @@ export function Notice({ children, tone = "neutral", title, testId }: { children
 type ButtonVariant = "primary" | "secondary" | "ghost";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-paper hover:bg-ink-soft active:bg-ink-soft disabled:opacity-60 disabled:hover:bg-accent",
+  primary: "bg-primary text-on-primary hover:bg-primary-soft active:bg-primary-soft disabled:opacity-60 disabled:hover:bg-primary",
   secondary: "border border-edge bg-transparent text-accent hover:bg-desk disabled:border-silver disabled:text-muted",
   ghost: "text-ink underline-offset-4 hover:bg-desk disabled:text-muted",
 };

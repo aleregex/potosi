@@ -1,9 +1,10 @@
 import { existsSync, readdirSync } from "node:fs";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import PlacesLayout from "@/app/[lang]/(first)/(inside)/(places)/layout";
 import InsideLayout from "@/app/[lang]/(first)/(inside)/layout";
 import { Page } from "@/app/first/parts";
-import { ProfileScreen } from "@/app/first/profile-screen";
+import { SettingsScreen } from "@/app/first/settings-screen";
 import { renderScreen } from "@/tests/render";
 import { AdvancedFrame } from "./advanced-frame";
 
@@ -11,6 +12,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ 
 
 const forEverybody = <Page>what the page says</Page>;
 const ofAnAccount = <InsideLayout>{forEverybody}</InsideLayout>;
+const ofAPlace = <InsideLayout><PlacesLayout>{forEverybody}</PlacesLayout></InsideLayout>;
 /** What is around a page: its two controls, and what its foot leads to. */
 const around = () => {
   const header = within(screen.getByRole("banner"));
@@ -24,15 +26,23 @@ const BOTH = ["theme", "language"];
 const FOOT = ["/advanced", "/break-it", "/about"];
 
 describe("what is around a page", () => {
-  it("is only the brand and the places on the pages of an account", () => {
+  it("is the brand, the places and the gear in the three places", () => {
+    renderScreen(ofAPlace);
+    expect(around()).toEqual({ controls: [], foot: null });
+    for (const id of ["brand", "place-links", "place-bar", "go-settings"]) expect(screen.getByTestId(id)).toBeTruthy();
+  });
+
+  it("is only the brand on the other pages of an account, with no bar", () => {
     renderScreen(ofAnAccount);
     expect(around()).toEqual({ controls: [], foot: null });
-    for (const id of ["brand", "place-links"]) expect(screen.getByTestId(id)).toBeTruthy();
+    expect(screen.getByTestId("brand")).toBeTruthy();
+    for (const id of ["place-links", "place-bar", "go-settings"]) expect(screen.queryByTestId(id)).toBeNull();
   });
 
   it("is that for every page which only an account has, and for no other", () => {
     const pages = (folder: string) => readdirSync(folder).filter((name) => /^[a-z-]+$/.test(name) && existsSync(`${folder}/${name}`)).sort();
-    expect(pages("app/[lang]/(first)/(inside)")).toEqual(["account", "bonds", "buy", "deposit", "dollars", "free", "get", "give-back", "operations", "profile", "receipt", "refused", "start", "withdraw", "yield"]);
+    expect(pages("app/[lang]/(first)/(inside)")).toEqual(["buy", "deposit", "free", "get", "give-back", "movements", "receipt", "refused", "settings", "start", "withdraw", "yield"]);
+    expect(pages("app/[lang]/(first)/(inside)/(places)")).toEqual(["account", "bonds", "loan"]);
     expect(pages("app/[lang]/(first)")).toEqual(["accounts", "login", "proof"]);
   });
 
@@ -41,7 +51,7 @@ describe("what is around a page", () => {
     expect(around()).toEqual({ controls: BOTH, foot: FOOT });
   });
 
-  it("keeps the foot on the pages for everybody once there is an account, and the light and the language are in its profile", () => {
+  it("keeps the foot on the pages for everybody once there is an account, and the light and the language are in its settings", () => {
     renderScreen(forEverybody);
     expect(around()).toEqual({ controls: [], foot: FOOT });
   });
@@ -60,10 +70,18 @@ describe("what is around a page", () => {
     for (const part of [screen.getByTestId("header-controls").parentElement!, screen.getByRole("contentinfo", { hidden: true })]) expect(part.className).toContain("hidden [@media(scripting:none)]:block");
   });
 
-  it("loses no destination: the profile leads to all that the foot does", async () => {
-    renderScreen(<InsideLayout><ProfileScreen /></InsideLayout>);
-    (await screen.findByTestId("profile-check")).click();
-    await screen.findByTestId("profile-advanced");
+  it("has a way back and no bar on About, with an account and without one", () => {
+    for (const [account, to] of [[undefined, "/settings"], [null, "/"]] as const) {
+      const shown = renderScreen(<AdvancedFrame>words</AdvancedFrame>, { account });
+      expect(within(screen.getByRole("banner")).getByTestId("back").getAttribute("href")).toBe(to);
+      expect(screen.queryByTestId("place-bar")).toBeNull();
+      shown.unmount();
+    }
+  });
+
+  it("loses no destination: the settings lead to all that the foot does", async () => {
+    renderScreen(<InsideLayout><SettingsScreen /></InsideLayout>);
+    await screen.findByTestId("settings-advanced");
     const all = screen.getAllByRole("link", { hidden: true }).map((link) => link.getAttribute("href"));
     for (const href of FOOT) expect(all).toContain(href);
     expect(screen.getByTestId("leave")).toBeTruthy();

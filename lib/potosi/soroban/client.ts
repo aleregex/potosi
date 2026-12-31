@@ -47,6 +47,7 @@ import {
   readTotals,
   type AccountState,
   subjectOf,
+  tokenError,
   type Approval,
   type ContractCall,
 } from "./codec";
@@ -316,7 +317,7 @@ export class SorobanClient extends BaseClient {
     return { ...feed, items: feed.items.slice(0, limit) };
   }
 
-  /** The vault's events for one account, the test bonds it was given or bought, and this tab's receipts that the RPC does not hand out yet. */
+  /** The vault's events for one account, the test bonds it was given or bought, the dollars it sent and received, and this tab's receipts that the RPC does not hand out yet. */
   async activityOf(user: Address): Promise<ActivityFeed> {
     const { items, now, windowStart } = await this.past.account(user);
     const known = new Set(items.map(({ hash }) => hash));
@@ -421,9 +422,17 @@ export class SorobanClient extends BaseClient {
     // Before any request: the signature the contract asks for has to be this client's.
     const signedBy = signerOf(operation);
     if (signedBy !== null && signedBy !== this.signer) throw new PotosiError("NotAuthorized");
+    if (operation.kind === "send") this.checkSend(operation);
     const approval = operation.kind === "approve_topups" ? await this.approval(operation) : undefined;
     const call = encodeOperation(operation, approval);
     return { ...call, contractId: this.network.deployment[call.contract] };
+  }
+
+  /** What the token itself lets through and nobody wants: nothing, dollars to oneself, or to a contract of Potosí, which could never give them back. */
+  private checkSend({ user, to, amount }: Extract<Operation, { kind: "send" }>): void {
+    const { vault, bond, ptsi, price } = this.network.deployment;
+    if (amount <= 0n) throw new PotosiError("InvalidAmount");
+    if ([user, vault, bond, ptsi, price].includes(to)) throw new PotosiError("InvalidRecipient");
   }
 
   /** The account before the operation, and the price a withdrawal would be checked at. */
@@ -439,6 +448,18 @@ export class SorobanClient extends BaseClient {
   }
 
   async simulate(operation: Operation): Promise<Effects> {
+    return this.dryRun(operation).catch((error: unknown) => {
+      throw operation.kind === "send" ? tokenError(error) : error;
+    });
+  }
+
+  async submit(operation: Operation): Promise<Receipt> {
+    return this.apply(operation).catch((error: unknown) => {
+      throw operation.kind === "send" ? tokenError(error) : error;
+    });
+  }
+
+  private async dryRun(operation: Operation): Promise<Effects> {
     const { method, args, contractId, event } = await this.call(operation);
     const [{ state, price }, events] = await Promise.all([
       this.before(operation, subjectOf(operation)),
@@ -449,7 +470,7 @@ export class SorobanClient extends BaseClient {
     return buildEffects(operation, state, outcome);
   }
 
-  async submit(operation: Operation): Promise<Receipt> {
+  private async apply(operation: Operation): Promise<Receipt> {
     const { method, args, contractId, event } = await this.call(operation);
     const signing = this.signers(this.signer);
     if (signing === null) throw new PotosiError("NotAuthorized");
