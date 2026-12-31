@@ -51,14 +51,15 @@ export class SponsorClient {
       error?: unknown;
       contractError?: unknown;
     } | null;
-    // Nor does one that cannot be read, such as that of a host that stopped a request that took too long.
-    if (body === null) throw new PotosiError("Unconfirmed", "The fee sponsor's answer could not be read. Look at your balances before trying again.");
-    if (body.success === true && typeof body.hash === "string" && typeof body.validUntil === "number") {
+    if (body?.success === true && typeof body.hash === "string" && typeof body.validUntil === "number") {
       return { hash: body.hash, validUntil: body.validUntil };
     }
-    // A contract's refusal reads the same as when the account sends it itself.
-    if (typeof body.contractError === "string") throw hostError(body.contractError);
-    if (typeof body.error === "string") throw new PotosiError("SponsorRefused", body.error);
-    throw new PotosiError("SponsorUnavailable");
+    if (body?.success === false) {
+      // A contract's refusal reads the same as when the account sends it itself.
+      if (typeof body.contractError === "string") throw hostError(body.contractError);
+      if (typeof body.error === "string") throw new PotosiError("SponsorRefused", body.error);
+    }
+    // Nor does one that is not the sponsor's own, such as that of a host that stopped a request that took too long.
+    throw new PotosiError("Unconfirmed", "The fee sponsor's answer could not be read. Look at your balances before trying again.");
   }
 }
