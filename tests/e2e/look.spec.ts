@@ -227,25 +227,37 @@ async function scrollStory(page: Page, progress: number) {
   await expect.poll(() => track.evaluate((element) => Number(element.style.getPropertyValue("--progress")))).toBeCloseTo(progress, 2);
 }
 
-test("scrolling through how it works tells its three steps and back, inside the window, with no width of its own", async ({ page, isMobile }) => {
+test("scrolling through how it works tells its three steps one at a time, upwards and back, inside the window", async ({ page, isMobile }) => {
   // The drawings have a top speed, and this goes along the whole section twice.
   test.slow();
   await page.goto("/");
   const track = tid(page, "how-track");
   await expect(track).toHaveAttribute("data-moving", "");
-  const seen = () => track.locator("[data-step]").evaluateAll((all) => all.map((one) => Number(getComputedStyle(one).opacity)));
-  for (const [progress, step] of [[0, 1], [0.2, 1], [0.6, 2], [0.83, 3], [1, 3], [0.6, 2], [0.2, 1]] as const) {
+  const words = (step: number) => track.locator(`[data-step="${step}"] p`);
+  const scene = (step: number) => track.locator(`[data-step="${step}"] > div`).first();
+  for (const [progress, step] of [[0, 1], [0.2, 1], [0.5, 2], [0.6, 2], [0.83, 3], [1, 3], [0.5, 2], [0.2, 1]] as const) {
     await scrollStory(page, progress);
     await expect(track.locator("[data-active]")).toHaveAttribute("data-step", `${step}`);
-    // On a phone there is one step in the place of all, and on a desk the three are side by side.
-    expect(await seen()).toEqual([1, 2, 3].map((one) => (!isMobile || one === step ? 1 : 0)));
-    const stage = tid(page, "how-stage");
-    expect(await stage.evaluate((one) => one.scrollHeight <= one.clientHeight)).toBe(true);
-    expect(Math.abs((await stage.boundingBox())!.y)).toBeLessThanOrEqual(1);
-    for (const part of [tid(page, "how-skip"), track.locator("[data-active] p")]) await expect(part).toBeInViewport({ ratio: 1 });
+    for (const one of [1, 2, 3]) {
+      if (one === step) await expect(words(one)).toBeInViewport({ ratio: 1 });
+      else await expect(words(one)).not.toBeInViewport();
+    }
+    await expect(scene(step)).toBeInViewport({ ratio: 1 });
+    await expect(tid(page, "how-skip")).toBeInViewport({ ratio: 1 });
+    expect(Math.abs((await tid(page, "how-stage").boundingBox())!.y)).toBeLessThanOrEqual(1);
     expect(await fits(page), `${progress}`).toBe(true);
   }
-  // The two between scenes are only on a desk, and a phone does not ask for them.
+  // Between two steps the first one is over the second, and the stage is not empty.
+  for (const [progress, first] of [[0.31, 1], [0.69, 2]] as const) {
+    await scrollStory(page, progress);
+    const [leaving, coming] = [scene(first), scene(first + 1)];
+    for (const one of [leaving, coming]) await expect(one).toBeInViewport();
+    expect((await leaving.boundingBox())!.y).toBeLessThan((await coming.boundingBox())!.y);
+  }
+  // It ends on the bond kept in its arch with the dollars beside it. On a desk the picture takes most of the window.
+  await scrollStory(page, 1);
+  for (const part of ["niche", "kept", "dollars"]) await expect(track.locator(`[data-part="${part}"]`)).toHaveCSS("opacity", "1");
+  if (!isMobile) expect((await scene(3).boundingBox())!.height / page.viewportSize()!.height).toBeGreaterThan(0.6);
   const images = track.locator("img").filter({ visible: true });
   expect(await images.count()).toBeGreaterThan(15);
   await expect.poll(() => images.evaluateAll((all: HTMLImageElement[]) => all.filter(({ naturalWidth }) => naturalWidth === 0).length)).toBe(0);
@@ -255,8 +267,7 @@ test("how it works makes no width of its own at any size", async ({ page }) => {
   await page.goto("/");
   for (const width of [390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    // Here every scene of the row is there.
-    await scrollStory(page, 0.83);
+    await scrollStory(page, 1);
     expect(await fits(page), `${width}`).toBe(true);
   }
 });
@@ -284,11 +295,13 @@ test("how it works is three still scenes for whoever asked for less motion, and 
       await step.scrollIntoViewIfNeeded();
       await expect(step).toContainText(name);
       await expect(step.getByText(text)).toBeVisible();
-      expect(await step.evaluate((element) => getComputedStyle(element).opacity)).toBe("1");
     }
     await expect(track).not.toHaveAttribute("data-moving");
     await expect(tid(one, "how-skip")).toHaveCount(0);
     expect(await fits(one)).toBe(true);
+    // One under another, at every width.
+    const tops = await track.locator("[data-step]").evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ top, bottom }) => [top, bottom]));
+    expect(tops[0][1] <= tops[1][0] && tops[1][1] <= tops[2][0]).toBe(true);
     // Not the long way that the moving scenes need.
     expect(await track.evaluate((element: HTMLElement) => element.offsetHeight === (element.firstElementChild as HTMLElement).offsetHeight)).toBe(true);
   };
