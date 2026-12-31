@@ -83,6 +83,8 @@ pnpm builders:add --repo <url> --name <n>  # record a public repository that imp
 pnpm break-it         # five of the six Break It attacks as real testnet transactions, all but the February replay. Use --no-admin, which runs three: the admin needs two signatures (docs/running.md)
 pnpm record:loan      # save the last complete testnet loan, which /proof shows when testnet does not answer; read only
 pnpm keeper --demo    # the helper's rule on testnet (--user, --helper for a real grant)
+pnpm helper           # testnet: one round of the hosted helper, for everybody who named it; needs its key in the CLI, and does nothing while no address is recorded (--out <file>; docs/running.md)
+pnpm helper:record    # the first action that the hosted helper sent on a schedule; only reads (--run <url>, --whose owner|<who>; docs/running.md)
 pnpm admin:signers    # testnet: who signs for the admin, the commands for 2 of 3 and to undo it, --check (exits 0: it needs 2 of 3) and --record; only reads (docs/running.md)
 pnpm paid:record      # the record that one person paid another in PTSI, who swapped it; only reads (--payer, --payee; docs/markets.md)
 pnpm paid:swap        # the payee's swap of PTSI for test USDC (--identity <name> --amount <ptsi>)

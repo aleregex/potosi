@@ -88,7 +88,7 @@ The app calls the agent a helper. Its rule is a pure function, `decide` in `lib/
 
 One check is one operation. When a cap leaves the debt above the target, the next check carries on. Every decision comes with a sentence saying why.
 
-The screen at `/agent` turns the permission on with two transactions, `set_agent` and an allowance of `max_per_day` for every UTC day until `expires_at`, and off with `revoke_agent` followed by an allowance of zero. In the simulation **Check now** runs the rule once. Nothing runs it on a schedule. On testnet the screen can do the same with real transactions. Left without an address, it makes a second throwaway key in the tab, funds it with Friendbot and names it. **Let the helper act now** runs the rule once and sends what it decides, signed and paid for by that key; each transaction is listed with its hash. **Remove the helper** revokes. For an address typed in, the screen only turns the permission on and off; the rule then runs from the command line, described next.
+The screen at `/agent` turns the permission on with two transactions, `set_agent` and an allowance of `max_per_day` for every UTC day until `expires_at`, and off with `revoke_agent` followed by an allowance of zero. In the simulation **Check now** runs the rule once, and nothing runs it on a schedule there. On testnet the screen can do the same with real transactions. Left without an address, it makes a second throwaway key in the tab, funds it with Friendbot and names it. **Let the helper act now** runs the rule once and sends what it decides, signed and paid for by that key; each transaction is listed with its hash. **Remove the helper** revokes. For an address typed in, the screen only turns the permission on and off; the rule then runs from the command line, described next.
 
 ## Running the helper on testnet
 
@@ -120,8 +120,37 @@ It does not show:
 
 - **A price falling.** The position is opened close to its limit; nothing moves the price or waits for the official value to age.
 - **Repayment.** The demo only tops up. When the rule repays is covered by the unit tests of `decide` and by the simulation.
-- **Running unattended.** Nothing in this repository keeps the keeper running, watches it or alerts when it stops. It looks at one user.
 - **Being in time.** The vault can be called by others between two checks. A longer `--every` leaves a position unattended for longer.
+
+## The hosted helper
+
+`pnpm keeper` looks at one user while somebody keeps it running. The hosted helper is one testnet account of the project's that looks after everybody who names it, from a job on GitHub, [`helper.yml`](../.github/workflows/helper.yml). **It works once the project has set two things**: the account's address, as `helper.address` in `deployments/testnet.json`, and its key, as a secret of the repository ([how](running.md#the-hosted-helper)). While either is missing, a run does nothing and says so. No action sent on a schedule is recorded yet: one is when `docs/evidence/helper-runs.json` exists.
+
+A user names it as any other helper: `set_agent` with that address and the limits they choose, and an allowance at the bond for top-ups.
+
+**One round** is `pnpm helper`:
+
+1. It takes every account that used the vault, the same list that `/accounts` counts: the recorded events and those testnet still has.
+2. It reads `agent_of` for each, and keeps those who named this helper and whose `expires_at` has not passed. A frozen position stays in: paying back still works there.
+3. For each it makes one check, the same as `pnpm keeper`: it reads, runs `decide` and sends at most one `agent_topup` or `agent_repay`. So it acts when the debt is above 95% of the limit and brings it to 85%, inside the user's limits.
+
+What fails for one user is written down and the next one follows. The round then ends with exit status 1, so GitHub shows it as failed. Each check is one JSON line in the log. All of them are kept as a file of the run for 90 days, and the page of the run has a table that says when it ran.
+
+**How often.** GitHub is asked for a round at 22 and 52 minutes past each hour, may start it late, and may skip one. Closing a loan takes 24 hours from the report that it is over the line, so there are normally many rounds before that.
+
+**When it last looked** is public, in GitHub's API and without a key: the latest run of `helper.yml`, and in its job the step **One round**. `completed_at` is when it ended; `success` means that everybody who had named the helper was checked, `failure` that something failed for at least one, and `skipped` that nothing was looked at because the helper is not set up. A run that did nothing also ends as `success`, so the run alone does not say it.
+
+**What it does not promise:**
+
+- **To be in time.** Between two rounds nobody looks. A cap can also need several rounds, one operation each.
+- **To be there.** If the job stops, nothing watches, and no other system says so. GitHub turns off the schedule of a public repository after 60 days without activity, and the helper's account needs test XLM for its fees.
+- **To be enough.** Without free bonds, allowance or PTSI, or with the day's limit used up, it can do nothing, and says why.
+- **To see everybody for ever.** Testnet forgets an event after about a week. An account that named the helper in days that nobody recorded is not in the list. The round says when that can have happened, and `pnpm record:accounts`, run more often than weekly and committed, prevents it.
+- **To serve any number of people.** In a rehearsal a check that sent something took about ten seconds, and a round starts none after eight minutes: room for about fifty users. Those who used the vault first go first, and the ones left out are listed as failed.
+
+**When there is no price**, it pays back with the user's PTSI, [as the keeper does](#running-the-helper-on-testnet).
+
+**Its key** is worth what any agent's key is, [below](#what-risk-remains), for everybody who named it at once. It is the project's, kept by GitHub as a secret, and the job loads it after installing packages. Whoever can change the workflows of the repository can use it. No user can check who else holds it; `revoke_agent` works at any time, whatever the helper does.
 
 ## What risk remains
 

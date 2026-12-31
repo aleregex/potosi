@@ -80,7 +80,9 @@ Contract IDs and transactions: [evidence.md](evidence.md).
 
 ## The helper on testnet
 
-The permission, the allowance and what the helper sends are real transactions. The helper can be a second throwaway key made in the tab: it runs [the rule](agent.md#the-helpers-rule) only when the visitor presses **Let the helper act now**, so it is not a program watching on its own, and the key is gone when the tab is closed. With another address as the helper the screen cannot act for it. [`pnpm keeper`](agent.md#running-the-helper-on-testnet) runs the same rule from the command line; nothing keeps it running.
+The permission, the allowance and what the helper sends are real transactions. The helper can be a second throwaway key made in the tab: it runs [the rule](agent.md#the-helpers-rule) only when the visitor presses **Let the helper act now**, so it is not a program watching on its own, and the key is gone when the tab is closed. With another address as the helper the screen cannot act for it. [`pnpm keeper`](agent.md#running-the-helper-on-testnet) runs the same rule from the command line, while somebody keeps it running.
+
+**The hosted helper** ([how it works](agent.md#the-hosted-helper)) is run by us, not by a third party: one scheduled job of this repository on GitHub's computers, which signs with one testnet key of the project's. Nothing about its transactions is simulated: they are real, over test bonds and test dollars. It works once its address is in `deployments/testnet.json` (`helper.address`) and its key is a secret of the repository; until then the job does nothing. No action sent on a schedule is recorded yet. The test data of its record are two real transactions of throwaway accounts, sent by a script and not by the schedule (`tests/unit/helper.fixture.json`).
 
 ## The market page
 

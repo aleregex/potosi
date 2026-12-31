@@ -252,6 +252,7 @@ const OFFLINE: Check[] = [
   { id: "admin-signers", title: "admin signers record", criteria: OWNER_RUNS.admin.criteria, run: OWNER_RUNS.admin.offline },
   { id: "paid", title: "PTSI paid as a dollar record", criteria: OWNER_RUNS.paid.criteria, run: OWNER_RUNS.paid.offline },
   { id: "real-runs", title: "real wallet, passkey and Pollar records", criteria: OWNER_RUNS.real.criteria, run: OWNER_RUNS.real.offline },
+  { id: "hosted-helper", title: "hosted helper's scheduled action record", criteria: OWNER_RUNS.helper.criteria, run: OWNER_RUNS.helper.offline },
   { id: "builders", title: "who builds on the client", criteria: OWNER_RUNS.builders.criteria, run: OWNER_RUNS.builders.offline },
   { id: "reviews", title: "reviews from outside record", criteria: OWNER_RUNS.reviews.criteria, run: reviews },
 ];

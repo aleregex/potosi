@@ -1,5 +1,6 @@
 /** The deployed contracts, read from `deployments/testnet.json` at build time. */
 import deployment from "../../../deployments/testnet.json";
+import { isNetworkAddress } from "../address.ts";
 import { isNextRelease } from "../release.ts";
 
 export interface OracleInfo {
@@ -62,6 +63,15 @@ export function recordedDesk(from: { bond: { contractId: string }; price: { cont
   if (!desk || desk.bond !== from.bond.contractId || desk.price !== from.price.contractId) return null;
   return { contractId: desk.contractId, usdc: desk.usdc.contractId };
 }
+
+/** The address of the hosted helper in a deployment record, or null when it has none that can exist. */
+export function recordedHelper(from: object): string | null {
+  const address = (from as { helper?: { address?: unknown } }).helper?.address;
+  return typeof address === "string" && isNetworkAddress(address) ? address : null;
+}
+
+/** The project's helper, which a scheduled job runs: `helper.address` of `deployments/testnet.json`. null while there is none. */
+export const hostedHelper = () => recordedHelper(deployment);
 
 export const TESTNET_DEPLOYMENT: Deployment = {
   bond: deployment.bond.contractId,
