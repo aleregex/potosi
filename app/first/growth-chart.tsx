@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type PointerEvent } from "react";
+import { useState, type PointerEvent, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { fill } from "@/lib/i18n";
 import { SCALE, earningBars, earningsAt, formatBar, formatMoney, worthOf, type BarUnit, type EarningBar } from "@/lib/potosi";
@@ -11,7 +11,7 @@ import type { Visit } from "./use-statement";
 
 /** The main thing to see on the account: a card whose height does not depend on what it says, in which the bars take what the words leave. On a phone it fills what the first view has left (`FIRST_VIEW` in account-screen.tsx). */
 const CARD = "flex flex-col border border-edge bg-surface";
-const HEIGHT = "max-lg:min-h-[216px] max-lg:flex-1 lg:h-[clamp(360px,48svh,560px)]";
+const HEIGHT = "max-lg:min-h-[216px] max-lg:flex-1 lg:h-[clamp(340px,44svh,480px)]";
 const PLACE = "relative min-h-0 flex-1";
 /** Out of the flow, so that the shares of the bars are of the height that is really there. */
 const FILL = "absolute inset-0";
@@ -27,6 +27,8 @@ const LOW = 0.55;
 interface Shown {
   visit: Visit;
   earning: ReturnType<typeof useEarning>;
+  /** The way to how the bonds earn, in the corner of the card. */
+  how?: ReactNode;
 }
 
 /**
@@ -39,11 +41,11 @@ interface Shown {
  * zero as its figure, a line that says what will be here, and only ghosts
  * from today on, all of one height, since nothing is expected of no bonds.
  */
-export function GrowthChart({ visit, earning }: Shown) {
+export function GrowthChart({ visit, earning, how }: Shown) {
   const { copy } = useCopy();
   const { read, known } = earning;
   // Without bonds there is no history to wait for: the same card, at zero.
-  if (visit.statement.bonds === 0n) return <Drawn visit={visit} read={null} />;
+  if (visit.statement.bonds === 0n) return <Drawn visit={visit} read={null} how={how} />;
   if (read === null && !known) {
     return (
       <div data-testid="growth-loading" className={`${CARD} ${HEIGHT} gap-3 p-4 lg:p-5`}>
@@ -62,10 +64,10 @@ export function GrowthChart({ visit, earning }: Shown) {
       </div>
     );
   }
-  return <Drawn visit={visit} read={read} />;
+  return <Drawn visit={visit} read={read} how={how} />;
 }
 
-function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"]["read"] }) {
+function Drawn({ visit, read, how }: Pick<Shown, "visit" | "how"> & { read: Shown["earning"]["read"] }) {
   const { copy, locale } = useCopy();
   const [unit, setUnit] = useState<BarUnit>("day");
   /** The bar that is being read. null: the one that is running. */
@@ -111,8 +113,11 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
   return (
     <figure data-testid="growth" data-of={of} data-known={known} data-none={none || undefined} data-unit={unit} aria-label={t.title} className={`${CARD} ${HEIGHT} gap-3 p-4 lg:p-5`}>
       <figcaption className="flex flex-col">
-        <span data-testid="growth-caption" className="text-note text-muted">
-          {captionOf(shown)}
+        <span className="flex items-start justify-between gap-3">
+          <span data-testid="growth-caption" className="text-note text-muted">
+            {captionOf(shown)}
+          </span>
+          {how}
         </span>
         <span data-testid="growth-gained" className={`numeric text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] lg:text-[40px] ${isAhead(shown) ? "text-muted" : "text-positive"}`}>
           {amountOf(shown)}
@@ -170,6 +175,7 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
         ))}
       </div>
       {single ? <p className="text-note text-muted">{t.one}</p> : null}
+      <GrowthLegend />
       <div role="group" aria-label={t.label} className="-mb-2 -ml-2 -mt-2 flex">
         {UNITS.map((one) => (
           <button
@@ -203,17 +209,17 @@ function Bar({ bar, ahead, read, further, tall }: { bar: EarningBar; ahead: bool
   );
 }
 
-/** What the bars mean, and that nothing ahead is guaranteed: with what explains the figure of the place. */
-export function GrowthLegend() {
+/** What the bars mean, and that nothing ahead is guaranteed: one small row under them, inside the card. */
+function GrowthLegend() {
   const t = useCopy().copy.account.growth;
   return (
-    <ul className="flex flex-col gap-2" data-testid="growth-legend">
-      <li className="flex items-center gap-2.5">
-        <span aria-hidden="true" className="size-3 shrink-0 bg-positive" />
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-note leading-[1.35] text-muted" data-testid="growth-legend">
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden="true" className="size-2.5 shrink-0 bg-positive" />
         {t.earned}
       </li>
-      <li className="flex items-center gap-2.5">
-        <span aria-hidden="true" className={`size-3 shrink-0 ${GHOST}`} />
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden="true" className={`size-2.5 shrink-0 ${GHOST}`} />
         {t.expected}
       </li>
     </ul>

@@ -10,13 +10,10 @@ import { Glyph, type IconName } from "@/app/ui/icons";
 import { SETTINGS, useRoom } from "@/app/ui/places";
 import { useTheme } from "@/app/ui/theme";
 import { LOCALE_NAME } from "@/lib/i18n";
-import { bondsFromFaucet, statementOf } from "@/lib/potosi";
-import { useFigures } from "./figures";
 import { HowSheet } from "./how-sheet";
 import { Page, Screen, Title } from "./parts";
 import { ProfileSheet } from "./profile-sheet";
 import { Sheet, useSheet } from "./sheet";
-import { TestBondsButton } from "./test-bonds";
 
 const SHEETS = ["/account-profile", "/language", "/how"];
 const shows = (path: string) => SHEETS.includes(path);
@@ -85,7 +82,6 @@ export function SettingsScreen() {
               <Row href="/advanced" icon="tools" name={t.advanced} testId="settings-advanced" />
             </div>
           </section>
-          <TestBonds />
           {account === null ? null : (
             <div className={LIST}>
               <Leave row />
@@ -97,29 +93,6 @@ export function SettingsScreen() {
         {shown?.body}
       </Sheet>
     </>
-  );
-}
-
-/** Free test bonds, for whoever wants more to try with. The first screens go through test USDC and the desk: this is the only place that gives bonds for nothing. */
-function TestBonds() {
-  const { copy } = useCopy();
-  const { mode, account, snapshot } = usePotosi();
-  const { bonds } = useFigures();
-  const held = snapshot?.account;
-  if (!bondsFromFaucet(mode) || account === null || !held || held.address !== account) return null;
-  const statement = statementOf(held, snapshot.price);
-  return (
-    <section className="flex flex-col gap-2" data-testid="settings-test-bonds">
-      <div className="flex items-baseline justify-between gap-3 text-small text-muted">
-        <h2 className="font-semibold">{copy.account.trial.title}</h2>
-        <span className="numeric" data-testid="settings-bonds">
-          {bonds(statement.bonds)}
-        </span>
-      </div>
-      <div className={LIST}>
-        <TestBondsButton statement={statement} look="setting" />
-      </div>
-    </section>
   );
 }
 

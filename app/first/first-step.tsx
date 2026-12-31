@@ -8,8 +8,7 @@ import { fill } from "@/lib/i18n";
 import { TEST_USDC, bondsFromFaucet, firstStep, formatWhole, haveWithUsdc, isPotosiError, statementOf, usdcOf, type Activity, type Desk, type FirstStep, type Statement } from "@/lib/potosi";
 import { ActionButton, type BUTTON } from "./action-button";
 import { missingOf } from "./missing";
-import { PlaceButton } from "./place-screen";
-import type { SheetState } from "./sheet";
+import { PlaceWay } from "./place-screen";
 import { TestBondsButton, sellsHere, useBondSource } from "./test-bonds";
 import type { Visit } from "./use-statement";
 
@@ -119,17 +118,17 @@ export function TestUsdcButton({ visit: { client, account }, usdc, look }: { vis
   );
 }
 
-/** The one copper button of an account without bonds, for the step it is at. Nothing when there is no step. */
-export function FirstStepButton({ step, visit, usdc, sheet, buyId = "buy-bonds" }: { step: FirstStep | null; visit: Visit; usdc: bigint; sheet: SheetState; buyId?: string }) {
+/** The one copper button of an account without bonds, for the step it is at. Buying is done on Earn: the button goes there, and the purchase opens over it. Nothing when there is no step. */
+export function FirstStepButton({ step, visit, usdc, buyId = "buy-bonds" }: { step: FirstStep | null; visit: Visit; usdc: bigint; buyId?: string }) {
   const { copy } = useCopy();
   if (step === "usdc") return <TestUsdcButton visit={visit} usdc={usdc} look="solid" />;
   if (step === "testBonds") return <TestBondsButton statement={visit.statement} look="solid" />;
   if (step === "buy") {
     return (
-      <PlaceButton sheet={sheet} path="/buy" testId={buyId} main lacks={missingOf(visit).deposit === "stopped" ? copy.account.lacks.later : null}>
+      <PlaceWay place="/bonds" opens="/buy" testId={buyId} lacks={missingOf(visit).deposit === "stopped" ? copy.account.lacks.later : null}>
         <Glyph name="buy" />
         {copy.bonds.buy}
-      </PlaceButton>
+      </PlaceWay>
     );
   }
   return null;

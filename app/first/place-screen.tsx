@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { Glyph, Next } from "@/app/ui/icons";
-import { useRoom } from "@/app/ui/places";
+import { openThere, takeOpening, useRoom } from "@/app/ui/places";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import type { ActivityFeed } from "@/lib/potosi";
@@ -46,11 +46,19 @@ interface Parts {
   fills?: boolean;
   /** What comes after the buttons on a phone, and at the right where the window is wide. */
   after?: ReactNode;
-  /** The way to how the place works, in few words. It is always the last thing of the page, and opens a sheet. */
-  how: { path: string; testId: string; text: string };
+  /** The way to how the place works, in few words: a small link at the right end of the title's row, which opens a sheet. A place that has it elsewhere gives none. */
+  how?: How;
   /** Where the window is wide the two columns stand closer, 960px in all. */
   narrow?: boolean;
 }
+
+interface How {
+  path: string;
+  testId: string;
+  text: string;
+}
+
+const HowContext = createContext<How | undefined>(undefined);
 
 /** 95px are the header with the space around it, and 16 the gap before the bar. */
 const FIRST_VIEW = "max-lg:min-h-[min(100svh-var(--bar)-var(--band)-95px-16px,820px)]";
@@ -68,15 +76,26 @@ export function PlaceScreen({ path, children }: { path: string; children: (now: 
   const { data, failed } = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
   const sheet = useAccountSheet(path);
   const refresh = usePriceRefresh();
+  // A button of another place led here to open something: it opens here, once the account is read.
+  const show = useRef(sheet.show);
+  useEffect(() => {
+    show.current = sheet.show;
+  });
+  const ready = visit !== null;
+  useEffect(() => {
+    if (!ready) return;
+    const asked = takeOpening(path);
+    if (asked !== null) show.current(asked);
+  }, [path, ready]);
   if (visit === null) return <Reading />;
   const updating = refresh.state === "updating";
   const { figure, saysPrice = false, document, fills = false, buttons, stacked = false, quiet, after, how, narrow = false } = children({ visit, sheet, operations: data, unread: failed, updating });
   return (
-    <>
+    <HowContext.Provider value={how}>
       <Page>
-        <main className={`flex flex-1 flex-col gap-6 lg:grid lg:flex-none lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-y-7 lg:pt-6 ${narrow ? "lg:mx-auto lg:w-full lg:max-w-[960px] lg:gap-x-14" : "lg:gap-x-[72px]"}`}>
-          <div data-testid="first-view" className={`flex flex-col gap-4 lg:contents ${mode === "mainnet" ? "[--band:0px]" : "[--band:33px]"} ${fills ? FIRST_VIEW : ""}`}>
-            <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
+        <main className={`flex flex-1 flex-col gap-4 lg:grid lg:flex-none lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-y-4 lg:pt-3 ${narrow ? "lg:mx-auto lg:w-full lg:max-w-[960px] lg:gap-x-10" : "lg:gap-x-14"}`}>
+          <div data-testid="first-view" className={`flex flex-col gap-3 lg:contents ${mode === "mainnet" ? "[--band:0px]" : "[--band:33px]"} ${fills ? FIRST_VIEW : ""}`}>
+            <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
               {updating ? <PriceMessage {...refresh} at="room" /> : null}
               <div className="flex flex-col gap-3 empty:hidden">
                 {updating ? null : <PriceMessage {...refresh} at="room" />}
@@ -95,15 +114,10 @@ export function PlaceScreen({ path, children }: { path: string; children: (now: 
             </div>
           </div>
           {after === undefined ? null : <div className={RIGHT}>{after}</div>}
-          <div className="flex justify-center lg:col-span-2 lg:row-start-4">
-            <button type="button" data-testid={how.testId} aria-haspopup="dialog" onClick={(event) => sheet.show(how.path, event.currentTarget)} className={BUTTON.plain}>
-              {how.text}
-            </button>
-          </div>
         </main>
       </Page>
       <AccountSheet state={sheet} />
-    </>
+    </HowContext.Provider>
   );
 }
 
@@ -179,8 +193,9 @@ interface Heading {
 
 function PlaceHeading({ now: { visit, sheet }, title, about, opens, testId, children }: Heading & { children: ReactNode }) {
   const { copy } = useCopy();
+  const how = useContext(HowContext);
   return (
-    <section data-testid="certificate" className="flex flex-col gap-2">
+    <section data-testid="certificate" className="flex flex-col gap-1.5">
       <div className="relative flex h-9 items-center justify-between gap-3">
         <div className="flex shrink-0 items-center gap-1">
           <h1 className="text-body font-medium text-muted">{title}</h1>
@@ -195,7 +210,15 @@ function PlaceHeading({ now: { visit, sheet }, title, about, opens, testId, chil
             </Info>
           )}
         </div>
-        <OnItsWay visit={visit} sheet={sheet} />
+        <div className="flex min-w-0 items-center gap-2">
+          <OnItsWay visit={visit} sheet={sheet} />
+          {how === undefined ? null : (
+            <button type="button" data-testid={how.testId} aria-haspopup="dialog" onClick={(event) => sheet.show(how.path, event.currentTarget)} className="-mr-1 flex min-h-9 shrink-0 items-center gap-1 px-1 text-small font-medium text-muted hover:text-ink">
+              {how.text}
+              <Next />
+            </button>
+          )}
+        </div>
       </div>
       {children}
     </section>
@@ -264,6 +287,22 @@ export function PlaceButton({ sheet, path, testId, main = false, lacks = null, c
       >
         {children}
       </button>
+      {lacks === null ? null : (
+        <span id={`${testId}-why`} hidden>
+          {lacks}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The main button of a place for something that belongs to another: it goes there, and what it is for opens over that place, never over this one. */
+export function PlaceWay({ place, opens, testId, lacks = null, children }: { place: string; opens: string; testId: string; lacks?: string | null; children: ReactNode }) {
+  return (
+    <div className="flex flex-col">
+      <Link href={place} data-testid={testId} aria-describedby={lacks === null ? undefined : `${testId}-why`} data-lacks={lacks === null ? undefined : true} onClick={() => openThere(place, opens)} className={`${BUTTON_SHAPE} ${BUTTON.solid}`}>
+        {children}
+      </Link>
       {lacks === null ? null : (
         <span id={`${testId}-why`} hidden>
           {lacks}

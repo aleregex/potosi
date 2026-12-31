@@ -52,6 +52,22 @@ export function useRoom(path: string): void {
   }, [path]);
 }
 
+/** What a place opens when the visitor gets there: a button of another place asked for it. */
+let opening: { place: string; path: string } | null = null;
+
+/** Asks `place` to open `path` over itself once the visitor is there. The operation belongs to its place, not to where the button was. */
+export function openThere(place: string, path: string): void {
+  opening = { place, path };
+}
+
+/** What was asked of `place`, once. */
+export function takeOpening(place: string): string | null {
+  if (opening?.place !== place) return null;
+  const { path } = opening;
+  opening = null;
+  return path;
+}
+
 const listen = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);

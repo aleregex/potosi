@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
-import { Glyph, Next } from "@/app/ui/icons";
+import { Glyph, Next, type IconName } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
 import { formatYearlyRate, type FirstStep } from "@/lib/potosi";
 import { OneProblem } from "./action-button";
@@ -11,7 +11,7 @@ import { CENT, useFigures } from "./figures";
 import { DeskReading, FirstStepButton, useFirstStep, useWhole } from "./first-step";
 import { missingOf } from "./missing";
 import { OperationDays, OperationsLoading } from "./operations";
-import { PlaceButton, PlaceFigure, PlaceScreen, type AtPlaceNow } from "./place-screen";
+import { PlaceButton, PlaceFigure, PlaceScreen, PlaceWay, type AtPlaceNow } from "./place-screen";
 
 /** How many movements the place shows. The rest are in the full list. */
 const LAST = 3;
@@ -40,7 +40,7 @@ export function AccountScreen() {
           figure: <Have now={now} />,
           buttons: <Buttons now={now} />,
           quiet: (
-            <div className="mt-2 flex flex-col gap-2.5">
+            <div className="mt-1 flex flex-col gap-2">
               <Earn now={now} />
               <Borrow now={now} />
             </div>
@@ -86,30 +86,25 @@ function Buttons({ now }: { now: AtPlaceNow }) {
   );
 }
 
-/** A card that is a way to another place, all of it. Without `href` it leads nowhere yet. A button goes under the link, not in it. */
-function Card({ href, testId, title, text, children }: { href?: string; testId: string; title: string; text: string; children?: ReactNode }) {
-  const words = (
-    <>
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-lead font-semibold">{title}</h2>
-        <p data-testid={`${testId}-text`} className="text-body leading-[1.4] text-muted">
-          {text}
-        </p>
-      </div>
-      {href === undefined ? null : <Next className="text-muted" />}
-    </>
-  );
-  const shape = "flex items-center justify-between gap-3 p-4";
+/** A card that is a way to another place, all of it: its drawing in a square, its name, one line of what there is, and the arrow. A button goes under the link, not in it. */
+function Card({ href, testId, icon, title, text, children }: { href: string; testId: string; icon: IconName; title: string; text: string; children?: ReactNode }) {
   return (
     <section data-testid={testId} className="border border-edge bg-surface">
-      {href === undefined ? (
-        <div className={shape}>{words}</div>
-      ) : (
-        <Link href={href} data-testid={`${testId}-link`} className={`${shape} outline-offset-[-3px] hover:bg-desk`}>
-          {words}
-        </Link>
-      )}
-      {children === undefined ? null : <div className="px-4 pb-4">{children}</div>}
+      <Link href={href} data-testid={`${testId}-link`} className="flex items-center gap-3 p-3 outline-offset-[-3px] hover:bg-desk">
+        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center border border-edge bg-desk">
+          <Glyph name={icon} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span role="heading" aria-level={2} className="text-body font-semibold leading-tight">
+            {title}
+          </span>
+          <span data-testid={`${testId}-text`} className="truncate text-small leading-[1.4] text-muted">
+            {text}
+          </span>
+        </span>
+        <Next className="text-muted" />
+      </Link>
+      {children === undefined ? null : <div className="px-3 pb-3">{children}</div>}
     </section>
   );
 }
@@ -124,10 +119,10 @@ function Earn({ now }: { now: AtPlaceNow }) {
   // The next step in one line: bonds earn, there is USDC to buy them with, or what they are worth.
   const text = statement.bonds > 0n ? fill(t.some, { value: money(statement.value), rate }) : next === "buy" ? fill(t.ready, { usdc: typed.usdc(usdc) }) : fill(t.none, { rate });
   return (
-    <Card href="/bonds" testId="home-earn" title={t.title} text={text}>
+    <Card href="/bonds" testId="home-earn" icon="yield" title={t.title} text={text}>
       {next === "usdc" || next === "buy" || next === "testBonds" ? (
         <OneProblem>
-          <FirstStepButton step={next} visit={now.visit} usdc={usdc} sheet={now.sheet} buyId="home-buy" />
+          <FirstStepButton step={next} visit={now.visit} usdc={usdc} buyId="home-buy" />
         </OneProblem>
       ) : undefined}
     </Card>
@@ -137,7 +132,7 @@ function Earn({ now }: { now: AtPlaceNow }) {
 function Borrow({ now }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
   const { next } = useNext(now);
-  const { visit, sheet } = now;
+  const { visit } = now;
   const { get } = missingOf(visit);
   const { money } = useFigures();
   const { bonds, owed, available, limit } = visit.statement;
@@ -147,12 +142,13 @@ function Borrow({ now }: { now: AtPlaceNow }) {
   // With no price to lend at, or an account that was stopped, there is no amount to say.
   const text = owed > 0n ? owes : bonds === 0n ? t.first : limit === 0n ? copy.account.lacks.later : fill(t.upTo, { amount: money(available) });
   return (
-    <Card href={owed === 0n && bonds === 0n ? undefined : "/loan"} testId="home-borrow" title={t.title} text={text}>
+    <Card href="/loan" testId="home-borrow" icon="get" title={t.title} text={text}>
       {next === "borrow" ? (
-        <PlaceButton sheet={sheet} path="/get" testId="home-get" main lacks={get === null ? null : get === "deposit" ? copy.account.lacks.bonds : copy.account.lacks.later}>
+        // Borrowing is done on Loan: the button goes there, and its form opens over that place.
+        <PlaceWay place="/loan" opens="/get" testId="home-get" lacks={get === null ? null : get === "deposit" ? copy.account.lacks.bonds : copy.account.lacks.later}>
           <Glyph name="get" />
           {owed > 0n ? copy.loan.more : copy.loan.get}
-        </PlaceButton>
+        </PlaceWay>
       ) : undefined}
     </Card>
   );
@@ -162,8 +158,16 @@ function Movements({ now: { sheet, operations, unread } }: { now: AtPlaceNow }) 
   const { copy } = useCopy();
   const t = copy.money;
   return (
-    <section data-testid="operations" className="flex flex-col gap-3">
-      <h2 className="flex min-h-11 items-center text-lead font-semibold">{t.movements}</h2>
+    <section data-testid="operations" className="flex flex-col gap-2">
+      <div className="flex min-h-9 items-center justify-between gap-3">
+        <h2 className="text-lead font-semibold">{t.movements}</h2>
+        {operations !== null && operations.items.length > LAST ? (
+          <Link href="/movements" data-testid="operations-all" className="-mr-1 flex min-h-9 items-center gap-1 px-1 text-small font-medium text-muted hover:text-ink">
+            {t.all}
+            <Next />
+          </Link>
+        ) : null}
+      </div>
       {operations === null ? (
         unread ? (
           <p className="text-body text-muted">{copy.account.noOperations}</p>
@@ -171,18 +175,12 @@ function Movements({ now: { sheet, operations, unread } }: { now: AtPlaceNow }) 
           <OperationsLoading />
         )
       ) : operations.items.length === 0 ? (
-        <p className="border border-edge bg-surface p-4 text-small leading-[1.45] text-muted" data-testid="activity-empty">
+        <p className="border border-edge bg-surface p-3 text-small leading-[1.45] text-muted" data-testid="activity-empty">
           {copy.account.noneYet}
         </p>
       ) : (
         <OperationDays items={operations.items.slice(0, LAST)} now={operations.now} open={({ hash }, from) => sheet.show(`/receipt/${hash}`, from)} />
       )}
-      {operations !== null && operations.items.length > LAST ? (
-        <Link href="/movements" data-testid="operations-all" className="-ml-2 flex min-h-11 items-center gap-2 self-start px-2 text-small font-medium text-muted hover:text-ink">
-          {t.all}
-          <Next />
-        </Link>
-      ) : null}
     </section>
   );
 }
