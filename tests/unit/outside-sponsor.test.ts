@@ -1,10 +1,11 @@
 // @vitest-environment node
 // Written by dexalien for the outside review of 30 December 2026 (github.com/aleregex/potosi/issues/1).
 // The cases that start with "ours:" were added when the findings were fixed.
-import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, StrKey, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it, vi } from "vitest";
 import potosi from "../../deployments/testnet.json";
 import type { Chain } from "../../services/sponsor/chain.ts";
+import { readConfig } from "../../services/sponsor/config.ts";
 import { sponsorHandler } from "../../services/sponsor/handler.ts";
 import { Meter } from "../../services/sponsor/limits.ts";
 import { Refusal } from "../../services/sponsor/refusal.ts";
@@ -189,5 +190,99 @@ describe("outside review: sponsor, requests that the network refuses", () => {
     const junk = Array.from({ length: 10 }, (_, i) => unsigned(REAL, `10.0.0.${i}`));
     expect(await signed(REAL, "192.0.2.1")).toBe(200);
     expect(await Promise.all(junk)).toEqual(Array(10).fill(422));
+  });
+});
+
+/**
+ * What stayed open after the second round: calls that are valid. Anybody can have passkey accounts
+ * of their own, so one sender could fill the minute of the origin and use up the day for everybody.
+ * The blocks above keep the limits of their time; here they are the ones the sponsor starts with.
+ */
+describe("outside review: sponsor, valid calls that one address sends for its own accounts", () => {
+  const SENDER = "10.0.0.1";
+  const VISITOR_AT = "192.0.2.1";
+  const VISITOR = contract(9);
+  /** One of the sender's own passkey accounts: they cost nothing to make. */
+  const own = (i: number) => StrKey.encodeContract(new Uint8Array(32).fill(0).map((_, at) => (at === 0 ? 200 : at === 1 ? i >> 8 : at === 2 ? i & 255 : 0)));
+
+  /** The sponsor as it starts with these settings, where every account is a passkey account and every call is signed. */
+  function sponsored({ env = {}, sending = async () => {} }: { env?: Record<string, string>; sending?: () => Promise<void> } = {}) {
+    let now = 0;
+    const paid = vi.fn();
+    const { limits } = readConfig({ POTOSI_SPONSOR_SECRET: Keypair.random().secret(), ...env });
+    const send: Chain["send"] = async (_func, _auth, _account, passed) => {
+      passed();
+      await sending();
+      paid();
+      return { hash: "aa", validUntil: 1 };
+    };
+    const handle = sponsorHandler({ allows: () => true, meter: new Meter(limits, () => now), chain: { wasmHashOf: async () => ACCOUNT_WASM, send } });
+    const ask = async (account: string, address: string | undefined) => {
+      const { status, body } = await handle({ method: "POST", path: "/", origin: "https://app.test", address, body: (async function* () { yield new TextEncoder().encode(JSON.stringify(call("deposit", account, xdr.ScVal.scvU32(1)))); })() });
+      return { status, error: (body as { error?: string }).error };
+    };
+    return { ask, paid, limits, minute: () => void (now += 60_000) };
+  }
+
+  it("ours: a visitor is served in the same minute in which one other address sent all it could, each call for another account of its own", async () => {
+    const { ask, paid } = sponsored();
+    const statuses = [];
+    for (let i = 0; i < 40; i += 1) statuses.push((await ask(own(i), SENDER)).status);
+    const served = statuses.filter((status) => status === 200).length;
+    expect(served).toBeGreaterThan(0);
+    expect(statuses.slice(served)).toEqual(Array(40 - served).fill(429));
+    expect(await ask(VISITOR, VISITOR_AT)).toMatchObject({ status: 200 });
+    expect(paid).toHaveBeenCalledTimes(served + 1);
+  });
+
+  it("ours: so is one when those calls come all at once", async () => {
+    const { ask } = sponsored();
+    await Promise.all(Array.from({ length: 40 }, (_, i) => ask(own(i), SENDER)));
+    expect(await ask(VISITOR, VISITOR_AT)).toMatchObject({ status: 200 });
+  });
+
+  it("ours: one address with accounts enough cannot use up the day: a visitor is served after it took all it could, minute after minute", async () => {
+    const { ask, paid, limits, minute } = sponsored();
+    let account = 0;
+    // Three hours of it, with a new account for every call, so that no account's own day is in the way.
+    for (let passed = 0; passed < 180; passed += 1) {
+      for (let i = 0; i < 25; i += 1) await ask(own(account++), SENDER);
+      minute();
+    }
+    const taken = paid.mock.calls.length;
+    expect(taken).toBeGreaterThan(0);
+    expect(taken).toBeLessThan(limits.dailyTotal / 2);
+    expect(await ask(VISITOR, VISITOR_AT)).toMatchObject({ status: 200 });
+    expect(paid).toHaveBeenCalledTimes(taken + 1);
+  });
+
+  it("ours: the answer says that it was the limit of the sender's address, for the minute and for the day", async () => {
+    const { ask, minute } = sponsored();
+    let account = 0;
+    const refusals = new Set<string>();
+    for (let passed = 0; passed < 180; passed += 1) {
+      for (let i = 0; i < 25; i += 1) {
+        const { status, error } = await ask(own(account++), SENDER);
+        if (status === 429) refusals.add(error!);
+      }
+      minute();
+    }
+    const words = [...refusals];
+    expect(words.find((text) => /network address/.test(text) && /minute/.test(text))).toBeDefined();
+    expect(words.find((text) => /network address/.test(text) && /today/.test(text))).toBeDefined();
+    // Nothing that names the sponsor's own day: it was never reached.
+    expect(words.filter((text) => /sponsor has paid all/.test(text))).toEqual([]);
+  });
+
+  it("ours: a call that passes and that the network does not take gives the address its call of the day back", async () => {
+    let down = true;
+    const { ask, paid } = sponsored({ env: { POTOSI_SPONSOR_DAILY_PER_ADDRESS: "1" }, sending: async () => { if (down) throw new Refusal(503, "The network did not take the transaction."); } });
+    expect((await ask(own(1), SENDER)).status).toBe(503);
+    down = false;
+    expect((await ask(own(2), SENDER)).status).toBe(200);
+    // The one of the day is used now, whichever account asks from there, and only there.
+    expect(await ask(own(3), SENDER)).toMatchObject({ status: 429, error: expect.stringMatching(/network address.*today/) });
+    expect((await ask(VISITOR, VISITOR_AT)).status).toBe(200);
+    expect(paid).toHaveBeenCalledTimes(2);
   });
 });
