@@ -652,3 +652,42 @@ fn the_line_follows_the_configuration() {
     assert_eq!(s.close(&user, &user), Ok(()));
     assert!(s.vault.over_limit_since(&user).is_some());
 }
+
+/// From an outside review of the contracts that testnet runs, where the first
+/// call closed the loan. The owner is reported, gives a tenth back an hour
+/// later and is healthy for a month. Then the bond falls: there is a new day.
+#[test]
+fn outside_an_owner_who_gave_a_part_back_gets_a_new_day() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    s.at(OVER + HOUR);
+    s.accept(Op::Repay, &user, LIMIT_1000 / 10);
+    // The payment itself stops the clock, and not only the age of the report.
+    assert_eq!(s.vault.over_limit_since(&user), None);
+    s.at(OVER + 30 * DAY);
+    s.move_nav(9_400_000);
+    let fallen = s.env.ledger().timestamp() - START;
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    assert!(s.vault.position(&user).debt > 0);
+    s.at(fallen + DAY - 1);
+    s.reject_close(&caller, &user, Error::NotClosable);
+    s.at(fallen + DAY);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    assert_eq!(s.vault.position(&user).debt, 0);
+}
+
+/// The control of the same review: the same loan and the same fall, with the
+/// clock cleared by anybody while it was healthy, gets its day.
+#[test]
+fn outside_a_clock_cleared_in_time_gives_the_day() {
+    let s = Setup::new();
+    let (caller, user) = reported(&s);
+    s.at(OVER + HOUR);
+    s.accept(Op::Repay, &user, LIMIT_1000 / 10);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    s.at(OVER + 30 * DAY);
+    s.move_nav(9_400_000);
+    assert_eq!(s.close(&caller, &user), Ok(()));
+    assert!(s.vault.position(&user).debt > 0);
+    s.reject_close(&caller, &user, Error::NotClosable);
+}
