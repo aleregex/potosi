@@ -15,7 +15,7 @@ import { SamePlace } from "./same-place";
 export const STILL_WORKING_MS = 15_000;
 
 /** The operations that one press can send. */
-export type StepName = "buy" | "deposit" | "withdraw" | "sell" | "mint" | "network";
+export type StepName = "buy" | "deposit" | "withdraw" | "sell" | "mint" | "network" | "name" | "allow" | "revoke" | "takeBack";
 
 /** What a press does, in the words of its screen of progress. */
 export interface Doing {

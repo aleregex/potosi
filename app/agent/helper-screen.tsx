@@ -10,18 +10,21 @@ import {
   BOND_SYMBOL,
   DAY,
   ERROR_MESSAGES,
+  HELPER_MAX_DAYS,
   PTSI_SYMBOL,
   TARGET_BPS,
   TRIGGER_BPS,
-  allowanceFor,
-  decide,
   formatAmount,
   formatBps,
   formatClock,
   isPotosiError,
-  keeperInput,
   leftToday,
+  mockHelperAddress,
   parseAmount,
+  allowHelper,
+  runHelperOnce,
+  turnHelperOff,
+  turnHelperOn,
   shortAddress,
   type AgentLimits,
   type AgentStatus,
@@ -31,7 +34,6 @@ import {
 } from "@/lib/potosi";
 
 const LEAD = "A helper that adds bonds or pays back for you when you get close to the limit.";
-const MAX_DAYS = 90;
 
 const CAN = ["Add your own bonds to your locked bonds.", "Pay back what you owe with your own PTSI."];
 const CANNOT = [
@@ -53,12 +55,6 @@ const PLAIN: Partial<Record<ErrorName, string>> = {
 function problemText(error: unknown): string {
   if (!isPotosiError(error)) return "Something went wrong. Nothing was changed.";
   return PLAIN[error.errorName] ?? error.message;
-}
-
-/** A label for a helper that exists only in the simulation: there is no key behind it. */
-function mockHelperAddress(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(2));
-  return `helper-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
 }
 
 interface Entry {
@@ -133,8 +129,8 @@ function SetUp({
       return onInvalid("Enter each limit as a number above zero, with up to 7 decimals.");
     }
     if (maxPerDay < maxPerOp) return onInvalid("The most per day cannot be less than the most per action.");
-    if (!Number.isInteger(lasts) || lasts < 1 || lasts > MAX_DAYS) {
-      return onInvalid(`Enter a whole number of days, from 1 to ${MAX_DAYS}.`);
+    if (!Number.isInteger(lasts) || lasts < 1 || lasts > HELPER_MAX_DAYS) {
+      return onInvalid(`Enter a whole number of days, from 1 to ${HELPER_MAX_DAYS}.`);
     }
     const helper = mode === "mock" ? mockHelperAddress() : address.trim();
     // Left empty, the tab makes a key of its own, where it can.
@@ -314,63 +310,30 @@ function HelperContent({ account, snapshot }: { account: AccountSnapshot; snapsh
     run(async () => {
       const limits = { ...amounts, expiresAt: price.now + days * DAY };
       const agent = helper === "" ? await helperKey!.create() : helper;
-      await submit({ kind: "set_agent", user: address, agent, limits });
-      await submit({
-        kind: "approve_topups",
-        user: address,
-        amount: allowanceFor(limits, price.now),
-        expiresAt: limits.expiresAt,
-      });
+      await turnHelperOn(submit, { user: address, agent, limits, now: price.now });
     });
 
-  const allowAgain = ({ limits }: AgentStatus) =>
-    run(async () => {
-      await submit({
-        kind: "approve_topups",
-        user: address,
-        amount: allowanceFor(limits, price.now),
-        expiresAt: limits.expiresAt,
-      });
-    });
+  const allowAgain = ({ limits }: AgentStatus) => run(() => allowHelper(submit, address, limits, price.now));
 
   const turnOff = () =>
-    run(async () => {
-      await submit({ kind: "revoke_agent", user: address });
-      setLatest(null);
-      // Also takes back the allowance, so a helper named later does not find it.
-      await submit({ kind: "approve_topups", user: address, amount: 0n, expiresAt: 0 });
-    });
+    run(() =>
+      turnHelperOff(submit, address, (step) => {
+        // Once the helper is gone, its last decision is not shown any more.
+        if (step === "takeBack") setLatest(null);
+      }),
+    );
 
   const checkNow = () =>
     run(async () => {
       if (client === null) return;
-      const [grant, now, balances, terms, state] = await Promise.all([
-        client.agentOf(address),
-        client.position(address),
-        client.balances(address),
-        client.price(),
-        client.health(),
-      ]);
-      if (grant === null) return;
-      const decision = decide(keeperInput({ status: grant, position: now, balances, price: terms, health: state }));
-      let result = "Nothing sent";
-      if (decision.action !== null) {
-        const { kind, amount } = decision.action;
-        const helper = client.as(grant.agent);
-        try {
-          const receipt =
-            kind === "topup"
-              ? await helper.agentTopup(grant.agent, address, amount)
-              : await helper.agentRepay(grant.agent, address, amount);
-          result = `Done, ${receipt.hash}`;
-        } catch (error) {
-          result = `Not done. ${problemText(error)}`;
-        }
-      }
+      const ran = await runHelperOnce(client, address);
+      if (ran === null) return;
+      const { decision, receipt, problem: refused } = ran;
+      const result = receipt !== null ? `Done, ${receipt.hash}` : decision.action === null ? "Nothing sent" : `Not done. ${problemText(refused)}`;
       entries.current += 1;
       const entry = {
         id: entries.current,
-        time: terms.now,
+        time: ran.now,
         what: describeAction(decision),
         reason: decision.reason,
         result,

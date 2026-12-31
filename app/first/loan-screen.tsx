@@ -7,6 +7,7 @@ import { fill } from "@/lib/i18n";
 import { formatShare, limitUse } from "@/lib/potosi";
 import { BUTTON, BUTTON_SHAPE } from "./action-button";
 import { CENT, useFigures } from "./figures";
+import { HelperRow } from "./helper-row";
 import { Meter, useLimit } from "./limit-bar";
 import { missingOf } from "./missing";
 import { PlaceButton, PlaceFigure, PlaceScreen, PlaceWords, type AtPlaceNow } from "./place-screen";
@@ -23,7 +24,13 @@ export function LoanScreen() {
           saysPrice: isPaused(now),
           document: none ? undefined : <Use now={now} />,
           buttons: none ? <ToBonds /> : <Buttons now={now} />,
-          quiet: <Quiet now={now} />,
+          quiet: (
+            <>
+              <Quiet now={now} />
+              {/* A helper that is on can be turned off also from an account with nothing in it. */}
+              {none ? <HelperRow now={now} onlyOn /> : null}
+            </>
+          ),
         };
       }}
     </PlaceScreen>
@@ -99,6 +106,7 @@ function Use({ now }: { now: AtPlaceNow }) {
           </button>
         </span>
       </div>
+      <HelperRow now={now} />
       {/* What puts the bonds at stake is never behind a button. */}
       {reported || atStake || (paused && statement.owed > 0n) ? (
         <p className={`text-small leading-[1.4] ${reported || atStake ? "text-danger" : "text-muted"}`} data-testid="limit-text">
