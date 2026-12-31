@@ -120,6 +120,8 @@ export interface PotosiContextValue {
   leave: () => Promise<void>;
   /** The key this tab can name as a helper and sign with, on testnet. null in mock mode. */
   helperKey: Backend["helperKey"];
+  /** The project's helper. null while there is none to offer. */
+  hostedHelper: Address | null;
   /** The visitor's own contracts for Break It, on testnet. null in mock mode and while the mode is starting. */
   breakIt: Backend["breakIt"];
   /** Forgets the account. In mock mode the whole simulated world starts again on Friday. */
@@ -409,6 +411,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       testAccount,
       leave,
       helperKey: backend?.helperKey ?? null,
+      hostedHelper: backend?.hostedHelper ?? null,
       breakIt: backend?.breakIt ?? null,
       resetDemo,
       simulate: async (operation) => (client ?? notReady()).simulate(operation),

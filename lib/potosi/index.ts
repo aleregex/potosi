@@ -48,6 +48,7 @@ export * from "./break-it";
 export { simulateWeek, type WeekPoint } from "./week";
 export * from "./story";
 export * from "./keeper";
+export * from "./helper";
 export * from "./money-map";
 export * from "./sample-story";
 export * from "./february";

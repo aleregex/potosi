@@ -8,6 +8,7 @@ import { BuyScreen } from "./buy-screen";
 import { ExitSheet } from "./exit-sheet";
 import { GetScreen } from "./get-screen";
 import { GiveBackScreen } from "./give-back-screen";
+import { HelperSheet } from "./helper-sheet";
 import { MoveScreen } from "./move-screen";
 import { ReceiveSheet } from "./receive-sheet";
 import { Receipt } from "./receipt-screen";
@@ -16,7 +17,7 @@ import { SendSheet } from "./send-sheet";
 import { Sheet, useSheet, type SheetState } from "./sheet";
 import { YieldScreen } from "./yield-screen";
 
-/** What a place opens over itself: the same screens that have an address of their own, and five that live only here. */
+/** What a place opens over itself: the same screens that have an address of their own, and six that live only here. */
 const SHOWN: Record<string, { name: keyof Copy["meta"]; body: ReactNode }> = {
   "/buy": { name: "buy", body: <BuyScreen /> },
   "/deposit": { name: "deposit", body: <MoveScreen kind="deposit" /> },
@@ -26,6 +27,7 @@ const SHOWN: Record<string, { name: keyof Copy["meta"]; body: ReactNode }> = {
   "/sell": { name: "sell", body: <SellSheet /> },
   "/exit": { name: "exit", body: <ExitSheet /> },
   "/adjust": { name: "adjust", body: <AdjustSheet /> },
+  "/helper": { name: "helper", body: <HelperSheet /> },
   "/send": { name: "send", body: <SendSheet /> },
   "/receive": { name: "receive", body: <ReceiveSheet /> },
   "/yield": { name: "yield", body: <YieldScreen /> },

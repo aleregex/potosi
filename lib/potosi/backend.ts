@@ -121,6 +121,8 @@ export interface Backend {
   readonly pollar: PollarAccess | null;
   /** null in the simulation, where a helper is only a label and the page runs it. */
   readonly helperKey: HelperKey | null;
+  /** The project's helper, which runs by itself. null while there is none, and in the simulation. */
+  readonly hostedHelper: Address | null;
   /** The visitor's own contracts for Break It. null where they cannot exist. */
   readonly breakIt: BreakItScenario | null;
   /** The account this browser already had, if it survives a reload. */
@@ -183,6 +185,7 @@ export function mockBackend(given?: MockWorld, storage?: KeyValueStore): Backend
     wallet: null,
     pollar: null,
     helperKey: null,
+    hostedHelper: null,
     breakIt: null,
     restore: () => account,
     reset: () => {

@@ -6,7 +6,7 @@ import { PotosiError } from "../errors";
 import { SCALE } from "../units";
 import { PriceSetupReader, SorobanClient } from "./client";
 import { encodeAddress, encodeAmount, readAmount } from "./codec";
-import { TESTNET_URLS } from "./deployment";
+import { TESTNET_URLS, hostedHelper } from "./deployment";
 import { EventHistory } from "./event-history";
 import { SorobanNetwork, type NetworkOptions, type TransactionSigner } from "./network";
 import { passkeyAccounts } from "./passkey/access";
@@ -213,6 +213,7 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
         return creatingHelper;
       },
     },
+    hostedHelper: hostedHelper(),
     breakIt,
     restore: () => {
       const signedIn = pollar?.current();
