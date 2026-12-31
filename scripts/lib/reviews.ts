@@ -190,8 +190,6 @@ function answerProblems({ state, commit, test, command, reason }: Pick<ReviewFin
   return problems;
 }
 
-const ID = /^R(\d+)-(\d+)$/;
-
 /** The list with one finding changed. */
 function changed(reviews: readonly Review[], id: string, change: (finding: ReviewFinding) => ReviewFinding): Review[] {
   if (!reviews.some(({ findings }) => findings.some((one) => one.id === id))) throw new Error(`no recorded finding is called ${id}`);
