@@ -10,7 +10,7 @@ The contracts of Potosí deployed on Stellar testnet, newest first. Everything h
 
 ## testnet-10 (2026-12-31)
 
-Recorded in `e1e407e`. Source: reproduced from `e1e407e`. The pools are those of testnet-09, for the PTSI of that block.
+Recorded in `e1e407e`. Source: reproduced from `e1e407e`. The pools were recorded in `29c0710`.
 
 - Price: a bond that one feed quotes is accepted, up to 70% and inside tighter bounds. The app's bond keeps its three sources.
 - Vault: giving back a part or adding bonds stops the clock of `close` when the loan is surely under the line.
@@ -32,8 +32,8 @@ Findings closed:
 | Chainlink stand-in | `CAV3YCHN6HVCC4TUDRNDZROVI5GX4K7X6IGRTYPSVUVGBG3I2CVOEJEU` | `67b28f01` | new |
 | Desk stand-in | `CAOU4HA6Z7ZZJYR6ESW23N44O6Z5RUWVXXQNXKZBKELBH74QCQYFRJ7M` | `a21349ce` | new |
 | Desk test USDC (TUSDC) | `CACQG7HLC7YQJH3VIPVIYAU23MZYXTABYHX2SSK6V6U37AXHVD2G3EFD` | `d5f15168` | new |
-| Soroswap pool | `CBBYXCCO5TQR6JWXM6FRTWCEE6J5WDI3A2PVMRD6RQL2SDGO5WZC7MKK` | not recorded | kept |
-| Blend pool | `CCEW2UZNNXYIZXQIEN2YYJVBULIYQWRJW3UUGVMNB4B3JM7EVTGT5PPK` | not recorded | kept |
+| Soroswap pool | `CANK2YZCD2ETS5JWF4ZGYN66W4B2A4H7S5IBCVYUH3GTQQTAON5KVJDZ` | not recorded | new |
+| Blend pool | `CC2A3BGIRQSF5ZSXG7YYR3C4B7VUKH7VEGP3RGZN7F3NSL3STBH6MZY6` | not recorded | new |
 | Blend price stand-in | `CBPPHHZSV5IKVPDT4RBC2RILZEBBW7LS4UCA5CPYW5FWDZN4LJUEIBNQ` | `67b28f01` | kept |
 
 ## testnet-09 (2026-12-30)

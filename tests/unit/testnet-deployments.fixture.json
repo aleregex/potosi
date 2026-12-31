@@ -727,17 +727,17 @@
       },
       {
         "name": "Soroswap pool",
-        "id": "CBBYXCCO5TQR6JWXM6FRTWCEE6J5WDI3A2PVMRD6RQL2SDGO5WZC7MKK",
+        "id": "CANK2YZCD2ETS5JWF4ZGYN66W4B2A4H7S5IBCVYUH3GTQQTAON5KVJDZ",
         "wasm": null,
-        "recordedIn": "ab471c5",
-        "new": false
+        "recordedIn": "29c0710",
+        "new": true
       },
       {
         "name": "Blend pool",
-        "id": "CCEW2UZNNXYIZXQIEN2YYJVBULIYQWRJW3UUGVMNB4B3JM7EVTGT5PPK",
+        "id": "CC2A3BGIRQSF5ZSXG7YYR3C4B7VUKH7VEGP3RGZN7F3NSL3STBH6MZY6",
         "wasm": null,
-        "recordedIn": "ab471c5",
-        "new": false
+        "recordedIn": "29c0710",
+        "new": true
       },
       {
         "name": "Blend price stand-in",
