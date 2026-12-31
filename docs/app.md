@@ -93,9 +93,9 @@ The screens are in `app/first/`. None of them works out money: `lib/potosi/state
 
 ### How it works, drawn
 
-Under the first view of `/`, three scenes stay in the window while the page scrolls past them (`app/first/steps.tsx`): a coin press strikes a bond, coins go around it under a sun and a moon, and an arch keeps the bond while dollars come out. On a desk they are in a row; below 1024px they take turns in one place, with one text at a time. The scroll is the browser's own. The drawings only follow it, with a short delay, and scrolling back plays them backwards. `posesAt` in `app/first/steps-timeline.ts` says where every drawing is at each moment, from 0 to 1. **Skip animation** goes to the end.
+Under the first view of `/`, a stage stays in the window while the page scrolls past it (`app/first/steps.tsx`) and tells the three steps one at a time: a coin press strikes a bond, coins go around it under a sun and a moon, and an arch keeps the bond while dollars come out beside it. The steps go up like one strip: the next one comes from below as the other leaves. The words are beside the picture on a desk and under it below 1024px. The scroll is the browser's own. The drawings only follow it, with a short delay, and scrolling back plays them backwards. `posesAt` and `placesAt` in `app/first/steps-timeline.ts` say where everything is at each moment, from 0 to 1. **Skip animation** goes to the end.
 
-It is a metaphor beside the words, not a diagram: nobody mints a bond, and at the end the arch leaves the picture, not the bonds the vault. What the server sends is the three scenes still, and they stay so without scripts and for whoever asked for less motion.
+It is a metaphor beside the words, not a diagram: no press makes the bonds, which are bought. It ends on the bond in the arch with the dollars beside it, because taking out dollars does not sell the bond. What the server sends is the three scenes still, one under another, and they stay so without scripts and for whoever asked for less motion.
 
 ### The ways in
 
