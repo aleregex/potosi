@@ -24,12 +24,17 @@
         "title": "Twenty well-formed requests a minute shut every visitor out of the fee sponsor",
         "severity": "Medium. Nothing: no account, no signature, no key.",
         "where": "`services/sponsor/handler.ts:101-104`; `docs/entry.md:157`.",
-        "state": "fixed",
+        "state": "confirmed by the reviewer",
         "commit": "d8056a1148251acfd9c168b874246be5279c0dc0",
         "test": "tests/unit/outside-sponsor.test.ts::ours: one address with accounts enough cannot use up the day: a visitor is served after it took all it could, minute after minute",
         "command": "pnpm exec vitest run tests/unit/outside-sponsor.test.ts services/sponsor",
         "reason": "Fixed again after the reviewer did not confirm it. One address may now have 10 of the origin's 60 sponsored calls of a minute and 60 of the 500 of a day, so one sender with passkey accounts of its own no longer shuts the others out. Accepted, and written in docs/entry.md: six addresses still fill the minute and nine the day, because the day's total is what bounds the sponsor's loss.",
-        "reopenedAt": "2026-12-31T07:07:57.450Z"
+        "reopenedAt": "2026-12-31T07:07:57.450Z",
+        "confirmed": {
+          "comment": "https://github.com/aleregex/potosi/issues/1#issuecomment-8265663185",
+          "at": "2026-12-31T21:18:22Z",
+          "was": "fixed"
+        }
       },
       {
         "id": "R1-2",
