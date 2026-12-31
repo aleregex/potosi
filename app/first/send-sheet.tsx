@@ -7,47 +7,20 @@ import { fill } from "@/lib/i18n";
 import { accountAfter, isNetworkAddress } from "@/lib/potosi";
 import { AmountField, useAmount } from "./amount-field";
 import { CENT, useFigures } from "./figures";
-import { First } from "./first";
-import { useHandOver } from "./instead";
 import { OperationSteps, useHeld } from "./operation-steps";
-import { ButtonLink, Line, Screen, Title, Waiting } from "./parts";
+import { Line, Waiting } from "./parts";
 import { PendingGate } from "./pending";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
 /** Dollars that the account holds, for somebody else: never more than there are, and what is owed stays owed. */
 export function SendSheet() {
-  const { shown, sending, hold } = useHeld(useVisit());
-  const none = shown !== null && !sending && shown.account.balances.ptsi < CENT;
-  useHandOver(none, "send-continue");
+  const { shown, hold } = useHeld(useVisit());
   if (shown === null) return <Waiting />;
   return (
     <PendingGate visit={shown}>
-      {none ? <NoDollars /> : <SendForm visit={shown} hold={hold} />}
+      <SendForm visit={shown} hold={hold} />
     </PendingGate>
-  );
-}
-
-/** With nothing to send there is no form to fill in: why, and a quiet way to where dollars come from. */
-function NoDollars() {
-  const { copy } = useCopy();
-  return (
-    <Screen
-      back="room"
-      intro={<Title>{copy.meta.send}</Title>}
-      actions={
-        <>
-          <ButtonLink href="/account" look="outlined" testId="send-close">
-            {copy.common.close}
-          </ButtonLink>
-          <ButtonLink href="/loan" look="plain" testId="first-go-loan">
-            {copy.send.toLoan}
-          </ButtonLink>
-        </>
-      }
-    >
-      <First lacks="dollars" text={copy.send.none} />
-    </Screen>
   );
 }
 
@@ -99,7 +72,7 @@ function SendForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHe
           ),
           result: left,
           ready: amount > 0n,
-          cannot: input.fault === "above" ? copy.amount.less : input.fault === "below" ? copy.amount.more : copy.get.submitEmpty,
+          cannot: most === 0n ? undefined : input.fault === "above" ? copy.amount.less : input.fault === "below" ? copy.amount.more : copy.get.submitEmpty,
         },
       ]}
       summary={

@@ -10,7 +10,6 @@ import { TEST_USDC, bondsFor, bondsFromFaucet, formatWhole, isPotosiError, least
 import { ActionButton, type BUTTON } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
 import { useFigures } from "./figures";
-import { First, Way } from "./first";
 import { useHandOver } from "./instead";
 import { OperationSteps, useHeld } from "./operation-steps";
 import { ButtonLink, Lead, Line, Screen, Title, Waiting } from "./parts";
@@ -78,32 +77,6 @@ function NoDesk() {
   );
 }
 
-/** What has to happen before anything can be bought, over the form. */
-function FirstToBuy({ lacks, visit }: { lacks: NoPurchase; visit: BuyVisit }) {
-  const { copy } = useCopy();
-  const { typed } = useFigures();
-  const t = copy.buy;
-  if (lacks === "usdc") {
-    return (
-      <First
-        lacks={lacks}
-        text={
-          <>
-            {t.have} <span data-testid="buy-usdc">{typed.usdc(visit.desk.usdc)}</span>.
-          </>
-        }
-      >
-        <TestUsdcButton visit={visit} look="primary" />
-      </First>
-    );
-  }
-  return (
-    <First lacks={lacks} text={lacks === "stopped" ? copy.instead.stopped.title : t.notNow[lacks]}>
-      <Way offers={["again"]} visit={visit} />
-    </First>
-  );
-}
-
 /** Asks the test USDC's faucet for a thousand. */
 function TestUsdcButton({ visit, look }: { visit: BuyVisit; look: keyof typeof BUTTON }) {
   const { copy, locale } = useCopy();
@@ -141,6 +114,8 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
   const input = useAmount(off ? null : most, most);
   const { amount } = input;
   const receives = price === null ? 0n : bondsFor(amount, price);
+  // With no USDC the usual line says it.
+  const why = lacks === null || lacks === "usdc" ? null : lacks === "stopped" ? copy.instead.stopped.title : t.notNow[lacks];
   const limit = { usdc: typed.usdc(most) };
 
   /** Buys, and then deposits what was bought. The receipt of the purchase says whether the second one happened. */
@@ -166,7 +141,7 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
   return (
     <OperationSteps
       name="buy"
-      first={off ? <FirstToBuy lacks={lacks} visit={visit} /> : null}
+      faucet={lacks === "usdc" ? <TestUsdcButton visit={visit} look="primary" /> : null}
       questions={[
         {
           title: t.title,
@@ -176,9 +151,8 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
               label={t.amount}
               unit="usdc"
               input={input}
-              hint={fill(t.upTo, { usdc: typed.usdc(desk.usdc) })}
-              above={fill(most === desk.usdc ? t.above : t.aboveStock, limit)}
-              off={off}
+              hint={why ?? fill(t.upTo, { usdc: typed.usdc(desk.usdc) })}
+              above={why ?? fill(most === desk.usdc ? t.above : t.aboveStock, limit)}
             />
           ),
           result: get,
@@ -206,7 +180,7 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
           <p>{t.happens}</p>
           <div data-testid="usdc-source" className="flex flex-col gap-2.5">
             <p>{t.usdcIs}</p>
-            <TestUsdcButton visit={visit} look="quiet" />
+            <TestUsdcButton visit={visit} look="plain" />
           </div>
         </>
       }

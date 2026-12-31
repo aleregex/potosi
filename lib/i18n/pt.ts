@@ -493,16 +493,14 @@ export const pt: Copy = {
     bad: "Isso não é um endereço da Stellar.",
     own: "Esse é o seu próprio endereço.",
     accepts: "Tem que ser uma conta que aceite dólares do Potosí, como qualquer conta daqui.",
-    upTo: "Você pode enviar até {amount}.",
+    upTo: "Você tem {amount}.",
     above: "É mais do que você pode enviar: até {amount}.",
     below: "O mínimo que você pode enviar é {amount}.",
     left: "Ficam na sua conta",
     you: "Você envia",
     howMuch: "Quanto você envia?",
     owe: "Você continua devendo",
-    none: "Você ainda não tem dólares para enviar. Os dólares vêm de um empréstimo com os seus títulos como garantia.",
     submit: "Enviar {amount}",
-    toLoan: "Pedir emprestado",
     empty: "Falta o endereço de quem recebe.",
   },
   receive: {
@@ -595,9 +593,7 @@ export const pt: Copy = {
   },
   instead: {
     again: "Verificar de novo",
-    buyFirst: "Primeiro compre títulos",
     backing: "Seus títulos garantem os {owed} que você deve.",
-    sendHere: "Envie para este endereço:",
     address: "O endereço desta carteira",
     stopped: {
       title: "Quem emite os títulos parou esta conta.",
@@ -721,7 +717,6 @@ export const pt: Copy = {
   buy: {
     title: "Compre títulos com USDC.",
     text: "Na vida real quem os emite é quem vende. Aqui quem vende é um balcão de teste nosso, pelo valor oficial do momento.",
-    have: "Você tem",
     getUsdc: "Receber {amount} USDC de teste",
     usdcIs: "USDC é um dólar digital. Este é de teste: nós o criamos para esta demo e ele não vale dinheiro.",
     usdcUsed: "Esta conta já recebeu todo o USDC de teste que pode ser dado a ela.",

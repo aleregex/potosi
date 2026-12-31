@@ -545,16 +545,14 @@ export const es = {
     bad: "Eso no es una dirección de Stellar.",
     own: "Esa es tu propia dirección.",
     accepts: "Tiene que ser una cuenta que acepte dólares de Potosí, como cualquier cuenta de aquí.",
-    upTo: "Puedes enviar hasta {amount}.",
+    upTo: "Tienes {amount}.",
     above: "Es más de lo que puedes enviar: hasta {amount}.",
     below: "Lo mínimo que puedes enviar es {amount}.",
     left: "En tu cuenta quedan",
     you: "Envías",
     howMuch: "¿Cuánto envías?",
     owe: "Sigues debiendo",
-    none: "Todavía no tienes dólares para enviar. Los dólares salen de pedir un préstamo con tus bonos como respaldo.",
     submit: "Enviar {amount}",
-    toLoan: "Pedir prestado",
     empty: "Falta la dirección de quien recibe.",
   },
   receive: {
@@ -654,9 +652,7 @@ export const es = {
   instead: {
     again: "Revisar otra vez",
     /** Over a form that cannot be used yet, with one button. */
-    buyFirst: "Primero compra bonos",
     backing: "Tus bonos respaldan los {owed} que debes.",
-    sendHere: "Envíalos a esta dirección:",
     address: "La dirección de esta billetera",
     stopped: {
       title: "Quien emite los bonos detuvo esta cuenta.",
@@ -786,7 +782,6 @@ export const es = {
   buy: {
     title: "Compra bonos con USDC.",
     text: "En la vida real te los vende quien los emite. Aquí los vende un puesto de prueba nuestro, al valor oficial del momento.",
-    have: "Tienes",
     getUsdc: "Recibir {amount} USDC de prueba",
     usdcIs: "USDC es un dólar digital. Este es de prueba: lo creamos nosotros para esta demo y no vale dinero.",
     usdcUsed: "Esta cuenta ya recibió todo el USDC de prueba que se le puede dar.",

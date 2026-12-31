@@ -6,8 +6,7 @@ import { fill } from "@/lib/i18n";
 import { accountAfter, heldByDebt, isPotosiError, moveBonds, offeredToWithdraw, statementOf, worthOf, type Missing } from "@/lib/potosi";
 import { AmountField, useAmount } from "./amount-field";
 import { useFigures } from "./figures";
-import { FirstFor } from "./first";
-import { Instead, useHandOver } from "./instead";
+import { Instead, useHandOver, whyNot } from "./instead";
 import { missingOf } from "./missing";
 import { OperationSteps, useHeld } from "./operation-steps";
 import { ButtonLink, Line, Waiting } from "./parts";
@@ -61,6 +60,7 @@ function MoveForm({ kind, visit, hold, lacks }: { kind: Kind; visit: Visit; hold
   const words = t[kind];
   const owing = kind === "withdraw" && statement.owed > 0n;
   const off = lacks !== null;
+  const why = whyNot(copy.instead, kind, lacks, statement, money);
   const most = off ? 0n : kind === "deposit" ? statement.wallet : offeredToWithdraw(account.withdrawable, statement.owed);
   const held = kind === "withdraw" && !off ? heldByDebt(statement.kept, account.withdrawable, statement.owed) : 0n;
   // While something is owed, how many bonds to take is a decision: nothing is proposed.
@@ -77,7 +77,6 @@ function MoveForm({ kind, visit, hold, lacks }: { kind: Kind; visit: Visit; hold
   return (
     <OperationSteps
       name={kind}
-      first={off ? <FirstFor action={kind} lacks={lacks} visit={visit} /> : null}
       questions={[
         {
           title: words.title,
@@ -87,9 +86,8 @@ function MoveForm({ kind, visit, hold, lacks }: { kind: Kind; visit: Visit; hold
               label={t.amount}
               unit="bonds"
               input={input}
-              hint={fill(owing ? copy.move.withdraw.upToOwing : words.upTo, limits)}
-              above={fill(owing ? copy.move.withdraw.aboveOwing : words.above, limits)}
-              off={off}
+              hint={why ?? fill(owing ? copy.move.withdraw.upToOwing : words.upTo, limits)}
+              above={why ?? fill(owing ? copy.move.withdraw.aboveOwing : words.above, limits)}
             />
           ),
           result: kept,

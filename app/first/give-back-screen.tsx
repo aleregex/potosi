@@ -6,8 +6,7 @@ import { fill } from "@/lib/i18n";
 import { COST_OF_DOLLARS, accountAfter, earnedWhileKept, giveBack, mostWithdrawable, offeredToWithdraw, statementOf, type Missing } from "@/lib/potosi";
 import { AmountField, useAmount } from "./amount-field";
 import { CENT, useFigures } from "./figures";
-import { FirstFor } from "./first";
-import { Instead, useHandOver } from "./instead";
+import { Instead, useHandOver, whyNot } from "./instead";
 import { missingOf } from "./missing";
 import { OperationSteps, useHeld } from "./operation-steps";
 import { Line, Waiting } from "./parts";
@@ -37,6 +36,7 @@ function GiveBackForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<t
   const send = useSend(visit);
   const t = copy.giveBack;
   const off = lacks !== null;
+  const why = whyNot(copy.instead, "giveBack", lacks, statement, money);
   const most = off ? 0n : statement.returnable;
   const input = useAmount(off ? null : most, most);
   const { amount } = input;
@@ -58,7 +58,6 @@ function GiveBackForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<t
   return (
     <OperationSteps
       name="give-back"
-      first={off ? <FirstFor action="giveBack" lacks={lacks} visit={visit} /> : null}
       questions={[
         {
           title: t.title,
@@ -68,9 +67,8 @@ function GiveBackForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<t
               label={t.amount}
               unit="dollars"
               input={input}
-              hint={fill(t.upTo, { owed: money(statement.owed), held: money(account.balances.ptsi) })}
-              above={fill(short ? t.aboveHeld : t.above, { amount: money(most) })}
-              off={off}
+              hint={why ?? fill(t.upTo, { owed: money(statement.owed), held: money(account.balances.ptsi) })}
+              above={why ?? fill(short ? t.aboveHeld : t.above, { amount: money(most) })}
             />
           ),
           result: left,

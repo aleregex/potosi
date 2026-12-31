@@ -6,8 +6,6 @@ import { fill } from "@/lib/i18n";
 import { LIVE_PARAMS, formatShare, isPotosiError, missingToSell, mostToSell, saleOf, sellBonds, type NoSale } from "@/lib/potosi";
 import { AmountField, useAmount } from "./amount-field";
 import { useFigures } from "./figures";
-import { First, Way } from "./first";
-import type { Offer } from "./instead";
 import { OperationSteps, useHeld } from "./operation-steps";
 import { Line, Waiting } from "./parts";
 import { PendingGate } from "./pending";
@@ -16,9 +14,6 @@ import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
 export const missingSale = ({ account, statement, price }: Visit): NoSale | null => missingToSell(statement, account.position.state, price, account.withdrawable);
-
-/** What helps with each of them. */
-const HELPS: Record<NoSale, Offer> = { stopped: "again", bonds: "testBonds", price: "again", giveBack: "giveBack", halted: "again" };
 
 /** Bonds back into dollars, from the account. What is deposited is withdrawn on the way. */
 export function SellSheet() {
@@ -47,6 +42,8 @@ function SellForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeo
   const sale = saleOf(amount, price.sellPrice ?? 0n);
   // What is deposited is withdrawn first.
   const steps: StepName[] = (amount === 0n ? 1n : amount) > statement.wallet ? ["withdraw", "sell"] : ["sell"];
+  // With no bonds the usual line says it.
+  const why = lacks === null || lacks === "bonds" ? null : t.cannot[lacks];
   const limits = { bonds: typed.bonds(most), owed: money(statement.owed) };
 
   async function sell(step: (at: StepName) => void): Promise<string> {
@@ -70,17 +67,10 @@ function SellForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeo
   return (
     <OperationSteps
       name="sell"
-      first={
-        off ? (
-          <First lacks={lacks} text={t.cannot[lacks]}>
-            <Way offers={[HELPS[lacks]]} visit={visit} />
-          </First>
-        ) : null
-      }
       questions={[
         {
           title: t.title,
-          field: <AmountField id="sell-amount" label={t.amount} unit="bonds" input={input} hint={fill(statement.owed > 0n ? t.upToOwing : t.upTo, limits)} above={fill(t.above, limits)} off={off} />,
+          field: <AmountField id="sell-amount" label={t.amount} unit="bonds" input={input} hint={why ?? fill(statement.owed > 0n ? t.upToOwing : t.upTo, limits)} above={why ?? fill(t.above, limits)} />,
           result: receive,
           ready: !off && sale.out > 0n,
           cannot: off ? undefined : input.fault === "above" ? copy.amount.less : t.empty,

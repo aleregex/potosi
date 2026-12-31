@@ -6,9 +6,6 @@ import { fill } from "@/lib/i18n";
 import { LIVE_PARAMS, MEMORY_DAYS, exitQuote, formatShare, readExit, type ExitReading } from "@/lib/potosi";
 import { AmountField, useAmount } from "./amount-field";
 import { useFigures } from "./figures";
-import { First, Way } from "./first";
-import type { Offer } from "./instead";
-import { missingOf } from "./missing";
 import { OperationSteps, useHeld } from "./operation-steps";
 import { Line, Waiting } from "./parts";
 import { PendingGate } from "./pending";
@@ -31,12 +28,6 @@ export function ExitSheet() {
   );
 }
 
-/** What helps: without dollars, taking some out if that can be done. */
-function helpFor(visit: ExitVisit): Offer {
-  if (visit.exit.lacks !== "dollars") return "again";
-  return missingOf(visit).get === null ? "get" : visit.statement.bonds === 0n ? "testBonds" : "again";
-}
-
 function ExitForm({ visit, hold }: { visit: ExitVisit; hold: ReturnType<typeof useHeld>["hold"] }) {
   const { copy, locale } = useCopy();
   const { money, typed, shortMoney, bonds } = useFigures();
@@ -45,6 +36,8 @@ function ExitForm({ visit, hold }: { visit: ExitVisit; hold: ReturnType<typeof u
   const send = useSend(visit);
   const t = copy.exit;
   const off = lacks !== null;
+  // With no dollars the usual line says it.
+  const why = lacks === null || lacks === "dollars" ? null : t.cannot[lacks];
   const input = useAmount(null, off ? 0n : most);
   const { amount } = input;
   const quote = exitQuote(amount, terms);
@@ -60,17 +53,10 @@ function ExitForm({ visit, hold }: { visit: ExitVisit; hold: ReturnType<typeof u
   return (
     <OperationSteps
       name="exit"
-      first={
-        lacks === null ? null : (
-          <First lacks={lacks} text={t.cannot[lacks]}>
-            <Way offers={[helpFor(visit)]} visit={visit} />
-          </First>
-        )
-      }
       questions={[
         {
           title: t.title,
-          field: <AmountField id="exit-amount" label={t.amount} unit="dollars" input={input} hint={fill(short ? t.upToBonds : t.upTo, { amount: money(most) })} above={fill(t.above, { amount: money(most) })} off={off} />,
+          field: <AmountField id="exit-amount" label={t.amount} unit="dollars" input={input} hint={why ?? fill(short ? t.upToBonds : t.upTo, { amount: money(most) })} above={why ?? fill(t.above, { amount: money(most) })} />,
           result: receive,
           ready: !off && quote.out > 0n,
           cannot: off ? undefined : input.fault === "above" ? copy.amount.less : t.empty,

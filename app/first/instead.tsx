@@ -26,6 +26,15 @@ export function reasonFor(t: Copy["instead"], action: AccountAction, lacks: Miss
   return known[lacks]!;
 }
 
+/** What the usual line under an amount says by itself: that there are none of what the form moves. */
+const EMPTY: readonly Missing[] = ["bonds", "deposit", "allDeposited", "dollars", "dollarsInWallet"];
+
+/** Any other reason a form cannot go on, for the one line under its amount. The form is the same as ever around it. */
+export function whyNot(t: Copy["instead"], action: AccountAction, lacks: Missing | null, statement: Statement, money: (value: bigint) => string): string | null {
+  if (lacks === null || EMPTY.includes(lacks)) return null;
+  return action === "withdraw" && lacks === "giveBack" ? fill(t.backing, { owed: money(statement.owed) }) : reasonFor(t, action, lacks, statement).title;
+}
+
 /** What helps, the most useful first. */
 export function offersFor(action: AccountAction, lacks: Missing, { owed, kept, returnable }: Statement, missing: Record<AccountAction, Missing | null>): Offer[] {
   const back: Offer[] = owed > 0n && returnable > 0n ? ["giveBack"] : [];

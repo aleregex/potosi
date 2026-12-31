@@ -44,7 +44,8 @@ export function useAmount(initial: bigint | null, most: bigint, least = 0n): Amo
   return {
     text,
     amount,
-    percent: fault === "above" ? 100 : (picked?.percent ?? percentOf(amount, most)),
+    // Of nothing, any part is nothing.
+    percent: most === 0n ? 0 : fault === "above" ? 100 : (picked?.percent ?? percentOf(amount, most)),
     fault,
     type: setTyped,
     share: (percent) => setTyped({ percent, amount: shareOf(most, percent) }),
@@ -60,8 +61,6 @@ interface Field {
   above: string;
   /** Only where there is a least amount. */
   below?: string;
-  /** Nothing can be done yet: the field is there to be seen. */
-  off?: boolean;
   /** The label is on screen too, where the form asks for more than an amount. */
   labelled?: boolean;
   track?: Track;
@@ -71,7 +70,7 @@ interface Field {
 const sizeOf = ({ length }: string) => (length <= 9 ? "text-[28px]" : length <= 12 ? "text-[22px]" : "text-[17px]");
 
 /** The field with its unit and the control that fills it with the most there is, how much that is or what is wrong, and the same as a bar to drag. */
-export function AmountField({ id, label, unit, input, hint, above, below = "", off = false, labelled = false, track }: Field) {
+export function AmountField({ id, label, unit, input, hint, above, below = "", labelled = false, track }: Field) {
   const { copy, locale } = useCopy();
   const { typed } = useFigures();
   const said = useId();
@@ -87,7 +86,7 @@ export function AmountField({ id, label, unit, input, hint, above, below = "", o
           tooManyDecimals: fill(t.tooManyDecimals, { count: DECIMALS }),
           marks: fill(t.marks, { example: formatExact((12_345n * SCALE) / 10n, locale) }),
         }[fault];
-  const edge = problem !== null ? "border-danger" : off ? "border-line" : "border-ink";
+  const edge = problem !== null ? "border-danger" : "border-ink";
   const size = sizeOf(input.text);
   return (
     <div className="flex flex-col gap-2">
@@ -105,10 +104,9 @@ export function AmountField({ id, label, unit, input, hint, above, below = "", o
           data-testid={id}
           inputMode="decimal"
           autoComplete="off"
-          disabled={off}
           placeholder={formatExact(0n, locale)}
           value={input.text}
-          aria-describedby={off ? undefined : said}
+          aria-describedby={said}
           aria-invalid={problem === null ? undefined : true}
           onChange={(event) => input.type(event.target.value)}
           onFocus={(event) => event.target.select()}
@@ -119,18 +117,16 @@ export function AmountField({ id, label, unit, input, hint, above, below = "", o
             {t[unit]}
           </span>
         ) : null}
-        <button type="button" data-testid={`${id}-max`} disabled={off} onClick={() => input.share(100)} className="min-h-11 shrink-0 border border-edge px-3 text-small font-medium hover:bg-desk disabled:border-line disabled:text-muted">
+        <button type="button" data-testid={`${id}-max`} onClick={() => input.share(100)} className="min-h-11 shrink-0 border border-edge px-3 text-small font-medium hover:bg-desk">
           {t.max}
         </button>
       </div>
-      {off ? null : (
-        <SamePlace texts={[hint, above]} className="text-small leading-[1.4]">
-          <p id={said} aria-live="polite" className={problem === null ? "text-muted" : "text-danger"} data-testid={problem === null ? `${id}-hint` : `${id}-problem`}>
-            {problem ?? hint}
-          </p>
-        </SamePlace>
-      )}
-      <ShareSlider id={id} label={label} input={input} said={typed[unit](input.amount)} disabled={off} track={track} />
+      <SamePlace texts={[hint, above]} className="text-small leading-[1.4]">
+        <p id={said} aria-live="polite" className={problem === null ? "text-muted" : "text-danger"} data-testid={problem === null ? `${id}-hint` : `${id}-problem`}>
+          {problem ?? hint}
+        </p>
+      </SamePlace>
+      <ShareSlider id={id} label={label} input={input} said={typed[unit](input.amount)} track={track} />
     </div>
   );
 }

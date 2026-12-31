@@ -9,7 +9,6 @@ export const BUTTON = {
   /** What can be done and nobody has to: words, with nothing around them. */
   plain: "min-h-11 px-3 text-small font-medium text-muted hover:text-ink",
   /** The main one of a form that cannot be sent yet: what can be pressed is the way there. */
-  off: "min-h-[52px] bg-line px-4 text-lead font-semibold text-muted",
   /** A row of a list of actions: a drawing, the name, and under it what it is for. */
   row: "min-h-[60px] !justify-start bg-surface px-3.5 py-2 !text-left text-body font-medium text-ink outline-offset-[-3px] hover:bg-desk",
   /** One line of the settings: ROW of app/ui/frame.tsx. */

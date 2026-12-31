@@ -494,16 +494,14 @@ export const en: Copy = {
     bad: "That is not a Stellar address.",
     own: "That is your own address.",
     accepts: "It has to be an account that accepts Potosí dollars, as every account here does.",
-    upTo: "You can send up to {amount}.",
+    upTo: "You have {amount}.",
     above: "That is more than you can send: up to {amount}.",
     below: "The least you can send is {amount}.",
     left: "Left in your account",
     you: "You send",
     howMuch: "How much do you send?",
     owe: "You still owe",
-    none: "You have no dollars to send yet. Dollars come from borrowing against your bonds.",
     submit: "Send {amount}",
-    toLoan: "Borrow",
     empty: "The address of whoever receives is missing.",
   },
   receive: {
@@ -596,9 +594,7 @@ export const en: Copy = {
   },
   instead: {
     again: "Check again",
-    buyFirst: "First buy bonds",
     backing: "Your bonds back the {owed} you owe.",
-    sendHere: "Send them to this address:",
     address: "The address of this wallet",
     stopped: {
       title: "Whoever issues the bonds has stopped this account.",
@@ -722,7 +718,6 @@ export const en: Copy = {
   buy: {
     title: "Buy bonds with USDC.",
     text: "In real life whoever issues them sells them to you. Here a test desk of ours sells them, at the official value of the moment.",
-    have: "You have",
     getUsdc: "Get {amount} test USDC",
     usdcIs: "USDC is a digital dollar. This one is for testing: we made it for this demo and it is worth no money.",
     usdcUsed: "This account already received all the test USDC it can be given.",

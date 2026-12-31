@@ -28,8 +28,8 @@ interface Question {
 interface Operation {
   /** Its name in the test ids: `<name>-continue` goes on, and `<name>-submit` is the one press that sends. */
   name: string;
-  /** What has to happen first, while nothing can be done here. */
-  first?: ReactNode;
+  /** The faucet of what is missing, in the place of the first Continue. The form around it is the same as ever. */
+  faucet?: ReactNode;
   questions: readonly Question[];
   /** Everything the press does, line by line. */
   summary: ReactNode;
@@ -50,7 +50,7 @@ interface Operation {
  * Every form of the app, one step at a time in one place: what is asked, and then
  * what will happen with the one button that sends it. Continue sends nothing.
  */
-export function OperationSteps({ name, first, questions, summary, note, details, notice, doing, action, explain, bare = false }: Operation) {
+export function OperationSteps({ name, faucet, questions, summary, note, details, notice, doing, action, explain, bare = false }: Operation) {
   const { copy } = useCopy();
   const [at, setAt] = useState(0);
   const box = useRef<HTMLDivElement>(null);
@@ -78,7 +78,6 @@ export function OperationSteps({ name, first, questions, summary, note, details,
     {notice}
     <div ref={box} key={at} role="group" aria-label={title || undefined} tabIndex={-1} data-testid="operation-step" data-step={last ? "confirm" : at + 1} className={`!outline-none ${at === 0 ? "" : "motion-safe:animate-appear"}`}>
       <Document gap="gap-4" flat>
-        {at === 0 ? first : null}
         {last && bare ? <h2 className="font-serif text-head font-semibold">{title}</h2> : null}
         {question?.field}
         {last || question?.result ? (
@@ -94,6 +93,8 @@ export function OperationSteps({ name, first, questions, summary, note, details,
             <Confirm name={name} doing={doing} action={action} explain={explain} disabled={blocked !== undefined}>
               {blocked?.cannot ?? t.confirm}
             </Confirm>
+          ) : at === 0 && faucet ? (
+            faucet
           ) : (
             <>
               {question.help ? <p className="text-balance text-center text-small leading-[1.4] text-muted">{question.help}</p> : null}
@@ -102,7 +103,7 @@ export function OperationSteps({ name, first, questions, summary, note, details,
                 data-testid={`${name}-continue`}
                 aria-disabled={!question.ready || undefined}
                 onClick={() => question.ready && go(at + 1)}
-                className={`${BUTTON_SHAPE} ${BUTTON[first ? "off" : "primary"]} aria-disabled:cursor-default ${question.ready || first ? "" : "opacity-60"}`}
+                className={`${BUTTON_SHAPE} ${BUTTON.primary} aria-disabled:cursor-default ${question.ready ? "" : "opacity-60"}`}
               >
                 {(question.ready ? undefined : question.cannot) ?? t.next}
               </button>

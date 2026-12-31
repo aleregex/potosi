@@ -21,7 +21,7 @@ export interface Track {
  * lies over the drawing, so a finger, a mouse and the arrow keys all work. It
  * proposes an amount to the field, which is what counts.
  */
-export function ShareSlider({ id, label, input, said, disabled, track = { before: 0, near: false } }: { id: string; label: string; input: AmountInput; said: string; disabled: boolean; track?: Track }) {
+export function ShareSlider({ id, label, input, said, track = { before: 0, near: false } }: { id: string; label: string; input: AmountInput; said: string; track?: Track }) {
   const { copy, locale } = useCopy();
   const { percent } = input;
   const share = (whole: number) => formatShare(whole * 100, locale);
@@ -38,17 +38,16 @@ export function ShareSlider({ id, label, input, said, disabled, track = { before
           max={100}
           step={1}
           value={percent}
-          disabled={disabled}
           data-testid={`${id}-slider`}
           aria-label={label}
           aria-valuetext={fill(copy.amount.share, { amount: said, share: share(percent) })}
           onChange={(event) => input.share(Number(event.target.value))}
-          className="peer absolute inset-0 z-10 m-0 size-full cursor-pointer touch-pan-y opacity-0 disabled:cursor-default"
+          className="peer absolute inset-0 z-10 m-0 size-full cursor-pointer touch-pan-y opacity-0"
         />
         <div aria-hidden="true" className="absolute inset-x-0 top-[17px] h-2.5 overflow-hidden bg-line">
           <div className={`h-full ${tone}`} style={{ width: percent === 0 ? 0 : at(percent) }} />
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute top-2 h-7 w-3 -translate-x-1/2 bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink peer-disabled:bg-line" style={{ left: at(percent) }} />
+        <div aria-hidden="true" className="pointer-events-none absolute top-2 h-7 w-3 -translate-x-1/2 bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink" style={{ left: at(percent) }} />
         {TICKS.map((tick) => (
           <span
             key={tick}
