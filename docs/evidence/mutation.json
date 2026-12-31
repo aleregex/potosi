@@ -170,9 +170,10 @@
       "vitest run lib/potosi/__tests__/pricing.test.ts",
       "vitest run lib/potosi/"
     ],
+    "rerun": [],
     "command": "pnpm mutants --only pricing",
-    "date": "2026-12-31T04:01:28.480Z",
-    "seconds": 108,
+    "date": "2026-12-31T04:41:24.561Z",
+    "seconds": 134,
     "jobs": 4,
     "mutants": 237,
     "caught": 223,
@@ -368,14 +369,58 @@
       "vitest run lib/potosi/__tests__/vault.test.ts lib/potosi/__tests__/world.test.ts lib/potosi/__tests__/world-edges.test.ts",
       "vitest run lib/potosi/"
     ],
+    "rerun": [
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 708,
+        "column": 30,
+        "mutation": "replace + with * in advance",
+        "outcome": "timeout"
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 711,
+        "column": 19,
+        "mutation": "replace <= with > in advance",
+        "outcome": "timeout"
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 728,
+        "column": 57,
+        "mutation": "replace + with * in advanceToWeekday",
+        "outcome": "timeout"
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 728,
+        "column": 44,
+        "mutation": "replace / with * in advanceToWeekday",
+        "outcome": "timeout"
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 729,
+        "column": 19,
+        "mutation": "replace <= with > in advanceToWeekday",
+        "outcome": "timeout"
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 729,
+        "column": 56,
+        "mutation": "replace * with / in advanceToWeekday",
+        "outcome": "timeout"
+      }
+    ],
     "command": "pnpm mutants --only world",
-    "date": "2026-12-31T03:46:31.073Z",
-    "seconds": 891,
+    "date": "2026-12-31T04:43:38.594Z",
+    "seconds": 1615,
     "jobs": 4,
     "mutants": 693,
-    "caught": 656,
+    "caught": 657,
     "missed": 30,
-    "timeout": 7,
+    "timeout": 6,
     "unviable": 0,
     "sources": {
       "lib/potosi/mock/world.ts": "b543880d18a8ff67db0ed4be6b560c960fb69063be21e8c6aae448175e4ef64d"
@@ -431,15 +476,6 @@
       "lib/potosi/withdrawable.test.ts": "9ab309f5aaaaa873a79c4b5c05baa50167dde73855b7b1e8e96f726a76e8775b"
     },
     "survivors": [
-      {
-        "file": "lib/potosi/mock/world.ts",
-        "line": 74,
-        "column": 60,
-        "mutation": "replace / with *",
-        "outcome": "timeout",
-        "source": "export const DEMO_EPOCH = Date.UTC(2026, 11, 18, 22, 0, 0) / 1000;",
-        "reason": "The simulation starts past the last moment a Date can hold, so there is no weekday and the loop of advanceToWeekday that looks for one does not end."
-      },
       {
         "file": "lib/potosi/mock/world.ts",
         "line": 423,
