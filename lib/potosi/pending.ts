@@ -12,7 +12,8 @@ export type PendingKind = "deposit" | "mint" | "repay" | "withdraw" | "buy" | "s
 
 export interface Pending {
   account: Address;
-  kind: PendingKind;
+  /** "send" is a payment to somebody else. */
+  kind: PendingKind | "send";
   /** The USDC to pay, for a purchase. */
   amount: bigint;
   /** What was deposited, for bonds, owed, for dollars, in the wallet, for USDC and for the dollars of an exit, or all the bonds, for a sale, before it was sent. */
@@ -22,7 +23,7 @@ export interface Pending {
 }
 
 const KEY = "potosi.pending";
-const KINDS: readonly unknown[] = ["deposit", "mint", "repay", "withdraw", "buy", "sell", "exit"];
+const KINDS: readonly unknown[] = ["deposit", "mint", "repay", "withdraw", "buy", "sell", "exit", "send"];
 
 /** After this long the network can no longer take it: transactions are signed for a minute, and a wallet's for five. */
 export const PENDING_MS = { testAccount: 75_000, wallet: 320_000 };
@@ -55,7 +56,7 @@ export async function landed(client: Pick<PotosiClient, "position" | "desk" | "b
     return collateral + bond === before - amount;
   }
   if (kind === "exit") return (await client.balances(account)).ptsi === before - amount;
-  const change = kind === "deposit" || kind === "mint" ? amount : -amount;
+  const change = kind === "deposit" || kind === "mint" || kind === "send" ? amount : -amount;
   return (kind === "deposit" || kind === "withdraw" ? bondsMoved : wentThrough)(client, account, before, change);
 }
 
@@ -63,7 +64,7 @@ export async function landed(client: Pick<PotosiClient, "position" | "desk" | "b
 export async function receiptOf(client: Pick<PotosiClient, "activityOf">, { account, kind, amount }: Pending): Promise<string> {
   const { items } = await client.activityOf(account);
   // The vault lists an exit as the redemption it is.
-  const listed = kind === "exit" ? "redeem" : kind;
+  const listed = kind === "exit" ? "redeem" : kind === "send" ? "pay" : kind;
   const found = items.find((item) => item.kind === listed && (kind === "buy" ? item.other : item.amount) === amount);
   return found === undefined ? "/account" : `/receipt/${found.hash}`;
 }

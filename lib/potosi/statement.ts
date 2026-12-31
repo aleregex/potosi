@@ -44,6 +44,8 @@ export interface Statement {
   /** The most that may be owed against all of them. */
   limit: bigint;
   owed: bigint;
+  /** What the bonds are worth less what is owed against them. Never under zero. */
+  net: bigint;
   available: bigint;
   /** The part of `available` that the kept bonds allow by themselves, with no deposit. */
   ready: bigint;
@@ -59,15 +61,17 @@ export function statementOf({ balances, position }: { balances: Balances; positi
   const allowed = (amount: bigint) => (price.mintPrice === null || position.state !== "active" ? 0n : maxDebt(amount, price.mintPrice, price.maxLtvBps));
   const room = (most: bigint) => (most > owed ? most - owed : 0n);
   const limit = allowed(bonds);
+  const value = worth(bonds, price.navAccrued);
   return {
     bonds,
-    value: worth(bonds, price.navAccrued),
+    value,
     wallet: balances.bond,
     kept: position.collateral,
     keptValue: worth(position.collateral, price.navAccrued),
     earnedToday: worth(bonds, earnedPerBondToday(price)),
     limit,
     owed,
+    net: value > owed ? value - owed : 0n,
     available: room(limit),
     ready: room(allowed(position.collateral)),
     usedShare: limit === 0n ? (owed > 0n ? 1 : 0) : Math.min(1, Number((owed * BPS) / limit) / Number(BPS)),
@@ -76,9 +80,11 @@ export function statementOf({ balances, position }: { balances: Balances; positi
 }
 
 /** The account as it will be once `amount` moved, for the lines over a button. Nothing here is sent. */
-export function accountAfter<T extends { balances: Balances; position: Position }>(account: T, kind: "deposit" | "withdraw" | "mint" | "repay", amount: bigint): T {
+export function accountAfter<T extends { balances: Balances; position: Position }>(account: T, kind: "deposit" | "withdraw" | "mint" | "repay" | "pay", amount: bigint): T {
   const { balances, position } = account;
   const [bonds, dollars] = kind === "deposit" ? [amount, 0n] : kind === "withdraw" ? [-amount, 0n] : kind === "mint" ? [0n, amount] : [0n, -amount];
+  // What is paid goes to somebody else: it is owed, and never was in the wallet.
+  if (kind === "pay") return { ...account, position: { ...position, debt: position.debt + amount } };
   return {
     ...account,
     balances: { bond: balances.bond - bonds, ptsi: balances.ptsi + dollars },

@@ -52,6 +52,7 @@ export function walletAccount({ network, session, load = loadWalletSdk, prepare 
 
   return {
     networkName: NETWORK_NAME,
+    name: "Varial",
     async connect() {
       const sdk = await load();
       if (!(await sdk.isConnected()).isConnected) throw new PotosiError("WalletMissing");

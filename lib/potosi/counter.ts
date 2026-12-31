@@ -19,6 +19,17 @@ export async function getDollars(client: Counter, account: Address, amount: bigi
   return client.submit({ kind: "mint", user: account, amount });
 }
 
+/**
+ * Sends `amount` dollars to somebody else, lent against the account's bonds, with
+ * the same first step as `getDollars` and the same way to try again. The dollars
+ * that the account already has stay where they are.
+ */
+export async function payDollars(client: Counter, account: Address, to: Address, amount: bigint, depositing = true): Promise<Receipt> {
+  const bond = depositing ? (await client.balances(account)).bond : 0n;
+  if (bond > 0n) await client.submit({ kind: "deposit", user: account, amount: bond });
+  return client.submit({ kind: "pay", user: account, to, amount });
+}
+
 export const giveBack = (client: Pick<Counter, "submit">, account: Address, amount: bigint): Promise<Receipt> =>
   client.submit({ kind: "repay", user: account, amount });
 

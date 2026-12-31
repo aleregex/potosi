@@ -120,8 +120,8 @@ export class SessionStore {
    */
   pollar(): PollarSession | null {
     try {
-      const { address, way } = JSON.parse(this.accountStorage.getItem(this.pollarKey) ?? "null") as PollarSession;
-      return typeof address === "string" && ["google", "wallet", "passkey"].includes(way) ? { address, way } : null;
+      const { address, way, wallet } = JSON.parse(this.accountStorage.getItem(this.pollarKey) ?? "null") as PollarSession;
+      return typeof address === "string" && ["google", "wallet", "passkey"].includes(way) ? { address, way, ...(typeof wallet === "string" ? { wallet } : {}) } : null;
     } catch {
       return null;
     }
