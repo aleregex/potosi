@@ -19,17 +19,18 @@ Published app: https://potosi-lemon.vercel.app
 7. [Every command](#every-command)
 8. [What is deployed on testnet](#what-is-deployed-on-testnet)
 9. [What keeps testnet alive](#what-keeps-testnet-alive)
-10. [Two of three signatures for the admin](#two-of-three-signatures-for-the-admin)
-11. [Records of runs with a wallet extension and a passkey](#records-of-runs-with-a-wallet-extension-and-a-passkey)
-12. [Adding a tester](#adding-a-tester)
-13. [Publishing the client package](#publishing-the-client-package)
-14. [Adding a builder](#adding-a-builder)
-15. [Recording a review from outside](#recording-a-review-from-outside)
-16. [Publishing the app](#publishing-the-app)
-17. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
-18. [What is not finished](#what-is-not-finished)
-19. [When something does not work](#when-something-does-not-work)
-20. [Repository layout and documentation](#repository-layout-and-documentation)
+10. [The hosted helper](#the-hosted-helper)
+11. [Two of three signatures for the admin](#two-of-three-signatures-for-the-admin)
+12. [Records of runs with a wallet extension and a passkey](#records-of-runs-with-a-wallet-extension-and-a-passkey)
+13. [Adding a tester](#adding-a-tester)
+14. [Publishing the client package](#publishing-the-client-package)
+15. [Adding a builder](#adding-a-builder)
+16. [Recording a review from outside](#recording-a-review-from-outside)
+17. [Publishing the app](#publishing-the-app)
+18. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
+19. [What is not finished](#what-is-not-finished)
+20. [When something does not work](#when-something-does-not-work)
+21. [Repository layout and documentation](#repository-layout-and-documentation)
 
 ## Run it in one minute
 
@@ -176,6 +177,7 @@ pnpm path:testnet        # the vault path, the close line and, with the admin's 
 pnpm break-it --no-admin # three of Break It's six attacks on the deployed contracts. Without --no-admin, two more and --record, which fail now: the admin needs two signatures
 pnpm record:loan         # save the last complete testnet loan for /proof (read only)
 pnpm keeper --demo       # the helper's rule (--user and --helper for a real grant)
+pnpm helper              # one round of the hosted helper, for everybody who named it; needs its key in the CLI (see below)
 pnpm x402:demo           # a price API paid per call in PTSI: 402, a paid call, the refusals
 pnpm markets:demo        # push PTSI's price down in the pool and bring it back by redeeming
 pnpm blend:demo          # supply PTSI, borrow USDC, a refused over-borrow, repay, withdraw
@@ -194,6 +196,7 @@ pnpm x402:api            # the paid price API and its facilitator (docs/x402.md)
 pnpm x402:call           # pay for one call (--identity <name> or --throwaway)
 pnpm markets:setup       # set up the Soroswap and Blend pools; sends nothing when they are set up, and refreshes Blend's price
 pnpm cctp status         # USDC from Ethereum Sepolia: status, send --amount <usdc>, resume (docs/cctp.md). send spends test USDC
+pnpm helper:record       # the first action that the hosted helper sent on a schedule; only reads (--run, --whose; see below)
 pnpm watch:issuer        # watches the bond issuer's freezes and clawbacks (docs/issuer-monitor.md)
 node scripts/report-nav.ts --once   # copy the real bond's value and refresh the oracles by hand (needs potosi-reporter and potosi-sources)
 ```
@@ -233,6 +236,7 @@ The rules in short: borrow up to 90% of the bonds' value while the official pric
 
 - **The price, from the app.** With its two keys, the app refreshes the prices when a visitor arrives: [below](#prices-that-refresh-themselves).
 - **The price, from a job.** The GitHub workflow [`Price reporter`](../.github/workflows/reporter.yml) is set to run `scripts/report-nav.ts` every hour and by hand from the Actions tab. On 2026-12-30, with the repository public, [a run started by hand](https://github.com/aleregex/potosi/actions/runs/52789846685) passed; no scheduled run had passed yet ([the runs](https://github.com/aleregex/potosi/actions/workflows/reporter.yml)). GitHub may start a scheduled run late, and the published site also refreshes old readings when a visitor arrives. A run copies the newest official value of a real tokenized Treasury bond, USTRY, from Stellar mainnet (read-only, no key) and refreshes the three stand-in oracles around it. The oracles' admin is `potosi-sources`, a key that can do nothing else, and the official value is signed by `potosi-reporter`. So it needs two repository secrets, `POTOSI_SOURCES_SECRET` and `POTOSI_REPORTER_SECRET` (the output of `stellar keys secret potosi-sources` and `stellar keys secret potosi-reporter`). `POTOSI_ISSUER_SECRET`, which the contracts before needed, is of no use to it now: remove it. Without the two a run does nothing and says so. If neither the job nor the app refreshes the prices for more than 12 hours, nobody can get dollars on testnet until one does; everything else keeps working.
+- **The helper, from a job.** The workflow [`Helper`](../.github/workflows/helper.yml) looks after whoever named the project's helper, twice an hour, once [its key and address are set](#the-hosted-helper). The prices do not depend on it.
 - **Blend's price.** The lending pool uses a price typed in by us (PTSI = USDC = 1) and stops accepting it about a day after the last refresh. `pnpm markets:setup` refreshes it once it is more than 12 hours old. Nothing does this automatically: run it before using `pnpm blend:demo`.
 
 ### Prices that refresh themselves
@@ -288,6 +292,46 @@ pnpm desk:deploy --send      # fails with two signatures needed. Otherwise: a te
 Then commit `deployments/testnet.json` and publish the app again. The fee sponsor accepts the desk's two calls from the same file. Nothing else that is deployed changes. If the command stops half way, nothing was recorded and it can be run again. When the bonds run out, the page says so: the issuer creates more in the desk's balance with the bond's `mint`, which takes [two signatures](#undoing-it-and-calls-by-the-admin). To take the desk away, delete the entry `desk` and publish. A new bond or price contract hides the old desk by itself: deploy another.
 
 `pnpm desk:rehearse --dir <folder outside the repository>` does it all on throwaway contracts, then buys as a visitor and tries every refusal. The recorded run: [evidence/desk-rehearsal.txt](evidence/desk-rehearsal.txt).
+
+## The hosted helper
+
+What it does and what it does not promise: [agent.md](agent.md#the-hosted-helper). The owner of the repository sets it up once, with the `stellar` CLI:
+
+1. Make an account for this and nothing else, funded with test XLM for its fees:
+
+   ```bash
+   stellar keys generate potosi-hosted-helper --fund --network testnet
+   ```
+
+2. Save its key as the repository secret `POTOSI_HELPER_SECRET`, without showing it on the screen. Or paste it under **Settings**, **Secrets and variables**, **Actions**, **New repository secret**:
+
+   ```bash
+   stellar keys secret potosi-hosted-helper | gh secret set POTOSI_HELPER_SECRET --repo aleregex/potosi
+   ```
+
+3. Print its public address:
+
+   ```bash
+   stellar keys public-key potosi-hosted-helper
+   ```
+
+   In `deployments/testnet.json`, after `accounts`, add `"helper": { "address": "<that G... address>" },`. Then commit, merge into `main` and publish the app again.
+
+4. In the **Actions** tab, open **Helper** and press **Run workflow**. The page of the run says how many accounts it looked at and when. The schedule runs only from `main`.
+
+The key and the address have to be of the same account, or the run fails and says so. It also fails with an address that is no account's or that has another job in the project; the app takes an address that cannot exist for none.
+
+By hand, `pnpm helper` makes the same round from a computer whose CLI has the identity `potosi-hosted-helper`. `--out <file>` keeps it as JSON.
+
+**Recording the first action.** Once a run that the schedule started has sent something, within about seven days:
+
+```bash
+pnpm helper:record --run https://github.com/aleregex/potosi/actions/runs/<number> --whose owner
+```
+
+`--whose` is `owner` for an account of the author's, and otherwise `"<name or handle, and relation to the author>"`. An account that the project's records know as its own is accepted only as the owner's. Without options it lists what the helper sent. It asks GitHub about the run, which has to be of this workflow, started by the schedule, not repeated by hand, and ended; the action has to be applied while it was going. It writes `docs/evidence/helper-runs.json`, or says what is missing and writes nothing. `pnpm judge` decodes the record again, and `--live` compares the transaction with testnet.
+
+**If the key is stolen**, delete the secret, take the address out of `deployments/testnet.json`, publish, and tell whoever named it to turn it off. Only each user can end their own permission.
 
 ## Two of three signatures for the admin
 
@@ -606,7 +650,7 @@ No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `
 | Web app | Runs simulated by default and on testnet with real transactions |
 | Bond, price, PTSI and vault contracts | Deployed on testnet with a test bond and stand-in oracles. The helper permission, a freeze with a clawback and the exit-only mode were [run there](evidence.md) |
 | Break It | Live in the simulation, and on testnet [from the visitor's browser](break-it.md#live-on-testnet), on contracts of their own. A recorded run is shown when testnet does not let the live one finish. `pnpm break-it` runs attacks from the command line |
-| Helper (`/agent`) | Turns the permission on and off and shows its limits. In the simulation **Check now** runs a [fixed rule](agent.md#the-helpers-rule) once. On testnet `pnpm keeper` runs it from the command line; the screen does not |
+| Helper (`/agent`) | Turns the permission on and off and shows its limits. In the simulation **Check now** runs a [fixed rule](agent.md#the-helpers-rule) once. On testnet the screen can run it with a key made in the tab, `pnpm keeper` runs it from the command line, and [a job of ours](#the-hosted-helper) for whoever names our helper, once it is set up |
 | The app's own passkey accounts | Only where there is no key of Pollar's: the published site offers [Pollar's passkey](entry.md#signing-in-through-pollar). Create, deposit, get dollars, sign out and in, with a fee sponsor. Tested with a virtual authenticator only. No backup passkey: losing it loses the account |
 | Swap market | A PTSI/USDC pool on Soroswap's testnet contracts with a test USDC. [Markets](markets.md) |
 | Lending market | A Blend v2 pool with [assumed prices](markets.md#the-assumed-prices). The Lending screen uses it |
@@ -622,7 +666,7 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 - **Leaving without a price, with an empty reserve.** The app's emergency exit pays from the vault's reserve only: taking the bonds of a loan when the reserve is empty is called [from the command line](release.md#what-changed).
 - **A real weekend.** Break It uses the age the price has at that moment. [The weekend case](break-it.md#live-on-testnet) is only in the contract tests.
 - **New dollars depend on prices we write ourselves.** The three sources on testnet are stand-ins, refreshed by the published site when a visitor finds them over an hour old, with a key that can do nothing else. It has done so with every local process stopped, and the whole path then passed against it ([the record](evidence/live-site-run.json), [what keeps testnet alive](#what-keeps-testnet-alive)). With no visitor for 12 hours, the next one waits for the refresh.
-- **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet only [from the command line](simulated.md#the-helper-on-testnet).
+- **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet from the screen or [from the command line](simulated.md#the-helper-on-testnet). The one that watches by itself is [a scheduled job of ours](#the-hosted-helper), with no promise of being in time, and no action it sent on a schedule is recorded yet.
 - **The app's own passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](entry.md#not-done): losing the passkey loses the account. They run only where there is no key of Pollar's, so not on the published site. Our sponsor, which pays their fees, is not audited either. They were tested [only with a simulated reader](entry.md#what-is-proven-and-what-is-not). The one loan recorded with a real passkey is the author's own, not a tester's, and went [through Pollar](entry.md#signing-in-through-pollar).
 - **The main way in is a release candidate.** Pollar's packages are pinned to one version of it, and signing in depends on Pollar's service. [Entering without signing in](entry.md#signing-in-through-pollar) does not.
 - **A wallet of your own** was tested with a stand-in that answers in the extension's place. [No run with the extension itself is recorded](simulated.md#testnet), neither the app's own way in nor through Pollar.

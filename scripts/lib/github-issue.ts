@@ -1,5 +1,6 @@
 /**
- * An issue of a public repository and its comments, read through GitHub's REST
+ * An issue of a public repository and its comments, or a run of one of its
+ * workflows, read through GitHub's REST
  * API with `fetch` alone and without a token, unless the caller hands one over.
  * GitHub answers 60 requests an hour to one address without one: over that it
  * sends 403 or 429, which here is no answer and never a verdict.
@@ -89,4 +90,38 @@ export async function readComments(repository: string, number: number, token?: s
     comments.push(...(found ?? []).map(({ html_url, user, created_at, body }) => ({ url: html_url, login: user?.login ?? "", createdAt: created_at, body: body ?? "" })));
     if (found === null || found.length < PER_PAGE) return comments;
   }
+}
+
+/** A run of a workflow, as GitHub describes it. */
+export interface WorkflowRun {
+  url: string;
+  /** The workflow's file. */
+  path: string;
+  /** What started it: `schedule`, `workflow_dispatch`… */
+  event: string;
+  /** 1, or more when somebody ran it again by hand. */
+  attempt: number;
+  /** `completed` once it has ended. */
+  status: string;
+  /** ISO 8601. */
+  startedAt: string;
+  /** ISO 8601. The last change, which for a run that has ended is its end. */
+  updatedAt: string;
+}
+
+/** null when the repository has no such run. */
+export async function readRun(repository: string, id: string, token?: string): Promise<WorkflowRun | null> {
+  interface Reply {
+    html_url: string;
+    path: string;
+    event: string;
+    run_attempt: number;
+    status: string;
+    run_started_at: string;
+    updated_at: string;
+  }
+  const reply = await ask<Reply>(`/repos${new URL(repository).pathname}/actions/runs/${id}`, token);
+  if (reply === null) return null;
+  const { html_url: url, path, event, run_attempt: attempt, status, run_started_at: startedAt, updated_at: updatedAt } = reply;
+  return { url, path, event, attempt, status, startedAt, updatedAt };
 }

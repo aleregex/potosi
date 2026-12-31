@@ -36,7 +36,7 @@ Not run: any test, the build, the contracts and the mutants. Of those, only the 
 These are checks of recorded evidence. None of them is a verdict on a criterion.
 ```
 
-`pnpm judge` ends the same way, with the <!-- figure:judge-checks -->17<!-- /figure --> checks that need no network. Five of them are of what only people can do, and say that nothing is recorded yet until somebody has done it ([which](docs/verification.md#the-offline-check)). Four things outside this repository can make `--live` fail: a network that does not answer, GitHub when it does not answer about a named tester or a review, a published site that lags behind, and price sources that nobody refreshed.
+`pnpm judge` ends the same way, with the <!-- figure:judge-checks -->17<!-- /figure --> checks that need no network. Six of them are of what only the owner or other people can do, and say that nothing is recorded yet until somebody has done it ([which](docs/verification.md#the-offline-check)). Four things outside this repository can make `--live` fail: a network that does not answer, GitHub when it does not answer about a named tester or a review, a published site that lags behind, and price sources that nobody refreshed.
 
 **`pnpm demo`** builds the app, makes a whole loan on testnet with new accounts and prints a link per transaction, then serves the app. **The app it serves is the simulated one**; `pnpm demo --mode testnet` serves the one that uses testnet. It exits with an error when the testnet part did not run, for example because Friendbot did not fund an account, unless `--no-testnet` left it out. It does not prove anything about mainnet: Potosí is not there. With `--check` it stops by itself, after lines like these:
 

@@ -45,6 +45,8 @@
     "record:site-run": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/record-live-site-run.ts",
     "record:wasm": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/record-wasm.ts",
     "keeper": "node scripts/keeper.ts",
+    "helper": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/helper.ts",
+    "helper:record": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/helper-record.ts",
     "admin:signers": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin-two-of-three.ts",
     "paid:record": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/paid-record.ts",
     "paid:swap": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/paid-swap.ts",

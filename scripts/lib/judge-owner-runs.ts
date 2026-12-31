@@ -11,9 +11,13 @@ import { NoAnswer } from "./claims.ts";
 import { ADMIN_FILE, adminProblems, liveSignerProblems, type AdminRecord } from "./admin-record.ts";
 import type { AccountSigners } from "./admin-two-of-three.ts";
 import { contractCodeHash, horizonTransaction, horizonUrl, request, twice } from "./judge-net.ts";
+import { formatAmount } from "../../lib/potosi/units.ts";
 import type { Criterion } from "./judge-report.ts";
 import { againstHorizon } from "./ledger-record.ts";
+import { helperAddress } from "./helper.ts";
+import { HELPER_FILE, recordProblems as helperProblems, type HelperRecord } from "./helper-record.ts";
 import { PAID_FILE, paidContracts, paidProblems, type PaidRecord } from "./paid.ts";
+import { projectAccounts } from "./project-accounts.ts";
 import { feesLine, fileProblems, KINDS, publishedSite, REAL_RUNS_FILE, STEPS, type RealRun, type RealRunsFile } from "./real-run.ts";
 import { read, ROOT } from "./readme-pages.ts";
 import { countStates, githubToken, recheckReviews, recordedReviews, REVIEWS_FILE, reviewProblems, type Review } from "./reviews.ts";
@@ -27,6 +31,7 @@ const demand = (problems: string[]) => {
 
 interface Deployment {
   accounts: { admin: string };
+  helper?: { address?: unknown };
   vault: { contractId: string };
   ptsi: { contractId: string };
   markets?: { soroswap?: { router: string; usdc: string } };
@@ -110,6 +115,27 @@ async function realRunsOnNetwork(): Promise<string> {
   return `the transactions of ${runs.length} recorded run${runs.length === 1 ? "" : "s"} are on testnet as recorded`;
 }
 
+function helperRecord(): HelperRecord {
+  const record = json<HelperRecord>(HELPER_FILE);
+  const deployed = deployment();
+  const { repository } = json<{ repository: string }>("package.json");
+  demand(helperProblems(record, { vault: deployed.vault.contractId, helper: helperAddress(deployed), repository, ours: projectAccounts() }));
+  return record;
+}
+
+function hostedHelper(): string {
+  if (!recorded(HELPER_FILE)) return "not recorded yet: an action that the hosted helper sent on a schedule (pnpm helper:record)";
+  const { did, whose, run, transaction } = helperRecord();
+  const day = new Date(transaction.closedAt * 1000).toISOString().slice(0, 10);
+  const what = `${formatAmount(BigInt(did.amount), { maxDecimals: 7 })} ${did.kind === "topup" ? "bonds added to" : "PTSI paid back on"} a loan`;
+  return `on ${day}, ${what}, signed by the hosted helper while a scheduled run was going (${run.url}); the account's owner, as stated: ${whose}`;
+}
+
+async function hostedHelperOnNetwork(): Promise<string> {
+  demand(await againstHorizon([["the helper's action", helperRecord().transaction]]));
+  return "the recorded transaction is on testnet, with the envelope and result the record holds; the run was not asked for again";
+}
+
 /** The list is always there; empty, it counts for no criterion and `--live` has no line for it. */
 function builders(): Builder[] {
   const list = json<Builder[]>(BUILDERS_FILE);
@@ -161,6 +187,7 @@ export const OWNER_RUNS = {
   admin: { criteria: counts(ADMIN_FILE), offline: adminSigners },
   paid: { criteria: counts(PAID_FILE), offline: paid },
   real: { criteria: counts(REAL_RUNS_FILE), offline: realRunsChecked },
+  helper: { criteria: counts(HELPER_FILE), offline: hostedHelper },
   reviews: { criteria: (anyReview() ? ["code quality"] : []) as Criterion[], offline: reviewsChecked },
   builders: { criteria: (anyBuilder() ? ["market fit"] : []) as Criterion[], offline: buildersChecked },
 };
@@ -172,6 +199,7 @@ export function ownerRunsLive() {
     { file: ADMIN_FILE, id: "admin-signers-live", title: "admin signers agree with testnet", criteria, run: adminSignersOnNetwork },
     { file: PAID_FILE, id: "paid-live", title: "PTSI payment is on testnet", criteria, run: paidOnNetwork },
     { file: REAL_RUNS_FILE, id: "real-runs-live", title: "real runs are on testnet", criteria, run: realRunsOnNetwork },
+    { file: HELPER_FILE, id: "hosted-helper-live", title: "hosted helper's action is on testnet", criteria, run: hostedHelperOnNetwork },
   ].filter(({ file }) => recorded(file));
   const [market, quality]: Criterion[][] = [["market fit"], ["code quality"]];
   if (anyBuilder()) runs.push({ file: BUILDERS_FILE, id: "builders-live", title: "builders still import the client", criteria: market, run: buildersOnNetwork });

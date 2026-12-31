@@ -2,13 +2,14 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { answerProblems, answerTo, parseClaims, type Answers, type Claim, type Result } from "../../scripts/lib/claims";
+import { HELPER_FILE } from "../../scripts/lib/helper-record";
 import { ownerRunsLive } from "../../scripts/lib/judge-owner-runs";
 import { countAccounts, oursOf, type AccountsRecord } from "../../lib/potosi/accounts";
 import { loanOf, madeACompleteLoan } from "../../scripts/lib/judge-accounts";
@@ -124,6 +125,24 @@ describe("without a network", () => {
     }
     expect(whole.code).toBe(whole.report.checks.every(({ result }) => result === "PASS") ? 0 : 1);
   });
+
+  it("has no record of the hosted helper to check until there is one, and then checks it", async () => {
+    if (!existsSync(join(ROOT, HELPER_FILE))) expect(resultOf(whole, "hosted-helper")).toMatchObject({ result: "PASS", detail: expect.stringContaining("not recorded yet"), criteria: [] });
+    // Real transactions of throwaway accounts, with an invented run around them.
+    const { vault, helper, users, transactions } = json("tests/unit/helper.fixture.json");
+    const root = copy();
+    const write = (path: string, value: unknown) => writeFileSync(join(root, path), JSON.stringify(value));
+    write("deployments/testnet.json", { ...deployment, helper: { address: helper }, vault: { ...deployment.vault, contractId: vault } });
+    const time = (seconds: number) => new Date((transactions.topup.closedAt + seconds) * 1000).toISOString();
+    const url = `${json("package.json").repository}/actions/runs/123`;
+    const run = { url, path: ".github/workflows/helper.yml", event: "schedule", attempt: 1, status: "completed", startedAt: time(-60), updatedAt: time(5) };
+    const did = { kind: "topup", amount: "141176366", left: "1141176366" };
+    const record = { about: "a test", network: "testnet", recordedAt: time(60), helper, user: users.topup, whose: "the project's owner", did, run, transaction: transactions.topup };
+    write(HELPER_FILE, record);
+    expect(resultOf(await judge(root, ["--json"]), "hosted-helper")).toMatchObject({ result: "PASS", detail: expect.stringContaining("14.1176366 bonds added"), criteria: ["working product"] });
+    write(HELPER_FILE, { ...record, run: { ...run, event: "workflow_dispatch" } });
+    expect(resultOf(await judge(root, ["--json"]), "hosted-helper")).toMatchObject({ result: "FAIL", detail: expect.stringContaining("not by the schedule") });
+  }, SLOW);
 
   it("catches a recorded total that its events do not give", async () => {
     const root = copy();
