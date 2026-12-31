@@ -104,14 +104,6 @@ export const pt: Copy = {
     },
     title: "Seus títulos do Tesouro rendem. Saque dólares sem vendê-los.",
     lead: "O Potosí empresta dólares a você e seus títulos ficam como garantia. Eles continuam sendo seus, e você devolve os dólares quando quiser.",
-    example: {
-      mark: "Exemplo",
-      bonds: "{count} títulos valem",
-      yearly: "Rendem {rate} ao ano",
-      yearlyAmount: "+{amount}",
-      take: "Você pode sacar até",
-      cost: "Juros por esses dólares",
-    },
     begin: "Começar",
     start: "Começar com uma conta de teste",
     startNote: "Com dinheiro de teste e sem cadastro.",
@@ -135,22 +127,33 @@ export const pt: Copy = {
     network: "Rede de teste da Stellar. Nada disto é dinheiro real.",
     simulated: "Simulação no seu navegador. Nada disto é dinheiro real.",
     proof: "Ver o último empréstimo completo na rede",
-    more: "Ler mais",
     questions: {
       yield: {
         title: "De onde vem o rendimento?",
         text: "Cada título é uma parte de letras do Tesouro dos EUA, que pagam juros. Por isso ele vale um pouco mais a cada dia.",
-        more: "Esse rendimento não é pago pelo Potosí, e o Potosí também não fica com nenhuma parte.",
+        rate: "Rendem {rate} ao ano",
+        also: [
+          "Esse rendimento é pago pelo Tesouro, não pelo Potosí, e o Potosí não fica com nada.",
+        ],
       },
       cost: {
         title: "Quanto me custa?",
-        text: "Sacar dólares não tem juros nem taxa: você devolve o mesmo que sacou. O Potosí só cobra se você vender títulos a ele ou trocar por títulos.",
-        more: "Não é outra pessoa que empresta: o Potosí cria os dólares contra seus títulos e os apaga quando você os devolve. Ele só cobra se você vender títulos a ele ({sell}) ou trocar dólares por títulos com ele ({swap}). A rede cobra à parte um custo muito pequeno por cada operação.",
+        text: "Sacar dólares não tem juros nem taxa: você devolve o mesmo que sacou.",
+        also: [
+          "O Potosí só cobra se você vender títulos a ele ({sell}) ou trocar dólares por títulos com ele ({swap}).",
+          "Não é outra pessoa que empresta: o Potosí cria os dólares contra seus títulos e os apaga quando você os devolve.",
+          "A rede cobra à parte um custo muito pequeno por cada operação.",
+        ],
       },
       risk: {
         title: "O que pode dar errado?",
         text: "Se seus títulos perderem muito valor e sua dívida passar de {line} do que eles valem durante {delay}, uma parte pode ser usada para pagá-la.",
-        more: "O Potosí não envia avisos: sua conta mostra o quanto você está perto. A partir do momento em que você deve mais de {swap} do que eles valem, outra pessoa já pode trocar os dólares dela por alguns dos seus títulos: você não perde valor, porque sua dívida cai na mesma medida. Quem emite os títulos pode congelá-los. E esta é uma rede de teste: pode falhar ou recomeçar do zero.",
+        also: [
+          "A partir do momento em que você deve mais de {swap}, outra pessoa já pode trocar os dólares dela por alguns dos seus títulos. Você não perde valor: sua dívida cai na mesma medida.",
+          "Sua conta mostra o quanto você está perto. O Potosí não envia avisos.",
+          "Quem emite os títulos pode congelá-los.",
+          "Esta é uma rede de teste: pode falhar ou recomeçar do zero.",
+        ],
       },
     },
   },
