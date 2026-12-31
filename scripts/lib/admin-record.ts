@@ -9,7 +9,7 @@ export const ADMIN_FILE = "docs/evidence/admin-signers.json";
 
 export interface Holder {
   key: string;
-  /** A name or handle, as stated on the command line. */
+  /** A name, a handle or a neutral label such as "signer 2", as stated on the command line. */
   who: string;
   /** Their relation to the author, as stated on the command line. */
   relation: string;
@@ -29,7 +29,7 @@ export interface AdminRecord {
 export function parseHolder(text: string): Holder {
   const [key = "", who = "", ...rest] = text.split(":");
   const holder = { key: key.trim(), who: who.trim(), relation: rest.join(":").trim() };
-  if (!StrKey.isValidEd25519PublicKey(holder.key) || !holder.who || !holder.relation) throw new Error(`--holder takes "<public key>:<name or handle>:<relation to the author>", not "${text}"`);
+  if (!StrKey.isValidEd25519PublicKey(holder.key) || !holder.who || !holder.relation) throw new Error(`--holder takes "<public key>:<name, handle or label>:<relation to the author>", not "${text}"`);
   return holder;
 }
 

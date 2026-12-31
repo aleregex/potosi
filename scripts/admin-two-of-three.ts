@@ -12,7 +12,8 @@
  *   --check        the signers, weights and thresholds; exits 0 only if there
  *                  are three signers and every threshold needs two of them
  *   --record       after the change: writes docs/evidence/admin-signers.json
- *   --holder       who holds a key and their relation to the author, as you say
+ *   --holder       who holds a key and their relation to the author, as you say. A
+ *                  neutral label, like "signer 2", does instead of a name
  *   --second-key, --third-key
  *                  the public keys of two other people, who keep their own keys
  *   --second/third names of the two extra `stellar` identities
