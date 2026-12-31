@@ -171,15 +171,15 @@
   "pricing": {
     "tool": "scripts/lib/mutation-ts.ts",
     "version": "v24.23.0",
+    "command": "pnpm mutants --only pricing",
+    "date": "2026-12-31T05:48:09.780Z",
+    "seconds": 144,
+    "jobs": 4,
+    "machine": "darwin arm64, 12 processors",
     "passes": [
       "vitest run lib/potosi/__tests__/pricing.test.ts",
       "vitest run lib/potosi/"
     ],
-    "rerun": [],
-    "command": "pnpm mutants --only pricing",
-    "date": "2026-12-31T04:41:24.561Z",
-    "seconds": 134,
-    "jobs": 4,
     "mutants": 237,
     "caught": 223,
     "missed": 14,
@@ -189,12 +189,13 @@
       "lib/potosi/pricing.ts": "79bd66b4c46c8728d3eb6051b9740c7b5bdb58d3692d51c12da7f3c1deb357e7"
     },
     "tests": {
-      "lib/potosi/__tests__/activity.test.ts": "7267b6cad4cac24f76e621482aaf118ffcc26b2c3c8eb22641de007183710794",
+      "lib/potosi/__tests__/activity.test.ts": "0f459b846fe32b14de6ecfa570c2afbb8aa0cd9a8d8d052f045e3a6b1b696447",
       "lib/potosi/__tests__/agent-of.test.ts": "61f09daaa4913cf4926bfc78252e4c96d9be858f744c18526de82fe9880fa087",
       "lib/potosi/__tests__/break-it-live.test.ts": "88fd38ca30ca4e0db5336abbf7b08a808fceac8b861101b012bbb33c874ad3bc",
       "lib/potosi/__tests__/break-it-record.sample.ts": "9256cc850b3a3447e18d51b40f6ce2191da14d4cac4dbb39b40aaff700bc8e76",
       "lib/potosi/__tests__/break-it-record.test.ts": "8afb64b7424609991698c17e915aa42b9f214373184ac6b023aab87d3dc46121",
       "lib/potosi/__tests__/break-it.test.ts": "28a201173e83a200e546966a79bb405c6cbc42fdf30ac4738d5ee56e2365f461",
+      "lib/potosi/__tests__/close-clock.test.ts": "b61a1dd68772d4e3e46bb3f4b9064f6f7a8209a518b2d56fc60d7e2be2276a82",
       "lib/potosi/__tests__/close-line.test.ts": "6bd7311c742cf9a93096f23ed91ad10498f1b2ca07653451773abd61874ffda4",
       "lib/potosi/__tests__/closing.test.ts": "55d43459d569b0eb6bac0b0acad70666b6422a3e600e8c705119b8c29d57bcce",
       "lib/potosi/__tests__/config.test.ts": "e7b97624f6dc882d103092aafb1b064fec8e996957b2784ce8a8982a65d56968",
@@ -203,13 +204,14 @@
       "lib/potosi/__tests__/keeper.test.ts": "19e5a10dc12020a9a6f1ed0d4ae80128ea28764504d52c1d863dc9446971aaa0",
       "lib/potosi/__tests__/lending.test.ts": "b1f2cace113f45f157de44de4c25a77adefc57f267acea8d73c61ddc9efa595e",
       "lib/potosi/__tests__/money-map.test.ts": "dd12d1b4f07cfbc1afa18650d1d4a40c607912eaa2d100d89b4b6238495ad41d",
+      "lib/potosi/__tests__/one-feed.test.ts": "e12ef482c193ee8d8b1200abe9da799b0e380b94d12de19850aa2c207a56f381",
       "lib/potosi/__tests__/pool.test.ts": "a94022c97a1fd3bfb76c53a748bf9033c8c7a4a92bbdb90eb0d99485143b8149",
       "lib/potosi/__tests__/pricing.test.ts": "f8699220fed9d75307e085851db6d1de276b81eb8f259fbe51ddc1c277306036",
       "lib/potosi/__tests__/units.test.ts": "62e9f6da3acce434b6a848d0fe5e99e7bb70d8f6f19d60fe90d7540998b3adbe",
-      "lib/potosi/__tests__/vault.test.ts": "59876189885c4414b6142e48269e761ca353329c1bfddd27ba439669b51fd054",
+      "lib/potosi/__tests__/vault.test.ts": "64cf721ff9a2bced0332060fa57202e2980ca1af4c7c05408e6f7b4d9bbadef3",
       "lib/potosi/__tests__/week.test.ts": "ebb6d802b6de07f5f6e4a7e73753418236f11592fa9d8b07680958085fc5f04a",
       "lib/potosi/__tests__/world-edges.test.ts": "8d3fa9fd4b9972494316389c6533ee5634c56acd430849253d87f48e0970ca14",
-      "lib/potosi/__tests__/world.test.ts": "ef42441c48f9bd82c3db0fc9e2ea214983baa748c4c914132c9e244d364fecbc",
+      "lib/potosi/__tests__/world.test.ts": "c9ee76131e32ec10be17caf526fd8b3833504751f97e1712705e14900ae4defb",
       "lib/potosi/accounts.test.ts": "f38144350f6a3e54ed9f0a1317377080c23906bcaad6fc6dfa5f65aa2afd723f",
       "lib/potosi/amount.test.ts": "52bbbbd788c19e479e26ff508ea6bb28f76f3d8fbc2dec2339bacd8748269511",
       "lib/potosi/desk.test.ts": "25685db92aa3898e20b5e962e7afc1a6b2b11b098db3749b4e9322769fb8a140",
@@ -219,12 +221,12 @@
       "lib/potosi/limit-use.test.ts": "1fe5bb450fb245252b26189d342c47e8bf7ce64027dd8f92c6514478464bacb2",
       "lib/potosi/loan.test.ts": "a18a3717684a887096c1b1308bae92b3e01c518aed0537c3eb5f1dd27e5d9023",
       "lib/potosi/pace.test.ts": "bd8ce02f7b1ef30cae4689d052b8e1e258e23ec01c9aae4fada2d6c1fd4f5049",
-      "lib/potosi/pending.test.ts": "58f813f15203a5a26765310d1b2bc5ab35d37c9819bd11988f58c0aefcc1b6ff",
+      "lib/potosi/pending.test.ts": "11dbf2c3e3ad5703dda14b30b3f28cbd716772bc0610776faa4a7aa0364ff238",
       "lib/potosi/present.test.ts": "7d3883c9d9a64663d7509830b7660553eb2539f3a0c93e5389812a092e6c803b",
       "lib/potosi/selling.test.ts": "cc62410cc024e1641b99fdaef158e9748643b4d4ec9a4392e7751012f111dc53",
       "lib/potosi/share.test.ts": "ac4ad9d800a12c117b456163346516f1e5f8bf45326084fac0b6f5d4076fcdca",
       "lib/potosi/soroban/client.agent.test.ts": "44dd94692a78f4ef8bb050c648faf64a1441c33c7e3b8a74f2d7a00c93f3c57c",
-      "lib/potosi/soroban/client.test.ts": "2facbac084d33d5d920478aa3c77ec5f74d69ae1f3cd78e404f345375e08da7c",
+      "lib/potosi/soroban/client.test.ts": "4ad829cd57133c90c578aa83c187a390d218a6d42b54863f0b3894abcc702c8e",
       "lib/potosi/soroban/codec.test.ts": "d180416b69dfce46655c05fc3c1355476172af1d55e8bf6c089337103079e6f0",
       "lib/potosi/soroban/desk.test.ts": "e7c2a6a13a8eb85596c4c2ba1569693b0ddff7ebe0e4a686aac8a2704cb2a782",
       "lib/potosi/soroban/events.test.ts": "18f7e80c450df7535fab81b8a65157bb7bf1077d483397b0e69e5cc3acc9b594",
@@ -232,9 +234,10 @@
       "lib/potosi/soroban/passkey/passkey.test.ts": "69fc34f72b163f75b83d2e193d037f9ce21ef6ad9b0042e4260eee4bf3f39f74",
       "lib/potosi/soroban/scenario/plan.test.ts": "f6d003e323ecd1df0c0551aaedb3735ed56405a56dabeac9c2adc9e59ee22d1d",
       "lib/potosi/soroban/scenario/scenario.test.ts": "7fc0854816323e7cebb86865281ca56ef5a936bab98089a56c8e0e7a9b2b4ac5",
+      "lib/potosi/soroban/send.test.ts": "ee507fa49c32b435680bdef8f55f98811ec78673a6eb5a1d91fc3a1ecddcf47a",
       "lib/potosi/soroban/store.test.ts": "ea05495f6e580820cd4e8d9ea96199e308ae9ba9113d4c23c65565c49eda4ade",
       "lib/potosi/soroban/wallet.test.ts": "55464a39f17bfe403ec80d039a668bbbe6c8b521953c39de5d54bfb251c6ee22",
-      "lib/potosi/statement.test.ts": "7ce8250e6566d4d48e0b0e502ba4e037432da9c77b95ec3b9c85d8d907f30175",
+      "lib/potosi/statement.test.ts": "a9f0ab72784f89c943a8793df5ca0d864e69b486c56f2afe7bf7d25cfa17e769",
       "lib/potosi/story.test.ts": "bea3741afdd421a2a280bd6df61e6b8e3cc45b57c748c549749063a4eccc3dcd",
       "lib/potosi/withdrawable.test.ts": "9ab309f5aaaaa873a79c4b5c05baa50167dde73855b7b1e8e96f726a76e8775b"
     },
@@ -365,78 +368,37 @@
         "source": "return highest > upper ? highest : upper;",
         "reason": "When the two are equal, either one is the same price."
       }
-    ]
+    ],
+    "rerun": []
   },
   "world": {
     "tool": "scripts/lib/mutation-ts.ts",
     "version": "v24.23.0",
+    "command": "pnpm mutants --only world",
+    "date": "2026-12-31T05:50:34.345Z",
+    "seconds": 1762,
+    "jobs": 4,
+    "machine": "darwin arm64, 12 processors",
     "passes": [
       "vitest run lib/potosi/__tests__/vault.test.ts lib/potosi/__tests__/world.test.ts lib/potosi/__tests__/world-edges.test.ts",
       "vitest run lib/potosi/"
     ],
-    "rerun": [
-      {
-        "file": "lib/potosi/mock/world.ts",
-        "line": 708,
-        "column": 30,
-        "mutation": "replace + with * in advance",
-        "outcome": "timeout"
-      },
-      {
-        "file": "lib/potosi/mock/world.ts",
-        "line": 711,
-        "column": 19,
-        "mutation": "replace <= with > in advance",
-        "outcome": "timeout"
-      },
-      {
-        "file": "lib/potosi/mock/world.ts",
-        "line": 728,
-        "column": 57,
-        "mutation": "replace + with * in advanceToWeekday",
-        "outcome": "timeout"
-      },
-      {
-        "file": "lib/potosi/mock/world.ts",
-        "line": 728,
-        "column": 44,
-        "mutation": "replace / with * in advanceToWeekday",
-        "outcome": "timeout"
-      },
-      {
-        "file": "lib/potosi/mock/world.ts",
-        "line": 729,
-        "column": 19,
-        "mutation": "replace <= with > in advanceToWeekday",
-        "outcome": "timeout"
-      },
-      {
-        "file": "lib/potosi/mock/world.ts",
-        "line": 729,
-        "column": 56,
-        "mutation": "replace * with / in advanceToWeekday",
-        "outcome": "timeout"
-      }
-    ],
-    "command": "pnpm mutants --only world",
-    "date": "2026-12-31T04:43:38.594Z",
-    "seconds": 1615,
-    "jobs": 4,
-    "mutants": 693,
-    "caught": 657,
-    "missed": 30,
-    "timeout": 6,
+    "mutants": 702,
+    "caught": 662,
+    "missed": 33,
+    "timeout": 7,
     "unviable": 0,
     "sources": {
-      "lib/potosi/mock/world.ts": "b543880d18a8ff67db0ed4be6b560c960fb69063be21e8c6aae448175e4ef64d"
+      "lib/potosi/mock/world.ts": "04d255ebcb7dcad08e421f9799e608cbdd07aacf0319d50e587ee8dc9466354b"
     },
     "tests": {
-      "lib/potosi/__tests__/activity.test.ts": "7267b6cad4cac24f76e621482aaf118ffcc26b2c3c8eb22641de007183710794",
+      "lib/potosi/__tests__/activity.test.ts": "0f459b846fe32b14de6ecfa570c2afbb8aa0cd9a8d8d052f045e3a6b1b696447",
       "lib/potosi/__tests__/agent-of.test.ts": "61f09daaa4913cf4926bfc78252e4c96d9be858f744c18526de82fe9880fa087",
       "lib/potosi/__tests__/break-it-live.test.ts": "88fd38ca30ca4e0db5336abbf7b08a808fceac8b861101b012bbb33c874ad3bc",
       "lib/potosi/__tests__/break-it-record.sample.ts": "9256cc850b3a3447e18d51b40f6ce2191da14d4cac4dbb39b40aaff700bc8e76",
       "lib/potosi/__tests__/break-it-record.test.ts": "8afb64b7424609991698c17e915aa42b9f214373184ac6b023aab87d3dc46121",
       "lib/potosi/__tests__/break-it.test.ts": "28a201173e83a200e546966a79bb405c6cbc42fdf30ac4738d5ee56e2365f461",
+      "lib/potosi/__tests__/close-clock.test.ts": "b61a1dd68772d4e3e46bb3f4b9064f6f7a8209a518b2d56fc60d7e2be2276a82",
       "lib/potosi/__tests__/close-line.test.ts": "6bd7311c742cf9a93096f23ed91ad10498f1b2ca07653451773abd61874ffda4",
       "lib/potosi/__tests__/closing.test.ts": "55d43459d569b0eb6bac0b0acad70666b6422a3e600e8c705119b8c29d57bcce",
       "lib/potosi/__tests__/config.test.ts": "e7b97624f6dc882d103092aafb1b064fec8e996957b2784ce8a8982a65d56968",
@@ -445,13 +407,14 @@
       "lib/potosi/__tests__/keeper.test.ts": "19e5a10dc12020a9a6f1ed0d4ae80128ea28764504d52c1d863dc9446971aaa0",
       "lib/potosi/__tests__/lending.test.ts": "b1f2cace113f45f157de44de4c25a77adefc57f267acea8d73c61ddc9efa595e",
       "lib/potosi/__tests__/money-map.test.ts": "dd12d1b4f07cfbc1afa18650d1d4a40c607912eaa2d100d89b4b6238495ad41d",
+      "lib/potosi/__tests__/one-feed.test.ts": "e12ef482c193ee8d8b1200abe9da799b0e380b94d12de19850aa2c207a56f381",
       "lib/potosi/__tests__/pool.test.ts": "a94022c97a1fd3bfb76c53a748bf9033c8c7a4a92bbdb90eb0d99485143b8149",
       "lib/potosi/__tests__/pricing.test.ts": "f8699220fed9d75307e085851db6d1de276b81eb8f259fbe51ddc1c277306036",
       "lib/potosi/__tests__/units.test.ts": "62e9f6da3acce434b6a848d0fe5e99e7bb70d8f6f19d60fe90d7540998b3adbe",
-      "lib/potosi/__tests__/vault.test.ts": "59876189885c4414b6142e48269e761ca353329c1bfddd27ba439669b51fd054",
+      "lib/potosi/__tests__/vault.test.ts": "64cf721ff9a2bced0332060fa57202e2980ca1af4c7c05408e6f7b4d9bbadef3",
       "lib/potosi/__tests__/week.test.ts": "ebb6d802b6de07f5f6e4a7e73753418236f11592fa9d8b07680958085fc5f04a",
       "lib/potosi/__tests__/world-edges.test.ts": "8d3fa9fd4b9972494316389c6533ee5634c56acd430849253d87f48e0970ca14",
-      "lib/potosi/__tests__/world.test.ts": "ef42441c48f9bd82c3db0fc9e2ea214983baa748c4c914132c9e244d364fecbc",
+      "lib/potosi/__tests__/world.test.ts": "c9ee76131e32ec10be17caf526fd8b3833504751f97e1712705e14900ae4defb",
       "lib/potosi/accounts.test.ts": "f38144350f6a3e54ed9f0a1317377080c23906bcaad6fc6dfa5f65aa2afd723f",
       "lib/potosi/amount.test.ts": "52bbbbd788c19e479e26ff508ea6bb28f76f3d8fbc2dec2339bacd8748269511",
       "lib/potosi/desk.test.ts": "25685db92aa3898e20b5e962e7afc1a6b2b11b098db3749b4e9322769fb8a140",
@@ -461,12 +424,12 @@
       "lib/potosi/limit-use.test.ts": "1fe5bb450fb245252b26189d342c47e8bf7ce64027dd8f92c6514478464bacb2",
       "lib/potosi/loan.test.ts": "a18a3717684a887096c1b1308bae92b3e01c518aed0537c3eb5f1dd27e5d9023",
       "lib/potosi/pace.test.ts": "bd8ce02f7b1ef30cae4689d052b8e1e258e23ec01c9aae4fada2d6c1fd4f5049",
-      "lib/potosi/pending.test.ts": "58f813f15203a5a26765310d1b2bc5ab35d37c9819bd11988f58c0aefcc1b6ff",
+      "lib/potosi/pending.test.ts": "11dbf2c3e3ad5703dda14b30b3f28cbd716772bc0610776faa4a7aa0364ff238",
       "lib/potosi/present.test.ts": "7d3883c9d9a64663d7509830b7660553eb2539f3a0c93e5389812a092e6c803b",
       "lib/potosi/selling.test.ts": "cc62410cc024e1641b99fdaef158e9748643b4d4ec9a4392e7751012f111dc53",
       "lib/potosi/share.test.ts": "ac4ad9d800a12c117b456163346516f1e5f8bf45326084fac0b6f5d4076fcdca",
       "lib/potosi/soroban/client.agent.test.ts": "44dd94692a78f4ef8bb050c648faf64a1441c33c7e3b8a74f2d7a00c93f3c57c",
-      "lib/potosi/soroban/client.test.ts": "2facbac084d33d5d920478aa3c77ec5f74d69ae1f3cd78e404f345375e08da7c",
+      "lib/potosi/soroban/client.test.ts": "4ad829cd57133c90c578aa83c187a390d218a6d42b54863f0b3894abcc702c8e",
       "lib/potosi/soroban/codec.test.ts": "d180416b69dfce46655c05fc3c1355476172af1d55e8bf6c089337103079e6f0",
       "lib/potosi/soroban/desk.test.ts": "e7c2a6a13a8eb85596c4c2ba1569693b0ddff7ebe0e4a686aac8a2704cb2a782",
       "lib/potosi/soroban/events.test.ts": "18f7e80c450df7535fab81b8a65157bb7bf1077d483397b0e69e5cc3acc9b594",
@@ -474,16 +437,26 @@
       "lib/potosi/soroban/passkey/passkey.test.ts": "69fc34f72b163f75b83d2e193d037f9ce21ef6ad9b0042e4260eee4bf3f39f74",
       "lib/potosi/soroban/scenario/plan.test.ts": "f6d003e323ecd1df0c0551aaedb3735ed56405a56dabeac9c2adc9e59ee22d1d",
       "lib/potosi/soroban/scenario/scenario.test.ts": "7fc0854816323e7cebb86865281ca56ef5a936bab98089a56c8e0e7a9b2b4ac5",
+      "lib/potosi/soroban/send.test.ts": "ee507fa49c32b435680bdef8f55f98811ec78673a6eb5a1d91fc3a1ecddcf47a",
       "lib/potosi/soroban/store.test.ts": "ea05495f6e580820cd4e8d9ea96199e308ae9ba9113d4c23c65565c49eda4ade",
       "lib/potosi/soroban/wallet.test.ts": "55464a39f17bfe403ec80d039a668bbbe6c8b521953c39de5d54bfb251c6ee22",
-      "lib/potosi/statement.test.ts": "7ce8250e6566d4d48e0b0e502ba4e037432da9c77b95ec3b9c85d8d907f30175",
+      "lib/potosi/statement.test.ts": "a9f0ab72784f89c943a8793df5ca0d864e69b486c56f2afe7bf7d25cfa17e769",
       "lib/potosi/story.test.ts": "bea3741afdd421a2a280bd6df61e6b8e3cc45b57c748c549749063a4eccc3dcd",
       "lib/potosi/withdrawable.test.ts": "9ab309f5aaaaa873a79c4b5c05baa50167dde73855b7b1e8e96f726a76e8775b"
     },
     "survivors": [
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 423,
+        "line": 75,
+        "column": 60,
+        "mutation": "replace / with *",
+        "outcome": "timeout",
+        "source": "export const DEMO_EPOCH = Date.UTC(2026, 11, 18, 22, 0, 0) / 1000;",
+        "reason": "The simulation starts past the last moment a Date can hold, so it has no weekday and the loop that looks for one does not end."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 424,
         "column": 39,
         "mutation": "replace condition target === null with false in execute",
         "outcome": "missed",
@@ -492,7 +465,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 476,
+        "line": 481,
         "column": 62,
         "mutation": "replace > with >= in limit",
         "outcome": "missed",
@@ -501,7 +474,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 483,
+        "line": 488,
         "column": 30,
         "mutation": "replace > with >= in limit",
         "outcome": "missed",
@@ -510,7 +483,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 547,
+        "line": 552,
         "column": 50,
         "mutation": "replace condition kind === \"interest\" with true in lentState",
         "outcome": "missed",
@@ -519,7 +492,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 560,
+        "line": 565,
         "column": 20,
         "mutation": "replace condition amount < held.owed with true in lentState",
         "outcome": "missed",
@@ -528,7 +501,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 560,
+        "line": 565,
         "column": 27,
         "mutation": "replace < with <= in lentState",
         "outcome": "missed",
@@ -537,7 +510,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 565,
+        "line": 570,
         "column": 28,
         "mutation": "replace < with <= in lentState",
         "outcome": "missed",
@@ -546,7 +519,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 708,
+        "line": 713,
         "column": 30,
         "mutation": "replace + with * in advance",
         "outcome": "timeout",
@@ -555,7 +528,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 711,
+        "line": 716,
         "column": 19,
         "mutation": "replace <= with > in advance",
         "outcome": "timeout",
@@ -564,7 +537,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 717,
+        "line": 722,
         "column": 39,
         "mutation": "replace < with <= in advance",
         "outcome": "missed",
@@ -573,7 +546,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 728,
+        "line": 733,
         "column": 44,
         "mutation": "replace / with * in advanceToWeekday",
         "outcome": "timeout",
@@ -582,7 +555,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 728,
+        "line": 733,
         "column": 57,
         "mutation": "replace + with * in advanceToWeekday",
         "outcome": "timeout",
@@ -591,7 +564,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 729,
+        "line": 734,
         "column": 19,
         "mutation": "replace <= with > in advanceToWeekday",
         "outcome": "timeout",
@@ -600,7 +573,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 729,
+        "line": 734,
         "column": 56,
         "mutation": "replace * with / in advanceToWeekday",
         "outcome": "timeout",
@@ -609,7 +582,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 840,
+        "line": 845,
         "column": 25,
         "mutation": "replace condition missing < draft.reserve with false in adminWriteOffLoss",
         "outcome": "missed",
@@ -618,7 +591,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 840,
+        "line": 845,
         "column": 25,
         "mutation": "replace condition missing < draft.reserve with true in adminWriteOffLoss",
         "outcome": "missed",
@@ -627,7 +600,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 840,
+        "line": 845,
         "column": 33,
         "mutation": "replace < with <= in adminWriteOffLoss",
         "outcome": "missed",
@@ -636,7 +609,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 840,
+        "line": 845,
         "column": 33,
         "mutation": "replace < with > in adminWriteOffLoss",
         "outcome": "missed",
@@ -645,7 +618,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 906,
+        "line": 911,
         "column": 18,
         "mutation": "replace > with >= in unbookedLoss",
         "outcome": "missed",
@@ -654,7 +627,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 927,
+        "line": 932,
         "column": 32,
         "mutation": "replace < with <= in coverShortfall",
         "outcome": "missed",
@@ -663,7 +636,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 966,
+        "line": 971,
         "column": 9,
         "mutation": "replace condition !isPotosiError(error) with false in readPrice",
         "outcome": "missed",
@@ -672,7 +645,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 978,
+        "line": 983,
         "column": 9,
         "mutation": "replace condition !isPotosiError(error) with false in priceOrError",
         "outcome": "missed",
@@ -681,7 +654,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1037,
+        "line": 1044,
         "column": 30,
         "mutation": "replace > with >= in upToDebt",
         "outcome": "missed",
@@ -690,7 +663,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1144,
+        "line": 1154,
         "column": 29,
         "mutation": "replace < with <= in doRedeem",
         "outcome": "missed",
@@ -699,7 +672,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1153,
+        "line": 1163,
         "column": 21,
         "mutation": "replace > with >= in doRedeem",
         "outcome": "missed",
@@ -708,7 +681,34 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1186,
+        "line": 1175,
+        "column": 9,
+        "mutation": "replace condition position.debt === 0n with false in doRedeem",
+        "outcome": "missed",
+        "source": "if (position.debt === 0n) state.overLimitSince.delete(target);",
+        "reason": "No test brings a reported loan to exactly zero with a swap. The report would stay on a loan that owes nothing, which no screen tells, and the next loan clears it."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1175,
+        "column": 9,
+        "mutation": "replace condition position.debt === 0n with true in doRedeem",
+        "outcome": "missed",
+        "source": "if (position.debt === 0n) state.overLimitSince.delete(target);",
+        "reason": "No test swaps against a loan that was reported. The simulation would then forget the report after a swap that takes only a part of the debt, and show more time than there is. The vault has its own tests."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1175,
+        "column": 23,
+        "mutation": "replace === with !== in doRedeem",
+        "outcome": "missed",
+        "source": "if (position.debt === 0n) state.overLimitSince.delete(target);",
+        "reason": "No test swaps against a loan that was reported. The simulation would then forget the report after a swap that takes only a part of the debt, and show more time than there is. The vault has its own tests."
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 1197,
         "column": 15,
         "mutation": "replace > with >= in doSyncFreeze",
         "outcome": "missed",
@@ -717,7 +717,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1187,
+        "line": 1198,
         "column": 26,
         "mutation": "replace < with <= in doSyncFreeze",
         "outcome": "missed",
@@ -726,7 +726,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1192,
+        "line": 1203,
         "column": 22,
         "mutation": "replace < with <= in doSyncFreeze",
         "outcome": "missed",
@@ -735,7 +735,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1195,
+        "line": 1206,
         "column": 25,
         "mutation": "replace condition excess < state.shortfall with false in doSyncFreeze",
         "outcome": "missed",
@@ -744,7 +744,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1195,
+        "line": 1206,
         "column": 25,
         "mutation": "replace condition excess < state.shortfall with true in doSyncFreeze",
         "outcome": "missed",
@@ -753,7 +753,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1195,
+        "line": 1206,
         "column": 32,
         "mutation": "replace < with <= in doSyncFreeze",
         "outcome": "missed",
@@ -762,7 +762,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1195,
+        "line": 1206,
         "column": 32,
         "mutation": "replace < with > in doSyncFreeze",
         "outcome": "missed",
@@ -771,7 +771,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1202,
+        "line": 1213,
         "column": 12,
         "mutation": "replace condition position.state === \"frozen\" with true in doSyncFreeze",
         "outcome": "missed",
@@ -780,7 +780,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1326,
+        "line": 1350,
         "column": 34,
         "mutation": "replace floor with ceil in applyOperation",
         "outcome": "missed",
@@ -789,7 +789,7 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1326,
+        "line": 1350,
         "column": 50,
         "mutation": "replace / with * in applyOperation",
         "outcome": "missed",
@@ -798,12 +798,63 @@
       },
       {
         "file": "lib/potosi/mock/world.ts",
-        "line": 1326,
+        "line": 1350,
         "column": 50,
         "mutation": "replace / with % in applyOperation",
         "outcome": "missed",
         "source": "const unused = { day: Math.floor(state.now / DAY), used: 0n };",
         "reason": "The counter starts at 0, and a counter of 0 reads the same whatever day it is dated."
+      }
+    ],
+    "rerun": [
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 75,
+        "column": 60,
+        "mutation": "replace / with *",
+        "outcome": "timeout"
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 713,
+        "column": 30,
+        "mutation": "replace + with * in advance",
+        "outcome": "timeout"
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 716,
+        "column": 19,
+        "mutation": "replace <= with > in advance",
+        "outcome": "timeout"
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 733,
+        "column": 57,
+        "mutation": "replace + with * in advanceToWeekday",
+        "outcome": "timeout"
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 733,
+        "column": 44,
+        "mutation": "replace / with * in advanceToWeekday",
+        "outcome": "timeout"
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 734,
+        "column": 19,
+        "mutation": "replace <= with > in advanceToWeekday",
+        "outcome": "timeout"
+      },
+      {
+        "file": "lib/potosi/mock/world.ts",
+        "line": 734,
+        "column": 56,
+        "mutation": "replace * with / in advanceToWeekday",
+        "outcome": "timeout"
       }
     ]
   }
