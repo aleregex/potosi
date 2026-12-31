@@ -424,7 +424,8 @@ The trade-off: extending to the maximum made the first operations after a deploy
 ## Differences from the mock
 
 - The mock has no caps and no pause. Here `sell` and `mint` count `sold` towards the total cap, and `mint`, `pay` and `sell` stop while paused.
-- The mock has no `close` and no over-limit clock, and no `settle`: it does not track `surplus`.
+- The mock's `close` is a method of `MockWorld` that only [Break It](break-it.md#closing-a-loan-over-the-line) uses, not an operation of `PotosiClient`. Only `close` itself clears its clock: the other calls that do so here do not touch it there.
+- The mock has no `settle`: it does not track `surplus`.
 - `write_off_loss`, `release_position` and `set_exit_only` are demo controls of `MockWorld`, which ask for no signature. They are not operations of `PotosiClient`.
 - The issuer's clawback and the return of bonds are demo controls too. The mock bond has no allowlist, so it never refuses a transfer for lack of authorization.
 - The allowance for agent top-ups expires at a time in the mock. The bond counts it in ledgers, so on testnet the app converts the time, at about 5 seconds per ledger.

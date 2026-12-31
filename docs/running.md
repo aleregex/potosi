@@ -483,14 +483,14 @@ No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `
 | Swap market | A PTSI/USDC pool on Soroswap's testnet contracts with a test USDC. [Markets](markets.md) |
 | Lending market | A Blend v2 pool with [assumed prices](markets.md#the-assumed-prices). The Lending screen uses it |
 | USDC from Ethereum | One real transfer over CCTP from Sepolia, command line only. That USDC is not used by anything else here yet |
-| Closing an account over the 92% line | Exercised on testnet on separate contracts, with a 60 s delay instead of 24 h ([security.md](security.md#shown-on-testnet)). Never on the shared vault, and not simulated in the app |
+| Closing an account over the 92% line | Exercised on testnet on separate contracts, with a 60 s delay instead of 24 h ([security.md](security.md#shown-on-testnet)). Never on the shared vault. The app shows it [simulated, on Break It](break-it.md#closing-a-loan-over-the-line) |
 | Mainnet | Nothing, and the app cannot select it. [What a small run would take](mainnet.md), and what blocks it today |
 
 Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded outputs of the testnet proofs are in [`docs/evidence/`](evidence).
 
 ## What is not finished
 
-- **Closing a loan over the 92% line** has contract tests, and has run on testnet only [on separate contracts, with a delay of a minute instead of a day](security.md#shown-on-testnet). The app does not simulate it.
+- **Closing a loan over the 92% line** has contract tests, and Break It shows it [as a simulation](break-it.md#closing-a-loan-over-the-line). It has run on testnet only [on an earlier version of the contracts, with a delay of a minute instead of a day](security.md#shown-on-testnet): the ones of today accept no delay under a day.
 - **Leaving without a price, for some.** The app's emergency exit pays from the vault's reserve only: taking the bonds of a loan when the reserve is empty is called [from the command line](release.md#what-changed). The fee sponsor does not pay for `exit` yet, so an account made with a passkey cannot use it.
 - **A real weekend.** Break It uses the age the price has at that moment. [The weekend case](break-it.md#live-on-testnet) is only in the contract tests.
 - **New dollars depend on prices we write ourselves.** The three sources on testnet are stand-ins, refreshed by the published site when a visitor finds them over an hour old, with a key that can do nothing else. It has done so with every local process stopped, and the whole path then passed against it ([the record](evidence/live-site-run.json), [what keeps testnet alive](#what-keeps-testnet-alive)). With no visitor for 12 hours, the next one waits for the refresh.

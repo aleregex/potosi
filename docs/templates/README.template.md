@@ -79,7 +79,7 @@ On testnet the contracts and transactions are real. The bond is a test token tha
 
 ## What is not finished
 
-- **Closing a loan** above {{close-line}} of its bonds' value ran on testnet only [on separate contracts, with a delay of a minute instead of a day](docs/security.md#shown-on-testnet).
+- **Closing a loan** above {{close-line}} of its bonds' value is shown on Break It [as a simulation, with who pays and who gets the bonds](docs/break-it.md#closing-a-loan-over-the-line). It has not run on testnet with the contracts of today, which accept no delay under a day: only [on an earlier version of them, with a delay of a minute](docs/security.md#shown-on-testnet).
 - **No loan made with a real wallet extension or a real passkey is recorded**: the app's own were tested with stand-ins. A lost passkey loses the account ([entry](docs/entry.md#not-done)).
 - **One dollar for several bonds** needs a new release: a vault holds one bond ([the design](docs/several-bonds.md)).
 - **Who may hold the bond** through a contract is an open question for its issuer and a lawyer ([mainnet.md](docs/mainnet.md#the-bond)).

@@ -86,6 +86,27 @@ the newest. On testnet the lie is the last reading written, so there the contrac
 
 The counter "Got through" goes up if an attack succeeds, or is rejected for a different reason than the one in the table.
 
+## Closing a loan over the line
+
+Under the attacks there is one more case, which is not an attack and is not counted with them: a loan passes the close
+line and somebody else closes it. **It is always simulated**, on testnet too, and the page says so.
+
+1. An account deposits 1,000 bonds and takes out all that the limit allows.
+2. The official value falls 1% a day, the most one report may, until the loan is over the
+   [close line](vault.md#closing-a-position). That takes three reports.
+3. Somebody reports the loan with `close`. A second call at once is refused: `NotClosable` (306).
+4. A day later on the simulated clock, the same call pays the whole debt and gives bonds of that value plus 2%.
+
+The page shows who paid what, who got which bonds, and what each side is left with. The balances are the ones of the
+simulated ledger before and after (`lib/potosi/closing.ts`). The parameters are the deployed ones: only the clock moves
+faster.
+
+**Why it is not live.** The constructor of the vault that testnet runs refuses a `close_delay_secs` under a day, and the
+price contract refuses a band over 1%, a fall of more than 2% in a report, and two reports within an hour
+([the bounds](parameters.md#bounds-no-key-can-pass)). They bind the visitor's own copy too, whoever its admin is. So
+nobody can take a new loan over the line and close it in one visit. The one run on testnet, with a delay of a minute, was
+on [an earlier version of the contracts](security.md#shown-on-testnet), which had no such bounds.
+
 ## The recorded testnet run
 
 `pnpm break-it --record` writes [`docs/evidence/break-it.json`](evidence/break-it.json): when it ran, the vault it

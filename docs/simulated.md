@@ -117,6 +117,10 @@ so that its stand-in oracles could fall 4%. The official value did not fall. The
 script needs functions that the present contracts do not have, and was removed. What
 it showed is in [security.md](security.md#shown-on-testnet).
 
-## Closing a position is not simulated
+## Closing a loan over the line
 
-The vault contract lets anyone close an account whose debt has stayed above the close line, 92% of its locked bonds' value, for more than 24 hours after somebody reported it: they repay the debt and take locked bonds worth that amount plus 2% (`close`). The age of the official price does not move that line, so a weekend closes nobody. The in-memory demo does not simulate `close` or its clock: in mock mode a position above the borrowing limit cannot mint or withdraw until it repays or the limit rises, and one over the close line only gets a notice. The screens describe the contract's rule in words.
+The vault contract lets anyone close an account whose debt has stayed above the close line, 92% of its locked bonds' value, for more than 24 hours after somebody reported it: they repay the debt and take locked bonds worth that amount plus 2% (`close`). The age of the official price does not move that line, so a weekend closes nobody.
+
+[The case on Break It](break-it.md#closing-a-loan-over-the-line) is **simulated**, in the app on testnet too. **The fall is set for the case**: the value of the bond goes down 1% a day until the loan is over the line. **The delay is not shortened, the clock is moved forward.** Both accounts and all the amounts are in the memory of the page. No contract is asked and nothing is sent.
+
+Nowhere else does the simulated app close a loan: a position above the borrowing limit cannot mint or withdraw until it repays or the limit rises, and one over the close line only gets a notice. The screens describe the contract's rule in words.
