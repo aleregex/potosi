@@ -552,6 +552,9 @@ export const es = {
   send: {
     title: "Enviar",
     to: "Dirección de quien recibe",
+    optional: "opcional",
+    /** It must not promise more: nothing of it reaches the network. */
+    memoNote: "Se guarda en tu recibo y tu actividad. Quien recibe no lo ve.",
     placeholder: "G…",
     test: "Usar una de prueba",
     bad: "Eso no es una dirección de Stellar.",
@@ -876,6 +879,7 @@ export const es = {
     given: "Recibiste",
     sent: "Enviaste",
     arrived: "Recibiste",
+    memo: "Memo",
     toWhom: "Para",
     fromWhom: "De parte de",
     got: "Te pagaron",

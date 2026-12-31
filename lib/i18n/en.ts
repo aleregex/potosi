@@ -501,6 +501,9 @@ export const en: Copy = {
   send: {
     title: "Send",
     to: "Address of whoever receives",
+    optional: "optional",
+    /** It must not promise more: nothing of it reaches the network. */
+    memoNote: "Kept on your receipt and your activity. The receiver does not see it.",
     placeholder: "G…",
     test: "Use a test one",
     bad: "That is not a Stellar address.",
@@ -808,6 +811,7 @@ export const en: Copy = {
     given: "You received",
     sent: "You sent",
     arrived: "You received",
+    memo: "Memo",
     toWhom: "To",
     fromWhom: "From",
     got: "You were paid",

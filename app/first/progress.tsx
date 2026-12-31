@@ -18,7 +18,7 @@ export type StepName = "buy" | "deposit" | "withdraw" | "sell" | "mint" | "netwo
 
 /** What a press does, in the words of its screen of progress. */
 export interface Doing {
-  /** In one line, with the amount. */
+  /** In one line, short enough for the title. */
   title: string;
   /** What is sent, one after the other. */
   steps: readonly StepName[];

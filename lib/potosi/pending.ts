@@ -5,6 +5,7 @@
  */
 import type { Address, PotosiClient } from "./client";
 import { bondsMoved, wentThrough } from "./counter";
+import { saveMemo } from "./memos";
 import { pack, unpack } from "./mock/persist";
 import type { KeyValueStore } from "./storage";
 
@@ -22,6 +23,8 @@ export interface Pending {
   sentAt: number;
   /** Who dollars were sent to. */
   to?: Address;
+  /** What was written for the receipt of dollars sent. It stays in this browser. */
+  memo?: string;
 }
 
 const KEY = "potosi.pending";
@@ -53,7 +56,7 @@ export async function landed(client: Pick<PotosiClient, "position" | "desk" | "b
   if (kind === "send") {
     const { ptsi } = await client.balances(account);
     // Somebody else can send dollars to the account meanwhile, and then its balance alone does not tell.
-    return ptsi === before - amount || (ptsi !== before && (await isListed(client, pending)));
+    return ptsi === before - amount || (ptsi !== before && (await listed(client, pending)) !== undefined);
   }
   if (kind === "buy") {
     const desk = await client.desk(account);
@@ -71,11 +74,18 @@ export async function landed(client: Pick<PotosiClient, "position" | "desk" | "b
 /** The two clocks, the network's and this browser's, are never the same. */
 const CLOCKS_APART_SECS = 30;
 
-/** Whether the account's list has these dollars, sent to the same address and not before they were. */
-async function isListed(client: Pick<PotosiClient, "activityOf">, { account, amount, to, sentAt }: Pending): Promise<boolean> {
+/** These dollars in the account's list: sent to the same address and not before they were. */
+async function listed(client: Pick<PotosiClient, "activityOf">, { account, amount, to, sentAt }: Pending) {
   const { items, now } = await client.activityOf(account);
   const waited = (Date.now() - sentAt) / 1000 + CLOCKS_APART_SECS;
-  return items.some((item) => item.kind === "send" && item.amount === amount && item.party === to && now - item.time <= waited);
+  return items.find((item) => item.kind === "send" && item.amount === amount && item.party === to && now - item.time <= waited);
+}
+
+/** After a reload: what was written for dollars that did go through is kept with their operation, once the network lists it. */
+export async function keepMemo(storage: KeyValueStore, client: Pick<PotosiClient, "activityOf">, pending: Pending): Promise<void> {
+  if (pending.kind !== "send" || !pending.memo) return;
+  const found = await listed(client, pending);
+  if (found !== undefined) saveMemo(storage, pending.account, found.hash, pending.memo);
 }
 
 /** Where the receipt of an operation that went through is, or the account while the network has not listed it. */

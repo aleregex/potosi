@@ -51,7 +51,7 @@ export function ActionButton({
   testId,
   explain = (_error, text) => text,
   replace = false,
-  confirmed = false,
+  confirmed,
 }: {
   children: ReactNode;
   action: (step: (at: StepName) => void) => Promise<string | void>;
@@ -62,8 +62,8 @@ export function ActionButton({
   explain?: (error: unknown, text: string) => string;
   /** The next screen takes the place of this one: going back never returns to a form that was already used. */
   replace?: boolean;
-  /** It is the button of a Confirm step: what is on screen is what will be signed, and nobody is asked again (agreed.ts). */
-  confirmed?: boolean;
+  /** It is the button of a Confirm step: what is on screen is what will be signed, and nobody is asked again (agreed.ts). It is what that screen said, with its amount: if it changes, the yes was not for this. */
+  confirmed?: string;
 }) {
   const { copy } = useCopy();
   const go = useGo();
@@ -91,11 +91,11 @@ export function ActionButton({
     if (running.current || disabled || (progress?.run?.state === "working")) return;
     running.current = true;
     // Something else is asked for now: what an operation that still runs was given is not for this one.
-    if (!confirmed) agreementEnds();
-    if (confirmed && doing) {
+    if (confirmed === undefined) agreementEnds();
+    if (confirmed !== undefined && doing) {
       // From the screen of a failure the summary is not in view: if it changed meanwhile, that is not what was agreed to.
-      if (!again || agreedTo.current === doing.title) agree(doing.signatures ?? doing.steps.length);
-      if (!again) agreedTo.current = doing.title;
+      if (!again || agreedTo.current === confirmed) agree(doing.signatures ?? doing.steps.length);
+      if (!again) agreedTo.current = confirmed;
     }
     problems.show(null);
     const press = (problems.newest.current += 1);
@@ -125,7 +125,7 @@ export function ActionButton({
       progress?.fail(error, text);
       setState("idle");
     } finally {
-      if (confirmed) agreementEnds();
+      if (confirmed !== undefined) agreementEnds();
       running.current = false;
       sheet?.working(false);
     }

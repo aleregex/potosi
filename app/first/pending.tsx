@@ -12,17 +12,18 @@ import { useFigures } from "./figures";
 import { ButtonLink, Screen, Title } from "./parts";
 import { useGo } from "./sheet";
 import { StatusLine } from "./status-line";
-import { LOOK_EVERY_MS, useForget, usePending, usePendingLife } from "./use-send";
+import { LOOK_EVERY_MS, useForget, useKeepMemo, usePending, usePendingLife } from "./use-send";
 import type { Visit } from "./use-statement";
 
 /** Looks for the operation until it is found or can no longer happen. `found` gets the address of its receipt. */
 function useWatch(pending: Pending | null, { client }: Visit, found: (receipt: string) => void): "waiting" | "gone" {
   const { settle } = usePotosi();
+  const keep = useKeepMemo();
   const life = usePendingLife();
   const [goneAt, setGoneAt] = useState<number | null>(null);
-  const latest = useRef({ client, found, settle });
+  const latest = useRef({ client, found, keep, settle });
   useEffect(() => {
-    latest.current = { client, found, settle };
+    latest.current = { client, found, keep, settle };
   });
 
   useEffect(() => {
@@ -34,6 +35,7 @@ function useWatch(pending: Pending | null, { client }: Visit, found: (receipt: s
       try {
         if (await landed(latest.current.client, pending)) {
           await latest.current.settle();
+          await latest.current.keep(latest.current.client, pending);
           const receipt = await receiptOf(latest.current.client, pending);
           if (!stopped) latest.current.found(receipt);
           return;

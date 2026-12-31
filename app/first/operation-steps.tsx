@@ -103,7 +103,7 @@ export function OperationSteps({ name, faucet, questions, main, summary, note, n
         ) : null}
         <SheetFoot>
           {question === undefined ? (
-            <Confirm name={name} doing={doing} action={action} explain={explain} disabled={blocked !== undefined}>
+            <Confirm name={name} says={`${doing.title} ${main.value}`} doing={doing} action={action} explain={explain} disabled={blocked !== undefined}>
               {blocked?.cannot ?? t.confirm}
             </Confirm>
           ) : at === 0 && faucet ? (
@@ -135,7 +135,7 @@ export function OperationSteps({ name, faucet, questions, main, summary, note, n
   );
 }
 
-function Confirm({ name, children, ...button }: { name: string; children: ReactNode; disabled: boolean } & Pick<Operation, "doing" | "action" | "explain">) {
+function Confirm({ name, says, children, ...button }: { name: string; says: string; children: ReactNode; disabled: boolean } & Pick<Operation, "doing" | "action" | "explain">) {
   const [settled, setSettled] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSettled(true), SETTLE_MS);
@@ -146,7 +146,7 @@ function Confirm({ name, children, ...button }: { name: string; children: ReactN
       <Approval count={button.doing.steps.length} />
       <div className={settled ? undefined : "pointer-events-none"}>
         <OneProblem>
-          <ActionButton testId={`${name}-submit`} replace confirmed {...button}>
+          <ActionButton testId={`${name}-submit`} replace confirmed={says} {...button}>
             {children}
           </ActionButton>
         </OneProblem>

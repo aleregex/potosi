@@ -5,6 +5,7 @@ import { fill, type Copy, type Locale } from "@/lib/i18n";
 import { Glyph, Next, type IconName } from "@/app/ui/icons";
 import { SCALE, addressEnds, formatCount, formatMoney, formatWhen, type Activity } from "@/lib/potosi";
 import { Block } from "./parts";
+import { useMemoOf } from "./use-send";
 
 const NAMED = ["faucet", "buy", "deposit", "mint", "repay", "withdraw", "pay", "send", "receive", "sell", "redeem"] as const;
 type Named = (typeof NAMED)[number];
@@ -88,12 +89,20 @@ export function OperationsLoading() {
 /** Operations with when they happened. A real one links to the transaction that made it. With `open`, those that have a receipt open it instead. `at` writes when it was. */
 export function Operations({ items, now, open, at }: { items: Activity[]; now: number; at?: (time: number) => string; open?: (item: Activity, from: HTMLElement) => void }) {
   const { copy, locale } = useCopy();
+  const memoOf = useMemoOf();
   const when = at ?? ((time: number) => formatWhen(time, now, locale));
   return (
     <ul className={`flex flex-col text-small ${open ? "" : "gap-2"}`}>
       {items.map((item) => {
         const text = operationText(item, copy.operations);
         const whom = withWhom(item, copy.operations);
+        const memo = memoOf(item);
+        const written =
+          memo === null ? null : (
+            <span data-testid="operation-memo" className="block break-words text-note text-muted">
+              {memo}
+            </span>
+          );
         if (open && hasReceipt(item.kind)) {
           return (
             <li key={item.id} data-testid="operation" data-hash={item.hash} data-kind={item.kind} className="border-b border-line last:border-b-0">
@@ -103,6 +112,7 @@ export function Operations({ items, now, open, at }: { items: Activity[]; now: n
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block">{text}</span>
+                  {written}
                   <span className="flex flex-wrap items-center gap-x-1.5 text-note text-muted">
                     {/* The network only keeps the ones that went through. */}
                     <Glyph name="check" className="size-3.5 text-positive" />
@@ -133,6 +143,7 @@ export function Operations({ items, now, open, at }: { items: Activity[]; now: n
                   {text} <span aria-hidden="true">↗</span>
                 </a>
               )}
+              {written}
               <span className="block text-note text-muted">
                 {when(item.time)}
                 {whom === null ? null : ` · ${whom}`}

@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { usePotosi } from "@/app/potosi-provider";
-import { PENDING_MS, PotosiError, browserStore, clearPending, isPotosiError, landed, memoryStore, readPending, receiptOf, savePending, tabStore, type KeyValueStore, type Mode, type Pending } from "@/lib/potosi";
+import { PENDING_MS, PotosiError, browserStore, clearPending, isPotosiError, keepMemo, landed, memoIn, memoryStore, memosText, parseMemos, readPending, receiptOf, saveMemo, savePending, tabStore, type Activity, type KeyValueStore, type Mode, type Pending } from "@/lib/potosi";
 import type { Visit } from "./use-statement";
 
 export const LOOK_EVERY_MS = 2_500;
@@ -47,6 +47,27 @@ export function usePending(account: string | null): Pending | null {
   return useMemo(() => (key === null || account === null ? null : readPending(storeFor(mode), account)), [key, account, mode]);
 }
 
+/** What the account wrote for itself about dollars it sent, for the operation that sent them. Whoever receives them has none. */
+export function useMemoOf(): (operation: Activity) => string | null {
+  const { mode } = usePotosi();
+  const text = useSyncExternalStore(
+    subscribe,
+    () => memosText(storeFor(mode)),
+    () => "",
+  );
+  const memos = useMemo(() => parseMemos(text), [text]);
+  return ({ kind, account, hash }) => ((kind === "send" || kind === "pay") && account !== null ? memoIn(memos, account, hash) : null);
+}
+
+/** Keeps what was written for an operation that was found after a reload. */
+export function useKeepMemo(): (client: Visit["client"], pending: Pending) => Promise<void> {
+  const { mode } = usePotosi();
+  return async (client, pending) => {
+    await keepMemo(storeFor(mode), client, pending);
+    changed();
+  };
+}
+
 export function useForget(): () => void {
   const { mode } = usePotosi();
   return () => {
@@ -56,7 +77,7 @@ export function useForget(): () => void {
 }
 
 /** What is sent. A purchase says what USDC there was before it, which the statement does not have. */
-type Sent = { kind: Exclude<Pending["kind"], "buy" | "send">; amount: bigint } | { kind: "buy"; amount: bigint; before: bigint } | { kind: "send"; amount: bigint; to: string };
+type Sent = { kind: Exclude<Pending["kind"], "buy" | "send">; amount: bigint } | { kind: "buy"; amount: bigint; before: bigint } | { kind: "send"; amount: bigint; to: string; memo: string };
 
 /**
  * Sends one operation of the account and returns the address of its receipt.
@@ -92,17 +113,19 @@ export function useSend({ client, account, statement }: Visit): (what: Sent, act
       clearPending(store);
       if (done) {
         await settle();
+        await keepMemo(store, client, earlier).catch(() => undefined);
         return receiptOf(client, earlier);
       }
     }
     const before = what.kind === "buy" ? what.before : kind === "deposit" || kind === "withdraw" ? statement.kept : kind === "sell" ? statement.bonds : kind === "exit" || kind === "send" ? account.balances.ptsi : statement.owed;
     const write = () => {
       live = Date.now();
-      savePending(store, { account: account.address, kind, amount, before, sentAt: live, ...(what.kind === "send" ? { to: what.to } : {}) });
+      savePending(store, { account: account.address, kind, amount, before, sentAt: live, ...(what.kind === "send" ? { to: what.to, memo: what.memo } : {}) });
     };
     write();
     try {
       const { hash } = await act(write);
+      if (what.kind === "send") saveMemo(store, account.address, hash, what.memo);
       clearPending(store);
       await settle();
       return `/receipt/${hash}`;

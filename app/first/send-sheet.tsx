@@ -4,7 +4,7 @@ import { useId, useLayoutEffect, useState } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
-import { accountAfter, isNetworkAddress } from "@/lib/potosi";
+import { MEMO_MAX, accountAfter, isNetworkAddress } from "@/lib/potosi";
 import { AmountField, useAmount } from "./amount-field";
 import { CENT, useFigures } from "./figures";
 import { OperationSteps, useHeld } from "./operation-steps";
@@ -36,12 +36,15 @@ function SendForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHe
   const input = useAmount(null, most, CENT);
   const { amount } = input;
   const [typed, setTyped] = useState("");
+  const [written, setWritten] = useState("");
+  const memo = written.trim();
   /** Continue was pressed, or the field left: until then nothing is said of what is typed. */
   const [tried, setTried] = useState(false);
   // The address of something already sent does not wait in the next form.
   useLayoutEffect(
     () => () => {
       setTyped("");
+      setWritten("");
       setTried(false);
     },
     [],
@@ -62,16 +65,19 @@ function SendForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHe
         {
           title: t.title,
           field: (
-            <Recipient
-              value={typed}
-              onChange={(text) => {
-                setTyped(text);
-                setTried(false);
-              }}
-              onLeave={() => setTried(to !== "")}
-              problem={!tried ? null : to === "" ? t.empty : wrong}
-              test={mode === "mock" ? (payee?.screen ?? null) : null}
-            />
+            <div className="flex flex-col gap-2">
+              <Recipient
+                value={typed}
+                onChange={(text) => {
+                  setTyped(text);
+                  setTried(false);
+                }}
+                onLeave={() => setTried(to !== "")}
+                problem={!tried ? null : to === "" ? t.empty : wrong}
+                test={mode === "mock" ? (payee?.screen ?? null) : null}
+              />
+              <MemoField value={written} onChange={setWritten} />
+            </div>
           ),
           onBlocked: () => setTried(true),
           ready: to !== "" && wrong === null,
@@ -104,6 +110,11 @@ function SendForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHe
               {to}
             </span>
           </div>
+          {memo === "" ? null : (
+            <Line label={copy.receipt.memo} testId="send-memo-said" figure="min-w-0 !whitespace-normal break-words font-sans font-medium">
+              {memo}
+            </Line>
+          )}
           {left}
           {statement.owed === 0n ? null : (
             <Line label={t.owe} testId="send-owe">
@@ -114,8 +125,34 @@ function SendForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHe
       }
       note={t.accepts}
       doing={{ title: fill(copy.progress.doing.send, { amount: shortMoney(amount) }), steps: ["network"] }}
-      action={() => hold(() => send({ kind: "send", amount, to }, () => client.send(account.address, to, amount)))}
+      action={() => hold(() => send({ kind: "send", amount, to, memo }, () => client.send(account.address, to, amount)))}
     />
+  );
+}
+
+/** Words for the account itself: they stay in this browser, and never go with the dollars. */
+function MemoField({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+  const { copy } = useCopy();
+  const said = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor="send-memo" className="text-small font-medium">
+        {copy.receipt.memo} <span className="font-normal text-muted">({copy.send.optional})</span>
+      </label>
+      <input
+        id="send-memo"
+        data-testid="send-memo"
+        autoComplete="off"
+        maxLength={MEMO_MAX}
+        value={value}
+        aria-describedby={said}
+        onChange={(event) => onChange(event.target.value)}
+        className="min-h-12 w-full border border-ink bg-field px-3.5 text-body focus:outline-2 focus:!-outline-offset-2 focus:outline-ink"
+      />
+      <p id={said} className="text-small leading-[1.4] text-muted">
+        {copy.send.memoNote}
+      </p>
+    </div>
   );
 }
 

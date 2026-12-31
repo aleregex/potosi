@@ -16,6 +16,7 @@ import { useInSheet } from "./sheet";
 import { Outcome } from "./shell";
 import { TellAuthor } from "./tell-author";
 import { useCopied } from "./use-copied";
+import { useMemoOf } from "./use-send";
 import { useVisit } from "./use-statement";
 
 /** The things an account does on these screens, each with its receipt: what it counts, and whether it reached the wallet or left it. */
@@ -46,6 +47,7 @@ export function Receipt({ hash }: { hash: string }) {
   const { copy, locale } = useCopy();
   const { money, bonds, exactMoney, exactBonds, usdc, shortMoney, shortBonds, shortUsdc } = useFigures();
   const visit = useVisit();
+  const memoOf = useMemoOf();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
   if (visit === null || (operations.data === null && !operations.failed)) return <Waiting />;
   const t = copy.receipt;
@@ -110,7 +112,8 @@ export function Receipt({ hash }: { hash: string }) {
     dollars,
     ...(statement.owed > 0n || operation.kind === "repay" || operation.kind === "pay" ? [owed] : []),
   ];
-  const lines: Array<{ label: string; value: string; testId: string; whole?: string }> = [...(paid === null ? [] : [paid]), ...(recent ? now : [date])];
+  const memo = memoOf(operation);
+  const lines: Array<{ label: string; value: string; testId: string; whole?: string; words?: boolean }> = [...(paid === null ? [] : [paid]), ...(memo === null ? [] : [{ label: t.memo, value: memo, testId: "receipt-memo", words: true }]), ...(recent ? now : [date])];
   const told = new Set(lines.map(({ testId }) => testId));
   const figure = (
     <p className="flex min-w-0 flex-col gap-2">
@@ -170,8 +173,8 @@ export function Receipt({ hash }: { hash: string }) {
         )}
         <div className="flex flex-col gap-4">
           <Rows>
-            {lines.map(({ label, value, testId, whole: exact }) => (
-              <Line key={testId} label={label} testId={testId} title={exact === value ? undefined : exact}>
+            {lines.map(({ label, value, testId, whole: exact, words }) => (
+              <Line key={testId} label={label} testId={testId} title={exact === value ? undefined : exact} figure={words ? "min-w-0 !whitespace-normal break-words font-sans font-medium" : undefined}>
                 {value}
               </Line>
             ))}

@@ -500,6 +500,9 @@ export const pt: Copy = {
   send: {
     title: "Enviar",
     to: "Endereço de quem recebe",
+    optional: "opcional",
+    /** It must not promise more: nothing of it reaches the network. */
+    memoNote: "Fica no seu recibo e na sua atividade. Quem recebe não vê.",
     placeholder: "G…",
     test: "Usar um de teste",
     bad: "Isso não é um endereço da Stellar.",
@@ -807,6 +810,7 @@ export const pt: Copy = {
     given: "Você recebeu",
     sent: "Você enviou",
     arrived: "Você recebeu",
+    memo: "Memo",
     toWhom: "Para",
     fromWhom: "De",
     got: "Pagaram a você",
