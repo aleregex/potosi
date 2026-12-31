@@ -94,15 +94,10 @@ export const en: Copy = {
       yield: "A building with columns and the flag of the United States, with a certificate and coins in front",
       cost: "Two equal stacks of coins on either side of an account book, with an arrow from one to the other",
       risk: "A tilted balance: the coins weigh more than the certificate",
-      mint: "A hammer over a coin die and silver coins, one with the mark of Potosí",
     },
-    name: {
-      title: "Why it is called Potosí",
-      text: "Potosí is the city in Bolivia where the piece of eight was struck, the silver coin that travelled across the Americas, Europe and Asia. We take our name from it, and we do not hide its other side: that silver had an enormous human cost.",
-      more: "About the name",
-    },
+    closing: { title: "Start with test money.", back: "Go on where you left off." },
     title: "Your Treasury bonds earn. Take out dollars without selling them.",
-    lead: "Potosí lends you dollars and your bonds stay as backing. They are still yours, and you give the dollars back whenever you want.",
+    lead: "Potosí lends you dollars, with no interest and no date to give them back.",
     begin: "Start",
     start: "Start with a test account",
     startNote: "With test money and no sign-up.",
@@ -128,12 +123,9 @@ export const en: Copy = {
     proof: "See the last complete loan on the network",
     questions: {
       yield: {
-        title: "Where does the yield come from?",
-        text: "Each bond is a share of United States Treasury bills, which pay interest. That is why it is worth a little more every day.",
-        rate: "They earn {rate} a year",
-        also: [
-          "The Treasury pays that yield, not Potosí, and Potosí keeps none of it.",
-        ],
+        rate: "Your bonds earn {rate} a year.",
+        title: "The United States Treasury pays it.",
+        text: "Each bond is a share of Treasury bills, which pay interest. Potosí keeps none of it.",
       },
       cost: {
         title: "What does it cost me?",
@@ -324,7 +316,7 @@ export const en: Copy = {
       steps: [
         { name: "Buy bonds", text: "They are United States Treasury bills." },
         { name: "Watch them earn", text: "They are worth a little more every day." },
-        { name: "Borrow dollars, if you want", text: "Without selling your bonds, with no interest and no due date." },
+        { name: "Borrow dollars, if you want", text: "Your bonds stay as backing and are still yours." },
       ],
       yield: "The United States government pays the yield. Potosí keeps none of it.",
     },

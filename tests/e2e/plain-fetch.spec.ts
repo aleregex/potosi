@@ -41,10 +41,10 @@ for (const locale of ["es", "en"] as const) {
     const share = (bps: number) => formatShare(bps, locale);
     const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = LIVE_PARAMS;
     const figures = { sell: share(sellFeeBps), line: share(closeLtvBps), delay: COPY[locale].common.wholeDays.one };
-    const full = Object.entries(t.questions).flatMap(([id, { text, also }]) => [text, ...also].map((words) => fill(words, { ...figures, swap: share(id === "risk" ? redeemFromMinLtvBps : redeemFeeBps) })));
+    const full = Object.entries(t.questions).flatMap(([id, answer]) => [answer.text, ...("also" in answer ? answer.also : [])].map((words) => fill(words, { ...figures, swap: share(id === "risk" ? redeemFromMinLtvBps : redeemFeeBps) })));
     for (const said of [t.title, t.lead, ...Object.values(t.questions).map(({ title }) => title), ...full, t.begin, t.proof]) expect(text).toContain(said);
     // What the bonds earn, from the price that the server read.
-    expect(text).toMatch(locale === "es" ? /Rinden \d+,\d\d% al año/ : /They earn \d+\.\d\d% a year/);
+    expect(text).toMatch(locale === "es" ? /Tus bonos rinden \d+,\d\d% al año\./ : /Your bonds earn \d+\.\d\d% a year\./);
   });
 
   test(`the page where one enters has every way in in ${locale}`, async ({ request, isMobile }) => {

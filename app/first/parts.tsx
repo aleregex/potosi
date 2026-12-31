@@ -32,8 +32,6 @@ interface Parts {
   outro?: ReactNode;
   actions?: ReactNode;
   more?: ReactNode;
-  /** Sections under all of it, over the whole width of the page. Only on a page of its own. */
-  after?: ReactNode;
   /** Where the way back in the header leads. */
   back?: Back;
   gap?: string;
@@ -60,8 +58,8 @@ function SheetParts({ intro, children, outro, actions, more }: Parts) {
   );
 }
 
-/** The frame of every page here: the header, what went wrong while reading, and the foot. */
-export function Page({ children, back, gap = "gap-4" }: { children: ReactNode; back?: Back; gap?: string }) {
+/** The frame of every page here: the header, what went wrong while reading, and the foot. `bare` leaves out the line under the header. */
+export function Page({ children, back, bare = false, gap = "gap-4" }: { children: ReactNode; back?: Back; bare?: boolean; gap?: string }) {
   const { copy } = useCopy();
   const { readProblem, mode } = usePotosi();
   return (
@@ -70,7 +68,7 @@ export function Page({ children, back, gap = "gap-4" }: { children: ReactNode; b
     <div className="mx-auto w-full max-w-[440px] leading-[1.3] lg:max-w-[1200px]">
       {/* The band above takes one line of the window, and under one of the three places there is room for the bar. */}
       <div className={`flex ${mode === "mainnet" ? "min-h-[calc(100svh-var(--bar))]" : "min-h-[calc(100svh-2rem-1px-var(--bar))]"} flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
-        <Header back={back} />
+        <Header back={back} bare={bare} />
         {readProblem === null ? null : (
           <p role="alert" data-testid="first-read-problem" className="border border-edge bg-surface px-3 py-2 text-note">
             {copy.common.readFailed}
@@ -89,19 +87,16 @@ export function Page({ children, back, gap = "gap-4" }: { children: ReactNode; b
  * `intro`, `children`, `outro` and, right under them, `actions`. From `lg` on it is a desk: the words and the buttons at the left,
  * the documents (`children`) at the right, a little larger as the window grows,
  * and the foot follows them instead of the bottom of the window. `more` is what
- * comes after the buttons on a phone and under the documents on a desk, and `after`
- * goes under both columns. The order of the page is the same
+ * comes after the buttons on a phone and under the documents on a desk. The order of the page is the same
  * in both, so the keyboard goes headline, documents, buttons.
  */
-function DeskScreen({ intro, children, outro, actions, more, after, back, gap = "gap-4" }: Parts) {
-  // With sections under both columns the words scroll away with the page: held in place, the sections would pass over them.
-  const stays = after === undefined ? "desk:sticky desk:top-10" : "";
+function DeskScreen({ intro, children, outro, actions, more, back, gap = "gap-4" }: Parts) {
   return (
     <Page gap={gap} back={back}>
       <main
         className={`flex flex-1 flex-col ${DESK_COLUMNS} lg:min-h-[58vh] lg:flex-none ${more === undefined ? "lg:grid-rows-[var(--intro-height,auto)_1fr]" : "lg:grid-rows-[var(--intro-height,auto)_auto_1fr]"} lg:gap-y-0 lg:pt-(--desk-top) ${gap}`}
       >
-        <div ref={measured} className={`contents lg:col-start-1 lg:row-start-1 lg:row-end-[var(--intro-end,2)] lg:flex lg:flex-col lg:gap-5 lg:self-start ${stays}`}>
+        <div ref={measured} className="contents lg:col-start-1 lg:row-start-1 lg:row-end-[var(--intro-end,2)] lg:flex lg:flex-col lg:gap-5 lg:self-start desk:sticky desk:top-10">
           {intro}
         </div>
         {children === undefined ? null : (
@@ -111,7 +106,7 @@ function DeskScreen({ intro, children, outro, actions, more, after, back, gap = 
         )}
         {outro === undefined && actions === undefined ? null : (
           <div
-            className={`contents lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col lg:gap-7 lg:self-start ${more === undefined ? "" : "lg:row-span-2"} ${after === undefined ? "desk:sticky desk:top-[calc(2.5rem+var(--intro-height,0px))]" : ""} ${outro ? "lg:pt-5" : "lg:pt-7"}`}
+            className={`contents lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col lg:gap-7 lg:self-start desk:sticky desk:top-[calc(2.5rem+var(--intro-height,0px))] ${more === undefined ? "" : "lg:row-span-2"} ${outro ? "lg:pt-5" : "lg:pt-7"}`}
           >
             {outro}
             {actions === undefined ? null : <div className="mt-1 flex flex-col gap-2.5 lg:mt-0 lg:max-w-[360px]">
@@ -122,13 +117,12 @@ function DeskScreen({ intro, children, outro, actions, more, after, back, gap = 
         {more === undefined ? null : (
           <div className="contents lg:col-start-2 lg:row-start-3 lg:flex lg:flex-col lg:gap-5 lg:self-start lg:pt-5 lg:[zoom:var(--paper-scale)]">{more}</div>
         )}
-        {after === undefined ? null : <div className="mt-6 flex flex-col gap-9 max-lg:order-2 lg:col-span-2 lg:row-start-3 lg:mt-16 lg:gap-16">{after}</div>}
       </main>
     </Page>
   );
 }
 
-export function Title({ children, large = false }: { children: ReactNode; large?: boolean }) {
+export function Title({ children }: { children: ReactNode }) {
   // In a sheet it leaves room for the button that closes it.
   if (useInSheet() !== null) {
     return (
@@ -137,7 +131,7 @@ export function Title({ children, large = false }: { children: ReactNode; large?
       </h2>
     );
   }
-  return <h1 className={`text-wrap font-serif font-semibold leading-[1.15] lg:text-balance ${large ? "text-[30px] lg:text-[clamp(50px,3.3vw,62px)] lg:leading-[1.08] lg:tracking-[-0.01em]" : "text-[28px] lg:text-[clamp(38px,2.5vw,48px)] lg:leading-[1.12]"}`}>{children}</h1>;
+  return <h1 className="text-wrap font-serif text-[28px] font-semibold leading-[1.15] lg:text-balance lg:text-[clamp(38px,2.5vw,48px)] lg:leading-[1.12]">{children}</h1>;
 }
 
 /** The sentence under a title. */

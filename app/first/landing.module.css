@@ -1,0 +1,106 @@
+/*
+ * The first screen. Its first view is one window tall, whatever the window is,
+ * and what comes after begins under it. No line divides its sections: the space
+ * between them does.
+ */
+
+/* The band, the header and the space around it. */
+.hero {
+  --above: 127px;
+  display: flex;
+  min-height: calc(100svh - var(--above));
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  margin-inline: -20px;
+  padding: 0 20px 20px;
+  overflow-x: clip;
+}
+
+/* From one edge of the phone to the other: the land has no frame. As tall as the window lets it. */
+.picture {
+  width: min(100% + 40px, max(200px, (100svh - var(--above) - 330px) * 4 / 3));
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.headline {
+  font-size: 32px;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+/* A sentence that stands by itself under the steps, a step smaller than the headline. */
+.statement {
+  font-size: 28px;
+  line-height: 1.18;
+  letter-spacing: -0.005em;
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 88px;
+  padding-block: 24px 40px;
+}
+
+.closing {
+  display: grid;
+  justify-items: center;
+  gap: 32px;
+  padding-block: 24px;
+}
+
+@media (min-width: 64rem) {
+  /* The words keep the line of the header, and the picture goes past it towards the edge of a wide window. */
+  .hero {
+    --past: clamp(0px, (100vw - 1200px) / 2, 180px);
+    display: grid;
+    grid-template-columns: minmax(0, 41fr) minmax(0, 59fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: 24px;
+    row-gap: 32px;
+    margin-inline: 0 calc(-1 * var(--past));
+    padding: 0 0 clamp(24px, 9svh, 96px);
+    overflow-x: visible;
+  }
+
+  .intro {
+    grid-area: 2 / 1;
+  }
+
+  .actions {
+    grid-area: 3 / 1;
+  }
+
+  .picture {
+    grid-area: 1 / 2 / -1 / 3;
+    width: min(100%, (100svh - var(--above) - 24px) * 4 / 3);
+    align-self: center;
+    justify-self: end;
+  }
+
+  .headline {
+    font-size: clamp(42px, min(4.3vw, 8vh), 76px);
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+  }
+
+  .statement {
+    font-size: clamp(36px, 3.2vw, 48px);
+    line-height: 1.12;
+  }
+
+  .sections {
+    gap: 160px;
+    padding-block: 72px 24px;
+  }
+
+  .closing {
+    min-height: min(70svh, 640px);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: start;
+    gap: 72px;
+  }
+}

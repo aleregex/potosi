@@ -23,12 +23,12 @@ const countOf = (amount: bigint, locale: Locale) => fill(COPY[locale].operations
 /** Reads the page's money back, in either language. */
 const dollars = (text: string | null) => BigInt((text ?? "").replace(/\D/g, "")) * (SCALE / 100n);
 
-/** On every screen: its address, one solid button at most, no sideways scroll, and the bottom of it in sight. */
-async function expectScreen(page: Page, path: RegExp | string, button: string) {
+/** On every screen: its address, one solid button at most (the first screen has its own twice, at the top and at the end), no sideways scroll, and the bottom of it in sight. */
+async function expectScreen(page: Page, path: RegExp | string, button: string, solid = 1) {
   await expect(page).toHaveURL(path);
   await expect(tid(page, button)).toBeVisible();
   expect(await fits(page)).toBe(true);
-  expect(await (await solidOnes(page)).count()).toBeLessThanOrEqual(1);
+  expect(await (await solidOnes(page)).count()).toBeLessThanOrEqual(solid);
 }
 
 /** The headline of the screen in view. */
@@ -296,9 +296,9 @@ for (const locale of ["es", "en"] as const) {
       await page.goto("/");
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.enter.title);
-      await expect(tid(page, "enter-rate")).toHaveText(locale === "es" ? /^Rinden \d+,\d\d% al año$/ : /^They earn \d+\.\d\d% a year$/);
+      await expect(tid(page, "enter-rate")).toHaveText(locale === "es" ? /^Tus bonos rinden \d+,\d\d% al año\.$/ : /^Your bonds earn \d+\.\d\d% a year\.$/);
       await expect(tid(page, "enter-start")).toHaveText(copy.enter.begin);
-      await expectScreen(page, /\/$/, "enter-start");
+      await expectScreen(page, /\/$/, "enter-start", 2);
       await tid(page, "enter-start").click();
       await expect(tid(page, "enter-test")).toHaveText(copy.enter.start);
       await expectScreen(page, /\/login$/, "enter-test");
@@ -536,8 +536,7 @@ test("a wide window has the words at the left and the documents at the right, a 
     }
   };
 
-  // The screens with an address of their own. The three places have a layout of their own, checked in sheet.spec.ts and look.spec.ts.
-  await check("enter-start");
+  // The screens with an address of their own. The first one and the three places have a layout of their own, checked in sheet.spec.ts and look.spec.ts.
   await tid(page, "enter-start").click();
   await tid(page, "enter-test").click();
   await expect(page).toHaveURL(/\/bonds$/);
@@ -572,7 +571,7 @@ test("a wide window has the words at the left and the documents at the right, a 
 test("the first screen has the rate of the bonds and no example, and a desk stays composed as it grows", async ({ page, isMobile }) => {
   test.skip(LIVE, "says nothing about the network");
   await page.goto("/");
-  await expect(tid(page, "enter-rate")).toHaveText("They earn 2.92% a year");
+  await expect(tid(page, "enter-rate")).toHaveText("Your bonds earn 2.92% a year.");
   await expect(tid(page, "example")).toHaveCount(0);
   if (isMobile) return;
 

@@ -94,15 +94,10 @@ export const pt: Copy = {
       yield: "Um prédio com colunas e a bandeira dos Estados Unidos, com um certificado e moedas na frente",
       cost: "Duas pilhas iguais de moedas aos lados de um livro de contas, com uma seta de uma para a outra",
       risk: "Uma balança inclinada: as moedas pesam mais que o certificado",
-      mint: "Um martelo sobre um cunho e moedas de prata, uma com a marca do Potosí",
     },
-    name: {
-      title: "Por que se chama Potosí",
-      text: "Potosí é a cidade da Bolívia onde se cunhou o real de a ocho, a moeda de prata que circulou pelas Américas, pela Europa e pela Ásia. Dela tiramos o nome, e não escondemos o seu outro lado: essa prata teve um custo humano enorme.",
-      more: "Sobre o nome",
-    },
+    closing: { title: "Comece com dinheiro de teste.", back: "Continue de onde parou." },
     title: "Seus títulos do Tesouro rendem. Saque dólares sem vendê-los.",
-    lead: "O Potosí empresta dólares a você e seus títulos ficam como garantia. Eles continuam sendo seus, e você devolve os dólares quando quiser.",
+    lead: "O Potosí empresta dólares a você, sem juros e sem prazo para devolver.",
     begin: "Começar",
     start: "Começar com uma conta de teste",
     startNote: "Com dinheiro de teste e sem cadastro.",
@@ -128,12 +123,9 @@ export const pt: Copy = {
     proof: "Ver o último empréstimo completo na rede",
     questions: {
       yield: {
-        title: "De onde vem o rendimento?",
-        text: "Cada título é uma parte de letras do Tesouro dos EUA, que pagam juros. Por isso ele vale um pouco mais a cada dia.",
-        rate: "Rendem {rate} ao ano",
-        also: [
-          "Esse rendimento é pago pelo Tesouro, não pelo Potosí, e o Potosí não fica com nada.",
-        ],
+        rate: "Seus títulos rendem {rate} ao ano.",
+        title: "Quem paga é o Tesouro dos EUA.",
+        text: "Cada título é uma parte de letras do Tesouro, que pagam juros. O Potosí não fica com nada.",
       },
       cost: {
         title: "Quanto me custa?",
@@ -324,7 +316,7 @@ export const pt: Copy = {
       steps: [
         { name: "Compre títulos", text: "São letras do Tesouro dos EUA." },
         { name: "Veja-os render", text: "Valem um pouco mais a cada dia." },
-        { name: "Peça dólares, se quiser", text: "Sem vender seus títulos, sem juros e sem prazo." },
+        { name: "Peça dólares, se quiser", text: "Seus títulos ficam como garantia e continuam sendo seus." },
       ],
       yield: "O rendimento é pago pelo governo dos EUA. O Potosí não fica com nada.",
     },

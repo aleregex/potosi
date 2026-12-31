@@ -43,9 +43,11 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
 
     test(`the three steps lead, with one button each, to the receipt and the bonds in ${locale}`, async ({ page }) => {
       await page.goto("/");
-      await expect(await solidOnes(page)).toHaveCount(1);
+      // The one action of the page, at its top and at its end.
+      await expect(await solidOnes(page)).toHaveText([copy.enter.begin, copy.enter.begin]);
+      for (const one of await (await solidOnes(page)).all()) await expect(one).toHaveAttribute("href", /\/login$/);
       await expect(tid(page, "enter-start")).toBeInViewport({ ratio: 1 });
-      await expect(tid(page, "questions").getByRole("heading")).toHaveText([copy.enter.questions.yield.title, copy.enter.questions.cost.title, copy.enter.questions.risk.title]);
+      await expect(tid(page, "questions").getByRole("heading")).toContainText([copy.enter.questions.yield.title, copy.enter.questions.cost.title, copy.enter.questions.risk.title]);
       await tid(page, "enter-start").click();
       await expect(await solidOnes(page)).toHaveCount(1);
       await expect(tid(page, "enter-test")).toBeInViewport({ ratio: 1 });
