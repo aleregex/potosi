@@ -55,11 +55,10 @@ const take = (dollars: number) => {
 };
 
 describe("screen 0, enter", () => {
-  it("shows the rate, what can be taken and the cost, and leads to the ways in", async () => {
+  it("shows the rate and that the dollars cost nothing, and leads to the ways in", async () => {
     show(<EnterScreen />, "es", null);
     await waitFor(async () => expect(await text("enter-rate")).toBe("Rinden 2,92% al año"));
-    expect(await text("example-year")).toBe("+$31,68");
-    expect(await text("enter-cost")).toBe("$0");
+    expect(await text("question-cost")).toContain("no tiene interés ni comisión");
     expect(await text("enter-note")).toContain("Nada de esto es dinero real");
     expect(screen.getByTestId("enter-start").getAttribute("href")).toBe("/login");
   });
@@ -74,33 +73,33 @@ describe("screen 0, enter", () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
   });
 
-  it("draws an example, marked as one, with figures read through the client", async () => {
+  it("has no example of an account, and the seal with the saying is beside the story of the name", async () => {
     show(<EnterScreen />, "es", null);
-    expect(await text("example-mark")).toBe("Ejemplo");
-    await waitFor(async () => expect(await text("example-value")).toBe("$1.085,00"));
-    expect(await text("example-available")).toBe("$976,50");
-    expect(screen.queryByTestId("certificate")).toBeNull();
+    const story = within(await screen.findByTestId("the-name"));
+    expect(story.getByTestId("coin").textContent).toBe("Potosí · Vale un Potosí · ");
+    expect(screen.getAllByTestId("coin")).toHaveLength(1);
+    for (const id of ["example", "certificate"]) expect(screen.queryByTestId(id)).toBeNull();
   });
 
-  it("answers three questions in at most two sentences without a tap, and the rest is one tap away", async () => {
+  it("answers three questions whole, a short sentence or two first, with nothing behind a tap", async () => {
     show(<EnterScreen />, "es", null);
-    const open = async (id: string) => {
+    const read = async (id: string) => {
       const answer = await screen.findByTestId(`question-${id}`);
-      const more = within(answer).getByTestId<HTMLDetailsElement>(`more-${id}`);
-      expect(more.open).toBe(false);
-      expect(more.querySelector("summary")!.textContent).toBe(`Leer más: ${within(answer).getByRole("heading").textContent}`);
-      const [said, hidden] = [answer.querySelector(":scope > p")!.textContent!, more.querySelector("p")!.textContent!];
+      expect(answer.querySelector("details, summary, button")).toBeNull();
+      const said = answer.querySelector(":scope > p")!.textContent!;
       expect(said.replace("EE. UU.", "EEUU").match(/\.(\s|$)/g)!.length).toBeLessThanOrEqual(2);
-      expect(said.length).toBeLessThan(150);
-      return { said, hidden };
+      const also = within(answer).getAllByRole("listitem").map(({ textContent }) => textContent!);
+      for (const one of [said, ...also]) expect(one.length).toBeLessThan(150);
+      return { said, also: also.join(" ") };
     };
-    const [gains, cost, risk] = [await open("yield"), await open("cost"), await open("risk")];
+    const [gains, cost, risk] = [await read("yield"), await read("cost"), await read("risk")];
     expect(gains.said).toContain("letras del Tesoro");
-    expect(gains.hidden).toContain("Ese rendimiento no lo paga Potosí");
+    expect(gains.also).toContain("lo paga el Tesoro, no Potosí, y Potosí no se queda con nada");
     expect(cost.said).toContain("devuelves lo mismo que sacaste");
-    expect(cost.hidden).toContain("si le vendes bonos (0,2%) o si le cambias dólares por bonos (0,1%)");
+    expect(cost.also).toContain("si le vendes bonos (0,2%) o si le cambias dólares por bonos (0,1%)");
+    for (const also of ["No te los presta otra persona", "La red cobra aparte"]) expect(cost.also).toContain(also);
     expect(risk.said).toContain("tu deuda pasa del 92% de lo que valen durante un día entero");
-    for (const also of ["Desde que debes más del 80%", "no envía avisos", "puede congelarlos", "puede fallar o empezar de cero"]) expect(risk.hidden).toContain(also);
+    for (const also of ["Desde que debes más del 80%", "No pierdes valor", "no envía avisos", "puede congelarlos", "puede fallar o empezar de cero"]) expect(risk.also).toContain(also);
     expect(screen.getByTestId("questions").closest("details")).toBeNull();
   });
 
