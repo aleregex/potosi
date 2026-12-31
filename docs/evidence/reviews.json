@@ -24,8 +24,11 @@
         "title": "Twenty well-formed requests a minute shut every visitor out of the fee sponsor",
         "severity": "Medium. Nothing: no account, no signature, no key.",
         "where": "`services/sponsor/handler.ts:101-104`; `docs/entry.md:157`.",
-        "state": "open",
-        "reason": "The reviewer checked again and did not confirm it. The two cases they sent are fixed: requests that the network's simulation refuses no longer count against the origin (commits 92f044e and fccd441; pnpm exec vitest run tests/unit/outside-sponsor.test.ts services/sponsor). What stays open: 20 valid calls a minute, which one address can make without any secret, still fill the origin for every other visitor, and 500 use up the sponsor's day.",
+        "state": "fixed",
+        "commit": "d8056a1148251acfd9c168b874246be5279c0dc0",
+        "test": "tests/unit/outside-sponsor.test.ts::ours: one address with accounts enough cannot use up the day: a visitor is served after it took all it could, minute after minute",
+        "command": "pnpm exec vitest run tests/unit/outside-sponsor.test.ts services/sponsor",
+        "reason": "Fixed again after the reviewer did not confirm it. One address may now have 10 of the origin's 60 sponsored calls of a minute and 60 of the 500 of a day, so one sender with passkey accounts of its own no longer shuts the others out. Accepted, and written in docs/entry.md: six addresses still fill the minute and nine the day, because the day's total is what bounds the sponsor's loss.",
         "reopenedAt": "2026-12-31T07:07:57.450Z"
       },
       {
