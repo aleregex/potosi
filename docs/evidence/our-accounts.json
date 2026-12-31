@@ -602,5 +602,13 @@
   {
     "address": "GBUJ2XFLJKQBGKFRMBO67UA3QQWFNTXQ2JIZNCOJCEO2FXNXNI2CTJM3",
     "what": "throwaway account of pnpm record:judge-loan (docs/evidence/judge-loan.json)"
+  },
+  {
+    "address": "GCY73E2745GMZJNQOLRV3XJPUOPBGKN2ASA4CPVF2VWUXYSWBRKY2ROG",
+    "what": "account we made on the published site while preparing the path for testers"
+  },
+  {
+    "address": "GCKGEOM6HOTGS64P5Z2CRIBF7WFGGIBH5EO22JZBLIV4QJQAJSOAHDAW",
+    "what": "the author's account, made with Pollar's passkey for the run recorded in docs/evidence/real-runs.json"
   }
 ]
