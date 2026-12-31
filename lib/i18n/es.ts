@@ -507,7 +507,7 @@ export const es = {
     turnedOff: "La protección automática está apagada.",
   },
   adjust: {
-    title: "Bloquear o desbloquear bonos",
+    title: "Bloquear o desbloquear",
     text: "Los bonos bloqueados respaldan lo que pides. Pedir los bloquea y vender los desbloquea, así que esto casi nunca hace falta.",
     locked: "Bloqueados",
     unused: "Sin usar",
@@ -551,7 +551,7 @@ export const es = {
     all: "Ver todo",
   },
   send: {
-    title: "¿A quién le envías dólares?",
+    title: "Enviar",
     to: "Dirección de quien recibe",
     placeholder: "G…",
     test: "Usar una de prueba",
@@ -563,13 +563,12 @@ export const es = {
     below: "Lo mínimo que puedes enviar es {amount}.",
     left: "En tu cuenta quedan",
     you: "Envías",
-    howMuch: "¿Cuánto envías?",
     owe: "Sigues debiendo",
     submit: "Enviar {amount}",
     empty: "Falta la dirección de quien recibe.",
   },
   receive: {
-    title: "Recibir dólares",
+    title: "Recibir",
     text: "Comparte esta dirección: los dólares de Potosí que te envíen llegan a tu cuenta.",
     network: "Solo sirve en la red de prueba de Stellar.",
     simulated: "Es una cuenta simulada: nadie más puede enviarle nada.",
@@ -582,7 +581,7 @@ export const es = {
   },
   /** Where the yield comes from. */
   yield: {
-    title: "Cómo rinden tus bonos",
+    title: "Rendimiento",
     one: "Un bono vale hoy",
     rate: "Rinde {rate} al año",
     pace: "Esos {count} días fueron a un ritmo de unos {pace} al año. El de hoy es el de arriba: {rate}.",
@@ -601,13 +600,13 @@ export const es = {
     mayFallTitle: "¿Está garantizado?",
     mayFall: "No está garantizado: el valor de un bono también puede bajar.",
     test: "Aquí los bonos son de prueba y no valen dinero.",
-    yoursTitle: "Lo que ganas tú",
-    exampleTitle: "Lo que ganarías",
+    yoursTitle: "Ganas al año",
+    exampleTitle: "Ganarías al año",
+    year: "Cada año",
     yours: "Tienes {bonds}, que suman {value}. Al ritmo de hoy, {rate} al año, ganas:",
     example: "Todavía no tienes bonos. Con {bonds}, que suman {value}, al ritmo de hoy, {rate} al año, ganarías:",
     day: "Cada día",
     month: "Cada mes",
-    year: "Cada año",
     tiny: "menos de un centavo",
   },
   /** Every form, one step at a time: what is asked, and then the summary with the button that sends. */
@@ -631,9 +630,9 @@ export const es = {
   },
   /** An operation that was sent before the page was loaded again. */
   pending: {
-    title: "Tu operación está en camino.",
+    title: "Operación en camino",
     text: "{operation}. La red tarda unos segundos en confirmarla. No hace falta repetirla.",
-    goneTitle: "Esa operación no se hizo.",
+    goneTitle: "No se hizo",
     gone: "{operation}. La red no la recibió a tiempo. Puedes intentarlo otra vez.",
     again: "Intentar de nuevo",
     line: "En camino: {operation}.",
@@ -691,7 +690,9 @@ export const es = {
     },
   },
   get: {
-    title: "¿Cuántos dólares quieres pedir?",
+    /** With something owed already. */
+    more: "Pedir más",
+    title: "Pedir prestado",
     amount: "Cantidad en dólares",
     upTo: "Puedes pedir hasta {amount}.",
     above: "Es más de lo que puedes pedir: hasta {amount}.",
@@ -714,7 +715,7 @@ export const es = {
     empty: "Escribe una cantidad",
     deposit: {
       you: "Bloqueas",
-      title: "¿Cuántos bonos quieres bloquear?",
+      title: "Bloquear bonos",
       upTo: "Tienes {bonds} en tu billetera.",
       above: "Es más de lo que tienes: {bonds} en tu billetera.",
       kept: "Tendrás bloqueados",
@@ -725,7 +726,7 @@ export const es = {
     },
     withdraw: {
       you: "Desbloqueas",
-      title: "¿Cuántos bonos quieres desbloquear?",
+      title: "Desbloquear bonos",
       upTo: "Tienes {bonds} bloqueados.",
       above: "Es más de lo que tienes bloqueado: {bonds}.",
       /** With a debt, part of the bonds has to stay. */
@@ -741,7 +742,7 @@ export const es = {
   },
   /** Bonds back into dollars. */
   sell: {
-    title: "¿Cuántos bonos quieres vender?",
+    title: "Vender bonos",
     amount: "Cantidad de bonos",
     upTo: "Puedes vender hasta {bonds}.",
     upToOwing: "Puedes vender hasta {bonds}. El resto respalda los {owed} que debes.",
@@ -785,7 +786,7 @@ export const es = {
   },
   /** Test bonds for test USDC, before Potosí has anything to do with them. */
   buy: {
-    title: "Compra bonos con USDC.",
+    title: "Comprar bonos",
     getUsdc: "Recibir {amount} USDC de prueba",
     usdcUsed: "Esta cuenta ya recibió todo el USDC de prueba que se le puede dar.",
     amount: "Cantidad en USDC",
@@ -808,20 +809,20 @@ export const es = {
   /** What the screen of an operation says from the press until its end. */
   progress: {
     doing: {
-      buy: "Comprando {bonds}",
-      deposit: "Bloqueando {bonds}",
-      withdraw: "Desbloqueando {bonds}",
-      sell: "Vendiendo {bonds}",
+      buy: "Comprando bonos",
+      deposit: "Bloqueando bonos",
+      withdraw: "Desbloqueando bonos",
+      sell: "Vendiendo bonos",
       get: "Pidiendo {amount}",
       giveBack: "Devolviendo {amount}",
       send: "Enviando {amount}",
-      exit: "Cambiando {amount} por bonos",
-      testBonds: "Pidiendo {bonds} de prueba",
-      testUsdc: "Pidiendo {usdc} de prueba",
-      tooMuch: "Pidiendo {asked}, más de lo permitido",
-      helperOn: "Activando la protección automática",
-      helperOff: "Apagando la protección automática",
-      helperAllow: "Permitiendo que bloquee bonos",
+      exit: "Cambiando {amount}",
+      testBonds: "Pidiendo {bonds}",
+      testUsdc: "Pidiendo {usdc}",
+      tooMuch: "Pidiendo de más",
+      helperOn: "Activando la protección",
+      helperOff: "Apagando la protección",
+      helperAllow: "Dando el permiso",
     },
     /** The operations of one press, and the two moments of a single one. */
     steps: { buy: "Comprar los bonos", deposit: "Bloquear tus bonos como respaldo", withdraw: "Desbloquearlos", sell: "Venderlos", mint: "Recibir los dólares", wallet: "Aprobar en tu billetera", network: "Confirmar en la red", name: "Activar la protección automática", allow: "Permitir que bloquee bonos", revoke: "Apagar la protección automática", takeBack: "Retirar su permiso sobre tus bonos" },
@@ -837,34 +838,34 @@ export const es = {
     passkey: "Si tu dispositivo te lo pide, confirma con tu huella o tu rostro.",
     /** Pollar's own question, when the app is set to ask before each signature. */
     confirm: {
-      title: "¿Confirmas esta operación?",
+      title: "Confirma la operación",
       text: "Es la que acabas de pedir en Potosí. Si lo que se firma fuera otra cosa, no la enviamos.",
       passkey: "Después tu dispositivo te pedirá la huella o el rostro.",
       yes: "Confirmar",
       no: "Cancelar",
     },
     passkeyAsk: "Tu dispositivo te pedirá la huella o el rostro.",
-    cancelled: { wallet: "Cancelaste en tu billetera.", plain: "No la confirmaste.", passkey: "Cancelaste el pedido de huella o rostro.", text: "No se envió nada." },
+    cancelled: { wallet: "La cancelaste.", plain: "No la confirmaste.", passkey: "La cancelaste.", text: "No se envió nada." },
     /** When the second of two steps fails. */
     partly: "El primer paso ya se hizo. Falta el segundo: intenta de nuevo y sigue desde ahí.",
     failed: "No se pudo completar.",
-    unknown: "Todavía no sabemos cómo terminó.",
+    unknown: "Aún sin confirmar.",
     back: "Volver",
   },
   receipt: {
-    title: "Listo. Te prestaron dólares.",
-    returnedTitle: "Listo. Devolviste dólares.",
-    returnedAllTitle: "Listo. Ya no debes nada.",
-    depositedTitle: "Listo. Bloqueaste bonos.",
-    withdrawnTitle: "Listo. Desbloqueaste bonos.",
+    title: "Listo. Pediste dólares.",
+    returnedTitle: "Listo. Devolviste.",
+    returnedAllTitle: "Listo. No debes nada.",
+    depositedTitle: "Bloqueaste bonos.",
+    withdrawnTitle: "Desbloqueaste bonos.",
     boughtTitle: "Listo. Compraste bonos.",
     soldTitle: "Listo. Vendiste bonos.",
-    swappedTitle: "Listo. Cambiaste dólares por bonos.",
-    givenTitle: "Listo. Recibiste bonos de prueba.",
+    swappedTitle: "Listo. Cambiaste.",
+    givenTitle: "Listo. Recibiste bonos.",
     sentTitle: "Listo. Enviaste dólares.",
     receivedTitle: "Recibiste dólares.",
     /** The end of the way: nothing owed and every bond free. */
-    allFreeTitle: "Listo. No debes nada y tus bonos están libres.",
+    allFreeTitle: "Tus bonos están libres.",
     label: "Recibo",
     took: "Pediste",
     returned: "Devolviste",
@@ -908,7 +909,7 @@ export const es = {
     missing: "No encontramos esta operación en tu cuenta.",
   },
   giveBack: {
-    title: "¿Cuántos dólares quieres devolver?",
+    title: "Devolver",
     amount: "Cantidad en dólares",
     upTo: "Debes {owed} y tienes {held} en tu billetera.",
     above: "Es más de lo que debes: {amount}.",

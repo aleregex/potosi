@@ -41,7 +41,7 @@ function Yield({ visit }: { visit: Visit }) {
           <Title>{t.title}</Title>
           <Document gap="gap-6" flat>
             <div className="relative flex flex-col">
-              <Main label={`${none ? t.exampleTitle : t.yoursTitle} · ${t.year.toLowerCase()}`} testId="yield-year" tone="text-positive">
+              <Main label={none ? t.exampleTitle : t.yoursTitle} testId="yield-year" tone="text-positive">
                 {gain(year)}
               </Main>
               {none ? null : (

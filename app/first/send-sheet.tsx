@@ -36,8 +36,16 @@ function SendForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHe
   const input = useAmount(null, most, CENT);
   const { amount } = input;
   const [typed, setTyped] = useState("");
+  /** Continue was pressed, or the field left: until then nothing is said of what is typed. */
+  const [tried, setTried] = useState(false);
   // The address of something already sent does not wait in the next form.
-  useLayoutEffect(() => () => setTyped(""), []);
+  useLayoutEffect(
+    () => () => {
+      setTyped("");
+      setTried(false);
+    },
+    [],
+  );
   const to = typed.trim();
   // In the simulation an account is any name.
   const wrong = to === "" ? null : to === account.address ? t.own : mode !== "mock" && !isNetworkAddress(to) ? t.bad : null;
@@ -53,12 +61,23 @@ function SendForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHe
       questions={[
         {
           title: t.title,
-          field: <Recipient value={typed} onChange={setTyped} problem={wrong} test={mode === "mock" ? (payee?.screen ?? null) : null} />,
-          help: to === "" ? <span data-testid="send-missing">{t.empty}</span> : null,
+          field: (
+            <Recipient
+              value={typed}
+              onChange={(text) => {
+                setTyped(text);
+                setTried(false);
+              }}
+              onLeave={() => setTried(to !== "")}
+              problem={!tried ? null : to === "" ? t.empty : wrong}
+              test={mode === "mock" ? (payee?.screen ?? null) : null}
+            />
+          ),
+          onBlocked: () => setTried(true),
           ready: to !== "" && wrong === null,
         },
         {
-          title: t.howMuch,
+          title: t.title,
           field: (
             <AmountField
               id="send-amount"
@@ -101,7 +120,7 @@ function SendForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHe
 }
 
 /** Who receives. In the simulation a test address is one press away: there is nobody to ask for one. */
-function Recipient({ value, onChange, problem, test }: { value: string; onChange: (text: string) => void; problem: string | null; test: string | null }) {
+function Recipient({ value, onChange, onLeave, problem, test }: { value: string; onChange: (text: string) => void; onLeave: () => void; problem: string | null; test: string | null }) {
   const { copy } = useCopy();
   const said = useId();
   const t = copy.send;
@@ -121,15 +140,17 @@ function Recipient({ value, onChange, problem, test }: { value: string; onChange
         aria-describedby={problem === null ? undefined : said}
         aria-invalid={problem === null ? undefined : true}
         onChange={(event) => onChange(event.target.value)}
+        onBlur={onLeave}
         className={`code min-h-12 w-full border bg-field px-3.5 text-body placeholder:text-muted/60 focus:outline-2 focus:!-outline-offset-2 focus:outline-ink ${problem !== null ? "border-danger" : "border-ink"}`}
       />
       {/* The line under the field is always there: what it says changes, and nothing moves. */}
-      <div className="flex min-h-11 items-center text-small leading-[1.4]">
+      <div className="flex min-h-11 flex-wrap items-center gap-x-4 text-small leading-[1.4]">
         {problem !== null ? (
           <p id={said} role="alert" data-testid="send-to-problem" className="text-danger">
             {problem}
           </p>
-        ) : value === "" && test !== null ? (
+        ) : null}
+        {value === "" && test !== null ? (
           <button
             type="button"
             data-testid="send-test"

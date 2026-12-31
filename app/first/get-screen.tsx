@@ -71,7 +71,7 @@ export function GetPaper({ visit, hold, lacks = null, bare = false }: { visit: V
       bare={bare}
       questions={[
         {
-          title: t.title,
+          title: statement.owed > 0n ? t.more : t.title,
           field: (
             <AmountField
               id="get-amount"

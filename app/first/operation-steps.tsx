@@ -19,9 +19,9 @@ interface Question {
   field: ReactNode;
   /** One line at most: what is received, or what is left. */
   result?: ReactNode;
-  /** One short line over the button. */
-  help?: ReactNode;
   ready: boolean;
+  /** Told when Continue is pressed and cannot go on yet: the field says why. */
+  onBlocked?: () => void;
   /** What the button says while it cannot go on, where that helps. */
   cannot?: string;
 }
@@ -110,12 +110,11 @@ export function OperationSteps({ name, faucet, questions, main, summary, note, n
             faucet
           ) : (
             <>
-              {question.help ? <p className="text-balance text-center text-small leading-[1.4] text-muted">{question.help}</p> : null}
               <button
                 type="button"
                 data-testid={`${name}-continue`}
                 aria-disabled={!question.ready || undefined}
-                onClick={() => question.ready && go(at + 1)}
+                onClick={() => (question.ready ? go(at + 1) : question.onBlocked?.())}
                 className={`${BUTTON_SHAPE} ${BUTTON.primary} aria-disabled:cursor-default ${question.ready ? "" : BUTTON_OFF}`}
               >
                 {(question.ready ? undefined : question.cannot) ?? t.next}
