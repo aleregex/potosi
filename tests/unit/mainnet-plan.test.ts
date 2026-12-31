@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS } from "../../lib/potosi/params";
+import { nameIn } from "../../scripts/lib/paths";
 import { mainnetFee, mainnetRent, rateRisesAt, rent, rentPerKb, type RentRules } from "../../scripts/mainnet/rent";
 import { ONE, PRICE_PARAMS, refuseToSend, STEPS, VAULT_CONFIG } from "../../scripts/mainnet/steps";
 
@@ -35,7 +36,7 @@ describe("the mainnet plan cannot sign or send", () => {
   const files = sources(PLAN);
 
   it("reads its own files, and not the rehearsal", () => {
-    const names = [...files.keys()].map((file) => file.slice(ROOT.length + 1)).sort();
+    const names = [...files.keys()].map((file) => nameIn(ROOT, file)).sort();
     expect(names).toContain("scripts/mainnet/network.ts");
     expect(names).toContain("scripts/lib/accrual-source.ts");
     expect(names).not.toContain("scripts/mainnet/rehearse.ts");

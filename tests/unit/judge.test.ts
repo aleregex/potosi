@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -16,6 +16,7 @@ import { appTestFiles, appTests, measuredFiles, writtenRustTests, writtenTests }
 import { NOT_RUN, ONLY_APP_TESTS, render, type Report } from "../../scripts/lib/judge-report";
 import { COVERAGE_FILE, type CoverageRecord } from "../../scripts/lib/coverage";
 import { hashesOf } from "../../scripts/lib/mutation";
+import { linkFolder } from "../../scripts/lib/paths";
 import { recordedHashes, wasmFile } from "../../scripts/lib/wasm-hashes";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -43,7 +44,7 @@ const BUILT = new Set(["node_modules", "target"]);
 function copy(): string {
   const to = mkdtempSync(join(copies, "copy-"));
   for (const part of PARTS) cpSync(join(ROOT, part), join(to, part), { recursive: true, filter: (from) => !BUILT.has(basename(from)) });
-  symlinkSync(join(ROOT, "node_modules"), join(to, "node_modules"));
+  linkFolder(join(ROOT, "node_modules"), join(to, "node_modules"));
   return to;
 }
 
