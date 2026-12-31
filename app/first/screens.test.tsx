@@ -469,7 +469,9 @@ describe("without bonds", () => {
       none: "Todavía no tienes bonos. Cuando los tengas, rinden 2,92% al año.",
       send: "Todavía no tienes dólares para enviar. Los dólares salen de pedir un préstamo con tus bonos como respaldo.",
       loan: "Pedir prestado",
-      desk: "Comprar con USDC de prueba",
+      row: "0 bonos · 2,92% anual",
+      buyBonds: "Comprar bonos",
+      sellBonds: "Vender bonos",
       test: "En la red real comprarías bonos con dólares. Aquí puedes recibir unos de prueba.",
       buy: "Los bonos se compran con dólares, a quien los emite o en un mercado, y después aparecen aquí.",
       submit: "Recibir 1.000 bonos de prueba",
@@ -484,7 +486,9 @@ describe("without bonds", () => {
       none: "You have no bonds yet. Once you do, they earn 2.92% a year.",
       send: "You have no dollars to send yet. Dollars come from borrowing against your bonds.",
       loan: "Borrow",
-      desk: "Buy with test USDC",
+      row: "0 bonds · 2.92% a year",
+      buyBonds: "Buy bonds",
+      sellBonds: "Sell bonds",
       test: "On the real network you would buy bonds with dollars. Here you can get test ones.",
       buy: "Bonds are bought with dollars, from whoever issues them or on a market, and then they appear here.",
       submit: "Get 1,000 test bonds",
@@ -498,26 +502,19 @@ describe("without bonds", () => {
   const title = () => screen.getByRole("heading", { level: 1 }).textContent;
   const LOCALES = ["es", "en"] as const;
 
-  it.each(LOCALES)("shows in %s the bonds at zero, with test USDC as the one button, and then buying with it", async (locale) => {
+  it.each(LOCALES)("shows in %s the same Earn at zero as with bonds: the figure with its line, the chart, and buying and selling", async (locale) => {
     const t = COPY[locale];
-    const shown = show(<BondsScreen />, locale, NEW);
-    expect(await text("get-usdc")).toBe(t.usdc);
-    expect(title()).toBe(t.title);
-    expect(await text("no-bonds")).toBe(t.none);
-    expect(await text("value")).toBe(t.zero);
-    // Nothing of its own to draw yet: a sentence, and nothing that looks like data.
-    expect(await screen.findByTestId("growth-empty")).toBeTruthy();
-    expect(screen.queryByTestId("growth-line")).toBeNull();
-    const live = () => within(screen.getByTestId("main-buttons")).getAllByRole("button");
-    expect(live().map(({ dataset, className }) => [dataset.testid, className.includes("bg-primary")])).toEqual([["get-usdc", true]]);
-    // Nothing gives bonds for nothing, and nothing says where they come from while there is a step to take.
-    for (const id of ["get-bonds", "where-bonds-come-from", "yearly-rate", "bonds-from", "row-bonds", "debt-line", "go-sell"]) expect(screen.queryByTestId(id)).toBeNull();
-    shown.unmount();
-    world.usdcFaucet(NEW, TEST_USDC);
     show(<BondsScreen />, locale, NEW);
-    expect(await text("buy-bonds")).toBe(t.buyBonds);
-    expect(live().map(({ dataset, className }) => [dataset.testid, className.includes("bg-primary")])).toEqual([["buy-bonds", true]]);
     expect(await text("value")).toBe(t.zero);
+    expect(title()).toBe(t.title);
+    expect(await text("row-bonds")).toBe(t.row);
+    // The chart is in its place, with nothing earned in it.
+    expect(await screen.findByTestId("growth")).toBeTruthy();
+    expect(screen.queryByTestId("growth-earned")).toBeNull();
+    const live = within(screen.getByTestId("main-buttons")).getAllByRole("button");
+    expect(live.map(({ dataset, className, textContent }) => [dataset.testid, className.includes("bg-primary"), textContent])).toEqual([["buy-bonds", true, t.buyBonds], ["go-sell", false, t.sellBonds]]);
+    // Nothing here gives bonds or USDC: the USDC is asked for inside the purchase.
+    for (const id of ["get-bonds", "get-usdc", "no-bonds", "where-bonds-come-from", "debt-line"]) expect(screen.queryByTestId(id)).toBeNull();
   });
 
   it.each(LOCALES)("says in %s, on the account, that there is nothing to send and where dollars come from, and receiving works", async (locale) => {
@@ -542,7 +539,9 @@ describe("without bonds", () => {
     renderScreen(<BondsScreen />, { backend: { ...mockBackend(world), mode: "mainnet", demo: null }, account: NEW, locale });
     expect(await text("where-bonds-come-from")).toBe(t.buy);
     expect(title()).toBe(t.title);
-    for (const id of ["get-bonds", "buy-bonds", "go-sell"]) expect(screen.queryByTestId(id)).toBeNull();
+    // The place is the same everywhere: only the test bonds are not there.
+    expect(within(screen.getByTestId("main-buttons")).getAllByRole("button").map(({ dataset }) => dataset.testid)).toEqual(["buy-bonds", "go-sell"]);
+    expect(screen.queryByTestId("get-bonds")).toBeNull();
     expect(router.replace).not.toHaveBeenCalled();
     expect(screen.getByRole("main").textContent).not.toMatch(/prueba|test/i);
   });
@@ -555,7 +554,7 @@ describe("without bonds", () => {
     }
   }
 
-  it.each(LOCALES)("where nobody sells bonds the free ones work, fail in one sentence and get there on the second try, in %s", async (locale) => {
+  it.each(LOCALES)("where nobody sells bonds the free ones of Home work, fail in one sentence and get there on the second try, in %s", async (locale) => {
     const t = COPY[locale];
     const mock: Backend = { ...mockBackend(world), client: (account) => new NoDesk(world, account ?? "visitor") };
     let settle: { pass: () => void; fail: (error: Error) => void };
@@ -563,7 +562,7 @@ describe("without bonds", () => {
       await new Promise<void>((pass, fail) => (settle = { pass, fail }));
       return mock.takeTestBonds(account, amount);
     });
-    renderScreen(<BondsScreen />, { backend: { ...mock, mode: "testnet", demo: null, takeTestBonds }, account: NEW, locale });
+    renderScreen(<AccountScreen />, { backend: { ...mock, mode: "testnet", demo: null, takeTestBonds }, account: NEW, locale });
     const button = await screen.findByTestId("get-bonds");
     await userEvent.click(button);
     expect(button.textContent).toBe(t.working);
@@ -573,15 +572,14 @@ describe("without bonds", () => {
     await act(async () => settle.fail(new PotosiError("NetworkUnavailable")));
     expect(screen.getAllByRole("alert").map(({ textContent }) => textContent)).toEqual([t.failed]);
     expect(button.textContent).toBe(t.retry);
-    expect(await text("value")).toBe(t.zero);
+    expect(await text("held")).toBe(t.zero);
 
     await userEvent.click(button);
     expect(screen.queryByRole("alert")).toBeNull();
     await act(async () => settle.pass());
-    await waitFor(async () => expect(await text("value")).toBe(t.value));
-    // Buying and selling take their place. The faucet still gives more, from the settings.
-    expect(["buy-bonds", "go-sell"].map((id) => screen.getByTestId(id).className.includes("bg-primary"))).toEqual([true, false]);
-    expect([await text("buy-bonds"), await text("go-sell")]).toEqual(locale === "es" ? ["Comprar bonos", "Vender bonos"] : ["Buy bonds", "Sell bonds"]);
+    await waitFor(async () => expect(await text("held")).toBe(t.value));
+    // Borrowing takes its place. The faucet still gives more, from the settings.
+    expect(screen.getByTestId("home-get").className.includes("bg-primary")).toBe(true);
     expect(screen.queryByTestId("get-bonds")).toBeNull();
     expect(router.push).not.toHaveBeenCalled();
   });

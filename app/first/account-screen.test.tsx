@@ -63,7 +63,7 @@ describe("Home", () => {
     expect(screen.queryByTestId("get-usdc")).toBeNull();
     expect([copper(), text("home-buy")]).toEqual([["home-buy"], "Buy bonds"]);
     fireEvent.click(screen.getByTestId("home-buy"));
-    expect(await within(screen.getByTestId("sheet")).findByTestId("buy-submit")).toBeTruthy();
+    expect(await within(screen.getByTestId("sheet")).findByTestId("buy-continue")).toBeTruthy();
   });
 
   it("goes on to borrowing once the bonds are bought, and what the account has is what it paid", async () => {
