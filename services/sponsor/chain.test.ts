@@ -1,77 +1,91 @@
 // @vitest-environment node
-/** What the sponsor signs after simulating, with a stand-in for the RPC server. */
-import { Account, Address, Keypair, SorobanDataBuilder, StrKey, rpc, xdr } from "@stellar/stellar-sdk";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import passkey from "../../deployments/passkey-testnet.json";
+/** The sponsor's transactions when the network does not say whether it took one. */
+import { Address, Keypair, SorobanDataBuilder, StrKey, xdr } from "@stellar/stellar-sdk";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import potosi from "../../deployments/testnet.json";
-import { testnetChain } from "./chain.ts";
+import { SponsorClient } from "../../lib/potosi/soroban/passkey/sponsor";
+import { NOT_FOUND, recorded, stubNetwork } from "../../lib/potosi/soroban/testing";
+import { testnetChain, type Chain } from "./chain.ts";
+import { sponsorHandler } from "./handler.ts";
+import { Meter } from "./limits.ts";
+import { ACCOUNT_WASM } from "./rules.ts";
 
-const contract = (byte: number) => StrKey.encodeContract(new Uint8Array(32).fill(byte));
-const ACCOUNT = contract(7);
-/** A verifier or policy of the account owner's own. */
-const THEIRS = contract(9);
-
-const entry = (owner: string) =>
-  xdr.LedgerKey.contractData(
-    new xdr.LedgerKeyContractData({
-      contract: new Address(owner).toScAddress(),
-      key: xdr.ScVal.scvLedgerKeyContractInstance(),
-      durability: xdr.ContractDataDurability.persistent,
-    }),
-  );
-
-/** What a vault call with a passkey touches, as transactions on testnet show. */
-const USUAL = [
-  potosi.vault.contractId,
-  potosi.bond.contractId,
-  potosi.ptsi.contractId,
-  potosi.price.contractId,
-  ...potosi.testOracles.map((oracle) => oracle.contractId),
-  passkey.webauthnVerifier,
-  ACCOUNT,
-  passkey.kitDeployer,
-];
-
-const func = xdr.HostFunction.hostFunctionTypeInvokeContract(
-  new xdr.InvokeContractArgs({ contractAddress: new Address(potosi.vault.contractId).toScAddress(), functionName: "mint", args: [] }),
-);
-
-let touched: string[] = [];
-const sendTransaction = vi.fn(async () => ({ status: "PENDING", hash: "ab".repeat(32) }) as rpc.Api.SendTransactionResponse);
-
-beforeEach(() => {
-  const server = rpc.Server.prototype;
-  vi.spyOn(server, "getAccount").mockImplementation(async (key) => new Account(key, "1"));
-  vi.spyOn(server, "simulateTransaction").mockImplementation(
-    async () =>
-      ({
-        _parsed: true,
-        latestLedger: 1,
-        events: [],
-        minResourceFee: "1000",
-        transactionData: new SorobanDataBuilder().setFootprint(touched.map(entry), []),
-        result: { auth: [], retval: xdr.ScVal.scvVoid() },
-      }) as unknown as rpc.Api.SimulateTransactionResponse,
-  );
-  vi.spyOn(server, "sendTransaction").mockImplementation(sendTransaction);
-  vi.spyOn(server, "getTransaction").mockResolvedValue({ status: "SUCCESS" } as rpc.Api.GetTransactionResponse);
-  sendTransaction.mockClear();
+const ACCOUNT = StrKey.encodeContract(new Uint8Array(32).fill(7));
+const args = new xdr.InvokeContractArgs({ contractAddress: new Address(potosi.vault.contractId).toScAddress(), functionName: "deposit", args: [new Address(ACCOUNT).toScVal()] });
+const func = xdr.HostFunction.hostFunctionTypeInvokeContract(args);
+const auth = new xdr.SorobanAuthorizationEntry({
+  credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+    new xdr.SorobanAddressCredentials({ address: new Address(ACCOUNT).toScAddress(), nonce: 1n, signatureExpirationLedger: 100, signature: xdr.ScVal.scvVoid() }),
+  ),
+  rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(args), subInvocations: [] }),
 });
 
-afterEach(() => void vi.restoreAllMocks());
+let stub: ReturnType<typeof stubNetwork>;
+let chain: Chain;
+/** How many of the next sendings get no answer. */
+let dropped: number;
 
-const send = () => testnetChain("https://rpc.test", Keypair.random(), 20_000_000n).send(func, [], ACCOUNT);
-
-describe("what a simulation may touch", () => {
-  it("is Potosí, the passkey verifier and the account", async () => {
-    touched = USUAL;
-    await expect(send()).resolves.toMatchObject({ hash: "ab".repeat(32) });
-    expect(sendTransaction).toHaveBeenCalledOnce();
+beforeEach(() => {
+  vi.useFakeTimers();
+  stub = stubNetwork();
+  stub.transaction = [NOT_FOUND];
+  // The recording names the contracts of an earlier release, which the sponsor takes for strangers.
+  stub.simulation = { ...recorded.simulations.deposit, transactionData: new SorobanDataBuilder().build().toXdr("base64") };
+  dropped = 1;
+  vi.stubGlobal("fetch", async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const answer = await stub.fetch(input, init);
+    if (stub.calls.at(-1) === "sendTransaction" && dropped > 0) {
+      dropped -= 1;
+      throw new TypeError("fetch failed");
+    }
+    return answer;
   });
+  chain = testnetChain("https://rpc.test", Keypair.random(), 10n ** 12n);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
-  it("is no contract of the account owner's", async () => {
-    touched = [...USUAL, THEIRS];
-    await expect(send()).rejects.toMatchObject({ status: 422, message: "This call runs a contract that is not part of Potosí." });
-    expect(sendTransaction).not.toHaveBeenCalled();
-  });
+const sendings = () => stub.calls.filter((name) => name === "sendTransaction").length;
+
+it("no answer to the sending is told as sent, with the hash to look it up by", async () => {
+  const handle = sponsorHandler({ allows: () => true, meter: new Meter({ dailyPerAccount: 1, dailyTotal: 1, perMinute: 20 }), chain: { ...chain, wasmHashOf: async () => ACCOUNT_WASM } });
+  const request = { func: func.toXdr("base64"), auth: [auth.toXdr("base64")] };
+  const pending = handle({ method: "POST", path: "/", origin: "https://app.test", address: "192.0.2.1", body: (async function* () { yield new TextEncoder().encode(JSON.stringify(request)); })() });
+  await vi.advanceTimersByTimeAsync(2_000);
+  // At once: a host stops a request that takes a minute, and then the hash would be lost.
+  const reply = await Promise.race([pending, Promise.resolve(null)]);
+  expect(reply).toMatchObject({ status: 200, body: { success: true, hash: expect.stringMatching(/^[0-9a-f]{64}$/) as string, validUntil: expect.any(Number) as number } });
+
+  // What the browser makes of it: a transaction to look for, and no error that says that nothing was sent.
+  const { hash, validUntil } = reply!.body as { hash: string; validUntil: number };
+  vi.stubGlobal("fetch", async () => Response.json(reply!.body, { status: reply!.status }));
+  await expect(new SponsorClient("https://sponsor.test").submit(request.func, request.auth)).resolves.toEqual({ hash, validUntil });
+});
+
+it("the next transaction waits until that one is found", async () => {
+  void chain.send(func, [auth], ACCOUNT).catch(() => {});
+  const next = chain.send(func, [auth], ACCOUNT);
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(sendings()).toBe(1);
+  stub.transaction = [recorded.transactions.deposit];
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(sendings()).toBe(2);
+  await expect(next).resolves.toMatchObject({ hash: expect.any(String) as string });
+});
+
+it("or until it can no longer be applied", async () => {
+  void chain.send(func, [auth], ACCOUNT).catch(() => {});
+  void chain.send(func, [auth], ACCOUNT).catch(() => {});
+  await vi.advanceTimersByTimeAsync(50_000);
+  expect(sendings()).toBe(1);
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(sendings()).toBe(2);
+});
+
+it("a transaction that the network refused is still told as not sent", async () => {
+  dropped = 0;
+  stub.send = { status: "TRY_AGAIN_LATER", hash: "", latestLedger: 1, latestLedgerCloseTime: 1 };
+  await expect(chain.send(func, [auth], ACCOUNT)).rejects.toMatchObject({ status: 503 });
 });
