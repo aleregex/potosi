@@ -51,7 +51,7 @@ export const es = {
     proof: "El último préstamo completo",
     accounts: "Cuentas que usaron Potosí",
     profile: "Perfil",
-    operations: "Tus operaciones",
+    operations: "Tu actividad",
   },
   header: {
     /** On every screen. Without a word where the money is real. */
@@ -75,7 +75,7 @@ export const es = {
     dark: "Modo oscuro",
     /** The bar of places: the name of the bar, and one word for each. */
     menu: "Secciones",
-    nav: { home: "Inicio", account: "Cuenta", yield: "Rendimiento", profile: "Perfil" },
+    nav: { home: "Inicio", account: "Cuenta", activity: "Actividad", profile: "Perfil" },
   },
   footer: {
     label: "Más de Potosí",
@@ -330,9 +330,7 @@ export const es = {
   account: {
     title: "Tus bonos valen",
     about: "Esta página muestra los bonos, los dólares y las operaciones de la cuenta que usas en este navegador, así que sin una no hay nada que mostrar. Lo que cualquiera puede ver:",
-    /** Beside the value: what it earned today once that is a cent, or what it earns in a day. */
-    today: "+{amount} hoy · {rate} anual",
-    perDay: "{rate} anual · unos {amount} al día",
+    /** Under the value: the rate of a year, and before it what was earned once that is a cent. */
     rate: "{rate} anual",
     since: "{amount} ganados",
     how: "¿Cómo rinde?",
@@ -363,7 +361,6 @@ export const es = {
       soFar: "{when}, hasta ahora",
       past: "{when}",
       ahead: "{when}, esperado",
-      whole: "esperado al cerrar: {amount}",
       said: "{caption}: {amount}",
       chart: "Lo que rinden tus bonos, en barras. {read}.",
       chartOne: "Lo que rinde un bono, en barras. {read}.",
@@ -450,7 +447,7 @@ export const es = {
     },
     certificate: "Certificado de inversión",
     operations: "Tus operaciones",
-    noneYet: "Todavía no hay ninguna. Aquí aparecerá todo lo que hagas con tu cuenta, como comprar o vender bonos y sacar o devolver dólares, cada cosa con su recibo.",
+    noneYet: "Aquí aparecerá todo lo que hagas con tu cuenta, como comprar o vender bonos y sacar o devolver dólares, cada cosa con su recibo.",
     noOperations: "No pudimos leer tus operaciones.",
   },
   /** The screen behind "Tus bonos". */
@@ -505,7 +502,6 @@ export const es = {
     day: "Cada día",
     month: "Cada mes",
     year: "Cada año",
-    since: "Ganado hasta ahora",
     tiny: "menos de un centavo",
   },
   /** The field of every amount, and why something typed there is not one. */
@@ -913,7 +909,8 @@ export const es = {
   },
   /** Every operation of the account, by day. */
   history: {
-    title: "Tus operaciones",
+    title: "Tu actividad",
+    none: "Todavía no hay nada",
     today: "Hoy",
     yesterday: "Ayer",
     done: "Hecha",

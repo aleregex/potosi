@@ -295,14 +295,18 @@ describe("screen 1, account", () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
   });
 
-  it("says what the bonds earn: a day's worth at first, then today's and the whole", async () => {
+  it("says what the bonds earn: at what rate, what a day brings at first, and then today's and the whole", async () => {
     const first = show(<AccountScreen />);
-    await waitFor(async () => expect(await text("earned-today")).toBe("2,92% anual · unos $0,08 al día"));
+    expect(await text("growth-caption")).toBe("Cada día, esperado");
+    expect(await text("growth-gained")).toBe("+$0,0868");
+    expect(await text("yearly-rate")).toBe("2,92% anual");
     expect(screen.queryByTestId("earned-since")).toBeNull();
     first.unmount();
     world.advance(3 * 24 * 3_600);
     show(<AccountScreen />);
-    await waitFor(async () => expect(await text("earned-today")).toMatch(/^\+\$0,0\d hoy · 2,92% anual$/));
+    expect(await text("growth-caption")).toBe("Hoy, hasta ahora");
+    expect(await text("growth-gained")).toMatch(/^\+\$0,\d{4}$/);
+    expect(await text("yearly-rate")).toBe("2,92% anual");
     // The official value was reported anew meanwhile: what was earned is what the value went up.
     expect(await text("value")).toBe("$1.085,37");
     expect(await text("earned-since")).toBe("+$0,37 ganados");
@@ -312,7 +316,15 @@ describe("screen 1, account", () => {
     world.advance(12 * 3_600);
     world.faucet("late", TEST_WALLET_BONDS);
     show(<AccountScreen />, "es", "late");
-    await waitFor(async () => expect(await text("earned-today")).toBe("2,92% anual · unos $0,08 al día"));
+    // It came this moment: nothing was earned, neither today nor since then.
+    expect(await text("growth-caption")).toBe("Cada día, esperado");
+    expect(screen.queryByTestId("earned-since")).toBeNull();
+    cleanup();
+    world.advance(6 * 3_600);
+    show(<AccountScreen />, "es", "late");
+    expect(await text("growth-caption")).toBe("Hoy, hasta ahora");
+    // A quarter of a day at 0,0868 a day, and not the three quarters that went by.
+    expect(await text("growth-gained")).toBe("+$0,0217");
   });
 });
 
@@ -449,7 +461,7 @@ describe("screen 1, without bonds", () => {
     expect(live.map(({ dataset }) => dataset.testid)).toEqual(["main-buy", "get-bonds"]);
     expect(live.map(({ className }) => className.includes("bg-ink"))).toEqual([true, false]);
     await allOff(t);
-    for (const id of ["earned-today", "bonds-from", "limit"]) expect(screen.queryByTestId(id)).toBeNull();
+    for (const id of ["yearly-rate", "bonds-from", "limit"]) expect(screen.queryByTestId(id)).toBeNull();
   });
 
   it.each(LOCALES)("offers no test bonds in %s on a network without a faucet", async (locale) => {

@@ -54,7 +54,12 @@ describe("prices that are being updated", () => {
     route.mockImplementation(() => new Promise((resolve) => (finish = () => ((age = 0), resolve(new Response("{}"))))));
     enter(locale);
     expect((await screen.findByTestId("prices-updating")).textContent).toBe(COPY[locale].prices.updating);
-    expect(screen.getByTestId("enter-start")).toBeTruthy();
+    // One quiet line, with neither a box nor anything to press.
+    const line = screen.getByTestId("prices-updating");
+    expect(line.getAttribute("role")).toBe("status");
+    expect(line.className).not.toMatch(/border|bg-|sr-only/);
+    expect(line.childElementCount).toBe(0);
+    expect(screen.getByTestId("enter-start").getAttribute("href")).toBe("/login");
     await waitFor(() => expect(route).toHaveBeenCalledTimes(1));
     finish();
     await waitFor(() => expect(screen.queryByTestId("prices-updating")).toBeNull());
@@ -85,7 +90,7 @@ describe("prices that are being updated", () => {
     let finish = () => {};
     route.mockImplementation(() => new Promise((resolve) => (finish = () => ((age = 0), resolve(new Response("{}"))))));
     get();
-    await screen.findByTestId("prices-updating");
+    expect((await screen.findByTestId("prices-updating")).className).not.toMatch(/border|bg-|sr-only/);
     expect(screen.queryByTestId("get-submit")).toBeNull();
     await waitFor(() => expect(route).toHaveBeenCalled());
     finish();
@@ -102,10 +107,18 @@ describe("prices that are being updated", () => {
     expect(screen.getByTestId("get-submit").getAttribute("aria-disabled")).toBeNull();
   });
 
-  it("is asked for from the account screen too", async () => {
+  it("is asked for from the account screen too, which shows only what went wrong", async () => {
     age = 13 * HOUR;
+    let fail = () => {};
+    route.mockImplementation(() => new Promise((resolve) => (fail = () => resolve(new Response("{}", { status: 503 })))));
     renderScreen(<AccountScreen />, { backend: testnet(), account: ME });
     await waitFor(() => expect(route).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId("prices-updating").className).toBe("sr-only");
+    expect(screen.queryByTestId("not-now")).toBeNull();
+    fail();
+    expect((await screen.findByTestId("prices-late")).textContent).toContain(COPY.en.prices.failed);
+    expect(screen.getByTestId("prices-retry")).toBeTruthy();
+    expect(screen.getByTestId("not-now")).toBeTruthy();
   });
 });
 

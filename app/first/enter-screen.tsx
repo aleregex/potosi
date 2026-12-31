@@ -29,7 +29,7 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
       }
       actions={
         <>
-          <PriceNotice />
+          <PriceNotice at="first" />
           {account !== null ? (
             <ButtonLink href="/account" look="primary" testId="enter-resume">
               {t.resume}

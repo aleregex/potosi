@@ -10,7 +10,7 @@ import { fill } from "@/lib/i18n";
 import { bondsFromFaucet, formatShare, formatYearlyRate, situationOf, type AccountAction, type Activity, type Statement } from "@/lib/potosi";
 import { AccountSheet, useAccountSheet } from "./account-sheet";
 import { BANNER, BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
-import { useEarning, useEarningText } from "./earning";
+import { useEarning } from "./earning";
 import { CENT, useFigures } from "./figures";
 import { GrowthChart } from "./growth-chart";
 import { Info } from "./info";
@@ -19,7 +19,7 @@ import { missingOf } from "./missing";
 import { LastOperations, OperationsLoading } from "./operations";
 import { Block, INLINE_LINK, Page, Waiting } from "./parts";
 import { PendingLine } from "./pending";
-import { PriceNotice } from "./price-refresh";
+import { PriceMessage, usePriceRefresh } from "./price-refresh";
 import type { SheetState } from "./sheet";
 import { StatusLine } from "./status-line";
 import { TestBondsButton, sellsHere, useBondSource } from "./test-bonds";
@@ -29,10 +29,24 @@ export const ACTION_TEST_ID: Record<AccountAction, string> = { deposit: "go-depo
 
 const CARD = "border border-edge bg-surface p-4 lg:p-5";
 
+/**
+ * On a phone the first view ends with the buttons, whole, right over the bar of
+ * places, and the chart takes the height that is left. What comes next starts
+ * under the bar, so that nothing is cut by it; in a tall window the
+ * other actions, a row of 86px with its gap, are in the first view too. With no
+ * bonds there are two buttons, one over the other, and that takes a taller
+ * one. 95px are the header with the space around it, 16 the gap before the bar.
+ */
+const FIRST_VIEW = {
+  some: "max-lg:min-h-[min(100svh-var(--bar)-var(--band)-95px-16px,820px)] max-lg:[@media(min-height:780px)]:min-h-[min(100svh-var(--bar)-var(--band)-95px-16px-86px,820px)]",
+  empty: "max-lg:min-h-[min(100svh-var(--bar)-var(--band)-95px-16px,820px)] max-lg:[@media(min-height:920px)]:min-h-[min(100svh-var(--bar)-var(--band)-95px-16px-86px,820px)]",
+};
+
 /** The one screen of an account: what the bonds are worth, how they grew, and what can be done. Every operation opens over it. */
 export function AccountScreen() {
   useRoom("account");
   const { copy } = useCopy();
+  const { mode } = usePotosi();
   const visit = useVisit();
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
   const sheet = useAccountSheet();
@@ -60,14 +74,14 @@ export function AccountScreen() {
       <Page>
         {/* One order at every width: what there is, how it grew, which is the main thing to see, and what can be done; then the bonds, the dollars and the last operations, beside it where there is room. */}
         <main className="flex flex-1 flex-col gap-4 lg:grid lg:flex-none lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-start lg:gap-x-12 lg:gap-y-6 lg:pt-6">
-          <div className="flex flex-col gap-3 empty:hidden lg:col-span-2">
-            <PriceNotice />
-            <NotNow visit={visit} />
-          </div>
           <div className="flex min-w-0 flex-col gap-4">
-            <Worth visit={visit} sheet={sheet} />
-            <Growth visit={visit} />
-            <Actions visit={visit} sheet={sheet} operations={items} />
+            <div data-testid="first-view" className={`flex flex-col gap-4 ${mode === "mainnet" ? "[--band:0px]" : "[--band:33px]"} ${FIRST_VIEW[visit.statement.bonds === 0n ? "empty" : "some"]}`}>
+              <Notices visit={visit} />
+              <Worth visit={visit} sheet={sheet} />
+              <Growth visit={visit} sheet={sheet} />
+              <MainActions visit={visit} sheet={sheet} operations={items} />
+            </div>
+            <Others visit={visit} sheet={sheet} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             <Bonds visit={visit} />
@@ -125,12 +139,27 @@ function OnItsWay({ visit, sheet }: { visit: Visit; sheet: SheetState }) {
   return sheet.view === null ? <PendingLine visit={visit} open={sheet.show} /> : null;
 }
 
+/** Over everything else, only what went wrong. While new prices are on their way nothing did: that is for a screen reader alone. */
+function Notices({ visit }: { visit: Visit }) {
+  const refresh = usePriceRefresh();
+  const updating = refresh.state === "updating";
+  return (
+    <>
+      {updating ? <PriceMessage {...refresh} at="room" /> : null}
+      <div className="flex flex-col gap-3 empty:hidden">
+        {updating ? null : <PriceMessage {...refresh} at="room" />}
+        <NotNow visit={visit} updating={updating} />
+      </div>
+    </>
+  );
+}
+
 /** What stands in the way from outside the account. */
-function NotNow({ visit }: { visit: Visit }) {
+function NotNow({ visit, updating }: { visit: Visit; updating: boolean }) {
   const { copy } = useCopy();
   const missing = missingOf(visit);
   const t = copy.account.notNow;
-  const why = missing.deposit === "stopped" ? t.stopped : missing.get === "price" ? t.price : null;
+  const why = missing.deposit === "stopped" ? t.stopped : missing.get === "price" && !updating ? t.price : null;
   return why === null ? null : (
     <p className={BANNER} data-testid="not-now">
       {why}
@@ -154,13 +183,13 @@ function Big({ children }: { children: string }) {
   );
 }
 
-/** What the bonds are worth and what they earned, and under it what is owed against them. */
+/** What the bonds are worth, what they earned and at what rate, and under it what is owed against them. */
 function Worth({ visit, sheet }: { visit: Visit; sheet: SheetState }) {
   const { copy, locale } = useCopy();
   const { money } = useFigures();
+  const rate = formatYearlyRate(visit.price.accrual.ratePerDay, locale);
   const earning = useEarning(visit);
-  const earningText = useEarningText();
-  const { statement, price } = visit;
+  const { statement } = visit;
   const t = copy.account;
   const some = statement.bonds > 0n;
   return (
@@ -178,11 +207,11 @@ function Worth({ visit, sheet }: { visit: Visit; sheet: SheetState }) {
                 {" · "}
               </>
             ) : null}
-            <span data-testid="earned-today">{earningText(visit, earning)}</span>
+            <span data-testid="yearly-rate">{fill(t.rate, { rate })}</span>
           </p>
         ) : (
           <p className="text-body leading-[1.4] text-muted" data-testid="no-bonds">
-            {fill(t.none, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}
+            {fill(t.none, { rate })}
           </p>
         )}
       {/* A debt is told beside what the bonds are worth, before anything else. */}
@@ -228,7 +257,7 @@ function Bonds({ visit: { statement } }: { visit: Visit }) {
   );
 }
 
-const Growth = ({ visit }: { visit: Visit }) => <GrowthChart visit={visit} earning={useEarning(visit)} />;
+const Growth = ({ visit, sheet }: { visit: Visit; sheet: SheetState }) => <GrowthChart visit={visit} earning={useEarning(visit)} explain={(from) => sheet.show("/yield", from)} />;
 
 type ActionName = "buy" | "get" | "giveBack" | "sell" | "more";
 
@@ -242,27 +271,26 @@ const ACTIONS: Record<ActionName, { testId: string; path: string }> = {
 };
 
 /** The one or two things that come next in the state the account is in. They lead, and are not repeated below. */
-function useLeading({ statement, ...visit }: Visit, faucet: boolean): ActionName[] {
-  const { client } = usePotosi();
+function useLeading({ statement, ...visit }: Visit): ActionName[] {
+  const { client, mode } = usePotosi();
   const missing = missingOf({ statement, ...visit });
   // A stopped account can receive no bonds.
-  const buy = sellsHere(client, faucet) && missing.deposit !== "stopped";
+  const buy = sellsHere(client, bondsFromFaucet(mode)) && missing.deposit !== "stopped";
   // With nothing left to take, giving back is what comes next.
   const second = statement.bonds === 0n && statement.owed === 0n ? null : missing.get === null ? "get" : statement.owed > 0n ? "giveBack" : null;
   return [...(buy ? (["buy"] as const) : []), ...(second === null ? [] : [second] as const)];
 }
 
-/** What can be done, once each: first what comes next, in wide buttons, and then the others. */
-function Actions({ visit, sheet, operations }: { visit: Visit; sheet: SheetState; operations: readonly Activity[] | null }) {
+/** What comes next, in wide buttons. */
+function MainActions({ visit, sheet, operations }: { visit: Visit; sheet: SheetState; operations: readonly Activity[] | null }) {
   const { copy } = useCopy();
   const source = useBondSource(operations);
   const { statement } = visit;
   const t = copy.account;
-  const leading = useLeading(visit, source.faucet);
+  const leading = useLeading(visit);
   const empty = statement.bonds === 0n && statement.owed === 0n;
   const words: Record<ActionName, string> = { ...t.short, buy: empty ? copy.bonds.buy : t.buyMore, get: t.actions.get, giveBack: t.actions.giveBack };
   return (
-    <>
       <div data-testid="main-buttons" className="flex flex-col gap-2">
         <OneProblem>
           <div className={`grid gap-2.5 ${leading.length > 1 ? "grid-cols-2" : ""}`}>
@@ -290,14 +318,14 @@ function Actions({ visit, sheet, operations }: { visit: Visit; sheet: SheetState
           </p>
         ) : null}
       </div>
-      <Others visit={visit} sheet={sheet} names={(Object.keys(ACTIONS) as ActionName[]).filter((name) => !leading.includes(name))} />
-    </>
   );
 }
 
-/** The other actions, a drawing and a word each. All of them open. One that cannot be done yet is quieter: a screen reader is told why, and its sheet says what to do about it. */
-function Others({ visit, sheet, names }: { visit: Visit; sheet: SheetState; names: ActionName[] }) {
+/** The actions that do not lead, a drawing and a word each. All of them open. One that cannot be done yet is quieter: a screen reader is told why, and its sheet says what to do about it. */
+function Others({ visit, sheet }: { visit: Visit; sheet: SheetState }) {
   const { copy } = useCopy();
+  const leading = useLeading(visit);
+  const names = (Object.keys(ACTIONS) as ActionName[]).filter((name) => !leading.includes(name));
   const { statement } = visit;
   const missing = missingOf(visit);
   const { lacks, short } = copy.account;
