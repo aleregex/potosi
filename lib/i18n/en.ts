@@ -298,8 +298,7 @@ export const en: Copy = {
     lacks: { bonds: "Needs bonds", debt: "Nothing owed", dollars: "No dollars", later: "Not now" },
     growth: {
       title: "What they earn",
-      units: { day: "Day", month: "Month", year: "Year", projection: "Projection" },
-      projection: { year: "In 1 year", years: "In {count} years", note: "At today's rate, not guaranteed" },
+      units: { day: "Day", month: "Month", year: "Year" },
       label: "Period",
       loading: "Reading your history",
       empty: "Here you will see your bonds grow, day by day.",
