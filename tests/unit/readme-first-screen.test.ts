@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { firstScreenFigures, oneTapSeconds, type Loan, type ThirdParty } from "../../scripts/lib/first-screen";
+import { firstScreenFigures, oneTapSeconds, videoLink, type Loan, type ThirdParty } from "../../scripts/lib/first-screen";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { findings } from "../../scripts/lib/findings";
 import { ANIMATION, IMAGES, MAX_ANIMATION_BYTES, MAX_PICTURE_BYTES, PICTURES } from "../../scripts/lib/readme-images";
@@ -174,6 +174,13 @@ describe("the page before its reference part", () => {
     expect(blocks.length).toBeGreaterThan(35);
     // The first one left out is the description, which the rest confirms.
     expect(blocks.filter((line) => !/\]\([^)]+\)|`(pnpm|git) /.test(line))).toEqual([]);
+  });
+
+  it("links the video beside the live link once there is one, and says nothing before", () => {
+    expect(firstOfTemplate.split("\n").find((line) => line.startsWith("**https://potosi-lemon.vercel.app**"))).toMatch(/\{\{video\}\}$/);
+    expect(videoLink({ url: null })).toBe("");
+    expect(videoLink({ url: "https://example.com/watch?v=a" })).toBe(" [Watch the video](https://example.com/watch?v=a).");
+    for (const url of ["", "http://example.com", "example.com", "https://example.com/a) b"]) expect(() => videoLink({ url })).toThrow("video.json");
   });
 
   it("holds no typed number, and neither does the rest of the page", () => expect(typedDigits(template)).toEqual([]));

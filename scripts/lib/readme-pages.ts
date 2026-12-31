@@ -21,7 +21,7 @@ import { roundTripFigures, ROUND_TRIPS_FILE, type SavedRecord } from "./round-tr
 import { sellingFigures, type SellingRecord } from "./market-selling.ts";
 import type { MarketFigures } from "./market.ts";
 import { COVERAGE_FILE, type CoverageRecord } from "./coverage.ts";
-import { firstScreenFigures, type ContractsTime, type JudgeRun, type Loan, type ThirdParty } from "./first-screen.ts";
+import { firstScreenFigures, videoLink, type ContractsTime, type JudgeRun, type Loan, type ThirdParty, type Video } from "./first-screen.ts";
 import { attacksInSource, siteFigures, type SiteRecord } from "./live-site.ts";
 import { findingFigures } from "./findings.ts";
 import { MUTATION_FILE, type MutationRecord } from "./mutation.ts";
@@ -41,6 +41,7 @@ const SNIPPET = "examples/spend-without-selling.tsx";
 export const COUNTS = "docs/evidence/test-counts.json";
 export const JUDGE_RUN = "docs/evidence/judge-run.json";
 export const SITE = "docs/evidence/live-site.json";
+const VIDEO = "docs/templates/video.json";
 export const BREAK_IT_SCREEN = "app/break-it/break-it-screen.tsx";
 export const CONTRACTS_TIME = "docs/evidence/contract-tests-time.json";
 const EXPLORER = "https://stellar.expert/explorer/testnet/contract";
@@ -168,6 +169,7 @@ export function collect(): Record<string, string> {
     "accrual-first": longDate(accrual.first),
     "accrual-last": longDate(accrual.last),
     contracts: contractTable(),
+    video: videoLink(JSON.parse(read(VIDEO)) as Video),
     ...marketFiguresText(assets, quotes, terms),
     ...sellingFigures(JSON.parse(read("docs/evidence/market-selling.json")) as SellingRecord),
     ...roundTripFigures(JSON.parse(read(ROUND_TRIPS_FILE)) as SavedRecord),

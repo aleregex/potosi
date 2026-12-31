@@ -62,6 +62,18 @@ function transaction(loan: Loan, name: string) {
 
 const link = (loan: Loan, name: string, words: string) => `[${words}](${TRANSACTION}/${transaction(loan, name).hash})`;
 
+/** docs/templates/video.json: the address of the video, or null while there is none. */
+export interface Video {
+  url: string | null;
+}
+
+/** What follows the live link in README.md: the video's, or nothing at all. */
+export function videoLink({ url }: Video): string {
+  if (url === null) return "";
+  if (!/^https:\/\/[^\s()<>"]+$/.test(url)) throw new Error("the url of docs/templates/video.json is not an https address, nor null");
+  return ` [Watch the video](${url}).`;
+}
+
 /** The limit the test sets, in seconds: `const PATH_LIMIT_MS = 90_000;` gives 90. */
 export function oneTapSeconds(source: string): number {
   const found = /^const PATH_LIMIT_MS = ([\d_]+);$/m.exec(source)?.[1];
