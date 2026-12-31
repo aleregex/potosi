@@ -24,7 +24,7 @@ A design, not a feature. Nothing on this page is written in code or deployed. To
 
 **Price contract**
 
-- None in its rules. One instance per bond, as now, each with its own reporter, feeds, accrual rate and limits. A bond with one feed gets [lower limits](parameters.md#a-bond-with-one-price-feed), in the source and not yet on testnet, where the contract asks for two readings that agree.
+- None in its rules. One instance per bond, as now, each with its own reporter, feeds, accrual rate and limits. A bond with one feed gets [lower limits](parameters.md#a-bond-with-one-price-feed). The app's bond on testnet has three sources, and its rules ask for two readings that agree.
 
 ## What must be tested
 

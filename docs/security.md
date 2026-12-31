@@ -2,7 +2,7 @@
 
 What can go wrong in Potosí, what stops it, what does not, and how to check each statement. It runs on Stellar testnet with a test bond that holds no value. **Nobody outside the project has audited the contracts.**
 
-> Testnet runs what this page describes, the release `delays-and-bounds`, since 2026-12-30. The contracts before it still exist, and keep the findings marked "deployed on 2026-12-30": [release.md](release.md#for-holders-of-the-old-vault) says how to leave them.
+> Testnet runs what this page describes, the release `delays-and-bounds`, since 2026-12-30, with the two changes [deployed on 2026-12-31](release.md#the-second-deployment). The contracts before still exist, and keep the findings marked with the date of a later deployment: [release.md](release.md#for-holders-of-the-old-vault) says how to leave them.
 
 - [Who can do what](#who-can-do-what)
 - [Not defended, and accepted](#not-defended-and-accepted)
@@ -128,7 +128,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | | Severity | Finding | Status |
 |---|---|---|---|
 | [S-1](#s-1) | High; needs the reporter's or price admin's key | Quick reports lower the value without limit, and redemptions follow it | fixed and deployed |
-| [S-2](#s-2) | Medium | An old clock closes a position without a new 24 hours | open on testnet, closed in the source but for a relapse within three days |
+| [S-2](#s-2) | Low; Medium before its fix | An old clock closes a position without a new 24 hours | open in one case, a relapse within three days; the rest fixed in `04e9420`, deployed on 2026-12-31 |
 | [S-3](#s-3) | Medium | With issuance stopped, the last borrower cannot get the PTSI to repay | fixed and deployed |
 | [S-4](#s-4) | Medium; needs control of one source | One bad oracle can stop minting and closing | open, tested. `exit` works meanwhile |
 | [S-5](#s-5) | Low | If the reporter goes silent, redemptions pay too many bonds | fixed, deployed on 2026-12-30 |
@@ -176,9 +176,7 @@ In the test the thief ended with 1,499 of the 1,500 bonds for 16.16 PTSI.
 
 ### S-2
 
-**An old clock closes a position without a new 24 hours.** A position is reported over the line and recovers, because the price rises or its owner repays a part. Nobody calls `close` while it is healthy, so the clock stays. Weeks later it goes over the line again, and the first call closes it. The owner had no day to react. Anyone can clear the clock while the position is healthy, but nothing tells the owner to. It is [documented](vault.md#closing-a-position), and testnet's vault works that way.
-
-**Closed in the source, except for a relapse within three days. Not deployed** ([release.md](release.md#the-next-release)).
+**An old clock closed a position without a new 24 hours. Fixed in `04e9420`, except for a relapse within three days, and deployed to testnet on 2026-12-31** ([release.md](release.md#the-second-deployment)). In the vaults before, a position was reported over the line and recovered, because the price rose or its owner repaid a part. Nobody called `close` while it was healthy, so the clock stayed. Weeks later it went over the line again, and the first call closed it. The owner had no day to react. Anyone could clear the clock while the position was healthy, but nothing told the owner to. How it works now: [vault.md](vault.md#closing-a-position).
 
 - **Touching the position is enough.** Any operation that adds bonds or lowers the debt clears the clock when what is left is surely at or under the line: `vault/src/test/close.rs::a_part_of_the_debt_clears_the_clock_once_it_is_enough`, `vault/src/test/close.rs::enough_new_bonds_clear_the_clock`, `vault/src/test/close.rs::a_repayment_by_the_agent_clears_the_clock_too`, `vault/src/test/close.rs::being_redeemed_from_clears_the_clock_once_it_is_enough`. "Surely" is with 1% off the official value, the widest band the price contract accepts, so nobody can clear a clock that `close` still needs: `vault/src/test/close.rs::a_cleared_clock_is_never_one_that_close_would_start`.
 - **It does not make `repay` depend on a price.** No source is asked, and a price contract that did not answer would leave the clock as it was: `vault/src/test/close.rs::the_clock_stops_without_asking_any_source`, `vault/src/test/price.rs::a_price_contract_that_does_not_answer_cannot_stop_a_repayment`.
@@ -604,19 +602,19 @@ It needs:
 - The `stellar` CLI, version **26.1.0**. The CLI writes its version into the Wasm and optimizes it, so another version gives another hash.
 - For the vault, macOS on arm64. See below.
 
-**What is compared.** Testnet runs what this tree builds, except `price` and `vault`: their source has [the next release](release.md#the-next-release), so they are built from the commit they were deployed from, named in `DEPLOYED_FROM` (`scripts/lib/wasm-hashes.ts`), in a temporary clone.
+**What is compared.** Testnet runs what this tree builds. When the source of a contract moves on before it is deployed, that one is built from the commit it was deployed from, named in `DEPLOYED_FROM` (`scripts/lib/wasm-hashes.ts`), in a temporary clone. None is today.
 
-Built with `stellar contract build` on macOS arm64 on 2026-12-30, every contract gives the hash recorded for testnet:
+Built with `stellar contract build` on macOS arm64 on 2026-12-31, every contract gives the hash recorded for testnet:
 
 | Contract | Built | Recorded for testnet | |
 |---|---|---|---|
 | `bond` | `d5f15168…65e038` | `d5f15168…65e038` | match |
-| `price` | `0f6948f3…5c041e` | `0f6948f3…5c041e` | match |
+| `price` | `9a05454f…b7a0ec` | `9a05454f…b7a0ec` | match |
 | `ptsi` | `0233fab8…9b77c72` | `0233fab8…9b77c72` | match |
 | `test-oracle` | `67b28f01…9e5aae` | `67b28f01…9e5aae` | match |
-| `vault` | `51669cfd…9f5703` | `51669cfd…9f5703` | match |
+| `vault` | `57aacd47…af3137` | `57aacd47…af3137` | match |
 
-The desk is not in that comparison. Built the same way and on the same day, it gave its recorded hash too: `a21349ce…832ddae`.
+The desk is not in that comparison. Built the same way on 2026-12-30, it gave its recorded hash too: `a21349ce…832ddae`.
 
 **On Linux the vault gave another hash.** With an earlier vault, CI, on Ubuntu 24.04 with the same compiler and CLI versions, built `bond`, `ptsi` and `test-oracle` with the recorded hashes above, and the vault as `e90f4cda…2c62f79c` where macOS gave `1d0abe17…`, of the same size. The folder does not matter: a clone elsewhere on the same Mac gave the macOS hash. The cause is not known, and the two files have not been compared. The vault deployed now was built on macOS too, and has not been rebuilt on Linux here. Until it has, assume a third party on Linux cannot confirm it by its hash. The fix is to deploy the file that a CI run built ([registry.md](registry.md#verified-source)).
 
