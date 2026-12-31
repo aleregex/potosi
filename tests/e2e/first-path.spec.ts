@@ -104,12 +104,12 @@ async function getTestBonds(page: Page, locale: Locale, account: () => Promise<s
   await expect(tid(page, "main-buttons").locator("a, button")).toHaveCount(1);
   await tid(page, "loan-to-bonds").click();
   await expectScreen(page, /\/bonds$/, "get-bonds");
-  // Nothing can be sent from an account with nothing, and its form says why.
+  // Nothing can be sent from an account with nothing, and its sheet says why.
   await goPlace(page, "account");
   await expect(tid(page, "held")).toHaveText(formatMoney(0n, locale));
   await tid(page, "go-send").click();
   await expect(tid(page, "first-text")).toHaveText(/\S/);
-  await expect(tid(page, "send-continue")).toHaveAttribute("aria-disabled", "true");
+  await expect(tid(page, "send-continue")).toHaveCount(0);
   await tid(page, "sheet-close").click();
   await goPlace(page, "bonds");
   await expect(tid(page, "get-bonds")).toHaveClass(/bg-primary/);

@@ -715,13 +715,18 @@ describe("the sheet of the three places", () => {
     expect([await text("receipt-amount"), await text("receipt-dollars")]).toEqual(["$300", "$0,00"]);
   });
 
-  it("says that there is nothing to send with none in the account, and leads to the loan", async () => {
+  it("says that there is nothing to send with none in the account, with no form and nothing in copper, and has a quiet way to the loan", async () => {
     await show("account");
     await open("go-send");
-    expect(await text("first-text")).toBe("No tienes dólares para enviar.");
-    expect(inSheet().getByTestId("send-continue").getAttribute("aria-disabled")).toBe("true");
+    expect(await text("first-text")).toBe("Todavía no tienes dólares para enviar. Los dólares salen de pedir un préstamo con tus bonos como respaldo.");
+    expect(sheet().querySelectorAll("input")).toHaveLength(0);
+    expect(inSheet().queryByTestId("send-continue")).toBeNull();
     const main = inSheet().getAllByRole("button").filter(({ className }) => className.includes("bg-primary")).map(({ dataset }) => dataset.testid);
-    expect(main).toEqual(["first-go-loan"]);
+    expect(main).toEqual([]);
+    await userEvent.click(inSheet().getByTestId("send-close"));
+    await waitFor(() => expect(sheet().open).toBe(false));
+    expect(router.push).not.toHaveBeenCalled();
+    await open("go-send");
     await userEvent.click(inSheet().getByTestId("first-go-loan"));
     expect(router.push).toHaveBeenCalledWith("/loan");
   });

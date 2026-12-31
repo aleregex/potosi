@@ -10,7 +10,7 @@ import { CENT, useFigures } from "./figures";
 import { First } from "./first";
 import { useHandOver } from "./instead";
 import { OperationSteps, useHeld } from "./operation-steps";
-import { ButtonLink, Line, Waiting } from "./parts";
+import { ButtonLink, Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
@@ -23,12 +23,35 @@ export function SendSheet() {
   if (shown === null) return <Waiting />;
   return (
     <PendingGate visit={shown}>
-      <SendForm key={none ? "waiting" : "ready"} visit={shown} hold={hold} none={none} />
+      {none ? <NoDollars /> : <SendForm visit={shown} hold={hold} />}
     </PendingGate>
   );
 }
 
-function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; none: boolean }) {
+/** With nothing to send there is no form to fill in: why, and a quiet way to where dollars come from. */
+function NoDollars() {
+  const { copy } = useCopy();
+  return (
+    <Screen
+      back="room"
+      intro={<Title>{copy.meta.send}</Title>}
+      actions={
+        <>
+          <ButtonLink href="/account" look="outlined" testId="send-close">
+            {copy.common.close}
+          </ButtonLink>
+          <ButtonLink href="/loan" look="plain" testId="first-go-loan">
+            {copy.send.toLoan}
+          </ButtonLink>
+        </>
+      }
+    >
+      <First lacks="dollars" text={copy.send.none} />
+    </Screen>
+  );
+}
+
+function SendForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"] }) {
   const { copy } = useCopy();
   const { mode, payee } = usePotosi();
   const figures = useFigures();
@@ -54,21 +77,12 @@ function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof
   return (
     <OperationSteps
       name="send"
-      first={
-        none ? (
-          <First lacks="dollars" text={t.none}>
-            <ButtonLink href="/loan" look="primary" testId="first-go-loan">
-              {t.toLoan}
-            </ButtonLink>
-          </First>
-        ) : null
-      }
       questions={[
         {
           title: t.title,
-          field: <Recipient value={typed} onChange={setTyped} problem={wrong} off={none} test={mode === "mock" ? (payee?.screen ?? null) : null} />,
-          help: !none && to === "" ? <span data-testid="send-missing">{t.empty}</span> : null,
-          ready: !none && to !== "" && wrong === null,
+          field: <Recipient value={typed} onChange={setTyped} problem={wrong} test={mode === "mock" ? (payee?.screen ?? null) : null} />,
+          help: to === "" ? <span data-testid="send-missing">{t.empty}</span> : null,
+          ready: to !== "" && wrong === null,
         },
         {
           title: t.howMuch,
@@ -116,7 +130,7 @@ function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof
 }
 
 /** Who receives. In the simulation a test address is one press away: there is nobody to ask for one. */
-function Recipient({ value, onChange, problem, off, test }: { value: string; onChange: (text: string) => void; problem: string | null; off: boolean; test: string | null }) {
+function Recipient({ value, onChange, problem, test }: { value: string; onChange: (text: string) => void; problem: string | null; test: string | null }) {
   const { copy } = useCopy();
   const said = useId();
   const t = copy.send;
@@ -131,13 +145,12 @@ function Recipient({ value, onChange, problem, off, test }: { value: string; onC
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
-        disabled={off}
         placeholder={t.placeholder}
         value={value}
         aria-describedby={problem === null ? undefined : said}
         aria-invalid={problem === null ? undefined : true}
         onChange={(event) => onChange(event.target.value)}
-        className={`code min-h-14 w-full border bg-field px-3.5 text-body placeholder:text-muted/60 focus:outline-2 focus:!-outline-offset-2 focus:outline-ink ${problem !== null ? "border-danger" : off ? "border-line" : "border-ink"}`}
+        className={`code min-h-14 w-full border bg-field px-3.5 text-body placeholder:text-muted/60 focus:outline-2 focus:!-outline-offset-2 focus:outline-ink ${problem !== null ? "border-danger" : "border-ink"}`}
       />
       {/* The line under the field is always there: what it says changes, and nothing moves. */}
       <div className="flex min-h-11 items-center text-small leading-[1.4]">
@@ -145,7 +158,7 @@ function Recipient({ value, onChange, problem, off, test }: { value: string; onC
           <p id={said} role="alert" data-testid="send-to-problem" className="text-danger">
             {problem}
           </p>
-        ) : value === "" && test !== null && !off ? (
+        ) : value === "" && test !== null ? (
           <button
             type="button"
             data-testid="send-test"

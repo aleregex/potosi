@@ -552,9 +552,9 @@ export const es = {
     you: "Envías",
     howMuch: "¿Cuánto envías?",
     owe: "Sigues debiendo",
-    none: "No tienes dólares para enviar.",
+    none: "Todavía no tienes dólares para enviar. Los dólares salen de pedir un préstamo con tus bonos como respaldo.",
     submit: "Enviar {amount}",
-    toLoan: "Ir a Préstamo",
+    toLoan: "Pedir prestado",
     empty: "Falta la dirección de quien recibe.",
   },
   receive: {

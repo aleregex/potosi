@@ -62,6 +62,8 @@ export function Shell({ open, turn, label, testId, onClose, giveBackFocus, child
     element.showModal();
     return () => {
       element.close();
+      // With nowhere to go back to, the focus would stay in what is on its way out.
+      if (element.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
       giveBackFocus?.();
     };
   }, [open, giveBackFocus]);

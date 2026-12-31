@@ -467,8 +467,8 @@ describe("without bonds", () => {
     es: {
       title: "Tus bonos valen",
       none: "Todavía no tienes bonos. Cuando los tengas, rinden 2,92% al año.",
-      send: "No tienes dólares para enviar.",
-      loan: "Ir a Préstamo",
+      send: "Todavía no tienes dólares para enviar. Los dólares salen de pedir un préstamo con tus bonos como respaldo.",
+      loan: "Pedir prestado",
       desk: "Comprar con USDC de prueba",
       test: "En la red real comprarías bonos con dólares. Aquí puedes recibir unos de prueba.",
       buy: "Los bonos se compran con dólares, a quien los emite o en un mercado, y después aparecen aquí.",
@@ -482,8 +482,8 @@ describe("without bonds", () => {
     en: {
       title: "Your bonds are worth",
       none: "You have no bonds yet. Once you do, they earn 2.92% a year.",
-      send: "You have no dollars to send.",
-      loan: "Go to Loan",
+      send: "You have no dollars to send yet. Dollars come from borrowing against your bonds.",
+      loan: "Borrow",
       desk: "Buy with test USDC",
       test: "On the real network you would buy bonds with dollars. Here you can get test ones.",
       buy: "Bonds are bought with dollars, from whoever issues them or on a market, and then they appear here.",
@@ -525,8 +525,8 @@ describe("without bonds", () => {
     fireEvent.click(send);
     expect(await text("first-text")).toBe(t.send);
     expect(await text("first-go-loan")).toBe(t.loan);
-    expect(screen.getByTestId("send-continue").getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByTestId<HTMLInputElement>("send-to").disabled).toBe(true);
+    // No form to fill in for nothing, not even in grey.
+    for (const id of ["send-to", "send-amount", "send-continue", "send-submit"]) expect(screen.queryByTestId(id)).toBeNull();
     fireEvent.click(screen.getByTestId("sheet-close"));
     fireEvent.click(screen.getByTestId("go-receive"));
     expect(await text("receive-address")).toBe(NEW);

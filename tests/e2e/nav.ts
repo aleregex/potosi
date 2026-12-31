@@ -80,9 +80,9 @@ export async function receiptHash(page: Page): Promise<string> {
   return (await tid(page, "receipt").getAttribute("data-hash"))!;
 }
 
-/** The buttons in copper that can be reached: those of the sheet when one is open, those of the page otherwise. */
+/** The buttons in copper that can be reached: those of the sheet when one is open, those of the page otherwise. One that is on its way out is not open. */
 export async function solidOnes(page: Page) {
-  const sheet = tid(page, "sheet");
+  const sheet = page.locator("dialog[open][data-testid=sheet]");
   return ((await sheet.count()) > 0 ? sheet : page.locator("main")).locator(":is(a, button).bg-primary").filter({ visible: true });
 }
 

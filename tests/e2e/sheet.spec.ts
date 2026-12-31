@@ -24,7 +24,7 @@ test.beforeEach(async ({ page, isMobile }) => {
   await expect(tid(page, "get-bonds")).toBeVisible();
 });
 
-test("an account with nothing offers two ways to have bonds, says how it works in a press, and shows a form with what is missing", async ({ page }) => {
+test("an account with nothing offers two ways to have bonds, says how it works in a press, and says why there is nothing to send", async ({ page }) => {
   await expect(page).toHaveURL(/\/bonds$/);
   await expect(tid(page, "get-bonds")).toHaveText("Get 1,000 test bonds");
   await expect(tid(page, "buy-bonds")).toHaveText("Buy with test USDC");
@@ -33,14 +33,10 @@ test("an account with nothing offers two ways to have bonds, says how it works i
   await expect(tid(page, "growth-line")).toHaveCount(0);
   await goPlace(page, "account");
   await tid(page, "go-send").click();
-  await expect(tid(page, "first-text")).toHaveText("You have no dollars to send.");
-  for (const part of ["first-go-loan", "send-to", "send-continue"]) await expect(tid(page, part)).toBeInViewport({ ratio: 1 });
-  await expect(await solidOnes(page)).toHaveCount(1);
-  await expect(tid(page, "send-to")).toBeDisabled();
-  await expect(tid(page, "send-continue")).toHaveAttribute("aria-disabled", "true");
-  await tid(page, "send-continue").click({ force: true });
-  await tid(page, "send-continue").press("Enter");
-  for (const part of ["send-amount", "send-submit"]) await expect(tid(page, part)).toHaveCount(0);
+  await expect(tid(page, "first-text")).toHaveText("You have no dollars to send yet. Dollars come from borrowing against your bonds.");
+  for (const part of ["first-go-loan", "send-close"]) await expect(tid(page, part)).toBeInViewport({ ratio: 1 });
+  await expect(await solidOnes(page)).toHaveCount(0);
+  for (const part of ["send-to", "send-continue", "send-amount", "send-submit"]) await expect(tid(page, part)).toHaveCount(0);
   await expect(tid(page, "receipt")).toHaveCount(0);
   expect(await bondsOf(page, null)).toEqual({ wallet: 0n, kept: 0n, owed: 0n });
   // Dollars come from the loan, which first needs bonds and leads to them.
@@ -136,6 +132,8 @@ test("the address to receive at is whole, and one press copies it", async ({ pag
 test("the sheet keeps the keyboard, closes with Esc and gives the focus back", async ({ page, isMobile }) => {
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-sell")).toBeVisible();
+  // The dialog of the operation is gone, and not only on its way out.
+  await expect(tid(page, "progress")).toHaveCount(0);
   await tid(page, "go-sell").scrollIntoViewIfNeeded();
   const scrolled = await page.evaluate(() => window.scrollY);
   await tid(page, "go-sell").focus();
@@ -192,7 +190,8 @@ test("a whole loan happens without leaving its place, asks for nothing on GitHub
   }
   await pressConfirm(page, "withdraw");
   await expect(tid(page, "sheet-title")).toHaveText("Done. You owe nothing and your bonds are free.");
-  await expect(await solidOnes(page)).toHaveCount(1);
+  // Nothing is left to do: what remains is quiet.
+  await expect(await solidOnes(page)).toHaveCount(0);
   await expect(tid(page, "go-free")).toBeVisible();
   await expect(tid(page, "tell-author")).toHaveCount(0);
   expect(visited.filter((path) => path !== "/loan")).toEqual([]);
@@ -282,6 +281,8 @@ test("no action of the first screens is underlined, and each is tall enough for 
   await pressConfirm(page, "get");
   await tid(page, "back-to-account").click();
   const check = async (where: string) => {
+    // A sheet on a desk comes in a little smaller.
+    await page.waitForFunction(() => document.getAnimations().every((one) => !(one.effect as KeyframeEffect).target?.matches("dialog")));
     const wrong = await page.locator("main :is(a, button, summary), dialog[open] :is(a, button)").filter({ visible: true }).evaluateAll((all) =>
       all.filter((one) => getComputedStyle(one).textDecorationLine.includes("underline") || one.getBoundingClientRect().height < 43.5).map((one) => one.textContent),
     );

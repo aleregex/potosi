@@ -500,9 +500,9 @@ export const pt: Copy = {
     you: "Você envia",
     howMuch: "Quanto você envia?",
     owe: "Você continua devendo",
-    none: "Você não tem dólares para enviar.",
+    none: "Você ainda não tem dólares para enviar. Os dólares vêm de um empréstimo com os seus títulos como garantia.",
     submit: "Enviar {amount}",
-    toLoan: "Ir para Empréstimo",
+    toLoan: "Pedir emprestado",
     empty: "Falta o endereço de quem recebe.",
   },
   receive: {

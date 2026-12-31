@@ -501,9 +501,9 @@ export const en: Copy = {
     you: "You send",
     howMuch: "How much do you send?",
     owe: "You still owe",
-    none: "You have no dollars to send.",
+    none: "You have no dollars to send yet. Dollars come from borrowing against your bonds.",
     submit: "Send {amount}",
-    toLoan: "Go to Loan",
+    toLoan: "Borrow",
     empty: "The address of whoever receives is missing.",
   },
   receive: {

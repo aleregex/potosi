@@ -87,7 +87,7 @@ describe("Home", () => {
     const button = within(screen.getByTestId("home-borrow")).getByTestId("home-get");
     expect([button.textContent, button.closest("a")]).toEqual(["Borrow", null]);
     fireEvent.click(button);
-    expect(await within(screen.getByTestId("sheet")).findByTestId("get-submit")).toBeTruthy();
+    expect(await within(screen.getByTestId("sheet")).findByTestId("get-continue")).toBeTruthy();
   });
 
   it("offers to borrow more when the dollars of a loan are gone, and says why when no more can be", async () => {
