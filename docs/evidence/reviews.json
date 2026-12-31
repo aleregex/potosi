@@ -24,10 +24,9 @@
         "title": "Twenty well-formed requests a minute shut every visitor out of the fee sponsor",
         "severity": "Medium. Nothing: no account, no signature, no key.",
         "where": "`services/sponsor/handler.ts:101-104`; `docs/entry.md:157`.",
-        "state": "fixed",
-        "commit": "92f044eb7a4e5a4af25a7d29e58f9a7a5b311924",
-        "test": "tests/unit/outside-sponsor.test.ts::a visitor is served after 20 unsigned requests from 20 other addresses",
-        "command": "pnpm exec vitest run tests/unit/outside-sponsor"
+        "state": "open",
+        "reason": "The reviewer checked again and did not confirm it. The two cases they sent are fixed: requests that the network's simulation refuses no longer count against the origin (commits 92f044e and fccd441; pnpm exec vitest run tests/unit/outside-sponsor.test.ts services/sponsor). What stays open: 20 valid calls a minute, which one address can make without any secret, still fill the origin for every other visitor, and 500 use up the sponsor's day.",
+        "reopenedAt": "2026-12-31T07:07:57.450Z"
       },
       {
         "id": "R1-2",
@@ -42,60 +41,90 @@
         "title": "A passkey account cannot use the emergency exit",
         "severity": "Low. Nobody attacks: it needs a passkey account of the site's own kind, and the normal swap closed.",
         "where": "`services/sponsor/rules.ts:21-36`; the screen is `app/first/exit-sheet.tsx`.",
-        "state": "fixed",
+        "state": "confirmed by the reviewer",
         "commit": "132e835936200e1ed1aa362ee6f3b3b06472286b",
         "test": "tests/unit/outside-sponsor.test.ts::which leaves the vault",
-        "command": "pnpm exec vitest run tests/unit/outside-sponsor"
+        "command": "pnpm exec vitest run tests/unit/outside-sponsor",
+        "confirmed": {
+          "comment": "https://github.com/aleregex/potosi/issues/1#issuecomment-8246557380",
+          "at": "2026-12-31T06:34:32Z",
+          "was": "fixed"
+        }
       },
       {
         "id": "R1-4",
         "title": "After an unknown answer, \"Try again\" can send a second operation while the first can still go through",
         "severity": "Low. Nobody: a connection that drops after the sponsor received the request, and a quick second press.",
         "where": "`app/first/use-send.ts:61-69`; `lib/potosi/soroban/passkey/sponsor.ts` (`submit`).",
-        "state": "fixed",
+        "state": "confirmed by the reviewer",
         "commit": "386ee80c67b88f859e7fa8d6bc81b40cf163f81a",
         "test": "tests/unit/outside-resend.test.tsx::outside review: a second press does not send again while the first can still be applied",
-        "command": "pnpm exec vitest run tests/unit/outside-resend tests/unit/outside-sponsor-answer services/sponsor/chain"
+        "command": "pnpm exec vitest run tests/unit/outside-resend tests/unit/outside-sponsor-answer services/sponsor/chain",
+        "confirmed": {
+          "comment": "https://github.com/aleregex/potosi/issues/1#issuecomment-8246557380",
+          "at": "2026-12-31T06:34:32Z",
+          "was": "fixed"
+        }
       },
       {
         "id": "R1-5",
         "title": "Two tabs of one account can send with the same sequence number",
         "severity": "Low. Nobody: the same account open in two tabs.",
         "where": "`lib/potosi/soroban/network.ts:139` and `:341-349`.",
-        "state": "fixed",
+        "state": "confirmed by the reviewer",
         "commit": "b0821240378bed7878211bd3bf57ec8ba08f28ab",
         "test": "tests/unit/outside-two-tabs.test.ts::send one operation of an account at a time, and the second is told at once",
-        "command": "pnpm exec vitest run tests/unit/outside-two-tabs"
+        "command": "pnpm exec vitest run tests/unit/outside-two-tabs",
+        "confirmed": {
+          "comment": "https://github.com/aleregex/potosi/issues/1#issuecomment-8246557380",
+          "at": "2026-12-31T06:34:32Z",
+          "was": "fixed"
+        }
       },
       {
         "id": "R1-6",
         "title": "After a swap or an emergency exit, the account's chart stops being the account's",
         "severity": "Low. Nobody: one `redeem` or `exit`.",
         "where": "`lib/potosi/growth.ts:51`.",
-        "state": "fixed",
+        "state": "confirmed by the reviewer",
         "commit": "02e049baaa038c97206f6dfba8ccef9dce861de7",
         "test": "tests/unit/outside-growth.test.ts::are followed for the owner of a loan that is closed and for whoever closes it",
-        "command": "pnpm exec vitest run tests/unit/outside-growth"
+        "command": "pnpm exec vitest run tests/unit/outside-growth",
+        "confirmed": {
+          "comment": "https://github.com/aleregex/potosi/issues/1#issuecomment-8246557380",
+          "at": "2026-12-31T06:34:32Z",
+          "was": "fixed"
+        }
       },
       {
         "id": "R1-7",
         "title": "A minimal loan leaves a debt the app shows as $0.00",
         "severity": "Informational. A user's own key.",
         "where": "`app/first/get-screen.tsx:108`.",
-        "state": "fixed",
+        "state": "confirmed by the reviewer",
         "commit": "9c2d882a63fdef39c94203d7b1d70ec845bc8af7",
         "test": "tests/unit/outside-cents.test.tsx::outside review: money under the last decimal shown says so, and nothing else changes",
-        "command": "pnpm exec vitest run tests/unit/outside-cents"
+        "command": "pnpm exec vitest run tests/unit/outside-cents",
+        "confirmed": {
+          "comment": "https://github.com/aleregex/potosi/issues/1#issuecomment-8246557380",
+          "at": "2026-12-31T06:34:32Z",
+          "was": "fixed"
+        }
       },
       {
         "id": "R1-8",
         "title": "The site sends no headers against framing",
         "severity": "Informational. A page of the attacker's own that the visitor opens. I did not build an attack.",
         "where": "`next.config.ts` has no `headers()`.",
-        "state": "fixed",
+        "state": "confirmed by the reviewer",
         "commit": "a4bcea29a4cf4fe6e3054ba516aab8270e138e5f",
         "test": "tests/e2e/headers.spec.ts::a page that frames the app shows nothing of it",
-        "command": "pnpm test:e2e tests/e2e/headers.spec.ts"
+        "command": "pnpm test:e2e tests/e2e/headers.spec.ts",
+        "confirmed": {
+          "comment": "https://github.com/aleregex/potosi/issues/1#issuecomment-8246557380",
+          "at": "2026-12-31T06:34:32Z",
+          "was": "fixed"
+        }
       },
       {
         "id": "R1-9",
@@ -103,19 +132,24 @@
         "severity": "Informational. Nobody.",
         "where": "there is no `.gitattributes`; paths are compared with `/` in the records of `scripts/lib` and in `tests/unit`.",
         "state": "fixed",
-        "commit": "e8ce4155027819d80b67262d6ac29f6092fa75f7",
-        "test": "tests/unit/windows-names.test.ts::are written with / whatever they came with",
-        "command": "pnpm exec vitest run tests/unit/windows-names"
+        "commit": "bf11921a9294565207645b883ae503040a105839",
+        "test": "tests/unit/windows-names.test.ts::a folder is linked in the way that needs no special right on Windows",
+        "command": "pnpm exec vitest run tests/unit/windows-names.test.ts tests/unit/judge.test.ts tests/unit/mainnet-plan.test.ts"
       },
       {
         "id": "R1-10",
         "title": "`docs/security.md` says the app has no button for `exit`",
         "severity": "Informational. Nobody.",
         "where": "`docs/security.md:345`.",
-        "state": "fixed",
+        "state": "confirmed by the reviewer",
         "commit": "5b228a7c3c06f36082091fd42eb839a4a9e8f5f0",
         "test": "tests/unit/security-doc.test.ts::says of the emergency exit what the app has",
-        "command": "pnpm exec vitest run tests/unit/security-doc"
+        "command": "pnpm exec vitest run tests/unit/security-doc",
+        "confirmed": {
+          "comment": "https://github.com/aleregex/potosi/issues/1#issuecomment-8246557380",
+          "at": "2026-12-31T06:34:32Z",
+          "was": "fixed"
+        }
       }
     ]
   }
