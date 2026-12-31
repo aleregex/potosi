@@ -1,6 +1,7 @@
+// @vitest-environment node
 /** Finding 6 of the outside review by dexalien (issue 1). The first describe is the reviewer's test; the rest was added here. */
 import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MockClient } from "../../lib/potosi/mock/client";
 import { MockWorld } from "../../lib/potosi/mock/world";
 import { growthIn } from "../../lib/potosi/growth";
@@ -8,6 +9,7 @@ import { DAY } from "../../lib/potosi/params";
 import { SCALE } from "../../lib/potosi/units";
 import { worthOf } from "../../lib/potosi/statement";
 import { SorobanClient } from "../../lib/potosi/soroban/client";
+import { TESTNET_DEPLOYMENT } from "../../lib/potosi/soroban/deployment";
 import { SorobanNetwork } from "../../lib/potosi/soroban/network";
 import { SessionStore, memoryStore } from "../../lib/potosi/soroban/store";
 const ME = "visitor-1"; const u = (n: number) => BigInt(n) * SCALE;
@@ -96,7 +98,7 @@ describe("the bonds that each kind of operation moves", () => {
   });
 });
 
-/** Given the events. Which ones the RPC is asked for is another matter: `contractEvents` in network.ts. */
+/** Given the events. Which ones the RPC is asked for is tested below. */
 describe("the same, from the events of testnet", () => {
   const ME = "GCIZPJR63O2WD3CJC5QQTHDFD4ZQY4KVBV3DK5MOBXTCOJN6ILJQUKYU";
   const OTHER = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
@@ -130,5 +132,106 @@ describe("the same, from the events of testnet", () => {
     vi.spyOn(network, "contractEvents").mockResolvedValue({ events, oldestTime: 1, latestTime: world.now() });
     const client = new SorobanClient(network, new SessionStore(memoryStore(), "vault"), ME);
     expect((await chartOf(client as never, world, ME, u(1_000) + change)).of).toBe("yours");
+  });
+});
+
+/**
+ * An RPC that answers by the filters it is asked with, as `getEvents` documents them: at most 5 topic
+ * filters of at most 4 segments, an event is given when any of them fits, "*" is one topic, and "**",
+ * only at the end, any that are left.
+ * https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getEvents
+ */
+describe("the events that testnet is asked for", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const ME = "GCIZPJR63O2WD3CJC5QQTHDFD4ZQY4KVBV3DK5MOBXTCOJN6ILJQUKYU";
+  const OTHER = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
+  const LATEST = 5_000;
+  interface Raw { id: string; ledger: number; topic: string[] }
+  interface Asked { filters: { contractIds: string[]; topics: string[][] }[]; startLedger?: number; endLedger?: number; pagination: { cursor?: string; limit: number } }
+
+  const fits = (topic: string[], filter: string[]) => {
+    const open = filter.at(-1) === "**";
+    const parts = open ? filter.slice(0, -1) : filter;
+    return (open ? topic.length >= parts.length : topic.length === parts.length) && parts.every((part, at) => part === "*" || part === topic[at]);
+  };
+
+  /** `page` events in each answer. */
+  function rpcWith(told: [name: string, who: string[], data: Record<string, bigint>][], now: number, page: number) {
+    const events = told.map(([name, who, data], index) => {
+      const ledger = 1_000 + index * 10;
+      return {
+        id: `${(BigInt(ledger) << 32n).toString().padStart(19, "0")}-0000000001`,
+        type: "contract",
+        ledger,
+        contractId: TESTNET_DEPLOYMENT.vault,
+        topic: [nativeToScVal(name, { type: "symbol" }), ...who.map((one) => nativeToScVal(one, { type: "address" }))].map((topic) => topic.toXdr("base64")),
+        value: nativeToScVal(data).toXdr("base64"),
+        ledgerClosedAt: new Date((now - (told.length - index) * DAY) * 1_000).toISOString(),
+        txHash: `hash-${index}`,
+        inSuccessfulContractCall: true,
+      };
+    });
+    const asked: Asked[] = [];
+    vi.stubGlobal("fetch", async (_: unknown, init: { body: string }) => {
+      const { id, method, params } = JSON.parse(init.body) as { id: number; method: string; params: Asked };
+      const answer = (result: object) => new Response(JSON.stringify({ jsonrpc: "2.0", id, result }), { headers: { "content-type": "application/json" } });
+      if (method === "getHealth") return answer({ status: "healthy", latestLedger: LATEST, oldestLedger: 1, ledgerRetentionWindow: LATEST });
+      expect(method).toBe("getEvents");
+      asked.push(params);
+      expect(params.filters.length).toBeLessThanOrEqual(5);
+      for (const { contractIds, topics } of params.filters) {
+        expect(contractIds.length).toBeLessThanOrEqual(5);
+        expect(topics.length).toBeLessThanOrEqual(5);
+        for (const topic of topics) {
+          expect(topic.slice(0, -1)).not.toContain("**");
+          expect(topic.filter((part) => part !== "**").length).toBeLessThanOrEqual(4);
+        }
+      }
+      const { cursor } = params.pagination;
+      const wanted = events.filter((event: Raw) => (cursor === undefined ? event.ledger >= params.startLedger! : event.id > cursor) && params.filters.some(({ topics }) => topics.some((filter) => fits(event.topic, filter))));
+      const some = wanted.slice(0, page);
+      // Past the last one the cursor is that of the end of the search.
+      const end = wanted.length > page ? some.at(-1)!.id : `${(((BigInt(LATEST) + 1n) << 32n) - 1n).toString().padStart(19, "0")}-4294967295`;
+      return answer({ events: some, cursor: end, latestLedger: LATEST, latestLedgerCloseTime: String(now), oldestLedger: 1, oldestLedgerCloseTime: String(now - 7 * DAY) });
+    });
+    return asked;
+  }
+
+  it.each([1_000, 1])("include a swap against the account and a loan of somebody else that it closed, %s to a page", async (page) => {
+    const world = new MockWorld({ seed: false });
+    world.advance(6 * DAY);
+    const asked = rpcWith(
+      [
+        ["mint", [ME], { amount: u(1_000) }],
+        ["redeemed_from", [OTHER, ME], { amount: u(100), bonds: u(90), collateral_taken: u(91) }],
+        // Neither is of this account.
+        ["redeemed", [OTHER], { amount: u(100), bonds: u(90) }],
+        ["position_closed", [OTHER, ME], { debt: u(100), seized: u(98) }],
+        // Dollars that somebody sent to it from the vault: it is named, and no bond moved.
+        ["paid", [OTHER, ME], { amount: u(5) }],
+        // It is both parties, and comes once.
+        ["redeemed_from", [ME, ME], { amount: u(10), bonds: u(9), collateral_taken: u(10) }],
+      ],
+      world.now(),
+      page,
+    );
+    const client = new SorobanClient(new SorobanNetwork({ rpcUrl: "https://rpc.test", pollMs: 1 }), new SessionStore(memoryStore(), "vault"), ME);
+    const { items } = await client.activityOf(ME);
+    expect(items.map(({ kind, moved }) => [kind, moved])).toEqual([
+      ["redeem_from", -u(1)],
+      ["close", u(98)],
+      ["redeem_from", -u(91)],
+      ["faucet", u(1_000)],
+    ]);
+    expect((await chartOf(client as never, world, ME, u(1_000 - 91 + 98 - 1))).of).toBe("yours");
+    if (page === 1) expect(asked.filter(({ pagination }) => pagination.cursor !== undefined).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("include the closing of the account's own loan by somebody else", async () => {
+    const world = new MockWorld({ seed: false });
+    world.advance(6 * DAY);
+    rpcWith([["mint", [ME], { amount: u(1_000) }], ["position_closed", [ME, OTHER], { debt: u(100), seized: u(98) }]], world.now(), 1_000);
+    const client = new SorobanClient(new SorobanNetwork({ rpcUrl: "https://rpc.test", pollMs: 1 }), new SessionStore(memoryStore(), "vault"), ME);
+    expect((await client.activityOf(ME)).items.map(({ kind, moved }) => [kind, moved])).toEqual([["close", -u(98)], ["faucet", u(1_000)]]);
   });
 });
