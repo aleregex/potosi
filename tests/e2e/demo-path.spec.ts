@@ -1,3 +1,4 @@
+import testers from "../../docs/evidence/testers.json";
 import { expect, test, type Page } from "@playwright/test";
 import { DEFAULT_PARAMS, SCALE, formatAmount, formatBps, parseAmount, sellQuote, weekdayName } from "../../lib/potosi";
 import { HASH, LIVE, STRIP, chainPosition, chainPtsi, chainTerms, ensureReserve, expectChainLimit, newAddress, succeededOnTestnet } from "./mode";
@@ -147,7 +148,9 @@ test("every screen is reachable and keeps the mode strip", async ({ page }) => {
 test("the accounts page is reached from the index and from the last loan, and fits", async ({ page }) => {
   await page.goto("/advanced");
   await tid(page, "advanced-index").getByRole("link", { name: "Accounts", exact: true }).click();
-  await expect(tid(page, "accounts-no-tester")).toBeVisible();
+  // The record names somebody or nobody, and the page says which.
+  if (testers.length === 0) await expect(tid(page, "accounts-no-tester")).toBeVisible();
+  else await expect(tid(page, "accounts-tester")).toHaveCount(testers.length);
   expect(await fits(page)).toBe(true);
   await page.goto("/proof");
   await tid(page, "proof-accounts").click();

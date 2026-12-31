@@ -6,6 +6,7 @@ import lastLoan from "../../docs/evidence/last-loan.json";
 import judgeLoan from "../../docs/evidence/judge-loan.json";
 import market from "../../docs/evidence/market-figure.json";
 import accounts from "../../docs/evidence/accounts.json";
+import testers from "../../docs/evidence/testers.json";
 import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE_PARAMS, formatShare } from "../../lib/potosi";
@@ -89,13 +90,18 @@ for (const locale of ["es", "en"] as const) {
     }
   });
 
-  test(`the accounts page has its numbers and no tester in ${locale}`, async ({ request, isMobile }) => {
+  test(`the accounts page has its numbers and whoever is named in ${locale}`, async ({ request, isMobile }) => {
     test.skip(isMobile, "there is no window to be narrow");
     const { headers, text, links } = await fetched(request, "/accounts", locale);
     expect(headers["cache-control"]).toContain("no-store");
     const t = COPY[locale].accounts;
-    for (const said of [t.title, t.lead, t.total, t.ours, t.cannotTell, t.notOurs, ...Object.values(t.how), ...Object.values(t.metrics), t.noTesters, ...t.limitsText]) expect(text).toContain(said);
-    expect(links).toEqual(["our-accounts.json", "accounts.json"].map((name) => `https://github.com/aleregex/potosi/blob/main/docs/evidence/${name}`));
+    for (const said of [t.title, t.lead, t.total, t.ours, t.cannotTell, t.notOurs, ...Object.values(t.how), ...Object.values(t.metrics), ...t.limitsText]) expect(text).toContain(said);
+    // Whoever docs/evidence/testers.json names is there with their account, and when nobody is the page says so.
+    for (const said of testers.length === 0 ? [t.noTesters] : testers.flatMap(({ name, account }) => [name, account])) expect(text).toContain(said);
+    if (testers.length > 0) expect(text).not.toContain(t.noTesters);
+    // The two records, and for each tester the issue where they agreed and their account on the explorer.
+    const ofTesters = testers.flatMap(({ agreedIn, account }) => [agreedIn, `https://stellar.expert/explorer/testnet/${account.startsWith("C") ? "contract" : "account"}/${account}`]);
+    expect([...links].sort()).toEqual([...["our-accounts.json", "accounts.json"].map((name) => `https://github.com/aleregex/potosi/blob/main/docs/evidence/${name}`), ...ofTesters].sort());
 
     if (LIVE) {
       expect(text).toContain(t.live.split("{when}")[0]);
