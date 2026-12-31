@@ -44,10 +44,12 @@ describe("the growth of the bonds", () => {
 
   it("is grey bars while the history is read, and never a figure", async () => {
     after(4);
+    // One gate for every reading, asked before it opens or after: two parts of the screen read, and each reads again after a new snapshot.
     let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
     const values = MockClient.prototype.officialValues;
     vi.spyOn(MockClient.prototype, "officialValues").mockImplementation(async function (this: MockClient) {
-      await new Promise<void>((resolve) => (answer = resolve));
+      await answered;
       return values.call(this);
     });
     show();
