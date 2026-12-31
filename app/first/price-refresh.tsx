@@ -30,7 +30,7 @@ function ask(): Promise<boolean> {
  * once for the same readings. `missing` says that they are so old that there
  * is no price to take dollars at.
  */
-function usePriceRefresh() {
+export function usePriceRefresh() {
   const { mode, snapshot, settle } = usePotosi();
   const price = snapshot?.price;
   const old = mode === "testnet" && price !== undefined && needsRefresh(price);
@@ -62,14 +62,25 @@ function usePriceRefresh() {
 
 type Refresh = ReturnType<typeof usePriceRefresh>;
 
-function Message({ state, missing, update }: Refresh) {
+/**
+ * Where the notice stands. While the refresh goes well it is never a box:
+ * "first", a quiet line under the button of the first screen, which on a desk
+ * takes no room of its own; "waits", a line where
+ * there can be nothing else until there is a price; "room", only for a screen reader.
+ */
+const LINE = {
+  first: "order-last h-[18px] text-center text-note leading-[18px] text-muted lg:-mb-7 lg:text-left",
+  waits: "text-small text-muted",
+  room: "sr-only",
+} as const;
+
+export function PriceMessage({ state, missing, update, at }: Refresh & { at: keyof typeof LINE }) {
   const { copy } = useCopy();
   const t = copy.prices;
   if (state === "idle") return null;
   if (state === "updating") {
     return (
-      <p role="status" data-testid="prices-updating" className="flex items-center gap-2 border border-edge bg-surface px-3.5 py-2 text-small text-muted">
-        <span aria-hidden="true" className="size-3 animate-spin border-2 border-current border-t-transparent [border-radius:50%]" />
+      <p role="status" data-testid="prices-updating" className={LINE[at]}>
         {t.updating}
       </p>
     );
@@ -89,13 +100,14 @@ function Message({ state, missing, update }: Refresh) {
   );
 }
 
-/** Says that prices are being updated, or that they are late. Nothing while they are new. */
-export function PriceNotice() {
-  return <Message {...usePriceRefresh()} />;
+/** Says that prices are late, and quietly that they are being updated. Nothing while they are new. In a form it can be seen only when the form waits for them. */
+export function PriceNotice({ at }: { at: "first" | "form" | "room" }) {
+  const refresh = usePriceRefresh();
+  return <PriceMessage {...refresh} at={at === "form" ? (refresh.missing ? "waits" : "room") : at} />;
 }
 
 /** Holds back a screen that needs a price until there is one. */
 export function PriceGate({ children }: { children: ReactNode }) {
   const refresh = usePriceRefresh();
-  return refresh.missing ? <Screen back="room" intro={<Message {...refresh} />} /> : children;
+  return refresh.missing ? <Screen back="room" intro={<PriceMessage {...refresh} at="waits" />} /> : children;
 }

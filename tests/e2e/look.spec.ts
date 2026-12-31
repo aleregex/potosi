@@ -48,13 +48,21 @@ test("the places of the app are one press away, the one in use is marked, and a 
   const bar = page.getByRole("navigation", { name: t.header.menu });
   await expect(bar).toHaveCount(1);
   const marked = bar.locator("[aria-current=page]");
-  for (const [name, url] of [[t.header.nav.yield, "/yield"], [t.header.nav.profile, "/profile"], [t.header.nav.account, "/account"]] as const) {
+  for (const [name, url] of [[t.header.nav.activity, "/operations"], [t.header.nav.profile, "/profile"], [t.header.nav.account, "/account"]] as const) {
     await bar.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${url}$`));
     await expect(marked).toHaveText(name);
     await expect(bar).toBeInViewport({ ratio: 1 });
   }
   if (!isMobile) return;
+  // From one edge of the window to the other, down to its foot, on a ground that is neither the page's nor a card's.
+  const foot = (await tid(page, "place-bar").boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  expect([foot.x, foot.width, foot.y + foot.height]).toEqual([0, width, height]);
+  expect(foot.height).toBeGreaterThanOrEqual(56);
+  const colour = (one: Element) => getComputedStyle(one).backgroundColor;
+  const ink = await tid(page, "place-bar").evaluate(colour);
+  expect([await ground(page), await tid(page, "row-dollars").evaluate(colour), "rgba(0, 0, 0, 0)"]).not.toContain(ink);
   // The end of the page can be scrolled out from under the bar.
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const [last, place] = [(await tid(page, "operations").boundingBox())!, (await tid(page, "place-bar").boundingBox())!];
@@ -145,14 +153,48 @@ test("the growth of the bonds is the main thing on the account, with the first b
   await seen(tid(page, "growth"), ["main-buy", "main-get"]);
 });
 
-test("the band says one line, and the network is behind a press", async ({ page }) => {
-  await page.goto("/");
-  await expect(tid(page, "test-mark")).toHaveText(t.header.note.mock);
-  await expect(tid(page, "network-mainnet")).toHaveCount(0);
-  await tid(page, "network-open").click();
-  await tid(page, "network-mainnet").click();
-  await expect(tid(page, "network-soon")).toHaveText(t.header.network.soon);
-  await expect(tid(page, "test-mark")).toHaveText(t.header.note.mock);
+test("on a phone nothing of the account is cut by the bar in the first view", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a desk has no bar");
+  const whole = async (where: string) => {
+    const bar = (await tid(page, "place-bar").boundingBox())!.y;
+    const cut = await page.locator("main button, main section:not([data-testid=first-view])").filter({ visible: true }).evaluateAll((all, y) => all.filter((one) => {
+      const { top, bottom } = one.getBoundingClientRect();
+      return top < y - 1 && bottom > y;
+    }).map((one) => one.outerHTML.slice(0, 80)), bar);
+    expect(cut, where).toEqual([]);
+  };
+  await enterTest(page);
+  for (const height of [667, 740, 844, 932]) {
+    await page.setViewportSize({ width: height === 667 ? 375 : 390, height });
+    await expect(tid(page, "get-bonds")).toBeInViewport({ ratio: 1 });
+    await whole(`empty at ${height}`);
+  }
+  await tid(page, "get-bonds").click();
+  for (const height of [667, 740, 844, 932]) {
+    await page.setViewportSize({ width: height === 667 ? 375 : 390, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(tid(page, "main-get")).toBeInViewport({ ratio: 1 });
+    await whole(`with bonds at ${height}`);
+  }
+  await tid(page, "main-get").click();
+  await tid(page, "get-submit").click();
+  await tid(page, "back-to-account").click();
+  for (const height of [667, 740, 844, 932]) {
+    await page.setViewportSize({ width: height === 667 ? 375 : 390, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(tid(page, "owed")).toBeInViewport({ ratio: 1 });
+    await expect(tid(page, "main-get")).toBeInViewport({ ratio: 1 });
+    await whole(`with a debt at ${height}`);
+  }
+});
+
+test("the band says one line on every kind of page, and has nothing to press", async ({ page }) => {
+  for (const path of ["/", "/login", "/vault"]) {
+    await page.goto(path);
+    await expect(tid(page, "test-mark")).toHaveText(t.header.note.mock);
+    await expect(tid(page, "network-bar")).toHaveText(t.header.note.mock);
+    await expect(tid(page, "network-bar").locator("button, a, summary, input, select")).toHaveCount(0);
+  }
 });
 
 test("the drawings of the first screen are named, are asked for late, and none is missing", async ({ page, isMobile }) => {
@@ -171,6 +213,112 @@ test("the drawings of the first screen are named, are asked for late, and none i
     if (isMobile) expect(words.y + words.height).toBeLessThanOrEqual(drawing.y);
     else expect(words.x + words.width <= drawing.x || drawing.x + drawing.width <= words.x).toBe(true);
   }
+  expect(await fits(page)).toBe(true);
+});
+
+/** Scrolls to a moment of "How it works", from 0 to 1, and waits until the drawings are there. */
+async function scrollStory(page: Page, progress: number) {
+  const track = tid(page, "how-track");
+  await track.evaluate((element: HTMLElement, to) => {
+    const stage = element.firstElementChild as HTMLElement;
+    window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top + to * (element.offsetHeight - stage.offsetHeight));
+  }, progress);
+  await expect.poll(() => track.evaluate((element) => Number(element.style.getPropertyValue("--progress")))).toBeCloseTo(progress, 2);
+}
+
+test("scrolling through how it works tells its three steps one at a time, upwards and back, inside the window", async ({ page, isMobile }) => {
+  // The drawings have a top speed, and this goes along the whole section twice.
+  test.slow();
+  await page.goto("/");
+  const track = tid(page, "how-track");
+  await expect(track).toHaveAttribute("data-moving", "");
+  const words = (step: number) => track.locator(`[data-step="${step}"] p`);
+  const scene = (step: number) => track.locator(`[data-step="${step}"] > div`).first();
+  for (const [progress, step] of [[0, 1], [0.2, 1], [0.5, 2], [0.6, 2], [0.83, 3], [1, 3], [0.5, 2], [0.2, 1]] as const) {
+    await scrollStory(page, progress);
+    await expect(track.locator("[data-active]")).toHaveAttribute("data-step", `${step}`);
+    for (const one of [1, 2, 3]) {
+      if (one === step) await expect(words(one)).toBeInViewport({ ratio: 1 });
+      else await expect(words(one)).not.toBeInViewport();
+    }
+    await expect(scene(step)).toBeInViewport({ ratio: 1 });
+    await expect(tid(page, "how-skip")).toBeInViewport({ ratio: 1 });
+    expect(Math.abs((await tid(page, "how-stage").boundingBox())!.y)).toBeLessThanOrEqual(1);
+    expect(await fits(page), `${progress}`).toBe(true);
+  }
+  // Between two steps the first one is over the second, and the stage is not empty.
+  for (const [progress, first] of [[0.31, 1], [0.69, 2]] as const) {
+    await scrollStory(page, progress);
+    const [leaving, coming] = [scene(first), scene(first + 1)];
+    for (const one of [leaving, coming]) await expect(one).toBeInViewport();
+    expect((await leaving.boundingBox())!.y).toBeLessThan((await coming.boundingBox())!.y);
+  }
+  // It ends on the bond kept in its arch with the dollars beside it. On a desk the picture takes most of the window.
+  await scrollStory(page, 1);
+  for (const part of ["niche", "kept", "dollars"]) await expect(track.locator(`[data-part="${part}"]`)).toHaveCSS("opacity", "1");
+  if (!isMobile) expect((await scene(3).boundingBox())!.height / page.viewportSize()!.height).toBeGreaterThan(0.6);
+  const images = track.locator("img").filter({ visible: true });
+  expect(await images.count()).toBeGreaterThan(15);
+  await expect.poll(() => images.evaluateAll((all: HTMLImageElement[]) => all.filter(({ naturalWidth }) => naturalWidth === 0).length)).toBe(0);
+});
+
+test("how it works makes no width of its own at any size", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await scrollStory(page, 1);
+    expect(await fits(page), `${width}`).toBe(true);
+  }
+});
+
+test("the keyboard can skip the drawings of how it works to their end", async ({ page }) => {
+  await page.goto("/");
+  await expect(tid(page, "how-track")).toHaveAttribute("data-moving", "");
+  const skip = page.getByRole("button", { name: t.enter.skip });
+  await tid(page, "enter-start").focus();
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(tid(page, "how-track").locator("[data-active]")).toHaveAttribute("data-step", "3");
+  await expect(tid(page, "how-strip").getByText(t.account.strip.steps[2].text)).toBeInViewport({ ratio: 1 });
+  const left = await tid(page, "how-track").evaluate((track) => track.getBoundingClientRect().bottom - (track.firstElementChild as HTMLElement).offsetHeight);
+  expect(Math.abs(left)).toBeLessThanOrEqual(2);
+});
+
+test("how it works is three still scenes for whoever asked for less motion, and without scripts", async ({ page, browser, baseURL }) => {
+  const whole = async (one: Page) => {
+    await one.goto(baseURL!);
+    const track = tid(one, "how-track");
+    for (const [index, { name, text }] of t.account.strip.steps.entries()) {
+      const step = track.locator(`[data-step="${index + 1}"]`);
+      await step.scrollIntoViewIfNeeded();
+      await expect(step).toContainText(name);
+      await expect(step.getByText(text)).toBeVisible();
+    }
+    await expect(track).not.toHaveAttribute("data-moving");
+    await expect(tid(one, "how-skip")).toHaveCount(0);
+    expect(await fits(one)).toBe(true);
+    // One under another, at every width.
+    const tops = await track.locator("[data-step]").evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ top, bottom }) => [top, bottom]));
+    expect(tops[0][1] <= tops[1][0] && tops[1][1] <= tops[2][0]).toBe(true);
+    // Not the long way that the moving scenes need.
+    expect(await track.evaluate((element: HTMLElement) => element.offsetHeight === (element.firstElementChild as HTMLElement).offsetHeight)).toBe(true);
+  };
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await whole(page);
+  const context = await browser.newContext({ javaScriptEnabled: false, locale: "en-US", viewport: page.viewportSize() });
+  await whole(await context.newPage());
+  await context.close();
+});
+
+test("the page about the name has the old mint and the seal, under the title on a phone and beside the text on a desk", async ({ page, isMobile }) => {
+  await page.goto("/about");
+  const picture = tid(page, "about-picture");
+  await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(tid(page, "coin")).toBeVisible();
+  const [drawing, words] = [(await picture.boundingBox())!, (await page.getByText(COPY.en.about.paragraphs[0]).boundingBox())!];
+  if (isMobile) expect(drawing.y + drawing.height).toBeLessThanOrEqual(words.y);
+  else expect(words.x + words.width).toBeLessThanOrEqual(drawing.x);
   expect(await fits(page)).toBe(true);
 });
 
@@ -224,7 +372,7 @@ test("scrolling the first screen never puts its sections over the words and butt
   for (const down of [0, 300, 600, 900]) {
     await page.evaluate((y) => window.scrollTo(0, y), down);
     expect(await bottom("enter-note")).toBeLessThanOrEqual(await top());
-    expect(await bottom("example")).toBeLessThanOrEqual(await top());
+    expect(await bottom("hero-picture")).toBeLessThanOrEqual(await top());
   }
 });
 

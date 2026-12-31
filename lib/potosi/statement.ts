@@ -133,7 +133,7 @@ export function nextAction({ owed, kept }: Statement, missing: Record<AccountAct
   return order.find((action) => missing[action] === null) ?? null;
 }
 
-/** The account a test wallet starts with, before anything is taken: the example on the first screen. */
+/** The account a test wallet starts with, before anything is taken: the example of the earnings page. */
 export const exampleStatement = (price: PriceInfo): Statement =>
   statementOf(
     { balances: { bond: TEST_WALLET_BONDS, ptsi: 0n }, position: { collateral: 0n, debt: 0n, state: "active" } },

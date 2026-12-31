@@ -129,6 +129,75 @@ Together they may be larger than everything counted above. Opening the page trie
 
 **Potosí does not bring bonds from other networks.** An issuer mints its bond on each network it chooses, so ring 3 becomes reachable only where an issuer comes to Stellar, or where the contracts are written again for another network. What crosses networks is the dollars ([cctp.md](cctp.md)), and today those are USDC, not PTSI.
 
+## Sold and bought back
+
+Somebody who sells a bond for dollars and buys it back days later may have needed dollars for a while, which is what Potosí is for. So we counted them on Stellar mainnet, from <!-- figure:market-trips-from -->31 December 2025<!-- /figure --> to <!-- figure:market-trips-to -->31 December 2026<!-- /figure --> (ledgers <!-- figure:market-trips-ledgers -->60,544,914 to 66,277,319<!-- /figure -->), for every asset of ring 2 that the vault could hold.
+
+**It is almost nothing, and it is no evidence of demand:** of the <!-- figure:market-trips-sellers -->247<!-- /figure --> accounts that sold for dollars among those we read, <!-- figure:market-trips-accounts -->2<!-- /figure --> bought back within 30 days, <!-- figure:market-trips-times -->2<!-- /figure --> times and for <!-- figure:market-trips-dollars -->$32.13<!-- /figure --> in all. It cost them <!-- figure:market-trips-cost -->$0.05<!-- /figure -->, <!-- figure:market-trips-bps -->16.2 bps<!-- /figure -->.
+
+<!-- figure:market-trips-table -->
+
+| Asset | Bought back within | Accounts | Times | Bonds | Dollars | Cost of the way there and back | Cost in bps | Times that ended with a gain | Most by one account |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| USDY | 1 day | 0 | 0 | 0 | $0.00 | $0.00 | none | 0 | $0.00 |
+| USDY | 7 days | 0 | 0 | 0 | $0.00 | $0.00 | none | 0 | $0.00 |
+| USDY | 30 days | 0 | 0 | 0 | $0.00 | $0.00 | none | 0 | $0.00 |
+| USTRY | 1 day | 1 | 1 | 18 | $19.50 | $0.01 | 5.2 bps | 0 | $19.50 |
+| USTRY | 7 days | 1 | 1 | 18 | $19.50 | $0.01 | 5.2 bps | 0 | $19.50 |
+| USTRY | 30 days | 2 | 2 | 30 | $32.13 | $0.05 | 16.2 bps | 0 | $19.50 |
+
+<!-- /figure -->
+
+A row includes the ones above it for the same asset. The cost is what the bonds cost to buy back, less what they were sold for, plus the network's fees. It includes what the bond earned meanwhile, because the holder missed it.
+
+**What counts:**
+
+- **A sale** takes the bond from an account and gives USDC in the same operation: an order on Stellar's exchange, a payment that starts in the bond and ends in USDC by any route, or a call to a contract, such as a swap pool. A purchase is the opposite. One USDC is taken as one dollar.
+- **One order** is every fill of an account on the same side with at most an hour between one and the next. Sales under $10 are left out.
+- **Bought back** means that later purchases by the same account returned at least half of the bonds, between one hour and 30 days after the sale. Each purchase is set against the newest sale that is not back yet. Only the bonds that came back are in the table.
+
+**Who is left out**, by rules written before we saw a result: the issuer's account; accounts with more than 52 orders of the bond in the year, about one a week; accounts that made an arbitrage payment, which leaves in one asset and comes back in the same one; and accounts with 400 or more payments and contract calls in the year, or with a history that Horizon cannot search in time. Two limits are there to save time, and we set them during the read. The 400 were 1,000 at first, and changed before there was any result. The other came after a first count of the trades: an account that cannot hold the bond any more was read only if its trades show a sale that came back.
+
+<!-- figure:market-trips-read -->
+
+| Asset | Trades against USDC | Accounts seen | Too many orders | Gone, with no return | Too many payments | Arbitrage | Read | Of them sold | Sales | Dollars |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| USDY | 124,984 | 8,604 | 103 | 5,011 | 1,089 | 4 | 2,397 | 220 | 244 | $33,519 |
+| USTRY | 515,585 | 2,287 | 120 | 963 | 424 | 0 | 780 | 27 | 34 | $12,200 |
+
+<!-- /figure -->
+
+Not counted either: <!-- figure:market-trips-soon -->16<!-- /figure --> sales that came back within the hour, and <!-- figure:market-trips-quoting -->0<!-- /figure --> where both sides were offers left waiting, as a market maker's are.
+
+**What it does not show:**
+
+- **Why.** Nobody says on the chain that they needed dollars. Somebody who expected a lower price looks the same, and so does a slow bot or a market maker with few orders.
+- **One person with two accounts**, or somebody who sold here and bought elsewhere. An account may also be a company's.
+- **Accounts left out for their many payments.** The trades of <!-- figure:market-trips-busy -->26 accounts<!-- /figure --> among them show a sale that came back, for <!-- figure:market-trips-busy-dollars -->$8,528<!-- /figure --> in all. We did not look further: they may be programs. With them the figure would be larger, and still small.
+- **Sales for anything but USDC**, such as XLM or another dollar.
+- **Accounts that cannot hold the bond any more** and sold it or bought it back through a contract or another asset. They are under Gone in the table above, and the sales of those accounts are not in its last columns.
+- **The assets that nothing trades:** <!-- figure:market-trips-untraded -->FLTT, WTGX, WTSY, WTTS, TIPS, WTST and WTLG<!-- /figure -->. No offer, no pool and no contract holds them, so no account of theirs was read.
+
+**With the issuer** the chain shows less: the bonds that go to its account and come from it, and not the dollars, which may be in a bank. So this has no cost and is in no total. Bonds that come back can also be a dividend paid in bonds or a transfer of another kind.
+
+<!-- figure:market-trips-issuer -->
+
+| Asset | Accounts that sent bonds to the issuer | Of them, received bonds again within 30 days |
+|---|---:|---:|
+| USDY | 0 | 0 |
+| USTRY | 2 | 0 |
+| FLTT | 60 | 5 |
+| WTGX | 271 | 31 |
+| WTSY | 20 | 1 |
+| WTTS | 10 | 0 |
+| TIPS | 12 | 0 |
+| WTST | 7 | 0 |
+| WTLG | 11 | 0 |
+
+<!-- /figure -->
+
+`pnpm market:round-trips --update` reads it all again, which takes hours, and records it in [`evidence/market-round-trips.json`](evidence/market-round-trips.json) with every order of the accounts that bought back. `--offline` works the results out again from that record, and `--check` also looks its operations up on mainnet.
+
 ## What is not built
 
 One vault holds one bond, and PTSI accepts one vault for ever. So today ring 2 is a list of bonds that could each have **its own** vault and **its own** dollar, not one market. A single dollar backed by several bonds needs a new release of the contracts. [Several bonds, one dollar](several-bonds.md) is its design, on one page. Nothing of it is written or deployed.

@@ -4,28 +4,23 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
 import { SCALE, bondsFromFaucet, earningsAt, exampleStatement, formatMoney, formatYearlyRate, worthOf } from "@/lib/potosi";
-import { useEarning } from "./earning";
 import { CENT, FINE, useFigures } from "./figures";
-import { GrowthChart } from "./growth-chart";
 import { Info } from "./info";
-import { Document, Fold, Folds, Hairline, Line, Screen, Title, Waiting } from "./parts";
-import { useInSheet } from "./sheet";
+import { Document, Fold, Folds, Line, Screen, Title, Waiting } from "./parts";
 import { ValueChart } from "./value-chart";
 import { useVisit, type Visit } from "./use-statement";
 
-/** Why the value goes up: one bond over time, where that comes from, and what the bonds of this account earn. */
+/** The detail behind the chart of the account: what its bonds would bring in a year, a month and a day, one bond over time, and where that comes from. What was earned is on the account. */
 export function YieldScreen() {
   const visit = useVisit();
   return visit === null ? <Waiting /> : <Yield visit={visit} />;
 }
 
 function Yield({ visit }: { visit: Visit }) {
-  const inSheet = useInSheet() !== null;
   const { copy, locale } = useCopy();
   const { mode } = usePotosi();
   const { money, bonds } = useFigures();
   const { statement, price } = visit;
-  const earning = useEarning(visit);
   const t = copy.yield;
   const rate = formatYearlyRate(price.accrual.ratePerDay, locale);
   const none = statement.bonds === 0n;
@@ -40,6 +35,7 @@ function Yield({ visit }: { visit: Visit }) {
   );
   return (
     <Screen
+      back="/account"
       intro={
         <>
           <Title>{t.title}</Title>
@@ -69,20 +65,10 @@ function Yield({ visit }: { visit: Visit }) {
             <Line label={t.day} testId="yield-day" figure="font-medium text-positive">
               {gain(day, FINE)}
             </Line>
-            {none || earning.since === null || earning.since < CENT ? null : (
-              <>
-                <Hairline className="my-0.5" />
-                <Line label={t.since} testId="yield-since" figure="font-medium text-positive">
-                  {gain(earning.since)}
-                </Line>
-              </>
-            )}
           </Document>
         </>
       }
     >
-      {/* In the sheet the same bars are right behind it. */}
-      {inSheet || none ? null : <GrowthChart visit={visit} earning={earning} />}
       <Document>
         <p className="text-body font-semibold">{t.one}</p>
         <p className="numeric text-[28px] font-medium leading-[1.1]" data-testid="bond-value">

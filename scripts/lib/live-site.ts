@@ -60,7 +60,7 @@ export function attacksInSource(screen: string): string {
 /** What of the README the site does not have, in words. Empty when it has everything. */
 export function missingOnSite(state: SiteState, attacks: string): string[] {
   return [
-    ...(state.oneTap ? [] : ["the button for a test account"]),
+    ...(state.oneTap ? [] : ["the way in without signing in"]),
     ...(state.proof ? [] : ["`/proof`"]),
     ...(state.accounts ? [] : ["`/accounts`"]),
     ...(state.attacks === attacks ? [] : [`${attacks} attacks in Break It (it had ${state.attacks})`]),
@@ -73,7 +73,7 @@ export function siteFigures({ checkedAt, state }: SiteRecord, attacks: string): 
   return {
     "site-state":
       missing.length === 0
-        ? `When last checked, on ${day}, it had the button for a test account, \`/proof\`, \`/accounts\` and ${attacks} attacks in Break It, as this repository has.`
+        ? `When last checked, on ${day}, it had the way in without signing in, \`/proof\`, \`/accounts\` and ${attacks} attacks in Break It, as this repository has.`
         : `**The site is behind this repository.** When last checked, on ${day}, it did not have: ${missing.join(", ")}.`,
     "site-proof": state.proof ? `it answered on ${day}` : `it is not there yet: the address answered 404 on ${day}`,
     "break-it-attacks": attacks,

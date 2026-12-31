@@ -1,0 +1,170 @@
+/*
+ * How it works. As it comes it is a plain section with three still scenes, one
+ * under another. With `data-moving`, which only the script writes, the track is
+ * long, the stage stays in the window while the page scrolls along it, and the
+ * three steps go up through it like one strip.
+ */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  padding-top: 32px;
+}
+
+.head {
+  display: flex;
+  min-height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* There is nothing to skip until something moves. */
+.skip,
+.progress {
+  display: none;
+}
+
+.steps {
+  display: grid;
+  gap: 48px;
+  margin-top: 20px;
+}
+
+/* The picture over its words, and beside them where there is room. */
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 16px;
+}
+
+/*
+ * As wide as the window lets it, over the edges of the column on a tablet. It
+ * keeps its shape at every size, and what is in it is measured by its width (`cqw`).
+ */
+.scene {
+  --widest: min(100vw - 40px, 600px);
+  position: relative;
+  justify-self: center;
+  width: var(--widest);
+  aspect-ratio: 100 / 87;
+  container-type: inline-size;
+  isolation: isolate;
+  user-select: none;
+  pointer-events: none;
+}
+
+.piece {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--metal);
+  stroke-width: 0.3;
+}
+
+.spark {
+  stroke: var(--ink-soft);
+  stroke-width: 0.5;
+}
+
+/* It grows and shrinks around the middle of the arch. */
+.niche {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 47.1%;
+}
+
+.track[data-moving] {
+  height: 450svh;
+}
+
+.track[data-moving] .stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding-top: 12px;
+}
+
+.track[data-moving] .skip {
+  display: inline-flex;
+}
+
+.track[data-moving] .progress {
+  display: block;
+  flex-shrink: 0;
+  height: 2px;
+  margin-top: 8px;
+  background: linear-gradient(var(--ink) 0 0) 0 / calc(var(--progress, 0) * 100%) 100% no-repeat var(--line);
+}
+
+/* From the line of the progress to the foot of the window. What is over or under it is not seen, but a reader of the screen still has the three texts. */
+.track[data-moving] .steps {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  margin-top: 0;
+  overflow-y: clip;
+}
+
+/* The bar of places covers the foot of a phone's window. */
+.track[data-moving] .step {
+  grid-area: 1 / 1;
+  padding-bottom: var(--bar);
+  translate: 0 calc(var(--place, 0) * 100%);
+  will-change: translate;
+}
+
+/* No taller than what the window leaves over the words. */
+.track[data-moving] .scene {
+  width: min(var(--widest), max(80px, (100svh - var(--bar) - 200px) * 1.15));
+}
+
+.track[data-moving] [data-part] {
+  will-change: translate, scale, opacity;
+}
+
+@media (min-width: 64rem) {
+  .stage {
+    padding-top: 56px;
+  }
+
+  .steps {
+    gap: 72px;
+    margin-top: 40px;
+  }
+
+  .step {
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 720px);
+    align-items: center;
+    gap: 56px;
+  }
+
+  .words {
+    grid-area: 1 / 1;
+  }
+
+  .scene {
+    --widest: 100%;
+    grid-area: 1 / 2;
+  }
+
+  .track[data-moving] .stage {
+    padding-top: 24px;
+  }
+
+  .track[data-moving] .scene {
+    width: min(100%, (100svh - 110px) * 1.15);
+  }
+}

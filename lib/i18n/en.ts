@@ -28,7 +28,7 @@ export const en: Copy = {
     proof: "The last complete loan",
     accounts: "Accounts that used Potosí",
     profile: "Profile",
-    operations: "Your operations",
+    operations: "Your activity",
   },
   header: {
     note: { mock: "Simulation, no real money", testnet: "Demo with test money" },
@@ -37,18 +37,16 @@ export const en: Copy = {
     toAccount: "Potosí, go to your account",
     language: "Language",
     network: {
-      label: "Network",
       mock: "Simulation",
       testnet: "Testnet",
       mainnet: "Mainnet",
-      soon: "Mainnet is not available yet: this is still test money.",
     },
     places: { account: "Your account", bonds: "Your bonds", dollars: "Your dollars" },
     /** The name of the button that turns the page dark. */
     dark: "Dark mode",
     /** The bar of places: the name of the bar, and one word for each. */
     menu: "Sections",
-    nav: { home: "Home", account: "Account", yield: "Earnings", profile: "Profile" },
+    nav: { home: "Home", account: "Account", activity: "Activity", profile: "Profile" },
   },
   footer: {
     label: "More of Potosí",
@@ -87,11 +85,10 @@ export const en: Copy = {
   enter: {
     coin: "Potosí · Vale un Potosí · ",
     picture: "The historic Villa Imperial of Potosí at the foot of Cerro Rico, with a ribbon of silver around the hill and a silver coin that bears the mark of Potosí",
+    /** Goes to the end of the moving drawings of how it works. */
+    skip: "Skip animation",
     /** What is drawn beside each text further down. */
     pictures: {
-      buy: "One hand offers three silver coins and another a certificate with the Cerro Rico on it",
-      earn: "An hourglass and three stacks of coins, each one taller, in front of a certificate",
-      borrow: "A certificate kept in an open chest and, beside it, a hand holding dollar bills",
       yield: "A building with columns and the flag of the United States, with a certificate and coins in front",
       cost: "Two equal stacks of coins on either side of an account book, with an arrow from one to the other",
       risk: "A tilted balance: the coins weigh more than the certificate",
@@ -104,14 +101,6 @@ export const en: Copy = {
     },
     title: "Your Treasury bonds earn. Take out dollars without selling them.",
     lead: "Potosí lends you dollars and your bonds stay as backing. They are still yours, and you give the dollars back whenever you want.",
-    example: {
-      mark: "Example",
-      bonds: "{count} bonds are worth",
-      yearly: "They earn {rate} a year",
-      yearlyAmount: "+{amount}",
-      take: "You can take out up to",
-      cost: "Interest on those dollars",
-    },
     begin: "Start",
     start: "Start with a test account",
     startNote: "With test money and no sign-up.",
@@ -135,22 +124,33 @@ export const en: Copy = {
     network: "Stellar test network. None of this is real money.",
     simulated: "A simulation in your browser. None of this is real money.",
     proof: "See the last complete loan on the network",
-    more: "Read more",
     questions: {
       yield: {
         title: "Where does the yield come from?",
         text: "Each bond is a share of United States Treasury bills, which pay interest. That is why it is worth a little more every day.",
-        more: "Potosí does not pay that yield, and does not keep any of it either.",
+        rate: "They earn {rate} a year",
+        also: [
+          "The Treasury pays that yield, not Potosí, and Potosí keeps none of it.",
+        ],
       },
       cost: {
         title: "What does it cost me?",
-        text: "Taking out dollars has no interest and no fee: you give back exactly what you took. Potosí only charges if you sell it bonds or swap for them.",
-        more: "No other person lends them: Potosí creates them against your bonds and erases them when you give them back. It only charges if you sell it bonds ({sell}) or swap dollars for bonds with it ({swap}). The network charges a very small cost of its own for each operation.",
+        text: "Taking out dollars has no interest and no fee: you give back exactly what you took.",
+        also: [
+          "Potosí only charges if you sell it bonds ({sell}) or swap dollars for bonds with it ({swap}).",
+          "No other person lends them: Potosí creates them against your bonds and erases them when you give them back.",
+          "The network charges a very small cost of its own for each operation.",
+        ],
       },
       risk: {
         title: "What can go wrong?",
         text: "If your bonds lose a lot of value and your debt is over {line} of what they are worth for {delay}, part of them can be used to pay it.",
-        more: "Potosí sends no warnings: your account tells you how close you are. Once you owe more than {swap} of what they are worth, somebody else can already swap their dollars for some of your bonds: you lose no value, because your debt goes down by the same. Whoever issues the bonds can freeze them. And this is a test network: it can fail or start again from zero.",
+        also: [
+          "Once you owe more than {swap}, somebody else can already swap their dollars for some of your bonds. You lose no value: your debt goes down by the same.",
+          "Your account tells you how close you are. Potosí sends no warnings.",
+          "Whoever issues the bonds can freeze them.",
+          "This is a test network: it can fail or start again from zero.",
+        ],
       },
     },
   },
@@ -293,8 +293,6 @@ export const en: Copy = {
   account: {
     title: "Your bonds are worth",
     about: "This page shows the bonds, the dollars and the operations of the account you use in this browser, so without one there is nothing to show. What anybody can look at:",
-    today: "+{amount} today · {rate} a year",
-    perDay: "{rate} a year · about {amount} a day",
     rate: "{rate} a year",
     since: "{amount} earned",
     how: "How it earns",
@@ -321,7 +319,6 @@ export const en: Copy = {
       soFar: "{when}, so far",
       past: "{when}",
       ahead: "{when}, expected",
-      whole: "expected by its end: {amount}",
       said: "{caption}: {amount}",
       chart: "What your bonds earn, in bars. {read}.",
       chartOne: "What one bond earns, in bars. {read}.",
@@ -399,7 +396,7 @@ export const en: Copy = {
     },
     certificate: "Investment certificate",
     operations: "Your operations",
-    noneYet: "There are none yet. Everything you do with your account will appear here, like buying or selling bonds and taking out or giving back dollars, each with its receipt.",
+    noneYet: "Everything you do with your account will appear here, like buying or selling bonds and taking out or giving back dollars, each with its receipt.",
     noOperations: "We could not read your operations.",
   },
   bonds: {
@@ -450,7 +447,6 @@ export const en: Copy = {
     day: "Each day",
     month: "Each month",
     year: "Each year",
-    since: "Earned so far",
     tiny: "less than a cent",
   },
   amount: {
@@ -458,6 +454,7 @@ export const en: Copy = {
     share: "{amount}, {share} of what is possible",
     details: "Details",
     less: "Type a smaller amount",
+    more: "Type a larger amount",
     notANumber: "Type numbers only.",
     tooManyDecimals: "At most {count} decimals.",
     marks: "We cannot read that amount. Here decimals take a point and thousands a comma, as in {example}.",
@@ -524,6 +521,7 @@ export const en: Copy = {
     amount: "Amount in dollars",
     upTo: "You can take out up to {amount}.",
     above: "That is more than you can take out: up to {amount}.",
+    below: "The least you can take out is {amount}.",
     review: "If you confirm",
     use: "You will use of your limit",
     near: "At the edge of your limit: if your bonds lose {fall} for {delay}, part of them can be used to pay your debt.",
@@ -843,7 +841,8 @@ export const en: Copy = {
   },
   /** Every operation of the account, by day. */
   history: {
-    title: "Your operations",
+    title: "Your activity",
+    none: "Nothing yet",
     today: "Today",
     yesterday: "Yesterday",
     done: "Done",
@@ -897,6 +896,28 @@ export const en: Copy = {
     reason: "Potosí's answer: {error}. Its price sources were all too far from the official value, so there was no price to lend at.",
     counting: "The third loan was in XLM, counted here at the price the same source gave.",
     sources: "Where each number comes from",
+  },
+  closing: {
+    title: "Closing a loan over the line",
+    intent: "The bonds lose value, a loan goes over {line} of what they are worth, somebody reports it, and after {delay} anybody can close it.",
+    run: "Run this case",
+    again: "Run it again",
+    simulated: "Simulated run, no network. The fall is set for this case and the clock is moved forward. The rules and the wait are those of the deployed contracts.",
+    loan: "An account deposits {bonds} bonds and takes out all it can: {dollars}.",
+    fall: "Each bond falls from {before} to {after} in {reports} daily reports. The loan may now be {line} at most, so it is over the line.",
+    reported: "Somebody reports it. Closing it at once is refused: {error}.",
+    closed: "After {delay}, somebody pays the whole debt and receives bonds for it.",
+    who: "Who",
+    gave: "Gave",
+    got: "Received",
+    closer: "Whoever closed it",
+    borrower: "Whoever borrowed",
+    amount: "{count} bonds",
+    cancelled: "A debt of {dollars}, cancelled",
+    gain: "The bonds given are worth {worth}: {gain} more than what was paid for them.",
+    kept: "Whoever borrowed owes nothing, can withdraw the other {bonds} bonds, and keeps the {dollars} taken out.",
+    live: "Your copy on testnet cannot show this: the contracts accept no wait shorter than {delay}, and no fall this large in one visit. An earlier version of them ran it there, with a wait of a minute.",
+    record: "That run, with its transactions",
   },
   builders: {
     title: "Add it to your wallet app",

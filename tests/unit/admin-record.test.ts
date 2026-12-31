@@ -62,6 +62,8 @@ describe("the record of who signs for the admin", () => {
 
   it("takes holders as said on the command line, never a secret key in their place", () => {
     expect(parseHolder(`${keys[0]}:maria:a friend: from school`)).toEqual({ key: keys[0], who: "maria", relation: "a friend: from school" });
+    // A holder who does not want to be named is a label.
+    expect(parseHolder(`${keys[1]}:signer 2:a co-signer, not named`)).toEqual({ key: keys[1], who: "signer 2", relation: "a co-signer, not named" });
     expect(() => parseHolder(`${keys[0]}:maria`)).toThrow(/--holder/);
     expect(() => parseHolder(`${admin.secret()}:me:author`)).toThrow(/--holder/);
   });

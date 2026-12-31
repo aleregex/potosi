@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
 import { Keypair, Networks } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import {
@@ -136,6 +137,9 @@ describe("with two other people who keep their own keys", () => {
     expect(run.match(/--sign-with-key [\w-]+/g)).toEqual(["--sign-with-key potosi-issuer", "--sign-with-key potosi-issuer"]);
     expect(prove.commands).not.toContain("keys generate");
     expect(run.match(/stellar tx send --network testnet signed-potosi-admin-\d\.xdr/g)).toHaveLength(2);
+    // Whoever has a wallet extension and no CLI is sent to the section that says how.
+    const section = /docs\/running\.md, "([^"]+)"/.exec(prove.commands)![1];
+    expect(readFileSync("docs/running.md", "utf8")).toContain(`\n### ${section}\n`);
   });
 
   it.each([

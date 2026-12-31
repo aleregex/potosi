@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { coverageProblems, COVERAGE_FILE, percent, sum, type CoverageRecord } from "../../scripts/lib/coverage";
-import { mutationProblems, MUTATION_FILE, readOutcomes, sourcesOf, vitestOutcome, withReasons, type MutationRecord, type Survivor } from "../../scripts/lib/mutation";
+import { mutationProblems, MUTATION_FILE, readOutcomes, settledOutcome, sourcesOf, vitestOutcome, withReasons, type MutationRecord, type Survivor } from "../../scripts/lib/mutation";
 import { mutantsOf } from "../../scripts/lib/mutation-ts";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -101,6 +101,38 @@ describe("the outcome of a run of Vitest", () => {
     const report = structuredClone(reports.thrown) as { testResults: { assertionResults: { failureMessages: string[] }[] }[] };
     report.testResults[0].assertionResults[0].failureMessages = ["AssertionError: expected 'Test timed out in 5ms' to be 'ok'"];
     expect(vitestOutcome(1, JSON.stringify(report))).toBe("caught");
+  });
+});
+
+describe("a run that stops at the first failed test", () => {
+  // Vitest 5.1.2 with --bail=1 can end before it writes down the test that failed: every file "failed", with no message and no failed test.
+  const cutShort = JSON.stringify({ testResults: [{ status: "failed", message: "", assertionResults: [{ status: "pending", failureMessages: [] }] }] });
+  const settle = async (...answers: { code: number | null; report: string | null }[]) => {
+    const asked: boolean[] = [];
+    const outcome = await settledOutcome(async (bail) => {
+      asked.push(bail);
+      return answers[asked.length - 1];
+    });
+    return { outcome, asked };
+  };
+
+  it("runs again to the end when the report does not say which test failed", async () => {
+    expect(await settle({ code: 1, report: cutShort }, { code: 1, report: JSON.stringify(reports.assertion) })).toEqual({ outcome: "caught", asked: [true, false] });
+  });
+
+  it("is a timeout when the whole run names no failed test either", async () => {
+    expect(await settle({ code: 1, report: cutShort }, { code: 1, report: JSON.stringify(reports.testTimeout) })).toEqual({ outcome: "timeout", asked: [true, false] });
+    expect(await settle({ code: 1, report: cutShort }, { code: null, report: null })).toEqual({ outcome: "timeout", asked: [true, false] });
+  });
+
+  it("is not missed because the second run passed", async () => {
+    expect(await settle({ code: 1, report: cutShort }, { code: 0, report: null })).toEqual({ outcome: "timeout", asked: [true, false] });
+  });
+
+  it("runs once when the first run settles it, or had to be stopped", async () => {
+    expect(await settle({ code: 1, report: JSON.stringify(reports.assertion) })).toEqual({ outcome: "caught", asked: [true] });
+    expect(await settle({ code: 0, report: null })).toEqual({ outcome: "missed", asked: [true] });
+    expect(await settle({ code: null, report: null })).toEqual({ outcome: "timeout", asked: [true] });
   });
 });
 

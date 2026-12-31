@@ -24,11 +24,12 @@ Published app: https://potosi-lemon.vercel.app
 12. [Adding a tester](#adding-a-tester)
 13. [Publishing the client package](#publishing-the-client-package)
 14. [Adding a builder](#adding-a-builder)
-15. [Publishing the app](#publishing-the-app)
-16. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
-17. [What is not finished](#what-is-not-finished)
-18. [When something does not work](#when-something-does-not-work)
-19. [Repository layout and documentation](#repository-layout-and-documentation)
+15. [Recording a review from outside](#recording-a-review-from-outside)
+16. [Publishing the app](#publishing-the-app)
+17. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
+18. [What is not finished](#what-is-not-finished)
+19. [When something does not work](#when-something-does-not-work)
+20. [Repository layout and documentation](#repository-layout-and-documentation)
 
 ## Run it in one minute
 
@@ -158,10 +159,12 @@ pnpm mutants             # do the tests notice small changes in the money rules?
 pnpm coverage            # which code the tests run, about 4 minutes; needs two Rust tools (docs/verification.md)
 pnpm proof               # checks every claim in docs/claims.json against testnet
 pnpm market:figure       # how much USTRY is on mainnet and in pools, read only (docs/market.md)
+pnpm market:round-trips --check # who sold a bond for dollars and bought it back: the record, and its operations looked up on mainnet (docs/market.md)
 pnpm mainnet:plan        # what a small mainnet run would cost, read only (docs/mainnet.md)
 pnpm testers:add --check # checks every named tester again, on testnet and GitHub (see below)
 pnpm builders:add --check # reads every recorded builder's repository again (see below)
-pnpm readme:figures      # writes README.md from docs/templates/README.template.md and the records, and the numbers of JUDGE.md and four pages of docs/; --check only compares; --update counts the tests again; --site after each deployment
+pnpm reviews:add --check # reads the issue of every recorded review from outside again, and takes in what the reviewer confirmed (see below)
+pnpm readme:figures      # writes README.md from docs/templates/README.template.md and the records, and the numbers of JUDGE.md and six pages of docs/; --check only compares; --update counts the tests again; --site after each deployment
 ```
 
 ### Proofs with real testnet transactions
@@ -234,7 +237,7 @@ The rules in short: borrow up to 90% of the bonds' value while the official pric
 
 ### Prices that refresh themselves
 
-When a visitor opens the first screen, the account or **Take out dollars** and a source's reading is over 60 minutes old, the page asks the app's own `POST /api/prices`. The route does one round of `scripts/report-nav.ts`, with the same code (`mirrorRound` in `scripts/lib/report-nav.ts`): it copies USTRY's newest official value if it is newer, and refreshes the three stand-in sources. The page says "Updating prices" and goes on. If it fails, the page says that prices are being updated and offers another try and the recorded loan. It needs no `stellar` CLI: `services/prices` signs with the SDK.
+When a visitor opens the first screen, the account or **Take out dollars** and a source's reading is over 60 minutes old, the page asks the app's own `POST /api/prices`. The route does one round of `scripts/report-nav.ts`, with the same code (`mirrorRound` in `scripts/lib/report-nav.ts`): it copies USTRY's newest official value if it is newer, and refreshes the three stand-in sources. The first screen says "Updating prices" in one quiet line under its button and goes on; the account says it to a screen reader only, and **Take out dollars** says it while there is no price to take them at. If it fails, the page says that prices are being updated and offers another try and the recorded loan. It needs no `stellar` CLI: `services/prices` signs with the SDK.
 
 **Who may write what, on testnet** (the contracts deployed on 2026-12-30):
 
@@ -296,7 +299,7 @@ The admin of the testnet contracts is a classic account, `potosi-issuer`, with o
 
 ```bash
 pnpm admin:signers           # the account now, and the commands in order
-pnpm admin:signers --check   # signers, weights and thresholds; exits 0 only with 3 signers and 2 of them needed
+pnpm admin:signers --check   # signers, weights and thresholds; exits 0 only with 3 signers and 2 of them needed. Today: "NOT 2 of 3", and 1
 ```
 
 The script only reads the account. It prints what to paste: the two new keys, one `set-options` transaction with all the changes, the check, a transaction per new key that changes nothing and proves that it signs, and the way back.
@@ -324,18 +327,48 @@ The script only reads the account. It prints what to paste: the two new keys, on
    stellar tx sign --sign-with-key potosi-admin --network testnet prove-potosi-admin-2.xdr > signed-potosi-admin-2.xdr
    ```
 
-   (the third uses the `3` in both names) and sends `signed-….xdr` back. The owner runs `stellar tx send --network testnet signed-potosi-admin-2.xdr` and expects `"status": "SUCCESS"`. A file stops being valid once the admin has sent anything else.
+   (the third uses the `3` in both names; with a wallet extension, see [below](#if-a-signer-uses-a-wallet-extension-instead-of-the-cli)) and sends `signed-….xdr` back. The owner runs `stellar tx send --network testnet signed-potosi-admin-2.xdr` and expects `"status": "SUCCESS"`. A file stops being valid once the admin has sent anything else. If the CLI says `transaction submission timeout`, the fee was too low for how busy testnet was: build the transaction again with a higher `--inclusion-fee`, in stroops. The printed contract calls and deploys carry none, and take the same option.
 
-4. Record it. Names or handles and the relation to the author are as the owner types them, and are published:
+4. Record it. The name and the relation to the author are as the owner types them, and are published:
 
    ```bash
    pnpm admin:signers --record \
-     --holder "<G of the admin>:<name>:author" \
-     --holder "<G of the second>:<name>:<relation to the author>" \
-     --holder "<G of the third>:<name>:<relation to the author>"
+     --holder "<G of the admin>:<name or label>:author" \
+     --holder "<G of the second>:<name or label>:<relation to the author>" \
+     --holder "<G of the third>:<name or label>:<relation to the author>"
    ```
 
+   Nobody has to be named: a neutral label is accepted, such as `"<G...>:signer 2:a co-signer, not named"`. The three public keys are public either way, on the account itself. **A label must not say or suggest that a key is somebody else's when the owner holds it**: write then `signer 2:the author's own second key`.
+
    It refuses unless testnet shows exactly those three with 2 needed, finds the transaction that set them and writes `docs/evidence/admin-signers.json`. Commit the file. `pnpm judge` then checks that the recorded transaction, signed by the admin's key, adds those two keys and sets the thresholds; `pnpm judge --live` that testnet still shows the three signers. Neither can tell who holds a key, or that the three are kept in three places: that is the word of whoever recorded it.
+
+### If a signer uses a wallet extension instead of the CLI
+
+[Stellar Lab](https://lab.stellar.org) signs with a wallet extension, Freighter among them, in the place of `stellar tx sign` in step 3. The owner's commands stay the same. The other person installs nothing else, and **never types a secret key**: the Lab also has a tab for that, and it is not the one to use.
+
+1. The signer sets Freighter to **Testnet**, chooses the account that will sign and sends the owner its public address, `G...`. The account needs no funds.
+2. The owner runs `pnpm admin:signers --second-key <G...> --third-key <G...>` and pastes what it prints, up to the line that writes `prove-potosi-admin-2.xdr`. Then, instead of the file, the owner can send a link that opens the Lab on testnet with the transaction in it:
+
+   ```bash
+   node -p '"https://lab.stellar.org/transaction/cli-sign?" + new URLSearchParams({ networkPassphrase: "Test SDF Network ; September 2015", xdr: require("node:fs").readFileSync("prove-potosi-admin-2.xdr", "utf8").trim() })'
+   ```
+
+   Without the link, the signer chooses **Testnet** at the top of [Import transaction](https://lab.stellar.org/transaction/import) and pastes the text of the file.
+3. The signer reads the operations shown. The proof has one, **Bump sequence** to 0, which changes nothing. The Lab says "All required signatures are included. You can proceed to submit": it does not look at the 2 of 3. **Do not submit.** Press step **2, Sign transaction**, on the list of steps, then the tab **Wallet extension**, **Sign with wallet**, **Freighter**, and confirm in the extension.
+4. Two rows must be listed now, the owner's signature and one marked "Existing signer (unverified)". Under **Signed transaction**, the signer changes **JSON** to **XDR**, presses the copy button beside it and sends the text to the owner.
+5. The owner saves that text as `signed-potosi-admin-2.xdr` and sends it as in step 3: `stellar tx send --network testnet signed-potosi-admin-2.xdr`. It holds both signatures, so there is nothing to combine.
+
+**If only the signer's row is there**, or the owner has not signed yet, the owner adds the missing signature to what came back, because `stellar tx sign` appends to the ones there are:
+
+```bash
+stellar tx sign --sign-with-key potosi-issuer --network testnet signed-potosi-admin-2.xdr | stellar tx send --network testnet
+```
+
+Before that, compare the transaction hash that the CLI prints with the one the Lab showed: the owner should sign only what the owner built. `stellar tx sign --sign-with-lab` is not a way back to the CLI: [its page](https://developers.stellar.org/docs/build/guides/cli/tx-sign) says that the transaction then has to be sent from the Lab.
+
+**Where this comes from.** That the Lab signs with the extension and gets the signed XDR back: [Stellar's guide](https://developers.stellar.org/docs/build/guides/freighter/sign-soroban-xdrs), which calls the extension Varial, its new name. The link is in no guide that we found: it is the page the CLI's own `--sign-with-lab` opens, read in [the Lab's source](https://github.com/stellar/laboratory/blob/main/src/app/%28sidebar%29/transaction/cli-sign/page.tsx), and could change; pasting does not depend on it. **What was tried**, on 30 December 2026, on the published Lab, with a throwaway testnet account that needs 2 of 3 and the CLI 26.1.0: both orders ended in `"status": "SUCCESS"` with two signatures, the owner first ([`0e81c965…`](https://stellar.expert/explorer/testnet/tx/0e81c9650f2bf1d826bfdab311be93c07c79ef024f2894081a70905380d9b4be)) and the wallet first ([`f0bb73f7…`](https://stellar.expert/explorer/testnet/tx/f0bb73f7a3b969dccd3104a3f155f27af485a2862cdd962c7c9b23d09593c00a)). **What was not:** the extension itself. A stand-in answered in its place, as in our tests.
+
+### Undoing it, and calls by the admin
 
 **To undo** on testnet, run `pnpm admin:signers` with the same `--second-key` and `--third-key` and paste the block titled **Undo**. It takes two signatures: the second of the three signs the file as in step 3. Then delete `docs/evidence/admin-signers.json`, or `pnpm judge --live` fails.
 
@@ -360,33 +393,61 @@ Keeps working, because it uses other keys or none: the app, its sponsor and its 
 
 ## Records of runs with a wallet extension and a passkey
 
-The automated tests use a stand-in that answers in the wallet extension's place, and a simulated passkey reader. A run by a person with the real thing is recorded from the public ledger. Nothing is signed or sent by the script.
+The automated tests use a stand-in that answers in the place of the wallet extension or of Pollar, and a simulated passkey reader. A run by a person with the real thing is recorded from the public ledger. The script needs no key: nothing is signed or sent. There are five kinds:
 
-**A wallet extension.** On https://potosi-lemon.vercel.app, with the Varial (Freighter) extension set to testnet:
+| `--kind` | How the account entered | Where |
+|---|---|---|
+| `pollar-google` | **Continue with Google** | The published site |
+| `pollar-wallet` | **Use my wallet** | The published site |
+| `pollar-passkey` | **Use my fingerprint or face** | The published site |
+| `wallet` | **Connect my wallet**, the app's own | A run without a key of Pollar's |
+| `passkey` | **Enter with your fingerprint or face**, the app's own | A deployment without a key of Pollar's, at the address of the published site: a passkey signature names its site |
 
-1. **I have a digital wallet, or I prefer my fingerprint**, then **Connect my wallet**, and approve in the extension.
-2. **Get 1,000 test bonds**, **Deposit bonds**, **Take out dollars**, then **Give dollars back** with **Max**, then **More options**, **Withdraw bonds** with **Max**. The extension asks to sign each one.
-3. Copy the account's address (the button **Copy account address**, or the extension's) and run, in a clone:
+### Through Pollar
+
+On https://potosi-lemon.vercel.app/login, once for each of the three:
+
+1. Enter with the button of the table. For **Use my wallet**, set the extension to testnet first, and choose it in the list. For **Use my fingerprint or face**, choose **Create one** the first time.
+2. Get test bonds, **Deposit bonds**, **Take out dollars**, then **Give dollars back** with **Max**, then **More options**, **Withdraw bonds** with **Max**. All four after the bonds are needed, in one account.
+3. Copy the account's address, which starts with `G` (**Copy the address**, on the profile), and run the one that fits, in a clone:
+
+   ```bash
+   pnpm real-run:record --kind pollar-google --account <G...> --by "<name or handle>" --device "<phone, browser>" --site https://potosi-lemon.vercel.app
+   pnpm real-run:record --kind pollar-wallet --account <G...> --by "<name or handle>" --device "<browser, extension and version, computer>" --site https://potosi-lemon.vercel.app
+   pnpm real-run:record --kind pollar-passkey --account <G...> --by "<name or handle>" --device "<phone, browser, what was touched>" --site https://potosi-lemon.vercel.app
+   ```
+
+`--site` is where you say you made it. A run on any other site is refused. The record keeps two things apart:
+
+| In the record | What it holds | Who says so |
+|---|---|---|
+| `transactions`, `ledger.fees` | The four transactions, signed by the account, and for each one who paid the network, how much, and whether that was the account itself or another one | The ledger. `pnpm judge` computes it again from the envelopes and results |
+| `stated` | That it was Google, a wallet or a passkey, that it was through Pollar, that an account which paid for another is Pollar's, who made the run, on what device and on which site | Whoever recorded it. The ledger does not show it |
+
+For Google and the passkey another account has to have paid every fee, as Pollar does for the wallets it keeps. For an own wallet either is accepted, and the record says which. A loan is recorded one way only: the same transactions under a second kind are refused. The deposits that [entry.md](entry.md#signing-in-through-pollar) lists as made at `localhost` never count.
+
+### The app's own ways in
+
+The published site has a key of Pollar's, so it does not offer these two. They need an app [without that key](app.md#the-ways-in):
+
+1. **I have a wallet, or I use my fingerprint**, then **Connect my wallet**, with the Varial (Freighter) extension set to testnet, or **Enter with your fingerprint or face**, on a device with a reader or a security key.
+2. The same loan as above.
+3. Copy the address, which starts with `C` for a passkey, and run:
 
    ```bash
    pnpm real-run:record --kind wallet --account <G...> --by "<name or handle>" --device "<browser, extension and version, computer>"
-   ```
-
-**A passkey.** The same site, on a phone or computer with a fingerprint or face reader, or a security key:
-
-1. **I have a digital wallet, or I prefer my fingerprint**, then **Enter with your fingerprint or face**.
-2. The same steps as above.
-3. Copy the address, which starts with `C`, and run:
-
-   ```bash
    pnpm real-run:record --kind passkey --account <C...> --by "<name or handle>" --device "<phone or computer, browser, what was touched>"
    ```
 
-Each prints the four transactions and `recorded the … run of … in docs/evidence/real-runs.json`, or says which step it did not find. Run it within about seven days of the loan: after that the public RPC no longer has it. Commit the file.
+### What each one prints, and what it shows
 
-**What the checks can tell.** `pnpm judge` decodes the transactions: bonds set aside, dollars out, everything given back and every bond withdrawn, in that order, on the deployed vault, signed. For a wallet, each was sent by the account and was valid for longer than the minute that the app's test account gets. For a passkey, each was paid by a sponsor and its passkey signature was made on the published site, not on a copy on somebody's computer. `pnpm judge --live` compares them with testnet, and checks that the passkey account runs the account code of this project. **What they cannot tell:** that an extension held the key, that a real reader and not a simulated one signed, who did it or on what device. Those are the word of whoever is named.
+Each prints the four transactions and `recorded the … run of … in docs/evidence/real-runs.json`, or says which step it did not find and writes nothing. Run it within about seven days of the loan: after that the public RPC no longer has it. To try a command without touching the record, add `--out <another file>`. Commit `docs/evidence/real-runs.json`.
 
-**After recording**, two lines of this page under [What is not finished](#what-is-not-finished) can be rewritten, each only for the run that was recorded. The README has both in one line, which starts **No run with a real wallet extension**: change it in its template, `docs/templates/README.template.md`, to say only what is still missing, and run `pnpm readme:figures`.
+**What the checks can tell.** `pnpm judge` decodes the transactions: bonds set aside, dollars out, everything given back and every bond withdrawn, in that order, on the deployed vault, signed. For a wallet, and for every run through Pollar, each was sent by the account and was valid for longer than the minute that the app's test account gets. Through Pollar, also who paid. For the app's passkey, each was paid by a sponsor and its passkey signature was made on the published site, not on a copy on somebody's computer. `pnpm judge --live` compares them with testnet, and checks that the passkey account runs the account code of this project. **What they cannot tell:** that an extension held the key, that a real reader and not a simulated one signed, that Google or a passkey opened a wallet that Pollar keeps, who did it or on what device. Those are the word of whoever is named.
+
+**After recording a run through Pollar**, add its row to the table "Whole loans on the published site" of [entry.md](entry.md#signing-in-through-pollar), and correct what the README's template says is not recorded.
+
+**After recording one of the app's own**, two lines of this page under [What is not finished](#what-is-not-finished) can be rewritten, each only for the run that was recorded. The README has both in one line, which starts **No loan made with a real wallet extension or a real passkey is recorded**: change it in its template, `docs/templates/README.template.md`, to say only what is still missing, and run `pnpm readme:figures`.
 
 The line that starts **A wallet of your own** becomes:
 
@@ -394,7 +455,7 @@ The line that starts **A wallet of your own** becomes:
 - **A wallet of your own** made a whole loan on testnet with the extension itself ([the record](evidence/real-runs.json), which `pnpm judge --live` compares with testnet). That it was the extension is the word of whoever ran it. The automated test still answers in its place ([what that covers](simulated.md#testnet)).
 ```
 
-The line that starts **Passkey accounts** becomes:
+The line that starts **The app's own passkey accounts** becomes:
 
 ```markdown
 - **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](entry.md#not-done): losing the passkey loses the account. Our sponsor, which pays their fees, is not audited either. One whole loan with a real passkey [is recorded](evidence/real-runs.json); that the reader was real is the word of whoever ran it ([what else is proven](entry.md#what-is-proven-and-what-is-not)).
@@ -406,7 +467,16 @@ Then also correct the same statement in [simulated.md](simulated.md#testnet) (th
 
 For the owner. It needs a network and no key.
 
-Whoever finishes a loan on testnet and takes their bonds back finds **Say it on GitHub** under the receipt. It opens a new issue of this repository with their account and their agreement already written, and they press Submit. Then, with the number of that issue:
+What to ask of a tester, on https://potosi-lemon.vercel.app. The last three steps are easy to miss, and without step 4 the loan is not complete and the command below refuses it:
+
+1. **Start**, **Enter without signing in**, **Get 1,000 test bonds**.
+2. **More**, **Deposit bonds**; then **Take out dollars**.
+3. **Give back**, all of it.
+4. On that receipt, **Withdraw bonds** and not **Done**.
+5. On the next receipt, **What if somebody asks for too much? Try it** and not **Done**. Whoever pressed **Done** opens `/free` by its address, in the same browser.
+6. At the foot of that page, **Say it on GitHub**. It needs a GitHub account: GitHub asks whoever is not signed in to do so first, and then opens a new issue of this repository with their account and their agreement already written. They press the button that creates it.
+
+Then, with the number of that issue:
 
 ```bash
 pnpm testers:add --issue 12 --relation "a classmate"
@@ -418,7 +488,7 @@ For somebody who sent you the sentence, or told you, and agreed to be named:
 pnpm testers:add --name "Their name" --account G… --relation "a classmate" --source "in person, at the workshop"
 ```
 
-Leave out `--relation` or `--source` if you do not know: it is recorded as "not stated". `--said "…"` keeps their own words, and `--dry-run` checks everything and writes nothing.
+Leave out `--relation` or `--source` if you do not know: it is recorded as "not stated". `--said "…"` keeps their own words. `--dry-run`, with either form, prints the entry and `dry run: nothing was written`: try it first.
 
 The command reads testnet and refuses an account that is ours, or that did not finish its loan, naming the step that is missing. It writes `docs/evidence/testers.json` and brings `docs/evidence/accounts.json` up to date. Then:
 
@@ -438,10 +508,22 @@ git switch main && git pull && pnpm install
 pnpm client:check --testnet          # must end with "client:check passed, testnet read included"
 pnpm client:pack                     # prints the tarball's path, in dist-client/
 npm view @aleregex/potosi-client     # before the first time: E404, the name is free
+npm publish ./dist-client/aleregex-potosi-client-0.1.0.tgz --access public --dry-run   # what would go up; publishes nothing
 npm login                            # as aleregex; npm asks for the second factor
-npm publish dist-client/aleregex-potosi-client-0.1.0.tgz --access public
+npm publish ./dist-client/aleregex-potosi-client-0.1.0.tgz --access public
 npm view @aleregex/potosi-client     # now shows the version
 ```
+
+The dry run must name `@aleregex/potosi-client`, the version, `LICENSE`, `NOTICE`, `README.md`, `package.json` and otherwise only files under `dist/`, and end with `+ @aleregex/potosi-client@0.1.0`. It needs no login. Keep the `./`: without it npm takes the path for a repository on GitHub and fails.
+
+**After publishing**, check that a stranger can install it, in an empty folder outside this repository:
+
+```bash
+cd "$(mktemp -d)" && npm init -y && npm install @aleregex/potosi-client @stellar/stellar-sdk
+node --input-type=module -e 'import { testnetBackend } from "@aleregex/potosi-client/testnet"; console.log(await testnetBackend({ sponsorUrl: null }).client(null).price())'
+```
+
+It prints the price that the testnet contracts give. Look also at https://www.npmjs.com/package/@aleregex/potosi-client: the licence, Apache-2.0, the link to this repository and the README. If `npm view` still answers E404 right after publishing, wait a minute and ask again.
 
 The version is that of `package.json`: raise it there before publishing again, and after a redeployment of the contracts, whose addresses the package holds. Afterwards, correct the sentences that say it is not on the registry: in [README.md](../README.md), in [market.md](market.md#who-adopts-it) and here.
 
@@ -453,7 +535,47 @@ For the owner. It needs a network, git and no key or account.
 pnpm builders:add --repo https://github.com/somebody/their-app --name "Their name" --built "a savings app" --relation "a classmate"
 ```
 
-The command clones the repository into a temporary folder without signing in and without checking out or running anything, and refuses it when it is not public over https, is under the name of this repository's owner, has no `package.json` that lists `@aleregex/potosi-client`, or no source file that imports it. `--built` and `--relation` are recorded as "not stated" when left out; `--dry-run` writes nothing. Then `pnpm judge --live`, and commit `docs/evidence/builders.json`. To take somebody out, delete their entry. What an entry shows and what it does not: [evidence.md](evidence.md#builders).
+The command clones the repository into a temporary folder without signing in and without checking out or running anything, and refuses it when it is not public over https, is under the name of this repository's owner, has no `package.json` that lists `@aleregex/potosi-client`, or no source file that imports it. `--built` and `--relation` are recorded as "not stated" when left out; `--dry-run` writes nothing. `pnpm builders:add --check` reads every entry again, and says `OK: no builder is recorded yet` while there is none. The repository has to install the package, so [publish it](#publishing-the-client-package) first, or have them install the tarball. Then `pnpm judge --live`, and commit `docs/evidence/builders.json`. To take somebody out, delete their entry. What an entry shows and what it does not: [evidence.md](evidence.md#builders).
+
+## Recording a review from outside
+
+For the owner. It needs a network, git with the full history, and no key or account. The reviewer opens a plain issue titled `Outside review: <name>` and writes all of it, in three parts: **Scope**, **About me** and **Findings**. Then:
+
+```bash
+pnpm reviews:add --source https://github.com/aleregex/potosi/issues/12 --name "Their name" --relation "a classmate" --dry-run
+```
+
+It reads the issue through GitHub's public API, without a token (`GITHUB_TOKEN` or `GH_TOKEN`, if set, only raises the hourly limit), and prints the entry. Without `--dry-run` it writes it to `docs/evidence/reviews.json`, with every finding open and numbered `R1-1`, `R1-2` for the first review, `R2-1` for the second. The text of the issue is copied, never followed or run.
+
+It refuses, and says why, when:
+
+- the author is the owner of the repository, or GitHub says that they can write to it (`OWNER`, `MEMBER` or `COLLABORATOR`);
+- the issue does not say one of these: the commit read; what was read or run, and what was not covered; how long it took; the relation to the author, and with "yes" or "no" whether they were paid; how they agree to be named, which has to be the `--name` given;
+- the commit is not in this repository;
+- a finding is not a heading of the third level, is numbered out of order, or lacks its severity or its place.
+
+`--read "<in short>"` gives fewer words for `README.md` than the reviewer's own on what they read, which it shows otherwise.
+
+What the project answers goes in one finding at a time:
+
+```bash
+pnpm reviews:add --set R1-3=fixed --commit <sha> --test "tests/unit/a.test.ts::name of the test" --command "pnpm exec vitest run tests/unit/a.test.ts"
+pnpm reviews:add --set R1-7=accepted --reason "why it stays"
+pnpm reviews:add --severity R1-7="Low" --reason "why ours is another"   # the reviewer's stays beside it
+```
+
+The states are `open`, `fixed`, `accepted`, `not true today`, `not true` and `waiting for the contract release`. `fixed` is refused without a commit in the history of the branch, a test that exists (the file, and the name in it) and its command, which is shown and never run. `accepted` and the two of `not true` need `--reason`. None of these asks the network.
+
+`pnpm reviews:add --check` reads every issue again. It exits 1 and says what changed when the author edited what is recorded, or when GitHub does not answer. It moves to `confirmed by the reviewer` the findings that a comment of theirs confirms ([the exact rule](review-status.md)), and prints under `READ IT YOURSELF` the comments that come close and do not count. `--dry-run` goes with any of these.
+
+After each change:
+
+```bash
+pnpm readme:figures      # README.md, security.md and review-status.md say what the record says
+pnpm judge --live        # reads each issue once more
+```
+
+and commit `README.md`, `docs/security.md`, `docs/review-status.md` and `docs/evidence/reviews.json`. What an entry shows, and what it does not: [evidence.md](evidence.md#reviews-from-outside).
 
 ## Publishing the app
 
@@ -469,6 +591,8 @@ The app is a standard Next.js build and deploys to Vercel as is.
 
 The sponsor runs inside the app ([`docs/entry.md`](entry.md#on-the-hosted-site)); its daily caps then hold per server instance. It can also run apart, as the long-running service `pnpm sponsor` on a host that stays up, with `POTOSI_SPONSOR_SECRET` and the app's address in `POTOSI_SPONSOR_ORIGINS`.
 
+**The video.** Its link goes in the first lines of the README, beside the site's. Put its https address in `docs/templates/video.json`, as `{ "url": "https://…" }`, and run `pnpm readme:figures`. While it is `null` the README says nothing about a video.
+
 No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `pnpm build` fails if the output holds a secret key.
 
 ## What works today, and what is simulated
@@ -479,23 +603,24 @@ No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `
 | Bond, price, PTSI and vault contracts | Deployed on testnet with a test bond and stand-in oracles. The helper permission, a freeze with a clawback and the exit-only mode were [run there](evidence.md) |
 | Break It | Live in the simulation, and on testnet [from the visitor's browser](break-it.md#live-on-testnet), on contracts of their own. A recorded run is shown when testnet does not let the live one finish. `pnpm break-it` runs attacks from the command line |
 | Helper (`/agent`) | Turns the permission on and off and shows its limits. In the simulation **Check now** runs a [fixed rule](agent.md#the-helpers-rule) once. On testnet `pnpm keeper` runs it from the command line; the screen does not |
-| Passkey accounts | Create, deposit, get dollars, sign out and in, with a fee sponsor. Tested with a virtual authenticator only. No backup passkey: losing it loses the account |
+| The app's own passkey accounts | Only where there is no key of Pollar's: the published site offers [Pollar's passkey](entry.md#signing-in-through-pollar). Create, deposit, get dollars, sign out and in, with a fee sponsor. Tested with a virtual authenticator only. No backup passkey: losing it loses the account |
 | Swap market | A PTSI/USDC pool on Soroswap's testnet contracts with a test USDC. [Markets](markets.md) |
 | Lending market | A Blend v2 pool with [assumed prices](markets.md#the-assumed-prices). The Lending screen uses it |
 | USDC from Ethereum | One real transfer over CCTP from Sepolia, command line only. That USDC is not used by anything else here yet |
-| Closing an account over the 92% line | Exercised on testnet on separate contracts, with a 60 s delay instead of 24 h ([security.md](security.md#shown-on-testnet)). Never on the shared vault, and not simulated in the app |
+| Closing an account over the 92% line | Exercised on testnet on separate contracts, with a 60 s delay instead of 24 h ([security.md](security.md#shown-on-testnet)). Never on the shared vault. The app shows it [simulated, on Break It](break-it.md#closing-a-loan-over-the-line) |
 | Mainnet | Nothing, and the app cannot select it. [What a small run would take](mainnet.md), and what blocks it today |
 
 Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded outputs of the testnet proofs are in [`docs/evidence/`](evidence).
 
 ## What is not finished
 
-- **Closing a loan over the 92% line** has contract tests, and has run on testnet only [on separate contracts, with a delay of a minute instead of a day](security.md#shown-on-testnet). The app does not simulate it.
+- **Closing a loan over the 92% line** has contract tests, and Break It shows it [as a simulation](break-it.md#closing-a-loan-over-the-line). It has run on testnet only [on an earlier version of the contracts, with a delay of a minute instead of a day](security.md#shown-on-testnet): the ones of today accept no delay under a day.
 - **Leaving without a price, for some.** The app's emergency exit pays from the vault's reserve only: taking the bonds of a loan when the reserve is empty is called [from the command line](release.md#what-changed). The fee sponsor does not pay for `exit` yet, so an account made with a passkey cannot use it.
 - **A real weekend.** Break It uses the age the price has at that moment. [The weekend case](break-it.md#live-on-testnet) is only in the contract tests.
 - **New dollars depend on prices we write ourselves.** The three sources on testnet are stand-ins, refreshed by the published site when a visitor finds them over an hour old, with a key that can do nothing else. It has done so with every local process stopped, and the whole path then passed against it ([the record](evidence/live-site-run.json), [what keeps testnet alive](#what-keeps-testnet-alive)). With no visitor for 12 hours, the next one waits for the refresh.
 - **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet only [from the command line](simulated.md#the-helper-on-testnet).
-- **Passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](entry.md#not-done): losing the passkey loses the account. Our sponsor, which pays their fees, is not audited either. They were tested [only with a simulated reader](entry.md#what-is-proven-and-what-is-not).
+- **The app's own passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](entry.md#not-done): losing the passkey loses the account. They run only where there is no key of Pollar's, so not on the published site. Our sponsor, which pays their fees, is not audited either. They were tested [only with a simulated reader](entry.md#what-is-proven-and-what-is-not).
+- **The main way in is a release candidate.** Pollar's packages are pinned to one version of it, and signing in depends on Pollar's service. [Entering without signing in](entry.md#signing-in-through-pollar) does not.
 - **A wallet of your own** was tested with a stand-in that answers in the extension's place. [No run with the extension itself is recorded](simulated.md#testnet).
 - **One dollar for several bonds.** A vault holds one bond, and PTSI accepts one vault for ever, so each bond would have its own dollar. [The design](several-bonds.md) needs a new release.
 - **Who may hold the bond.** USTRY's terms exclude US persons, and whether a contract may hold it for several people is an open question for the issuer and a lawyer ([mainnet.md](mainnet.md#the-bond)). We have not read the terms of the other bonds: "can hold" is about their code ([the second ring](market.md#ring-2-the-same-network)).

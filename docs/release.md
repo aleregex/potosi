@@ -102,6 +102,7 @@ For the owner: it needs the identities `potosi-issuer`, `potosi-reporter` and `p
    - `docs/claims.json`: the new addresses and hashes.
    - `docs/security.md` and the notes at the top of `price.md`, `vault.md` and `parameters.md`: deployed.
    - Scripts that need functions the new contracts do not have: removed.
+   - `CHANGELOG.md`: a block for the deployment ([how](#tags-and-github-releases)).
 7. **Fill the records**, in this order:
 
    ```bash
@@ -126,6 +127,21 @@ For the owner: it needs the identities `potosi-issuer`, `potosi-reporter` and `p
 9. **The whole path, five times**, on the live site and with a new browser profile each time: the account opens, dollars arrive, they are paid back and the bonds come out. Then `pnpm readme:figures --site` and `pnpm judge --live` again.
 
 To go back, publish the site from the commit before step 8. The old contracts have not changed.
+
+## Tags and GitHub releases
+
+Each block of [CHANGELOG.md](../CHANGELOG.md) can have a tag of the same name, `testnet-` and two digits, so that they sort. The tag goes on the commit the block names after "Recorded in", and the notes of the release are the block itself:
+
+```bash
+name=testnet-09
+commit=64e7be6
+git tag -a "$name" "$commit" -m "Contracts on Stellar testnet, $name"
+git push origin "$name"
+awk -v name="$name" '/^## /{on=($2==name);next} on' CHANGELOG.md |
+  gh release create "$name" --verify-tag --title "$name" --notes-file -
+```
+
+After another deployment, add its entry at the end of `tests/unit/testnet-deployments.fixture.json` and its block at the top of the changelog. `tests/unit/changelog.test.ts` fails until both name the contracts of `deployments/testnet.json`.
 
 ## What makes it a no-go
 

@@ -124,6 +124,28 @@ export function noAnswer(error: unknown): PotosiError {
   return isPotosiError(error) ? error : new PotosiError("NetworkUnavailable");
 }
 
+/**
+ * Runs `work` unless another tab of this browser is sending for the account:
+ * both would use the same sequence number, and one of the two could not enter.
+ * Browsers without the Web Locks API have only the guard of each tab.
+ */
+async function acrossTabs<T>(account: string, work: () => Promise<T>): Promise<T> {
+  const locks = globalThis.navigator?.locks as LockManager | undefined;
+  if (locks === undefined) return work();
+  let answered = false;
+  try {
+    return await locks.request(`potosi.sending.${account}`, { ifAvailable: true }, (lock) => {
+      answered = true;
+      if (lock === null) throw new PotosiError("AlreadySending");
+      return work();
+    });
+  } catch (error) {
+    // A page may be denied the API itself, as in a frame without an origin: nothing has run yet.
+    if (!answered) return work();
+    throw error;
+  }
+}
+
 export class SorobanNetwork {
   readonly deployment: Deployment;
   readonly pollMs: number;
@@ -337,12 +359,12 @@ export class SorobanNetwork {
 
   // -------------------------------------------------------------- sending
 
-  /** Runs `work` unless this account already has a transaction in flight. */
+  /** Runs `work` unless this account already has a transaction in flight, here or in another tab. */
   async exclusively<T>(account: string, work: () => Promise<T>): Promise<T> {
     if (this.sending.has(account)) throw new PotosiError("AlreadySending");
     this.sending.add(account);
     try {
-      return await work();
+      return await acrossTabs(account, work);
     } finally {
       this.sending.delete(account);
     }
@@ -386,11 +408,13 @@ export class SorobanNetwork {
    * The events one contract, or several, emitted from ledger `start` up to, not including,
    * `end`, oldest first. The RPC looks through a limited number of ledgers per
    * request, so this follows its cursor until it has reached `end`. `account`
-   * keeps only the events whose first topic after the name is that address.
+   * keeps only the events whose first or second topic after the name is that
+   * address: its own, and those of others that name it.
    */
   async contractEvents(contractId: string | string[], start: number, end: number, account?: string): Promise<ContractEvents> {
-    // "**" stands for any further topics.
-    const topics = account === undefined ? {} : { topics: [["*", new Address(account).toScVal().toXdr("base64"), "**"]] };
+    // "**" stands for any further topics. An event that fits both comes once. The RPC takes up to five of these.
+    const who = account === undefined ? null : new Address(account).toScVal().toXdr("base64");
+    const topics = who === null ? {} : { topics: [["*", who, "**"], ["*", "*", who, "**"]] };
     const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [contractId].flat(), ...topics }];
     const page = async (request: rpc.Api.GetEventsRequest) => {
       const [reply] = await this.fresh(async () => [await this.retry(() => this.server.getEvents(request))]);

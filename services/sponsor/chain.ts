@@ -35,7 +35,7 @@ export function testnetChain(rpcUrl: string, keypair: Keypair, maxFee: bigint): 
     return account;
   }
 
-  async function sendOne(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], account: string): Promise<Sent> {
+  async function sendOne(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], account: string): Promise<{ sent: Sent; settled: Promise<void> }> {
     const validUntil = Math.floor(Date.now() / 1000) + VALID_SECS;
     const draft = new TransactionBuilder(await source(), { fee: INCLUSION_FEE, networkPassphrase: Networks.TESTNET })
       .addOperation(Operation.invokeHostFunction({ func, auth }))
@@ -52,21 +52,30 @@ export function testnetChain(rpcUrl: string, keypair: Keypair, maxFee: bigint): 
     if (BigInt(transaction.fee) > maxFee) throw new Refusal(422, "This call costs more than the sponsor pays for one.");
     transaction.sign(keypair);
 
-    const reply = await server.sendTransaction(transaction);
+    const sent = { hash: Buffer.from(transaction.hash()).toString("hex"), validUntil };
+    const reply = await server.sendTransaction(transaction).catch(() => null);
+    // No answer does not mean that it was not received. The caller is given the hash at once and
+    // looks for it: waiting here could outlast the request, and the hash would be lost with it.
+    if (reply === null) return { sent, settled: settle(sent, transaction.sequence) };
     if (reply.status !== "PENDING" && reply.status !== "DUPLICATE") {
       throw new Refusal(503, "The network did not take the transaction. Try again in a moment.");
     }
-    // Waited for here, so that the next one is built on a used sequence number.
-    for (let attempt = 0; attempt < VALID_SECS; attempt += 1) {
+    const settled = settle(sent, transaction.sequence);
+    await settled;
+    // The caller reads the outcome from the network, whether or not it was seen here.
+    return { sent, settled };
+  }
+
+  /** Waits until a transaction is in a ledger or its time is over, so that the next one is built on a used sequence number. */
+  async function settle({ hash, validUntil }: Sent, sequence: string): Promise<void> {
+    while (Date.now() <= validUntil * 1000) {
       await sleep(1_000);
-      const result = await server.getTransaction(reply.hash).catch(() => null);
+      const result = await server.getTransaction(hash).catch(() => null);
       if (result !== null && result.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) {
-        lastSequence = BigInt(transaction.sequence);
-        break;
+        lastSequence = BigInt(sequence);
+        return;
       }
     }
-    // The caller reads the outcome from the network, whether or not it was seen here.
-    return { hash: reply.hash, validUntil };
   }
 
   return {
@@ -82,9 +91,9 @@ export function testnetChain(rpcUrl: string, keypair: Keypair, maxFee: bigint): 
       }
     },
     send(func, auth, account) {
-      const sent = queue.then(() => sendOne(func, auth, account));
-      queue = sent.catch(() => {});
-      return sent;
+      const sending = queue.then(() => sendOne(func, auth, account));
+      queue = sending.then(({ settled }) => settled).catch(() => {});
+      return sending.then(({ sent }) => sent);
     },
   };
 }

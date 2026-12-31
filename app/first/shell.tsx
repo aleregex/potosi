@@ -65,7 +65,7 @@ export function Shell({ open, turn, label, testId, onClose, giveBackFocus, child
       className="sheet mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-[520px] overflow-y-auto overscroll-contain border border-b-0 border-ink bg-surface p-0 leading-[1.3] text-ink sm:my-auto sm:border-b"
     >
       {children === null ? null : (
-        <div ref={content} tabIndex={-1} className="relative p-5 pb-6 !outline-none sm:p-6">
+        <div ref={content} tabIndex={-1} className="relative p-5 pb-[calc(24px+env(safe-area-inset-bottom))] !outline-none sm:p-6">
           <button type="button" data-testid={`${testId}-close`} aria-label={copy.common.close} onClick={onClose} className="absolute right-2.5 top-2.5 z-10 grid size-11 place-items-center bg-surface hover:bg-desk">
             <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square">
               <path d="M3 3l10 10M13 3L3 13" />

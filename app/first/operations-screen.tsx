@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useCopy } from "@/app/copy";
+import { Glyph } from "@/app/ui/icons";
 import { useFollowing } from "@/app/ui/use-reading";
 import type { Locale } from "@/lib/i18n";
 import type { Activity } from "@/lib/potosi";
 import { AccountSheet, useAccountSheet } from "./account-sheet";
+import { BUTTON, BUTTON_SHAPE } from "./action-button";
 import { Operations, OperationsLoading } from "./operations";
 import { Page, Title, Waiting } from "./parts";
 import { useVisit } from "./use-statement";
@@ -25,7 +28,7 @@ function byDay(items: readonly Activity[]): Array<{ day: string; items: Activity
 
 const clock = (locale: Locale) => (time: number) => new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(time * 1000);
 
-/** Every operation of the account, a list for each day. A press opens its receipt over it. */
+/** The activity of the account: every operation, newest first, a list for each day. A press opens its receipt over it. */
 export function OperationsScreen() {
   const { copy, locale } = useCopy();
   const visit = useVisit();
@@ -51,7 +54,16 @@ export function OperationsScreen() {
               <OperationsLoading />
             )
           ) : data.items.length === 0 ? (
-            <p className="text-body leading-[1.45] text-muted">{copy.account.noneYet}</p>
+            <section data-testid="activity-empty" className="flex flex-col items-start gap-3 border border-edge bg-surface p-4 lg:p-5">
+              <span className="grid size-11 place-items-center border border-line text-muted">
+                <Glyph name="activity" />
+              </span>
+              <h2 className="text-lead font-semibold">{t.none}</h2>
+              <p className="text-body leading-[1.45] text-muted">{copy.account.noneYet}</p>
+              <Link href="/account" data-testid="activity-to-account" className={`mt-1 w-full ${BUTTON_SHAPE} ${BUTTON.outlined}`}>
+                {copy.start.skip}
+              </Link>
+            </section>
           ) : (
             byDay(data.items).map(({ day, items }) => (
               <section key={day} data-testid="operations-day" className="flex flex-col gap-2">

@@ -15,9 +15,9 @@ const links = () => within(screen.getByRole("navigation", { name: "Sections" }))
 const here = () => links().filter((link) => link.getAttribute("aria-current") === "page").map(({ textContent }) => textContent);
 
 describe("the bar of places", () => {
-  it("leads to the account and what it earns, and without one to the start", () => {
+  it("leads to the account, its activity and the profile, and without one to the start", () => {
     const shown = renderScreen(<PlaceBar />);
-    expect(links().map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Account", "/account"], ["Earnings", "/yield"], ["Profile", "/profile"]]);
+    expect(links().map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Account", "/account"], ["Activity", "/operations"], ["Profile", "/profile"]]);
     shown.unmount();
     renderScreen(<PlaceBar />, { account: null });
     // Without an account there are no places to go to.
@@ -28,8 +28,8 @@ describe("the bar of places", () => {
     ["/account", ["Account"]],
     ["/get", ["Account"]],
     ["/receipt/abc", ["Account"]],
-    ["/yield", ["Earnings"]],
-    ["/operations", ["Account"]],
+    ["/yield", ["Account"]],
+    ["/operations", ["Activity"]],
     ["/profile", ["Profile"]],
     ["/proof", ["Profile"]],
     ["/accounts", ["Profile"]],

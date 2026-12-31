@@ -1,9 +1,9 @@
 /**
  * How the bonds of an account grew: what they gained over a stretch of time,
- * from the official values and the account's own operations. Bonds that were
- * bought or sold are never counted as gained.
+ * from the official values and the operations that moved them. Bonds that were
+ * bought, sold, swapped or taken are never counted as gained.
  */
-import type { Activity } from "./activity";
+import { bondsMovedFor, type Activity } from "./activity";
 import type { Accrual, ValueHistory } from "./client";
 import { DAY } from "./params";
 import { growthOver, seriesBetween, valueAt, type SeriesPoint } from "./statement";
@@ -47,11 +47,12 @@ interface Holding {
 function holdings(operations: readonly Activity[], bonds: bigint): Holding[] | null {
   const steps: Holding[] = [];
   let held = 0n;
-  for (const { kind, amount, time } of [...operations].reverse()) {
-    if (kind !== "faucet" && kind !== "buy" && kind !== "sell") continue;
-    held += kind === "sell" ? -(amount ?? 0n) : (amount ?? 0n);
+  for (const operation of [...operations].reverse()) {
+    const moved = operation.moved ?? bondsMovedFor(operation, operation.account);
+    if (moved === 0n) continue;
+    held += moved;
     if (held < 0n) return null;
-    steps.push({ since: time, bonds: held });
+    steps.push({ since: operation.time, bonds: held });
   }
   return steps.length > 0 && held === bonds ? steps : null;
 }

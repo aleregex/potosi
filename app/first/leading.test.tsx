@@ -114,20 +114,21 @@ describe("the yield", () => {
     expect(await text("chart-pace")).toMatch(/^Esos 30 días fueron a un ritmo de unos [34],\d\d% al año\. El de hoy es el de arriba: 2,92%\.$/);
     expect(await text("yield-why")).toContain("a un ritmo de 2,92% al año");
     expect(await text("yield-basis")).toMatch(/^Tienes 1\.000 bonos, que suman \$1\.085,\d\d\. Al ritmo de hoy, 2,92% al año, ganas:$/);
-    await waitFor(async () => expect(await text("yield-since")).toBe("+$0,37"));
     expect(await text("yield-day")).toBe("+$0,0868");
     expect(await text("yield-month")).toBe("+$2,64");
     expect(await text("yield-year")).toMatch(/^\+\$31,\d\d$/);
     expect(screen.getByRole("main").textContent).not.toContain("menos de un centavo");
   });
 
-  it("says nothing of what was earned while it is not a cent yet", async () => {
+  it("repeats neither the chart of the account nor what was earned, and leads back to it", async () => {
     world.faucet(ME, TEST_WALLET_BONDS);
+    world.advance(3 * 86_400);
     show(<YieldScreen />, "en");
     await screen.findByTestId("chart-pace");
-    expect(await text("yield-year")).toBe("+$31.68");
-    expect(screen.queryByTestId("yield-since")).toBeNull();
-    expect(screen.getByRole("main").textContent).not.toContain("less than a cent");
+    expect(await text("yield-year")).toMatch(/^\+\$31\.\d\d$/);
+    expect(screen.queryByTestId("growth")).toBeNull();
+    expect(screen.getByRole("main").textContent).not.toMatch(/\$0\.37|less than a cent/);
+    expect(screen.getByTestId("back").getAttribute("href")).toBe("/account");
   });
 
   it("shows what a thousand bonds would earn to whoever has none, and says so", async () => {
@@ -154,7 +155,6 @@ describe("the yield", () => {
     vi.spyOn(MockClient.prototype, "officialValues").mockRejectedValue(new Error("gone"));
     show(<YieldScreen />, "en");
     await waitFor(async () => expect(await text("chart-caption")).toBe("The network has no history to compare with yet."));
-    expect(screen.queryByTestId("yield-since")).toBeNull();
     expect(screen.queryByTestId("value-chart")).toBeNull();
   });
 });

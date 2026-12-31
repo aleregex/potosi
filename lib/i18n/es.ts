@@ -51,7 +51,7 @@ export const es = {
     proof: "El último préstamo completo",
     accounts: "Cuentas que usaron Potosí",
     profile: "Perfil",
-    operations: "Tus operaciones",
+    operations: "Tu actividad",
   },
   header: {
     /** On every screen. Without a word where the money is real. */
@@ -62,20 +62,18 @@ export const es = {
     toAccount: "Potosí, ir a tu cuenta",
     /** The name of the menu that changes the language. */
     language: "Idioma",
-    /** The bar under the header: which network this is, and the switch between the two. Mainnet is not connected yet. */
+    /** The name of the network, beside the account on the profile. */
     network: {
-      label: "Red",
       mock: "Simulación",
       testnet: "Testnet",
       mainnet: "Mainnet",
-      soon: "Mainnet todavía no está disponible: sigues con dinero de prueba.",
     },
     places: { account: "Tu cuenta", bonds: "Tus bonos", dollars: "Tus dólares" },
     /** The name of the button that turns the page dark. */
     dark: "Modo oscuro",
     /** The bar of places: the name of the bar, and one word for each. */
     menu: "Secciones",
-    nav: { home: "Inicio", account: "Cuenta", yield: "Rendimiento", profile: "Perfil" },
+    nav: { home: "Inicio", account: "Cuenta", activity: "Actividad", profile: "Perfil" },
   },
   footer: {
     label: "Más de Potosí",
@@ -117,11 +115,10 @@ export const es = {
   enter: {
     coin: "Potosí · Vale un Potosí · ",
     picture: "La histórica Villa Imperial de Potosí al pie del Cerro Rico, con una cinta de plata alrededor del cerro y una moneda de plata con el sello de Potosí",
+    /** Goes to the end of the moving drawings of how it works. */
+    skip: "Saltar animación",
     /** What is drawn beside each text further down. */
     pictures: {
-      buy: "Una mano ofrece tres monedas de plata y otra, un certificado con el Cerro Rico",
-      earn: "Un reloj de arena y tres pilas de monedas, cada una más alta, delante de un certificado",
-      borrow: "Un certificado guardado en un cofre abierto y, a su lado, una mano con billetes de dólar",
       yield: "Un edificio con columnas y la bandera de Estados Unidos, con un certificado y monedas delante",
       cost: "Dos pilas iguales de monedas a los lados de un libro de cuentas, con una flecha de una a la otra",
       risk: "Una balanza inclinada: las monedas pesan más que el certificado",
@@ -134,15 +131,6 @@ export const es = {
     },
     title: "Tus bonos del Tesoro rinden. Saca dólares sin venderlos.",
     lead: "Potosí te presta dólares y tus bonos quedan como respaldo. Siguen siendo tuyos, y devuelves los dólares cuando quieras.",
-    /** What a test account does, drawn: worth, yield, and what can be taken. */
-    example: {
-      mark: "Ejemplo",
-      bonds: "{count} bonos valen",
-      yearly: "Rinden {rate} al año",
-      yearlyAmount: "+{amount}",
-      take: "Puedes sacar hasta",
-      cost: "Interés por esos dólares",
-    },
     begin: "Empezar",
     start: "Empezar con una cuenta de prueba",
     startNote: "Con dinero de prueba y sin registro.",
@@ -167,22 +155,34 @@ export const es = {
     simulated: "Simulación en tu navegador. Nada de esto es dinero real.",
     proof: "Ver el último préstamo completo en la red",
     /** Each answer in five seconds, and the rest of it behind "Leer más". */
-    more: "Leer más",
+    /** Each with its answer in a sentence, and under it what else is true. */
     questions: {
       yield: {
         title: "¿De dónde sale el rendimiento?",
         text: "Cada bono es una parte de letras del Tesoro de EE. UU., que pagan interés. Por eso vale un poco más cada día.",
-        more: "Ese rendimiento no lo paga Potosí, y Potosí tampoco se queda con una parte.",
+        rate: "Rinden {rate} al año",
+        also: [
+          "Ese rendimiento lo paga el Tesoro, no Potosí, y Potosí no se queda con nada.",
+        ],
       },
       cost: {
         title: "¿Qué me cuesta?",
-        text: "Sacar dólares no tiene interés ni comisión: devuelves lo mismo que sacaste. Potosí solo cobra si le vendes o le cambias bonos.",
-        more: "No te los presta otra persona: Potosí los crea contra tus bonos y los borra cuando los devuelves. Cobra solo si le vendes bonos ({sell}) o si le cambias dólares por bonos ({swap}). La red cobra aparte un costo muy pequeño por cada operación.",
+        text: "Sacar dólares no tiene interés ni comisión: devuelves lo mismo que sacaste.",
+        also: [
+          "Potosí cobra solo si le vendes bonos ({sell}) o si le cambias dólares por bonos ({swap}).",
+          "No te los presta otra persona: Potosí los crea contra tus bonos y los borra cuando los devuelves.",
+          "La red cobra aparte un costo muy pequeño por cada operación.",
+        ],
       },
       risk: {
         title: "¿Qué puede salir mal?",
         text: "Si tus bonos pierden mucho valor y tu deuda pasa del {line} de lo que valen durante {delay}, se puede usar una parte para pagarla.",
-        more: "Potosí no envía avisos: tu cuenta te dice qué tan cerca estás. Desde que debes más del {swap} de lo que valen, otra persona ya puede cambiar sus dólares por algunos de tus bonos: no pierdes valor, porque tu deuda baja lo mismo. Quien emite los bonos puede congelarlos. Y esto es una red de prueba: puede fallar o empezar de cero.",
+        also: [
+          "Desde que debes más del {swap}, otra persona ya puede cambiar sus dólares por algunos de tus bonos. No pierdes valor: tu deuda baja lo mismo.",
+          "Tu cuenta te dice qué tan cerca estás. Potosí no envía avisos.",
+          "Quien emite los bonos puede congelarlos.",
+          "Esto es una red de prueba: puede fallar o empezar de cero.",
+        ],
       },
     },
   },
@@ -327,9 +327,7 @@ export const es = {
   account: {
     title: "Tus bonos valen",
     about: "Esta página muestra los bonos, los dólares y las operaciones de la cuenta que usas en este navegador, así que sin una no hay nada que mostrar. Lo que cualquiera puede ver:",
-    /** Beside the value: what it earned today once that is a cent, or what it earns in a day. */
-    today: "+{amount} hoy · {rate} anual",
-    perDay: "{rate} anual · unos {amount} al día",
+    /** Under the value: the rate of a year, and before it what was earned once that is a cent. */
     rate: "{rate} anual",
     since: "{amount} ganados",
     how: "¿Cómo rinde?",
@@ -360,7 +358,6 @@ export const es = {
       soFar: "{when}, hasta ahora",
       past: "{when}",
       ahead: "{when}, esperado",
-      whole: "esperado al cerrar: {amount}",
       said: "{caption}: {amount}",
       chart: "Lo que rinden tus bonos, en barras. {read}.",
       chartOne: "Lo que rinde un bono, en barras. {read}.",
@@ -447,7 +444,7 @@ export const es = {
     },
     certificate: "Certificado de inversión",
     operations: "Tus operaciones",
-    noneYet: "Todavía no hay ninguna. Aquí aparecerá todo lo que hagas con tu cuenta, como comprar o vender bonos y sacar o devolver dólares, cada cosa con su recibo.",
+    noneYet: "Aquí aparecerá todo lo que hagas con tu cuenta, como comprar o vender bonos y sacar o devolver dólares, cada cosa con su recibo.",
     noOperations: "No pudimos leer tus operaciones.",
   },
   /** The screen behind "Tus bonos". */
@@ -502,7 +499,6 @@ export const es = {
     day: "Cada día",
     month: "Cada mes",
     year: "Cada año",
-    since: "Ganado hasta ahora",
     tiny: "menos de un centavo",
   },
   /** The field of every amount, and why something typed there is not one. */
@@ -512,6 +508,7 @@ export const es = {
     share: "{amount}, el {share} de lo que se puede",
     details: "Detalles",
     less: "Escribe una cantidad menor",
+    more: "Escribe una cantidad mayor",
     notANumber: "Escribe solo números.",
     tooManyDecimals: "Como máximo {count} decimales.",
     marks: "No entendemos esa cantidad. Aquí los decimales van con coma y los miles con punto, como en {example}.",
@@ -581,6 +578,7 @@ export const es = {
     amount: "Cantidad en dólares",
     upTo: "Puedes sacar hasta {amount}.",
     above: "Es más de lo que puedes sacar: hasta {amount}.",
+    below: "Lo mínimo que puedes sacar es {amount}.",
     review: "Si confirmas",
     use: "Usarás de tu límite",
     near: "Al borde de tu límite: si tus bonos pierden {fall} durante {delay}, se podrá usar una parte para pagar tu deuda.",
@@ -910,7 +908,8 @@ export const es = {
   },
   /** Every operation of the account, by day. */
   history: {
-    title: "Tus operaciones",
+    title: "Tu actividad",
+    none: "Todavía no hay nada",
     today: "Hoy",
     yesterday: "Ayer",
     done: "Hecha",
@@ -964,6 +963,29 @@ export const es = {
     reason: "La respuesta de Potosí: {error}. Todas sus fuentes de precio estaban demasiado lejos del valor oficial, así que no había precio con el que prestar.",
     counting: "El tercer préstamo fue en XLM, contado aquí al precio que dio la misma fuente.",
     sources: "De dónde sale cada número",
+  },
+  /** A loan over the close line, on Break It. */
+  closing: {
+    title: "Cerrar un préstamo que pasó la línea",
+    intent: "Los bonos pierden valor, un préstamo pasa del {line} de lo que valen, alguien lo reporta y, después de {delay}, cualquiera puede cerrarlo.",
+    run: "Correr este caso",
+    again: "Correrlo otra vez",
+    simulated: "Corrida simulada, sin red. La caída está puesta para este caso y el reloj se adelanta. Las reglas y la espera son las de los contratos desplegados.",
+    loan: "Una cuenta deposita {bonds} bonos y saca todo lo que puede: {dollars}.",
+    fall: "Cada bono baja de {before} a {after} en {reports} reportes diarios. Ahora el préstamo puede ser de {line} como mucho, así que pasó la línea.",
+    reported: "Alguien lo reporta. Cerrarlo en el momento se rechaza: {error}.",
+    closed: "Después de {delay}, alguien paga toda la deuda y recibe bonos por ella.",
+    who: "Quién",
+    gave: "Entregó",
+    got: "Recibió",
+    closer: "Quien lo cerró",
+    borrower: "Quien pidió prestado",
+    amount: "{count} bonos",
+    cancelled: "Una deuda de {dollars}, cancelada",
+    gain: "Los bonos entregados valen {worth}: {gain} más de lo que se pagó por ellos.",
+    kept: "Quien pidió prestado no debe nada, puede retirar los otros {bonds} bonos y se queda con los {dollars} que sacó.",
+    live: "Tu copia en la red de prueba no puede mostrar esto: los contratos no aceptan una espera menor que {delay}, ni una caída tan grande en una visita. Una versión anterior lo corrió ahí, con una espera de un minuto.",
+    record: "Esa corrida, con sus transacciones",
   },
   builders: {
     title: "Agrégalo a tu billetera",

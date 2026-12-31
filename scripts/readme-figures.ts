@@ -1,6 +1,6 @@
 /**
  * Writes README.md from docs/templates/README.template.md, and the figures of
- * JUDGE.md and four pages of docs/, from their sources, so that no number there is
+ * JUDGE.md and six pages of docs/, from their sources, so that no number there is
  * typed by hand. In the template a figure is `{{name}}`, and README.md gets the
  * number alone. In the other pages it stands between `<!-- figure:name -->` and
  * `<!-- /figure -->`.
@@ -19,6 +19,9 @@
  *   --time-contracts
  *              time pnpm test:contracts in a copy where nothing is compiled yet,
  *              for docs/evidence/contract-tests-time.json; many minutes
+ *
+ * The link to the video, in the first lines, is the url of docs/templates/video.json;
+ * while that is null, README.md says nothing about a video.
  *
  * Exit status: 0 when the pages are right, 1 when they are not, 2 on an error.
  */

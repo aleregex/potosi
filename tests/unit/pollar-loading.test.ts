@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { existsSync, globSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { filesIn, nameIn } from "../../scripts/lib/paths";
 
 const ROOT = join(__dirname, "../..");
 const POLLAR = /^(@pollar\/|@creit\.tech\/stellar-wallets-kit)/;
@@ -44,15 +45,15 @@ function graph(start: string[]) {
     }
     for (const name of later) {
       const found = resolve(file, name);
-      waiting.add(found ? relative(ROOT, found) : name);
+      waiting.add(found ? nameIn(ROOT, found) : name);
     }
   }
-  return { packages: [...packages], waiting: [...waiting], files: [...seen].map((file) => relative(ROOT, file)) };
+  return { packages: [...packages], waiting: [...waiting], files: [...seen].map((file) => nameIn(ROOT, file)) };
 }
 
 describe("the code of Pollar", () => {
   // The page that tries it is for development only, and answers 404 in what is published.
-  const pages = globSync("app/**/{page,layout,not-found}.tsx", { cwd: ROOT }).filter((path) => !path.includes("/dev/"));
+  const pages = filesIn(ROOT, "app/**/{page,layout,not-found}.tsx").filter((path) => !path.includes("/dev/"));
 
   it("comes with no page: a visitor of the landing, or with a test account, never downloads it", () => {
     expect(pages.length).toBeGreaterThan(20);

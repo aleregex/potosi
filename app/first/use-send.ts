@@ -2,8 +2,18 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { usePotosi } from "@/app/potosi-provider";
-import { browserStore, clearPending, isPotosiError, landed, memoryStore, readPending, receiptOf, savePending, tabStore, type KeyValueStore, type Mode, type Pending, type PendingKind } from "@/lib/potosi";
+import { PENDING_MS, PotosiError, browserStore, clearPending, isPotosiError, landed, memoryStore, readPending, receiptOf, savePending, tabStore, type KeyValueStore, type Mode, type Pending, type PendingKind } from "@/lib/potosi";
 import type { Visit } from "./use-statement";
+
+export const LOOK_EVERY_MS = 2_500;
+/** Nothing in the simulation takes time, so what did not happen at once never will. */
+const SIMULATED_MS = 4_000;
+
+/** How long after it was sent an operation of this visitor can still go through. */
+export function usePendingLife(): number {
+  const { mode, testAccount } = usePotosi();
+  return mode === "mock" ? SIMULATED_MS : testAccount ? PENDING_MS.testAccount : PENDING_MS.wallet;
+}
 
 /** The one this page itself is waiting for. After a reload there is none, and what is written down is what is left of it. */
 let live: number | null = null;
@@ -51,16 +61,32 @@ type Sent = { kind: Exclude<PendingKind, "buy">; amount: bigint } | { kind: "buy
 /**
  * Sends one operation of the account and returns the address of its receipt.
  * It is written down first. When its end is not known it stays written, and the
- * next try looks at whether it went through before anything is sent again.
+ * next try looks at whether it went through before anything is sent again. While
+ * it still can, that try waits, looks once more and sends nothing: a passkey's
+ * two signatures would both count, as no sequence number tells them apart.
  */
 export function useSend({ client, account, statement }: Visit): (what: Sent, act: () => Promise<{ hash: string }>) => Promise<string> {
   const { mode, settle } = usePotosi();
+  const life = usePendingLife();
+
+  /** Whether an earlier operation went through. Fails while it is not known. */
+  async function ended(earlier: Pending): Promise<boolean> {
+    for (const last of [false, true]) {
+      // Read before looking: one that is not there after its time will never be.
+      const late = Date.now() - earlier.sentAt > life;
+      if (await landed(client, earlier)) return true;
+      if (late) return false;
+      if (!last) await new Promise((resolve) => setTimeout(resolve, LOOK_EVERY_MS));
+    }
+    throw new PotosiError("Unconfirmed");
+  }
+
   return async (what, act) => {
     const { kind, amount } = what;
     const store = storeFor(mode);
     const earlier = readPending(store, account.address);
     if (earlier !== null) {
-      const done = await landed(client, earlier);
+      const done = await ended(earlier);
       clearPending(store);
       if (done) {
         await settle();

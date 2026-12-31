@@ -18,6 +18,7 @@ describe("the client package", () => {
       name: PACKAGE_NAME,
       license: "Apache-2.0",
       type: "module",
+      files: ["dist", "NOTICE"],
       peerDependencies: { "@stellar/stellar-sdk": root.dependencies["@stellar/stellar-sdk"] },
       dependencies: { "@stellar/varial-sdk": root.dependencies["@stellar/varial-sdk"], "smart-account-kit": root.dependencies["smart-account-kit"] },
     });

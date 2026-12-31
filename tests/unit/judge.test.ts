@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -37,7 +37,7 @@ const contracts = {
 const copies = mkdtempSync(join(tmpdir(), "potosi-judge-"));
 afterAll(() => rmSync(copies, { recursive: true, force: true }));
 /** What the checks read, and what the pages link to. The template of README.md is in docs. */
-const PARTS = ["README.md", "LICENSE", "JUDGE.md", "AGENTS.md", "package.json", ".env.example", ".github", "app", "contracts", "deployments", "docs", "examples", "lib", "scripts", "services", "tests", "vitest.config.mts"];
+const PARTS = ["README.md", "CHANGELOG.md", "LICENSE", "JUDGE.md", "AGENTS.md", "package.json", ".env.example", ".github", "app", "contracts", "deployments", "docs", "examples", "lib", "scripts", "services", "tests", "vitest.config.mts"];
 const BUILT = new Set(["node_modules", "target"]);
 
 function copy(): string {
@@ -109,7 +109,7 @@ describe("without a network", () => {
   it("makes no request, and every check that rests on fixed evidence passes", () => {
     expect(whole.stderr).not.toContain("NETWORK USED");
     expect([0, 1]).toContain(whole.code);
-    for (const id of ["loan", "price-rule", "freshness", "february", "fingerprints", "market", "readme-links", "accounts", "mutants"]) {
+    for (const id of ["loan", "price-rule", "freshness", "february", "fingerprints", "market", "round-trips", "readme-links", "accounts", "mutants", "reviews"]) {
       expect(resultOf(whole, id)).toMatchObject({ result: "PASS" });
     }
     // Two checks also say when something has to be refreshed: tests to count or to run again, a claim to look at again.
@@ -152,6 +152,25 @@ describe("without a network", () => {
     expect(resultOf(await named(part), "accounts")).toMatchObject({ result: "FAIL", detail: expect.stringContaining("made no complete loan by the record") });
   }, SLOW);
 
+  it("accepts a review whose fixed finding names a test that is there, once the pages say it, and no other", async () => {
+    const root = copy();
+    const finding = { id: "R1-1", title: "A | fixture", severity: "Low. Nobody.", where: "`README.md`", state: "fixed", commit: "a".repeat(40), test: "tests/unit/judge.test.ts::refuses an unknown option", command: "pnpm test" };
+    const review = { source: "https://github.com/aleregex/potosi/issues/999999", account: "a-visitor", name: "A fixture", relation: "none", relationAsWritten: "none", paid: false, paidAsWritten: "no", date: "2027-01-01", commits: ["b".repeat(40)], commitAsWritten: "b", read: "a file", ran: "", notCovered: "the rest", time: "an hour", tools: "none" };
+    const record = async (test: string) => {
+      writeFileSync(join(root, "docs/evidence/reviews.json"), JSON.stringify([{ ...review, findings: [{ ...finding, test }] }]));
+      return resultOf(await judge(root, ["--json"], { guard: true }), "reviews");
+    };
+    expect(await record(finding.test)).toMatchObject({ result: "FAIL", detail: expect.stringMatching(/README\.md: reviews-limit is .*docs\/security\.md: reviews-tables is .*docs\/review-status\.md: reviews-status is/s) });
+    const write = spawnSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "scripts/readme-figures.ts"], { cwd: root, encoding: "utf8" });
+    // Tests may have been added since they were counted; no link of the pages may be broken.
+    expect(write.stderr).not.toContain("does not exist");
+    expect(write.stderr).not.toContain("no such heading");
+    const good = await record(finding.test);
+    expect(good).toMatchObject({ result: "PASS", criteria: ["code quality"], detail: expect.stringContaining("1 finding: 1 fixed, 0 confirmed by the reviewer, 0 accepted, 0 open") });
+    expect(readFileSync(join(root, "README.md"), "utf8")).toContain("- **No audit.** [A fixture](");
+    expect(await record("tests/unit/gone.test.ts::x")).toMatchObject({ result: "FAIL", detail: expect.stringContaining("R1-1: there is no file tests/unit/gone.test.ts") });
+  }, SLOW);
+
   it("would be caught if it made one", async () => {
     const { code, stderr } = await judge(ROOT, ["--live"], { guard: true });
     expect(code).toBe(99);
@@ -176,6 +195,7 @@ describe.concurrent("one byte changed in a recorded file", () => {
     ["deployments/wasm/test-oracle.wasm", () => 1_000, "fingerprints", /test-oracle\.wasm has SHA-256/],
     ["deployments/wasm/vault.wasm", () => 5_000, "fingerprints", /vault\.wasm has SHA-256/],
     ["docs/evidence/market-figure.json", after('"total": '), "market", /market-total is/],
+    ["docs/evidence/market-round-trips.json", after('"largestAccount": '), "round-trips", /its results are not what its orders give/],
     ["docs/evidence/test-counts.json", after('"app": '), "readme-figures", /tests-app is/],
     ["README.md", after("](docs/market"), "readme-links", /does not exist/],
     ["README.md", after("**A pushed price lends nothing.** On "), "readme-figures", /README\.md: february-date is .*, and its source gives/],

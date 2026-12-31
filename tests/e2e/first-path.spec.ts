@@ -276,12 +276,6 @@ for (const locale of ["es", "en"] as const) {
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.enter.title);
       await expect(tid(page, "enter-rate")).toHaveText(locale === "es" ? /^Rinden \d+,\d\d% al año$/ : /^They earn \d+\.\d\d% a year$/);
-      if (LIVE) {
-        await expect(async () => {
-          const { mintPrice, maxLtvBps } = await chainTerms();
-          await expect(tid(page, "example-available")).toHaveText(formatMoney(maxDebt(1_000n * SCALE, mintPrice, maxLtvBps), locale), { timeout: 1_000 });
-        }).toPass({ timeout: 60_000 });
-      } else await expect(tid(page, "example-available")).toHaveText(formatMoney(TEST_WALLET.most, locale));
       await expect(tid(page, "enter-start")).toHaveText(copy.enter.begin);
       await expectScreen(page, /\/$/, "enter-start");
       await tid(page, "enter-start").click();
@@ -541,13 +535,11 @@ test("a wide window has the words at the left and the documents at the right, a 
   expect(action.y).toBeGreaterThanOrEqual(title.y + title.height);
 });
 
-test("the example has its figures at every width, and a desk stays composed as it grows", async ({ page, isMobile }) => {
+test("the first screen has the rate of the bonds and no example, and a desk stays composed as it grows", async ({ page, isMobile }) => {
   test.skip(LIVE, "says nothing about the network");
   await page.goto("/");
   await expect(tid(page, "enter-rate")).toHaveText("They earn 2.92% a year");
-  await expect(tid(page, "example-mark")).toHaveText(COPY.en.enter.example.mark);
-  await expect(tid(page, "example-value")).toHaveText("$1,085.00");
-  await expect(tid(page, "example-available")).toHaveText("$976.50");
+  await expect(tid(page, "example")).toHaveCount(0);
   if (isMobile) return;
 
   for (const [width, height] of [[1024, 768], [1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]) {

@@ -1,6 +1,8 @@
 # Entering
 
-On testnet a visitor signs in [through Pollar](#signing-in-through-pollar) where the app has a key of it, and otherwise with a test account, a wallet or a passkey of the app's own. Entering with a test account works in both. The rest of this page is about the app's own passkey accounts.
+On testnet a visitor signs in [through Pollar](#signing-in-through-pollar) where the app has a key of it, and otherwise with a test account, a wallet or a passkey of the app's own. Entering with a test account works in both.
+
+**The published site has that key, so the passkey it offers is Pollar's.** The app's own passkey account runs only where there is no key of Pollar's, such as a copy on your computer. The rest of this page, after Pollar, is about that account.
 
 ## Signing in through Pollar
 
@@ -14,9 +16,21 @@ On testnet a visitor signs in [through Pollar](#signing-in-through-pollar) where
 
 **When Pollar does not answer.** `/login` says so and offers another try. **Enter without signing in** needs nothing of Pollar. When a session ends at Pollar, or in another tab, the visit goes back to `/login`, which says that it ended. Pollar only answers to the addresses its dashboard lists for the app.
 
+**Which version.** Pollar's packages are a release candidate, pinned to one version in [`package.json`](../package.json). The main way in depends on them and on Pollar's service; **Enter without signing in** depends on neither.
+
 **What is downloaded.** Pollar's code and the wallets' are one separate download (`app/pollar-client.ts`), asked for on `/login` and by whoever is signed in through it. `tests/unit/pollar-loading.test.ts` fails if a page brings it.
 
-**What has been seen.** On 30 December 2026, by hand, on the development-only page `/dev/pollar` at `http://localhost:3000`, four calls to our testnet contracts signed through Pollar, each paid by Pollar in a fee-bump:
+**What has been seen.** Two different things, in two tables: whole loans made on the published site, and single calls made on a development page.
+
+Whole loans on the published site, each read from the ledger by [`pnpm real-run:record`](running.md#through-pollar) and checked by `pnpm judge`. The way in is the word of whoever made the run; the transactions and who paid the fees are on the ledger:
+
+| Way in | Record |
+|---|---|
+| Google | Not recorded yet |
+| The visitor's own wallet | Not recorded yet |
+| Pollar's passkey | Not recorded yet |
+
+Calls made at `localhost`, which are no loan and do not count as one. On 30 December 2026, by hand, on the development-only page `/dev/pollar` at `http://localhost:3000`, four calls to our testnet contracts signed through Pollar, each paid by Pollar in a fee-bump:
 
 | Wallet | Call | Transaction | Signing took |
 |---|---|---|---|
@@ -130,7 +144,7 @@ The site can also refresh the testnet prices itself, with two more keys: [runnin
 
 Only two things:
 
-- One call of the Potosí vault, PTSI or bond contract among the functions a visitor uses, with exactly one authorization, by a contract account that runs the account code above. The authorization must be for that very call, and every call under it must be a Potosí contract.
+- One call of the Potosí vault, PTSI or bond contract among the functions a visitor uses, with exactly one authorization, by a contract account that runs the account code above. The authorization must be for that very call, and every call under it must be a Potosí contract. `exit` and `settle`, the ways out when the price sources fail or no PTSI is left to repay with, are among them. `sync_freeze` is not: it carries no signature, so there is no account to count it against.
 - Only if its simulation touches no contract but the account itself, the passkey verifier and Potosí's (vault, bond, PTSI, price and its sources, from `deployments/`). The code hash is not enough: whoever owns an account chooses the verifiers and policies it calls when it signs. A new contract among Potosí's has to be in `deployments/testnet.json` before the sponsor pays for a call that reaches it.
 - The deployment of that account code, with one passkey signer on the known verifier, no policies, at the address derived from the passkey.
 
@@ -140,11 +154,12 @@ It never accepts an authorization in its own name, and it refuses to start with 
 |---|---|
 | Calls per account per day (UTC) | 40 |
 | Calls per day, everybody together | 500 |
-| Requests per minute, per origin and per address | 20 |
-| Requests per minute refused on reading (not `{ func, auth }`, or not a call it pays for), per address | 20 |
+| Requests per minute for a passkey account or a new one, per origin | 20 |
+| Requests per minute that can be read, per address | 20 |
+| Requests per minute refused on reading (not `{ func, auth }`, or not a call it pays for) or for an account that is not a passkey account, per address | 20 |
 | Fee per transaction | 2 XLM |
 
-The counts live in memory: a restart clears them, and [on the hosted site](#on-the-hosted-site) each instance counts for itself. Behind a reverse proxy the per-address limit sees the proxy's address. A request refused on reading does not count against the origin, so junk cannot use up the visitors' minute. The `Origin` check stops other websites, not scripts, which can send any origin; what bounds the loss is the daily total and the fee cap. Calls that would have to be restored from archive are refused. It sends one transaction at a time, so visitors wait in line.
+The counts live in memory: a restart clears them, and [on the hosted site](#on-the-hosted-site) each instance counts for itself. Behind a reverse proxy the per-address limit sees the proxy's address. A request refused on reading, or because its account does not run the passkey account's code, does not count against the origin, so those cannot use up the visitors' minute. What still can: 20 requests a minute that name a real passkey account, whose address is public and whose signature is only checked by the simulation that follows, or that deploy new ones. The `Origin` check stops other websites, not scripts, which can send any origin; what bounds the loss is the daily total and the fee cap. Calls that would have to be restored from archive are refused. It sends one transaction at a time, so visitors wait in line. When the network does not answer the sending, nobody knows whether it took the transaction: the sponsor answers with its hash, as for any other, the app looks for it on the network, and the next in line waits until it is found or its minute is over.
 
 On 24 December 2026 the sponsor paid 0.011 XLM for an account, 0.029 XLM for its faucet call, 0.016 XLM for a deposit and 0.003 XLM for a mint.
 
@@ -171,7 +186,7 @@ Not proven:
 
 - No real fingerprint reader, phone or security key was used, and no browser but Chromium.
 - Signing in on a second device (which depends on the indexer) was not tried.
-- Only deposit, mint, repay and withdraw were run with a passkey. Pay, sell and redeem go through the same code but were not run that way.
+- Only deposit, mint, repay and withdraw were run with a passkey. Pay, sell, redeem and exit go through the same code but were not run that way. No screen of the app sends `settle`.
 - Neither the kit nor the sponsor has been audited. The kit says so about itself.
 
 ## Not done

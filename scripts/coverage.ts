@@ -14,11 +14,12 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { appTests, measuredFiles } from "./lib/app-tests.ts";
 import { hashesOf } from "./lib/mutation.ts";
+import { nameIn } from "./lib/paths.ts";
 import { COVERAGE_FILE, COVERED_CRATES, crateSources, crateTests, percent, sum, type CoverageRecord, type FileCoverage, type PartCoverage, type Share } from "./lib/coverage.ts";
 
 const ROOT = realpathSync(fileURLToPath(new URL("..", import.meta.url)));
@@ -76,7 +77,7 @@ function contract(crate: string): PartCoverage {
     const lines = readLcov(readFileSync(lcov, "utf8"));
     const files: Record<string, FileCoverage> = {};
     for (const { filename, summary: found } of (JSON.parse(readFileSync(summary, "utf8")) as LlvmSummary).data[0].files) {
-      const file = relative(ROOT, filename);
+      const file = nameIn(ROOT, filename);
       if (!(file in sources)) continue;
       const share = ({ count, covered }: { count: number; covered: number }): Share => ({ total: count, covered });
       const { total, missed } = lines.get(filename)!;
@@ -107,7 +108,7 @@ function app(): PartCoverage {
     run("pnpm", ["exec", "vitest", "run", "--coverage.enabled", "--coverage.provider=v8", "--coverage.reporter=json", `--coverage.reportsDirectory=${join(dir, "report")}`, "--reporter=default", "--reporter=json", `--outputFile.json=${results}`, ...only], ROOT);
     const passed = Object.fromEntries(
       (JSON.parse(readFileSync(results, "utf8")) as { testResults: { name: string; assertionResults: { status: string }[] }[] }).testResults
-        .map(({ name, assertionResults }) => [relative(ROOT, name), assertionResults.filter(({ status }) => status === "passed").length] as const)
+        .map(({ name, assertionResults }) => [nameIn(ROOT, name), assertionResults.filter(({ status }) => status === "passed").length] as const)
         .sort(([a], [b]) => (a < b ? -1 : 1)),
     );
     if (JSON.stringify([sources, tests]) !== JSON.stringify([hashesOf(ROOT, measuredFiles(ROOT)), appTests(ROOT)])) throw new Error("a file changed during the run");
@@ -118,7 +119,7 @@ function app(): PartCoverage {
       // As Istanbul counts: a line ran as often as the statement on it that ran most.
       const lines = new Map<number, number>();
       for (const [id, { start }] of Object.entries(statementMap)) lines.set(start.line, Math.max(lines.get(start.line) ?? 0, s[id]));
-      files[relative(ROOT, filename)] = {
+      files[nameIn(ROOT, filename)] = {
         totals: { lines: share([...lines.values()]), functions: share(Object.values(f)), branches: share(Object.values(b).flat()), statements: share(Object.values(s)) },
         missedLines: [...lines].filter(([, times]) => times === 0).map(([line]) => line).sort((a, b) => a - b),
       };

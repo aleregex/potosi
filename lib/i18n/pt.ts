@@ -28,7 +28,7 @@ export const pt: Copy = {
     proof: "O último empréstimo completo",
     accounts: "Contas que usaram o Potosí",
     profile: "Perfil",
-    operations: "Suas operações",
+    operations: "Sua atividade",
   },
   header: {
     note: { mock: "Simulação, sem dinheiro real", testnet: "Demo com dinheiro de teste" },
@@ -37,18 +37,16 @@ export const pt: Copy = {
     toAccount: "Potosí, ir para sua conta",
     language: "Idioma",
     network: {
-      label: "Rede",
       mock: "Simulação",
       testnet: "Testnet",
       mainnet: "Mainnet",
-      soon: "A Mainnet ainda não está disponível: isto continua sendo dinheiro de teste.",
     },
     places: { account: "Sua conta", bonds: "Seus títulos", dollars: "Seus dólares" },
     /** The name of the button that turns the page dark. */
     dark: "Modo escuro",
     /** The bar of places: the name of the bar, and one word for each. */
     menu: "Seções",
-    nav: { home: "Início", account: "Conta", yield: "Rendimento", profile: "Perfil" },
+    nav: { home: "Início", account: "Conta", activity: "Atividade", profile: "Perfil" },
   },
   footer: {
     label: "Mais do Potosí",
@@ -87,11 +85,10 @@ export const pt: Copy = {
   enter: {
     coin: "Potosí · Vale un Potosí · ",
     picture: "A histórica Villa Imperial de Potosí ao pé do Cerro Rico, com uma fita de prata em volta do morro e uma moeda de prata com a marca de Potosí",
+    /** Goes to the end of the moving drawings of how it works. */
+    skip: "Pular animação",
     /** What is drawn beside each text further down. */
     pictures: {
-      buy: "Uma mão oferece três moedas de prata e outra, um certificado com o Cerro Rico",
-      earn: "Uma ampulheta e três pilhas de moedas, cada uma mais alta, diante de um certificado",
-      borrow: "Um certificado guardado em um baú aberto e, ao lado, uma mão com notas de dólar",
       yield: "Um prédio com colunas e a bandeira dos Estados Unidos, com um certificado e moedas na frente",
       cost: "Duas pilhas iguais de moedas aos lados de um livro de contas, com uma seta de uma para a outra",
       risk: "Uma balança inclinada: as moedas pesam mais que o certificado",
@@ -104,14 +101,6 @@ export const pt: Copy = {
     },
     title: "Seus títulos do Tesouro rendem. Saque dólares sem vendê-los.",
     lead: "O Potosí empresta dólares a você e seus títulos ficam como garantia. Eles continuam sendo seus, e você devolve os dólares quando quiser.",
-    example: {
-      mark: "Exemplo",
-      bonds: "{count} títulos valem",
-      yearly: "Rendem {rate} ao ano",
-      yearlyAmount: "+{amount}",
-      take: "Você pode sacar até",
-      cost: "Juros por esses dólares",
-    },
     begin: "Começar",
     start: "Começar com uma conta de teste",
     startNote: "Com dinheiro de teste e sem cadastro.",
@@ -135,22 +124,33 @@ export const pt: Copy = {
     network: "Rede de teste da Stellar. Nada disto é dinheiro real.",
     simulated: "Simulação no seu navegador. Nada disto é dinheiro real.",
     proof: "Ver o último empréstimo completo na rede",
-    more: "Ler mais",
     questions: {
       yield: {
         title: "De onde vem o rendimento?",
         text: "Cada título é uma parte de letras do Tesouro dos EUA, que pagam juros. Por isso ele vale um pouco mais a cada dia.",
-        more: "Esse rendimento não é pago pelo Potosí, e o Potosí também não fica com nenhuma parte.",
+        rate: "Rendem {rate} ao ano",
+        also: [
+          "Esse rendimento é pago pelo Tesouro, não pelo Potosí, e o Potosí não fica com nada.",
+        ],
       },
       cost: {
         title: "Quanto me custa?",
-        text: "Sacar dólares não tem juros nem taxa: você devolve o mesmo que sacou. O Potosí só cobra se você vender títulos a ele ou trocar por títulos.",
-        more: "Não é outra pessoa que empresta: o Potosí cria os dólares contra seus títulos e os apaga quando você os devolve. Ele só cobra se você vender títulos a ele ({sell}) ou trocar dólares por títulos com ele ({swap}). A rede cobra à parte um custo muito pequeno por cada operação.",
+        text: "Sacar dólares não tem juros nem taxa: você devolve o mesmo que sacou.",
+        also: [
+          "O Potosí só cobra se você vender títulos a ele ({sell}) ou trocar dólares por títulos com ele ({swap}).",
+          "Não é outra pessoa que empresta: o Potosí cria os dólares contra seus títulos e os apaga quando você os devolve.",
+          "A rede cobra à parte um custo muito pequeno por cada operação.",
+        ],
       },
       risk: {
         title: "O que pode dar errado?",
         text: "Se seus títulos perderem muito valor e sua dívida passar de {line} do que eles valem durante {delay}, uma parte pode ser usada para pagá-la.",
-        more: "O Potosí não envia avisos: sua conta mostra o quanto você está perto. A partir do momento em que você deve mais de {swap} do que eles valem, outra pessoa já pode trocar os dólares dela por alguns dos seus títulos: você não perde valor, porque sua dívida cai na mesma medida. Quem emite os títulos pode congelá-los. E esta é uma rede de teste: pode falhar ou recomeçar do zero.",
+        also: [
+          "A partir do momento em que você deve mais de {swap}, outra pessoa já pode trocar os dólares dela por alguns dos seus títulos. Você não perde valor: sua dívida cai na mesma medida.",
+          "Sua conta mostra o quanto você está perto. O Potosí não envia avisos.",
+          "Quem emite os títulos pode congelá-los.",
+          "Esta é uma rede de teste: pode falhar ou recomeçar do zero.",
+        ],
       },
     },
   },
@@ -293,8 +293,6 @@ export const pt: Copy = {
   account: {
     title: "Seus títulos valem",
     about: "Esta página mostra os títulos, os dólares e as operações da conta que você usa neste navegador, então sem uma conta não há nada para mostrar. O que qualquer pessoa pode ver:",
-    today: "+{amount} hoje · {rate} ao ano",
-    perDay: "{rate} ao ano · cerca de {amount} por dia",
     rate: "{rate} ao ano",
     since: "{amount} ganhos",
     how: "Como rende?",
@@ -321,7 +319,6 @@ export const pt: Copy = {
       soFar: "{when}, até agora",
       past: "{when}",
       ahead: "{when}, esperado",
-      whole: "esperado ao fechar: {amount}",
       said: "{caption}: {amount}",
       chart: "O que seus títulos rendem, em barras. {read}.",
       chartOne: "O que um título rende, em barras. {read}.",
@@ -399,7 +396,7 @@ export const pt: Copy = {
     },
     certificate: "Certificado de investimento",
     operations: "Suas operações",
-    noneYet: "Ainda não há nenhuma. Aqui vai aparecer tudo o que você fizer com sua conta, como comprar ou vender títulos e sacar ou devolver dólares, cada coisa com seu recibo.",
+    noneYet: "Aqui vai aparecer tudo o que você fizer com sua conta, como comprar ou vender títulos e sacar ou devolver dólares, cada coisa com seu recibo.",
     noOperations: "Não conseguimos ler suas operações.",
   },
   bonds: {
@@ -450,7 +447,6 @@ export const pt: Copy = {
     day: "A cada dia",
     month: "A cada mês",
     year: "A cada ano",
-    since: "Ganho até agora",
     tiny: "menos de um centavo",
   },
   amount: {
@@ -458,6 +454,7 @@ export const pt: Copy = {
     share: "{amount}, {share} do que é possível",
     details: "Detalhes",
     less: "Digite uma quantidade menor",
+    more: "Digite uma quantidade maior",
     notANumber: "Digite só números.",
     tooManyDecimals: "No máximo {count} casas decimais.",
     marks: "Não entendemos essa quantidade. Aqui os decimais vão com vírgula e os milhares com ponto, como em {example}.",
@@ -524,6 +521,7 @@ export const pt: Copy = {
     amount: "Quantidade em dólares",
     upTo: "Você pode sacar até {amount}.",
     above: "É mais do que você pode sacar: até {amount}.",
+    below: "O mínimo que você pode sacar é {amount}.",
     review: "Se você confirmar",
     use: "Você vai usar do seu limite",
     near: "Na beira do seu limite: se seus títulos perderem {fall} durante {delay}, uma parte poderá ser usada para pagar sua dívida.",
@@ -843,7 +841,8 @@ export const pt: Copy = {
   },
   /** Every operation of the account, by day. */
   history: {
-    title: "Suas operações",
+    title: "Sua atividade",
+    none: "Ainda não há nada",
     today: "Hoje",
     yesterday: "Ontem",
     done: "Feita",
@@ -897,6 +896,28 @@ export const pt: Copy = {
     reason: "A resposta do Potosí: {error}. Todas as suas fontes de preço estavam longe demais do valor oficial, então não havia preço com o qual emprestar.",
     counting: "O terceiro empréstimo foi em XLM, contado aqui pelo preço que a mesma fonte deu.",
     sources: "De onde vem cada número",
+  },
+  closing: {
+    title: "Fechar um empréstimo que passou da linha",
+    intent: "Os títulos perdem valor, um empréstimo passa de {line} do que eles valem, alguém o reporta e, depois de {delay}, qualquer pessoa pode fechá-lo.",
+    run: "Rodar este caso",
+    again: "Rodar de novo",
+    simulated: "Execução simulada, sem rede. A queda foi definida para este caso e o relógio é adiantado. As regras e a espera são as dos contratos implantados.",
+    loan: "Uma conta deposita {bonds} títulos e retira tudo o que pode: {dollars}.",
+    fall: "Cada título cai de {before} para {after} em {reports} relatórios diários. Agora o empréstimo pode ser de {line} no máximo, então passou da linha.",
+    reported: "Alguém o reporta. Fechá-lo na hora é recusado: {error}.",
+    closed: "Depois de {delay}, alguém paga a dívida inteira e recebe títulos por ela.",
+    who: "Quem",
+    gave: "Entregou",
+    got: "Recebeu",
+    closer: "Quem fechou",
+    borrower: "Quem pegou emprestado",
+    amount: "{count} títulos",
+    cancelled: "Uma dívida de {dollars}, cancelada",
+    gain: "Os títulos entregues valem {worth}: {gain} a mais do que foi pago por eles.",
+    kept: "Quem pegou emprestado não deve nada, pode retirar os outros {bonds} títulos e fica com os {dollars} que retirou.",
+    live: "A sua cópia na rede de teste não pode mostrar isto: os contratos não aceitam uma espera menor que {delay}, nem uma queda tão grande em uma visita. Uma versão anterior rodou isto lá, com uma espera de um minuto.",
+    record: "Essa execução, com as transações",
   },
   builders: {
     title: "Adicione à sua carteira",

@@ -98,6 +98,11 @@ function tools({ admin, configDir }: Names) {
 /** Testnet only: an override left in the shell could point the commands elsewhere. */
 export const CLEAN_SHELL = "unset STELLAR_RPC_URL STELLAR_RPC_HEADERS STELLAR_NETWORK_PASSPHRASE STELLAR_NETWORK";
 
+/** In stroops. With 200, a transaction was left out of the ledgers of a busy testnet until the CLI gave up waiting. */
+const INCLUSION_FEE = 100_000;
+
+const WITH_A_WALLET = '# (with a wallet extension and no CLI: docs/running.md, "If a signer uses a wallet extension instead of the CLI")';
+
 /** From the admin's key alone to 2 of 3. */
 const SCRIPT = "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin-two-of-three.ts";
 
@@ -119,7 +124,7 @@ export function setupSteps(names: Names): Step[] {
     {
       title: "Add both and ask for 2, in one transaction. One signature is still enough for this one",
       commands: [
-        `stellar tx new set-options ${t.source} --build-only --inclusion-fee 200 \\`,
+        `stellar tx new set-options ${t.source} --build-only --inclusion-fee ${INCLUSION_FEE} \\`,
         `    --signer ${t.address(second)} --signer-weight 1 \\`,
         `  | stellar tx op add set-options ${t.source} \\`,
         `    --signer ${t.address(third)} --signer-weight 1 --low-threshold 2 --med-threshold 2 --high-threshold 2 \\`,
@@ -139,10 +144,11 @@ export function setupSteps(names: Names): Step[] {
           commands: [second, third]
             .map((other) =>
               [
-                `stellar tx new bump-sequence --bump-to 0 ${t.source} --build-only \\`,
+                `stellar tx new bump-sequence --bump-to 0 ${t.source} --build-only --inclusion-fee ${INCLUSION_FEE} \\`,
                 `  | ${t.sign(admin)} > prove-${other}.xdr`,
                 `# Send prove-${other}.xdr to that person. On their own computer, with their own identity, they run:`,
                 `#   stellar tx sign --sign-with-key potosi-admin --network testnet prove-${other}.xdr > signed-${other}.xdr`,
+                WITH_A_WALLET,
                 `# and send signed-${other}.xdr back. Then:`,
                 `${t.send} signed-${other}.xdr`,
               ].join("\n"),
@@ -155,7 +161,7 @@ export function setupSteps(names: Names): Step[] {
           commands: [second, third]
             .map((other) =>
               [
-                `stellar tx new bump-sequence --bump-to 0 ${t.source} --build-only \\`,
+                `stellar tx new bump-sequence --bump-to 0 ${t.source} --build-only --inclusion-fee ${INCLUSION_FEE} \\`,
                 `  | ${t.sign(admin)} \\`,
                 `  | ${t.sign(other)} \\`,
                 `  | ${t.send}`,
@@ -178,6 +184,7 @@ export function afterSteps(names: Names): Step[] {
           `  | ${t.sign(admin)} > ${file}.xdr`,
           `# Send ${file}.xdr to the holder of ${second}, who runs, on their own computer:`,
           `#   stellar tx sign --sign-with-key potosi-admin --network testnet ${file}.xdr > signed-${file}.xdr`,
+          WITH_A_WALLET,
           `# and sends signed-${file}.xdr back. Then:`,
           `${t.send} signed-${file}.xdr`,
         ]
@@ -204,7 +211,7 @@ export function afterSteps(names: Names): Step[] {
     {
       title: "Undo: back to the admin's key alone, signed by two",
       commands: [
-        `stellar tx new set-options ${t.source} --build-only --inclusion-fee 200 \\`,
+        `stellar tx new set-options ${t.source} --build-only --inclusion-fee ${INCLUSION_FEE} \\`,
         `    --signer ${t.address(second)} --signer-weight 0 \\`,
         `  | stellar tx op add set-options ${t.source} \\`,
         `    --signer ${t.address(third)} --signer-weight 0 --low-threshold 0 --med-threshold 0 --high-threshold 0 \\`,
