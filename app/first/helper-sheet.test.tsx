@@ -147,7 +147,7 @@ describe("the helper on the loan", () => {
     world.execute(HOSTED, { kind: "agent_repay", agent: HOSTED, user: ME, amount: units(5) });
     show(<HelperSheet />, { backend: hosting() });
     const deeds = await screen.findAllByTestId("helper-deed");
-    expect(deeds.map((deed) => deed.querySelector("span")!.textContent)).toEqual(["It gave back $5.00", "It added 10 bonds"]);
+    expect(deeds.map((deed) => deed.querySelector("span")!.textContent)).toEqual(["It paid back $5.00", "It added 10 bonds"]);
     expect(screen.getByTestId("helper-left-add").textContent).toBe("20 bonds");
     // The simulation has no transaction to link to.
     expect(screen.queryByTestId("helper-deed-link")).toBeNull();
@@ -214,7 +214,7 @@ describe("the helper on the loan", () => {
     await turnOn(user);
     const submit = vi.spyOn(MockClient.prototype, "submit");
     await user.click(screen.getByTestId("helper-off"));
-    expect((await screen.findByTestId("helper-turned-off")).textContent).toBe("The helper is off.");
+    expect((await screen.findByTestId("helper-turned-off")).textContent).toBe("Auto-protect is off.");
     expect(submit.mock.calls.map(([operation]) => operation.kind)).toEqual(["revoke_agent", "approve_topups"]);
     expect(world.agentOf(ME)).toBeNull();
     await waitFor(() => expect(screen.getByTestId("helper-row-state").textContent).toBe("Off"));

@@ -46,6 +46,8 @@ export interface Statement {
   owed: bigint;
   /** What the bonds are worth less what is owed against them. Never under zero. */
   net: bigint;
+  /** Everything together: what the bonds are worth and the dollars in the wallet, less what is owed. Under zero when more is owed than there is. */
+  have: bigint;
   available: bigint;
   /** The part of `available` that the kept bonds allow by themselves, with no deposit. */
   ready: bigint;
@@ -72,6 +74,7 @@ export function statementOf({ balances, position }: { balances: Balances; positi
     limit,
     owed,
     net: value > owed ? value - owed : 0n,
+    have: value + balances.ptsi - owed,
     available: room(limit),
     ready: room(allowed(position.collateral)),
     usedShare: limit === 0n ? (owed > 0n ? 1 : 0) : Math.min(1, Number((owed * BPS) / limit) / Number(BPS)),

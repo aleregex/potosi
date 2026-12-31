@@ -3,7 +3,7 @@
 import { use } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { useCameFrom } from "@/app/ui/places";
+import { HOME, useCameFrom } from "@/app/ui/places";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import { addressEnds, formatWhen } from "@/lib/potosi";
@@ -51,7 +51,7 @@ export function Receipt({ hash }: { hash: string }) {
   const { statement } = visit;
   const operation = operations.data?.items.find((item) => item.hash === hash && hasReceipt(item.kind));
   const back = (look: "primary" | "outlined") => (
-    <ButtonLink href={inSheet ? room : "/bonds"} look={look} testId="back-to-account">
+    <ButtonLink href={inSheet ? room : HOME} look={look} testId="back-to-account">
       {inSheet ? t.done : t.back}
     </ButtonLink>
   );

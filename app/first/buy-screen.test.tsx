@@ -114,7 +114,7 @@ describe("buying bonds", () => {
     const first = world.buyBonds(ME, ME, 100n * SCALE, 0n);
     const shown = await receiptOf(first.hash);
     const next = screen.getByTestId("receipt-next");
-    expect([next.textContent, next.getAttribute("href")]).toEqual(["Apartarlos", "/deposit"]);
+    expect([next.textContent, next.getAttribute("href")]).toEqual(["Bloquearlos", "/deposit"]);
     expect(screen.getByTestId("back-to-account").className).not.toContain("bg-primary");
     shown.unmount();
 

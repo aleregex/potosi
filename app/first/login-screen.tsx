@@ -7,6 +7,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { Header } from "@/app/ui/frame";
 import { GoogleLetter, Glyph, Mark } from "@/app/ui/icons";
 import { TestBand } from "@/app/ui/network-bar";
+import { HOME } from "@/app/ui/places";
 import { isPotosiError, type PollarSignIn, type PollarStep, type PollarWallet } from "@/lib/potosi";
 import { OneProblem } from "./action-button";
 import { AppWays, TestEntry } from "./app-ways";
@@ -33,7 +34,7 @@ export function LoginScreen() {
   useLayoutEffect(() => () => setEntering(null), []);
   const inside = client !== null && account !== null && entering === null;
   useEffect(() => {
-    if (inside) router.replace("/bonds");
+    if (inside) router.replace(HOME);
   }, [router, inside]);
 
   const over = entering ?? (inside ? { text: copy.login.now.entering, step: "entering" } : null);
@@ -158,7 +159,7 @@ function Ways({ onEntering }: { onEntering: (entering: Entering | null) => void 
       if (!here()) return;
       // There is an account now: nothing is left to cancel.
       onEntering({ text: copy.login.now.entering, step: "entering" });
-      startTransition(() => router.push("/bonds"));
+      startTransition(() => router.push(HOME));
     } catch (error) {
       if (!here()) return;
       onEntering(null);

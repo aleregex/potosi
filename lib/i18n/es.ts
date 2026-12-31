@@ -9,11 +9,11 @@
  * |-------------------------------------|------------------------------|----------------------------|
  * | bonds, counted                      | "{count} bonos"              | "{count} bonds"            |
  * | bonds, valued in dollars            | valen                        | are worth                  |
- * | bonds that back a loan              | apartar, apartados           | set aside                  |
- * | bonds back to the wallet            | liberar, libres              | release, free              |
+ * | bonds that back a loan              | bloquear, bloqueados         | lock, locked               |
+ * | bonds back to the wallet            | desbloquear, sin usar, libres | unlock, unused, free      |
  * | dollars out against the bonds       | pedir                        | borrow                     |
  * | dollars to somebody else            | enviar                       | send                       |
- * | dollars back to Potosí              | devolver                     | give back                  |
+ * | dollars back to Potosí              | devolver                     | pay back                   |
  * | dollars that still have to go back  | debes, deuda                 | you owe, debt              |
  * | the most that can be owed           | límite                       | limit                      |
  * | what the bonds earn                 | rendir, rendimiento, ganaste | earn, yield, earned        |
@@ -31,9 +31,9 @@ export const es = {
     description: "Tus bonos del Tesoro rinden. Saca dólares sin venderlos. Demo en la red de prueba de Stellar.",
     login: "Entrar",
     account: "Tu cuenta",
-    deposit: "Apartar bonos",
+    deposit: "Bloquear bonos",
     buy: "Comprar bonos",
-    withdraw: "Liberar bonos",
+    withdraw: "Desbloquear bonos",
     get: "Pedir dólares",
     sell: "Vender bonos",
     exit: "Salida de emergencia",
@@ -45,8 +45,9 @@ export const es = {
     adjust: "Bloquear o desbloquear bonos",
     send: "Enviar dólares",
     receive: "Recibir dólares",
-    movements: "Movimientos",
-    settings: "Ajustes",
+    movements: "Actividad",
+    have: "Lo que tienes",
+    settings: "Perfil y ajustes",
     yield: "Cómo rinden tus bonos",
     start: "Primeros pasos",
     free: "Bonos libres",
@@ -63,7 +64,7 @@ export const es = {
     back: "Volver",
     home: "Potosí, inicio",
     /** The brand, once there is an account to go to. */
-    toAccount: "Potosí, ir a tus bonos",
+    toAccount: "Potosí, ir a Inicio",
     /** The name of the menu that changes the language. */
     language: "Idioma",
     /** The name of the network, beside the account on the profile. */
@@ -76,9 +77,9 @@ export const es = {
     dark: "Modo oscuro",
     /** The bar of places: the name of the bar, and one word for each. */
     menu: "Secciones",
-    nav: { bonds: "Bonos", loan: "Préstamo", account: "Cuenta" },
-    /** The gear at the end of the header. */
-    settings: "Ajustes",
+    nav: { bonds: "Ganar", loan: "Préstamo", account: "Inicio" },
+    /** The person at the end of the header. */
+    settings: "Perfil y ajustes",
   },
   footer: {
     label: "Más de Potosí",
@@ -214,7 +215,7 @@ export const es = {
   /** The first time: three steps, one screen each. */
   start: {
     step: "Paso {step} de {total}",
-    steps: ["Recibe bonos", "Apártalos", "Pide dólares"],
+    steps: ["Recibe bonos", "Bloquéalos", "Pide dólares"],
     skip: "Ir a mis bonos",
     before: "Antes",
     now: "Ahora",
@@ -228,15 +229,15 @@ export const es = {
       have: "Tus bonos",
       worth: "Valen",
       earn: "Rinden {rate} al año",
-      text: "Están en tu billetera, una cuenta digital que solo tú manejas. Apártalos en Potosí para poder pedir dólares: quedan como respaldo, siguen siendo tuyos y siguen rindiendo.",
+      text: "Están en tu billetera, una cuenta digital que solo tú manejas. Bloquéalos en Potosí para poder pedir dólares: quedan como respaldo, siguen siendo tuyos y siguen rindiendo.",
       /** For a wallet whose key somebody else holds. */
-      managed: "Están en tu billetera. Apártalos en Potosí para poder pedir dólares: quedan como respaldo, siguen siendo tuyos y siguen rindiendo.",
-      submit: "Apartar mis {bonds}",
-      free: "Apartarlos no cuesta nada, y puedes liberarlos cuando no debas nada.",
+      managed: "Están en tu billetera. Bloquéalos en Potosí para poder pedir dólares: quedan como respaldo, siguen siendo tuyos y siguen rindiendo.",
+      submit: "Bloquear mis {bonds}",
+      free: "Bloquearlos no cuesta nada, y puedes desbloquearlos cuando no debas nada.",
     },
     take: {
-      title: "Ya están apartados. Ahora pide dólares.",
-      kept: "Apartados en Potosí",
+      title: "Ya están bloqueados. Ahora pide dólares.",
+      kept: "Bloqueados en Potosí",
       text: "Es un préstamo, no una venta: tus bonos quedan como respaldo hasta que devuelvas los dólares, cuando quieras.",
     },
   },
@@ -248,7 +249,7 @@ export const es = {
     recordedMark: "Registrado",
     account: "Cuenta",
     steps: {
-      deposit: "Bonos apartados",
+      deposit: "Bonos bloqueados",
       mint: "Dólares recibidos",
       repay: "Dólares devueltos",
       withdraw: "Bonos libres",
@@ -302,7 +303,7 @@ export const es = {
     day: "Últimas 24 horas",
     all: "En total",
     metrics: {
-      setAside: "Cuentas que apartaron bonos",
+      setAside: "Cuentas que bloquearon bonos",
       gotDollars: "Cuentas que recibieron dólares",
       gaveBack: "Préstamos devueltos",
     },
@@ -358,7 +359,7 @@ export const es = {
       steps: [
         { name: "Compra bonos", text: "Son letras del Tesoro de EE. UU." },
         { name: "Míralos rendir", text: "Valen un poco más cada día." },
-        { name: "Pide dólares, si quieres", text: "Tus bonos los respaldan y siguen siendo tuyos. Un ayudante puede cuidar el préstamo." },
+        { name: "Pide dólares, si quieres", text: "Tus bonos los respaldan y siguen siendo tuyos. La protección automática puede cuidar el préstamo." },
       ],
       yield: "El rendimiento lo paga el gobierno de EE. UU. Potosí no se queda con nada.",
     },
@@ -367,7 +368,7 @@ export const es = {
     limit: {
       states: {
         none: "No debes nada. Tus bonos están libres cuando quieras.",
-        calm: "Vas bien. Solo si tus bonos apartados valieran menos de {least} se podría usar una parte para pagar tu deuda, {delay} después de que alguien lo reporte.",
+        calm: "Vas bien. Solo si tus bonos bloqueados valieran menos de {least} se podría usar una parte para pagar tu deuda, {delay} después de que alguien lo reporte.",
         near: "Estás al borde de tu límite. Si tus bonos pierden {fall} de su valor, se podrá usar una parte para pagar tu deuda {delay} después de que alguien lo reporte. Devuelve algo para alejarte.",
         over: "Debes demasiado para lo que valen tus bonos. Alguien puede reportarlo y, {delay} después, se podrá usar una parte para pagar tu deuda. Devuelve dólares para evitarlo.",
         paused: "Ahora no hay un precio al día, así que no se puede pedir más. Devolver sí se puede.",
@@ -381,14 +382,14 @@ export const es = {
         due: "El {since} alguien reportó que debías demasiado, y ese reporte sigue contando. Si tus bonos pierden {fall} de su valor, se podrá usar una parte para pagar tu deuda en el acto, sin otra espera. Devolver todo lo que debes lo termina.",
       },
       /** Said where the dollars are explained. */
-      what: "Tu límite es lo más que puedes deber: el {share} de lo que valen tus bonos apartados.",
+      what: "Tu límite es lo más que puedes deber: el {share} de lo que valen tus bonos bloqueados.",
       /** From the same point as "near". */
       swap: "Tan cerca del límite, otra persona ya puede cambiar sus dólares por algunos de tus bonos. No pierdes valor: tu deuda baja lo mismo.",
     },
     /** The four things an account can do. */
     actions: {
-      deposit: "Apartar bonos",
-      withdraw: "Liberar bonos",
+      deposit: "Bloquear bonos",
+      withdraw: "Desbloquear bonos",
       get: "Pedir dólares",
       giveBack: "Devolver dólares",
     },
@@ -406,7 +407,7 @@ export const es = {
       buy: "Los bonos se compran con dólares, a quien los emite o en un mercado, y después aparecen aquí.",
     },
     noneYet: "Aquí aparecerá todo lo que hagas, como comprar bonos, pedir dólares o devolverlos, cada cosa con su recibo.",
-    noOperations: "No pudimos leer tus movimientos.",
+    noOperations: "No pudimos leer tu actividad.",
   },
   /** The first place: what the bonds are worth is in `account`. */
   bonds: {
@@ -417,7 +418,7 @@ export const es = {
     withUsdc: "Comprar con USDC de prueba",
     owing: "Debes {owed}",
     net: "Tuyo, neto {net}",
-    about: "Son partes de letras del Tesoro de Estados Unidos. Rinden igual apartados como respaldo o no.",
+    about: "Son partes de letras del Tesoro de Estados Unidos. Rinden igual bloqueados como respaldo o no.",
   },
   /** The second place. */
   loan: {
@@ -445,38 +446,38 @@ export const es = {
   helper: {
     title: "Protección automática",
     short: "Cerca de tu límite, usa los bonos sin usar o tus dólares.",
-    off: "Apagado",
-    on: "Activo",
-    ended: "Terminado",
-    can: "Puede apartar tus propios bonos para tu préstamo y devolver tus propios dólares contra tu propia deuda, dentro de los límites que pongas.",
+    off: "Apagada",
+    on: "Activa",
+    ended: "Terminada",
+    can: "Puede bloquear tus propios bonos para tu préstamo y devolver tus propios dólares contra tu propia deuda, dentro de los límites que pongas.",
     cannot: "No puede pedir más, sacar nada ni enviar nada a nadie.",
     rule: "Actúa cuando tu deuda pasa el {trigger} de tu límite y la lleva al {target}, hasta donde alcancen tus límites.",
-    choose: "Quién ayuda",
-    hosted: { name: "El ayudante de Potosí", text: "Lo mantiene Potosí, así que puedes cerrar la página. Revisa según un horario, y una revisión puede empezar tarde." },
-    tab: { name: "Una llave en esta pestaña", text: "Para verlo actuar ya. Solo actúa cuando aprietas su botón aquí." },
-    other: { name: "Otro ayudante", text: "Esta página no puede actuar por él." },
+    choose: "Quién lo protege",
+    hosted: { name: "Protección automática de Potosí", text: "La mantiene Potosí, así que puedes cerrar la página. Revisa según un horario, y una revisión puede empezar tarde." },
+    tab: { name: "Una llave en esta pestaña", text: "Para verla actuar ya. Solo actúa cuando aprietas su botón aquí." },
+    other: { name: "Protección automática de otra persona", text: "Esta página no puede actuar por ella." },
     noPromise: "No promete llegar a tiempo: otros pueden actuar sobre tu préstamo entre dos revisiones, y si la tarea se detiene, nadie vigila.",
-    none: "Aquí no se puede activar un ayudante.",
+    none: "Aquí no se puede activar la protección automática.",
     perAction: "Lo más de una vez",
     perDay: "Lo más en un día",
     days: "Días que dura",
-    units: "Los límites cuentan bonos cuando los aparta y dólares cuando devuelve.",
-    submit: "Activar el ayudante",
+    units: "Los límites cuentan bonos cuando los bloquea y dólares cuando devuelve.",
+    submit: "Activar la protección automática",
     badAmount: "Escribe cada límite como un número mayor que cero.",
     dayUnder: "Lo más en un día no puede ser menos que lo más de una vez.",
     badDays: "Escribe un número entero de días, de {least} a {most}.",
-    since: "Activo desde",
+    since: "Activa desde",
     sinceOld: "Antes de lo que la red recuerda",
-    leftAdd: "Bonos que aún puede apartar hoy",
+    leftAdd: "Bonos que aún puede bloquear hoy",
     leftRepay: "Dólares que aún puede devolver hoy",
     ends: "Termina",
     lastCheck: "Última revisión",
     noAllowance: "Ahora no puede tomar bonos de tu billetera, así que solo puede devolver dólares.",
-    allow: "Permitir que aparte bonos",
+    allow: "Permitir que bloquee bonos",
     done: {
       title: "Lo que hizo",
       none: "Todavía nada.",
-      added: "Apartó {bonds}",
+      added: "Bloqueó {bonds}",
       repaid: "Devolvió {amount}",
       window: "Solo aparece lo que la red todavía recuerda, más o menos una semana.",
       unread: "No pudimos leerlo.",
@@ -488,10 +489,10 @@ export const es = {
       ended: "Nada que hacer: su tiempo terminó.",
       nothing_owed: "Nada que hacer: no debes nada.",
       calm: "Nada que hacer: tu deuda no pasa el {trigger} de tu límite.",
-      cannot: "No pudo actuar: no hay nada que pueda apartar o devolver dentro de tus límites.",
+      cannot: "No pudo actuar: no hay nada que pueda bloquear o devolver dentro de tus límites.",
     },
-    turnOff: "Quitar el ayudante",
-    turnedOff: "El ayudante está apagado.",
+    turnOff: "Apagar la protección automática",
+    turnedOff: "La protección automática está apagada.",
   },
   adjust: {
     title: "Bloquear o desbloquear bonos",
@@ -510,7 +511,7 @@ export const es = {
     key: "La llave de tu cuenta",
     through: "A través de Pollar, el servicio con el que se entra a Potosí.",
     custody: { google: "Pollar guarda la llave de esta cuenta, en la red de prueba.", passkey: "Pollar guarda la llave de esta cuenta, en la red de prueba, y firma cuando confirmas con tu huella o tu rostro.", wallet: "La llave sigue en tu billetera." },
-    about: "Son dólares digitales de Potosí, el token",
+    about: "Tus dólares son dólares digitales de Potosí, el token",
     ticker: "PTSI",
     aboutContract: "Puede que una billetera o un explorador de bloques no lo liste ni muestre ese nombre. Su saldo se puede leer en su contrato:",
     aboutSimulated: "Aquí son simulados: no hay contrato.",
@@ -526,8 +527,15 @@ export const es = {
     usdc: "el USDC de prueba del mostrador, un token nuestro, no el de Circle",
     send: "Enviar",
     receive: "Recibir",
-    movements: "Movimientos",
-    all: "Ver todos",
+    /** What the figure of Home is made of, behind the figure. */
+    parts: { bonds: "Bonos", dollars: "Dólares", owed: "Debes" },
+    address: "Tu dirección",
+    copy: "Copiar",
+    /** The two cards of Home: what the bonds earn, and what can be borrowed. */
+    earn: { title: "Ganar", none: "Los bonos del Tesoro rinden {rate} al año.", some: "Bonos {value} · {rate} al año" },
+    borrow: { title: "Pedir prestado", first: "Primero consigue bonos.", upTo: "Hasta {amount}. Sin interés.", owed: "Debes {owed}", more: "Hasta {amount} más" },
+    movements: "Actividad",
+    all: "Ver todo",
   },
   send: {
     title: "¿A quién le envías dólares?",
@@ -619,10 +627,10 @@ export const es = {
   operations: {
     faucet: "Recibiste bonos de prueba",
     buy: "Compraste bonos",
-    deposit: "Apartaste bonos",
+    deposit: "Bloqueaste bonos",
     mint: "Te prestaron dólares",
     repay: "Devolviste dólares",
-    withdraw: "Liberaste bonos",
+    withdraw: "Desbloqueaste bonos",
     pay: "Enviaste dólares",
     send: "Enviaste dólares",
     receive: "Recibiste dólares",
@@ -648,16 +656,16 @@ export const es = {
       text: "Mientras tanto no puedes mover tus bonos ni pedir dólares. Devolver dólares sí se puede.",
     },
     deposit: {
-      bonds: { title: "Todavía no tienes bonos en tu billetera.", text: "Cuando los tengas, los apartas aquí. Siguen siendo tuyos y siguen rindiendo." },
-      allDeposited: { title: "Ya apartaste todos tus bonos.", text: "Siguen siendo tuyos y siguen rindiendo." },
+      bonds: { title: "Todavía no tienes bonos en tu billetera.", text: "Cuando los tengas, los bloqueas aquí. Siguen siendo tuyos y siguen rindiendo." },
+      allDeposited: { title: "Ya bloqueaste todos tus bonos.", text: "Siguen siendo tuyos y siguen rindiendo." },
     },
     withdraw: {
-      deposit: { title: "No tienes bonos apartados.", text: "Los que apartes los liberas aquí cuando quieras." },
-      giveBack: { title: "Ahora no puedes liberar bonos.", text: "Todos los que apartaste respaldan los {owed} que debes. Devuelve dólares, todo o una parte, y podrás liberarlos." },
-      halted: { title: "Ahora no se pueden liberar bonos.", text: "Quien los emite los tiene detenidos. Siguen siendo tuyos." },
+      deposit: { title: "No tienes bonos bloqueados.", text: "Los que bloquees los desbloqueas aquí cuando quieras." },
+      giveBack: { title: "Ahora no puedes desbloquear bonos.", text: "Todos los que bloqueaste respaldan los {owed} que debes. Devuelve dólares, todo o una parte, y podrás desbloquearlos." },
+      halted: { title: "Ahora no se pueden desbloquear bonos.", text: "Quien los emite los tiene detenidos. Siguen siendo tuyos." },
     },
     get: {
-      deposit: { title: "Para pedir dólares hacen falta bonos.", text: "Todavía no tienes. Con bonos en tu billetera, aquí mismo los apartas y recibes los dólares." },
+      deposit: { title: "Para pedir dólares hacen falta bonos.", text: "Todavía no tienes. Con bonos en tu billetera, aquí mismo los bloqueas y recibes los dólares." },
       allTaken: { title: "No te queda nada por pedir.", text: "Debes {owed}. Puedes devolver todo o una parte." },
       tooFew: { title: "No te queda nada por pedir.", text: "Tus bonos no alcanzan ni para un centavo." },
       price: { title: "Ahora no se pueden pedir dólares.", text: "El precio oficial es demasiado viejo o no coincide con las otras fuentes. Cuando esté al día, los pides aquí." },
@@ -678,7 +686,7 @@ export const es = {
     near: "Al borde de tu límite: si tus bonos pierden {fall}, se podrá usar una parte para pagar tu deuda {delay} después de que alguien lo reporte.",
     owe: "Deberás",
     cost: "Interés y comisión",
-    oneStep: "Se apartan los {bonds} que tienes libres: siguen siendo tuyos y rindiendo.",
+    oneStep: "Se bloquean los {bonds} que tienes sin usar: siguen siendo tuyos y rindiendo.",
     already: "Los devuelves cuando quieras, todo o una parte.",
     noDue: "sin fecha",
     /** What matters in place of a date: how far the bonds are from being used. */
@@ -690,33 +698,33 @@ export const es = {
   move: {
     amount: "Cantidad de bonos",
     review: "Si confirmas",
-    worth: "Lo que liberas vale",
+    worth: "Lo que desbloqueas vale",
     empty: "Escribe una cantidad",
     deposit: {
-      title: "¿Cuántos bonos quieres apartar?",
+      title: "¿Cuántos bonos quieres bloquear?",
       upTo: "Tienes {bonds} en tu billetera.",
       above: "Es más de lo que tienes: {bonds} en tu billetera.",
-      kept: "Tendrás apartados",
+      kept: "Tendrás bloqueados",
       wallet: "Te quedan en tu billetera",
       then: "Podrás pedir hasta",
       happens: "Siguen siendo tuyos y rindiendo. No cuesta nada.",
-      submit: "Apartar {bonds}",
+      submit: "Bloquear {bonds}",
     },
     withdraw: {
-      title: "¿Cuántos bonos quieres liberar?",
-      upTo: "Tienes {bonds} apartados.",
-      above: "Es más de lo que tienes apartado: {bonds}.",
+      title: "¿Cuántos bonos quieres desbloquear?",
+      upTo: "Tienes {bonds} bloqueados.",
+      above: "Es más de lo que tienes bloqueado: {bonds}.",
       /** With a debt, part of the bonds has to stay. */
-      upToOwing: "Puedes liberar hasta {bonds}. El resto respalda los {owed} que debes.",
-      aboveOwing: "Puedes liberar hasta {bonds}. El resto tiene que quedarse mientras debas {owed}.",
-      kept: "Te quedan apartados",
+      upToOwing: "Puedes desbloquear hasta {bonds}. El resto respalda los {owed} que debes.",
+      aboveOwing: "Puedes desbloquear hasta {bonds}. El resto tiene que quedarse mientras debas {owed}.",
+      kept: "Te quedan bloqueados",
       wallet: "Tendrás en tu billetera",
       then: "Podrás pedir hasta",
       happens: "Siguen rindiendo en tu billetera. No cuesta nada.",
-      submit: "Liberar {bonds}",
+      submit: "Desbloquear {bonds}",
       held: "Los retiene tu deuda",
-      free: "Para liberarlos, devuelve",
-      moved: "El precio acaba de cambiar y ahora puedes liberar un poco menos. No se movió nada.",
+      free: "Para desbloquearlos, devuelve",
+      moved: "El precio acaba de cambiar y ahora puedes desbloquear un poco menos. No se movió nada.",
     },
   },
   /** Bonds back into dollars. */
@@ -738,7 +746,7 @@ export const es = {
       bonds: "Todavía no tienes bonos para vender.",
       price: "Ahora no se puede vender: no hay un precio al día.",
       giveBack: "Tus bonos respaldan lo que debes. Devuelve dólares para poder venderlos.",
-      halted: "Ahora no se pueden liberar bonos para venderlos.",
+      halted: "Ahora no se pueden desbloquear bonos para venderlos.",
     },
   },
   /** Dollars for bonds without asking any price source. */
@@ -769,7 +777,7 @@ export const es = {
   buy: {
     title: "Compra bonos con USDC.",
     text: "En la vida real te los vende quien los emite. Aquí los vende un puesto de prueba nuestro, al valor oficial del momento.",
-    noFee: "Un botón los compra y los aparta. El puesto no cobra comisión.",
+    noFee: "Un botón los compra y los bloquea. El puesto no cobra comisión.",
     have: "Tienes",
     getUsdc: "Recibir {amount} USDC de prueba",
     usdcIs: "USDC es un dólar digital. Este es de prueba: lo creamos nosotros para esta demo y no vale dinero.",
@@ -781,7 +789,7 @@ export const es = {
     pay: "Pagas",
     receive: "Recibes",
     value: "Un bono vale hoy",
-    happens: "Quedan apartados y rinden desde ese momento.",
+    happens: "Quedan bloqueados y rinden desde ese momento.",
     submit: "Comprar con {usdc}",
     empty: "Escribe una cantidad",
     notNow: {
@@ -794,8 +802,8 @@ export const es = {
   progress: {
     doing: {
       buy: "Comprando {bonds}",
-      deposit: "Apartando {bonds}",
-      withdraw: "Liberando {bonds}",
+      deposit: "Bloqueando {bonds}",
+      withdraw: "Desbloqueando {bonds}",
       sell: "Vendiendo {bonds}",
       get: "Pidiendo {amount}",
       giveBack: "Devolviendo {amount}",
@@ -804,12 +812,12 @@ export const es = {
       testBonds: "Pidiendo {bonds} de prueba",
       testUsdc: "Pidiendo {usdc} de prueba",
       tooMuch: "Pidiendo {asked}, más de lo permitido",
-      helperOn: "Activando el ayudante",
-      helperOff: "Quitando el ayudante",
-      helperAllow: "Permitiendo que aparte bonos",
+      helperOn: "Activando la protección automática",
+      helperOff: "Apagando la protección automática",
+      helperAllow: "Permitiendo que bloquee bonos",
     },
     /** The operations of one press, and the two moments of a single one. */
-    steps: { buy: "Comprar los bonos", deposit: "Apartar tus bonos como respaldo", withdraw: "Liberarlos", sell: "Venderlos", mint: "Recibir los dólares", wallet: "Aprobar en tu billetera", network: "Confirmar en la red", name: "Nombrar al ayudante", allow: "Permitir que aparte bonos", revoke: "Quitar al ayudante", takeBack: "Retirar su permiso sobre tus bonos" },
+    steps: { buy: "Comprar los bonos", deposit: "Bloquear tus bonos como respaldo", withdraw: "Desbloquearlos", sell: "Venderlos", mint: "Recibir los dólares", wallet: "Aprobar en tu billetera", network: "Confirmar en la red", name: "Activar la protección automática", allow: "Permitir que bloquee bonos", revoke: "Apagar la protección automática", takeBack: "Retirar su permiso sobre tus bonos" },
     /** Before the name of each, when there is more than one. */
     numbered: "Paso {step} de {total}: {name}",
     states: { wallet: "Esperando tu billetera", network: "Confirmando", done: "Listo", next: "Después" },
@@ -820,7 +828,6 @@ export const es = {
     two: "Tu billetera te pedirá dos firmas.",
     twoPasskey: "Tu dispositivo te pedirá la huella o el rostro dos veces.",
     passkey: "Si tu dispositivo te lo pide, confirma con tu huella o tu rostro.",
-    gotBonds: "Recibiste {bonds} de prueba.",
     /** Pollar's own question, when the app is set to ask before each signature. */
     confirm: {
       title: "¿Confirmas esta operación?",
@@ -842,8 +849,8 @@ export const es = {
     title: "Listo. Te prestaron dólares.",
     returnedTitle: "Listo. Devolviste dólares.",
     returnedAllTitle: "Listo. Ya no debes nada.",
-    depositedTitle: "Listo. Apartaste bonos.",
-    withdrawnTitle: "Listo. Liberaste bonos.",
+    depositedTitle: "Listo. Bloqueaste bonos.",
+    withdrawnTitle: "Listo. Desbloqueaste bonos.",
     boughtTitle: "Listo. Compraste bonos.",
     soldTitle: "Listo. Vendiste bonos.",
     swappedTitle: "Listo. Cambiaste dólares por bonos.",
@@ -855,8 +862,8 @@ export const es = {
     label: "Recibo",
     took: "Pediste",
     returned: "Devolviste",
-    deposited: "Apartaste",
-    withdrawn: "Liberaste",
+    deposited: "Bloqueaste",
+    withdrawn: "Desbloqueaste",
     bought: "Compraste",
     sold: "Vendiste",
     swapped: "Entregaste",
@@ -868,8 +875,8 @@ export const es = {
     got: "Te pagaron",
     inWallet: "Tienes en tu billetera",
     /** A purchase deposits what it bought. When that did not happen the bonds wait in the wallet. */
-    earning: "Ya están apartados y rindiendo.",
-    notDeposited: "Están en tu billetera, rindiendo. No hace falta nada más: si pides dólares, se apartan solos.",
+    earning: "Ya están bloqueados y rindiendo.",
+    notDeposited: "Están en tu billetera, rindiendo. No hace falta nada más: si pides dólares, se bloquean solos.",
     paid: "Pagaste",
     to: "Llegó a",
     from: "Salió de",
@@ -880,13 +887,13 @@ export const es = {
     see: "Ver esta operación en la red",
     simulated: "Operación simulada, no está en ninguna red.",
     account: "Cómo queda tu cuenta",
-    kept: "Bonos apartados",
+    kept: "Bonos bloqueados",
     keptNote: "Siguen siendo tuyos y siguen rindiendo.",
     owed: "Debes",
     yours: "Los dólares ya son tuyos: envíalos, cámbialos o paga con ellos. En tu billetera aparecen como PTSI, el dólar digital de Potosí. Cuando quieras, los devuelves aquí.",
-    free: "Tus {bonds} siguen apartados. Ya no respaldan nada: libéralos y vuelven a tu billetera.",
-    withdraw: "Liberar mis bonos",
-    next: "Apartarlos",
+    free: "Tus {bonds} siguen bloqueados. Ya no respaldan nada: desbloquéalos y vuelven a tu billetera.",
+    withdraw: "Desbloquear mis bonos",
+    next: "Bloquearlos",
     trap: "¿Y si alguien pide de más? Haz la prueba",
     back: "Ir a tus bonos",
     /** In place of "back", over the account. */
@@ -902,10 +909,10 @@ export const es = {
     review: "Si confirmas",
     left: "Deberás",
     wallet: "Te quedan en tu billetera",
-    release: "Podrás liberar",
+    release: "Podrás desbloquear",
     cost: "Interés y comisión",
-    earned: "Tus bonos ganaron {amount} mientras estaban apartados.",
-    earning: "Tus bonos siguen apartados y rindiendo.",
+    earned: "Tus bonos ganaron {amount} mientras estaban bloqueados.",
+    earning: "Tus bonos siguen bloqueados y rindiendo.",
     submit: "Devolver {amount}",
     submitEmpty: "Escribe una cantidad",
   },
@@ -917,9 +924,9 @@ export const es = {
     note: "Tus bonos están en tu billetera.",
     trap: "Con bonos que valen {bonds} se puede pedir hasta {limit}. Prueba pedir {asked} y mira qué pasa.",
     submit: "Intentar pedir {asked}",
-    attempt: "Para el intento apartamos tus bonos y después quedan libres.",
-    keptTitle: "Ya no debes nada. Tus bonos siguen apartados.",
-    release: "Liberar mis bonos",
+    attempt: "Para el intento bloqueamos tus bonos y después quedan libres.",
+    keptTitle: "Ya no debes nada. Tus bonos siguen bloqueados.",
+    release: "Desbloquear mis bonos",
     skip: "Saltar al final",
     tell: {
       ask: "¿Lo probaste y Potosí no es tuyo? Cuéntalo.",
@@ -995,9 +1002,9 @@ export const es = {
   },
   /** Who is here, how the app looks, and everything that is not on the main path. */
   settings: {
-    title: "Ajustes",
+    title: "Perfil y ajustes",
+    profile: "Perfil",
     dark: "Modo oscuro",
-    testBonds: "Recibir bonos de prueba",
     language: "Idioma",
     check: "Comprobarlo",
     proof: "El último préstamo en la red",
@@ -1007,7 +1014,7 @@ export const es = {
   },
   /** Every operation of the account, by day. */
   movements: {
-    title: "Movimientos",
+    title: "Actividad",
     none: "Todavía no hay nada",
     today: "Hoy",
     yesterday: "Ayer",

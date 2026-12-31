@@ -36,8 +36,8 @@ const heavy = () => [...screen.getByRole("main").querySelectorAll<HTMLElement>("
 
 describe("the first three steps", () => {
   it.each([
-    ["es", ["Paso 1 de 3", "Paso 2 de 3", "Paso 3 de 3"], ["Primero, recibe unos bonos.", "Ya tienes 1.000 bonos.", "Ya están apartados. Ahora pide dólares."], ["Antes0 bonosAhora1.000 bonos", "Apartados en Potosí: 0 bonos → 1.000 bonos"]],
-    ["en", ["Step 1 of 3", "Step 2 of 3", "Step 3 of 3"], ["First, get some bonds.", "You now have 1,000 bonds.", "They are set aside. Now borrow dollars."], ["Before0 bondsNow1,000 bonds", "Set aside in Potosí: 0 bonds → 1,000 bonds"]],
+    ["es", ["Paso 1 de 3", "Paso 2 de 3", "Paso 3 de 3"], ["Primero, recibe unos bonos.", "Ya tienes 1.000 bonos.", "Ya están bloqueados. Ahora pide dólares."], ["Antes0 bonosAhora1.000 bonos", "Bloqueados en Potosí: 0 bonos → 1.000 bonos"]],
+    ["en", ["Step 1 of 3", "Step 2 of 3", "Step 3 of 3"], ["First, get some bonds.", "You now have 1,000 bonds.", "They are locked. Now borrow dollars."], ["Before0 bondsNow1,000 bonds", "Locked in Potosí: 0 bonds → 1,000 bonds"]],
   ] as const)("lead in %s from no bonds to the receipt, with one button each and what changed", async (locale, steps, titles, changes) => {
     show(<StartScreen />, locale);
     expect(await text("start-step")).toBe(steps[0]);
@@ -203,7 +203,7 @@ describe("the way back", () => {
     const { useCameFrom } = await import("@/app/ui/places");
     const From = () => <p data-testid="from">{useCameFrom()}</p>;
     render(<From />);
-    expect(await text("from")).toBe("/bonds");
+    expect(await text("from")).toBe("/account");
   });
 });
 
@@ -215,7 +215,7 @@ describe("a page that was loaded again in the middle of an operation", () => {
   it("says that it is on its way instead of offering the form, and opens the receipt once it is there", async () => {
     left("deposit", 400, 0);
     show(<MoveScreen kind="deposit" />);
-    expect((await screen.findByTestId("pending")).textContent).toBe("Tu operación está en camino.Apartar 400 bonos. La red tarda unos segundos en confirmarla. No hace falta repetirla.");
+    expect((await screen.findByTestId("pending")).textContent).toBe("Tu operación está en camino.Bloquear 400 bonos. La red tarda unos segundos en confirmarla. No hace falta repetirla.");
     expect(screen.queryByTestId("deposit-submit")).toBeNull();
     let hash = "";
     act(() => void ({ hash } = run("deposit", 400)));
@@ -227,7 +227,7 @@ describe("a page that was loaded again in the middle of an operation", () => {
     run("mint", 10);
     left("deposit", 400, 100);
     show(<LoanScreen />, "en");
-    expect(await text("pending-line")).toBe("On its way: Set aside 400 bonds. ");
+    expect(await text("pending-line")).toBe("On its way: Lock 400 bonds. ");
     act(() => void run("deposit", 400));
     await waitFor(() => expect(screen.queryByTestId("pending-line")).toBeNull(), { timeout: 4_000 });
     expect(await text("aside")).toBe("500 locked");

@@ -16,15 +16,28 @@ export async function enterTest(page: Page): Promise<void> {
   await tid(page, "enter-test").click();
 }
 
+/** The same, and on to Earn, where the bonds are. */
+export async function enterEarn(page: Page): Promise<void> {
+  await enterTest(page);
+  await goPlace(page, "bonds");
+}
+
+/** On Home: the dollars in the wallet, which are in the sheet behind the figure. */
+export async function expectDollars(page: Page, text: string, options?: { timeout?: number }): Promise<void> {
+  await tid(page, "held-open").click();
+  await expect(tid(page, "have-dollars").getByRole("definition")).toHaveText(text, options);
+  await tid(page, "sheet-close").click();
+}
+
 /** Goes to one of the three places with the bar of the app, which is there on them. */
 export async function goPlace(page: Page, place: "bonds" | "loan" | "account"): Promise<void> {
   await tid(page, `place-${place}`).click();
   await expect(page).toHaveURL(new RegExp(`/${place}$`));
 }
 
-/** Presses the way out of the account, which is in the settings. A test account asks once more. */
+/** Presses the way out of the account, which is in the profile and settings. A test account asks once more. */
 export async function pressLeave(page: Page): Promise<void> {
-  // The gear is in the three places. The other pages have a way back instead.
+  // The way there is in the three places. The other pages have a way back instead.
   if ((await tid(page, "go-settings").count()) === 0) await page.goto("/account");
   await tid(page, "go-settings").click();
   await expect(page).toHaveURL(/\/settings$/);

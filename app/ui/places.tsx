@@ -14,11 +14,11 @@ interface Place {
   href: string;
 }
 
-/** The three places of an account, in the order in which they make sense: what one has, what one can borrow against it, and the dollars. The first is where everybody arrives. */
+/** The three places of an account, in order: Home, with all that one has, then Earn, where the bonds are, and Loan. The first is where everybody arrives. The names are those of the addresses, which stay. */
 export const PLACES: readonly Place[] = [
-  { name: "bonds", icon: "bonds", href: "/bonds" },
+  { name: "account", icon: "home", href: "/account" },
+  { name: "bonds", icon: "yield", href: "/bonds" },
   { name: "loan", icon: "loan", href: "/loan" },
-  { name: "account", icon: "account", href: "/account" },
 ];
 export const HOME = PLACES[0].href;
 export const SETTINGS = "/settings";
@@ -88,10 +88,9 @@ const WaitingLink = ({ place }: { place: Place }) => (
 );
 
 /**
- * On a phone: a bar along the whole foot of the window, under the thumb. Its
- * ground is ink, the one no page, card nor button has, so it is never taken for
- * a part of them. The place in use has a line over it, a ground of its own and
- * heavier words. It comes last in the page, and a sheet covers it. A visitor
+ * On a phone: a bar along the whole foot of the window, under the thumb, light
+ * like a card, with a line over it. The place in use is in ink, with heavier
+ * words and a rule over it; the others are muted. It comes last in the page, and a sheet covers it. A visitor
  * without an account has no places, so there is no bar.
  */
 export function PlaceBar() {
@@ -105,12 +104,12 @@ export function PlaceBar() {
   }, [shown]);
   if (!shown) return null;
   return (
-    <nav aria-label={copy.header.menu} data-testid="place-bar" className="fixed inset-x-0 bottom-0 z-20 h-(--bar) border-t border-edge bg-ink pb-[env(safe-area-inset-bottom)] text-paper lg:hidden">
+    <nav aria-label={copy.header.menu} data-testid="place-bar" className="fixed inset-x-0 bottom-0 z-20 h-(--bar) border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto grid h-full max-w-[440px] auto-cols-fr grid-flow-col">
         {PLACES.map((place) => (
           <li
             key={place.name}
-            className="relative flex flex-col items-center justify-center gap-1.5 text-[12px] font-medium leading-none text-line before:absolute before:inset-x-0 before:top-0 before:h-[3px] has-aria-[current]:bg-ink-soft has-aria-[current]:font-semibold has-aria-[current]:text-paper has-aria-[current]:before:bg-paper [&>a]:outline-paper"
+            className="relative flex flex-col items-center justify-center gap-1.5 text-[12px] font-medium leading-none text-muted before:absolute before:inset-x-0 before:top-0 before:h-[3px] has-aria-[current]:font-semibold has-aria-[current]:text-ink has-aria-[current]:before:bg-ink"
           >
             <Glyph name={place.icon} />
             <WaitingLink place={place} />

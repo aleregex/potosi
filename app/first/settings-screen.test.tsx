@@ -28,9 +28,9 @@ describe("the settings", () => {
     await screen.findByTestId("leave");
     const main = screen.getByRole("main");
     const rows = [...main.querySelectorAll<HTMLElement>("a, button")].map(({ dataset }) => dataset.testid);
-    expect(rows).toEqual(["settings-theme", "settings-language", "get-bonds", "go-how", "settings-about", "settings-proof", "settings-accounts", "settings-break-it", "settings-advanced", "leave"]);
-    expect(within(main).getAllByRole("heading", { level: 1 }).map(({ textContent }) => textContent)).toEqual(["Settings"]);
-    expect(within(screen.getByRole("banner")).getByTestId("back").getAttribute("href")).toBe("/bonds");
+    expect(rows).toEqual(["settings-profile", "settings-theme", "settings-language", "go-how", "settings-about", "settings-proof", "settings-accounts", "settings-break-it", "settings-advanced", "leave"]);
+    expect(within(main).getAllByRole("heading", { level: 1 }).map(({ textContent }) => textContent)).toEqual(["Profile and settings"]);
+    expect(within(screen.getByRole("banner")).getByTestId("back").getAttribute("href")).toBe("/account");
     for (const id of ["place-bar", "place-links", "go-settings"]) expect(screen.queryByTestId(id)).toBeNull();
     // Nothing here is the main thing to do.
     expect([...main.querySelectorAll<HTMLElement>("a, button")].filter(({ className }) => className.includes("bg-primary"))).toEqual([]);

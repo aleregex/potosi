@@ -2,7 +2,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE } from "./mode";
-import { enterTest, fits, goPlace, openLogin, tid } from "./nav";
+import { enterEarn, enterTest, fits, goPlace, openLogin, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 test.use({ locale: "en-US" });
@@ -13,7 +13,7 @@ const DAY = "rgb(237, 238, 236)";
 const NIGHT = "rgb(18, 19, 17)";
 
 async function enter(page: Page) {
-  await enterTest(page);
+  await enterEarn(page);
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-sell")).toBeVisible();
 }
@@ -48,22 +48,23 @@ test("the places of the app are one press away, the one in use is marked, and a 
   const bar = page.getByRole("navigation", { name: t.header.menu });
   await expect(bar).toHaveCount(1);
   const marked = bar.locator("[aria-current=page]");
-  for (const [name, url] of [["Loan", "/loan"], ["Account", "/account"], ["Bonds", "/bonds"]] as const) {
+  for (const [name, url] of [["Loan", "/loan"], ["Home", "/account"], ["Earn", "/bonds"]] as const) {
     await bar.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${url}$`));
     await expect(marked).toHaveText(name);
     await expect(bar).toBeInViewport({ ratio: 1 });
   }
-  await expect(bar.getByRole("link")).toHaveText(["Bonds", "Loan", "Account"]);
+  await expect(bar.getByRole("link")).toHaveText(["Home", "Earn", "Loan"]);
   if (!isMobile) return;
-  // From one edge of the window to the other, down to its foot, on a ground that is neither the page's nor a card's.
+  // From one edge of the window to the other, down to its foot, light like a card and not like the page.
   const foot = (await tid(page, "place-bar").boundingBox())!;
   const { width, height } = page.viewportSize()!;
   expect([foot.x, foot.width, foot.y + foot.height]).toEqual([0, width, height]);
   expect(foot.height).toBeGreaterThanOrEqual(56);
   const colour = (one: Element) => getComputedStyle(one).backgroundColor;
-  const ink = await tid(page, "place-bar").evaluate(colour);
-  expect([await ground(page), await tid(page, "growth").evaluate(colour), "rgba(0, 0, 0, 0)"]).not.toContain(ink);
+  const light = await tid(page, "place-bar").evaluate(colour);
+  expect(light).toBe(await tid(page, "growth").evaluate(colour));
+  expect([await ground(page), "rgba(0, 0, 0, 0)"]).not.toContain(light);
   // The end of the page can be scrolled out from under the bar.
   await goPlace(page, "account");
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -103,11 +104,11 @@ test("inside there is neither light, language nor foot around the page, and the 
   await expect(page).toHaveURL(/\/settings$/);
 });
 
-test("the settings are one list with rows of one height, reached with the gear, and change the light and the language", async ({ page, isMobile }) => {
+test("the settings are one list with rows of one height, reached from the profile button, and change the light and the language", async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
   await enter(page);
   await tid(page, "go-settings").click();
-  const rows = ["settings-theme", "settings-language", "get-bonds", "go-how", "settings-about", "settings-proof", "settings-accounts", "settings-break-it", "settings-advanced", "leave"];
+  const rows = ["settings-profile", "settings-theme", "settings-language", "go-how", "settings-about", "settings-proof", "settings-accounts", "settings-break-it", "settings-advanced", "leave"];
   await expect(tid(page, "leave")).toBeVisible();
   const boxes = await Promise.all(rows.map(async (id) => (await tid(page, id).boundingBox())!));
   expect(new Set(boxes.map(({ height }) => height))).toEqual(new Set([56]));
@@ -153,16 +154,16 @@ test("each place has two buttons at most, and copper is on one of them at most, 
       }
     }
   };
-  await see({ bonds: "get-bonds", loan: "loan-to-bonds", account: "go-send" }, { bonds: 2, loan: 1, account: 2 });
+  await see({ bonds: "get-bonds", loan: "loan-to-bonds", account: "get-bonds" }, { bonds: 2, loan: 1, account: 2 });
   await goPlace(page, "bonds");
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-sell")).toBeVisible();
-  await see({ bonds: null, loan: "go-get", account: "go-send" }, { bonds: 2, loan: 1, account: 2 });
+  await see({ bonds: null, loan: "go-get", account: null }, { bonds: 2, loan: 1, account: 2 });
   await goPlace(page, "loan");
   await tid(page, "go-get").click();
   await tid(page, "get-submit").click();
   await tid(page, "back-to-account").click();
-  await see({ bonds: null, loan: "go-give-back", account: "go-send" }, { bonds: 2, loan: 2, account: 2 });
+  await see({ bonds: null, loan: "go-give-back", account: null }, { bonds: 2, loan: 2, account: 2 });
 });
 
 test("while somebody enters, one line covers the page and the keyboard cannot leave it", async ({ page }) => {
@@ -170,7 +171,7 @@ test("while somebody enters, one line covers the page and the keyboard cannot le
   await expect(tid(page, "enter-test")).toBeVisible();
   await page.waitForLoadState("networkidle");
   // The next page never arrives, so what is said meanwhile stays.
-  await page.route(/\/bonds\b/, () => {});
+  await page.route(/\/account\b/, () => {});
   await tid(page, "enter-test").click();
   await expect(tid(page, "entering")).toBeVisible();
   await expect(tid(page, "login-now")).toHaveText(t.login.now.entering);
@@ -182,7 +183,7 @@ test("while somebody enters, one line covers the page and the keyboard cannot le
   expect(await page.evaluate(() => document.activeElement === document.body || document.activeElement?.closest("dialog") !== null)).toBe(true);
 });
 
-test("the growth of the bonds is the main thing on the first place, with its buttons in view: under it on a phone, beside it on a desk", async ({ page, isMobile }) => {
+test("the growth of the bonds is the main thing on Earn, with its buttons in view: under it on a phone, beside it on a desk", async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
   const seen = async (chart: ReturnType<typeof tid>, buttons: string[]) => {
     const box = (await chart.boundingBox())!;
@@ -196,7 +197,7 @@ test("the growth of the bonds is the main thing on the first place, with its but
       expect(button.y + button.height).toBeLessThanOrEqual(end);
     }
   };
-  await enterTest(page);
+  await enterEarn(page);
   await expect(tid(page, "growth-empty")).toBeVisible();
   await seen(tid(page, "growth-empty").locator(".."), ["buy-bonds", "get-bonds"]);
   const heights = await tid(page, "main-buttons").getByRole("button").evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height));
@@ -206,7 +207,7 @@ test("the growth of the bonds is the main thing on the first place, with its but
   await seen(tid(page, "growth"), ["buy-bonds", "go-sell"]);
 });
 
-test("on a phone nothing of the first place is cut by the bar in the first view", async ({ page, isMobile }) => {
+test("on a phone nothing of Earn is cut by the bar in the first view", async ({ page, isMobile }) => {
   test.skip(!isMobile, "a desk has no bar");
   const whole = async (where: string) => {
     const bar = (await tid(page, "place-bar").boundingBox())!.y;
@@ -216,7 +217,7 @@ test("on a phone nothing of the first place is cut by the bar in the first view"
     }).map((one) => one.outerHTML.slice(0, 80)), bar);
     expect(cut, where).toEqual([]);
   };
-  await enterTest(page);
+  await enterEarn(page);
   for (const height of [667, 740, 844, 932]) {
     await page.setViewportSize({ width: height === 667 ? 375 : 390, height });
     await expect(tid(page, "get-bonds")).toBeInViewport({ ratio: 1 });
@@ -496,10 +497,10 @@ test("the ways in are in the first view with their picture, by day and by night"
   }
 });
 
-test("whoever is inside is taken from the ways in to the bonds", async ({ page }) => {
+test("whoever is inside is taken from the ways in to Home", async ({ page }) => {
   await enter(page);
   await page.goto("/login");
-  await expect(page).toHaveURL(/\/bonds$/);
+  await expect(page).toHaveURL(/\/account$/);
   await page.goto("/");
   await expect(tid(page, "enter-resume")).toBeVisible();
 });

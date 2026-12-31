@@ -103,7 +103,7 @@ export function ActionButton({
       // The button rests in the same moment the next screen appears.
       startTransition(() => {
         if (typeof next === "string") go(next, replace);
-        progress?.end(typeof next === "string" ? undefined : doing?.done);
+        progress?.end();
         setState("idle");
       });
     } catch (error) {

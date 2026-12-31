@@ -3,11 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MockClient, MockWorld, PotosiError, SCALE, TEST_USDC, TEST_WALLET_BONDS, mockBackend, type Backend, type Operation } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
+import { AccountScreen } from "./account-screen";
 import { BondsScreen } from "./bonds-screen";
 import { LoanScreen } from "./loan-screen";
 import { MoveScreen } from "./move-screen";
 import { PageProgress } from "./progress";
-import { SettingsScreen } from "./settings-screen";
 
 const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ usePathname: () => "/account", useRouter: () => router }));
@@ -89,7 +89,7 @@ describe("while an operation is sent", () => {
     await deposit("400");
     const progress = inSheet().getByTestId("progress");
     expect(progress.dataset.state).toBe("working");
-    expect(within(progress).getByRole("status").textContent).toContain("Apartando 400 bonos");
+    expect(within(progress).getByRole("status").textContent).toContain("Bloqueando 400 bonos");
     expect(document.activeElement).toBe(progress);
     // Nothing of the form is left to see, to press or to read out.
     for (const id of ["deposit-amount", "deposit-amount-slider", "deposit-amount-max", "deposit-submit"]) expect(inSheet().getByTestId(id).closest("[hidden]")).not.toBeNull();
@@ -127,12 +127,12 @@ describe("while an operation is sent", () => {
     await userEvent.click(inSheet().getByTestId("buy-submit"));
     expect(inSheet().getByTestId("progress-signatures").textContent).toBe("Tu billetera te pedirá dos firmas.");
     act(() => tell(true));
-    expect(within(screen.getByTestId("steps")).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["Paso 1 de 2: Comprar los bonosEsperando tu billetera", "Paso 2 de 2: Apartar tus bonos como respaldoDespués"]);
+    expect(within(screen.getByTestId("steps")).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["Paso 1 de 2: Comprar los bonosEsperando tu billetera", "Paso 2 de 2: Bloquear tus bonos como respaldoDespués"]);
     act(() => tell(false));
     await desk.pass();
     await waitFor(() => expect(states()).toEqual(["done", "now"]));
     // The second time the wallet opens is a new one.
-    expect(screen.getByTestId("steps").textContent).toContain("Apartar tus bonos como respaldoEsperando tu billetera");
+    expect(screen.getByTestId("steps").textContent).toContain("Bloquear tus bonos como respaldoEsperando tu billetera");
     await vault.pass();
     expect(await inSheet().findByTestId("receipt-deposited")).toBeTruthy();
   });
@@ -213,15 +213,23 @@ describe("when it does not go through", () => {
   });
 });
 
-describe("the test bonds of the settings", () => {
-  it("have the same screen, and say at the end that they came", async () => {
-    show(undefined, <SettingsScreen />);
+describe("the test bonds of Home", () => {
+  it("have the same screen, and once they come the page under it shows them", async () => {
+    world = new MockWorld();
+    let come = () => {};
+    const backend = mockBackend(world);
+    const takeTestBonds: Backend["takeTestBonds"] = async (address, amount) => {
+      await new Promise<void>((pass) => (come = pass));
+      return backend.takeTestBonds(address, amount);
+    };
+    show({ ...backend, takeTestBonds }, <AccountScreen />);
     await userEvent.click(await screen.findByTestId("get-bonds"));
     const dialog = screen.getByTestId<HTMLDialogElement>("progress-dialog");
-    expect((await within(dialog).findByTestId("progress-done-text")).textContent).toBe("Recibiste 1.000 bonos de prueba.");
-    expect(within(dialog).getByTestId("mark").dataset.mark).toBe("done");
-    await userEvent.click(within(dialog).getByTestId("progress-done"));
-    expect(dialog.open).toBe(false);
+    expect(dialog.open).toBe(true);
+    expect(within(dialog).getByTestId("progress-title").textContent).toBe("Pidiendo 1.000 bonos de prueba");
+    await act(async () => come());
+    await waitFor(() => expect(dialog.open).toBe(false));
+    await waitFor(() => expect(screen.getByTestId("held").textContent).toBe("$1.085,00"));
   });
 });
 

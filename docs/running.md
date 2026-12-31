@@ -456,8 +456,8 @@ The automated tests use a stand-in that answers in the place of the wallet exten
 On https://potosi-lemon.vercel.app/login, once for each of the three:
 
 1. Enter with the button of the table. For **Use my wallet**, set the extension to testnet first, and choose it in the list. For **Use my fingerprint or face**, choose **Create one** the first time.
-2. **Get 1,000 test bonds**. In **Loan**, **Borrow**, which sets the bonds aside and then lends: two confirmations. Then **Give back** with **Max**, and on that receipt **Release my bonds** with **Max**. All of it is needed, in one account.
-3. Copy the account's address, which starts with `G` (**Account**, **Receive**, **Copy the address**), and run the one that fits, in a clone:
+2. **Get 1,000 test bonds**. In **Loan**, **Borrow**, which locks the bonds and then lends: two confirmations. Then **Pay back** with **Max**, and on that receipt **Unlock my bonds** with **Max**. All of it is needed, in one account.
+3. Copy the account's address, which starts with `G` (**Home**, **Receive**, **Copy the address**), and run the one that fits, in a clone:
 
    ```bash
    pnpm real-run:record --kind pollar-google --account <G...> --by "<name or handle>" --device "<phone, browser>" --site https://potosi-lemon.vercel.app
@@ -519,9 +519,9 @@ What to ask of a tester, on https://potosi-lemon.vercel.app. Without step 5 the 
 
 1. **Start**, then **Enter without signing in**.
 2. **Get 1,000 test bonds**.
-3. **Loan**, **Borrow**, and the button with the amount. It takes two steps, which the screen names: the bonds are set aside, and the dollars arrive. Then **Done**.
-4. **Give back**, all of it.
-5. On that receipt, **Release my bonds** and not **Done**; then **Release 1,000 bonds**.
+3. **Loan**, **Borrow**, and the button with the amount. It takes two steps, which the screen names: the bonds are locked, and the dollars arrive. Then **Done**.
+4. **Pay back**, all of it.
+5. On that receipt, **Unlock my bonds** and not **Done**; then **Unlock 1,000 bonds**.
 6. On the last receipt, **Say it on GitHub**. Whoever closed it finds the same link at the foot of `/free`, in the same browser. It needs a GitHub account: GitHub asks whoever is not signed in to do so first, and then opens a new issue of this repository, in English, with their account already written. **Tick the box beside the link first** (to agree to be named by their GitHub user name): without it the issue does not hold the sentence that agrees, and the command below refuses it. They press the button that creates it.
 
 Then, with the number of that issue:

@@ -5,12 +5,12 @@
  */
 import { expect, test } from "@playwright/test";
 import { LIVE } from "./mode";
-import { enterTest, fits, goPlace, tid } from "./nav";
+import { enterEarn, fits, goPlace, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 
 test("a helper is turned on from the loan, gives dollars back, and is turned off", async ({ page }) => {
-  await enterTest(page);
+  await enterEarn(page);
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");
@@ -32,12 +32,12 @@ test("a helper is turned on from the loan, gives dollars back, and is turned off
   await expect(tid(page, "helper-done-none")).toBeVisible();
 
   await tid(page, "helper-check").click();
-  await expect(tid(page, "helper-result")).toHaveText("It gave back $100.00");
+  await expect(tid(page, "helper-result")).toHaveText("It paid back $100.00");
   await expect(tid(page, "helper-deed")).toHaveCount(1);
   expect(await fits(page)).toBe(true);
 
   await tid(page, "helper-off").click();
-  await expect(tid(page, "helper-turned-off")).toHaveText("The helper is off.");
+  await expect(tid(page, "helper-turned-off")).toHaveText("Auto-protect is off.");
   await tid(page, "sheet-close").click();
   await expect(tid(page, "helper-row-state")).toHaveText("Off");
 });

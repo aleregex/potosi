@@ -76,7 +76,7 @@ function slowly() {
 
 describe("the sheet of the three places", () => {
   it.each([
-    ["go-deposit", "deposit-submit", "Apartar 900 bonos"],
+    ["go-deposit", "deposit-submit", "Bloquear 900 bonos"],
     ["go-get", "get-submit", "Pedir $300"],
   ])("opens the form of %s over the place, without leaving it", async (id, submit, label) => {
     owing();
@@ -155,7 +155,7 @@ describe("the sheet of the three places", () => {
     expect(await text("receipt-paid")).toBe("1.000 USDC");
     // One press did both: what was bought is deposited, and the wallet keeps what it had.
     const bought = BigInt((await text("receipt-amount"))!.replace(/\D/g, ""));
-    expect(await text("receipt-deposited")).toBe("Ya están apartados y rindiendo.");
+    expect(await text("receipt-deposited")).toBe("Ya están bloqueados y rindiendo.");
     expect(world.position(ME).collateral).toBeGreaterThan(0n);
     expect(world.position(ME).collateral.toString()).toContain(bought.toString().replace(/0+$/, ""));
     expect(world.balances(ME).bond).toBe(TEST_WALLET_BONDS);
@@ -192,7 +192,7 @@ describe("the sheet of the three places", () => {
     expect(world.balances(ME).bond).toBeGreaterThan(TEST_WALLET_BONDS);
     vi.restoreAllMocks();
     const next = inSheet().getByTestId("receipt-next");
-    expect(next.textContent).toBe("Apartarlos");
+    expect(next.textContent).toBe("Bloquearlos");
     await userEvent.click(next);
     expect(await inSheet().findByTestId("deposit-submit")).toBeTruthy();
   });
@@ -431,10 +431,10 @@ describe("the sheet of the three places", () => {
     ["nothing", "go-give-back", "give-back", NEW, () => {}, "No debes nada.", "first-go-buy"],
     ["nothing", "go-sell", "sell", NEW, () => {}, "Todavía no tienes bonos para vender.", "first-go-buy"],
     ["nothing", "go-deposit", "deposit", NEW, () => {}, "Todavía no tienes bonos en tu billetera.", "first-go-buy"],
-    ["nothing", "go-withdraw", "withdraw", NEW, () => {}, "No tienes bonos apartados.", "first-go-buy"],
+    ["nothing", "go-withdraw", "withdraw", NEW, () => {}, "No tienes bonos bloqueados.", "first-go-buy"],
     ["bonds in the wallet", "go-give-back", "give-back", ME, () => {}, "No debes nada.", "first-go-get"],
-    ["bonds in the wallet", "go-withdraw", "withdraw", ME, () => {}, "No tienes bonos apartados.", "first-go-deposit"],
-    ["every bond deposited", "go-deposit", "deposit", ME, deposited, "Ya apartaste todos tus bonos.", "first-go-get"],
+    ["bonds in the wallet", "go-withdraw", "withdraw", ME, () => {}, "No tienes bonos bloqueados.", "first-go-deposit"],
+    ["every bond deposited", "go-deposit", "deposit", ME, deposited, "Ya bloqueaste todos tus bonos.", "first-go-get"],
     ["every dollar out", "go-get", "get", ME, allTaken, "No te queda nada por pedir.", "first-go-giveBack"],
     ["every dollar out", "go-withdraw", "withdraw", ME, allTaken, "Tus bonos respaldan los $976,50 que debes.", "first-go-giveBack"],
     ["every dollar out", "go-sell", "sell", ME, allTaken, "Tus bonos respaldan lo que debes. Devuelve dólares para poder venderlos.", "first-go-giveBack"],
@@ -581,7 +581,7 @@ describe("the sheet of the three places", () => {
     const chain = slowly();
     await show();
     await open("go-get");
-    const names = ["Paso 1 de 2: Apartar tus bonos como respaldo", "Paso 2 de 2: Recibir los dólares"];
+    const names = ["Paso 1 de 2: Bloquear tus bonos como respaldo", "Paso 2 de 2: Recibir los dólares"];
     expect(within(await inSheet().findByTestId("steps-ahead")).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(names);
     await userEvent.click(inSheet().getByTestId("get-submit"));
     const steps = () => within(screen.getByTestId("steps")).getAllByRole("listitem").map(({ dataset, textContent }) => [dataset.state, textContent!.slice(0, 11)]);
@@ -616,7 +616,7 @@ describe("the sheet of the three places", () => {
     await show();
     await open("go-give-back");
     await userEvent.click(await inSheet().findByTestId("give-back-submit"));
-    expect(await text("receipt-free")).toContain("Tus 1.000 bonos siguen apartados.");
+    expect(await text("receipt-free")).toContain("Tus 1.000 bonos siguen bloqueados.");
     const main = () => inSheet().getAllByRole("button").filter(({ className }) => className.includes("bg-primary")).map(({ dataset }) => dataset.testid);
     expect(main()).toEqual(["receipt-withdraw"]);
     await userEvent.click(inSheet().getByTestId("receipt-withdraw"));

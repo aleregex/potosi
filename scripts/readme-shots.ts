@@ -74,7 +74,7 @@ async function shoot(page: Page, name: string, sign: Locator, margin?: typeof MA
   await page.screenshot({ path, animations: "disabled", fullPage: true, clip: { x: x - margin.x, y: y - margin.y, width: width + 2 * margin.x, height: height + 2 * margin.y } });
 }
 
-/** The simulated clock goes on for some days, so that the bonds have a history of their own. From Bonds, and back to it. */
+/** The simulated clock goes on for some days, so that the bonds have a history of their own. From Earn, and back to it. */
 async function letDaysPass(page: Page): Promise<void> {
   // Until its address is there, going back would lead to the place before it.
   await page.waitForURL("**/bonds");
@@ -95,6 +95,9 @@ async function walk(page: Page, url: string, prefix: string): Promise<void> {
   await step("01-enter", "enter-start");
   await tid(page, "enter-start").click();
   await tid(page, "enter-test").click();
+  // Entering leads to Home. The first bonds are photographed on Earn.
+  await tid(page, "place-bonds").click();
+  await page.waitForURL("**/bonds");
   await step("02-bonds", "get-bonds");
   await tid(page, "get-bonds").click();
   await tid(page, "go-sell").waitFor();

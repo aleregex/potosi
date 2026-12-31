@@ -37,7 +37,7 @@ async function said(locale: Locale): Promise<string> {
 describe("what the loan's place says of a loan reported over the line", () => {
   it("promises no day by itself: the wait is counted from a report", async () => {
     expect(await said("en")).toContain(
-      "You owe too much for what your bonds are worth. Somebody can report it, and a whole day later part of them can be used to pay your debt. Give dollars back to avoid it.",
+      "You owe too much for what your bonds are worth. Somebody can report it, and a whole day later part of them can be used to pay your debt. Pay dollars back to avoid it.",
     );
   });
 

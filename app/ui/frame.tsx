@@ -185,7 +185,7 @@ const BACK = "-my-[9px] inline-flex h-11 shrink-0 items-center gap-2 border bord
 
 /**
  * The one line at the top of every page. In a place: the brand, the places where
- * the window is wide, and the gear of the settings. On any other page: the way
+ * the window is wide, and the person of the profile and the settings. On any other page: the way
  * back, and the brand. Whoever has no account also has the light and the language.
  * `bare` has no line under it: the first screen, where nothing begins there.
  */
@@ -203,7 +203,7 @@ export function Header({ back, bare = false }: { back?: Back; bare?: boolean }) 
         <Controls />
         {entered ? (
           <Link href={SETTINGS} aria-label={copy.header.settings} title={copy.header.settings} data-testid="go-settings" className="-my-[9px] grid size-11 shrink-0 place-items-center border border-edge bg-surface text-ink hover:bg-desk">
-            <Glyph name="settings" />
+            <Glyph name="profile" />
           </Link>
         ) : null}
       </header>

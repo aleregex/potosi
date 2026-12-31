@@ -135,7 +135,7 @@ For the owner: it needs the identities `potosi-issuer`, `potosi-reporter` and `p
    The loan's transactions and date are also typed in [evidence.md](evidence.md#the-loan-that-pnpm-judge-decodes), `verification.md` and `simulated.md`: write the new ones there after `record:judge-loan`. The app does not build before `record:loan` and `record:accounts` name the new vault.
 
 8. **Publish** the site with the new `deployments/testnet.json`. Its two price keys stay the same: `POTOSI_SOURCES_SECRET` of `potosi-sources` and `POTOSI_REPORTER_SECRET` of `potosi-reporter`.
-9. **The whole path, five times**, on the live site and with a new browser profile each time: **Get 1,000 test bonds** in **Bonds**, **Borrow** in **Loan**, **Give back** all of it, and **Release my bonds** on that receipt. Then `pnpm readme:figures --site` and `pnpm judge --live` again.
+9. **The whole path, five times**, on the live site and with a new browser profile each time: **Get 1,000 test bonds** in **Home**, **Borrow** in **Loan**, **Pay back** all of it, and **Unlock my bonds** on that receipt. Then `pnpm readme:figures --site` and `pnpm judge --live` again.
 
 To go back, publish the site from the commit before step 8. The old contracts have not changed.
 

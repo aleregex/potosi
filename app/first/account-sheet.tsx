@@ -8,6 +8,7 @@ import { BuyScreen } from "./buy-screen";
 import { ExitSheet } from "./exit-sheet";
 import { GetScreen } from "./get-screen";
 import { GiveBackScreen } from "./give-back-screen";
+import { HaveSheet } from "./have-sheet";
 import { HelperSheet } from "./helper-sheet";
 import { HowSheet } from "./how-sheet";
 import { MoveScreen } from "./move-screen";
@@ -31,6 +32,7 @@ const SHOWN: Record<string, { name: keyof Copy["meta"]; body: ReactNode }> = {
   "/helper": { name: "helper", body: <HelperSheet /> },
   "/send": { name: "send", body: <SendSheet /> },
   "/receive": { name: "receive", body: <ReceiveSheet /> },
+  "/have": { name: "have", body: <HaveSheet /> },
   "/how": { name: "how", body: <HowSheet /> },
   "/yield": { name: "yield", body: <YieldScreen /> },
 };
