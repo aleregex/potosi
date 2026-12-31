@@ -9,7 +9,7 @@ import { TEST_WALLET_BONDS, formatWhole, type Locale } from "../../lib/potosi";
 import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE, bondsOf, chainPosition, chainPtsi, sourceOf, succeededOnTestnet } from "./mode";
-import { enterTest, fits, pressLeave, pressMore, receiptHash, tid } from "./nav";
+import { enterTest, fits, pressLeave, pressAdjust, receiptHash, tid } from "./nav";
 
 /** The longest the whole path may take on testnet. */
 const PATH_LIMIT_MS = 90_000;
@@ -63,7 +63,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await tid(page, "get-bonds").click();
       await expect(tid(page, "row-bonds-figure")).toContainText(formatWhole(TEST_WALLET_BONDS, locale));
       mark("bonds");
-      await pressMore(page, "go-deposit");
+      await pressAdjust(page, "go-deposit");
       await tid(page, "deposit-submit").click();
       await expect(tid(page, "receipt-kept")).toContainText(formatWhole(TEST_WALLET_BONDS, locale));
       mark("deposited");
@@ -111,7 +111,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       const context = page.context();
       await page.close();
       const again = await context.newPage();
-      await again.goto("/account");
+      await again.goto("/bonds");
       await expect(tid(again, "row-bonds-figure")).toContainText(formatWhole(TEST_WALLET_BONDS, locale));
       // Once left, it is gone from the browser.
       await pressLeave(again);

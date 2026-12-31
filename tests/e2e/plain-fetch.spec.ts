@@ -107,7 +107,7 @@ for (const locale of ["es", "en"] as const) {
   });
 }
 
-const PAGES = ["/", "/proof", "/accounts", "/account", "/about", "/builders", "/break-it", "/how-it-works", "/price", "/evidence", "/usage", "/demo"];
+const PAGES = ["/", "/proof", "/accounts", "/bonds", "/loan", "/account", "/about", "/builders", "/break-it", "/how-it-works", "/price", "/evidence", "/usage", "/demo"];
 
 test("every page has a link to itself in the other language, which needs no cookie", async ({ playwright, baseURL, isMobile }) => {
   test.skip(isMobile, "there is no window to be narrow");
@@ -178,9 +178,11 @@ test("the pages that need a browser say what they are and where the facts are", 
   expect(evidence.text).toContain("it is empty until you do something");
   expect(evidence.text).not.toContain("Every line below");
   for (const path of ["/proof", "/accounts"]) expect(evidence.inside).toContain(path);
-  const account = await fetched(request, "/account", "en");
-  expect(account.text).toContain(COPY.en.account.about);
-  for (const path of ["/proof", "/accounts"]) expect(account.inside).toContain(path);
+  for (const place of ["/bonds", "/loan", "/account"]) {
+    const { text, inside } = await fetched(request, place, "en");
+    expect(text, place).toContain(COPY.en.account.about);
+    for (const path of ["/proof", "/accounts"]) expect(inside, place).toContain(path);
+  }
 });
 
 test("the Advanced pages say that their account is not the first screen's", async ({ request, isMobile }) => {
