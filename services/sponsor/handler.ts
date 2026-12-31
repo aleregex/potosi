@@ -83,13 +83,14 @@ export function sponsorHandler({ allows, chain, meter, log = () => {} }: Handler
       }
       if (method !== "POST" || path !== "/") throw new Refusal(404, "Nothing here.");
 
-      // A request refused on reading, or because its account is not a passkey account, counts
-      // only against its sender's address, in a bucket of its own: anybody can send the site's
-      // origin, so counting these against it would let junk shut every visitor out. The
-      // trade-off: such junk is not limited by origin, so from many addresses it costs the
-      // server more reading and one lookup each (never a fee). Callers behind one address share
-      // its bucket, and one that fills it is refused for a minute. With no address to tell
-      // callers apart, this bucket refuses nobody.
+      // What is refused before anything is sent counts only against its sender's address, in a
+      // bucket of its own: on reading, because its account is not a passkey account, or by the
+      // network's simulation, which is what looks at the signature. Anybody can send the site's
+      // origin and name anybody's account, so counting these against either would let junk shut
+      // visitors out. The trade-off: junk is not limited by origin, so from many addresses it
+      // costs the server more reading, a lookup and a simulation each (never a fee). Callers
+      // behind one address share its bucket, and one that fills it is refused for a minute. With
+      // no address to tell callers apart, this bucket refuses nobody.
       const rejected = address ? `rejected ${address}` : undefined;
       if (rejected) meter.check(rejected);
       let asked: Request;
@@ -99,18 +100,29 @@ export function sponsorHandler({ allows, chain, meter, log = () => {} }: Handler
         if (rejected) meter.request(rejected);
         throw error;
       }
-      // Looking an account up is a call to the network: limited by address, and not made for an
-      // origin that has had its minute. Only what passes counts against the origin.
+      // Lookups and simulations are calls to the network: limited by address, and not made for an
+      // origin that has had its minute.
       meter.check(`origin ${origin}`);
       meter.request(`address ${address ?? "unknown"}`);
       if (asked.kind === "call" && (await chain.wasmHashOf(asked.account)) !== ACCOUNT_WASM) {
         if (rejected) meter.request(rejected);
         throw new Refusal(422, "Only passkey accounts are sponsored.");
       }
-      meter.request(`origin ${origin}`);
-      const release = meter.reserve(asked.account);
-      const sent = await chain.send(asked.func, asked.auth, asked.account).catch((error: unknown) => {
-        release();
+      let release: (() => void) | undefined;
+      /** Only what is about to be sent counts against the origin and the calls of the day. */
+      const passed = () => {
+        const undo = meter.reserve(asked.account);
+        try {
+          meter.request(`origin ${origin}`);
+        } catch (error) {
+          undo();
+          throw error;
+        }
+        release = undo;
+      };
+      const sent = await chain.send(asked.func, asked.auth, asked.account, passed).catch((error: unknown) => {
+        if (release) release();
+        else if (rejected && error instanceof Refusal && error.status === 422) meter.request(rejected);
         throw error;
       });
       log(`sent ${asked.label} for ${asked.account}: ${sent.hash}`);

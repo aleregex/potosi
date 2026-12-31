@@ -234,7 +234,7 @@ describe("over HTTP", () => {
   beforeEach(async () => {
     chain = {
       wasmHashOf: vi.fn(async () => ACCOUNT_WASM),
-      send: vi.fn(async () => ({ hash: "ab".repeat(32), validUntil: 123 })),
+      send: vi.fn<Chain["send"]>(async (_func, _auth, _account, passed) => (passed(), { hash: "ab".repeat(32), validUntil: 123 })),
     };
     server = sponsorServer({ config: { origins: [ORIGIN], limits: { dailyPerAccount: 1, dailyTotal: 5, perMinute: 6 } }, chain });
     await new Promise<void>((resolve) => server.listen(0, resolve));

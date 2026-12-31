@@ -29,7 +29,7 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 | **Vault admin** | Bonds or PTSI | No function gives it either. It can pause issuance, allow exits only, write off a loss and release a position | It can choose a bad moment: a write-off before the frozen holder is synced charges everybody else |
 | **Bond issuer** | Any bond, the vault's included | Nothing: that is what a regulated issuer can do. The vault stops exits until the loss is booked, so nobody runs ahead of it | The loss itself |
 | **Oracle providers** | A wrong mint price | A reading more than 5% away or over 12 hours old does not count for the median, and the newest one has to agree with the official value | One source is enough to stop minting, closing and `redeem`: if it writes last and is more than 0.50% away, or uses up the CPU budget when it is asked: [S-4](#s-4). With three or more, one that is slow can hide a fall for minutes: [S-23](#s-23) |
-| **Fee sponsor** | A user's funds | It signs as the payer of the fee. It cannot make the user's passkey signature | It can refuse to send. Others can use up its daily quota, and requests in the site's name its minute. The limits are in memory, so a restart clears them, and inside the app each server instance counts for itself |
+| **Fee sponsor** | A user's funds | It signs as the payer of the fee. It cannot make the user's passkey signature | It can refuse to send. Others can use up its daily quota, and its minute, with calls that are valid: new accounts need no secret. Requests that the network's simulation refuses use up only their sender's minute. The limits are in memory, so a restart clears them, and inside the app each server instance counts for itself |
 | **Front end** | A signature for something else | The wallet or passkey signs one exact call | A changed front end can ask for a different call. Only what the wallet shows warns the user |
 
 ### The price admin's key
@@ -97,7 +97,7 @@ It can propose another reporter, other sources and other parameters, or another 
 **Accounts**
 
 - A passkey account has one signer and no recovery. Whoever loses the passkey loses the account.
-- The sponsor has not been audited. Any script can use up its 500 calls a day, at up to 2 XLM each. Run inside the web app on serverless hosting, that cap is per instance, so the total can be higher ([entry.md](entry.md#on-the-hosted-site)).
+- The sponsor has not been audited. Any script can use up its 500 calls a day, at up to 2 XLM each, and with 20 valid calls a minute, such as new accounts, shut the other visitors out for that minute. Requests that are refused have no limit in common, so from many addresses they can use up what the RPC server gives the sponsor ([entry.md](entry.md#what-the-sponsor-pays-for-and-its-limits)). Run inside the web app on serverless hosting, that cap is per instance, so the total can be higher ([entry.md](entry.md#on-the-hosted-site)).
 
 **The web app in a browser**
 
