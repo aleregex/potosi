@@ -13,7 +13,7 @@
  * compares them with the network while its RPC still has the transaction.
  */
 import { createHash } from "node:crypto";
-import { Address, humanizeEvents, Keypair, Networks, scValToNative, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Address, FeeBumpTransaction, humanizeEvents, Keypair, Networks, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { ErrorCode } from "../../lib/potosi/errors.ts";
 import { maxDebt } from "../../lib/potosi/pricing.ts";
 import { formatAmount } from "../../lib/potosi/units.ts";
@@ -69,8 +69,14 @@ interface Event {
 
 export interface Decoded {
   hash: string;
+  /** Whose transaction it is. In a fee bump, the one inside. */
   source: string;
+  /** Whether its source signed it, alone. */
   signed: boolean;
+  /** Who wrapped it in a fee bump, and whether they signed that, alone. null for a plain transaction. */
+  feeBump: { payer: string; signed: boolean } | null;
+  /** What the network charged, in stroops. */
+  feeCharged: bigint;
   contract: string;
   method: string;
   args: unknown[];
@@ -96,9 +102,25 @@ function metaOf(base64: string): xdr.TransactionMetaV4 {
   return meta.v4;
 }
 
+const signedBy = (account: string, { signatures, hash }: { signatures: readonly xdr.DecoratedSignature[]; hash: Uint8Array }) =>
+  signatures.length === 1 && Keypair.fromPublicKey(account).verify(hash, signatures[0].signature.value);
+
+/** What the network says became of the transaction. In a fee bump, of the one inside, whose hash it has to name. */
+function outcomeOf(resultXdr: string, inner: Uint8Array | null) {
+  const { feeCharged, result } = xdr.TransactionResult.fromXdr(resultXdr, "base64");
+  if (result.type !== "txFeeBumpInnerSuccess" && result.type !== "txFeeBumpInnerFailed") {
+    if (inner !== null) throw new Error(`the result is ${result.type}, not that of a fee bump`);
+    return { feeCharged, result };
+  }
+  const { transactionHash, result: within } = result.innerResultPair;
+  if (inner === null || hex(transactionHash.value) !== hex(inner)) throw new Error("the result is that of another transaction");
+  return { feeCharged, result: within.result };
+}
+
 export function decode({ envelopeXdr, resultXdr, resultMetaXdr }: Pick<RecordedTransaction, "envelopeXdr" | "resultXdr" | "resultMetaXdr">): Decoded {
-  const transaction = TransactionBuilder.fromXdr(envelopeXdr, Networks.TESTNET);
-  if (!(transaction instanceof Transaction)) throw new Error("a fee bump, not a plain transaction");
+  const sent = TransactionBuilder.fromXdr(envelopeXdr, Networks.TESTNET);
+  const bump = sent instanceof FeeBumpTransaction ? sent : null;
+  const transaction = sent instanceof FeeBumpTransaction ? sent.innerTransaction : sent;
   const [operation, ...others] = transaction.operations;
   if (others.length > 0 || operation?.type !== "invokeHostFunction") throw new Error("not a single contract call");
   if (operation.func.type !== "hostFunctionTypeInvokeContract") throw new Error("not a contract call");
@@ -116,12 +138,8 @@ export function decode({ envelopeXdr, resultXdr, resultMetaXdr }: Pick<RecordedT
     ),
   );
 
-  const hash = transaction.hash();
-  const [signature, ...more] = transaction.signatures;
-  const signed =
-    more.length === 0 && signature !== undefined && Keypair.fromPublicKey(transaction.source).verify(hash, signature.signature.value);
-
-  const { result } = xdr.TransactionResult.fromXdr(resultXdr, "base64");
+  const own = transaction.hash();
+  const { feeCharged, result } = outcomeOf(resultXdr, bump && own);
   const meta = metaOf(resultMetaXdr);
   const rawEvents = meta.operations.flatMap(({ events }) => events);
   let successful = false;
@@ -140,9 +158,11 @@ export function decode({ envelopeXdr, resultXdr, resultMetaXdr }: Pick<RecordedT
   }
 
   return {
-    hash: hex(hash),
+    hash: hex(sent.hash()),
     source: transaction.source,
-    signed,
+    signed: signedBy(transaction.source, { signatures: transaction.signatures, hash: own }),
+    feeBump: bump && { payer: bump.feeSource, signed: signedBy(bump.feeSource, { signatures: bump.signatures, hash: bump.hash() }) },
+    feeCharged,
     contract: Address.fromScAddress(contractAddress).toString(),
     method: functionName.toString(),
     args: args.map((arg) => scValToNative(arg) as unknown),
@@ -223,6 +243,7 @@ export function checkLoan(file: LoanFile, contracts: Contracts): LoanVerdict {
       all[name] = seen;
       need(seen.hash === recorded.hash, `${name}: the envelope's hash is ${seen.hash}, not ${recorded.hash}`);
       need(seen.source === account && seen.signed, `${name}: not signed by ${account}`);
+      need(seen.feeBump === null, `${name}: a fee bump, not a plain transaction`);
       need(seen.successful === recorded.successful, `${name}: the result does not say successful=${recorded.successful}`);
       need(seen.successful === (name !== "refused"), `${name}: successful=${seen.successful}`);
       need(!seen.successful || seen.eventsHashed, `${name}: the events are not the ones the result was hashed from`);
