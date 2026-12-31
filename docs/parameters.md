@@ -45,7 +45,7 @@ They are constants of the code. The constructor and every proposed change are ch
 | Band around the official value, `max_deviation_bps` | 0.25% to 1% | The upper bound is the most a source can move a price. Under the lower one honest sources would stop the vault: the real market price was up to 0.47% away. |
 | Range of a reading, `oracle_range_bps` | from the band to 5% | Wider would let one wild reading take part in the median. Narrower than the band would drop readings that agree. |
 | Age of a reading, `oracle_max_age_secs` | 1 h to 48 h | Four times the time between two values of the real feed. Under an hour, sources that write every hour would never count. |
-| Sources, `min_oracles` | 2 to 10, and more than half of the list | One source alone never sets a price, and neither does a minority. |
+| Sources, `min_oracles` | 1 to 10, and more than half of the list | A minority never sets a price. With 1 the list holds exactly one source, and the [tighter bounds of one feed](#a-bond-with-one-price-feed) apply. |
 | Official value in 24 h, `max_nav_jump_bps` | 0.1% to 2% | The real bond moved at most 0.015%. The upper bound leaves room for a real fall; the lower one keeps a mistake from fixing the value. |
 | Accrual, `accrual_rate_per_day` | 0 to 0.02% a day | 7.3% a year, 2.5 times the default. It lets the price follow higher interest rates and nothing else. |
 | Accrual without a report, `accrual_cap_secs` | up to 14 days | With the highest rate it adds at most 0.28%, inside the default band. |
@@ -60,6 +60,41 @@ They are constants of the code. The constructor and every proposed change are ch
 | Close delay | 1 to 7 days | At least a day to react. At most a week, because a loan over the line can go on losing cover. |
 
 Tests: `price/src/test/bounds.rs`, which draws random sets, and `vault/src/test/views.rs`.
+
+## A bond with one price feed
+
+> In the source, not on testnet: the contracts there are those of `delays-and-bounds`, which refuse any set with one source. [release.md](release.md#the-next-release) says what a deployment takes.
+
+**The decision.** A bond that only one feed on its network quotes may be lent against, with the official value and that feed, for less and under tighter bounds. Until now it could not be at all: the largest bond that the vault could hold has one feed ([market.md](market.md#ring-2-the-same-network)).
+
+It is not a switch. A set of rules with `min_oracles` of 1 is valid only inside these bounds, on top of [those of every set](#bounds-no-key-can-pass), and a set with 2 or more is checked as before. So the vault, the app and the layout of the parameters do not change, and nobody can have one feed with the limits of two.
+
+| Price contract, with one source | Two sources or more | One source | Why this number |
+|---|---|---|---|
+| Borrowing limit, `ltv_fresh_bps` | up to 90% | **up to 70%** | With one feed, one failure can hide a fall, and then only the margin of each loan is left. At 70% the bonds cover the loan until they lose 30%, instead of 10%. |
+| Official value in 24 h, `max_nav_jump_bps` | 0.1% to 2% | **0.1% to 0.5%** | Whoever holds the reporter's key and the feed can walk the price up. From 70%, at 0.5% a day, the 72nd day is the first on which a new loan is worth more than its bonds. With the defaults of two feeds, 90% and 1%, it is the 11th. The real bond moved at most 0.015% in a day. |
+| Band around the official value, `max_deviation_bps` | 0.25% to 1% | **0.25% to 0.5%** | It is the most the feed can move a price alone. Under 0.5% an honest market price would sometimes stop the vault: the real one was up to 0.47% away ([freshness.md](freshness.md)). |
+| Age of a reading, `oracle_max_age_secs` | 1 h to 48 h | **1 h to 24 h** | No newer reading of another source contradicts an old one. A feed that writes every 12 hours still has room for one that comes late. |
+| Pause, `pause_secs` | up to 7 days | **up to 96 h** | A long weekend, and not a week, on two numbers instead of three. |
+
+The set to deploy with, `ONE_FEED_PARAMS` in `lib/potosi/params.ts`: 70% while the official value is fresh, falling to 60%, a band of 0.50%, 0.5% a day, readings up to 12 hours old, and the pause at 96 hours. Everything else is the default.
+
+**What it defends against.**
+
+- **The feed lies or is pushed.** A price over the official value is not used, and one more than 0.50% away stops everything that needs a price. So a feed alone lowers a loan, or raises a redemption, by 0.50% at most.
+- **The reporter lies.** One step past the band contradicts the feed, and there is no price.
+- **Both stop just before a fall.** New loans go on for as long as the reading counts, 12 hours, and the bonds cover them until they have lost 30%.
+- **A stolen admin key.** It cannot take a bond from two feeds to one and keep the limit of two. It can propose one feed, inside these bounds, five days later. That gives it nothing new: it could already propose two sources of its own.
+
+**What it does not.**
+
+- **A reporter and a feed that are the same number.** The contract cannot tell. If the reporter copies the value from the feed, nothing checks anything. The official value has to come from the issuer by another way, and the feed should be a market price. A feed that repeats the issuer's value only catches a false report.
+- **Both keys in the same hands, for sales.** The lower limit protects loans. `sell` pays the whole price less 0.20%, so a value walked up for days is paid in full, up to the vault's total cap.
+- **The feed going silent.** There is no second one: with the only reading too old, nothing that needs a price works, closing included. `repay`, taking out bonds that owe nothing, `settle` and `exit` do.
+- **Redeeming when the reserve is empty.** `redeem_from` and `exit` with a target need a position over 80%, and none is born over 70%. Whoever holds only PTSI then waits for the reserve, or for somebody who has to repay. Each bond has its own vault and its own PTSI, so this stays with that bond.
+- **The bond itself.** Whether its issuer pays, and who may hold it, is not in any price.
+
+Tests: `price/src/test/one_feed.rs` and `price/src/test/bounds.rs`; with the vault, `vault/src/test/one_feed.rs`.
 
 ## The delay
 
