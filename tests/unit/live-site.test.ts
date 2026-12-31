@@ -28,14 +28,14 @@ describe("the published site", () => {
 
   it("is said to be behind, with what it lacks and the day", () => {
     const text = figures(old);
-    expect(text["site-state"]).toContain("27 December 2026, it did not have: the button for a test account, `/proof`, six attacks in Break It (it had five).");
+    expect(text["site-state"]).toContain("27 December 2026, it did not have: the way in without signing in, `/proof`, six attacks in Break It (it had five).");
     expect(text["site-proof"]).toContain("404");
     expect(text["site-attacks"]).toBe("the published site had five on 27 December 2026");
   });
 
   it("is said to have everything only when it has", () => {
     const text = figures({ oneTap: true, proof: true, accounts: true, attacks: "six" });
-    expect(text["site-state"]).toContain("it had the button for a test account, `/proof`, `/accounts` and six attacks");
+    expect(text["site-state"]).toContain("it had the way in without signing in, `/proof`, `/accounts` and six attacks");
     expect(text["site-proof"]).toBe("it answered on 27 December 2026");
   });
 

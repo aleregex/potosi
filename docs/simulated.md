@@ -58,7 +58,7 @@ The whole app runs on `MockWorld` (`lib/potosi/mock/world.ts`), an in-memory mod
 | The recorded run on Break It | **Recorded** (`docs/evidence/break-it.json`), from our own `pnpm break-it` run, with its date. It is in the page before any script runs; the attacks under it are live. |
 | The chart on the account screen | The official values the price contract reported, as far back as the public RPC remembers (seven days) or the contract exists, joined with the contract's own accrual rule. The caption says how long that is. |
 | A connected wallet | The visitor's own testnet account in the Varial (formerly Freighter) extension. The automated test answers in the extension's place with the same messages and a throwaway key; its transactions are real. **No run with the extension itself is recorded.** |
-| A passkey account | A real smart account contract (OpenZeppelin's, deployed by Smart Account Kit), signed for by a passkey on the visitor's device. It holds test tokens only, has one signer and no recovery: losing the passkey loses it. The kit and our sponsor are unaudited. |
+| The app's own passkey account | Only where there is no key of Pollar's, so not on the published site. A real smart account contract (OpenZeppelin's, deployed by Smart Account Kit), signed for by a passkey on the visitor's device. It holds test tokens only, has one signer and no recovery: losing the passkey loses it. The kit and our sponsor are unaudited. |
 | A wallet that Pollar creates | With Google or a passkey, on testnet: a real account, **managed by Pollar's service, not held by the visitor**. An own wallet signs for itself. Pollar pays the network's fees from its account. It is there only when the app has a key of Pollar's ([entry.md](entry.md#signing-in-through-pollar)). |
 | Who pays a passkey account's fees | For the app's own passkey accounts, our sponsor service (`services/sponsor`), with a test key and daily limits. It runs only when somebody starts it. See [entry.md](entry.md). |
 | The tests of signing in through Pollar | A stand-in answers in Pollar's place. No automated test signs in with Google. The tests of the records of such runs wrap recorded transactions of ours in fee bumps that were never sent, and read one real call made at `localhost`. |
@@ -118,6 +118,10 @@ so that its stand-in oracles could fall 4%. The official value did not fall. The
 script needs functions that the present contracts do not have, and was removed. What
 it showed is in [security.md](security.md#shown-on-testnet).
 
-## Closing a position is not simulated
+## Closing a loan over the line
 
-The vault contract lets anyone close an account whose debt has stayed above the close line, 92% of its locked bonds' value, for more than 24 hours after somebody reported it: they repay the debt and take locked bonds worth that amount plus 2% (`close`). The age of the official price does not move that line, so a weekend closes nobody. The in-memory demo does not simulate `close` or its clock: in mock mode a position above the borrowing limit cannot mint or withdraw until it repays or the limit rises, and one over the close line only gets a notice. The screens describe the contract's rule in words.
+The vault contract lets anyone close an account whose debt has stayed above the close line, 92% of its locked bonds' value, for more than 24 hours after somebody reported it: they repay the debt and take locked bonds worth that amount plus 2% (`close`). The age of the official price does not move that line, so a weekend closes nobody.
+
+[The case on Break It](break-it.md#closing-a-loan-over-the-line) is **simulated**, in the app on testnet too. **The fall is set for the case**: the value of the bond goes down 1% a day until the loan is over the line. **The delay is not shortened, the clock is moved forward.** Both accounts and all the amounts are in the memory of the page. No contract is asked and nothing is sent.
+
+Nowhere else does the simulated app close a loan: a position above the borrowing limit cannot mint or withdraw until it repays or the limit rises, and one over the close line only gets a notice. The screens describe the contract's rule in words.

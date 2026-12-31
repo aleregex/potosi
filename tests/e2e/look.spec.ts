@@ -188,14 +188,13 @@ test("on a phone nothing of the account is cut by the bar in the first view", as
   }
 });
 
-test("the band says one line, and the network is behind a press", async ({ page }) => {
-  await page.goto("/");
-  await expect(tid(page, "test-mark")).toHaveText(t.header.note.mock);
-  await expect(tid(page, "network-mainnet")).toHaveCount(0);
-  await tid(page, "network-open").click();
-  await tid(page, "network-mainnet").click();
-  await expect(tid(page, "network-soon")).toHaveText(t.header.network.soon);
-  await expect(tid(page, "test-mark")).toHaveText(t.header.note.mock);
+test("the band says one line on every kind of page, and has nothing to press", async ({ page }) => {
+  for (const path of ["/", "/login", "/vault"]) {
+    await page.goto(path);
+    await expect(tid(page, "test-mark")).toHaveText(t.header.note.mock);
+    await expect(tid(page, "network-bar")).toHaveText(t.header.note.mock);
+    await expect(tid(page, "network-bar").locator("button, a, summary, input, select")).toHaveCount(0);
+  }
 });
 
 test("the drawings of the first screen are named, are asked for late, and none is missing", async ({ page, isMobile }) => {

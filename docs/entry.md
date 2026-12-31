@@ -1,6 +1,8 @@
 # Entering
 
-On testnet a visitor signs in [through Pollar](#signing-in-through-pollar) where the app has a key of it, and otherwise with a test account, a wallet or a passkey of the app's own. Entering with a test account works in both. The rest of this page is about the app's own passkey accounts.
+On testnet a visitor signs in [through Pollar](#signing-in-through-pollar) where the app has a key of it, and otherwise with a test account, a wallet or a passkey of the app's own. Entering with a test account works in both.
+
+**The published site has that key, so the passkey it offers is Pollar's.** The app's own passkey account runs only where there is no key of Pollar's, such as a copy on your computer. The rest of this page, after Pollar, is about that account.
 
 ## Signing in through Pollar
 
@@ -13,6 +15,8 @@ On testnet a visitor signs in [through Pollar](#signing-in-through-pollar) where
 **Who pays.** Pollar wraps the transaction in a fee-bump and pays the network from an account of its own. If it does not, and the visitor's account has no XLM for the fee, the app says so and sends nothing: it does not ask the test network's faucet behind the visitor's back.
 
 **When Pollar does not answer.** `/login` says so and offers another try. **Enter without signing in** needs nothing of Pollar. When a session ends at Pollar, or in another tab, the visit goes back to `/login`, which says that it ended. Pollar only answers to the addresses its dashboard lists for the app.
+
+**Which version.** Pollar's packages are a release candidate, pinned to one version in [`package.json`](../package.json). The main way in depends on them and on Pollar's service; **Enter without signing in** depends on neither.
 
 **What is downloaded.** Pollar's code and the wallets' are one separate download (`app/pollar-client.ts`), asked for on `/login` and by whoever is signed in through it. `tests/unit/pollar-loading.test.ts` fails if a page brings it.
 
