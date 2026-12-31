@@ -25,8 +25,10 @@ export interface AssetRound {
   holders: number;
   /** Those and the ones that traded it. */
   seen: number;
-  /** Accounts left out, each for the first reason that held: traded under the smallest size and cannot hold the bond now, too many orders, too many payments, arbitrage. */
-  leftOut: { small: number; often: number; busy: number; arbitrage: number };
+  /** Accounts left out, each for the first reason that held: too many orders, cannot hold the bond now and its trades show no sale that came back, too many payments, arbitrage. */
+  leftOut: { often: number; gone: number; busy: number; arbitrage: number };
+  /** Accounts left out for their many payments whose trades alone show a sale that came back. Nobody looked further. */
+  busyReturned: { accounts: number; times: number; dollars: number };
   /** Of the rest: accounts that sold for dollars, their sales, and what they got. */
   sellers: number;
   sales: number;
@@ -93,8 +95,8 @@ export function recordProblems(record: SavedRecord, wanted: { code: string; issu
   if (Math.abs(days - RULES.periodDays) > 0.01) problems.push(`it covers ${days.toFixed(1)} days and not ${RULES.periodDays}`);
   for (const asset of record.assets) {
     const say = (what: string) => problems.push(`${asset.code}: ${what}`);
-    const { small, often, busy, arbitrage } = asset.leftOut;
-    const read = asset.seen - small - often - busy - arbitrage;
+    const { often, gone, busy, arbitrage } = asset.leftOut;
+    const read = asset.seen - often - gone - busy - arbitrage;
     if (asset.sellers > read || asset.sellers > asset.sales) say("more accounts sold than were read");
     const accounts = accountsOf(asset);
     if (new Set(accounts.map(({ account }) => account)).size !== accounts.length) say("an account is there twice");
@@ -120,6 +122,47 @@ export const money = (value: number) => {
 const bps = (cost: number, dollars: number) => (dollars === 0 ? "none" : `${((cost / dollars) * 10_000).toFixed(1)} bps`);
 const many = (count: number, one: string) => `${grouped(count)} ${one}${count === 1 ? "" : "s"}`;
 export const costOf = ({ price, fees }: Row) => price + fees;
+
+/** What docs/market.md and README.md show. */
+export function roundTripFigures(record: SavedRecord): Record<string, string> {
+  const { period, assets } = record;
+  const traded = assets.filter(({ market }) => market);
+  const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+  const add = (pick: (asset: SavedRecord["assets"][number]) => number) => traded.reduce((sum, asset) => sum + pick(asset), 0);
+  const last = (asset: SavedRecord["assets"][number]) => asset.results[asset.results.length - 1];
+  const everybody = new Set(traded.flatMap((asset) => accountsOf(asset).filter(({ orders }) => roundTrips(orders).some(({ kind }) => kind === "counted")).map(({ account }) => account)));
+  const cost = add((asset) => costOf(last(asset)));
+  const dollars = add((asset) => last(asset).dollars);
+  const signed = (value: number) => (value < 0 ? `${money(-value)} gained` : money(value));
+  const rows = traded.flatMap((asset) =>
+    asset.results.map((row) =>
+      [asset.code, many(row.days, "day"), grouped(row.accounts), grouped(row.trips), row.bonds.toLocaleString("en-US", { maximumFractionDigits: 0 }), money(row.dollars), signed(costOf(row)), bps(costOf(row), row.dollars), row.gained, money(row.largestAccount)].join(" | "),
+    ),
+  );
+  const left = traded.map(({ code, trades, seen, leftOut: { often, gone, busy, arbitrage }, sellers, sales, soldDollars }) =>
+    [code, grouped(trades), grouped(seen), grouped(often), grouped(gone), grouped(busy), grouped(arbitrage), grouped(seen - often - gone - busy - arbitrage), grouped(sellers), grouped(sales), money(soldDollars)].join(" | "),
+  );
+  return {
+    "market-trips-from": longDate(period.from),
+    "market-trips-to": longDate(period.to),
+    "market-trips-ledgers": `${grouped(period.fromLedger)} to ${grouped(period.toLedger)}`,
+    "market-trips-accounts": grouped(everybody.size),
+    "market-trips-times": grouped(add((asset) => last(asset).trips)),
+    "market-trips-dollars": money(dollars),
+    "market-trips-cost": signed(cost),
+    "market-trips-bps": bps(cost, dollars),
+    "market-trips-sellers": grouped(add(({ sellers }) => sellers)),
+    "market-trips-busy": many(add(({ busyReturned }) => busyReturned.accounts), "account"),
+    "market-trips-busy-dollars": money(add(({ busyReturned }) => busyReturned.dollars)),
+    "market-trips-soon": grouped(add((asset) => notCounted(accountsOf(asset), "too-soon"))),
+    "market-trips-quoting": grouped(add((asset) => notCounted(accountsOf(asset), "quoting"))),
+    "market-trips-traded": list(traded.map(({ code }) => code)),
+    "market-trips-untraded": list(assets.filter(({ market }) => !market).map(({ code }) => code)),
+    "market-trips-table": `\n\n| Asset | Bought back within | Accounts | Times | Bonds | Dollars | Cost of the way there and back | Cost in bps | Times that ended with a gain | Most by one account |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n${rows.map((row) => `| ${row} |`).join("\n")}\n\n`,
+    "market-trips-read": `\n\n| Asset | Trades against USDC | Accounts seen | Too many orders | Gone, with no return | Too many payments | Arbitrage | Read | Of them sold | Sales | Dollars |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n${left.map((row) => `| ${row} |`).join("\n")}\n\n`,
+    "market-trips-issuer": `\n\n| Asset | Accounts that sent bonds to the issuer | Of them, received bonds again within ${Math.max(...RULES.windows)} days |\n|---|---:|---:|\n${assets.map(({ code, withIssuer: { sentBack, returned } }) => `| ${code} | ${grouped(sentBack)} | ${grouped(returned.length)} |`).join("\n")}\n\n`,
+  };
+}
 
 /** The results, for a terminal. */
 export function printed({ readAt, period, assets }: SavedRecord): string {

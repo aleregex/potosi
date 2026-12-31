@@ -27,8 +27,8 @@ export const RULES = {
   minHoldSecs: HOUR,
   /** An account with more orders of one asset than this in the period trades it, about one a week. */
   maxOrders: 52,
-  /** An account with more payments and contract calls than this in the period is not read to the end, and is left out. */
-  maxPayments: 1_000,
+  /** An account with this many payments and contract calls in the period, more than one a day, is not read to the end, and is left out, as is one whose history Horizon cannot search in time. */
+  maxPayments: 400,
 };
 
 export type Side = "sell" | "buy";

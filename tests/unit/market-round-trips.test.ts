@@ -214,7 +214,7 @@ describe("reading and recording", () => {
   it("finds the account that sold and bought back, with its fees, and nobody else", async () => {
     const record = await readNow();
     const [asset] = record.assets;
-    expect(asset).toMatchObject({ trades: 2, holders: 1, seen: 2, leftOut: { small: 0, often: 0, busy: 0, arbitrage: 0 }, sellers: 1, sales: 1, soldDollars: 110 });
+    expect(asset).toMatchObject({ trades: 2, holders: 1, seen: 2, leftOut: { often: 0, gone: 1, busy: 0, arbitrage: 0 }, busyReturned: { accounts: 0, times: 0, dollars: 0 }, sellers: 1, sales: 1, soldDollars: 110 });
     expect(asset.accounts.map(({ account }) => account)).toEqual([ALICE]);
     // Ten ledgers here are five days. Each fee is 0.1 XLM at 0.20 dollars.
     expect(asset.results.map(({ days, trips, price, fees }) => [days, trips, price, fees])).toEqual([[1, 0, 0, 0], [7, 1, 1, 0.04], [30, 1, 1, 0.04]]);

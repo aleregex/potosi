@@ -158,6 +158,7 @@ pnpm mutants             # do the tests notice small changes in the money rules?
 pnpm coverage            # which code the tests run, about 4 minutes; needs two Rust tools (docs/verification.md)
 pnpm proof               # checks every claim in docs/claims.json against testnet
 pnpm market:figure       # how much USTRY is on mainnet and in pools, read only (docs/market.md)
+pnpm market:round-trips --check # who sold a bond for dollars and bought it back: the record, and its operations looked up on mainnet (docs/market.md)
 pnpm mainnet:plan        # what a small mainnet run would cost, read only (docs/mainnet.md)
 pnpm testers:add --check # checks every named tester again, on testnet and GitHub (see below)
 pnpm builders:add --check # reads every recorded builder's repository again (see below)

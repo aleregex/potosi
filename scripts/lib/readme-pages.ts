@@ -17,6 +17,7 @@ import { freshnessFigures } from "./freshness-main.ts";
 import { parseClaims } from "./claims.ts";
 import type { MarketAssets } from "./market-assets.ts";
 import { marketFiguresText, type LendingTerms, type Quote } from "./market-page.ts";
+import { roundTripFigures, ROUND_TRIPS_FILE, type SavedRecord } from "./round-trips-record.ts";
 import { sellingFigures, type SellingRecord } from "./market-selling.ts";
 import type { MarketFigures } from "./market.ts";
 import { COVERAGE_FILE, type CoverageRecord } from "./coverage.ts";
@@ -169,6 +170,7 @@ export function collect(): Record<string, string> {
     contracts: contractTable(),
     ...marketFiguresText(assets, quotes, terms),
     ...sellingFigures(JSON.parse(read("docs/evidence/market-selling.json")) as SellingRecord),
+    ...roundTripFigures(JSON.parse(read(ROUND_TRIPS_FILE)) as SavedRecord),
     ...findingFigures(read("docs/security.md")),
     ...freshnessFigures(),
     ...qualityFigures(mutation, coverage),

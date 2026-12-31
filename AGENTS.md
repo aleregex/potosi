@@ -58,6 +58,7 @@ pnpm freshness        # how often USTRY's real price sources were recent enough,
 pnpm february         # the attack of 22 February 2026 against its public sources, then replayed (--offline; docs/february.md)
 pnpm market:figure    # how much USTRY is on Stellar mainnet and in pools, read only (--check, --update, --selling; docs/market.md)
 pnpm market:assets    # every tokenized Treasury found on Stellar mainnet, and all networks; read only (--check, --recheck <n>; docs/market.md)
+pnpm market:round-trips # who sold a tokenized Treasury for dollars on mainnet and bought it back within days; read only, hours (--offline, --check, --update, --cache <folder>; docs/market.md)
 pnpm test:snippet     # the wallet button of docs/market.md, with real testnet transactions
 pnpm mainnet:plan     # what a small mainnet run would cost, step by step; read only, cannot sign (docs/mainnet.md)
 pnpm mainnet:rehearse # the same list on testnet with throwaway accounts (--record saves it)

@@ -24,6 +24,8 @@ import { addressExists, argumentValue, contractCode, contractCodeHash, horizonTr
 import { issueNumber, namedTesters, testerProblems, TESTERS_FILE } from "./testers.ts";
 import { askAgain } from "./testers-main.ts";
 import { line, type CheckResult, type Criterion, type Report } from "./judge-report.ts";
+import type { MarketAssets } from "./market-assets.ts";
+import { recordProblems as roundTripProblems, ROUND_TRIPS_FILE, wanted, type SavedRecord } from "./round-trips-record.ts";
 import { COVERAGE_FILE, coverageProblems, percent, type CoverageRecord } from "./coverage.ts";
 import { MUTATION_FILE, mutationProblems, SUITES, viable, type MutationRecord } from "./mutation.ts";
 import { allBrokenLinks, collect, COUNTS, figuresOn, linkCount, miscounted, PAGES, read, README, readmeDifference, ROOT, type Counts } from "./readme-pages.ts";
@@ -134,6 +136,17 @@ function marketFigures(): string {
   );
 }
 
+/** The results worked out again from the recorded orders, and what the pages show of them. */
+function roundTrips(): string {
+  const { problems: shown } = compareFigures((name) => name.startsWith("market-trips-"));
+  demand([...roundTripProblems(json<SavedRecord>(ROUND_TRIPS_FILE), wanted(json<MarketAssets>("docs/evidence/market-assets.json"))), ...shown]);
+  const f = collect();
+  return (
+    `from ${f["market-trips-from"]} to ${f["market-trips-to"]}, ${f["market-trips-accounts"]} of the ${f["market-trips-sellers"]} accounts that sold for dollars, after the exclusions, bought back within 30 days: ` +
+    `${f["market-trips-times"]} times, ${f["market-trips-dollars"]}. Worked out again from the recorded orders; pnpm market:round-trips --check looks the operations up on mainnet`
+  );
+}
+
 /** Also that README.md is, byte for byte, what its template gives with them, and that the counts of tests are those of the tests that are here, which did not change after they last passed. It runs none. */
 function readmeFigures(): string {
   const { count, problems } = compareFigures((name) => !isMarket(name));
@@ -223,6 +236,7 @@ const OFFLINE: Check[] = [
   { id: "february", title: "February replay refuses the three loans", criteria: ["innovation"], run: february },
   { id: "fingerprints", title: "compiled files equal recorded hashes", criteria: ["code quality"], run: fingerprints },
   { id: "market", title: "market figures equal their records", criteria: ["market fit"], run: marketFigures },
+  { id: "round-trips", title: "bonds sold and bought back add up", criteria: ["market fit"], run: roundTrips },
   { id: "readme-figures", title: "README figures equal their records", criteria: ["code quality"], run: readmeFigures },
   { id: "readme-links", title: "README local links resolve", criteria: ["code quality"], run: readmeLinks },
   { id: "claims", title: "claims have a supporting answer", criteria: ["working product", "code quality"], run: claimsFile },

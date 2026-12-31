@@ -85,6 +85,7 @@ The permission, the allowance and what the helper sends are real transactions. T
 [market.md](market.md) and the market figures of the README show recorded figures, with the day each was read. Nothing there is live.
 
 - **Measured** from Stellar mainnet, read only: the dollars, the share of the largest accounts of ring 1, flags, feeds and pools of rings 1 and 2, in `docs/evidence/market-assets.json`. The price of USTBL and JTRSY comes from their companies' public services, and that of WisdomTree's funds from RWA.xyz.
+- **Measured** in the same way: who sold one of these bonds for dollars and bought it back, in `docs/evidence/market-round-trips.json` ([how](market.md#sold-and-bought-back)). Why they did it is not on the chain.
 - **Not measured by us:** ring 3 is one sentence of RWA.xyz, and its figure for Stellar is one row of a table on the same page. Both are stored as they were read.
 - **Quoted:** the sentences in `docs/evidence/market-sources.json`.
 - **Assumed:** how much is borrowed, how often the dollars turn over and how many holders take part, in the example of what the vault earns. The fees in it are read from the vault on testnet.

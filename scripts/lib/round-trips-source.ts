@@ -10,12 +10,12 @@ import { HORIZON } from "./market-source.ts";
 import { units } from "./market.ts";
 import { reasonOf } from "./reason.ts";
 import {
-  isArbitrage, issuerLegs, legsOf, notCounted, orders, paymentLeg, roundTrips, RULES, tradeLegs, USDC_ISSUER,
+  isArbitrage, issuerLegs, legsOf, notCounted, orders, paymentLeg, roundTrips, RULES, summary, tradeLegs, USDC_ISSUER,
   type AccountOrders, type Asset, type HorizonPayment, type HorizonTrade, type Leg, type Order,
 } from "./round-trips.ts";
 import { accountsOf, type AssetRound, type RoundTripsRecord, type SavedRecord } from "./round-trips-record.ts";
 
-const AT_ONCE = 3;
+const AT_ONCE = 4;
 const ATTEMPTS = 8;
 const CHUNKS = 150;
 const PAGE = 200;
@@ -26,18 +26,26 @@ const SMALLEST = units(String(RULES.minDollars));
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** One page. Horizon says 429 when it is asked too much and 504 when a page took it too long: wait longer each time. */
+/** Horizon gave up looking for a page: it answers so when an account has a great many operations and few payments among them. */
+class TooLong extends Error {}
+/** Horizon knows nothing of what was asked. */
+class NotFound extends Error {}
+
+/** One page. Horizon says 429 when it is asked too much: wait longer each time. Twice too long is `TooLong`. */
 export async function ask<T>(path: string, pause = 3_000): Promise<T> {
+  let long = 0;
   for (let attempt = 1; ; attempt++) {
     try {
       const response = await fetch(`${HORIZON}${path}`, { signal: AbortSignal.timeout(180_000), headers: { "User-Agent": "market-round-trips (read only)" } });
       if (response.ok) return (await response.json()) as T;
-      if (response.status === 404 || response.status === 400) throw new Error(`Horizon answered ${response.status} for ${path}`, { cause: "final" });
+      if (response.status === 404) throw new NotFound(`Horizon answered 404 for ${path}`);
+      if ((response.status === 503 || response.status === 504) && ++long === 2) throw new TooLong(`Horizon answered ${response.status} twice for ${path}`);
       const asked = Number(response.headers.get("retry-after"));
       throw new Error(`Horizon answered ${response.status}`, { cause: asked > 0 ? asked : undefined });
     } catch (error) {
+      if (error instanceof TooLong || error instanceof NotFound) throw error;
       const cause = (error as { cause?: unknown }).cause;
-      if (cause === "final" || attempt === ATTEMPTS) throw new Error(`${path}: ${reasonOf(error)}`);
+      if (attempt === ATTEMPTS) throw new Error(`${path}: ${reasonOf(error)}`);
       await wait(typeof cause === "number" ? cause * 1_000 : pause * attempt);
     }
   }
@@ -104,11 +112,16 @@ const before = (ledger: number) => String((BigInt(ledger) << 32n) - 1n);
 const ledgerOf = (id: string) => Number(BigInt(id.split("-")[0]) >> 32n);
 const assetType = (code: string) => (code.length <= 4 ? "credit_alphanum4" : "credit_alphanum12");
 
-/** The bond's trades against USDC, a page of them from `cursor` on. */
-const tradesAfter = ({ code, issuer }: Asset, cursor: string) =>
-  records<HorizonTrade & { paging_token: string }>(
-    `/trades?base_asset_type=${assetType(code)}&base_asset_code=${code}&base_asset_issuer=${issuer}&counter_asset_type=credit_alphanum4&counter_asset_code=USDC&counter_asset_issuer=${USDC_ISSUER}&limit=${PAGE}&order=asc&cursor=${cursor}`,
-  );
+/** The bond's trades against USDC, a page of them from `cursor` on. Horizon says 404 for two assets that never traded with each other. */
+async function tradesAfter({ code, issuer }: Asset, cursor: string): Promise<(HorizonTrade & { paging_token: string })[]> {
+  const bond = `base_asset_type=${assetType(code)}&base_asset_code=${code}&base_asset_issuer=${issuer}`;
+  try {
+    return await records(`/trades?${bond}&counter_asset_type=credit_alphanum4&counter_asset_code=USDC&counter_asset_issuer=${USDC_ISSUER}&limit=${PAGE}&order=asc&cursor=${cursor}`);
+  } catch (error) {
+    if (error instanceof NotFound) return [];
+    throw error;
+  }
+}
 
 type Fill = [account: string, op: string, at: number, side: Leg["side"], bonds: string, usdc: string, resting: boolean];
 
@@ -167,7 +180,7 @@ function trimmed(payment: HorizonPayment): HorizonPayment {
   return changes ? { ...small, asset_balance_changes: changes } : small;
 }
 
-/** An account's payments and contract calls in the period, or null when there are more than `most`. */
+/** An account's payments and contract calls in the period, or null when there are `most` or more, or Horizon cannot search them. */
 async function readPayments(folder: string, account: string, { fromLedger, toLedger }: Period, most: number, keep: (payment: HorizonPayment) => boolean): Promise<HorizonPayment[] | null> {
   return kept(folder, `payments ${account} ${fromLedger} ${toLedger} ${most}`, async () => {
     const found: HorizonPayment[] = [];
@@ -178,12 +191,13 @@ async function readPayments(folder: string, account: string, { fromLedger, toLed
         page = await records<HorizonPayment>(`/accounts/${account}/payments?limit=${PAGE}&order=desc&cursor=${cursor}`);
       } catch (error) {
         // An account that was closed and never had a payment in what Horizon keeps.
-        if (reasonOf(error).includes("answered 404")) return [];
+        if (error instanceof NotFound) return [];
+        if (error instanceof TooLong && most !== Infinity) return null;
         throw error;
       }
       const inside = page.filter(({ paging_token }) => ledgerOf(paging_token) >= fromLedger);
       seen += inside.length;
-      if (seen > most) return null;
+      if (seen >= most) return null;
       found.push(...inside.filter(keep).map(trimmed));
       if (page.length < PAGE || inside.length < page.length) return found;
       cursor = page[page.length - 1].paging_token;
@@ -257,15 +271,15 @@ async function readAsset(folder: string, bond: Asset, price: number, period: Per
   const { trades, fills } = await readTrades(folder, bond, period);
   if (trades === 0 && !(await hasMarket(bond))) {
     const withIssuer = await readIssuer(folder, bond, price, period);
-    return { ...bond, price, market: false, trades, holders: 0, seen: 0, leftOut: { small: 0, often: 0, busy: 0, arbitrage: 0 }, sellers: 0, sales: 0, soldDollars: 0, accounts: [], withIssuer };
+    return { ...bond, price, market: false, trades, holders: 0, seen: 0, leftOut: { often: 0, gone: 0, busy: 0, arbitrage: 0 }, busyReturned: { accounts: 0, times: 0, dollars: 0 }, sellers: 0, sales: 0, soldDollars: 0, accounts: [], withIssuer };
   }
   const holders = await readHolders(folder, bond, period);
   const canHold = new Set(holders);
   const everybody = [...new Set([...fills.keys(), ...holders])].filter((account) => account !== bond.issuer);
-  // Who traded less than the smallest sale in all, and cannot hold the bond any more, is not asked for more.
-  const small = everybody.filter((account) => !canHold.has(account) && (fills.get(account) ?? []).reduce((sum, { usdc }) => sum + usdc, 0n) < SMALLEST);
-  const often = everybody.filter((account) => !small.includes(account) && orders(fills.get(account) ?? []).length > RULES.maxOrders);
-  const out = new Set([...small, ...often]);
+  const often = everybody.filter((account) => orders(fills.get(account) ?? []).length > RULES.maxOrders);
+  // Who cannot hold the bond any more is read only when its trades show a sale that came back: the others are many and take hours.
+  const gone = everybody.filter((account) => !often.includes(account) && !canHold.has(account) && roundTrips(orders(fills.get(account) ?? [])).length === 0);
+  const out = new Set([...often, ...gone]);
   const rest = everybody.filter((account) => !out.has(account));
   console.error(`${bond.code}: ${trades} trades, ${holders.length} holders, ${rest.length} accounts to read`);
   const isUseful = (payment: HorizonPayment) => payment.type !== "payment" && payment.type !== "create_account" && payment.type !== "account_merge";
@@ -285,6 +299,7 @@ async function readAsset(folder: string, bond: Asset, price: number, period: Per
   }
   console.error(`${bond.code}: ${accounts.length} accounts bought back; ${notCounted(accounts, "too-soon")} too soon, ${notCounted(accounts, "quoting")} quoting`);
   const count = (reason: string) => read.filter(({ why }) => why === reason).length;
+  const hidden = summary(read.filter(({ why }) => why === "busy").map(({ account }) => ({ account, orders: orders(fills.get(account) ?? []) }))).at(-1)!;
   return {
     ...bond,
     price,
@@ -292,7 +307,8 @@ async function readAsset(folder: string, bond: Asset, price: number, period: Per
     trades,
     holders: holders.length,
     seen: everybody.length,
-    leftOut: { small: small.length, often: often.length + count("often"), busy: count("busy"), arbitrage: count("arbitrage") },
+    leftOut: { often: often.length + count("often"), gone: gone.length, busy: count("busy"), arbitrage: count("arbitrage") },
+    busyReturned: { accounts: hidden.accounts, times: hidden.trips, dollars: Math.round(hidden.dollars) },
     sellers: sales.filter((list) => list.length > 0).length,
     sales: sales.flat().length,
     soldDollars: Math.round(sales.flat().reduce((sum, { usdc }) => sum + Number(usdc) / 1e7, 0)),
