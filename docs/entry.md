@@ -144,7 +144,7 @@ The site can also refresh the testnet prices itself, with two more keys: [runnin
 
 Only two things:
 
-- One call of the Potosí vault, PTSI or bond contract among the functions a visitor uses, with exactly one authorization, by a contract account that runs the account code above. The authorization must be for that very call, and every call under it must be a Potosí contract.
+- One call of the Potosí vault, PTSI or bond contract among the functions a visitor uses, with exactly one authorization, by a contract account that runs the account code above. The authorization must be for that very call, and every call under it must be a Potosí contract. `exit` and `settle`, the ways out when the price sources fail or no PTSI is left to repay with, are among them. `sync_freeze` is not: it carries no signature, so there is no account to count it against.
 - Only if its simulation touches no contract but the account itself, the passkey verifier and Potosí's (vault, bond, PTSI, price and its sources, from `deployments/`). The code hash is not enough: whoever owns an account chooses the verifiers and policies it calls when it signs. A new contract among Potosí's has to be in `deployments/testnet.json` before the sponsor pays for a call that reaches it.
 - The deployment of that account code, with one passkey signer on the known verifier, no policies, at the address derived from the passkey.
 
@@ -186,7 +186,7 @@ Not proven:
 
 - No real fingerprint reader, phone or security key was used, and no browser but Chromium.
 - Signing in on a second device (which depends on the indexer) was not tried.
-- Only deposit, mint, repay and withdraw were run with a passkey. Pay, sell and redeem go through the same code but were not run that way.
+- Only deposit, mint, repay and withdraw were run with a passkey. Pay, sell, redeem and exit go through the same code but were not run that way. No screen of the app sends `settle`.
 - Neither the kit nor the sponsor has been audited. The kit says so about itself.
 
 ## Not done
