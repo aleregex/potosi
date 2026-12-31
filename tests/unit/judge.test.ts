@@ -19,6 +19,7 @@ import { COVERAGE_FILE, type CoverageRecord } from "../../scripts/lib/coverage";
 import { hashesOf } from "../../scripts/lib/mutation";
 import { linkFolder } from "../../scripts/lib/paths";
 import { recordedHashes, wasmFile } from "../../scripts/lib/wasm-hashes";
+import { countStates, recordedReviews, type Review } from "../../scripts/lib/reviews";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const SLOW = 90_000;
@@ -414,8 +415,29 @@ describe("recorded answers", () => {
 });
 
 describe("--live", () => {
-  /** A Horizon and an RPC that only know the recorded loan. */
-  async function withNetwork<T>(change: (reply: Record<string, unknown>) => object, work: (env: Record<string, string>) => Promise<T>): Promise<T> {
+  const reviews = json("docs/evidence/reviews.json") as Review[];
+
+  /**
+   * GitHub's answer for the recorded review: the issue as its author wrote it, and the comments that the
+   * record says confirm its findings. A review recorded later needs its issue here too, or it is not found.
+   */
+  function github(path: string, edit: (body: string) => string): object | undefined {
+    const [review] = reviews;
+    const issue = `/repos${new URL(review.source).pathname}`;
+    if (path === issue) {
+      const body = edit(read("tests/unit/outside-review.fixture.md"));
+      return { html_url: review.source, user: { login: review.account }, created_at: `${review.date}T00:00:00Z`, author_association: "NONE", body };
+    }
+    if (path !== `${issue}/comments?per_page=100&page=1`) return undefined;
+    const confirmed = review.findings.flatMap(({ id, confirmed }) => (confirmed ? [{ id, ...confirmed }] : []));
+    return [...new Set(confirmed.map(({ comment }) => comment))].map((comment) => {
+      const its = confirmed.filter((one) => one.comment === comment);
+      return { html_url: comment, user: { login: review.account }, created_at: its[0].at, body: `${its.map(({ id }) => id).join(", ")} confirmed.` };
+    });
+  }
+
+  /** A Horizon and an RPC that only know the recorded loan, and a GitHub that only knows the recorded review. */
+  async function withNetwork<T>(change: (reply: Record<string, unknown>) => object, work: (env: Record<string, string>) => Promise<T>, edit = (body: string) => body): Promise<T> {
     const server = createServer((incoming, reply) => {
       let body = "";
       incoming.on("data", (chunk) => (body += chunk));
@@ -429,6 +451,8 @@ describe("--live", () => {
           return send(200, result === undefined ? { error: { message: "not here" } } : { result });
         }
         if (incoming.url === "/") return send(200, {});
+        const said = github(incoming.url!, edit);
+        if (said) return send(200, said);
         if (!found) return send(404, {});
         const { successful, ledger, envelopeXdr, resultXdr } = found;
         return send(200, change({ hash, successful, ledger, envelope_xdr: envelopeXdr, result_xdr: resultXdr }));
@@ -437,7 +461,7 @@ describe("--live", () => {
     await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     try {
-      return await work({ POTOSI_HORIZON_URL: url, POTOSI_RPC_URL: url, POTOSI_SITE_URL: url });
+      return await work({ POTOSI_HORIZON_URL: url, POTOSI_RPC_URL: url, POTOSI_SITE_URL: url, POTOSI_GITHUB_API_URL: url });
     } finally {
       server.close();
       server.closeAllConnections();
@@ -445,7 +469,8 @@ describe("--live", () => {
   }
 
   it("says that the network is the problem when it is cut", async () => {
-    const env = { POTOSI_HORIZON_URL: "http://127.0.0.1:1", POTOSI_RPC_URL: "http://127.0.0.1:1" };
+    const cut = "http://127.0.0.1:1";
+    const env = { POTOSI_HORIZON_URL: cut, POTOSI_RPC_URL: cut, POTOSI_SITE_URL: cut, POTOSI_GITHUB_API_URL: cut };
     const { code, stdout } = await judge(ROOT, ["--live"], { env });
     expect(code).toBe(1);
     expect(stdout).toContain("The problem is the network, not Potosí: ");
@@ -457,6 +482,8 @@ describe("--live", () => {
     const run = await withNetwork((reply) => reply, (env) => judge(ROOT, ["--live", "--json"], { env }));
     expect(resultOf(run, "loan-live")).toMatchObject({ result: "PASS", detail: expect.stringContaining("metadata compared for 0") });
     expect(resultOf(run, "proof-page")).toMatchObject({ result: "FAIL", detail: expect.stringContaining("/proof answered 404") });
+    const findings = countStates(reviews.flatMap((review) => review.findings));
+    expect(resultOf(run, "reviews-live")).toMatchObject({ result: "PASS", detail: `${recordedReviews(reviews.length)}, and each issue on GitHub still says what the record says; ${findings}` });
     expect(run.report.network).toBeUndefined();
   }, SLOW);
 
@@ -464,7 +491,9 @@ describe("--live", () => {
     const run = await withNetwork(
       (reply) => ({ ...reply, result_xdr: loan.transactions[0].resultXdr, ledger: 1 }),
       (env) => judge(ROOT, ["--live", "--json"], { env }),
+      (body) => body.replace("Informational. Nobody.", "High. Nobody."),
     );
+    expect(resultOf(run, "reviews-live")).toMatchObject({ result: "FAIL", detail: expect.stringContaining('the severity of R1-9 was "Informational. Nobody."') });
     const { result, detail } = resultOf(run, "loan-live");
     expect(result).toBe("FAIL");
     expect(detail).toContain("mint: the network has another result");
