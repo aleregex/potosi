@@ -391,7 +391,7 @@ export const pt: Copy = {
     locked: "{bonds} bloqueados",
     unused: "{bonds} sem uso",
     move: "Bloquear ou desbloquear títulos",
-    how: "Como funciona o empréstimo",
+    how: "Como funciona",
     about: "É um empréstimo contra seus títulos: eles continuam sendo seus e continuam rendendo enquanto você deve.",
     first: "Primeiro vêm os títulos: o que você pede é emprestado contra eles.",
     toBonds: "Ir para meus títulos",

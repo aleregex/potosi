@@ -439,7 +439,7 @@ export const es = {
     locked: "{bonds} bloqueados",
     unused: "{bonds} sin usar",
     move: "Bloquear o desbloquear bonos",
-    how: "Cómo funciona el préstamo",
+    how: "Cómo funciona",
     /** Behind the button beside the figure. */
     about: "Es un préstamo contra tus bonos: siguen siendo tuyos y siguen rindiendo mientras debes.",
     first: "Primero van los bonos: lo que pides se presta contra ellos.",

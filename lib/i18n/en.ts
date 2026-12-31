@@ -392,7 +392,7 @@ export const en: Copy = {
     locked: "{bonds} locked",
     unused: "{bonds} unused",
     move: "Lock or unlock bonds",
-    how: "How the loan works",
+    how: "How it works",
     about: "It is a loan against your bonds: they are still yours and keep earning while you owe.",
     first: "Bonds come first: what you borrow is lent against them.",
     toBonds: "Go to my bonds",
