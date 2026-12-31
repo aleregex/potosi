@@ -225,9 +225,9 @@ async function walk(page: Page, locale: Locale, { bonds, worth, most }: Start, o
   await tid(page, "withdraw-submit").click();
   await expectScreen(page, /\/receipt\/[\w-]+$/, "go-free");
   await expect(headline(page)).toHaveText(copy.receipt.allFreeTitle);
-  // The end of a tester's path: saying so is here, and does not have to be looked for.
-  await expect(tid(page, "tell-author")).toBeVisible();
-  await expect(tid(page, "tell-author").getByRole("link")).toBeVisible();
+  // The end of a tester's path on testnet: saying so is here, and does not have to be looked for. What it writes would not be true of the simulation.
+  await expect(tid(page, "tell-author")).toHaveCount(LIVE ? 1 : 0);
+  if (LIVE) await expect(tid(page, "tell-author").getByRole("link")).toBeVisible();
   await tid(page, "go-free").click();
   await expectScreen(page, /\/free$/, "ask-too-much");
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(copy.free.title);

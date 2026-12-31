@@ -155,7 +155,7 @@ test("the sheet keeps the keyboard, closes with Esc and gives the focus back", a
   await expect(page).toHaveURL(/\/bonds$/);
 });
 
-test("a whole loan happens without leaving its place, ends with the way to say so, and a page left with a sheet open comes back without it", async ({ page }) => {
+test("a whole loan happens without leaving its place, asks for nothing on GitHub in the simulation, and a page left with a sheet open comes back without it", async ({ page }) => {
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");
@@ -174,7 +174,8 @@ test("a whole loan happens without leaving its place, ends with the way to say s
   await tid(page, "withdraw-submit").click();
   await expect(tid(page, "sheet-title")).toHaveText("Done. You owe nothing and your bonds are free.");
   await expect(await solidOnes(page)).toHaveCount(1);
-  await expect(tid(page, "tell-author").getByRole("link", { name: "Say it on GitHub" })).toBeVisible();
+  await expect(tid(page, "go-free")).toBeVisible();
+  await expect(tid(page, "tell-author")).toHaveCount(0);
   expect(visited.filter((path) => path !== "/loan")).toEqual([]);
   expect(await bondsOf(page, null)).toEqual({ wallet: 1_000n * SCALE, kept: 0n, owed: 0n });
   // The try with too much has a screen of its own.

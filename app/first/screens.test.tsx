@@ -1001,8 +1001,8 @@ describe("screen 3, receipt", () => {
     await open(run("withdraw", 1_000).hash);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Listo. No debes nada y tus bonos están libres.");
     expect(screen.getByTestId("go-free").getAttribute("href")).toBe("/free");
-    // The end of the way through: whoever is not the author can say so from here.
-    expect(within(screen.getByRole("main")).getByTestId("tell-github").textContent).toBe("Cuéntalo en GitHub");
+    // What it writes says that it was on testnet, which here would not be true.
+    expect(screen.queryByTestId("tell-author")).toBeNull();
   });
 
   it("does not make one up", async () => {
@@ -1241,6 +1241,32 @@ describe("the line for whoever is not the author", () => {
   it("is not there while the bonds are still kept", async () => {
     loan(REAL, false);
     on("testnet", REAL);
+  const receipt = async (mode: "testnet" | "mainnet" | "mock", account: string) => {
+    loan(account);
+    const { hash } = world.history().at(-1)!;
+    await act(async () => {
+      renderScreen(
+        <Suspense>
+          <ReceiptScreen params={Promise.resolve({ hash })} />
+        </Suspense>,
+        { backend: { ...mockBackend(world), mode, demo: null }, account, locale: "en" },
+      );
+    });
+    expect((await screen.findByTestId("go-free")).getAttribute("href")).toBe("/free");
+  };
+
+  it("is on the receipt that ends the way through on testnet, with the account in the issue", async () => {
+    await receipt("testnet", REAL);
+    expect(screen.getByTestId("tell-github").textContent).toBe("Say it on GitHub");
+    expect(accountsNamed(new URL(screen.getByTestId("tell-github").getAttribute("href")!).searchParams.get("body")!)).toEqual([REAL]);
+  });
+
+  it.each([["mock", REAL], ["mock", ME], ["mainnet", REAL], ["testnet", ME]] as const)("is not on that receipt in %s for %s", async (mode, account) => {
+    await receipt(mode, account);
+    expect(screen.queryByTestId("tell-author")).toBeNull();
+    expect(screen.getByRole("main").textContent).not.toContain("GitHub");
+  });
+
     await screen.findByTestId("release");
     expect(screen.queryByTestId("tell-author")).toBeNull();
   });

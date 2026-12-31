@@ -584,7 +584,7 @@ describe("the sheet of the three places", () => {
     expect(world.position(ME)).toMatchObject({ collateral: 1_000n * SCALE, debt: 300n * SCALE });
   });
 
-  it("goes from giving everything back to the bonds released, where whoever is not the author can say so", async () => {
+  it("goes from giving everything back to the bonds released, and there ends the simulation, with nothing to tell on GitHub", async () => {
     withDollars();
     await show();
     await open("go-give-back");
@@ -594,7 +594,8 @@ describe("the sheet of the three places", () => {
     expect(main()).toEqual(["receipt-withdraw"]);
     await userEvent.click(inSheet().getByTestId("receipt-withdraw"));
     await userEvent.click(await inSheet().findByTestId("withdraw-submit"));
-    expect((await inSheet().findByTestId("tell-github")).getAttribute("href")).toContain("github.com");
+    expect(await inSheet().findByTestId("go-free")).toBeTruthy();
+    expect(inSheet().queryByTestId("tell-author")).toBeNull();
     expect((await inSheet().findByTestId("sheet-title")).textContent).toBe("Listo. No debes nada y tus bonos están libres.");
     expect(world.balances(ME).bond).toBe(TEST_WALLET_BONDS);
   });

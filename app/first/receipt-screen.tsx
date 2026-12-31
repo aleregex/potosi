@@ -44,8 +44,8 @@ export function Receipt({ hash }: { hash: string }) {
   const operations = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
   if (visit === null || (operations.data === null && !operations.failed)) return <Waiting />;
   const t = copy.receipt;
-  // On a network only an account that it knows. The simulation shows how it reads.
-  const tells = mode === "mock" || (mode === "testnet" && NETWORK_ACCOUNT.test(visit.account.address));
+  // What it writes says that it was done on testnet, by an account that the network knows. Of the simulation that would not be true.
+  const tells = mode === "testnet" && NETWORK_ACCOUNT.test(visit.account.address);
   const { statement } = visit;
   const operation = operations.data?.items.find((item) => item.hash === hash && hasReceipt(item.kind));
   const back = (look: "primary" | "outlined") => (
