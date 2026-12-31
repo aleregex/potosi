@@ -196,7 +196,7 @@ function PlaceHeading({ now: { visit, sheet }, title, about, opens, testId, chil
   const how = useContext(HowContext);
   return (
     <section data-testid="certificate" className="flex flex-col gap-1.5">
-      <div className="relative flex h-9 items-center justify-between gap-3">
+      <div className="relative flex min-h-9 flex-wrap items-center justify-between gap-x-3">
         <div className="flex shrink-0 items-center gap-1">
           <h1 className="text-body font-medium text-muted">{title}</h1>
           {opens === undefined ? null : (
@@ -213,7 +213,7 @@ function PlaceHeading({ now: { visit, sheet }, title, about, opens, testId, chil
         <div className="flex min-w-0 items-center gap-2">
           <OnItsWay visit={visit} sheet={sheet} />
           {how === undefined ? null : (
-            <button type="button" data-testid={how.testId} aria-haspopup="dialog" onClick={(event) => sheet.show(how.path, event.currentTarget)} className="-mr-1 flex min-h-9 shrink-0 items-center gap-1 px-1 text-small font-medium text-muted hover:text-ink">
+            <button type="button" data-testid={how.testId} aria-haspopup="dialog" onClick={(event) => sheet.show(how.path, event.currentTarget)} className="-mr-1 ml-auto flex min-h-9 shrink-0 items-center gap-1 px-1 text-small font-medium text-muted hover:text-ink">
               {how.text}
               <Next />
             </button>
