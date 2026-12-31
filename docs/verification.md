@@ -194,7 +194,7 @@ The lying oracle writes to the shared stand-in for the seconds the reads take, a
 | Attacks | <!-- figure:attacks-recorded -->5<!-- /figure --> recorded on testnet, all refused, and the replay of February. Anybody can run them on their own copy of the contracts | [Break It](https://potosi-lemon.vercel.app/break-it), `pnpm break-it` |
 | Evidence that checks itself | <!-- figure:judge-checks -->15<!-- /figure --> checks without a network, and <!-- figure:claims -->126<!-- /figure --> claims, most of them against testnet | `pnpm judge`, `pnpm proof` |
 | Tests | <!-- figure:tests-app -->2,347<!-- /figure --> of the app and <!-- figure:tests-contracts -->602<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->29<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
-| Mutation testing | Small faults put in the code on purpose, and caught by the tests: price contract <!-- figure:mutants-price -->298 of 300<!-- /figure -->, vault <!-- figure:mutants-vault -->373 of 378<!-- /figure -->, the app's copy of the price rules <!-- figure:mutants-pricing -->223 of 237<!-- /figure --> | [Each one left](#mutation-testing), `pnpm mutants` |
+| Mutation testing | Small faults put in the code on purpose, and caught by the tests: price contract <!-- figure:mutants-price -->316 of 318<!-- /figure -->, vault <!-- figure:mutants-vault -->373 of 378<!-- /figure -->, the app's copy of the price rules <!-- figure:mutants-pricing -->223 of 237<!-- /figure --> | [Each one left](#mutation-testing), `pnpm mutants` |
 | Coverage | Tests run <!-- figure:coverage-lines -->98.6%<!-- /figure --> of the lines of the price and vault contracts, and <!-- figure:coverage-app -->86.7%<!-- /figure --> of the app's data layer | [By file](#coverage), `pnpm coverage` |
 | Reproducible builds | The source gives the <!-- figure:built-compiled -->5<!-- /figure --> compiled contracts that testnet runs, byte for byte, on a Mac with Apple silicon. On Linux the vault may differ | [How](security.md#reproducible-builds), `pnpm wasm:hashes` |
 | A price rule tried on a real bond | Replayed over <!-- figure:accrual-updates -->643<!-- /figure --> official values of USTRY, a tokenized Treasury bond | [Method](accrual.md), `pnpm accrual --offline` |
@@ -254,24 +254,27 @@ A test that passes shows that the code does what the test asks. It does not show
 pnpm mutants                  # all four, one after the other
 pnpm mutants --only price     # or vault, or pricing, or world
 pnpm mutants --jobs 2         # 4 at once if not given
+pnpm mutants --only vault --shard 0/8   # one part of eight, for one machine; writes mutation-parts/
+pnpm mutants --merge <folder>           # joins the parts into the record; runs nothing
 ```
 
 <!-- figure:mutants-table -->
 
 | Changed | With | Mutants | Do not compile | Caught | Missed | Timed out | Took | Run on |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| `price` contract | cargo-mutants 27.1.0 | 329 | 29 | 298 | 2 | 0 | 64 min | 2026-12-28 |
+| `price` contract | cargo-mutants 27.1.0 | 347 | 29 | 316 | 2 | 0 | 65 min | 2026-12-31 |
 | `vault` contract | cargo-mutants 27.1.0 | 398 | 20 | 373 | 5 | 0 | 38 min | 2026-12-28 |
 | `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 237 | 0 | 223 | 14 | 0 | 2 min | 2026-12-30 |
 | `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 662 | 0 | 627 | 29 | 6 | 12 min | 2026-12-30 |
 
 <!-- /figure -->
 
-The times are from an Apple silicon laptop, 4 mutants at a time. It needs several GB of disk for as long as it runs, and keeps none. Nothing in the working tree is changed except the record, [evidence/mutation.json](evidence/mutation.json): the contracts are changed in a temporary copy, and TypeScript in the memory of the test runner.
+The time of `price` is from one of GitHub's machines (Ubuntu 24.04), and the others are from an Apple silicon laptop, all with 4 mutants at a time. It needs several GB of disk for as long as it runs, and keeps none. Nothing in the working tree is changed except the record, [evidence/mutation.json](evidence/mutation.json): the contracts are changed in a temporary copy, and TypeScript in the memory of the test runner.
 
 - **Contracts.** [cargo-mutants](https://mutants.rs) (`cargo install --locked cargo-mutants`), with its default changes, on every source file of `price` and `vault`. Their tests run the changed crate natively; the tests that load the compiled contract load the unchanged one, so those catch nothing here.
 - **`lib/potosi/pricing.ts` and `lib/potosi/mock/world.ts`**, the app's copy of the money rules and the simulation. Our own [`scripts/lib/mutation-ts.ts`](../scripts/lib/mutation-ts.ts), about 100 lines on the TypeScript compiler that is already installed, with the same kinds of change plus rounding turned around. StrykerJS, the usual tool, would have added 27 packages, and what those need, for two files.
 - **Two passes for the vault.** The first leaves out the two slowest property tests. The second runs every test on what the first did not catch. What some of the tests catch, all of them catch.
+- **Parts.** A contract's mutants can be dealt out to several machines (`--shard`, of cargo-mutants). `--merge` writes the record only if every part is there, each mutant of `cargo mutants --list` has one result, and all parts ran the same source, tests and version of the tool. The record then says how many parts there were and on what machines.
 
 What is left, each with its reason. The reasons are written by hand, and `pnpm judge` fails if one is missing or if a changed file, or a test that ran over it, is no longer the one that ran:
 
@@ -279,8 +282,8 @@ What is left, each with its reason. The reasons are written by hand, and `pnpm j
 
 | Place | Change | Why no test can see it, or why none does |
 |---|---|---|
-| `contracts/price/src/oracle.rs:87` | `` replace < with <= in insert_sorted `` | It only changes on which side of an equal price a price goes in. The list is the same. |
-| `contracts/price/src/pricing.rs:192` | `` replace < with <= in nearer `` | Two readings at the same distance are both inside the band or both outside it, so either one gives the same answer. |
+| `contracts/price/src/oracle.rs:88` | `` replace < with <= in insert_sorted `` | It only changes on which side of an equal price a price goes in. The list is the same. |
+| `contracts/price/src/pricing.rs:212` | `` replace < with <= in nearer `` | Two readings at the same distance are both inside the band or both outside it, so either one gives the same answer. |
 | `contracts/vault/src/agent.rs:86` | `` replace > with >= in spend `` | An amount of zero passes this check and is refused by the next one with the same error: `add_collateral` and `burn_debt` ask for more than zero too, and the whole call is undone. |
 | `contracts/vault/src/external.rs:33` | `` delete match arm Ok(Ok(authorized)) in is_frozen `` | The last arm asks the bond the same question again and gets the same answer. It costs one more call and changes no result. |
 | `contracts/vault/src/external.rs:35` | `` delete ! in is_frozen `` | This arm runs only after the bond failed to answer. The same question fails again and ends the call, so there is no answer to turn around. |
@@ -345,6 +348,7 @@ What it does not show:
 - **`bond`, `ptsi`, `test-oracle` and what `lib/potosi` has besides `pricing.ts` and `mock/world.ts`**, which were not mutated.
 - **The compiled contract.** The changes are tried natively, not in the Wasm that is deployed.
 - **The same result every time, to the last mutant.** The property tests draw new random cases on each run, so one that only they catch could be missed in another run. A mutant that makes a loop endless counts as timed out, not as caught.
+- **Why a mutant was caught.** Any failed test counts, also one that fails for a reason nobody foresaw. In TypeScript, a test that only ran out of time does not count, nor does a run that ended without a failed test: the mutant is timed out, runs again at the end with no other beside it, and that second outcome is the one recorded (`rerun` in the record). A slow machine once made changes that no test can see look caught. For the contracts, cargo-mutants tells a run that took too long from one that failed, and `pnpm mutants` repeats those in the same way.
 
 ## Coverage
 
@@ -360,11 +364,11 @@ pnpm coverage --only app         # lib/potosi, with Vitest's V8 provider
 
 | Measured | Lines | Functions | Regions | Branches | Run on |
 |---|---:|---:|---:|---:|---|
-| `price` contract | 97.9% (423 of 432) | 88.8% (72 of 81) | 98.5% (934 of 948) | not measured | 2026-12-28 |
-| `vault` contract | 98.9% (1,097 of 1,109) | 92.0% (128 of 139) | 95.8% (2,294 of 2,393) | not measured | 2026-12-28 |
-| `bond` contract | 99.3% (150 of 151) | 95.6% (22 of 23) | 99.6% (290 of 291) | not measured | 2026-12-28 |
-| `ptsi` contract | 97.8% (45 of 46) | 87.5% (7 of 8) | 99.0% (104 of 105) | not measured | 2026-12-28 |
-| `test-oracle` contract | 86.9% (20 of 23) | 57.1% (4 of 7) | 94.1% (48 of 51) | not measured | 2026-12-28 |
+| `price` contract | 97.9% (431 of 440) | 89.0% (73 of 82) | 98.5% (944 of 958) | not measured | 2026-12-31 |
+| `vault` contract | 98.9% (1,108 of 1,120) | 92.4% (134 of 145) | 95.8% (2,342 of 2,443) | not measured | 2026-12-31 |
+| `bond` contract | 99.3% (150 of 151) | 95.6% (22 of 23) | 99.6% (290 of 291) | not measured | 2026-12-31 |
+| `ptsi` contract | 97.8% (45 of 46) | 87.5% (7 of 8) | 99.0% (104 of 105) | not measured | 2026-12-31 |
+| `test-oracle` contract | 86.9% (20 of 23) | 57.1% (4 of 7) | 94.1% (48 of 51) | not measured | 2026-12-31 |
 | `lib/potosi` | 86.7% (2,986 of 3,443) | 84.9% (929 of 1,093) | not measured | 84.9% (2,322 of 2,734) | 2026-12-31 |
 
 <!-- /figure -->

@@ -4,8 +4,8 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-31T02:48:53.467Z",
-      "seconds": 113,
+      "date": "2026-12-31T03:31:15.535Z",
+      "seconds": 106,
       "totals": {
         "lines": {
           "total": 440,
@@ -132,8 +132,8 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-31T02:50:46.334Z",
-      "seconds": 188,
+      "date": "2026-12-31T03:33:01.695Z",
+      "seconds": 283,
       "totals": {
         "lines": {
           "total": 1120,
@@ -317,7 +317,7 @@
         "contracts/vault/src/test/asset.rs": "83f68bdedccf8ce6e7dd1eb38b777f8801aadeec868ef34aee943147134db7e1",
         "contracts/vault/src/test/auth.rs": "708a13c017d6b9b4abdb8aa8161be0a06fccbe4ea14fda5fa76339bcd6a7e515",
         "contracts/vault/src/test/caps.rs": "a65ab686d879a48a6d7ddc0195f8071c59d54011153ebcbe452b8611e35d22b6",
-        "contracts/vault/src/test/close.rs": "0e8ce3d41889c38d154bf4b85351d788b12fa1b85b171a9f2d6dd3c7b4198aee",
+        "contracts/vault/src/test/close.rs": "cb11cf3341077d8dcb069f5d863a8befa914d4b195b08331cbedc2723c19c0e0",
         "contracts/vault/src/test/february.rs": "00138eb7c94550c705731817f8d9dc291933bd57d49fee02f6fdb0ec9e53a87c",
         "contracts/vault/src/test/freeze.rs": "d35acee32a675e102bb37471c1a947caa8e76e0630d112bc2c0f004621a642c3",
         "contracts/vault/src/test/halted.rs": "deac60c0d2c4f73527467cd5b3004e588217ec777dd0e4c98d6fc4500c197b3e",
@@ -345,8 +345,8 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-31T02:53:54.619Z",
-      "seconds": 79,
+      "date": "2026-12-31T03:37:45.103Z",
+      "seconds": 45,
       "totals": {
         "lines": {
           "total": 151,
@@ -393,8 +393,8 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-31T02:55:13.814Z",
-      "seconds": 72,
+      "date": "2026-12-31T03:38:29.606Z",
+      "seconds": 37,
       "totals": {
         "lines": {
           "total": 46,
@@ -441,8 +441,8 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-31T02:56:25.581Z",
-      "seconds": 46,
+      "date": "2026-12-31T03:39:06.829Z",
+      "seconds": 50,
       "totals": {
         "lines": {
           "total": 23,
