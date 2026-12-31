@@ -335,8 +335,7 @@ export const es = {
     /** How the bonds grew. The year ahead is a projection and always says so. */
     growth: {
       title: "Lo que rinden",
-      units: { day: "Día", month: "Mes", year: "Año", projection: "Proyección" },
-      projection: { year: "En 1 año", years: "En {count} años", note: "Al ritmo de hoy, no garantizado" },
+      units: { day: "Día", month: "Mes", year: "Año" },
       label: "Período",
       loading: "Leyendo tu historia",
       empty: "Aquí verás crecer tus bonos, día a día.",

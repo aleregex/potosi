@@ -59,11 +59,9 @@ export function OperationDays({ items, now, open }: { items: Activity[]; now: nu
     return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(time * 1000);
   };
   return byDay(items).map((one) => (
-    <section key={one.day} data-testid="operations-day" className="flex flex-col gap-2">
-      <h3 className="text-small font-semibold text-muted first-letter:uppercase">{nameOf(one.items[0].time)}</h3>
-      <div className="border border-edge bg-surface px-4">
-        <Operations items={one.items} now={now} at={clock(locale)} open={open} />
-      </div>
+    <section key={one.day} data-testid="operations-day" className="flex min-w-0 flex-col gap-1">
+      <h3 className="text-note font-medium text-muted first-letter:uppercase">{nameOf(one.items[0].time)}</h3>
+      <Operations items={one.items} now={now} at={clock(locale)} open={open} />
     </section>
   ));
 }
@@ -100,12 +98,12 @@ export function Operations({ items, now, open, at }: { items: Activity[]; now: n
           return (
             <li key={item.id} data-testid="operation" data-hash={item.hash} data-kind={item.kind} className="border-b border-line last:border-b-0">
               <button type="button" aria-haspopup="dialog" onClick={(event) => open(item, event.currentTarget)} className="flex min-h-14 w-full items-center gap-3 py-2 text-left text-body leading-[1.3] outline-offset-[-2px] hover:bg-desk">
-                <span className="grid size-9 shrink-0 place-items-center border border-line">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-desk text-muted">
                   <Glyph name={ICON[item.kind]} className="size-4" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  {text}
-                  <span className="flex items-center gap-1.5 text-note text-muted">
+                  <span className="block">{text}</span>
+                  <span className="flex flex-wrap items-center gap-x-1.5 text-note text-muted">
                     {/* The network only keeps the ones that went through. */}
                     <Glyph name="check" className="size-3.5 text-positive" />
                     <span className="sr-only">{copy.movements.done}.</span>

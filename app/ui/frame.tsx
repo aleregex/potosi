@@ -222,13 +222,14 @@ export function Header({ back, bare = false, titlePlace }: { back?: Back; bare?:
   }
   if (target !== undefined) {
     return (
-      <header data-entered={entered || undefined} className={`grid min-h-[59px] grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-3 pb-3.5 ${bare ? "" : RULE}`}>
-        <Link href={target} aria-label={copy.header.back} className={`${BACK} justify-self-start max-lg:w-11 max-lg:justify-center max-lg:px-0`} data-testid="back">
+      <header data-entered={entered || undefined} className={`relative flex min-h-[59px] items-center justify-between gap-3 pb-3.5 ${bare ? "" : RULE}`}>
+        <Link href={target} aria-label={copy.header.back} className={`${BACK} relative z-[1] max-lg:w-11 max-lg:justify-center max-lg:px-0`} data-testid="back">
           <Chevron className="rotate-90" />
           <span className="max-lg:hidden">{copy.header.back}</span>
         </Link>
-        <div ref={titlePlace} data-testid="header-title" className="min-w-0 text-center" />
-        <div className="justify-self-end">
+        {/* Centred against the whole header, whatever stands at its sides. */}
+        <div ref={titlePlace} data-testid="header-title" className="pointer-events-none absolute inset-x-14 bottom-3.5 top-0 flex items-center justify-center text-center lg:inset-x-32 [&>*]:min-w-0" />
+        <div className="relative z-[1]">
           <Controls />
         </div>
       </header>

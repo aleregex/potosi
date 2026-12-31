@@ -3,7 +3,7 @@
 import { useState, type PointerEvent } from "react";
 import { useCopy } from "@/app/copy";
 import { fill } from "@/lib/i18n";
-import { SCALE, earningBars, earningsAt, formatBar, formatMoney, projectedWorth, worthOf, type BarUnit, type EarningBar } from "@/lib/potosi";
+import { SCALE, earningBars, earningsAt, formatBar, formatMoney, worthOf, type BarUnit, type EarningBar } from "@/lib/potosi";
 import type { useEarning } from "./earning";
 import { FINE } from "./figures";
 import { Block } from "./parts";
@@ -15,9 +15,7 @@ const HEIGHT = "max-lg:min-h-[216px] max-lg:flex-1 lg:h-[clamp(340px,44svh,480px
 const PLACE = "relative min-h-0 flex-1";
 /** Out of the flow, so that the shares of the bars are of the height that is really there. */
 const FILL = "absolute inset-0";
-/** What the card shows: the bars of a day, a month or a year, or what the bonds would be worth in some years. */
-type View = BarUnit | "projection";
-const VIEWS: View[] = ["day", "month", "year", "projection"];
+const UNITS: BarUnit[] = ["day", "month", "year"];
 const COLUMNS = "grid auto-cols-fr grid-flow-col gap-1.5 sm:gap-2.5";
 /** What is not here yet: a dashed outline with nothing in it. */
 const GHOST = "border border-dashed border-muted";
@@ -69,9 +67,7 @@ export function GrowthChart({ visit, earning }: Shown) {
 
 function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"]["read"] }) {
   const { copy, locale } = useCopy();
-  const [view, setView] = useState<View>("day");
-  // Under the projection the bars are not drawn; their unit only keeps the reading whole.
-  const unit: BarUnit = view === "projection" ? "year" : view;
+  const [unit, setUnit] = useState<BarUnit>("day");
   /** The bar that is being read. null: the one that is running. */
   const [picked, setPicked] = useState<number | null>(null);
   const { statement, price } = visit;
@@ -114,8 +110,7 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
 
   return (
     <figure data-testid="growth" data-of={of} data-known={known} data-none={none || undefined} data-unit={unit} aria-label={t.title} className={`${CARD} ${HEIGHT} gap-3 p-4 lg:p-5`}>
-      {view === "projection" ? <Projection visit={visit} /> : null}
-      <figcaption className={view === "projection" ? "hidden" : "flex flex-col"}>
+      <figcaption className="flex flex-col">
         <span data-testid="growth-gained" className={`numeric text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] lg:text-[40px] ${isAhead(shown) ? "text-muted" : "text-positive"}`}>
           {amountOf(shown)}
         </span>
@@ -138,7 +133,6 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
         )}
       </figcaption>
       <div
-        hidden={view === "projection"}
         className={`${PLACE} touch-pan-y border-b border-edge`}
         data-testid="growth-area"
         onPointerDown={follow}
@@ -168,24 +162,24 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
         />
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ink" />
       </div>
-      <div aria-hidden="true" hidden={view === "projection"} data-testid="growth-names" className={`${COLUMNS} numeric -mt-3 text-center text-caps`}>
+      <div aria-hidden="true" data-testid="growth-names" className={`${COLUMNS} numeric -mt-3 text-center text-caps`}>
         {bars.map((bar, at) => (
           <span key={bar.from} className={`border-t-2 pt-1 ${at === running ? "border-ink" : "border-transparent"} ${at === index || at === running ? "font-semibold text-ink" : "text-muted"}`}>
             {formatBar(bar.from, unit, locale)}
           </span>
         ))}
       </div>
-      {single && view !== "projection" ? <p className="text-note text-muted">{t.one}</p> : null}
-      {view === "projection" ? null : <GrowthLegend />}
+      {single ? <p className="text-note text-muted">{t.one}</p> : null}
+      <GrowthLegend />
       <div role="group" aria-label={t.label} data-testid="growth-views" className="flex border border-edge lg:self-start">
-        {VIEWS.map((one) => (
+        {UNITS.map((one) => (
           <button
             key={one}
             type="button"
             data-testid={`growth-by-${one}`}
-            aria-pressed={one === view}
+            aria-pressed={one === unit}
             onClick={() => {
-              setView(one);
+              setUnit(one);
               setPicked(null);
             }}
             className="h-7 flex-auto whitespace-nowrap border-l border-edge px-1.5 text-[12.5px] font-medium leading-none text-ink outline-offset-[-3px] first:border-l-0 hover:bg-desk aria-pressed:bg-ink aria-pressed:text-surface lg:px-3"
@@ -207,102 +201,6 @@ function Bar({ bar, ahead, read, further, tall }: { bar: EarningBar; ahead: bool
       {kind === "expected" || when === "now" ? <span data-testid="growth-ghost" className={`absolute inset-x-0 bottom-0 border-b-0 ${GHOST}`} style={{ height: `${expectedShare * tall * 100}%`, opacity: fading(further) }} /> : null}
       {kind === "earned" ? <span data-testid="growth-earned" className="absolute inset-x-0 bottom-0 min-h-[2px] bg-positive" style={{ height: `${earnedShare * 100}%` }} /> : null}
     </span>
-  );
-}
-
-/**
- * What the bonds would be worth year by year at today's rate, as the same bars
- * in the same place: today solid, the ten years after it dashed and growing.
- * The figure over them is of the bar that is read, the tenth year unless
- * another is touched. With no bonds the bars are empty outlines of one height.
- * The amounts are `projectedWorth`'s; only the heights are worked out here.
- */
-function Projection({ visit }: Pick<Shown, "visit">) {
-  const { copy, locale } = useCopy();
-  const t = copy.account.growth;
-  const [picked, setPicked] = useState<number | null>(null);
-  const { value } = visit.statement;
-  const rows = projectedWorth(value, visit.price.accrual);
-  const last = rows.length - 1;
-  const index = picked ?? last;
-  const shown = rows[index];
-  const most = rows[last].worth;
-  const none = most === 0n;
-  const share = (amount: bigint) => (none ? LOW * 100 : Number((amount * 1000n) / most) / 10);
-  const nameOf = (years: number) => (years === 0 ? t.now.day : years === 1 ? t.projection.year : fill(t.projection.years, { count: String(years) }));
-  const said = ({ years, worth }: (typeof rows)[number]) => fill(t.said, { caption: nameOf(years), amount: formatMoney(worth, locale) });
-
-  function follow(event: PointerEvent<HTMLElement>) {
-    const box = event.currentTarget.getBoundingClientRect();
-    if (box.width === 0) return;
-    setPicked(Math.max(0, Math.min(last, Math.floor(((event.clientX - box.left) / box.width) * rows.length))));
-  }
-
-  return (
-    <>
-      <div data-testid="growth-projection" className="flex flex-col">
-        <span data-testid="projection-worth" className={`numeric text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] lg:text-[40px] ${shown.years === 0 ? "text-ink" : "text-muted"}`}>
-          {formatMoney(shown.worth, locale)}
-        </span>
-        <span className="text-small font-medium text-ink">
-          <span data-testid="projection-caption">{nameOf(shown.years)}</span>
-          {shown.years === 0 ? null : (
-            <span data-testid="projection-gained" className="numeric text-positive">
-              {" · +"}
-              {formatMoney(shown.gained, locale)}
-            </span>
-          )}
-        </span>
-      </div>
-      <div
-        className={`${PLACE} touch-pan-y border-b border-edge`}
-        data-testid="projection-area"
-        onPointerDown={follow}
-        onPointerMove={follow}
-        onPointerLeave={(event) => {
-          if (event.pointerType === "mouse") setPicked(null);
-        }}
-      >
-        <div role="img" aria-label={said(rows[last])} data-testid="projection-bars" className={`${COLUMNS} ${FILL}`}>
-          {rows.map(({ years, worth }, at) => (
-            <span key={years} data-testid={`projection-${years}`} className={`relative block h-full ${at === index ? "bg-desk" : ""}`}>
-              <span className={`absolute inset-x-0 bottom-0 ${years === 0 && !none ? "bg-positive" : `border-b-0 ${GHOST}`}`} style={{ height: `${share(worth)}%` }} />
-            </span>
-          ))}
-        </div>
-        <input
-          type="range"
-          min={0}
-          max={last}
-          step={1}
-          value={index}
-          aria-label={t.pick}
-          aria-valuetext={said(shown)}
-          data-testid="projection-year"
-          onChange={(event) => setPicked(Number(event.target.value))}
-          onBlur={() => setPicked(null)}
-          className="peer pointer-events-none absolute inset-0 m-0 size-full opacity-0"
-        />
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ink" />
-      </div>
-      <div aria-hidden="true" className={`${COLUMNS} numeric -mt-3 text-center text-caps`}>
-        {rows.map(({ years }, at) => (
-          <span key={years} className={`whitespace-nowrap border-t-2 pt-1 ${years === 0 ? "border-ink" : "border-transparent"} ${at === index || years === 0 ? "font-semibold text-ink" : "text-muted"}`}>
-            {years === 0 ? t.now.day : years}
-          </span>
-        ))}
-      </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-note leading-[1.35] text-muted" data-testid="projection-note">
-        <li className="flex shrink-0 items-center gap-1.5">
-          <span aria-hidden="true" className="size-2.5 shrink-0 bg-positive" />
-          {t.now.day}
-        </li>
-        <li className="flex items-start gap-1.5 [&>span:first-child]:mt-[3px]">
-          <span aria-hidden="true" className={`size-2.5 shrink-0 ${GHOST}`} />
-          <span>{t.projection.note}</span>
-        </li>
-      </ul>
-    </>
   );
 }
 

@@ -20,7 +20,7 @@ const CHIPS = ["buy", "sell", "mint", "repay", "deposit", "withdraw", "send", "r
 type Chip = (typeof CHIPS)[number];
 const chipOf = (kind: Activity["kind"]): Chip | null => (kind === "pay" ? "send" : (CHIPS as readonly string[]).includes(kind) ? (kind as Chip) : null);
 
-const CHIP = "inline-flex min-h-9 shrink-0 items-center border border-edge px-3 text-small font-medium text-ink outline-offset-[-3px] hover:bg-desk aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface";
+const CHIP = "inline-flex h-[30px] items-center border border-edge px-2.5 text-[13px] font-medium leading-none text-ink outline-offset-[-3px] hover:bg-desk aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface";
 
 /**
  * The list, and over it a chip for each kind of movement that is in it.
@@ -37,7 +37,7 @@ function Filtered({ items, now, open }: { items: Activity[]; now: number; open: 
   return (
     <>
       {there.length < 2 ? null : (
-        <div role="group" aria-label={t.filter} data-testid="movement-filter" className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
+        <div role="group" aria-label={t.filter} data-testid="movement-filter" className="flex min-w-0 flex-wrap gap-1.5">
           <button type="button" data-testid="filter-all" aria-pressed={chosen.length === 0} onClick={() => setOn([])} className={CHIP}>
             {t.all}
           </button>
@@ -65,7 +65,7 @@ export function MovementsScreen() {
   return (
     <>
       <Page back="/account">
-        <main className="flex w-full flex-1 flex-col gap-4 lg:max-w-[720px] lg:pt-4">
+        <main className="flex w-full min-w-0 flex-1 flex-col gap-4 lg:max-w-[720px] lg:pt-4">
           <Title>{t.title}</Title>
           {data === null ? (
             failed ? (

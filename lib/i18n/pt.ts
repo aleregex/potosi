@@ -297,8 +297,7 @@ export const pt: Copy = {
     lacks: { bonds: "Faltam títulos", debt: "Nada a devolver", dollars: "Sem dólares", later: "Agora não" },
     growth: {
       title: "O que eles rendem",
-      units: { day: "Dia", month: "Mês", year: "Ano", projection: "Projeção" },
-      projection: { year: "Em 1 ano", years: "Em {count} anos", note: "No ritmo de hoje, não garantido" },
+      units: { day: "Dia", month: "Mês", year: "Ano" },
       label: "Período",
       loading: "Lendo seu histórico",
       empty: "Aqui você vai ver seus títulos crescerem, dia a dia.",
