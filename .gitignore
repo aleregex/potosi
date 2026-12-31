@@ -41,6 +41,8 @@ yarn-error.log*
 next-env.d.ts
 
 docsAI/
+# what pnpm mutants --shard writes
+/mutation-parts/
 # tests
 /test-results/
 /playwright-report/

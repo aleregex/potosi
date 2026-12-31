@@ -254,6 +254,8 @@ A test that passes shows that the code does what the test asks. It does not show
 pnpm mutants                  # all four, one after the other
 pnpm mutants --only price     # or vault, or pricing, or world
 pnpm mutants --jobs 2         # 4 at once if not given
+pnpm mutants --only vault --shard 0/8   # one part of eight, for one machine; writes mutation-parts/
+pnpm mutants --merge <folder>           # joins the parts into the record; runs nothing
 ```
 
 <!-- figure:mutants-table -->
@@ -272,6 +274,7 @@ The time of `price` is from one of GitHub's machines (Ubuntu 24.04), and the oth
 - **Contracts.** [cargo-mutants](https://mutants.rs) (`cargo install --locked cargo-mutants`), with its default changes, on every source file of `price` and `vault`. Their tests run the changed crate natively; the tests that load the compiled contract load the unchanged one, so those catch nothing here.
 - **`lib/potosi/pricing.ts` and `lib/potosi/mock/world.ts`**, the app's copy of the money rules and the simulation. Our own [`scripts/lib/mutation-ts.ts`](../scripts/lib/mutation-ts.ts), about 100 lines on the TypeScript compiler that is already installed, with the same kinds of change plus rounding turned around. StrykerJS, the usual tool, would have added 27 packages, and what those need, for two files.
 - **Two passes for the vault.** The first leaves out the two slowest property tests. The second runs every test on what the first did not catch. What some of the tests catch, all of them catch.
+- **Parts.** A contract's mutants can be dealt out to several machines (`--shard`, of cargo-mutants). `--merge` writes the record only if every part is there, each mutant of `cargo mutants --list` has one result, and all parts ran the same source, tests and version of the tool. The record then says how many parts there were and on what machines.
 
 What is left, each with its reason. The reasons are written by hand, and `pnpm judge` fails if one is missing or if a changed file, or a test that ran over it, is no longer the one that ran:
 
@@ -345,7 +348,7 @@ What it does not show:
 - **`bond`, `ptsi`, `test-oracle` and what `lib/potosi` has besides `pricing.ts` and `mock/world.ts`**, which were not mutated.
 - **The compiled contract.** The changes are tried natively, not in the Wasm that is deployed.
 - **The same result every time, to the last mutant.** The property tests draw new random cases on each run, so one that only they catch could be missed in another run. A mutant that makes a loop endless counts as timed out, not as caught.
-- **Why a mutant was caught.** Any failed test counts, also one that fails for a reason nobody foresaw. In TypeScript, a test that only ran out of time does not count, nor does a run that ended without a failed test: the mutant is timed out, runs again at the end with no other beside it, and that second outcome is the one recorded (`rerun` in the record). A slow machine once made changes that no test can see look caught. For the contracts, cargo-mutants tells a run that took too long from one that failed, and does not repeat it.
+- **Why a mutant was caught.** Any failed test counts, also one that fails for a reason nobody foresaw. In TypeScript, a test that only ran out of time does not count, nor does a run that ended without a failed test: the mutant is timed out, runs again at the end with no other beside it, and that second outcome is the one recorded (`rerun` in the record). A slow machine once made changes that no test can see look caught. For the contracts, cargo-mutants tells a run that took too long from one that failed, and `pnpm mutants` repeats those in the same way.
 
 ## Coverage
 
