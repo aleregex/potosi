@@ -530,6 +530,8 @@ Then, with the number of that issue:
 pnpm testers:add --issue 12 --relation "a classmate"
 ```
 
+The sentence of the issue need not be the app's word for word: it is enough that it holds the words that agree to be named by the GitHub user. A sentence that says it does not agree is refused.
+
 For somebody who sent you the sentence, or told you, and agreed to be named:
 
 ```bash

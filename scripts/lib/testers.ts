@@ -22,6 +22,13 @@ const STEPS = ["set bonds aside", "got dollars", "gave back all the dollars", "t
 
 const words = (text: string) => text.replace(/\s+/g, " ").trim();
 const AGREEMENTS = [en, es, pt].map(({ free }) => words(free.tell.issue.agreement));
+/** The words that agree, however the rest of the sentence is put. */
+const CLAUSES = ["i agree to be named by my github user", "acepto que me nombren por mi usuario de github", "aceito ser nomeado pelo meu usuário do github"];
+/** Whether a text agrees to be named: with the app's sentence as it is, or with the clause that does the agreeing inside a sentence of the writer's own. */
+export function agrees(body: string): boolean {
+  const said = words(body);
+  return AGREEMENTS.some((agreement) => said.includes(agreement)) || CLAUSES.some((clause) => said.toLowerCase().includes(clause));
+}
 
 const ownerOf = (repository: string) => new URL(repository).pathname.split("/")[1];
 
@@ -54,7 +61,7 @@ export function readCandidate(issue: Issue, repository: string, relation = NOT_S
   const accounts = accountsNamed(body);
   if (accounts.length === 0) throw new Error(`${url} has no line "Account: G…"`);
   if (accounts.length > 1) throw new Error(`${url} names ${accounts.length} accounts, and one is needed`);
-  if (!AGREEMENTS.some((agreement) => words(body).includes(agreement))) throw new Error(`${url} does not hold the sentence that agrees to be named`);
+  if (!agrees(body)) throw new Error(`${url} does not hold the sentence that agrees to be named`);
   requireAddress(accounts[0]);
   return { name: login, account: accounts[0], date: createdAt.slice(0, 10), agreedIn: url, relation };
 }

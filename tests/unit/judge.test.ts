@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { Keypair } from "@stellar/stellar-sdk";
+import { namedTesters } from "../../scripts/lib/testers";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -165,17 +166,19 @@ describe("without a network", () => {
     const whole = strangers.find((account) => madeACompleteLoan(of(account)))!;
     const part = strangers.find((account) => !madeACompleteLoan(of(account)))!;
     const [setAside, gotDollars, gaveBack] = loanOf(of(whole)).map(({ hash }) => hash);
+    // Whoever is named already stays named: the fixture is one more.
+    const already = json("docs/evidence/testers.json") as { account: string }[];
     const named = async (account: string) => {
-      const totals = countAccounts(record.events, oursOf(json("docs/evidence/our-accounts.json"), record.decided), new Set([account]), record.recordedAt);
+      const totals = countAccounts(record.events, oursOf(json("docs/evidence/our-accounts.json"), record.decided), new Set([...already.map((one) => one.account), account]), record.recordedAt);
       writeFileSync(join(root, "docs/evidence/accounts.json"), JSON.stringify({ ...record, totals }));
       const fixture = { name: "A fixture", date: "2027-01-01", account, agreedToBeNamed: true, agreedIn: "a test", relation: "not stated", transactions: { setAside, gotDollars, gaveBack } };
-      writeFileSync(join(root, "docs/evidence/testers.json"), JSON.stringify([fixture]));
+      writeFileSync(join(root, "docs/evidence/testers.json"), JSON.stringify([...already, fixture]));
       return judge(root, ["--json"], { guard: true });
     };
     const good = await named(whole);
-    expect(resultOf(good, "accounts")).toMatchObject({ result: "PASS", detail: expect.stringContaining("1 confirmed not ours; one tester is named") });
-    // The README still says that there is none.
-    expect(resultOf(good, "readme-figures").detail).toContain("testers-named is no tester is named yet, and its source gives one tester is named");
+    expect(resultOf(good, "accounts")).toMatchObject({ result: "PASS", detail: expect.stringContaining(`${already.length + 1} confirmed not ours; ${namedTesters(already.length + 1)}`) });
+    // The README still says how many there were before.
+    expect(resultOf(good, "readme-figures").detail).toContain(`testers-named is ${namedTesters(already.length)}, and its source gives ${namedTesters(already.length + 1)}`);
     expect(resultOf(await named(part), "accounts")).toMatchObject({ result: "FAIL", detail: expect.stringContaining("made no complete loan by the record") });
   }, SLOW);
 

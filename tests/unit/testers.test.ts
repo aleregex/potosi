@@ -79,6 +79,11 @@ describe("an issue", () => {
     expect(fetched.mock.calls.map(([url]) => url)).toEqual(["https://api.github.com/repos/aleregex/potosi/issues/7"]);
   });
 
+  it("is taken when the sentence is the writer's own and still agrees to be named by their GitHub user", async () => {
+    network({ body: issueBody(VISITOR, "I tried Potosí on testnet with this account, I am not its author, and I agree to be named by my GitHub username.") });
+    expect(await candidateOfIssue(7, repository)).toMatchObject({ name: "a-visitor", account: VISITOR, agreedIn: URL_7 });
+  });
+
   it("keeps the relation as it was stated", async () => {
     network();
     expect((await candidateOfIssue(7, repository, "a classmate")).relation).toBe("a classmate");
@@ -90,6 +95,7 @@ describe("an issue", () => {
     ["names two accounts", { body: `Account: ${VISITOR}\nAccount: ${ANOTHER}\n\n${agreement}` }, "names 2 accounts"],
     ["names a mistyped account", { body: issueBody(`${VISITOR.slice(0, -1)}A`, agreement) }, "is not a Stellar address"],
     ["does not agree to be named", { body: `Account: ${VISITOR}` }, "agrees to be named"],
+    ["says that it does not agree", { body: issueBody(VISITOR, "I do not agree to be named by my GitHub username.") }, "agrees to be named"],
     ["is by the owner of the repository", { login: "Aleregex" }, "owns the repository"],
     ["is a pull request", { extra: { pull_request: {} } }, "has no issue 7"],
     ["was moved to another repository", { extra: { html_url: "https://github.com/a/b/issues/1" } }, "has no issue 7"],

@@ -265,6 +265,7 @@ describe("the pages", () => {
     const figures = reviewFigures([], repository);
     expect(figures["reviews-limit"]).toBe("**Testnet, and no audit.** Nobody outside the project has audited it.");
     expect(figures["reviews-fixed"]).toBe("");
+    expect(figures["reviews-outside-use"]).toBe("No review from outside is recorded yet.");
     for (const name of ["reviews-status", "reviews-tables"]) expect(figures[name]).toContain("No review from outside is recorded yet.");
   });
 
@@ -274,6 +275,7 @@ describe("the pages", () => {
     expect(limit).toMatch(/^\*\*No audit\.\*\* \[dexalien\]\(/);
     for (const part of [SOURCE, "`3adf834`", "`448ce39`", "not paid", "about an hour and a quarter of work by the AI agent", "10 findings: 1 fixed, 0 confirmed by them, 0 accepted, 9 open", "docs/review-status.md#r1-dexalien"]) expect(limit).toContain(part);
     expect(limit).not.toContain("\n");
+    expect(figures["reviews-outside-use"]).toBe(`One review from outside is recorded: [dexalien](${SOURCE}), 10 findings: 1 fixed, 0 confirmed by them, 0 accepted, 9 open ([each one](docs/review-status.md#r1-dexalien)).`);
     expect(Object.values(figures).join().match(/audit\w*/gi)).toEqual(["audit"]);
     expect(reviewFigures([{ ...(await recorded())[0], readInShort: "the vault" }], repository)["reviews-limit"]).toContain("What they read: the vault.");
   });

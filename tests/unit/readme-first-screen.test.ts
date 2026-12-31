@@ -59,7 +59,7 @@ function scoringWords(text: string): string[] {
 
 describe("the page before its reference part", () => {
   it.each([
-    ["Who it is for", ["accounts-total", "accounts-date", "accounts-not-ours", "testers-named", "fee-sell", "fee-redeem"], ["docs/simulated.md#testnet", "docs/vault.md#how-it-works", "docs/market.md#who-adopts-it", "docs/market.md#what-it-earns"]],
+    ["Who it is for", ["accounts-total", "accounts-date", "accounts-not-ours", "testers-named", "fee-sell", "fee-redeem", "reviews-outside-use"], ["docs/simulated.md#testnet", "docs/vault.md#how-it-works", "docs/market.md#who-adopts-it", "docs/market.md#what-it-earns"]],
     ["Try it", ["site-state", "loan-date", "loan-links", "loan-refused"], ["https://potosi-lemon.vercel.app/proof"]],
     ["Check it", ["judge-time", "contracts-time", "judge-checks", "claims", "tests-app", "tests-contracts", "mutants-caught", "mutants-viable"], ["JUDGE.md", "docs/verification.md#mutation-testing"]],
     ["What is different here", ["february-lent", "february-worth", "february-price-pushed", "limit-fresh", "limit-aged", "accrual-worst", "accrual-worst-silence"], ["docs/february.md", "docs/february.md#what-it-does-not-show", "docs/vault.md#when-the-price-gets-old", "docs/accrual.md"]],

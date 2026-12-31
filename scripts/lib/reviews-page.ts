@@ -5,7 +5,7 @@
  * text: no link, no markup of a page and no marker. Pure.
  */
 import { anchor } from "./readme.ts";
-import { CONFIRMED, countStates, sameWords, type Review, type ReviewFinding } from "./reviews.ts";
+import { CONFIRMED, countStates, recordedReviews, sameWords, type Review, type ReviewFinding } from "./reviews.ts";
 import { NOT_STATED } from "./testers.ts";
 
 /** Somebody's words on one line of a page. Their code stays code. */
@@ -80,6 +80,10 @@ function limitOf(review: Review, at: number, repository: string): string {
   return `[${inline(name)}](${source}) (${sentence(relation)}; ${paid ? "paid" : "not paid"}) looked at it from outside, at ${at7}. ${what}. Time, in their words: ${sentence(time)}. ${states} ([each one](docs/review-status.md#${anchor(heading(review, at))})).`;
 }
 
+/** One review beside the count of who used it: who, how many findings and their states, and no more than the record says. */
+const useOf = (review: Review, at: number) =>
+  `[${inline(review.name)}](${review.source}), ${countStates(review.findings, { [CONFIRMED]: "confirmed by them" })} ([each one](docs/review-status.md#${anchor(heading(review, at))}))`;
+
 const block = (text: string) => (text === "" ? "" : `\n\n${text}\n\n`);
 
 export function reviewFigures(reviews: readonly Review[], repository: string): Record<string, string> {
@@ -89,6 +93,7 @@ export function reviewFigures(reviews: readonly Review[], repository: string): R
     "reviews-status": block(reviews.map((review, at) => statusOf(review, at, repository)).join("\n\n") || none),
     "reviews-tables": block(reviews.map((review, at) => `### ${heading(review, at)}\n\n${review.findings.length === 0 ? "No findings." : securityTable(review, repository)}`).join("\n\n") || none),
     "reviews-fixed": block(fixed.length === 0 ? "" : `Found from outside, and fixed:\n\n${table(["Problem", "Fixed in", "Status"], fixed)}`),
+    "reviews-outside-use": reviews.length === 0 ? none : `${recordedReviews(reviews.length).replace(/^./, (first) => first.toUpperCase())}: ${reviews.map(useOf).join("; ")}.`,
     "reviews-limit": reviews.length === 0 ? "**Testnet, and no audit.** Nobody outside the project has audited it." : `**No audit.** ${reviews.map((review, at) => limitOf(review, at, repository)).join(" ")}`,
   };
 }

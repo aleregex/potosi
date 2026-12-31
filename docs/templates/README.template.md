@@ -25,7 +25,7 @@ The simulated app on a desktop, one picture per step. Below, the same app on a p
 
 **Why somebody would use it.** A holder who wants dollars today finds a lender and pays interest, or sells the bonds. Here no lender has to come first and there is no interest ([the alternatives](docs/market.md#what-a-holder-who-needs-dollars-can-do), [what that leaves open](#limits-today)).
 
-Outside use so far, on testnet: of the {{accounts-total}} accounts that had used the vault on {{accounts-date}}, {{accounts-not-ours}} are confirmed as somebody else's, and {{testers-named}} ([how they are counted](docs/simulated.md#testnet)).
+Outside use so far, on testnet: of the {{accounts-total}} accounts that had used the vault on {{accounts-date}}, {{accounts-not-ours}} are confirmed as somebody else's, and {{testers-named}} ([how they are counted](docs/simulated.md#testnet)). {{reviews-outside-use}}
 
 ## Try it
 

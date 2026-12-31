@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "name": "OscarGauss",
+    "date": "2026-12-31",
+    "account": "GBNLOS3VDEBSQVFUBPWGEJBD6APSV6HCECVWIKFI23M27CZYJR7R7I66",
+    "agreedToBeNamed": true,
+    "agreedIn": "https://github.com/aleregex/potosi/issues/2",
+    "relation": "not stated",
+    "transactions": {
+      "setAside": "d14a0452001f4cbbde84dccbc1ce7da4a87fd84c2ed30600529e4072bf6fceb0",
+      "gotDollars": "f8191f44da0d6c0735ef14830c34108a070451c3131400ae98b902ce55e55422",
+      "gaveBack": "3e1551d2770bd5acaa9e0bf19097a59397ea23207d1d459ba3aeb1ab4429c526"
+    }
+  }
+]
