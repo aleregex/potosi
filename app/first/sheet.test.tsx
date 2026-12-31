@@ -7,6 +7,7 @@ import { confirmIt, goOn, renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
 import { AccountSheet, useAccountSheet } from "./account-sheet";
 import { BondsScreen } from "./bonds-screen";
+import { GiveBackScreen } from "./give-back-screen";
 import { LoanScreen } from "./loan-screen";
 
 const router = { push: vi.fn(), replace: vi.fn() };
@@ -26,7 +27,12 @@ beforeEach(() => {
 
 const sheet = () => screen.getByTestId<HTMLDialogElement>("sheet");
 const inSheet = () => within(sheet());
-const text = async (id: string) => (await screen.findByTestId(id)).textContent;
+/** What it says. The strong figures keep their unit beside them with a space that does not break: here it is a plain one. */
+const text = async (id: string) => (await screen.findByTestId(id)).textContent!.replaceAll("\u00a0", " ");
+/** The buttons in copper that can be pressed. One that cannot is grey, whatever its look. */
+/** What the receipt in view says was done, over its figure. Its title is one word, the same for all. */
+const did = () => inSheet().getByTestId("receipt-amount").previousElementSibling!.textContent;
+const copper = () => inSheet().getAllByRole("button").filter(({ className }) => className.includes("bg-primary") && !className.includes("!bg-desk"));
 /** Every sheet there is, one button each: for a state of the account in which no place offers it. */
 const PATHS: Record<string, string> = { "buy-bonds": "/buy", "go-sell": "/sell", "go-get": "/get", "go-give-back": "/give-back", "go-deposit": "/deposit", "go-withdraw": "/withdraw", "go-exit": "/exit" };
 function Anywhere() {
@@ -218,7 +224,7 @@ describe("the sheet of the three places", () => {
     expect(world.position(ME)).toMatchObject({ collateral: 900n * SCALE, debt: 0n });
   });
 
-  it("says nothing of the bonds set aside after a sale from the wallet, which did not touch them: it says the dollars there are now", async () => {
+  it("says after a sale from the wallet the locked bonds as they were, which it did not touch, and the dollars there are now", async () => {
     world.execute(ME, { kind: "deposit", user: ME, amount: 400n * SCALE });
     const quote = saleOf(100n * SCALE, world.price().sellPrice!);
     await show("bonds");
@@ -227,7 +233,7 @@ describe("the sheet of the three places", () => {
     await confirmIt("sell");
     expect(await text("receipt-amount")).toBe("100 bonos");
     expect(await text("receipt-dollars")).toBe(formatMoney(quote.out, "es"));
-    expect(inSheet().queryByTestId("receipt-kept")).toBeNull();
+    expect(await text("receipt-kept")).toBe("400 bonos");
     expect(world.position(ME)).toMatchObject({ collateral: 400n * SCALE, debt: 0n });
   });
 
@@ -265,7 +271,8 @@ describe("the sheet of the three places", () => {
     });
     await show("bonds");
     await open("go-sell");
-    expect(await text("first-text")).toBe("Ahora no se puede vender: no hay un precio al día.");
+    expect(await text("sell-amount-hint")).toBe("Ahora no se puede vender: no hay un precio al día.");
+    expect(inSheet().getByTestId("sell-continue").getAttribute("aria-disabled")).toBe("true");
     await goOn("sell");
     expect(screen.queryByTestId("sell-submit")).toBeNull();
     expect(world.balances(ME)).toEqual({ bond: 0n, ptsi: 500n * SCALE });
@@ -313,10 +320,10 @@ describe("the sheet of the three places", () => {
     expect(world.balances(ME).ptsi).toBe(0n);
   });
 
-  it.each<[string, () => unknown, string, string]>([
-    ["no dollars", () => {}, "No tienes dólares para cambiar.", "first-go-get"],
-    ["a frozen wallet", () => (withDollars(), world.issuerFreeze(ME)), "Quien emite los bonos detuvo esta cuenta.", "check-again"],
-    ["a frozen vault", () => (withDollars(), world.issuerFreeze(VAULT_ADDRESS)), "Ahora no pueden salir bonos de Potosí.", "check-again"],
+  it.each<[string, () => unknown, string]>([
+    ["no dollars", () => {}, "Tienes $0,00 en tu billetera."],
+    ["a frozen wallet", () => (withDollars(), world.issuerFreeze(ME)), "Quien emite los bonos detuvo esta cuenta."],
+    ["a frozen vault", () => (withDollars(), world.issuerFreeze(VAULT_ADDRESS)), "Ahora no pueden salir bonos de Potosí."],
     [
       "nothing to pay with",
       () => {
@@ -325,19 +332,22 @@ describe("the sheet of the three places", () => {
         withDollars();
       },
       "Potosí no tiene bonos para cambiar ahora.",
-      "check-again",
     ],
-  ])("with %s the emergency exit opens, says why, and sends nothing", async (_, prepare, why, way) => {
+  ])("with %s the emergency exit opens the same form, says why under the amount, and sends nothing", async (_, prepare, why) => {
     prepare();
     const sent = vi.spyOn(MockClient.prototype, "submit");
     await show("anywhere");
     await open("go-exit");
-    expect(await text("first-text")).toBe(why);
-    expect(inSheet().getAllByRole("button").filter(({ className }) => className.includes("bg-primary")).map(({ dataset }) => dataset.testid)).toEqual([way]);
-    expect(inSheet().getByTestId<HTMLInputElement>("exit-amount").disabled).toBe(true);
+    expect(await text("exit-amount-hint")).toBe(why);
+    // Nothing in copper can be pressed: the one button is there, in grey.
+    expect(copper()).toEqual([]);
     const submit = inSheet().getByTestId("exit-continue");
-    expect(submit.getAttribute("aria-disabled")).toBe("true");
+    expect([submit.textContent, submit.getAttribute("aria-disabled")]).toEqual(["Continuar", "true"]);
+    // Not even with an amount typed: it is more than there is.
+    fireEvent.change(inSheet().getByTestId("exit-amount"), { target: { value: "1" } });
+    expect(await text("exit-amount-problem")).toBeTruthy();
     await userEvent.click(submit);
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
     expect(inSheet().queryByTestId("exit-submit")).toBeNull();
     expect(sent).not.toHaveBeenCalled();
   });
@@ -432,23 +442,23 @@ describe("the sheet of the three places", () => {
     deposited();
     world.issuerFreeze(ME);
   };
-  it.each<[string, string, string, string, () => unknown, string, string]>([
-    ["nothing", "buy-bonds", "buy", NEW, () => {}, "Tienes 0 USDC.", "get-usdc"],
-    ["nothing", "go-get", "get", NEW, () => {}, "Para pedir dólares hacen falta bonos.", "first-go-buy"],
-    ["nothing", "go-give-back", "give-back", NEW, () => {}, "No debes nada.", "first-go-buy"],
-    ["nothing", "go-sell", "sell", NEW, () => {}, "Todavía no tienes bonos para vender.", "first-go-buy"],
-    ["nothing", "go-deposit", "deposit", NEW, () => {}, "Todavía no tienes bonos en tu billetera.", "first-go-buy"],
-    ["nothing", "go-withdraw", "withdraw", NEW, () => {}, "No tienes bonos bloqueados.", "first-go-buy"],
-    ["bonds in the wallet", "go-give-back", "give-back", ME, () => {}, "No debes nada.", "first-go-get"],
-    ["bonds in the wallet", "go-withdraw", "withdraw", ME, () => {}, "No tienes bonos bloqueados.", "first-go-deposit"],
-    ["every bond deposited", "go-deposit", "deposit", ME, deposited, "Ya bloqueaste todos tus bonos.", "first-go-get"],
-    ["every dollar out", "go-get", "get", ME, allTaken, "No te queda nada por pedir.", "first-go-giveBack"],
-    ["every dollar out", "go-withdraw", "withdraw", ME, allTaken, "Tus bonos respaldan los $976,50 que debes.", "first-go-giveBack"],
-    ["every dollar out", "go-sell", "sell", ME, allTaken, "Tus bonos respaldan lo que debes. Devuelve dólares para poder venderlos.", "first-go-giveBack"],
-    ["an old price", "go-get", "get", ME, oldPrice, "Ahora no se pueden pedir dólares.", "check-again"],
-    ["a stopped account", "go-deposit", "deposit", ME, stopped, "Quien emite los bonos detuvo esta cuenta.", "check-again"],
-    ["a stopped account", "buy-bonds", "buy", ME, stopped, "Quien emite los bonos detuvo esta cuenta.", "check-again"],
-  ])("with %s, %s opens the whole form, says what is missing, and sends nothing", async (_, id, form, account, prepare, why, way) => {
+  it.each<[string, string, string, string, () => unknown, string, string[]]>([
+    ["nothing", "buy-bonds", "buy", NEW, () => {}, "Tienes 0 USDC en tu billetera.", ["get-usdc"]],
+    ["nothing", "go-get", "get", NEW, () => {}, "Puedes pedir hasta $0,00.", []],
+    ["nothing", "go-give-back", "give-back", NEW, () => {}, "Debes $0,00 y tienes $0,00 en tu billetera.", []],
+    ["nothing", "go-sell", "sell", NEW, () => {}, "Puedes vender hasta 0 bonos.", []],
+    ["nothing", "go-deposit", "deposit", NEW, () => {}, "Tienes 0 bonos en tu billetera.", []],
+    ["nothing", "go-withdraw", "withdraw", NEW, () => {}, "Tienes 0 bonos bloqueados.", []],
+    ["bonds in the wallet", "go-give-back", "give-back", ME, () => {}, "Debes $0,00 y tienes $0,00 en tu billetera.", []],
+    ["bonds in the wallet", "go-withdraw", "withdraw", ME, () => {}, "Tienes 0 bonos bloqueados.", []],
+    ["every bond deposited", "go-deposit", "deposit", ME, deposited, "Tienes 0 bonos en tu billetera.", []],
+    ["every dollar out", "go-get", "get", ME, allTaken, "No te queda nada por pedir.", []],
+    ["every dollar out", "go-withdraw", "withdraw", ME, allTaken, "Tus bonos respaldan los $976,50 que debes.", []],
+    ["every dollar out", "go-sell", "sell", ME, allTaken, "Tus bonos respaldan lo que debes. Devuelve dólares para poder venderlos.", []],
+    ["an old price", "go-get", "get", ME, oldPrice, "Ahora no se pueden pedir dólares.", []],
+    ["a stopped account", "go-deposit", "deposit", ME, stopped, "Quien emite los bonos detuvo esta cuenta.", []],
+    ["a stopped account", "buy-bonds", "buy", ME, stopped, "Quien emite los bonos detuvo esta cuenta.", []],
+  ])("with %s, %s opens the same form as ever, says what is missing under the amount, and sends nothing", async (_, id, form, account, prepare, why, ways) => {
     prepare();
     const sent = [vi.spyOn(MockClient.prototype, "submit"), vi.spyOn(MockClient.prototype, "buyBonds"), vi.spyOn(MockWorld.prototype, "execute"), vi.spyOn(MockWorld.prototype, "buyBonds")];
     const had = JSON.stringify([world.position(account), world.balances(account)], (_key, value) => (typeof value === "bigint" ? String(value) : value));
@@ -458,44 +468,63 @@ describe("the sheet of the three places", () => {
     if (!offered || !ADJUST.includes(id)) expect(screen.getByTestId(id).getAttribute("aria-disabled")).toBeNull();
     await open(id);
     await waitFor(() => expect(sheet().open).toBe(true));
-    expect((await inSheet().findByTestId("first-text")).textContent).toBe(why);
-    // One button that can be pressed looks like the main one, and it is the way there.
-    expect(inSheet().getAllByRole("button").filter(({ className }) => className.includes("bg-primary")).map(({ dataset }) => dataset.testid)).toEqual([way]);
+    expect(await text(`${form}-amount-hint`)).toBe(why);
+    // The form is whole: the field, the bar, one line of result and one button at the foot. No other design for an account without.
+    expect(inSheet().getByTestId("lines").children.length).toBe(1);
+    expect(inSheet().queryByTestId("first")).toBeNull();
+    // Nothing in copper can be pressed, but the faucet of the test USDC where that is what is missing: it stands where Continue is.
+    expect(copper().map(({ dataset }) => dataset.testid)).toEqual(ways);
     const field = inSheet().getByTestId<HTMLInputElement>(`${form}-amount`);
     const slider = inSheet().getByTestId<HTMLInputElement>(`${form}-amount-slider`);
-    const submit = inSheet().getByTestId(`${form}-continue`);
-    expect([field.disabled, slider.disabled, inSheet().getByTestId<HTMLButtonElement>(`${form}-amount-max`).disabled]).toEqual([true, true, true]);
-    expect(submit.getAttribute("aria-disabled")).toBe("true");
-    // Not even when the browser is made to press, type and drag.
+    const submit = inSheet().queryByTestId(`${form}-continue`);
+    expect(submit === null).toBe(ways.length > 0);
+    expect(inSheet().getByTestId("sheet-foot").querySelectorAll("button")).toHaveLength(1);
+    if (submit !== null) expect([submit.textContent, submit.getAttribute("aria-disabled")]).toEqual(["Continuar", "true"]);
+    // Not even when the browser is made to press, type and drag: any amount is more than there is.
     fireEvent.change(field, { target: { value: "1" } });
+    expect(inSheet().getByTestId(`${form}-amount-problem`).textContent).toBeTruthy();
     fireEvent.change(slider, { target: { value: "50" } });
-    await act(async () => fireEvent.click(submit));
-    fireEvent.keyDown(submit, { key: "Enter" });
-    await userEvent.click(submit);
-    expect(submit.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(inSheet().getByTestId(`${form}-amount-max`));
+    expect(field.value).toBe("");
+    if (submit !== null) {
+      await act(async () => fireEvent.click(submit));
+      fireEvent.keyDown(submit, { key: "Enter" });
+      await userEvent.click(submit);
+      expect(submit.getAttribute("aria-disabled")).toBe("true");
+    }
     expect(inSheet().queryByTestId(`${form}-submit`)).toBeNull();
     for (const spy of sent) expect(spy).not.toHaveBeenCalled();
     expect(JSON.stringify([world.position(account), world.balances(account)], (_key, value) => (typeof value === "bigint" ? String(value) : value))).toBe(had);
   });
 
-  it("leads from what is missing to where it is, in the same sheet", async () => {
+  it("gives what is missing to buy where Continue is, and Continue takes its place in the same sheet", async () => {
     await show("anywhere", NEW);
-    await open("go-get");
-    const way = await inSheet().findByTestId("first-go-buy");
-    expect(way.textContent).toBe("Primero compra bonos");
-    await userEvent.click(way);
-    await userEvent.click(await inSheet().findByTestId("get-usdc"));
+    await open("buy-bonds");
+    const faucet = await inSheet().findByTestId("get-usdc");
+    expect(faucet.textContent).toBe("Recibir 1.000 USDC de prueba");
+    expect(inSheet().getByTestId("sheet-foot").contains(faucet)).toBe(true);
+    expect(inSheet().queryByTestId("buy-continue")).toBeNull();
+    await userEvent.click(faucet);
     await waitFor(() => expect(inSheet().getByTestId("buy-continue").getAttribute("aria-disabled")).toBeNull());
-    expect(inSheet().queryByTestId("first")).toBeNull();
+    // Once there is USDC the faucet is gone: it is offered only in the place of a Continue that could do nothing.
+    expect(inSheet().queryByTestId("get-usdc")).toBeNull();
+    expect(await text("buy-amount-hint")).toBe("Tienes 1.000 USDC en tu billetera.");
+    expect(world.desk(NEW).usdc).toBe(1_000n * SCALE);
+    expect(sheet().open).toBe(true);
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("gives the address for dollars that are somewhere else", async () => {
+  it("says in the form that the dollars owed are not in this wallet, and gives the address for them at the form's own address", async () => {
     deposited();
     world.execute(ME, { kind: "pay", user: ME, to: "shop", amount: 300n * SCALE });
-    await show();
+    const shown = await show();
     await open("go-give-back");
-    expect(await text("first-text")).toBe("No tienes dólares en esta billetera.");
+    expect(await text("give-back-amount-hint")).toBe("Debes $300,00 y tienes $0,00 en tu billetera.");
+    expect(inSheet().getByTestId("give-back-continue").getAttribute("aria-disabled")).toBe("true");
+    shown.unmount();
+    renderScreen(<GiveBackScreen />, { world, account: ME, locale: "es" });
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("No tienes dólares en esta billetera.");
+    expect(await text("instead-giveBack")).toBe("Debes $300,00. Para devolverlos, envía los dólares a esta billetera y vuelve aquí.");
     expect(await text("wallet-address")).toBe(ME);
   });
 
@@ -557,8 +586,9 @@ describe("the sheet of the three places", () => {
       const shown = await show(id === "go-exit" ? "anywhere" : placeOf(id));
       await open(id);
       const name = id === "buy-bonds" ? "buy" : id.slice(3);
-      const said = () => [...sheet().querySelectorAll("p")].filter((one) => one.closest("details") === null && !one.classList.contains("sr-only") && one.textContent !== "" && !one.dataset.testid?.endsWith("-hint"));
-      const main = () => inSheet().getAllByRole("button").filter(({ className }) => className.includes("bg-primary")).map(({ textContent }) => textContent);
+      // Sentences: neither the line under a field, which is part of it, nor the figures of the summary.
+      const said = () => [...sheet().querySelectorAll("p")].filter((one) => one.closest("details, [data-testid=lines]") === null && !one.classList.contains("sr-only") && one.textContent !== "" && !one.dataset.testid?.endsWith("-hint"));
+      const main = () => copper().map(({ textContent }) => textContent);
       await inSheet().findByTestId(`${name}-continue`);
       if (name === "send") {
         await userEvent.click(inSheet().getByTestId("send-test"));
@@ -578,28 +608,34 @@ describe("the sheet of the three places", () => {
     }
   });
 
-  it("keeps what matters about the test money in the details of buying", async () => {
-    world.usdcFaucet(ME, 1_000n * SCALE);
+  it("names the USDC as test money where it is given, and says on the summary of buying what is paid, at which value and with no fee", async () => {
     await show("bonds");
     await open("buy-bonds");
+    expect((await inSheet().findByTestId("get-usdc")).textContent).toBe("Recibir 1.000 USDC de prueba");
+    await userEvent.click(inSheet().getByTestId("get-usdc"));
+    await waitFor(() => expect(inSheet().getByTestId("buy-continue").getAttribute("aria-disabled")).toBeNull());
     await goOn("buy");
-    const details = await inSheet().findByTestId("details");
-    expect(details.textContent).toContain("Aquí los vende un puesto de prueba nuestro");
-    expect(details.textContent).toContain("no vale dinero");
-    expect(within(details).getByTestId("get-usdc")).toBeTruthy();
+    const price = world.desk(ME).price!;
+    expect([await text("buy-pay"), await text("buy-fee")]).toEqual(["1.000 USDC", "Ninguna"]);
+    expect((await text("buy-value")).replace(/\D/g, "")).toContain(String(price).slice(0, 4));
+    // Nothing is folded away on it: what there is to say is in view.
+    expect(sheet().querySelectorAll("details")).toHaveLength(0);
+    expect(world.desk(ME).usdc).toBe(1_000n * SCALE);
   });
 
-  it("gives receipts of three lines at most, and the date for an older operation", async () => {
+  it("gives a receipt with what the account has after it and where to check it, and only the date for an older operation", async () => {
     world.execute(ME, { kind: "deposit", user: ME, amount: 400n * SCALE });
     world.execute(ME, { kind: "mint", user: ME, amount: 100n * SCALE });
     await show("account");
     const [newest, older] = await screen.findAllByTestId("operation");
     await userEvent.click(within(newest).getByRole("button"));
-    const lines = () => [...inSheet().getByTestId("receipt").querySelectorAll<HTMLElement>("[data-testid]")].map(({ dataset, textContent }) => [dataset.testid, textContent]);
-    await waitFor(() => expect(lines()).toEqual([["receipt-amount", "$100"], ["receipt-owed", "$100,00"], ["receipt-dollars", "$100,00"]]));
+    const lines = () => [...inSheet().getByTestId("receipt").querySelectorAll<HTMLElement>("[data-testid]:not([data-testid=mark])")].map(({ dataset, textContent }) => [dataset.testid, textContent]);
+    await waitFor(() => expect(lines()).toEqual([["receipt-amount", "$100"], ["receipt-kept", "400 bonos"], ["receipt-dollars", "$100,00"], ["receipt-owed", "$100,00"], ["receipt-simulated", "Simulada"]]));
+    expect([inSheet().getByTestId("sheet-title").textContent, did()]).toEqual(["Exitoso", "Pediste"]);
     act(() => void escape());
     await userEvent.click(within(older).getByRole("button"));
-    await waitFor(() => expect(lines().map(([id]) => id)).toEqual(["receipt-amount", "receipt-date"]));
+    await waitFor(() => expect(lines().map(([id]) => id)).toEqual(["receipt-amount", "receipt-date", "receipt-simulated"]));
+    expect(did()).toBe("Bloqueaste");
   });
 
   it("borrows against bonds that are not set aside yet in two steps, named before the press and while they run", async () => {
@@ -608,7 +644,10 @@ describe("the sheet of the three places", () => {
     await open("go-get");
     await goOn("get");
     const names = ["Paso 1 de 2: Bloquear tus bonos como respaldo", "Paso 2 de 2: Recibir los dólares"];
-    expect(within(await inSheet().findByTestId("steps-ahead")).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(names);
+    const ahead = within(await inSheet().findByTestId("steps-ahead")).getAllByRole("listitem");
+    // Seen without their numbers, and heard with them.
+    expect(ahead.map((item) => item.querySelector(".sr-only")!.textContent)).toEqual(names);
+    expect(ahead.map((item) => item.querySelector("span[aria-hidden]:not(:empty)")!.textContent)).toEqual(names.map((name) => name.slice(name.indexOf(": ") + 2)));
     await userEvent.click(inSheet().getByTestId("get-submit"));
     const steps = () => within(screen.getByTestId("steps")).getAllByRole("listitem").map(({ dataset, textContent }) => [dataset.state, textContent!.slice(0, 11)]);
     await waitFor(() => expect(steps()).toEqual([["now", "Paso 1 de 2"], ["next", "Paso 2 de 2"]]));
@@ -649,7 +688,8 @@ describe("the sheet of the three places", () => {
     await confirmIt("withdraw");
     expect(await inSheet().findByTestId("go-free")).toBeTruthy();
     expect(inSheet().queryByTestId("tell-author")).toBeNull();
-    await waitFor(() => expect(inSheet().getByTestId("sheet-title").textContent).toBe("Listo. No debes nada y tus bonos están libres."));
+    await waitFor(() => expect([inSheet().getByTestId("sheet-title").textContent, did(), inSheet().getByTestId("receipt-amount").textContent]).toEqual(["Exitoso", "Desbloqueaste", "1.000\u00a0bonos"]));
+    expect(world.position(ME)).toMatchObject({ debt: 0n, collateral: 0n });
     expect(world.balances(ME).bond).toBe(TEST_WALLET_BONDS);
   });
 
@@ -659,16 +699,24 @@ describe("the sheet of the three places", () => {
     await open("go-send");
     const next = () => inSheet().getByTestId("send-continue");
     expect([(await inSheet().findByTestId("send-continue")).textContent, next().getAttribute("aria-disabled")]).toEqual(["Continuar", "true"]);
-    expect(await text("send-missing")).toBe("Falta la dirección de quien recibe.");
+    // Nothing is said of an address until it was tried: a press on Continue, or leaving the field.
+    expect(inSheet().queryByTestId("send-to-problem")).toBeNull();
+    await userEvent.click(next());
+    expect(await text("send-to-problem")).toBe("Falta la dirección de quien recibe.");
+    expect(inSheet().getByTestId("operation-step").dataset.step).toBe("1");
     fireEvent.change(inSheet().getByTestId("send-to"), { target: { value: ME } });
-    expect(await text("send-to-problem")).toBe("Esa es tu propia dirección.");
+    expect(inSheet().queryByTestId("send-to-problem")).toBeNull();
     expect(next().getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(next());
+    expect(await text("send-to-problem")).toBe("Esa es tu propia dirección.");
+    expect(inSheet().getByTestId("send-to").getAttribute("aria-invalid")).toBe("true");
+    expect(inSheet().getByTestId("operation-step").dataset.step).toBe("1");
     fireEvent.change(inSheet().getByTestId("send-to"), { target: { value: "" } });
     await userEvent.click(inSheet().getByTestId("send-test"));
     const to = inSheet().getByTestId<HTMLInputElement>("send-to").value;
-    expect(inSheet().queryByTestId("send-missing")).toBeNull();
+    expect(inSheet().queryByTestId("send-to-problem")).toBeNull();
     await goOn("send");
-    expect([inSheet().getByTestId("sheet-title").textContent, next().textContent, next().getAttribute("aria-disabled")]).toEqual(["¿Cuánto envías?", "Escribe una cantidad", "true"]);
+    expect([inSheet().getByTestId("sheet-title").textContent, next().textContent, next().getAttribute("aria-disabled")]).toEqual(["Enviar", "Escribe una cantidad", "true"]);
     fireEvent.change(inSheet().getByTestId("send-amount"), { target: { value: "25" } });
     expect(await text("send-left")).toBe("$275,00");
     await goOn("send");
@@ -676,7 +724,7 @@ describe("the sheet of the three places", () => {
     expect([await text("send-pay"), await text("send-whom"), await text("send-left"), await text("send-owe")]).toEqual(["$25", to, "$275,00", "$300,00"]);
     expect(world.balances(ME).ptsi).toBe(300n * SCALE);
     await userEvent.click(inSheet().getByTestId("send-submit"));
-    await waitFor(() => expect(inSheet().getByTestId("sheet-title").textContent).toBe("Listo. Enviaste dólares."));
+    await waitFor(() => expect([inSheet().getByTestId("sheet-title").textContent, did()]).toEqual(["Exitoso", "Enviaste"]));
     expect([await text("receipt-amount"), await text("receipt-party"), await text("receipt-dollars")]).toEqual(["$25", addressEnds(to), "$275,00"]);
     expect([world.balances(to).ptsi, world.balances(ME).ptsi]).toEqual([25n * SCALE, 275n * SCALE]);
     expect(world.position(ME)).toMatchObject({ collateral: 1_000n * SCALE, debt: 300n * SCALE });
@@ -694,7 +742,7 @@ describe("the sheet of the three places", () => {
     await open("go-send");
     await userEvent.click(await inSheet().findByTestId("send-test"));
     await goOn("send");
-    expect(await text("send-amount-hint")).toBe("Puedes enviar hasta $300,00.");
+    expect(await text("send-amount-hint")).toBe("Tienes $300,00.");
     fireEvent.change(inSheet().getByTestId("send-amount"), { target: { value: "300,01" } });
     expect(await text("send-amount-problem")).toBe("Es más de lo que puedes enviar: hasta $300,00.");
     expect(inSheet().getByTestId("send-continue").getAttribute("aria-disabled")).toBe("true");
@@ -715,20 +763,28 @@ describe("the sheet of the three places", () => {
     expect([await text("receipt-amount"), await text("receipt-dollars")]).toEqual(["$300", "$0,00"]);
   });
 
-  it("says that there is nothing to send with none in the account, with no form and nothing in copper, and has a quiet way to the loan", async () => {
+  it("asks the same of whoever has no dollars to send, says that there are none under the amount, and sends nothing", async () => {
+    const sent = vi.spyOn(MockClient.prototype, "send");
     await show("account");
     await open("go-send");
-    expect(await text("first-text")).toBe("Todavía no tienes dólares para enviar. Los dólares salen de pedir un préstamo con tus bonos como respaldo.");
-    expect(sheet().querySelectorAll("input")).toHaveLength(0);
-    expect(inSheet().queryByTestId("send-continue")).toBeNull();
-    const main = inSheet().getAllByRole("button").filter(({ className }) => className.includes("bg-primary")).map(({ dataset }) => dataset.testid);
-    expect(main).toEqual([]);
-    await userEvent.click(inSheet().getByTestId("send-close"));
-    await waitFor(() => expect(sheet().open).toBe(false));
+    // The same two steps as with dollars: who, and how much.
+    expect((await inSheet().findByTestId("send-continue")).getAttribute("aria-disabled")).toBe("true");
+    expect(inSheet().getByTestId("send-to")).toBeTruthy();
+    expect(inSheet().queryByTestId("first")).toBeNull();
+    await userEvent.click(inSheet().getByTestId("send-test"));
+    await goOn("send");
+    expect(await text("send-amount-hint")).toBe("Tienes $0,00.");
+    expect(await text("send-left")).toBe("$0,00");
+    const next = inSheet().getByTestId("send-continue");
+    expect([next.textContent, next.getAttribute("aria-disabled")]).toEqual(["Continuar", "true"]);
+    expect(copper()).toEqual([]);
+    fireEvent.change(inSheet().getByTestId("send-amount"), { target: { value: "1" } });
+    expect(await text("send-amount-problem")).toBe("Es más de lo que puedes enviar: hasta $0,00.");
+    await userEvent.click(next);
+    expect(next.getAttribute("aria-disabled")).toBe("true");
+    expect(inSheet().queryByTestId("send-submit")).toBeNull();
+    expect(sent).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
-    await open("go-send");
-    await userEvent.click(inSheet().getByTestId("first-go-loan"));
-    expect(router.push).toHaveBeenCalledWith("/loan");
   });
 
   it("shows whoever received them that they did, from whom and how many they have", async () => {
@@ -740,7 +796,7 @@ describe("the sheet of the three places", () => {
     expect(row.textContent).toContain("Recibiste dólares");
     expect(within(row).getByTestId("operation-party").textContent).toBe(`· De ${ME}`);
     await userEvent.click(within(row).getByRole("button"));
-    await waitFor(() => expect(inSheet().getByTestId("sheet-title").textContent).toBe("Recibiste dólares."));
+    await waitFor(() => expect([inSheet().getByTestId("sheet-title").textContent, did()]).toEqual(["Exitoso", "Recibiste"]));
     expect([await text("receipt-amount"), await text("receipt-party"), await text("receipt-dollars")]).toEqual(["$25", ME, "$25,00"]);
   });
 
@@ -782,12 +838,13 @@ describe("the sheet of the three places", () => {
     await show();
     await open("go-get");
     await goOn("get");
-    expect(await text("get-one-step")).toBe("Los devuelves cuando quieras, todo o una parte.");
+    expect(await text("get-distance")).toMatch(/^Si tus bonos pierden \d+(,\d+)?% de su valor, se puede usar una parte para pagar tu deuda\.$/);
+    expect(inSheet().queryByTestId("get-near")).toBeNull();
     await userEvent.click(inSheet().getByTestId("step-back"));
     fireEvent.change(inSheet().getByTestId("get-amount-slider"), { target: { value: "100" } });
     await goOn("get");
     expect(await text("get-near")).toContain("Al borde de tu límite");
-    expect(inSheet().queryByTestId("get-one-step")).toBeNull();
+    expect(inSheet().queryByTestId("get-distance")).toBeNull();
     expect(world.position(ME).debt).toBe(0n);
   });
 

@@ -71,7 +71,10 @@ describe("the words of the first screens", () => {
     for (const path of [...FILES, "lib/potosi/limit-use.ts"]) expect(readFileSync(path, "utf8")).not.toContain("DEFAULT_PARAMS");
     for (const locale of ["es", "en", "pt"] as const) {
       const { wholeDays, ...common } = COPY[locale].common;
-      expect(strings({ ...COPY[locale], common }).filter((text) => text.includes(wholeDays.one))).toEqual([]);
+      // The day of Auto-protect's own limit is a calendar day that the visitor sets, not the contracts' delay.
+      const { hints, ...helper } = COPY[locale].helper;
+      expect(hints.perDay).not.toMatch(/\{|\d/);
+      expect(strings({ ...COPY[locale], common, helper: { ...helper, hints: { ...hints, perDay: "" } } }).filter((text) => text.includes(wholeDays.one))).toEqual([]);
       const { enter, account, get } = COPY[locale];
       for (const text of [enter.questions.risk.text, account.limit.states.calm, account.limit.states.near, account.limit.states.over, get.near]) expect(text).toContain("{delay}");
     }

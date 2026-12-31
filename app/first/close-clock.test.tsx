@@ -1,4 +1,4 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VaultScreen } from "@/app/vault/vault-screen";
 import { DAY, HOUR, MockWorld, SCALE, TEST_WALLET_BONDS, closeLine, type Locale } from "@/lib/potosi";
@@ -29,7 +29,9 @@ const giveBack = (part: bigint) => world.execute(ME, { kind: "repay", user: ME, 
 
 async function said(locale: Locale): Promise<string> {
   renderScreen(<LoanScreen />, { world, account: ME, locale });
-  const text = (await screen.findByTestId("limit-text")).textContent!;
+  // The notice says it whole where there are dates to tell or a pause; near the limit it is one short sentence, with all of it one press under it.
+  const notice = await screen.findByTestId("limit-notice");
+  const text = (within(notice).queryByTestId("limit-text") ?? within(notice).getByTestId("limit-short")).textContent!;
   cleanup();
   return text;
 }
@@ -81,14 +83,15 @@ describe("what the loan's place says of a loan reported over the line", () => {
     const shown = renderScreen(<LoanScreen />, { world, account: ME, locale: "en" });
     expect((await screen.findByTestId("limit")).dataset.state).toBe("calm");
     expect(screen.getByTestId("limit-word").textContent).toBe("Reported");
-    expect(screen.getByTestId("limit-text").textContent).toContain("that report still counts");
+    expect(screen.getByTestId("limit-short").textContent).toContain("that report still counts");
+    expect(screen.getByTestId("limit-notice").dataset.tone).toBe("danger");
     expect(document.body.textContent).not.toContain("You are fine");
     shown.unmount();
     world.close("anybody", ME);
     renderScreen(<LoanScreen />, { world, account: ME, locale: "en" });
     await screen.findByTestId("limit");
     expect(screen.queryByTestId("limit-word")).toBeNull();
-    expect(screen.queryByTestId("limit-text")).toBeNull();
+    expect(screen.queryByTestId("limit-notice")).toBeNull();
   });
 
   it("says it beside the pause while no price is fresh", async () => {

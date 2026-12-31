@@ -218,7 +218,9 @@ describe("a page that was loaded again in the middle of an operation", () => {
   it("says that it is on its way instead of offering the form, and opens the receipt once it is there", async () => {
     left("deposit", 400, 0);
     show(<MoveScreen kind="deposit" />);
-    expect((await screen.findByTestId("pending")).textContent).toBe("Tu operación está en camino.Bloquear 400 bonos. La red tarda unos segundos en confirmarla. No hace falta repetirla.");
+    // A page with a way back has its one title in the header, and what it says under it.
+    expect((await screen.findByTestId("pending")).textContent).toBe("Bloquear 400 bonos. La red tarda unos segundos en confirmarla. No hace falta repetirla.");
+    expect([title(), within(screen.getByRole("banner")).getByRole("heading", { level: 1 }).textContent]).toEqual(["Operación en camino", "Operación en camino"]);
     expect(screen.queryByTestId("deposit-continue")).toBeNull();
     let hash = "";
     act(() => void ({ hash } = run("deposit", 400)));
@@ -239,7 +241,8 @@ describe("a page that was loaded again in the middle of an operation", () => {
   it("gives the form back when it can no longer happen", async () => {
     left("mint", 300, 0, Date.now() - 10 * 60_000);
     show(<GetScreen />);
-    await waitFor(() => expect(title()).toBe("Esa operación no se hizo."));
+    await waitFor(() => expect(title()).toBe("No se hizo"));
+    expect(screen.getByTestId("pending").textContent).toBe("Pedir $300. La red no la recibió a tiempo. Puedes intentarlo otra vez.");
     await userEvent.click(screen.getByTestId("pending-again"));
     expect((await screen.findByTestId<HTMLInputElement>("get-amount")).value).toBe("300");
   });

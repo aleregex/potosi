@@ -5,6 +5,7 @@ import { fill } from "@/lib/i18n";
 import { COPY } from "@/lib/i18n/load";
 import { MockClient, MockWorld, TEST_USDC, TEST_WALLET_BONDS, mockBackend, worthOf, type Desk, type Locale } from "@/lib/potosi";
 import { TEST_ACCOUNT as ME, renderScreen, units } from "@/tests/render";
+import { takeOpening } from "@/app/ui/places";
 import { AccountScreen } from "./account-screen";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/account", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
@@ -30,6 +31,16 @@ async function show(world: MockWorld, locale: Locale = "en") {
 }
 const text = (id: string) => screen.getByTestId(id).textContent;
 const copper = () => [...document.querySelectorAll<HTMLElement>("a, button")].filter(({ className }) => /(^| )bg-primary( |$)/.test(className)).map(({ dataset }) => dataset.testid);
+/** The cards that are the next thing to do: in copper all of them, with no button inside. */
+const next = () => [...document.querySelectorAll<HTMLElement>("[data-next]")].map(({ dataset }) => dataset.testid);
+/** Everything in copper on the page: the buttons and the highlighted cards. One at most, ever. */
+const accents = () => [...copper(), ...next()];
+
+/** Presses a card. The page itself stays: jsdom has nowhere to go. */
+const follow = (link: HTMLElement) => {
+  link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+  fireEvent.click(link);
+};
 
 /** The account with this many dollars in the wallet and this much owed, whatever the rules would have allowed. */
 function holding(world: MockWorld, ptsi: bigint, debt: bigint) {
@@ -46,8 +57,11 @@ describe("Home", () => {
     expect(text("home-earn-text")).toMatch(/^Treasury bonds earn \d+\.\d+% a year\.$/);
     expect(screen.getByTestId("home-earn-link").getAttribute("href")).toBe("/bonds");
     expect(text("home-borrow-text")).toBe("Get bonds first.");
-    expect(within(screen.getByTestId("home-borrow")).queryByRole("link")).toBeNull();
-    expect(copper()).toEqual(["get-usdc"]);
+    // The card only leads to Loan: it is not the next thing to do, and has no button inside.
+    expect(screen.getByTestId("home-borrow-link").getAttribute("href")).toBe("/loan");
+    expect(within(screen.getByTestId("home-borrow")).queryByRole("button")).toBeNull();
+    expect(accents()).toEqual(["get-usdc"]);
+    expect(within(screen.getByTestId("test-money")).getByTestId("get-usdc")).toBeTruthy();
     expect(text("get-usdc")).toBe("Get 1,000 test USDC");
     // Nothing here gives bonds for nothing.
     expect(screen.queryByTestId("get-bonds")).toBeNull();
@@ -59,11 +73,15 @@ describe("Home", () => {
     await userEvent.click(screen.getByTestId("get-usdc"));
     await waitFor(() => expect(text("held")).toBe("$1,000.00"));
     expect([world.desk(ME).usdc, world.balances(ME).bond]).toEqual([TEST_USDC, 0n]);
-    expect(text("home-earn-text")).toBe("1,000 USDC ready to buy bonds.");
-    expect(screen.queryByTestId("get-usdc")).toBeNull();
-    expect([copper(), text("home-buy")]).toEqual([["home-buy"], "Buy bonds"]);
-    fireEvent.click(screen.getByTestId("home-buy"));
-    expect(await within(screen.getByTestId("sheet")).findByTestId("buy-continue")).toBeTruthy();
+    expect(text("home-earn-text")).toBe("1,000 USDC ready · Buy bonds");
+    for (const id of ["get-usdc", "test-money"]) expect(screen.queryByTestId(id)).toBeNull();
+    // The card of Earn is the next thing to do: all of it leads there, and the form opens over that place.
+    expect(accents()).toEqual(["home-earn"]);
+    expect(within(screen.getByTestId("home-earn")).queryByRole("button")).toBeNull();
+    expect(screen.getByTestId("home-earn-link").getAttribute("href")).toBe("/bonds");
+    follow(screen.getByTestId("home-earn-link"));
+    expect([takeOpening("/account"), takeOpening("/bonds"), takeOpening("/bonds")]).toEqual([null, "/buy", null]);
+    expect(screen.queryByTestId("buy-continue")).toBeNull();
   });
 
   it("goes on to borrowing once the bonds are bought, and what the account has is what it paid", async () => {
@@ -75,13 +93,13 @@ describe("Home", () => {
     // The desk keeps what does not make a whole unit of a bond: under a cent.
     expect(text("held")).toBe(units(1_000) === worthOf(bonds, world.price()) ? "$1,000.00" : "$999.99");
     expect(text("home-earn-text")).toMatch(/^Bonds \$(1,000\.00|999\.99) · /);
-    expect(copper()).toEqual(["home-get"]);
+    expect(accents()).toEqual(["home-borrow"]);
   });
 
   it("offers no test bonds where there is no faucet", async () => {
     renderScreen(<AccountScreen />, { backend: { ...mockBackend(worldWith("nothing")), mode: "mainnet", demo: null } });
     await screen.findByTestId("held");
-    expect(copper()).toEqual([]);
+    expect(accents()).toEqual([]);
     expect(screen.getByTestId("home-earn-link")).toBeTruthy();
   });
 
@@ -89,36 +107,42 @@ describe("Home", () => {
     await show(worldWith("bonds"));
     expect(text("held")).toBe("$1,085.00");
     expect(text("home-earn-text")).toMatch(/^Bonds \$1,085\.00 · \d+\.\d+% a year$/);
-    expect(text("home-borrow-text")).toBe("Up to $976.50. No interest.");
+    expect(text("home-borrow-text")).toBe("Up to $976.50 · Borrow");
     expect(screen.getByTestId("home-borrow-link").getAttribute("href")).toBe("/loan");
-    expect(copper()).toEqual(["home-get"]);
+    expect(accents()).toEqual(["home-borrow"]);
   });
 
   it("says with a debt what is owed and what is left to borrow, and borrowing leaves the figure as it was", async () => {
     await show(worldWith("debt"));
     expect(text("held")).toBe("$1,085.00");
     expect(text("home-borrow-text")).toBe("You owe $300.00 · Up to $676.50 more");
-    expect(copper()).toEqual(["go-send"]);
+    expect(accents()).toEqual(["go-send"]);
   });
 
   it("has borrowing in copper while there are no dollars, over the same card, and its form opens there", async () => {
     await show(worldWith("bonds"));
-    const button = within(screen.getByTestId("home-borrow")).getByTestId("home-get");
-    expect([button.textContent, button.closest("a")]).toEqual(["Borrow", null]);
-    fireEvent.click(button);
-    expect(await within(screen.getByTestId("sheet")).findByTestId("get-continue")).toBeTruthy();
+    const card = screen.getByTestId("home-borrow");
+    expect([card.dataset.next, within(card).queryByRole("button"), copper()]).toEqual(["true", null, []]);
+    // Borrowing is done on Loan: the whole card goes there, and the form opens over that place, never over Home.
+    follow(within(card).getByTestId("home-borrow-link"));
+    expect([takeOpening("/account"), takeOpening("/loan"), takeOpening("/loan")]).toEqual([null, "/get", null]);
+    expect(screen.queryByTestId("get-continue")).toBeNull();
   });
 
   it("offers to borrow more when the dollars of a loan are gone, and says why when no more can be", async () => {
     const world = worldWith("debt");
     holding(world, 0n, units(300));
     await show(world);
-    expect([text("home-get"), copper()]).toEqual(["Borrow more", ["home-get"]]);
+    expect([text("home-borrow-text"), accents()]).toEqual(["You owe $300.00 · Up to $676.50 more · Borrow more", ["home-borrow"]]);
+    follow(screen.getByTestId("home-borrow-link"));
+    expect(takeOpening("/loan")).toBe("/get");
     cleanup();
+    // With no more to borrow the card says only what is owed, and nothing asks for a press that would lead nowhere.
     holding(world, 0n, worthOf(TEST_WALLET_BONDS, world.price()));
     await show(world);
-    expect(copper()).toEqual(["home-get"]);
-    expect(document.getElementById(screen.getByTestId("home-get").getAttribute("aria-describedby")!)!.textContent).toBe("Not now");
+    expect([text("home-borrow-text"), accents()]).toEqual(["You owe $1,085.00", []]);
+    follow(screen.getByTestId("home-borrow-link"));
+    expect(takeOpening("/loan")).toBeNull();
   });
 
   it("never has two buttons in copper without bonds: the first steps come before sending", async () => {
@@ -126,11 +150,11 @@ describe("Home", () => {
     // Dollars that somebody sent, in an account that never had bonds.
     vi.spyOn(MockClient.prototype, "balances").mockResolvedValue({ bond: 0n, ptsi: units(5) });
     await show(world);
-    expect([copper(), text("held")]).toEqual([["get-usdc"], "$5.00"]);
+    expect([accents(), text("held")]).toEqual([["get-usdc"], "$5.00"]);
     cleanup();
     world.usdcFaucet(ME, TEST_USDC);
     await show(world);
-    expect([copper(), text("held")]).toEqual([["home-buy"], "$1,005.00"]);
+    expect([accents(), text("held")]).toEqual([["home-earn"], "$1,005.00"]);
   });
 
   describe("where nobody sells bonds", () => {
@@ -150,18 +174,18 @@ describe("Home", () => {
       const world = worldWith("nothing");
       const balances = vi.spyOn(MockClient.prototype, "balances").mockResolvedValue({ bond: 0n, ptsi: units(5) });
       await without(world);
-      expect(copper()).toEqual(["get-bonds"]);
+      expect(accents()).toEqual(["get-bonds"]);
       expect(document.body.textContent).not.toMatch(/USDC/);
       cleanup();
       // The faucet has no more for it, and its bonds are gone.
       world.faucet(ME);
       await without(world);
-      await waitFor(() => expect(copper()).toEqual(["go-send"]));
+      await waitFor(() => expect(accents()).toEqual(["go-send"]));
       cleanup();
       balances.mockResolvedValue({ bond: 0n, ptsi: 0n });
       await without(world);
       await waitFor(() => expect(screen.getByTestId("operations").textContent).not.toBe(""));
-      expect(copper()).toEqual([]);
+      expect(accents()).toEqual([]);
     });
 
     it("has no line for USDC in the sum", async () => {
@@ -177,7 +201,45 @@ describe("Home", () => {
     const world = worldWith("nothing");
     vi.spyOn(MockClient.prototype, "desk").mockResolvedValue({ available: true, contract: "sim-desk", simulated: true, price: world.price().navAccrued, stock: 0n, usdc: 0n });
     await show(world);
-    expect(copper()).toEqual(["get-bonds"]);
+    expect(accents()).toEqual(["get-bonds"]);
+  });
+
+  it("has one thing in copper in every state, a button or a card, and none where the next step cannot be done", async () => {
+    const states: Array<[string, () => MockWorld, string[]]> = [
+      ["nothing", () => worldWith("nothing"), ["get-usdc"]],
+      ["test USDC and no bonds", () => { const world = worldWith("nothing"); world.usdcFaucet(ME, TEST_USDC); return world; }, ["home-earn"]],
+      ["bonds and no dollars", () => worldWith("bonds"), ["home-borrow"]],
+      ["dollars", () => worldWith("debt"), ["go-send"]],
+    ];
+    for (const [name, world, one] of states) {
+      await show(world());
+      expect([name, accents()]).toEqual([name, one]);
+      // A highlighted card has no button inside, and the row of test money is only there with nothing.
+      expect([name, document.querySelectorAll("[data-next] button").length, screen.queryByTestId("test-money") !== null]).toEqual([name, 0, name === "nothing"]);
+      cleanup();
+    }
+  });
+
+  it("highlights no card where its step cannot be done: an account that was stopped, or no price to lend at", async () => {
+    // Test USDC and no bonds, in an account that the issuer stopped: it cannot buy.
+    const stopped = worldWith("nothing");
+    stopped.usdcFaucet(ME, TEST_USDC);
+    const position = stopped.position(ME);
+    vi.spyOn(MockClient.prototype, "position").mockResolvedValue({ ...position, state: "frozen" });
+    await show(stopped);
+    expect([accents(), screen.getByTestId("home-earn").dataset.next]).toEqual([[], undefined]);
+    follow(screen.getByTestId("home-earn-link"));
+    expect(takeOpening("/bonds")).toBeNull();
+    cleanup();
+    vi.restoreAllMocks();
+    // Bonds and no dollars, and no price to lend at.
+    const world = worldWith("bonds");
+    const price = await new MockClient(world, ME).price();
+    vi.spyOn(MockClient.prototype, "price").mockResolvedValue({ ...price, mintPrice: null });
+    await show(world);
+    expect([accents(), screen.getByTestId("home-borrow").dataset.next]).toEqual([[], undefined]);
+    follow(screen.getByTestId("home-borrow-link"));
+    expect(takeOpening("/loan")).toBeNull();
   });
 
   it("counts the test USDC in the figure and gives it a line of the sum, over the dollars, with what it is counted at", async () => {
@@ -187,10 +249,13 @@ describe("Home", () => {
     expect(text("held")).toBe("$1,335.00");
     fireEvent.click(screen.getByTestId("held-open"));
     const sheet = within(screen.getByTestId("sheet"));
-    const ids = [...(await sheet.findByTestId("have-total")).closest("dl")!.querySelectorAll<HTMLElement>("[data-testid]")].map(({ dataset }) => dataset.testid);
-    expect(ids).toEqual(["have-bonds", "have-usdc", "have-dollars", "have-owed", "have-total"]);
-    expect([...sheet.getByTestId("have-usdc").children].map(({ textContent }) => textContent)).toEqual(["+", "USDC", "$250.00"]);
-    expect(within(sheet.getByTestId("have-total")).getByText("$1,335.00")).toBeTruthy();
+    // The sum on top, and under it the lines that make it.
+    const total = await sheet.findByTestId("have-total");
+    const list = sheet.getByTestId("have-usdc").closest("dl")!;
+    expect([total.textContent, total.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING]).toEqual(["$1,335.00", Node.DOCUMENT_POSITION_FOLLOWING]);
+    const ids = [...list.querySelectorAll<HTMLElement>("[data-testid]")].map(({ dataset }) => dataset.testid);
+    expect(ids).toEqual(["have-bonds", "have-usdc", "have-dollars", "have-owed"]);
+    expect([...sheet.getByTestId("have-usdc").children].map(({ textContent }) => textContent)).toEqual(["USDC", "$250.00"]);
     expect(sheet.getByTestId("have-usdc-note").textContent).toBe("The USDC is test USDC, counted at one dollar.");
   });
 
@@ -221,18 +286,27 @@ describe("Home", () => {
     expect(text("home-borrow-text")).toBe("Not now");
   });
 
-  it.each(["held-open", "held-info"])("opens from %s what the figure is made of, with the address to copy", async (opener) => {
-    const user = userEvent.setup();
-    const written = vi.spyOn(navigator.clipboard, "writeText");
+  it.each(["held-open", "held-info"])("opens from %s what the figure is made of: the total on top and a plain line for each part, without the address", async (opener) => {
     await show(worldWith("debt"));
     fireEvent.click(screen.getByTestId(opener));
     const sheet = within(screen.getByTestId("sheet"));
     expect(sheet.getByTestId("sheet-title").textContent).toBe("What you have");
     const line = (id: string) => [...sheet.getByTestId(id).children].map(({ textContent }) => textContent);
-    expect([line("have-bonds"), line("have-dollars"), line("have-owed"), line("have-total")]).toEqual([["", "Bonds", "$1,085.00"], ["+", "Dollars", "$300.00"], ["−", "You owe", "$300.00"], ["=", "You have", "$1,085.00"]]);
-    expect(sheet.getByTestId("have-address").textContent).toContain(COPY.en.money.address);
-    await user.click(sheet.getByTestId("have-copy"));
-    expect(written.mock.calls).toEqual([[ME]]);
+    expect([line("have-bonds"), line("have-dollars"), line("have-owed")]).toEqual([["Bonds", "$1,085.00"], ["Dollars", "$300.00"], ["You owe", "-$300.00"]]);
+    expect([sheet.getByTestId("have-total").textContent, sheet.getByTestId("have-total").parentElement!.textContent]).toEqual(["$1,085.00", "You have$1,085.00"]);
+    // The address is in Receive and in the profile, not here.
+    for (const id of ["have-address", "have-copy"]) expect(sheet.queryByTestId(id)).toBeNull();
+    expect(screen.getByTestId("sheet").textContent).not.toContain(ME);
+  });
+
+  it("gives a line of the sum only to what is not zero", async () => {
+    await show(worldWith("bonds"));
+    fireEvent.click(screen.getByTestId("held-open"));
+    const sheet = within(screen.getByTestId("sheet"));
+    expect((await sheet.findByTestId("have-total")).textContent).toBe("$1,085.00");
+    const ids = [...sheet.getByTestId("have-bonds").closest("dl")!.querySelectorAll<HTMLElement>("[data-testid]")].map(({ dataset }) => dataset.testid);
+    expect(ids).toEqual(["have-bonds"]);
+    expect(sheet.queryByTestId("have-usdc-note")).toBeNull();
   });
 
   it("shows nothing of the wallet on the page", async () => {
@@ -252,8 +326,8 @@ describe("Home", () => {
     const world = worldWith("nothing");
     world.usdcFaucet(ME, TEST_USDC);
     await show(world, locale);
-    expect(text("home-earn-text")).toBe(fill(earn.ready, { usdc: "1.000 USDC" }));
-    expect(text("home-buy")).toBe(COPY[locale].bonds.buy);
+    expect(text("home-earn-text")).toBe(fill(earn.buy, { usdc: "1.000 USDC" }));
+    expect(accents()).toEqual(["home-earn"]);
     fireEvent.click(screen.getByTestId("held-open"));
     expect((await screen.findByTestId("have-usdc-note")).textContent).toBe(COPY[locale].money.parts.usdcNote);
   });
