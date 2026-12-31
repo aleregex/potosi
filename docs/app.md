@@ -39,7 +39,7 @@ They are made for a phone, and a tablet shows the same column, 440px at most, in
 
 | Address | What it says | Its button | Where the figures come from |
 |---|---|---|---|
-| `/` | What Potosí does, how it works in three steps, and three questions with their whole answer in sight: where the yield comes from with the yearly rate, what it costs, what can go wrong. Last, where the name comes from, with the seal of the saying "vale un Potosí" | Start, which leads to `/login`. **Go to my account** for whoever has one | The rate from `price()`; the fees and the line from `LIVE_PARAMS`, the rules of the contracts that testnet runs today |
+| `/` | What Potosí does, [how it works in three steps](#how-it-works-drawn), and three questions with their whole answer in sight: where the yield comes from with the yearly rate, what it costs, what can go wrong. Last, where the name comes from, with the seal of the saying "vale un Potosí" | Start, which leads to `/login`. **Go to my account** for whoever has one | The rate from `price()`; the fees and the line from `LIVE_PARAMS`, the rules of the contracts that testnet runs today |
 | `/login` | Where one enters: the picture of the first screen at one side and [the ways in](#the-ways-in) at the other. What a way in needs is asked here, with what is happening, the way to cancel, and what went wrong with **Try again**. Whoever is inside is taken to `/account` | Continue with Google, or Start with a test account without a key of Pollar's | None |
 | `/start` | Optional: the first time in three steps, one at a time, with their mark: get bonds, deposit them, take out dollars. Each says what just changed ("Before 0 bonds, now 1,000"). **Go to my account** skips it | The step | `takeTestBonds`, `deposit`, `getDollars` |
 | `/account` | What the bonds are worth, what they earned, how they grew, the actions, the dollars that were taken out with how much of the limit is in use, and the operations | **Buy bonds**, later **Buy more**. Beside it **Get 1,000 test bonds**, **Take out dollars** or **Give dollars back** | `balances`, `position` and `price()` through `statementOf`; `growthIn`; `limitUse`; `earnedSinceArrival`; `sellBonds`; `activityOf(account)` |
@@ -90,6 +90,12 @@ The screens are in `app/first/`. None of them works out money: `lib/potosi/state
 - **"Earned today"** counts from 00:00 UTC at the rule in force. Under a cent the account says what they earn in a day instead. **What was earned so far** counts each lot of bonds from the moment it came, at the official values of that time, and is shown only when the operations explain every bond the account has. After a sale it is the sum over every holding (`gainedInAll`).
 
 `ActionButton` (`app/first/action-button.tsx`) is the only button that does something: it answers at once, shows its operation in the screen of progress (or, for what only reads again, says **Working** in place), says after 15 seconds that it is still at it, takes one press at a time, and turns a failure into one sentence and **Try again**. The error itself is never shown. The buttons of one screen share one place for it: a new press of any of them clears the sentence.
+
+### How it works, drawn
+
+Under the first view of `/`, three scenes stay in the window while the page scrolls past them (`app/first/steps.tsx`): a coin press strikes a bond, coins go around it under a sun and a moon, and an arch keeps the bond while dollars come out. On a desk they are in a row; below 1024px they take turns in one place, with one text at a time. The scroll is the browser's own. The drawings only follow it, with a short delay, and scrolling back plays them backwards. `posesAt` in `app/first/steps-timeline.ts` says where every drawing is at each moment, from 0 to 1. **Skip animation** goes to the end.
+
+It is a metaphor beside the words, not a diagram: nobody mints a bond, and at the end the arch leaves the picture, not the bonds the vault. What the server sends is the three scenes still, and they stay so without scripts and for whoever asked for less motion.
 
 ### The ways in
 
