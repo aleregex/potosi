@@ -98,13 +98,21 @@ async function walk(page: Page, url: string, prefix: string): Promise<void> {
   // Entering leads to Home. The first bonds are photographed on Earn.
   await tid(page, "place-bonds").click();
   await page.waitForURL("**/bonds");
-  await step("02-bonds", "get-bonds");
-  await tid(page, "get-bonds").click();
+  await step("02-bonds", "buy-bonds");
+  // The first steps as the screens offer them: test USDC at Home, and then all of it for bonds, which the same press locks.
+  await tid(page, "place-account").click();
+  await tid(page, "get-usdc").click();
+  await tid(page, "home-earn-link").click();
+  await page.waitForURL("**/bonds");
+  await tid(page, "buy-continue").click();
+  await tid(page, "buy-submit").click();
+  await tid(page, "back-to-account").click();
   await tid(page, "go-sell").waitFor();
   // Every action opens over its place.
   await tid(page, "place-loan").click();
   await step("03-loan", "go-get");
   await tid(page, "go-get").click();
+  await tid(page, "get-continue").click();
   await step("04-amount", "get-submit");
   await tid(page, "get-submit").click();
   await step("05-receipt", "receipt-amount");
@@ -116,9 +124,11 @@ async function walk(page: Page, url: string, prefix: string): Promise<void> {
   await step("07-account", "operations-day");
   await tid(page, "place-loan").click();
   await tid(page, "go-give-back").click();
+  await tid(page, "give-back-continue").click();
   await step("08-give-back", "give-back-submit");
   await tid(page, "give-back-submit").click();
   await tid(page, "receipt-withdraw").click();
+  await tid(page, "withdraw-continue").click();
   await tid(page, "withdraw-submit").click();
   await tid(page, "go-free").click();
   await step("09-free", "ask-too-much");
