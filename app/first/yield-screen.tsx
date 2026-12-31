@@ -40,14 +40,16 @@ function Yield({ visit }: { visit: Visit }) {
         <>
           <Title>{t.title}</Title>
           <Document gap="gap-3" flat>
-            <div className="relative flex items-start justify-between gap-3">
+            <div className="relative flex flex-col">
               <Main label={`${none ? t.exampleTitle : t.yoursTitle} · ${t.year.toLowerCase()}`} testId="yield-year" tone="text-positive">
                 {gain(year)}
               </Main>
               {none ? null : (
-                <Info about={t.yoursTitle} testId="yield-info">
-                  {basis}
-                </Info>
+                <div className="absolute right-0 top-0 text-left">
+                  <Info about={t.yoursTitle} testId="yield-info">
+                    {basis}
+                  </Info>
+                </div>
               )}
             </div>
             {none ? basis : null}
@@ -65,7 +67,7 @@ function Yield({ visit }: { visit: Visit }) {
               ))}
             </dl>
             {/* A year ahead is not money that is there. */}
-            <p className="text-note text-muted">
+            <p className="text-center text-note text-muted">
               <span data-testid="yield-rate">{fill(t.rate, { rate })}</span> · <span data-testid="yield-expected">{copy.account.growth.expected}</span>
             </p>
           </Document>

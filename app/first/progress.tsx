@@ -7,7 +7,7 @@ import type { MarkName } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
 import { isPotosiError } from "@/lib/potosi";
 import { BUTTON, BUTTON_SHAPE, failureText } from "./button-look";
-import { SheetHead, Shell } from "./shell";
+import { Outcome, SheetHead, Shell } from "./shell";
 import { StatusLine } from "./status-line";
 
 /** After this long the wait says that it is still at it. */
@@ -204,7 +204,7 @@ function Under({ run }: { run: Run }) {
     <>
       <div role="status" className="contents">
         <SheetHead testId="progress-title">{run.doing.title}</SheetHead>
-        <p data-testid={asking ? "progress-ask" : "progress-hint"} className={`order-last min-h-[1lh] pb-3 text-body leading-[1.4] ${asking ? "font-medium" : "text-muted"}`}>
+        <p data-testid={asking ? "progress-ask" : "progress-hint"} className={`order-last min-h-[1lh] pb-3 text-center text-body leading-[1.4] ${asking ? "font-medium" : "text-muted"}`}>
           {hint}
         </p>
       </div>
@@ -249,10 +249,10 @@ function Failed({ run: { doing, at, problem, again, rest }, clear }: { run: Run;
   return (
     <>
       <div role="alert" className="flex flex-col gap-3" data-testid="progress-problem" data-cancelled={cancelled === null ? undefined : true}>
-        <SheetHead mark={mark} testId="progress-title">
-          {cancelled ?? (name === "Unconfirmed" ? t.unknown : t.failed)}
-        </SheetHead>
-        <p className="text-balance text-center text-body leading-[1.4] text-muted">{text}</p>
+        <SheetHead testId="progress-title">{cancelled ?? (name === "Unconfirmed" ? t.unknown : t.failed)}</SheetHead>
+        <Outcome mark={mark}>
+          <p className="text-pretty text-body leading-[1.4] text-muted">{text}</p>
+        </Outcome>
       </div>
       <div className="flex flex-col gap-2.5">
         <button type="button" data-testid="progress-again" onClick={again} className={`${BUTTON_SHAPE} ${BUTTON.primary}`}>

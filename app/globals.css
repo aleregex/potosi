@@ -12,7 +12,8 @@
  * for the main button of a screen, one at a time. The bar of places is light,
  * and marks with ink where one is.
  *
- * Shape: no curves. Every corner is square, like a printed bill.
+ * Shape: no curves. Every corner is square, like a printed bill. The one round
+ * thing is the seal that says how an operation ended.
  *
  * Edges: every box, of any kind, has one hairline of `edge`. What divides the
  * inside of a box is a hairline of `line`. Nothing has another border.

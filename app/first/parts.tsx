@@ -124,11 +124,11 @@ function DeskScreen({ intro, children, outro, actions, more, back, gap = "gap-4"
 }
 
 /** `onBack`: the title is of a step, and there is one before it. */
-export function Title({ children, mark, onBack }: { children: ReactNode; mark?: MarkName; onBack?: () => void }) {
+export function Title({ children, onBack }: { children: ReactNode; onBack?: () => void }) {
   const inSheet = useInSheet() !== null;
   if (inSheet) {
     return (
-      <SheetHead mark={mark} onBack={onBack}>
+      <SheetHead onBack={onBack}>
         {children}
       </SheetHead>
     );
@@ -196,9 +196,9 @@ export const Rows = ({ children, testId, as: Tag = "div" }: { children: ReactNod
   </Tag>
 );
 
-/** The one figure that a sheet is about, over its rows. */
+/** The one figure that a sheet is about, in the middle over its rows. */
 export const Main = ({ label, children, testId, tone = "" }: { label: ReactNode; children: ReactNode; testId?: string; tone?: string }) => (
-  <p className="flex flex-col gap-0.5">
+  <p className="flex flex-col gap-0.5 text-center">
     <span className="text-small text-muted">{label}</span>
     <span className={`${FIGURE} ${tone}`} data-testid={testId}>
       {children}
@@ -209,9 +209,9 @@ export const FIGURE = "numeric break-words text-[32px] font-semibold leading-[1.
 
 export const Hairline = ({ className = "my-1.5" }: { className?: string }) => <div aria-hidden="true" className={`shrink-0 border-t border-line ${className}`} />;
 
-/** How something ended: the sign and the title, one under the other, or side by side on a desk. In a sheet they are its head. */
+/** How something ended: the sign and the title, one under the other, or side by side on a desk. In a sheet only the title is its head: the sign goes beside the figure (Outcome in shell.tsx). */
 export function Ending({ mark, children }: { mark: MarkName; children: ReactNode }) {
-  if (useInSheet() !== null) return <Title mark={mark}>{children}</Title>;
+  if (useInSheet() !== null) return <Title>{children}</Title>;
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-5">
       <Mark name={mark} className="size-14 lg:size-16" />

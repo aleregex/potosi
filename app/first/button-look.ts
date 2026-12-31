@@ -20,6 +20,9 @@ export const BUTTON = {
 export const BANNER = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border border-edge bg-surface px-3.5 py-2 text-small leading-[1.4]";
 export const BANNER_BUTTON = "inline-flex min-h-11 items-center border border-edge px-3 text-small font-medium hover:bg-desk";
 
+/** A button that cannot be pressed now, whatever its look: grey, and the same everywhere. */
+export const BUTTON_OFF = "!cursor-default !border !border-solid !border-line !bg-desk !text-muted";
+
 export const BUTTON_SHAPE = "flex w-full items-center justify-center gap-2.5 text-center";
 
 /** One sentence for any failure, in the visitor's language. The error itself is never shown. */

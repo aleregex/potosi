@@ -13,7 +13,7 @@ const leavesSlowly = () => typeof CSS !== "undefined" && CSS.supports?.("transit
 export function StepBack({ onBack }: { onBack: () => void }) {
   const { copy } = useCopy();
   return (
-    <button type="button" data-testid="step-back" aria-label={copy.progress.back} onClick={onBack} className="-ml-2.5 grid size-11 shrink-0 place-items-center hover:bg-desk">
+    <button type="button" data-testid="step-back" aria-label={copy.progress.back} onClick={onBack} className="grid size-11 shrink-0 place-items-center hover:bg-desk">
       <Glyph name="back" />
     </button>
   );
@@ -21,29 +21,27 @@ export function StepBack({ onBack }: { onBack: () => void }) {
 
 /**
  * The top of every sheet: the way back at the left while there is a step to go
- * back to, the title, and room for the button that closes at the right. It stays
- * while the rest scrolls. `mark` is how something ended: drawn over the title, in the middle.
+ * back to, the title in the middle, and room for the button that closes at the
+ * right. It stays while the rest scrolls.
  */
-export function SheetHead({ children, mark, onBack, testId = "sheet-title" }: { children: ReactNode; mark?: MarkName; onBack?: () => void; testId?: string }) {
-  if (mark !== undefined) {
-    return (
-      <div data-head className="flex flex-col items-center gap-3 px-6 pt-8 text-center">
-        <Mark name={mark} className="size-12" />
-        <h2 data-testid={testId} className="text-balance font-serif text-head font-semibold leading-[1.15]">
-          {children}
-        </h2>
-      </div>
-    );
-  }
+export function SheetHead({ children, onBack, testId = "sheet-title" }: { children: ReactNode; onBack?: () => void; testId?: string }) {
   return (
-    <div data-head className="sticky top-0 z-[6] -mx-(--sheet-side) flex items-start gap-1 border-b border-line bg-surface pb-2 pl-(--sheet-side) pr-16 pt-2.5">
+    <div data-head className="sticky top-0 z-[6] -mx-(--sheet-side) grid grid-cols-[44px_1fr_44px] items-start gap-1 border-b border-line bg-surface px-2.5 pb-2 pt-2.5">
       {onBack === undefined ? null : <StepBack onBack={onBack} />}
-      <h2 data-testid={testId} className="min-w-0 py-2.5 font-serif text-head font-semibold leading-[1.2]">
+      <h2 data-testid={testId} className="col-start-2 min-w-0 text-balance py-2.5 text-center font-serif text-head font-semibold leading-[1.2]">
         {children}
       </h2>
     </div>
   );
 }
+
+/** How something ended and what there is to say of it, side by side in the middle: nothing stands alone. */
+export const Outcome = ({ mark, children }: { mark: MarkName; children: ReactNode }) => (
+  <div className="flex items-center justify-center gap-3">
+    <Mark name={mark} className="size-10" />
+    {children}
+  </div>
+);
 
 interface Shown {
   open: boolean;
@@ -118,7 +116,7 @@ export function Shell({ open, turn, label, testId, onClose, giveBackFocus, child
       onClick={(event) => {
         if (pressedOutside.current && event.target === event.currentTarget) onClose();
       }}
-      className="sheet mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-[520px] flex-col overflow-hidden border border-b-0 border-ink bg-surface p-0 leading-[1.3] text-ink open:flex sm:my-auto sm:border-b"
+      className="sheet mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-[520px] flex-col sm:max-w-[460px] overflow-hidden border border-b-0 border-ink bg-surface p-0 leading-[1.3] text-ink open:flex sm:my-auto sm:border-b"
     >
       {shown === null ? null : (
         <>

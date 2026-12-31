@@ -74,18 +74,26 @@ function quietReason(input: KeeperInput, { action }: Decision): HelperRun["quiet
   return limit > 0n && input.debt * BPS <= limit * TRIGGER_BPS ? "calm" : "cannot";
 }
 
-/** Reads the account, applies the rule once and sends what it decides, signed by the helper's key. null without a helper. */
-export async function runHelperOnce(client: PotosiClient, user: Address): Promise<HelperRun | null> {
+/** What the rule decides now, and why when it is nothing. Only reads. null without a helper. */
+export async function planHelper(client: PotosiClient, user: Address): Promise<(Pick<HelperRun, "decision" | "quiet" | "now"> & { agent: Address }) | null> {
   const [status, position, balances, price, health] = await Promise.all([client.agentOf(user), client.position(user), client.balances(user), client.price(), client.health()]);
   if (status === null) return null;
   const input = keeperInput({ status, position, balances, price, health });
   const decision = decide(input);
-  const run: HelperRun = { decision, quiet: quietReason(input, decision), now: price.now, receipt: null, problem: null };
+  return { decision, quiet: quietReason(input, decision), now: price.now, agent: status.agent };
+}
+
+/** Reads the account, applies the rule once and sends what it decides, signed by the helper's key. null without a helper. */
+export async function runHelperOnce(client: PotosiClient, user: Address): Promise<HelperRun | null> {
+  const plan = await planHelper(client, user);
+  if (plan === null) return null;
+  const { decision, quiet, now, agent } = plan;
+  const run: HelperRun = { decision, quiet, now, receipt: null, problem: null };
   if (decision.action === null) return run;
   const { kind, amount } = decision.action;
-  const helper = client.as(status.agent);
+  const helper = client.as(agent);
   try {
-    run.receipt = await (kind === "topup" ? helper.agentTopup(status.agent, user, amount) : helper.agentRepay(status.agent, user, amount));
+    run.receipt = await (kind === "topup" ? helper.agentTopup(agent, user, amount) : helper.agentRepay(agent, user, amount));
   } catch (error) {
     run.problem = error;
   }

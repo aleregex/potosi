@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { ActionButton, OneProblem } from "./action-button";
-import { BUTTON, BUTTON_SHAPE } from "./button-look";
+import { BUTTON, BUTTON_OFF, BUTTON_SHAPE } from "./button-look";
 import { Document, Main, Rows, Screen, SheetFoot, Title } from "./parts";
 import { Approval, type Doing, type StepName } from "./progress";
 import { StepBack } from "./shell";
@@ -114,7 +114,7 @@ export function OperationSteps({ name, faucet, questions, main, summary, note, n
                 data-testid={`${name}-continue`}
                 aria-disabled={!question.ready || undefined}
                 onClick={() => question.ready && go(at + 1)}
-                className={`${BUTTON_SHAPE} ${BUTTON.primary} aria-disabled:cursor-default ${question.ready ? "" : "opacity-60"}`}
+                className={`${BUTTON_SHAPE} ${BUTTON.primary} aria-disabled:cursor-default ${question.ready ? "" : BUTTON_OFF}`}
               >
                 {(question.ready ? undefined : question.cannot) ?? t.next}
               </button>

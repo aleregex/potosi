@@ -4,7 +4,7 @@ import { createContext, startTransition, useContext, useEffect, useRef, useState
 import { useCopy } from "@/app/copy";
 import { Working } from "@/app/ui/icons";
 import { agree, agreementEnds } from "./agreed";
-import { BANNER, BANNER_BUTTON, BUTTON, BUTTON_SHAPE, failureText } from "./button-look";
+import { BANNER, BANNER_BUTTON, BUTTON, BUTTON_OFF, BUTTON_SHAPE, failureText } from "./button-look";
 import { STILL_WORKING_MS, useProgressHere, type Doing, type StepName } from "./progress";
 import { useGo, useInSheet } from "./sheet";
 
@@ -148,7 +148,7 @@ export function ActionButton({
         aria-busy={working || undefined}
         aria-describedby={problem === null ? undefined : `${testId}-problem`}
         onClick={() => void press()}
-        className={`${BUTTON_SHAPE} ${BUTTON[look]} aria-disabled:cursor-default ${disabled ? "opacity-60" : ""}`}
+        className={`${BUTTON_SHAPE} ${BUTTON[look]} aria-disabled:cursor-default ${disabled ? BUTTON_OFF : ""}`}
       >
         {working ? (
           <>

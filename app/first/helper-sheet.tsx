@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
@@ -16,6 +16,7 @@ import {
   helperRecord,
   leftToday,
   mockHelperAddress,
+  planHelper,
   readAmount,
   runHelperOnce,
   turnHelperOff,
@@ -26,7 +27,7 @@ import {
 } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { useFigures } from "./figures";
-import { Line, Rows, Screen, Title, Waiting } from "./parts";
+import { Fold, Folds, Line, Rows, Screen, Title, Waiting } from "./parts";
 import { TwoSignatures, useCovered } from "./progress";
 import { useHelper, useLastHelperCheck } from "./use-helper";
 import { useVisit, type Visit } from "./use-statement";
@@ -55,33 +56,69 @@ export function HelperSheet({ lastCheck }: { lastCheck?: number | null }) {
   return <On visit={visit} status={shown} lastCheck={lastCheck === undefined ? recorded : lastCheck} onTurnedOff={() => setTurnedOff(true)} />;
 }
 
-/** What it may and may not do, and when it acts. */
-function About() {
-  const { copy, locale } = useCopy();
+/** What it does and what it can never do, in two sentences. A key in the tab acts only when it is told to, and that is said too. */
+function About({ kind }: { kind?: Kind | "other" }) {
+  const { copy } = useCopy();
   const t = copy.helper;
   return (
-    <>
-      <p className="text-small leading-[1.45]" data-testid="helper-powers">
-        {t.can} {t.cannot}
+    <div className="flex flex-col gap-1.5 text-body leading-[1.45]">
+      <p data-testid="helper-powers">{t.can}</p>
+      <p data-testid="helper-never" className="text-muted">
+        {t.cannot}
       </p>
-      <p className="text-small leading-[1.45] text-muted" data-testid="helper-rule">
-        {fill(t.rule, { trigger: formatShare(Number(TRIGGER_BPS), locale), target: formatShare(Number(TARGET_BPS), locale) })}
-      </p>
-    </>
-  );
-}
-
-function Field({ label, value, onChange, testId }: { label: string; value: string; onChange: (value: string) => void; testId: string }) {
-  const id = useId();
-  return (
-    <div className="flex items-center justify-between gap-3 !py-1.5">
-      <label htmlFor={id} className="text-body text-muted">
-        {label}
-      </label>
-      <input id={id} data-testid={testId} inputMode="decimal" autoComplete="off" spellCheck={false} value={value} onChange={(event) => onChange(event.target.value)} className="numeric min-h-10 w-28 border border-edge bg-surface px-3 text-right text-body" />
+      {kind === "tab" ? (
+        <p data-testid="helper-by-hand" className="text-small text-muted">
+          {t.byHand}
+        </p>
+      ) : null}
     </div>
   );
 }
+
+/** What only somebody who wants to set it up reads: who runs it, its limits, and what it did. */
+function Advanced({ children }: { children: ReactNode }) {
+  const { copy, locale } = useCopy();
+  const t = copy.helper;
+  return (
+    <Folds>
+      <Fold title={t.advanced} testId="helper-advanced">
+        <p data-testid="helper-rule">{fill(t.rule, { trigger: formatShare(Number(TRIGGER_BPS), locale), target: formatShare(Number(TARGET_BPS), locale) })}</p>
+        {children}
+      </Fold>
+    </Folds>
+  );
+}
+
+/** One limit: its name, what the number means, and the number. */
+function LimitRow({ name, hint, children, htmlFor }: { name: string; hint: string; children: ReactNode; htmlFor?: string }) {
+  const words = (
+    <>
+      <span className="block text-body font-medium text-ink">{name}</span>
+      <span className="block text-note leading-[1.35] text-muted">{hint}</span>
+    </>
+  );
+  return (
+    <div className="flex items-center justify-between gap-3">
+      {htmlFor === undefined ? <div className="min-w-0">{words}</div> : <label htmlFor={htmlFor} className="min-w-0">{words}</label>}
+      {children}
+    </div>
+  );
+}
+
+function Field({ name, hint, value, onChange, testId }: { name: string; hint: string; value: string; onChange: (value: string) => void; testId: string }) {
+  const id = useId();
+  return (
+    <LimitRow name={name} hint={hint} htmlFor={id}>
+      <input id={id} data-testid={testId} inputMode="decimal" autoComplete="off" spellCheck={false} value={value} onChange={(event) => onChange(event.target.value)} className="numeric min-h-11 w-20 shrink-0 border border-edge bg-field px-2.5 text-right text-body text-ink" />
+    </LimitRow>
+  );
+}
+
+const Known = ({ children, testId }: { children: ReactNode; testId: string }) => (
+  <span data-testid={testId} className="numeric shrink-0 text-body font-medium text-ink">
+    {children}
+  </span>
+);
 
 type Kind = "hosted" | "tab";
 
@@ -150,6 +187,11 @@ function Off({ visit: { account, price }, turnedOff, onTurnedOn }: { visit: Visi
       actions={
         kind === undefined ? undefined : (
           <>
+            {fault === null ? null : (
+              <p role="alert" className="text-center text-small leading-[1.4] text-danger" data-testid="helper-fault">
+                {fault}
+              </p>
+            )}
             <TwoSignatures count={2} />
             <ActionButton testId="helper-on" disabled={fault !== null} doing={{ title: copy.progress.doing.helperOn, steps: ["name", "allow"] }} action={turnOn}>
               {t.submit}
@@ -157,49 +199,47 @@ function Off({ visit: { account, price }, turnedOff, onTurnedOn }: { visit: Visi
           </>
         )
       }
+      more={
+        kind === undefined ? undefined : (
+          <Advanced>
+            <Rows>
+              <Field name={t.perAction} hint={t.hints.perAction} value={perAction} onChange={setPerAction} testId="helper-per-action" />
+              <Field name={t.perDay} hint={t.hints.perDay} value={perDay} onChange={setPerDay} testId="helper-per-day" />
+              <Field name={t.days} hint={t.hints.days} value={days} onChange={setDays} testId="helper-days" />
+            </Rows>
+            {offered.length > 1 ? (
+              <fieldset className="divide-y divide-line border border-edge" data-testid="helper-choice">
+                <legend className="sr-only">{t.choose}</legend>
+                {offered.map((one) => (
+                  <label key={one} className="flex cursor-pointer items-start gap-3 px-3.5 py-2.5">
+                    <input type="radio" name={name} data-testid={`helper-choose-${one}`} checked={one === kind} onChange={() => setPicked(one)} className="mt-1 size-4 accent-current" />
+                    <Who kind={one} />
+                  </label>
+                ))}
+              </fieldset>
+            ) : (
+              <div data-testid={`helper-only-${kind}`}>
+                <Who kind={kind} />
+              </div>
+            )}
+            {kind === "hosted" ? <p data-testid="helper-no-promise">{t.noPromise}</p> : null}
+          </Advanced>
+        )
+      }
     >
-      <About />
-      {kind === undefined ? <p data-testid="helper-none">{t.none}</p> : null}
-      {offered.length > 1 ? (
-        <fieldset className="divide-y divide-line border border-edge" data-testid="helper-choice">
-          <legend className="sr-only">{t.choose}</legend>
-          {offered.map((one) => (
-            <label key={one} className="flex cursor-pointer items-start gap-3 px-3.5 py-3">
-              <input type="radio" name={name} data-testid={`helper-choose-${one}`} checked={one === kind} onChange={() => setPicked(one)} className="mt-1 size-4 accent-current" />
-              <span className="text-small leading-[1.4] text-muted">
-                <span className="block text-body font-semibold text-ink">{t[one].name}</span>
-                {t[one].text}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      ) : kind === undefined ? null : (
-        <p className="text-small leading-[1.4] text-muted" data-testid={`helper-only-${kind}`}>
-          <span className="block text-body font-semibold text-ink">{t[kind].name}</span>
-          {t[kind].text}
-        </p>
-      )}
-      {kind === "hosted" ? (
-        <p className="text-small leading-[1.4]" data-testid="helper-no-promise">
-          {t.noPromise}
-        </p>
-      ) : null}
-      {kind === undefined ? null : (
-        <div className="flex flex-col gap-2">
-          <Rows>
-            <Field label={t.perAction} value={perAction} onChange={setPerAction} testId="helper-per-action" />
-            <Field label={t.perDay} value={perDay} onChange={setPerDay} testId="helper-per-day" />
-            <Field label={t.days} value={days} onChange={setDays} testId="helper-days" />
-          </Rows>
-          <p className="text-note leading-[1.4] text-muted">{t.units}</p>
-          {fault === null ? null : (
-            <p role="alert" className="text-small leading-[1.4] text-danger" data-testid="helper-fault">
-              {fault}
-            </p>
-          )}
-        </div>
-      )}
+      {kind === undefined ? <p data-testid="helper-none">{t.none}</p> : <About kind={kind} />}
     </Screen>
+  );
+}
+
+/** Who holds the key, by its name. */
+function Who({ kind }: { kind: Kind | "other" }) {
+  const t = useCopy().copy.helper[kind];
+  return (
+    <p className="text-small leading-[1.4] text-muted">
+      <span className="block text-body font-medium text-ink">{t.name}</span>
+      {t.text}
+    </p>
   );
 }
 
@@ -220,6 +260,11 @@ function On({ visit: { client, account, price }, status, lastCheck, onTurnedOff 
   const ended = price.now > status.limits.expiresAt;
   const kind = status.agent === hostedHelper ? "hosted" : mode === "mock" || helperKey?.current() === status.agent ? "tab" : "other";
 
+  /** What the rule would do now. The press reads it all again. */
+  const planning = useFollowing((reader, address) => planHelper(reader, address!));
+  const quiet = planning.data?.quiet ?? null;
+  const reason = (why: NonNullable<HelperRun["quiet"]>) => fill(t.quiet[why], { trigger: formatShare(Number(TRIGGER_BPS), locale) });
+
   async function actNow() {
     setRan(null);
     const run = await runHelperOnce(client, account.address);
@@ -228,24 +273,20 @@ function On({ visit: { client, account, price }, status, lastCheck, onTurnedOff 
   }
 
   const said = (run: HelperRun) => {
-    if (run.quiet !== null) return fill(t.quiet[run.quiet], { trigger: formatShare(Number(TRIGGER_BPS), locale) });
+    if (run.quiet !== null) return reason(run.quiet);
     const { kind: what, amount } = run.decision.action!;
     return what === "topup" ? fill(t.done.added, { bonds: bonds(amount) }) : fill(t.done.repaid, { amount: money(amount) });
   };
 
+  const lacksPermission = !ended && status.allowance === 0n;
   return (
     <Screen
       intro={<Title>{t.title}</Title>}
       actions={
         <>
-          {!ended && status.allowance === 0n ? (
+          {lacksPermission ? (
             <ActionButton testId="helper-allow" look="outlined" doing={{ title: copy.progress.doing.helperAllow, steps: ["allow"] }} action={() => allowHelper(submit, account.address, status.limits, price.now)}>
               {t.allow}
-            </ActionButton>
-          ) : null}
-          {kind === "tab" && !ended ? (
-            <ActionButton testId="helper-check" action={actNow}>
-              {t.act}
             </ActionButton>
           ) : null}
           <ActionButton
@@ -261,76 +302,83 @@ function On({ visit: { client, account, price }, status, lastCheck, onTurnedOff 
           </ActionButton>
         </>
       }
-    >
-      <div data-testid="helper-status" data-kind={kind} className="flex flex-col gap-2">
-        <p className="text-small leading-[1.4] text-muted">
-          <span className="block text-body font-semibold text-ink">
-            {t[kind].name} · {ended ? t.ended : t.on}
-          </span>
-          {t[kind].text}
-        </p>
-        <p className="numeric text-note text-muted" data-testid="helper-address" title={status.agent}>
-          {addressEnds(status.agent)}
-        </p>
-        <Rows>
-          {record === null ? null : (
-            <Line label={t.since} testId="helper-since">
-              {record.since === null ? t.sinceOld : when(record.since)}
+      more={
+        <Advanced>
+          <Rows>
+            <LimitRow name={t.perAction} hint={t.hints.perAction}>
+              <Known testId="helper-limit-action">{count(status.limits.maxPerOp)}</Known>
+            </LimitRow>
+            <LimitRow name={t.perDay} hint={t.hints.perDay}>
+              <Known testId="helper-limit-day">{count(status.limits.maxPerDay)}</Known>
+            </LimitRow>
+            <Line label={t.leftAdd} testId="helper-left-add">
+              {bonds(leftToday(status.limits.maxPerDay, status.addedToday))}
             </Line>
-          )}
-          <Line label={t.perAction} testId="helper-limit-action">
-            {count(status.limits.maxPerOp)}
-          </Line>
-          <Line label={t.perDay} testId="helper-limit-day">
-            {count(status.limits.maxPerDay)}
-          </Line>
-          <Line label={t.leftAdd} testId="helper-left-add">
-            {bonds(leftToday(status.limits.maxPerDay, status.addedToday))}
-          </Line>
-          <Line label={t.leftRepay} testId="helper-left-repay">
-            {money(leftToday(status.limits.maxPerDay, status.repaidToday))}
-          </Line>
-          <Line label={ended ? t.ended : t.ends} testId="helper-ends">
-            {when(status.limits.expiresAt)}
-          </Line>
-          {kind === "hosted" && lastCheck !== null ? (
-            <Line label={t.lastCheck} testId="helper-last-check">
-              {when(lastCheck)}
+            <Line label={t.leftRepay} testId="helper-left-repay">
+              {money(leftToday(status.limits.maxPerDay, status.repaidToday))}
             </Line>
+            <LimitRow name={ended ? t.ended : t.ends} hint={t.hints.days}>
+              <Known testId="helper-ends">{when(status.limits.expiresAt)}</Known>
+            </LimitRow>
+            {record === null ? null : (
+              <Line label={t.since} testId="helper-since">
+                {record.since === null ? t.sinceOld : when(record.since)}
+              </Line>
+            )}
+            {kind === "hosted" && lastCheck !== null ? (
+              <Line label={t.lastCheck} testId="helper-last-check">
+                {when(lastCheck)}
+              </Line>
+            ) : null}
+          </Rows>
+          <Who kind={kind} />
+          <p className="numeric text-note" data-testid="helper-address" title={status.agent}>
+            {addressEnds(status.agent)}
+          </p>
+          {kind === "hosted" ? <p data-testid="helper-no-promise">{t.noPromise}</p> : null}
+          {kind === "tab" && !ended ? (
+            <>
+              <ActionButton testId="helper-check" look="outlined" disabled={quiet !== null || (planning.data === null && !planning.failed)} action={actNow}>
+                {t.act}
+              </ActionButton>
+              <p className="text-center text-small leading-[1.4] empty:hidden" data-testid="helper-quiet">
+                {quiet === null ? null : reason(quiet)}
+              </p>
+            </>
           ) : null}
-        </Rows>
-      </div>
-      {!ended && status.allowance === 0n ? (
+          <p role="status" className="text-small font-medium leading-[1.4] text-ink empty:hidden" data-testid="helper-result">
+            {ran === null || (ran.quiet !== null && ran.quiet === quiet) ? null : said(ran)}
+          </p>
+          <section className="flex flex-col gap-2">
+            <h3 className="text-small font-semibold text-ink">{t.done.title}</h3>
+            {record === null ? (
+              <p>{failed ? t.done.unread : copy.common.loading}</p>
+            ) : record.done.length === 0 ? (
+              <p data-testid="helper-done-none">{t.done.none}</p>
+            ) : (
+              <ul className="divide-y divide-line border border-edge text-ink" data-testid="helper-done">
+                {record.done.map((item) => (
+                  <Deed key={item.id} item={item} />
+                ))}
+              </ul>
+            )}
+            {feed?.windowStart == null ? null : <p className="text-note leading-[1.4]">{t.done.window}</p>}
+          </section>
+        </Advanced>
+      }
+    >
+      <About kind={kind} />
+      <Rows>
+        <p data-testid="helper-status" data-kind={kind} className="flex items-baseline justify-between gap-3 text-body">
+          <span className="font-semibold">{ended ? t.ended : t.on}</span>
+          <span className="text-right text-muted">{ended ? when(status.limits.expiresAt) : fill(t.until, { date: when(status.limits.expiresAt) })}</span>
+        </p>
+      </Rows>
+      {lacksPermission ? (
         <p className="text-small leading-[1.4] text-danger" data-testid="helper-no-allowance">
           {t.noAllowance}
         </p>
       ) : null}
-      <About />
-      {kind === "hosted" ? (
-        <p className="text-small leading-[1.4]" data-testid="helper-no-promise">
-          {t.noPromise}
-        </p>
-      ) : null}
-      <p role="status" className="text-small font-medium leading-[1.4] empty:hidden" data-testid="helper-result">
-        {ran === null ? null : said(ran)}
-      </p>
-      <section className="flex flex-col gap-2">
-        <h3 className="text-small font-semibold text-muted">{t.done.title}</h3>
-        {record === null ? (
-          <p className="text-small text-muted">{failed ? t.done.unread : copy.common.loading}</p>
-        ) : record.done.length === 0 ? (
-          <p className="text-small text-muted" data-testid="helper-done-none">
-            {t.done.none}
-          </p>
-        ) : (
-          <ul className="divide-y divide-line border border-edge" data-testid="helper-done">
-            {record.done.map((item) => (
-              <Deed key={item.id} item={item} />
-            ))}
-          </ul>
-        )}
-        {feed?.windowStart == null ? null : <p className="text-note leading-[1.4] text-muted">{t.done.window}</p>}
-      </section>
     </Screen>
   );
 }
