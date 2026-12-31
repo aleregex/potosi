@@ -50,19 +50,27 @@ describe("what the loan's place says of a loan reported over the line", () => {
     expect(due).not.toContain("a whole day");
   });
 
-  /** The outside review's scenario: the owner does what the app asked, and a month later has no new day. */
-  it("goes on saying it to an owner who gave a tenth back and is well", async () => {
+  /** The outside review's scenario: the owner does what the app asked, and the report still counts, for as long as the vault says. */
+  it("goes on saying it to an owner who gave a tenth back and is well, until the report expires", async () => {
     world.close("anybody", ME);
     world.advance(HOUR);
     giveBack(10n);
     world.setReporterHalted(false);
     expect(await said("en")).toMatch(/that report still counts.* part of them can be used to pay your debt from \w+day/);
-    world.advance(30 * DAY);
+    world.advance(2 * DAY);
     for (const [locale, atOnce] of [["en", "at once, with no new wait"], ["es", "en el acto, sin otra espera"], ["pt", "na hora, sem outra espera"]] as const) {
       expect(await said(locale)).toContain(atOnce);
     }
     renderScreen(<LoanScreen />, { world, account: ME, locale: "en" });
     expect((await screen.findByTestId("limit-word")).textContent).toBe("Reported");
+    cleanup();
+    // The report was an hour before: two days after it could close the loan, it no longer counts.
+    world.advance(DAY - HOUR);
+    expect(await said("en")).toContain("that report still counts");
+    world.advance(1);
+    renderScreen(<LoanScreen />, { world, account: ME, locale: "en" });
+    await screen.findByTestId("limit");
+    expect(document.body.textContent).not.toContain("report still counts");
   });
 
   it("does not say that a calm loan is fine while a report counts, and says it once none does", async () => {
@@ -84,9 +92,11 @@ describe("what the loan's place says of a loan reported over the line", () => {
   });
 
   it("says it beside the pause while no price is fresh", async () => {
+    // The official value is two days old when the loan is reported, so it is too old before the report is.
+    world.advance(2 * DAY);
     world.close("anybody", ME);
     giveBack(10n);
-    world.advance(30 * DAY);
+    world.advance(2 * DAY + HOUR);
     expect(await said("en")).toMatch(/^There is no fresh price right now.* that report still counts.* at once, with no new wait/);
   });
 
@@ -104,7 +114,7 @@ describe("what the loan's place says of a loan reported over the line", () => {
     expect((await screen.findByTestId("close-clock")).textContent).toMatch(/Reported .+ can be closed from/);
     cleanup();
     giveBack(10n);
-    world.advance(30 * DAY);
+    world.advance(2 * DAY);
     renderScreen(<VaultScreen />, { world, account: ME });
     expect((await screen.findByTestId("close-clock")).textContent).toContain("at once");
   });
