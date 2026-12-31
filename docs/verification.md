@@ -271,7 +271,7 @@ pnpm mutants --merge <folder>           # joins the parts into the record; runs 
 | `price` contract | cargo-mutants 27.1.0 | 347 | 29 | 316 | 2 | 0 | 65 min | 2026-12-31 |
 | `vault` contract | cargo-mutants 27.1.0 | 413 | 20 | 388 | 5 | 0 | 42 min, the longest of 8 parts | 2026-12-31 |
 | `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 237 | 0 | 223 | 14 | 0 | 2 min | 2026-12-31 |
-| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 702 | 0 | 662 | 33 | 7 | 29 min | 2026-12-31 |
+| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 702 | 0 | 662 | 33 | 7 | 30 min | 2026-12-31 |
 
 <!-- /figure -->
 
