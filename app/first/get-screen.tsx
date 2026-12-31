@@ -100,7 +100,7 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
       }
       action={
         <>
-          <PriceNotice />
+          <PriceNotice at="form" />
           <ActionButton
             testId="get-submit"
             replace

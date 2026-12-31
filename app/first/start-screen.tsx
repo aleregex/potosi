@@ -213,7 +213,7 @@ function Take({ visit, had, head, hold }: StepProps & { hold: ReturnType<typeof 
     >
       {statement.available < CENT ? (
         <>
-          <PriceNotice />
+          <PriceNotice at="form" />
           <p className="text-body" data-testid="not-now">
             {copy.account.notNow.price}
           </p>

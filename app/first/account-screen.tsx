@@ -19,7 +19,7 @@ import { missingOf } from "./missing";
 import { LastOperations, OperationsLoading } from "./operations";
 import { Block, INLINE_LINK, Page, Waiting } from "./parts";
 import { PendingLine } from "./pending";
-import { PriceNotice } from "./price-refresh";
+import { PriceMessage, usePriceRefresh } from "./price-refresh";
 import type { SheetState } from "./sheet";
 import { StatusLine } from "./status-line";
 import { TestBondsButton, sellsHere, useBondSource } from "./test-bonds";
@@ -76,10 +76,7 @@ export function AccountScreen() {
         <main className="flex flex-1 flex-col gap-4 lg:grid lg:flex-none lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-start lg:gap-x-12 lg:gap-y-6 lg:pt-6">
           <div className="flex min-w-0 flex-col gap-4">
             <div data-testid="first-view" className={`flex flex-col gap-4 ${mode === "mainnet" ? "[--band:0px]" : "[--band:33px]"} ${FIRST_VIEW[visit.statement.bonds === 0n ? "empty" : "some"]}`}>
-              <div className="flex flex-col gap-3 empty:hidden">
-                <PriceNotice />
-                <NotNow visit={visit} />
-              </div>
+              <Notices visit={visit} />
               <Worth visit={visit} sheet={sheet} />
               <Growth visit={visit} sheet={sheet} />
               <MainActions visit={visit} sheet={sheet} operations={items} />
@@ -142,12 +139,27 @@ function OnItsWay({ visit, sheet }: { visit: Visit; sheet: SheetState }) {
   return sheet.view === null ? <PendingLine visit={visit} open={sheet.show} /> : null;
 }
 
+/** Over everything else, only what went wrong. While new prices are on their way nothing did: that is for a screen reader alone. */
+function Notices({ visit }: { visit: Visit }) {
+  const refresh = usePriceRefresh();
+  const updating = refresh.state === "updating";
+  return (
+    <>
+      {updating ? <PriceMessage {...refresh} at="room" /> : null}
+      <div className="flex flex-col gap-3 empty:hidden">
+        {updating ? null : <PriceMessage {...refresh} at="room" />}
+        <NotNow visit={visit} updating={updating} />
+      </div>
+    </>
+  );
+}
+
 /** What stands in the way from outside the account. */
-function NotNow({ visit }: { visit: Visit }) {
+function NotNow({ visit, updating }: { visit: Visit; updating: boolean }) {
   const { copy } = useCopy();
   const missing = missingOf(visit);
   const t = copy.account.notNow;
-  const why = missing.deposit === "stopped" ? t.stopped : missing.get === "price" ? t.price : null;
+  const why = missing.deposit === "stopped" ? t.stopped : missing.get === "price" && !updating ? t.price : null;
   return why === null ? null : (
     <p className={BANNER} data-testid="not-now">
       {why}

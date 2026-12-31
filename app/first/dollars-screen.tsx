@@ -31,7 +31,7 @@ export function DollarsScreen() {
       }
       actions={
         <>
-          <PriceNotice />
+          <PriceNotice at="room" />
           {(["get", "giveBack"] as const)
             .filter((action) => action === "get" || statement.owed > 0n)
             .toSorted((a) => (a === first ? -1 : 1))
