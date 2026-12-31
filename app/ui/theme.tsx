@@ -48,45 +48,32 @@ function listen(listener: () => void): () => void {
   };
 }
 
-/** The two lights by their names, for the page of settings. */
-export function ThemeRow() {
-  const { copy } = useCopy();
-  const now = useSyncExternalStore(listen, current, () => null);
-  return (
-    <div role="group" aria-label={copy.profile.theme} className="flex divide-x divide-line border border-edge">
-      {(["light", "dark"] as const).map((one) => (
-        <button
-          key={one}
-          type="button"
-          data-testid={`theme-${one}`}
-          aria-pressed={now === one}
-          onClick={() => choose(one)}
-          className="min-h-11 flex-1 px-3 text-small text-muted outline-offset-[-3px] hover:bg-desk aria-pressed:bg-desk aria-pressed:font-semibold aria-pressed:text-ink"
-        >
-          {copy.profile.themes[one]}
-        </button>
-      ))}
-    </div>
-  );
+/** The light of the page and the way to turn it. null until the page runs. */
+export function useTheme(): { now: Theme | null; turn: () => void } {
+  const now = useSyncExternalStore<Theme | null>(listen, current, () => null);
+  return { now, turn: () => choose(current() === "dark" ? "light" : "dark") };
+}
+
+/** In development React clears what the script in the head has set. */
+export function useKeptTheme(): void {
+  useLayoutEffect(() => {
+    const kept = chosen();
+    if (kept !== null) document.documentElement.dataset.theme = kept;
+  }, []);
 }
 
 /** Day or night, one press. It is kept in this browser. */
 export function ThemeSwitch() {
   const { copy } = useCopy();
-  const dark = useSyncExternalStore(listen, () => current() === "dark", () => false);
-  // In development React clears what the script in the head has set.
-  useLayoutEffect(() => {
-    const kept = chosen();
-    if (kept !== null) document.documentElement.dataset.theme = kept;
-  }, []);
+  const { now, turn } = useTheme();
   return (
     <button
       type="button"
       aria-label={copy.header.dark}
-      aria-pressed={dark}
+      aria-pressed={now === "dark"}
       title={copy.header.dark}
       data-testid="theme"
-      onClick={() => choose(dark ? "light" : "dark")}
+      onClick={turn}
       className="grid size-11 shrink-0 place-items-center border border-edge bg-surface text-ink hover:bg-desk"
     >
       <Light />

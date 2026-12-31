@@ -76,14 +76,11 @@ async function shoot(page: Page, name: string, sign: Locator, margin?: typeof MA
 
 /** The simulated clock goes on for some days, so that the bonds have a history of their own. */
 async function letDaysPass(page: Page): Promise<void> {
-  await tid(page, "footer-advanced").click();
-  await tid(page, "advanced-index").getByRole("link", { name: "Price", exact: true }).click();
+  await page.goto(new URL("/price", page.url()).href);
   for (const day of ["monday", "friday", "monday"]) {
     await tid(page, `clock-${day}`).click();
     await page.waitForTimeout(300);
   }
-  await page.goBack();
-  await tid(page, "advanced-index").waitFor();
   await page.goBack();
   await tid(page, "growth-bars").waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));

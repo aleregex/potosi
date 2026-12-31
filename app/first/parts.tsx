@@ -60,16 +60,16 @@ function SheetParts({ intro, children, outro, actions, more }: Parts) {
   );
 }
 
-/** The frame of every page here: the header, what went wrong while reading, and the foot. `leaves` is false where the page itself has the way out of the account. */
-export function Page({ children, gap = "gap-4", leaves = true }: { children: ReactNode; gap?: string; leaves?: boolean }) {
+/** The frame of every page here: the header, what went wrong while reading, and the foot. */
+export function Page({ children, gap = "gap-4" }: { children: ReactNode; gap?: string }) {
   const { copy } = useCopy();
   const { readProblem, mode } = usePotosi();
   return (
     <>
     <TestBand />
     <div className="mx-auto w-full max-w-[440px] leading-[1.3] lg:max-w-[1200px]">
-      {/* The band above takes one line of the window. */}
-      <div className={`flex ${mode === "mainnet" ? "min-h-svh" : "min-h-[calc(100svh-2rem)]"} flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
+      {/* The band above takes one line of the window, and under the page there is room for the bar of places. */}
+      <div className={`flex ${mode === "mainnet" ? "min-h-[calc(100svh-var(--bar))]" : "min-h-[calc(100svh-2rem-1px-var(--bar))]"} flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
         <Header />
         {readProblem === null ? null : (
           <p role="alert" data-testid="first-read-problem" className="border border-edge bg-surface px-3 py-2 text-note">
@@ -79,7 +79,7 @@ export function Page({ children, gap = "gap-4", leaves = true }: { children: Rea
         {children}
       </div>
     </div>
-    <Footer leaves={leaves} />
+    <Footer />
     </>
   );
 }

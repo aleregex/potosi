@@ -9,7 +9,7 @@ import { fill, type Locale } from "../../lib/i18n";
 import { SCALE, TEST_USDC, bondsFor, formatCount, formatWhole } from "../../lib/potosi";
 import { INITIAL_NAV } from "../../lib/potosi/mock/world";
 import { LIVE, bondsOf } from "./mode";
-import { enterTest, fits, receiptHash, solidOnes, tid } from "./nav";
+import { enterTest, fits, pressLeave, receiptHash, solidOnes, tid } from "./nav";
 
 test.skip(LIVE, "The desk is not part of the testnet suite.");
 
@@ -109,7 +109,7 @@ for (const locale of ["es", "en"] as const) {
       await expect(tid(page, "main-get")).toBeVisible();
 
       // Whoever is on the first of the three steps can buy as well.
-      await tid(page, "leave").click();
+      await pressLeave(page);
       await tid(page, "leave-confirm").click();
       await tid(page, "enter-start").click();
       await tid(page, "enter-test").click();

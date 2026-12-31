@@ -9,7 +9,7 @@ import { TEST_WALLET_BONDS, formatWhole, type Locale } from "../../lib/potosi";
 import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE, bondsOf, chainPosition, chainPtsi, sourceOf, succeededOnTestnet } from "./mode";
-import { enterTest, fits, pressMore, receiptHash, tid } from "./nav";
+import { enterTest, fits, pressLeave, pressMore, receiptHash, tid } from "./nav";
 
 /** The longest the whole path may take on testnet. */
 const PATH_LIMIT_MS = 90_000;
@@ -106,7 +106,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       for (const row of await operations.all()) expect(await succeededOnTestnet((await row.getAttribute("data-hash"))!)).toBe(true);
 
       // Leaving says that this browser is the only one that opens the account, and that closing the page does not lose it: another tab has it.
-      await tid(page, "leave").click();
+      await pressLeave(page);
       await expect(tid(page, "leaving")).toContainText(copy.footer.leaving.text);
       const context = page.context();
       await page.close();
@@ -114,7 +114,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await again.goto("/account");
       await expect(tid(again, "row-bonds-figure")).toContainText(formatWhole(TEST_WALLET_BONDS, locale));
       // Once left, it is gone from the browser.
-      await tid(again, "leave").click();
+      await pressLeave(again);
       await tid(again, "leave-confirm").click();
       await expect(again).toHaveURL(/\/$/);
       await again.goto("/account");

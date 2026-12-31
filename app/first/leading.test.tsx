@@ -11,6 +11,7 @@ import { DollarsScreen } from "./dollars-screen";
 import { GetScreen } from "./get-screen";
 import { GiveBackScreen } from "./give-back-screen";
 import { MoveScreen } from "./move-screen";
+import { ProfileScreen } from "./profile-screen";
 import { StartScreen } from "./start-screen";
 import { YieldScreen } from "./yield-screen";
 
@@ -263,16 +264,17 @@ describe("the field of an amount", () => {
 
 describe("leaving", () => {
   beforeEach(() => void world.faucet(ME, TEST_WALLET_BONDS));
+  /** The row of the profile, and not the foot of a page for everybody. */
+  const leave = () => within(screen.getByRole("main")).getByTestId("leave");
 
   it("says first that a test account ends with it, and can be thought over", async () => {
-    show(<AccountScreen />, "en");
-    await screen.findByTestId("rows");
-    await userEvent.click(screen.getByTestId("leave"));
+    show(<ProfileScreen />, "en");
+    await userEvent.click(leave());
     expect(router.replace).not.toHaveBeenCalled();
     expect(await text("leaving")).toContain("This test account only exists in this tab.");
     await userEvent.click(screen.getByTestId("leave-stay"));
     expect(screen.queryByTestId("leaving")).toBeNull();
-    await userEvent.click(screen.getByTestId("leave"));
+    await userEvent.click(leave());
     await userEvent.click(screen.getByTestId("leave-confirm"));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
   });
@@ -280,14 +282,12 @@ describe("leaving", () => {
   it("says on testnet that only this browser opens it, and lets a wallet leave at once", async () => {
     const wallet = { networkName: "Testnet", connect: async () => ME, disconnect: vi.fn(), current: (): string | null => null };
     const backend = { ...mockBackend(world), mode: "testnet" as const, demo: null, wallet };
-    const test = renderScreen(<AccountScreen />, { backend, account: ME, locale: "es" });
-    await screen.findByTestId("rows");
-    await userEvent.click(screen.getByTestId("leave"));
+    const test = renderScreen(<ProfileScreen />, { backend, account: ME, locale: "es" });
+    await userEvent.click(leave());
     expect(await text("leaving")).toContain("solo se abre desde este navegador");
     test.unmount();
-    renderScreen(<AccountScreen />, { backend: { ...backend, wallet: { ...wallet, current: () => ME } }, account: ME, locale: "es" });
-    await screen.findByTestId("rows");
-    await userEvent.click(within(screen.getByRole("contentinfo")).getByTestId("leave"));
+    renderScreen(<ProfileScreen />, { backend: { ...backend, wallet: { ...wallet, current: () => ME } }, account: ME, locale: "es" });
+    await userEvent.click(leave());
     expect(wallet.disconnect).toHaveBeenCalledTimes(1);
   });
 });
