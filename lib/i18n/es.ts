@@ -117,11 +117,10 @@ export const es = {
   enter: {
     coin: "Potosí · Vale un Potosí · ",
     picture: "La histórica Villa Imperial de Potosí al pie del Cerro Rico, con una cinta de plata alrededor del cerro y una moneda de plata con el sello de Potosí",
+    /** Goes to the end of the moving drawings of how it works. */
+    skip: "Saltar animación",
     /** What is drawn beside each text further down. */
     pictures: {
-      buy: "Una mano ofrece tres monedas de plata y otra, un certificado con el Cerro Rico",
-      earn: "Un reloj de arena y tres pilas de monedas, cada una más alta, delante de un certificado",
-      borrow: "Un certificado guardado en un cofre abierto y, a su lado, una mano con billetes de dólar",
       yield: "Un edificio con columnas y la bandera de Estados Unidos, con un certificado y monedas delante",
       cost: "Dos pilas iguales de monedas a los lados de un libro de cuentas, con una flecha de una a la otra",
       risk: "Una balanza inclinada: las monedas pesan más que el certificado",

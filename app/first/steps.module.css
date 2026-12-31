@@ -1,0 +1,161 @@
+/*
+ * How it works. As it comes it is a plain section with three still scenes.
+ * With `data-moving`, which only the script writes, the track is long and the
+ * stage stays in the window while the page scrolls along it.
+ */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  padding-block: 32px;
+}
+
+.head {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* There is nothing to skip until something moves. */
+.skip,
+.progress {
+  display: none;
+}
+
+.steps {
+  display: grid;
+  gap: 36px;
+  margin-top: 20px;
+}
+
+.step {
+  min-width: 0;
+}
+
+/* The scene keeps its shape at every size, and what is in it is measured by its width (`cqw`). */
+.scene {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto 16px;
+  aspect-ratio: 100 / 87;
+  container-type: inline-size;
+  isolation: isolate;
+  user-select: none;
+  pointer-events: none;
+}
+
+.piece {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--metal);
+  stroke-width: 0.35;
+}
+
+.spark {
+  stroke: var(--ink-soft);
+  stroke-width: 0.5;
+}
+
+/* It grows and shrinks around the middle of the arch. */
+.niche {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 47.1%;
+}
+
+.link {
+  display: none;
+  position: absolute;
+  inset: 0;
+}
+
+.track[data-moving] {
+  height: 720svh;
+}
+
+/* The bar of places covers the foot of a phone's window. */
+.track[data-moving] .stage {
+  position: sticky;
+  top: 0;
+  height: calc(100svh - var(--bar));
+  justify-content: center;
+  padding-block: 12px;
+}
+
+.track[data-moving] .skip {
+  display: inline-flex;
+}
+
+.track[data-moving] .progress {
+  display: block;
+  flex-shrink: 0;
+  height: 2px;
+  margin-top: 8px;
+  background: linear-gradient(var(--ink) 0 0) 0 / calc(var(--progress, 0) * 100%) 100% no-repeat var(--line);
+}
+
+/* As wide as its column, or as what the window leaves over the words. */
+.track[data-moving] .scene {
+  width: min(100%, max(80px, (100svh - var(--bar) - 230px) * 1.15));
+}
+
+.track[data-moving] [data-part] {
+  will-change: translate, scale, opacity;
+}
+
+/* One at a time, in the same place. They are only see-through, so a reader of the screen still has the three texts. */
+@media (max-width: 63.99rem) {
+  .track[data-moving] .steps {
+    gap: 0;
+  }
+
+  .track[data-moving] .step {
+    grid-area: 1 / 1;
+    opacity: var(--turn, 0);
+  }
+}
+
+@media (min-width: 64rem) {
+  .stage {
+    padding-block: 56px;
+  }
+
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+    margin-top: 40px;
+  }
+
+  .scene {
+    max-width: none;
+  }
+
+  .link {
+    display: block;
+  }
+
+  .track[data-moving] {
+    height: 660svh;
+  }
+
+  .track[data-moving] .scene {
+    opacity: var(--shown, 1);
+  }
+
+  .track[data-moving] .step:not([data-active]) .name {
+    color: var(--muted);
+  }
+}

@@ -87,11 +87,10 @@ export const en: Copy = {
   enter: {
     coin: "Potosí · Vale un Potosí · ",
     picture: "The historic Villa Imperial of Potosí at the foot of Cerro Rico, with a ribbon of silver around the hill and a silver coin that bears the mark of Potosí",
+    /** Goes to the end of the moving drawings of how it works. */
+    skip: "Skip animation",
     /** What is drawn beside each text further down. */
     pictures: {
-      buy: "One hand offers three silver coins and another a certificate with the Cerro Rico on it",
-      earn: "An hourglass and three stacks of coins, each one taller, in front of a certificate",
-      borrow: "A certificate kept in an open chest and, beside it, a hand holding dollar bills",
       yield: "A building with columns and the flag of the United States, with a certificate and coins in front",
       cost: "Two equal stacks of coins on either side of an account book, with an arrow from one to the other",
       risk: "A tilted balance: the coins weigh more than the certificate",
