@@ -95,7 +95,7 @@ On 30 December 2026 the same happened with the vault of [the release](release.md
 
 ## Why the price returns to 1
 
-`redeem` burns PTSI and pays bonds from the vault's reserve, worth 1 per PTSI at the official value less the 0.1% redemption fee ([vault.md](vault.md)). When PTSI is cheap in the pool, buying it there and redeeming it pays, and the buying raises the price. It stops paying when the next PTSI costs, with the pool's 0.3% fee, what its bonds are worth: at a pool price of about 0.996. So this mechanism brings the price back to about 40 bps under 1, not to 1.
+`redeem` burns PTSI and pays bonds from the vault's reserve, worth 1 per PTSI at the official value less the 0.1% redemption fee ([vault.md](vault.md)). When PTSI is cheap in the pool, buying it there and redeeming it pays, and the buying raises the price. It stops paying when the next PTSI costs, with the pool's 0.3% fee, what its bonds are worth: at a pool price of about 0.996. That counts a bond at its official value: whoever has to sell it at once [gets less, and much less for a large amount](market.md#selling-instead), and stops sooner. So this mechanism brings the price back to about 40 bps under 1, not to 1.
 
 `redeem` needs the reserve. The reserve only holds bonds that somebody sold to the vault (`sell`), less what was redeemed. On the day of the run it held 31.58 bonds from earlier sales, so the demo needed no sale; when it is short, the demo first has another account sell. With an empty reserve, `redeem_from` is the other way, under its own conditions; the demo does not use it.
 
