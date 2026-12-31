@@ -56,7 +56,7 @@ describe("the operations of an account", () => {
     expect(first.textContent).toContain("Done.");
     fireEvent.click(within(first).getByRole("button"));
     expect(screen.getByTestId<HTMLDialogElement>("sheet").open).toBe(true);
-    expect((await screen.findByTestId("receipt-amount")).textContent).toBe("1 bond");
+    expect((await screen.findByTestId("receipt-amount")).textContent).toBe("1\u00a0bond");
     fireEvent.click(screen.getByTestId("back-to-account"));
     expect(screen.getByTestId<HTMLDialogElement>("sheet").open).toBe(false);
   });
@@ -95,32 +95,46 @@ describe("what a place cannot do yet", () => {
 
   it("comes after the growth of the bonds, which is the first thing under what they are worth", async () => {
     const order = () => [...screen.getByRole("main").querySelectorAll<HTMLElement>("[data-testid]")].filter((part) => !part.closest("[data-testid=growth] *")).map(({ dataset }) => dataset.testid).filter((id) => ["certificate", "growth", "growth-empty", "growth-how", "main-buttons", "row-bonds"].includes(id!));
+    // How many they are is beside what they are worth, and the rate there is the way to how they earn.
+    const SAME = ["certificate", "row-bonds", "growth-how", "growth", "main-buttons"];
     operations(2);
     const some = renderScreen(<BondsScreen />, { world, account: ME, locale: "en" });
     await screen.findByTestId("growth");
-    // How many they are is beside what they are worth.
-    expect(order()).toEqual(["certificate", "row-bonds", "growth", "main-buttons", "growth-how"]);
+    expect(order()).toEqual(SAME);
     some.unmount();
     renderScreen(<BondsScreen />, { world: new MockWorld(), account: ME, locale: "en" });
-    await screen.findByTestId("growth-empty");
+    await screen.findByTestId("growth");
     // Without bonds the place is the same, at zero.
-    expect(order()).toEqual(["certificate", "row-bonds", "growth", "main-buttons", "growth-how"]);
+    expect(order()).toEqual(SAME);
+    expect(screen.getByTestId("row-bonds-figure").textContent).toBe("0 bonds");
   });
 
-  it("has how it works as the last thing of every place, in the same quiet words", async () => {
+  it("has a quiet way to how it works in every place, which opens a sheet: at the end of the title's row, and on Earn the rate itself", async () => {
     const looks = [];
-    for (const [place, id, words] of [[<AccountScreen key="account" />, "home-how", "How it works"], [<BondsScreen key="bonds" />, "growth-how", "How it earns"], [<LoanScreen key="loan" />, "loan-how", "How the loan works"]] as const) {
+    for (const [place, id, words] of [[<AccountScreen key="account" />, "home-how", "How it works"], [<LoanScreen key="loan" />, "loan-how", "How it works"]] as const) {
       const shown = renderScreen(place, { world, account: ME, locale: "en" });
       const how = await screen.findByTestId(id);
       expect(how.textContent).toBe(words);
-      expect([...screen.getByRole("main").querySelectorAll("a, button")].at(-1)).toBe(how);
+      // The last thing of the row that has the title.
+      const row = screen.getByRole("heading", { level: 1 }).parentElement!.parentElement!;
+      expect([...row.querySelectorAll("a, button, summary")].at(-1)).toBe(how);
       expect(how.className).not.toMatch(/border|bg-/);
       looks.push(how.className);
       fireEvent.click(how);
       expect(screen.getByTestId<HTMLDialogElement>("sheet").open).toBe(true);
+      expect(within(screen.getByTestId("sheet")).getByTestId("how-strip")).toBeTruthy();
       shown.unmount();
     }
     expect(new Set(looks).size).toBe(1);
+
+    renderScreen(<BondsScreen />, { world, account: ME, locale: "en" });
+    const rate = await screen.findByTestId("growth-how");
+    expect(rate.textContent).toMatch(/^\d+(\.\d+)?% a year$/);
+    expect(rate.getAttribute("aria-label")).toBe(`${rate.textContent}. How it earns`);
+    expect(rate.className).not.toMatch(/border|bg-/);
+    expect(screen.queryByTestId("home-how")).toBeNull();
+    fireEvent.click(rate);
+    expect(screen.getByTestId<HTMLDialogElement>("sheet").open).toBe(true);
   });
 
   it("shows each action once, in one place alone", async () => {

@@ -89,14 +89,14 @@ describe("while an operation is sent", () => {
     await deposit("400");
     const progress = inSheet().getByTestId("progress");
     expect(progress.dataset.state).toBe("working");
-    expect(within(progress).getByRole("status").textContent).toContain("Bloqueando 400 bonos");
+    expect(within(progress).getByRole("status").textContent).toContain("Bloqueando bonos");
     expect(document.activeElement).toBe(progress);
     // Nothing of the form is left to see, to press or to read out.
     for (const id of ["lines", "deposit-submit", "step-back"]) expect(inSheet().getByTestId(id).closest("[hidden]")).not.toBeNull();
     for (const role of ["textbox", "slider"]) expect(inSheet().queryByRole(role)).toBeNull();
     expect(inSheet().getAllByRole("button").map(({ dataset }) => dataset.testid)).toEqual(["sheet-close"]);
     await chain.pass();
-    expect((await inSheet().findByTestId("receipt-amount")).textContent).toBe("400 bonos");
+    expect((await inSheet().findByTestId("receipt-amount")).textContent).toBe("400\u00a0bonos");
     expect(inSheet().queryByTestId("progress")).toBeNull();
     expect(inSheet().getByTestId("mark").dataset.mark).toBe("done");
   });
@@ -158,12 +158,12 @@ describe("when it does not go through", () => {
     await chain.fail(new PotosiError("WalletDeclined"));
     expect(sheet().open).toBe(true);
     const problem = inSheet().getByRole("alert");
-    expect(problem.textContent).toBe("Cancelaste en tu billetera.No se envió nada.");
+    expect(problem.textContent).toBe("La cancelaste.No se envió nada.");
     expect(within(problem).getByTestId("mark").dataset.mark).toBe("cancelled");
     await userEvent.click(inSheet().getByTestId("progress-back"));
     expect(inSheet().queryByTestId("progress")).toBeNull();
     const amount = inSheet().getByTestId("deposit-bonds");
-    expect([amount.textContent, amount.closest("[hidden]")]).toEqual(["400 bonos", null]);
+    expect([amount.textContent, amount.closest("[hidden]")]).toEqual(["400\u00a0bonos", null]);
     await waitFor(() => expect(document.activeElement).toBe(inSheet().getByTestId("deposit-submit")));
     expect(inSheet().queryByRole("alert")).toBeNull();
     await userEvent.click(inSheet().getByTestId("step-back"));
@@ -180,7 +180,7 @@ describe("when it does not go through", () => {
     await userEvent.click(inSheet().getByTestId("progress-again"));
     expect(inSheet().getByTestId("progress").dataset.state).toBe("working");
     await chain.pass();
-    expect((await inSheet().findByTestId("receipt-amount")).textContent).toBe("400 bonos");
+    expect((await inSheet().findByTestId("receipt-amount")).textContent).toBe("400\u00a0bonos");
     expect(world.position(ME).collateral).toBe(500n * SCALE);
   });
 
@@ -191,7 +191,7 @@ describe("when it does not go through", () => {
     await deposit("400");
     await chain.fail(new PotosiError("AccountFrozen"));
     const problem = inSheet().getByRole("alert");
-    expect(problem.textContent).toBe("No se pudo completar.Quien emite los bonos detuvo esta billetera, así que no puede recibir ni enviar bonos.");
+    expect(problem.textContent).toBe("No se hizoQuien emite los bonos detuvo esta billetera, así que no puede recibir ni enviar bonos.");
     expect(within(problem).getByTestId("mark").dataset.mark).toBe("failed");
   });
 
@@ -201,7 +201,10 @@ describe("when it does not go through", () => {
     show();
     await deposit("400");
     await chain.fail(new PotosiError("Unconfirmed"));
-    expect(inSheet().getByRole("alert").textContent).toContain("Todavía no sabemos cómo terminó.");
+    const problem = inSheet().getByRole("alert");
+    expect(within(problem).getByTestId("progress-title").textContent).toBe("Aún sin confirmar.");
+    expect(problem.textContent).not.toContain("No se hizo");
+    expect(within(problem).getByTestId("mark").dataset.mark).toBe("cancelled");
   });
 
   it("never says that nothing was sent once the first of two steps went through", async () => {
@@ -213,7 +216,7 @@ describe("when it does not go through", () => {
     show(withWallet());
     await userEvent.click(await screen.findByTestId("go-get"));
     await confirmIt("get");
-    expect((await inSheet().findByRole("alert")).textContent).toBe("Cancelaste en tu billetera.El primer paso ya se hizo. Falta el segundo: intenta de nuevo y sigue desde ahí.");
+    expect((await inSheet().findByRole("alert")).textContent).toBe("La cancelaste.El primer paso ya se hizo. Falta el segundo: intenta de nuevo y sigue desde ahí.");
     expect(world.position(ME).collateral).toBe(TEST_WALLET_BONDS);
   });
 });
@@ -231,7 +234,7 @@ describe("the test USDC of Home", () => {
     await userEvent.click(await screen.findByTestId("get-usdc"));
     const dialog = screen.getByTestId<HTMLDialogElement>("progress-dialog");
     expect(dialog.open).toBe(true);
-    expect(within(dialog).getByTestId("progress-title").textContent).toBe("Pidiendo 1.000 USDC de prueba");
+    expect(within(dialog).getByTestId("progress-title").textContent).toBe("Pidiendo 1.000 USDC");
     await act(async () => come());
     await waitFor(() => expect(dialog.open).toBe(false));
     await waitFor(() => expect(screen.getByTestId("held").textContent).toBe("$1.000,00"));
@@ -281,7 +284,7 @@ describe("what explains a figure", () => {
     const info = await screen.findByTestId<HTMLDetailsElement>("value-info");
     // Its listeners come with the effects of the same render.
     await act(async () => {});
-    expect(within(info).getByTestId("growth-legend").textContent).toContain("Esperado al ritmo de hoy, no garantizado");
+    expect(info.textContent).toContain("Son partes de letras del Tesoro de Estados Unidos.");
     const button = info.querySelector("summary")!;
     expect(button.getAttribute("aria-label")).toBe("Más sobre: Tus bonos valen");
     fireEvent.click(button);

@@ -99,7 +99,9 @@ describe("the helper on the loan", () => {
     expect(screen.queryByTestId("helper-choice")).toBeNull();
     expect(screen.queryByTestId("helper-choose-hosted")).toBeNull();
     expect(screen.queryByTestId("helper-no-promise")).toBeNull();
-    expect(sheet().getByTestId("helper-powers").textContent).toBe(`${COPY.en.helper.can} ${COPY.en.helper.cannot}`);
+    // What it does, and under it what it can never do.
+    expect([sheet().getByTestId("helper-powers").textContent, sheet().getByTestId("helper-never").textContent]).toEqual([COPY.en.helper.can, COPY.en.helper.cannot]);
+    expect(COPY.en.helper.cannot).toBe("It can't borrow, withdraw or send anything.");
     expect(sheet().getByTestId("helper-rule").textContent).toContain("passes 95% of your limit and brings it to 85%");
   });
 
@@ -166,8 +168,12 @@ describe("the helper on the loan", () => {
     await waitFor(() => expect(screen.getByTestId("helper-result").textContent).toMatch(/^It added .+ bonds$/));
     expect(world.position(ME).collateral).toBeGreaterThan(held);
     expect((await screen.findAllByTestId("helper-deed"))).toHaveLength(1);
+    // With nothing left to do the button takes no press, and the line under it says why.
+    await waitFor(() => expect(screen.getByTestId("helper-quiet").textContent).toBe("Nothing to do: your debt is under 95% of your limit."));
+    const after = world.position(ME).collateral;
     await user.click(screen.getByTestId("helper-check"));
-    await waitFor(() => expect(screen.getByTestId("helper-result").textContent).toBe("Nothing to do: your debt is not over 95% of your limit."));
+    expect(world.position(ME).collateral).toBe(after);
+    expect(await screen.findAllByTestId("helper-deed")).toHaveLength(1);
   });
 
   it("does not send limits that make no sense", async () => {
