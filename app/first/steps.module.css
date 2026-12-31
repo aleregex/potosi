@@ -90,9 +90,10 @@
   position: absolute;
   z-index: 1;
   bottom: calc(var(--bar) + 8px);
-  left: 50%;
-  display: inline-flex;
-  translate: -50% 0;
+  inset-inline: 0;
+  display: flex;
+  width: fit-content;
+  margin-inline: auto;
   /* At the end there is nothing left to skip. */
   opacity: calc((1 - var(--progress, 0)) * 20);
   /* A picture on its way in passes behind it. */
@@ -139,14 +140,16 @@
 
   /* The words are in the middle of the height of the picture, with the title of the section over the first ones. */
   .step {
-    grid-template-columns: minmax(280px, 1fr) minmax(0, 720px);
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
     grid-template-rows: 1fr auto auto 1fr;
-    gap: 0 56px;
+    gap: 0 48px;
+    /* Past the column towards the edge of a wide window, as the first picture. */
+    margin-inline-end: calc(-1 * clamp(0px, (100vw - 1200px) / 2, 180px));
   }
 
   .title {
     grid-area: 2 / 1;
-    margin-bottom: 56px;
+    margin-bottom: 40px;
   }
 
   .words {
@@ -159,19 +162,6 @@
     align-self: center;
   }
 
-  /* The second one the other way round. */
-  .step:nth-child(even) {
-    grid-template-columns: minmax(0, 720px) minmax(280px, 1fr);
-  }
-
-  .step:nth-child(even) .words {
-    grid-column: 2;
-  }
-
-  .step:nth-child(even) .scene {
-    grid-column: 1 / 2;
-  }
-
   /* As much room over the picture as under it. */
   .track[data-moving] .step {
     align-content: stretch;
@@ -180,5 +170,24 @@
 
   .track[data-moving] .scene {
     width: min(100%, (100svh - 2 * var(--foot)) * 1.15);
+  }
+  /*
+   * The second one the other way round. Its orbit begins a tenth inside the
+   * scene and ends as much before the other side: the column is what is drawn,
+   * so that it begins where the page does and the words are beside it.
+   */
+  .step:nth-child(even) {
+    grid-template-columns: min(64%, (100svh - 120px)) minmax(0, 1fr);
+  }
+
+  .step:nth-child(even) .words {
+    grid-column: 2;
+  }
+
+  .step:nth-child(even) .scene {
+    grid-column: 1 / 2;
+    width: 115%;
+    justify-self: start;
+    margin-inline-start: -11%;
   }
 }

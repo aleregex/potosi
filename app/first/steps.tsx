@@ -208,19 +208,19 @@ export function Steps() {
                 <li key={index} data-step={index + 1} className={styles.step}>
                   {/* The title of the section belongs to the first scene, and leaves with it. */}
                   {index === 0 ? (
-                    <h2 id="how-title" className={`${styles.title} font-serif text-[30px] font-semibold leading-[1.1] lg:text-[56px] lg:tracking-[-0.01em]`}>
+                    <h2 id="how-title" className={`${styles.title} font-serif text-[28px] font-semibold leading-[1.1] lg:text-[32px]`}>
                       {title}
                     </h2>
                   ) : null}
                   <div aria-hidden="true" className={styles.scene}>
                     <Scene />
                   </div>
-                  <div className={`${styles.words} flex flex-col gap-1 lg:gap-3`}>
-                    <h3 className="font-serif text-title font-semibold leading-[1.2] lg:text-[40px] lg:leading-[1.12]">
-                      <span className="numeric mr-2 font-medium text-muted lg:mb-2 lg:block lg:text-[26px]">{index + 1}</span>
+                  <div className={`${styles.words} flex flex-col gap-2 lg:gap-5`}>
+                    <h3 className="font-serif text-[36px] font-semibold leading-[1.1] lg:text-[clamp(44px,4.8vw,72px)] lg:leading-[1.04] lg:tracking-[-0.015em]">
+                      <span className="numeric mr-2 font-medium text-muted lg:mb-3 lg:block lg:text-[32px] lg:leading-none lg:tracking-normal">{index + 1}</span>
                       {name}
                     </h3>
-                    <p className="text-body leading-[1.5] text-muted lg:text-[19px]">{text}</p>
+                    <p className="text-[18px] leading-[1.45] text-muted lg:text-[22px]">{text}</p>
                   </div>
                 </li>
               );

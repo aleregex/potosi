@@ -40,8 +40,8 @@ export function Questions({ read }: { read: PriceInfo | null }) {
   ] as const;
   return (
     <section className="flex flex-col gap-[inherit]" data-testid="questions">
-      <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-14">
-        <Vignette name="yield" className="mx-auto max-w-[400px] lg:max-w-none" />
+      <div className={`grid items-center gap-6 ${styles.yield}`}>
+        <Vignette name="yield" className="" />
         <div className="flex flex-col gap-4 lg:gap-6" data-testid="question-yield">
           <h2 className={`font-serif font-semibold ${styles.statement}`}>
             <span className="text-positive" data-testid="enter-rate">
@@ -49,13 +49,13 @@ export function Questions({ read }: { read: PriceInfo | null }) {
             </span>{" "}
             {t.yield.title}
           </h2>
-          <p className="max-w-[460px] text-pretty text-lead leading-[1.5] text-muted lg:text-[19px]">{t.yield.text}</p>
+          <p className="max-w-[460px] text-pretty text-lead leading-[1.5] text-muted lg:text-[21px]">{t.yield.text}</p>
         </div>
       </div>
-      <div className="grid gap-[72px] lg:grid-cols-2 lg:gap-24">
+      <div className="grid gap-[72px] lg:grid-cols-2 lg:gap-12">
         {answers.map(({ id, title, text, also, figures }) => (
           <div key={id} className="flex flex-col gap-5 lg:gap-7">
-            <Vignette name={id} className="max-w-[260px] lg:max-w-[300px]" />
+            <Vignette name={id} className="-translate-x-[4.3%] max-w-[260px] lg:max-w-[340px]" />
             <div className="flex flex-col gap-3" data-testid={`question-${id}`}>
               <h2 className="font-serif text-[26px] font-semibold leading-[1.15] lg:text-[32px]">{title}</h2>
               <p className="text-pretty text-lead leading-[1.5]">{fill(text, figures)}</p>
@@ -80,20 +80,18 @@ export function Closing() {
   const entered = account !== null;
   return (
     <section className={styles.closing} data-testid="enter-end">
-      <div className="flex w-full flex-col gap-6 max-lg:order-2 max-lg:text-center lg:gap-8">
+      <div className="flex w-full flex-col gap-6 max-lg:order-2 lg:gap-8">
         <h2 className={`font-serif font-semibold ${styles.statement}`}>{entered ? t.closing.back : t.closing.title}</h2>
-        <div className="flex flex-col gap-2 lg:max-w-[360px]">
+        <div className="flex flex-col gap-2.5 lg:max-w-[360px]">
           <ButtonLink href={entered ? "/bonds" : "/login"} look="primary" testId="enter-end-start">
             {entered ? t.resume : t.begin}
           </ButtonLink>
-          <div className="lg:-ml-3 lg:w-fit">
-            <ButtonLink href="/proof" look="plain" testId="enter-proof">
-              {t.proof}
-            </ButtonLink>
-          </div>
+          <ButtonLink href="/proof" look="outlined" testId="enter-proof">
+            {t.proof}
+          </ButtonLink>
         </div>
       </div>
-      <SilverCoin className="w-40 lg:w-[340px]" />
+      <SilverCoin className="w-40 lg:w-[280px]" />
     </section>
   );
 }

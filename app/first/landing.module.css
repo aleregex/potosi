@@ -44,9 +44,16 @@
   padding-block: 24px 40px;
 }
 
+/* The drawing has a tenth of nothing at each side: it fills its column, and begins where the page does. */
+.yield > img {
+  width: 116%;
+  max-width: none;
+  margin-inline: -11.5% -4.5%;
+}
+
 .closing {
   display: grid;
-  justify-items: center;
+  justify-items: start;
   gap: 32px;
   padding-block: 24px;
 }
@@ -61,7 +68,7 @@
     column-gap: 24px;
     row-gap: 32px;
     margin-inline: 0 calc(-1 * var(--past));
-    padding: 0 0 clamp(24px, 9svh, 96px);
+    padding: 0 0 clamp(8px, 5svh, 64px);
     overflow-x: visible;
   }
 
@@ -81,26 +88,32 @@
   }
 
   .headline {
-    font-size: clamp(42px, min(4.3vw, 8vh), 76px);
+    font-size: clamp(42px, min(4.3vw, 7.8vh), 76px);
     line-height: 1.05;
     letter-spacing: -0.015em;
   }
 
   .statement {
-    font-size: clamp(36px, 3.2vw, 48px);
-    line-height: 1.12;
+    font-size: clamp(40px, 4vw, 52px);
+    line-height: 1.08;
   }
 
   .sections {
-    gap: 160px;
-    padding-block: 72px 24px;
+    gap: 112px;
+    padding-block: 32px 24px;
+  }
+
+  /* The columns of the steps, with the picture first. */
+  .yield {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 48px;
   }
 
   .closing {
-    min-height: min(70svh, 640px);
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     justify-items: start;
-    gap: 72px;
+    gap: 48px;
+    padding-block: 0;
   }
 }
