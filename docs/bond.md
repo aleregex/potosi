@@ -18,7 +18,7 @@ A regulated tokenized bond with issuer controls:
 - It is not a security and holds no value. Nothing backs it.
 - No yield accrues inside the token.
 - No KYC or identity checks: the allowlist is whatever the issuer says.
-- The issuer is a single test key, with no multisig, rotation or upgrade path.
+- The issuer is one address for ever: it cannot be replaced, and the contract cannot be upgraded. On testnet it is an account that needs 2 of 3 signatures since 2026-12-31, whose three keys one person holds ([S-18](security.md#s-18)).
 
 It is meant for local tests and testnet only.
 
@@ -143,6 +143,8 @@ stellar contract build   # target/wasm32v1-none/release/potosi_bond.wasm
 ```bash
 scripts/deploy-bond.sh   # builds, funds test identities, deploys, prints the contract ID
 ```
+
+It signs as `potosi-issuer` alone, which testnet refuses since 2026-12-31 ([what to do](running.md#what-stops-working)).
 
 The deployed instance and a scenario run against it are recorded in
 [evidence.md](evidence.md).

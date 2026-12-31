@@ -208,7 +208,7 @@ from a real bond, USTRY, by our own script. IDs are in
 `deployments/testnet.json`, transactions in [evidence.md](evidence.md).
 
 ```
-scripts/deploy-price.sh                     # fresh oracles and price contract
+scripts/deploy-price.sh                     # fresh oracles and price contract. Fails while the admin needs two signatures (docs/running.md)
 node scripts/report-nav.ts                  # one round: copy the real value if newer, refresh the oracles
 node scripts/report-nav.ts --every 30       # repeat every 30 minutes
 node scripts/report-nav.ts --weekend        # publish nothing, keep the oracles fresh

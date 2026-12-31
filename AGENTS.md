@@ -67,7 +67,7 @@ pnpm mainnet:rehearse # the same list on testnet with throwaway accounts (--reco
 pnpm readme:figures   # write README.md from its template in docs/templates, with the numbers of the records (--check; --update runs the tests and counts them; --site after a deployment)
 pnpm readme:shots     # take the pictures of README.md again, from the simulated app; needs Chromium and ffmpeg (docs/img)
 pnpm prices:rehearse  # testnet: the app refreshes old prices by itself, on throwaway contracts (create, age, run; docs/running.md)
-pnpm desk:deploy      # testnet: the desk that sells test bonds for test USDC; only checks without --send, which needs potosi-issuer (docs/running.md)
+pnpm desk:deploy      # testnet: the desk that sells test bonds for test USDC; only checks without --send, which fails while the admin needs two signatures (docs/running.md)
 pnpm desk:rehearse    # the same on throwaway contracts, then a purchase and every refusal (--dir <folder>)
 pnpm cctp status      # USDC from Sepolia to Stellar testnet: status, send, resume (needs cast; docs/cctp.md)
 pnpm x402:api         # the paid price API and its facilitator on testnet (docs/x402.md)
@@ -80,10 +80,10 @@ pnpm blend:demo       # testnet: supply, borrow, a refused over-borrow, repay, w
 pnpm client:pack      # build the npm tarball of lib/potosi into dist-client/; publishes nothing (docs/running.md)
 pnpm client:check     # install that tarball in an empty project and use it (--testnet also reads the vault)
 pnpm builders:add --repo <url> --name <n>  # record a public repository that imports the package (--check; docs/running.md)
-pnpm break-it         # five of the six Break It attacks as real testnet transactions, all but the February replay (--no-admin without potosi-issuer)
+pnpm break-it         # five of the six Break It attacks as real testnet transactions, all but the February replay. Use --no-admin, which runs three: the admin needs two signatures (docs/running.md)
 pnpm record:loan      # save the last complete testnet loan, which /proof shows when testnet does not answer; read only
 pnpm keeper --demo    # the helper's rule on testnet (--user, --helper for a real grant)
-pnpm admin:signers    # testnet: who signs for the admin, the commands for 2 of 3, --check and --record; only reads (docs/running.md)
+pnpm admin:signers    # testnet: who signs for the admin, the commands for 2 of 3 and to undo it, --check (exits 0: it needs 2 of 3) and --record; only reads (docs/running.md)
 pnpm paid:record      # the record that one person paid another in PTSI, who swapped it; only reads (--payer, --payee; docs/markets.md)
 pnpm paid:swap        # the payee's swap of PTSI for test USDC (--identity <name> --amount <ptsi>)
 pnpm paid:rehearse    # the same path with two throwaway testnet accounts; needs the stellar CLI and a fresh price

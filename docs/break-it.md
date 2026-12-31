@@ -113,7 +113,8 @@ on [an earlier version of the contracts](security.md#shown-on-testnet), which ha
 attacked, and each attack's verdict and steps, with transaction hashes and contract errors. The February attack is not in
 it: it moves all three price sources, and those of the shared contracts serve everybody. It is written only when all
 five attacks were rejected; any other run leaves the file as it was. Record again and rebuild the app after the contracts
-are redeployed.
+are redeployed. Since 2026-12-31 a full run needs the admin's 2 of 3 signatures undone first, because the script signs
+with one key ([what stops working](running.md#what-stops-working)); `--no-admin` still runs three of the attacks.
 
 The page reads the file when the app is built. A summary of it stands above the attacks, in the HTML itself, so it can be
 read without scripts: the date, that it is a recording, each verdict and a link per transaction. Each attack's recorded

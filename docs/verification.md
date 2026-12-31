@@ -161,10 +161,12 @@ What ties the file to the network, without asking it:
 ## Break It on testnet
 
 ```bash
-pnpm break-it              # five of Break It's six attacks (not February), needs the potosi-issuer identity
 pnpm break-it --no-admin   # the three that need no identity
+pnpm break-it              # five of Break It's six attacks (not February), signed by the potosi-issuer identity alone
 pnpm break-it --record     # all five, then save the run that the app shows when testnet fails
 ```
+
+**The last two fail since 2026-12-31**, because the admin and issuer needs two signatures and the script gives one ([what to do](running.md#what-stops-working)). The recorded run is from before that, the same morning.
 
 These are the attacks against the shared contracts. The app runs them live too, on [contracts each visitor creates](break-it.md#live-on-testnet).
 
@@ -197,9 +199,9 @@ The lying oracle writes to the shared stand-in for the seconds the reads take, a
 | The app | <!-- figure:built-screens -->15<!-- /figure --> screens from the first tap to the refused request, in English and Spanish, and <!-- figure:built-advanced -->16<!-- /figure --> pages behind them | [The screens](app.md#the-fifteen-screens), `pnpm dev` |
 | The first tap to dollars | A test makes the whole walk with real testnet transactions, checks that each one succeeded and that the bonds came back, and fails above <!-- figure:one-tap-limit -->90 seconds<!-- /figure --> | [The test](../tests/e2e/one-tap.spec.ts), `pnpm test:e2e:testnet` |
 | Contracts on testnet | <!-- figure:built-contracts -->4<!-- /figure --> of ours: vault, PTSI, price and test bond. Also <!-- figure:built-price-sources -->3<!-- /figure --> stand-in price sources, and a desk that sells the test bond for test USDC | [Addresses](running.md#what-is-deployed-on-testnet) |
-| Attacks | <!-- figure:attacks-recorded -->5<!-- /figure --> recorded on testnet, all refused, and the replay of February. Anybody can run them on their own copy of the contracts | [Break It](https://potosi-lemon.vercel.app/break-it), `pnpm break-it` |
-| Evidence that checks itself | <!-- figure:judge-checks -->17<!-- /figure --> checks without a network, and <!-- figure:claims -->126<!-- /figure --> claims, most of them against testnet | `pnpm judge`, `pnpm proof` |
-| Tests | <!-- figure:tests-app -->2,790<!-- /figure --> of the app and <!-- figure:tests-contracts -->627<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->29<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
+| Attacks | <!-- figure:attacks-recorded -->5<!-- /figure --> recorded on testnet, all refused, and the replay of February. Anybody can run them on their own copy of the contracts | [Break It](https://potosi-lemon.vercel.app/break-it), `pnpm break-it --no-admin` for three of them |
+| Evidence that checks itself | <!-- figure:judge-checks -->17<!-- /figure --> checks without a network, and <!-- figure:claims -->130<!-- /figure --> claims, most of them against testnet | `pnpm judge`, `pnpm proof` |
+| Tests | <!-- figure:tests-app -->2,791<!-- /figure --> of the app and <!-- figure:tests-contracts -->627<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->29<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
 | Mutation testing | Small faults put in the code on purpose, and caught by the tests: price contract <!-- figure:mutants-price -->316 of 318<!-- /figure -->, vault <!-- figure:mutants-vault -->388 of 393<!-- /figure -->, the app's copy of the price rules <!-- figure:mutants-pricing -->223 of 237<!-- /figure --> | [Each one left](#mutation-testing), `pnpm mutants` |
 | Coverage | Tests run <!-- figure:coverage-lines -->98.6%<!-- /figure --> of the lines of the price and vault contracts, and <!-- figure:coverage-app -->87.8%<!-- /figure --> of the app's data layer | [By file](#coverage), `pnpm coverage` |
 | Reproducible builds | The source gives the <!-- figure:built-compiled -->5<!-- /figure --> compiled contracts that testnet runs, byte for byte, on a Mac with Apple silicon. On Linux the vault may differ | [How](security.md#reproducible-builds), `pnpm wasm:hashes` |
@@ -221,7 +223,7 @@ The lying oracle writes to the shared stand-in for the seconds the reads take, a
 | `pnpm test` | Pricing and vault rules of the mock data layer, component tests, and the arithmetic of the scripts (among it Blend's threshold and health factor, and that faucet claims stop at a refusal) |
 | `pnpm build` | The production build |
 | `pnpm judge` | The recorded evidence against itself, without a network ([above](#the-offline-check)) |
-| `pnpm path:testnet` | The user path on the deployed vault and the rejections that must happen; that `config()` has `close_ltv_bps` 9200, and that `close` on a new position at the largest debt starts no clock; with `potosi-issuer`, also the agent permission, a freeze with a clawback and the exit-only mode. Run by hand |
+| `pnpm path:testnet` | The user path on the deployed vault and the rejections that must happen; that `config()` has `close_ltv_bps` 9200, and that `close` on a new position at the largest debt starts no clock; with `potosi-issuer`, also the agent permission, a freeze with a clawback and the exit-only mode, a part that fails since the admin needs [two signatures](running.md#what-stops-working). Run by hand |
 | `pnpm keeper --demo` | The helper's rule with real testnet transactions: a top-up, a check that sends nothing and a capped top-up. Run by hand; [what it does not show](agent.md#what-the-demo-shows) |
 | `pnpm x402:demo` | The paid price API on testnet: a 402, a paid call, balances, and each refusal against the running server. Run by hand; [what it does not show](x402.md#proven-and-not-proven) |
 | `pnpm peg:check` | The price of PTSI in the testnet pool: exit 1 above 100 bps from 1. Run by hand |

@@ -21,6 +21,9 @@
  * are. Nothing is recorded until every check at the end has passed: stopped
  * before that it leaves a few unused contracts, and can be run again.
  *
+ * That account needs two signatures since 2026-12-31 and this script gives one,
+ * so --send fails: docs/running.md, "What stops working". --rehearse does not.
+ *
  * Testnet only.
  */
 import { spawnSync } from "node:child_process";

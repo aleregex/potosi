@@ -1,0 +1,28 @@
+{
+  "about": "Who holds the three keys of the testnet admin account, which needs two of them, and the transaction that added two. Made by pnpm admin:signers --record. The keys and the transaction are testnet's; who holds each is as stated by whoever ran it.",
+  "network": "testnet",
+  "account": "GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA",
+  "signers": [
+    {
+      "key": "GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA",
+      "who": "signer 1",
+      "relation": "the author"
+    },
+    {
+      "key": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E",
+      "who": "signer 2",
+      "relation": "the author"
+    },
+    {
+      "key": "GCE5AOGRZYTZQ56NYQ5HW6HYTVRNYGA5RYYEIHBGDP22IMVG3ARNPKG3",
+      "who": "signer 3",
+      "relation": "the author"
+    }
+  ],
+  "recordedAt": "2026-12-31T10:27:58.898Z",
+  "transaction": {
+    "hash": "7811d7a913680d64db193bb3d451ef93a2254edaafc8207501caa5c5242a7a7a",
+    "createdAt": "2026-12-31T08:07:47Z",
+    "envelopeXdr": "AAAAAgAAAACPE3+lfnHKfkkAWlBjptGOPZBH+xDfhym6lteyOwuJLwABhqAAYdX7AAACdAAAAAAAAAAAAAAAAgAAAAAAAAAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAKfx+l2symJSMvZwh294zF8GA2ttg8MRxxlHfJrTBwj0AAAAAQAAAAAAAAAFAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAACAAAAAQAAAAIAAAABAAAAAgAAAAAAAAABAAAAAInQONHOJ5h3zcQ6e3j4nWLcGB2OMEQcJhv1pDKm2CLXAAAAAQAAAAAAAAABOwuJLwAAAEDs2wRQvDAOmJfv1KcrcUeyI5KcKHKWvsXwwaJEi3Ijpvppgql3OhOFVeUxPAoYl7Fe6B/EVr6fc5eu+2MuOhgM"
+  }
+}

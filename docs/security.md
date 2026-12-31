@@ -34,7 +34,7 @@ Test names are `path::test_name`, with paths from `contracts/`. A unit test fail
 
 ### The price admin's key
 
-It can propose another reporter, other sources and other parameters, or another admin. Nothing it proposes has an effect for **five days**, a constant of the code. **This protection rests on the admin being an account of several signatures:** whoever copied a single key can cancel or replace what its owner does, for as long as they like ([S-18](#s-18)). On testnet it is one key. Each proposal is an event, and `pending_rules()` and `pending_admin()` show it with the moment it takes effect. The one thing it does at once is `suspend_reporter()`, which only takes a power away.
+It can propose another reporter, other sources and other parameters, or another admin. Nothing it proposes has an effect for **five days**, a constant of the code. **This protection rests on the admin being an account of several signatures:** whoever copied a single key can cancel or replace what its owner does, for as long as they like ([S-18](#s-18)). On testnet the admin needs 2 of 3 signatures since 2026-12-31, and one person holds the three keys. Each proposal is an event, and `pending_rules()` and `pending_admin()` show it with the moment it takes effect. The one thing it does at once is `suspend_reporter()`, which only takes a power away.
 
 **In those five days it takes nothing**, with the reporter's key as well (`vault/src/test/report_limits.rs::a_stolen_price_admin_key_takes_nothing_and_borrowers_can_leave`). Everybody can leave to the last second and after it: borrowers with `repay` and `withdraw`, holders of PTSI with `exit` (`vault/src/test/report_limits.rs::whoever_holds_ptsi_can_leave_while_both_keys_are_stolen`).
 
@@ -68,8 +68,8 @@ It can propose another reporter, other sources and other parameters, or another 
 
 **Keys**
 
-- Each admin is one key, not a multisignature. On testnet one key, `GCHRG75F…`, is the bond issuer, the price admin and the vault admin. The reporter is another, `GA6ZN5UF…`. A third, `GAW5VB2H…`, sets all three stand-in oracles and [can do nothing else](#keys-on-the-hosted-site).
-- An admin is replaced in two steps, five days apart. A key that somebody copied can undo that ([S-18](#s-18)). No contract can be upgraded. If the vault admin's key is lost while a loss is unbooked that no frozen holder can cover, exits can stay closed for good.
+- **One person is every admin.** On testnet one account, `GCHRG75F…`, is the bond issuer, the price admin and the vault admin. It needs 2 of 3 signatures since 2026-12-31 ([S-18](#s-18)), and the three keys are the author's own, on three devices by the author's word. That protects against one lost or copied device, and not against that person. The reporter is another account, `GA6ZN5UF…`, with one key. A third, `GAW5VB2H…`, with one key too, sets all three stand-in oracles and [can do nothing else](#keys-on-the-hosted-site).
+- An admin is replaced in two steps, five days apart. Whoever can sign for the admin can undo that, and on testnet it takes two of its keys ([S-18](#s-18)). No contract can be upgraded. If two of the three keys are lost while a loss is unbooked that no frozen holder can cover, exits can stay closed for good.
 
 **Prices**
 
@@ -144,7 +144,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | [S-15](#s-15) | High; needs the price admin's key | Changing the price rules takes nearly every bond, a safe loan's collateral included, with no delay | fixed in `6cf2fcf` and `d9418cd`, deployed on 2026-12-30 |
 | [S-16](#s-16) | High; needs the reporter's key | The app's own refresh makes the sources repeat a false official value | fixed in `d2c9c48`, in use since 2026-12-30 |
 | [S-17](#s-17) | High; never deployed | The first version of this release left holders of PTSI no way out during the delay | closed before it was deployed, `ce93ffd` and `5d6ac67` |
-| [S-18](#s-18) | Medium; needs an admin's key | Whoever copied an admin's key can undo its replacement | open |
+| [S-18](#s-18) | Medium; needs an admin's key | Whoever copied an admin's key can undo its replacement | fixed on testnet on 2026-12-31 by its admin account, which needs 2 of 3 signatures. The code is the same: an admin of one key still has it |
 | [S-19](#s-19) | Low; needs the reporter's key | `settle` follows a value that nothing checks | fixed in `ce93ffd`, deployed on 2026-12-30 |
 | [S-20](#s-20) | Medium; not with three sources | A minority of the sources can become the market | fixed in `0254e87`, deployed on 2026-12-30 |
 | [S-21](#s-21) | Low; needs the reporter's key | Two short dips close a loan near the line | open |
@@ -333,7 +333,7 @@ The same six rounds, now:
 
 - `vault/src/test/report_limits.rs::a_stolen_price_admin_key_takes_nothing_and_borrowers_can_leave`: the same steps.
 - `price/src/test/delay.rs::no_sequence_of_calls_changes_a_rule_before_the_delay` and `price/src/test/bounds.rs::no_value_outside_a_bound_is_ever_in_force`: random calls and random sets.
-- **On testnet** the same account, with one key, is the price admin, the vault's admin and the bond's issuer. The delay gives time to see what a thief proposes, not a way to be rid of the thief: [S-18](#s-18). The [mainnet plan](mainnet.md#keys) asks for 2 of 3.
+- **On testnet** the same account is the price admin, the vault's admin and the bond's issuer. The delay gives time to see what a thief proposes, not a way to be rid of the thief. That takes an account of several signatures, which testnet's admin is since 2026-12-31 ([S-18](#s-18)) and the [mainnet plan](mainnet.md#keys) asks for.
 
 ### S-16
 
@@ -358,9 +358,13 @@ The same six rounds, now:
 
 ### S-18
 
-**Whoever copied an admin's key can undo its replacement.** The owner and the thief sign with the same key, so each can cancel or replace what the other proposes, for good. While somebody cancels, the thief gets nothing in force, and the owner cannot replace the reporter, the sources or the admin either. The thief needs to be missed once for five days. With one key there is no way out of this in the contract.
+**Whoever copied an admin's key can undo its replacement. Fixed on testnet on 2026-12-31, by the account and not by the code.** With an admin of one key, the owner and the thief sign with the same key, so each can cancel or replace what the other proposes, for good. While somebody cancels, the thief gets nothing in force, and the owner cannot replace the reporter, the sources or the admin either. The thief needs to be missed once for five days. With one key there is no way out of this in the contract.
 
-- **What to do:** an account that needs 2 of 3 signatures as admin, from the first day.
+- **What was done:** the admin of the contracts on testnet needs 2 of 3 signatures, for contract calls and for changing its own signers, since [`7811d7a9…`](https://stellar.expert/explorer/testnet/tx/7811d7a913680d64db193bb3d451ef93a2254edaafc8207501caa5c5242a7a7a). One copied key signs nothing alone, and the other two can replace it. `pnpm admin:signers --check` reads it from the network, and `pnpm judge` checks [the record](evidence/admin-signers.json).
+- **Each added key signs:** [`9744093e…`](https://stellar.expert/explorer/testnet/tx/9744093e99494b5c408511e7a8df8e88c53c26bd137dce659797505c73d940aa) carries the signatures of the admin's own key and of the second, [`f0c88088…`](https://stellar.expert/explorer/testnet/tx/f0c880885cfc89e529cb01766da2bbe4ddc2c3603d83e21510161d6f88335fe2) those of its own and of the third. Both change nothing.
+- **Nothing was left waiting** from the time with one key: `pending_rules()` and `pending_admin()` of the price contract and `pending_admin()` of the vault answered nothing on 2026-12-31, after the change.
+- **What it does not protect against: the person.** The author holds the three keys, on three devices by the author's word, which nothing on the network can show. It covers one device lost or copied. It is not three people who watch each other, and two keys copied are the admin.
+- **The code did not change.** Whoever deploys these contracts with an admin of one key has this finding. Use an account that needs 2 of 3 signatures from the first day: here it had one key from the deployment until the change, the same morning.
 - A proposal of an admin does not expire, and rules that were waiting survive a change of admin. The new admin has to look at `pending_rules()` (`price/src/test/delay.rs::the_new_admin_can_cancel_what_the_old_one_proposed`).
 
 ### S-19

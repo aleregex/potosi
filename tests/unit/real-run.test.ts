@@ -24,6 +24,11 @@ describe("a whole loan", () => {
     expect(runProblems(run, contracts, SITE)).toEqual([]);
   });
 
+  it("ends when its bonds came back, not when bonds set aside afterwards did", () => {
+    const again = [byName.deposit, byName.withdraw].map((tx, at) => ({ ...tx, ledger: byName.withdraw.ledger + 10 * (at + 1) }));
+    expect(findRun("wallet", loan.account, [...loan.transactions, ...again], contracts, SITE)).toEqual({ transactions: run.transactions });
+  });
+
   it.each([
     ["deposit", /bonds set aside/],
     ["mint", /dollars taken out/],

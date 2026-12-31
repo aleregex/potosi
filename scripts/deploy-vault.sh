@@ -11,6 +11,9 @@
 # A vault can only be named in PTSI once, so both are always deployed together.
 # The pair a --fresh run replaces stays listed under superseded.contracts.
 #
+# It signs as potosi-issuer alone. That account needs two signatures since
+# 2026-12-31, so this fails: docs/running.md, "What stops working".
+#
 # Needs: the Stellar CLI, Rust with the wasm32v1-none target, node, curl, perl
 # and shasum. Test identities are created by the CLI and stay in its own config
 # directory; no secret is read, printed or written by this script.

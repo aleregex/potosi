@@ -181,7 +181,9 @@ export function findRun(kind: Kind, account: string, transactions: readonly Reco
     return one ? chain(from - 1, one.call.ledger, { [STEPS[from]]: one.tx, ...found }) : null;
   };
   const whole = chain(STEPS.length - 1, Infinity, {});
-  if (whole) return { transactions: whole };
+  // The bonds may be set aside and taken back again later: the release of this loan is the first after what was given back.
+  const release = whole && calls.find(({ call }) => call.ledger > soundCall(whole.repay).ledger && isStep("withdraw", call, account, contracts));
+  if (release) return { transactions: { ...whole, withdraw: release.tx } };
   let after = 0;
   while (missing < STEPS.length) {
     const one = calls.find(({ call }) => call.ledger > after && isStep(STEPS[missing], call, account, contracts));
