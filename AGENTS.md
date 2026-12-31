@@ -49,6 +49,7 @@ pnpm verify           # all of the above, in order
 pnpm rehearse         # clone into a temporary directory and run the commands of docs/running.md there (docs/verification.md)
 pnpm judge            # recheck the recorded evidence with Node and pnpm alone, no network and no test run (--tests runs the app's, --live, --json; JUDGE.md)
 pnpm testers:add      # name somebody who tried it and agreed, after checking their loan on testnet (--issue <n>, --name --account, --check; docs/running.md)
+pnpm reviews:add      # record a review from outside from its issue, and the state of each finding (--source <issue> --name --relation, --set <id>=<state>, --check, --dry-run; docs/running.md)
 pnpm record:judge-loan # make the loan pnpm judge decodes, on testnet with a throwaway account
 pnpm record:wasm      # save the code testnet runs in deployments/wasm; after a redeploy
 pnpm release:rehearse # testnet: the deployed release on contracts of its own, a loan and both attacks (--record; docs/release.md)
@@ -150,6 +151,15 @@ Every attack run was rejected as expected.
 ```
 
 What the contracts do not defend against, and the open findings, are in [docs/security.md](docs/security.md).
+
+### Reviewing from outside
+
+| | |
+|---|---|
+| Where to start | [docs/security.md](docs/security.md): who can do what, what is accepted, and the findings already open. Then `contracts/vault/src` and `contracts/price/src` |
+| Commands | `pnpm judge`, `pnpm test`, `pnpm test:contracts`, as above. None needs a key |
+| Where a finding is filed | A plain issue titled `Outside review: <name>`, with the parts Scope, About me and Findings, and a `###` heading per finding ([what the issue has to say](docs/running.md#recording-a-review-from-outside)) |
+| Where its state is | [docs/review-status.md](docs/review-status.md), with the command that checks each answer |
 
 ### Rules
 

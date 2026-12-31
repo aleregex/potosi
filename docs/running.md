@@ -24,11 +24,12 @@ Published app: https://potosi-lemon.vercel.app
 12. [Adding a tester](#adding-a-tester)
 13. [Publishing the client package](#publishing-the-client-package)
 14. [Adding a builder](#adding-a-builder)
-15. [Publishing the app](#publishing-the-app)
-16. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
-17. [What is not finished](#what-is-not-finished)
-18. [When something does not work](#when-something-does-not-work)
-19. [Repository layout and documentation](#repository-layout-and-documentation)
+15. [Recording a review from outside](#recording-a-review-from-outside)
+16. [Publishing the app](#publishing-the-app)
+17. [What works today, and what is simulated](#what-works-today-and-what-is-simulated)
+18. [What is not finished](#what-is-not-finished)
+19. [When something does not work](#when-something-does-not-work)
+20. [Repository layout and documentation](#repository-layout-and-documentation)
 
 ## Run it in one minute
 
@@ -162,7 +163,8 @@ pnpm market:round-trips --check # who sold a bond for dollars and bought it back
 pnpm mainnet:plan        # what a small mainnet run would cost, read only (docs/mainnet.md)
 pnpm testers:add --check # checks every named tester again, on testnet and GitHub (see below)
 pnpm builders:add --check # reads every recorded builder's repository again (see below)
-pnpm readme:figures      # writes README.md from docs/templates/README.template.md and the records, and the numbers of JUDGE.md and four pages of docs/; --check only compares; --update counts the tests again; --site after each deployment
+pnpm reviews:add --check # reads the issue of every recorded review from outside again, and takes in what the reviewer confirmed (see below)
+pnpm readme:figures      # writes README.md from docs/templates/README.template.md and the records, and the numbers of JUDGE.md and six pages of docs/; --check only compares; --update counts the tests again; --site after each deployment
 ```
 
 ### Proofs with real testnet transactions
@@ -483,6 +485,46 @@ pnpm builders:add --repo https://github.com/somebody/their-app --name "Their nam
 ```
 
 The command clones the repository into a temporary folder without signing in and without checking out or running anything, and refuses it when it is not public over https, is under the name of this repository's owner, has no `package.json` that lists `@aleregex/potosi-client`, or no source file that imports it. `--built` and `--relation` are recorded as "not stated" when left out; `--dry-run` writes nothing. Then `pnpm judge --live`, and commit `docs/evidence/builders.json`. To take somebody out, delete their entry. What an entry shows and what it does not: [evidence.md](evidence.md#builders).
+
+## Recording a review from outside
+
+For the owner. It needs a network, git with the full history, and no key or account. The reviewer opens a plain issue titled `Outside review: <name>` and writes all of it, in three parts: **Scope**, **About me** and **Findings**. Then:
+
+```bash
+pnpm reviews:add --source https://github.com/aleregex/potosi/issues/12 --name "Their name" --relation "a classmate" --dry-run
+```
+
+It reads the issue through GitHub's public API, without a token (`GITHUB_TOKEN` or `GH_TOKEN`, if set, only raises the hourly limit), and prints the entry. Without `--dry-run` it writes it to `docs/evidence/reviews.json`, with every finding open and numbered `R1-1`, `R1-2` for the first review, `R2-1` for the second. The text of the issue is copied, never followed or run.
+
+It refuses, and says why, when:
+
+- the author is the owner of the repository, or GitHub says that they can write to it (`OWNER`, `MEMBER` or `COLLABORATOR`);
+- the issue does not say one of these: the commit read; what was read or run, and what was not covered; how long it took; the relation to the author, and with "yes" or "no" whether they were paid; how they agree to be named, which has to be the `--name` given;
+- the commit is not in this repository;
+- a finding is not a heading of the third level, is numbered out of order, or lacks its severity or its place.
+
+`--read "<in short>"` gives fewer words for `README.md` than the reviewer's own on what they read, which it shows otherwise.
+
+What the project answers goes in one finding at a time:
+
+```bash
+pnpm reviews:add --set R1-3=fixed --commit <sha> --test "tests/unit/a.test.ts::name of the test" --command "pnpm exec vitest run tests/unit/a.test.ts"
+pnpm reviews:add --set R1-7=accepted --reason "why it stays"
+pnpm reviews:add --severity R1-7="Low" --reason "why ours is another"   # the reviewer's stays beside it
+```
+
+The states are `open`, `fixed`, `accepted`, `not true today`, `not true` and `waiting for the contract release`. `fixed` is refused without a commit in the history of the branch, a test that exists (the file, and the name in it) and its command, which is shown and never run. `accepted` and the two of `not true` need `--reason`. None of these asks the network.
+
+`pnpm reviews:add --check` reads every issue again. It exits 1 and says what changed when the author edited what is recorded, or when GitHub does not answer. It moves to `confirmed by the reviewer` the findings that a comment of theirs confirms ([the exact rule](review-status.md)), and prints under `READ IT YOURSELF` the comments that come close and do not count. `--dry-run` goes with any of these.
+
+After each change:
+
+```bash
+pnpm readme:figures      # README.md, security.md and review-status.md say what the record says
+pnpm judge --live        # reads each issue once more
+```
+
+and commit `README.md`, `docs/security.md`, `docs/review-status.md` and `docs/evidence/reviews.json`. What an entry shows, and what it does not: [evidence.md](evidence.md#reviews-from-outside).
 
 ## Publishing the app
 
