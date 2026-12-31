@@ -5,6 +5,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { Badge, Button, Notice, PageHeader, SECTION, SECTION_TITLE, Stat } from "@/app/ui/primitives";
 import { ATTACKS, formatAmount, runAttack, type Attack, type AttackId, type AttackOutcome, type OracleEvidence } from "@/lib/potosi";
 import type { BreakItRecord, LoadedRecord } from "@/lib/potosi/break-it-record";
+import { ClosingCase } from "./closing";
 import { FebruaryPanel } from "./february";
 import { LiveRun } from "./live-run";
 import { NoRecord } from "./no-record";
@@ -174,6 +175,7 @@ export function BreakItScreen({ recorded, summary = null }: { recorded?: LoadedR
       <PageHeader title="Break It" lead="Try six attacks and see Potosí's rules stop each one." />
       {summary === null ? null : <RecordedSummary record={summary} />}
       {live ? <LiveRun scenario={breakIt} recorded={recorded} fallback={fallback} /> : mode === "mock" ? <Simulation /> : fallback}
+      <ClosingCase live={mode === "testnet"} />
     </div>
   );
 }

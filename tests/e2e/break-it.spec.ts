@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import deployment from "../../deployments/testnet.json";
 import { ATTACK_IDS } from "../../lib/potosi/break-it-record";
 import { LIVE, failedOnTestnet, sourceOf, succeededOnTestnet } from "./mode";
+import { fits } from "./nav";
 
 const CODES = {
   "over-mint": "AboveLimit (4)",
@@ -255,4 +256,18 @@ test("on testnet two visitors at once have separate contracts", async ({ browser
   // One visitor's source lies and one's account is frozen while the other goes on.
   await Promise.all(pages.map(allLiveAttacks));
   await Promise.all(contexts.map((context) => context.close()));
+});
+
+test("a loan over the line is closed, and the page says who paid and who got the bonds", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/break-it");
+  await expect(page.getByTestId("closing-live")).toHaveCount(LIVE ? 1 : 0);
+  await page.getByTestId("closing-run").click();
+  await expect(page.getByTestId("closing-reported")).toContainText("NotClosable (306)");
+  // The largest loan on 1,000 bonds at 1.0850000, paid by somebody else.
+  await expect(page.getByTestId("closing-closer")).toContainText("$976.50");
+  await expect(page.getByTestId("closing-borrower")).toContainText("$976.50");
+  await expect(page.getByTestId("closing-kept")).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  expect(errors).toEqual([]);
 });
