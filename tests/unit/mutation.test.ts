@@ -3,11 +3,13 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { coverageProblems, COVERAGE_FILE, percent, sum, type CoverageRecord } from "../../scripts/lib/coverage";
-import { mutationProblems, MUTATION_FILE, readOutcomes, sourcesOf, withReasons, type MutationRecord, type Survivor } from "../../scripts/lib/mutation";
+import { mutationProblems, MUTATION_FILE, readOutcomes, settledOutcome, sourcesOf, vitestOutcome, withReasons, type MutationRecord, type Survivor } from "../../scripts/lib/mutation";
 import { mutantsOf } from "../../scripts/lib/mutation-ts";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const mutation = JSON.parse(readFileSync(join(ROOT, MUTATION_FILE), "utf8")) as MutationRecord;
+/** What Vitest 5.1.2 wrote for one small test file of each kind, without the stacks. */
+const reports = JSON.parse(readFileSync(join(import.meta.dirname, "vitest-runs.fixture.json"), "utf8")) as Record<string, unknown>;
 const coverage = JSON.parse(readFileSync(join(ROOT, COVERAGE_FILE), "utf8")) as CoverageRecord;
 
 describe("the recorded mutation runs", () => {
@@ -40,6 +42,15 @@ describe("the recorded mutation runs", () => {
     expect(changed(({ vault }) => (vault.sources["contracts/vault/src/lib.rs"] = "0"))).toBe("vault: the source changed after the run. Run pnpm mutants --only vault");
   });
 
+  it("are refused when a mutant that timed out did not run again alone, or its outcome is another", () => {
+    const alone = mutation.world.survivors.filter(({ outcome }) => outcome === "timeout");
+    const [late] = alone;
+    expect(changed(({ world }) => (world.rerun = alone))).toBe("");
+    expect(changed(({ world }) => (world.rerun = []))).toContain("timed out and did not run again alone");
+    expect(changed(({ world }) => (world.rerun = [...alone, { ...late, line: 1, outcome: "caught" }]))).toBe("");
+    expect(changed(({ world }) => (world.rerun = [...alone, { ...late, line: 1, outcome: "missed" }]))).toContain("is not recorded with the outcome it had alone");
+  });
+
   it("are refused when a test that ran changed, went away or was added", () => {
     const [file] = Object.keys(mutation.price.tests);
     expect(changed(({ price }) => (price.tests[file] = "0"))).toBe(`price: tests changed after the run (${file}). Run pnpm mutants --only price`);
@@ -58,6 +69,71 @@ it("keeps a written reason for the same change on the same text, wherever it mov
   ];
   expect(withReasons([{ ...survivor, line: 1, column: 9 }, survivor], earlier).map(({ reason }) => reason)).toEqual(["two", "one"]);
   expect(withReasons([{ ...survivor, source: "a > c" }], earlier)[0].reason).toBe("");
+});
+
+describe("the outcome of a run of Vitest", () => {
+  const outcome = (name: string) => vitestOutcome(1, JSON.stringify(reports[name]));
+
+  it.each(["assertion", "thrown", "fileDoesNotLoad"])("is caught when something failed for a reason of its own: %s", (name) => {
+    expect(outcome(name)).toBe("caught");
+  });
+
+  it.each(["testTimeout", "hookTimeout", "timeoutThenHookFails"])("is a timeout when all that failed is out of time: %s", (name) => {
+    expect(outcome(name)).toBe("timeout");
+  });
+
+  it.each(["workerDies", "unhandledRejection"])("is not caught when the run failed and no test did: %s", (name) => {
+    expect(outcome(name)).toBe("timeout");
+  });
+
+  it("is caught when one test is out of time and another fails", () => {
+    const [slow, wrong] = ["testTimeout", "assertion"].map((name) => reports[name] as { testResults: unknown[] });
+    expect(vitestOutcome(1, JSON.stringify({ testResults: [...slow.testResults, ...wrong.testResults] }))).toBe("caught");
+  });
+
+  it("is missed when all passed, and a timeout when the run was stopped or wrote nothing", () => {
+    expect(vitestOutcome(0, null)).toBe("missed");
+    expect(vitestOutcome(null, JSON.stringify(reports.assertion))).toBe("timeout");
+    expect(vitestOutcome(1, null)).toBe("timeout");
+  });
+
+  it("is not fooled by an error that only mentions a time", () => {
+    const report = structuredClone(reports.thrown) as { testResults: { assertionResults: { failureMessages: string[] }[] }[] };
+    report.testResults[0].assertionResults[0].failureMessages = ["AssertionError: expected 'Test timed out in 5ms' to be 'ok'"];
+    expect(vitestOutcome(1, JSON.stringify(report))).toBe("caught");
+  });
+});
+
+describe("a run that stops at the first failed test", () => {
+  // Vitest 5.1.2 with --bail=1 can end before it writes down the test that failed: every file "failed", with no message and no failed test.
+  const cutShort = JSON.stringify({ testResults: [{ status: "failed", message: "", assertionResults: [{ status: "pending", failureMessages: [] }] }] });
+  const settle = async (...answers: { code: number | null; report: string | null }[]) => {
+    const asked: boolean[] = [];
+    const outcome = await settledOutcome(async (bail) => {
+      asked.push(bail);
+      return answers[asked.length - 1];
+    });
+    return { outcome, asked };
+  };
+
+  it("runs again to the end when the report does not say which test failed", async () => {
+    expect(await settle({ code: 1, report: cutShort }, { code: 1, report: JSON.stringify(reports.assertion) })).toEqual({ outcome: "caught", asked: [true, false] });
+  });
+
+  it("is a timeout when the whole run names no failed test either", async () => {
+    expect(await settle({ code: 1, report: cutShort }, { code: 1, report: JSON.stringify(reports.testTimeout) })).toEqual({ outcome: "timeout", asked: [true, false] });
+    expect(await settle({ code: 1, report: cutShort }, { code: null, report: null })).toEqual({ outcome: "timeout", asked: [true, false] });
+  });
+
+  it("is not missed because the second run passed", async () => {
+    expect(await settle({ code: 1, report: cutShort }, { code: 0, report: null })).toEqual({ outcome: "timeout", asked: [true, false] });
+  });
+
+  it("runs once when the first run settles it, or had to be stopped", async () => {
+    expect(await settle({ code: 1, report: JSON.stringify(reports.assertion) })).toEqual({ outcome: "caught", asked: [true] });
+    expect(await settle({ code: 0, report: null })).toEqual({ outcome: "missed", asked: [true] });
+    expect(await settle({ code: null, report: null })).toEqual({ outcome: "timeout", asked: [true] });
+  });
 });
 
 it("reads the report of cargo-mutants", () => {

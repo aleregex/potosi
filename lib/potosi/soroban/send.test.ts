@@ -144,7 +144,7 @@ describe("the transfers of the token", () => {
     const who = nativeToScVal(ME, { type: "address" }).toXdr("base64");
     const name = nativeToScVal("transfer", { type: "symbol" }).toXdr("base64");
     expect(asked!.filters.map(({ contractIds, topics }) => ({ contractIds, topics }))).toEqual([
-      { contractIds: [vault, bond, desk!.contractId], topics: [["*", who, "**"]] },
+      { contractIds: [vault, bond, desk!.contractId], topics: [["*", who, "**"], ["*", "*", who, "**"]] },
       { contractIds: [ptsi], topics: [[name, who, "**"], [name, "*", who, "**"]] },
     ]);
   });

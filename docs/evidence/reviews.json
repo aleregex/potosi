@@ -1,1 +1,122 @@
-[]
+[
+  {
+    "source": "https://github.com/aleregex/potosi/issues/1",
+    "account": "dexalien",
+    "name": "dexalien",
+    "relation": "friend of the author, not part of the project",
+    "relationAsWritten": "friend of the author, not part of the project.",
+    "paid": false,
+    "paidAsWritten": "no.",
+    "date": "2026-12-31",
+    "commits": [
+      "3adf8349d8b740bd8c13cbe48c3b7a3d5e0bc9dc",
+      "448ce39dc38fae9b5c333bd944daccde7687c389"
+    ],
+    "commitAsWritten": "`3adf8349d8b740bd8c13cbe48c3b7a3d5e0bc9dc`. The reading and the contract tests were done on `448ce39`; `contracts/`, `services/` and the files of findings 1 and 3 to 6 are the same in both.",
+    "read": "`docs/security.md`; of the contracts, `vault/src` (`lib`, `math`, `freeze`, `external`, `agent`, `storage`, `admin`, `types`), `price/src` (`oracle` whole, `pricing` and `lib` in part), `ptsi/src/lib.rs`, `desk/src/lib.rs` and part of `bond/src/lib.rs`; `services/sponsor`; how the app sends, retries and charts (`lib/potosi/soroban/network.ts`, `lib/potosi/pending.ts`, `lib/potosi/growth.ts`, `app/first`).",
+    "ran": "on Linux with Node 22.24.0 and pnpm 10.23.0: `pnpm judge` (15 of 15), `pnpm test` (2,404 passed), `pnpm test:contracts` (602 passed, the 2 long ones skipped), `pnpm check:secrets` (nothing found). Nine test cases of my own for the app and two for the vault, below. The published site by hand as a guest on testnet: buying, borrowing, giving back, selling, swapping, two tabs, a lost answer, no network, and the six attacks of Break It.",
+    "notCovered": "`pnpm judge --live`, `pnpm proof`, `check-contracts.sh --long`, `pnpm mutants` and `pnpm test:e2e`; the build of the contracts against their recorded hashes; sign-in with Pollar, a wallet or a real passkey; a physical phone; the Helper screen; the price refresh, x402 and CCTP; the real USTRY contract. `docs/vault.md`, `docs/price.md` and `docs/parameters.md` were consulted and not read whole.",
+    "time": "about an hour and a quarter of work by the AI agent, on 30 December 2026, the use of the site included.",
+    "tools": "Claude Code (Claude Opus 5.6) read the code, ran the commands, used the site in Chrome and wrote this text. dexalien asked for the review.",
+    "findings": [
+      {
+        "id": "R1-1",
+        "title": "Twenty well-formed requests a minute shut every visitor out of the fee sponsor",
+        "severity": "Medium. Nothing: no account, no signature, no key.",
+        "where": "`services/sponsor/handler.ts:101-104`; `docs/entry.md:157`.",
+        "state": "fixed",
+        "commit": "92f044eb7a4e5a4af25a7d29e58f9a7a5b311924",
+        "test": "tests/unit/outside-sponsor.test.ts::a visitor is served after 20 unsigned requests from 20 other addresses",
+        "command": "pnpm exec vitest run tests/unit/outside-sponsor"
+      },
+      {
+        "id": "R1-2",
+        "title": "The app promises a day that S-2 does not give (S-2 is known; this is what it says to the borrower)",
+        "severity": "Medium. Nothing but PTSI for the debt, and a loan over the close line that was reported once before.",
+        "where": "`contracts/vault/src/lib.rs:339-350` and `:615-617`; the texts in `lib/i18n/en.ts:150`, `:374-376`, `:528` and `:534`, and the same in the other languages.",
+        "state": "waiting for the contract release",
+        "reason": "The vault's next release clears the clock when a loan ends under the line by any path, and the app will then read the clock and say what is true; until it is deployed, the finding stands."
+      },
+      {
+        "id": "R1-3",
+        "title": "A passkey account cannot use the emergency exit",
+        "severity": "Low. Nobody attacks: it needs a passkey account of the site's own kind, and the normal swap closed.",
+        "where": "`services/sponsor/rules.ts:21-36`; the screen is `app/first/exit-sheet.tsx`.",
+        "state": "fixed",
+        "commit": "132e835936200e1ed1aa362ee6f3b3b06472286b",
+        "test": "tests/unit/outside-sponsor.test.ts::which leaves the vault",
+        "command": "pnpm exec vitest run tests/unit/outside-sponsor"
+      },
+      {
+        "id": "R1-4",
+        "title": "After an unknown answer, \"Try again\" can send a second operation while the first can still go through",
+        "severity": "Low. Nobody: a connection that drops after the sponsor received the request, and a quick second press.",
+        "where": "`app/first/use-send.ts:61-69`; `lib/potosi/soroban/passkey/sponsor.ts` (`submit`).",
+        "state": "fixed",
+        "commit": "386ee80c67b88f859e7fa8d6bc81b40cf163f81a",
+        "test": "tests/unit/outside-resend.test.tsx::outside review: a second press does not send again while the first can still be applied",
+        "command": "pnpm exec vitest run tests/unit/outside-resend tests/unit/outside-sponsor-answer services/sponsor/chain"
+      },
+      {
+        "id": "R1-5",
+        "title": "Two tabs of one account can send with the same sequence number",
+        "severity": "Low. Nobody: the same account open in two tabs.",
+        "where": "`lib/potosi/soroban/network.ts:139` and `:341-349`.",
+        "state": "fixed",
+        "commit": "b0821240378bed7878211bd3bf57ec8ba08f28ab",
+        "test": "tests/unit/outside-two-tabs.test.ts::send one operation of an account at a time, and the second is told at once",
+        "command": "pnpm exec vitest run tests/unit/outside-two-tabs"
+      },
+      {
+        "id": "R1-6",
+        "title": "After a swap or an emergency exit, the account's chart stops being the account's",
+        "severity": "Low. Nobody: one `redeem` or `exit`.",
+        "where": "`lib/potosi/growth.ts:51`.",
+        "state": "fixed",
+        "commit": "02e049baaa038c97206f6dfba8ccef9dce861de7",
+        "test": "tests/unit/outside-growth.test.ts::are followed for the owner of a loan that is closed and for whoever closes it",
+        "command": "pnpm exec vitest run tests/unit/outside-growth"
+      },
+      {
+        "id": "R1-7",
+        "title": "A minimal loan leaves a debt the app shows as $0.00",
+        "severity": "Informational. A user's own key.",
+        "where": "`app/first/get-screen.tsx:108`.",
+        "state": "fixed",
+        "commit": "9c2d882a63fdef39c94203d7b1d70ec845bc8af7",
+        "test": "tests/unit/outside-cents.test.tsx::outside review: money under the last decimal shown says so, and nothing else changes",
+        "command": "pnpm exec vitest run tests/unit/outside-cents"
+      },
+      {
+        "id": "R1-8",
+        "title": "The site sends no headers against framing",
+        "severity": "Informational. A page of the attacker's own that the visitor opens. I did not build an attack.",
+        "where": "`next.config.ts` has no `headers()`.",
+        "state": "fixed",
+        "commit": "a4bcea29a4cf4fe6e3054ba516aab8270e138e5f",
+        "test": "tests/e2e/headers.spec.ts::a page that frames the app shows nothing of it",
+        "command": "pnpm test:e2e tests/e2e/headers.spec.ts"
+      },
+      {
+        "id": "R1-9",
+        "title": "A clean clone on Windows fails its own checks",
+        "severity": "Informational. Nobody.",
+        "where": "there is no `.gitattributes`; paths are compared with `/` in the records of `scripts/lib` and in `tests/unit`.",
+        "state": "fixed",
+        "commit": "e8ce4155027819d80b67262d6ac29f6092fa75f7",
+        "test": "tests/unit/windows-names.test.ts::are written with / whatever they came with",
+        "command": "pnpm exec vitest run tests/unit/windows-names"
+      },
+      {
+        "id": "R1-10",
+        "title": "`docs/security.md` says the app has no button for `exit`",
+        "severity": "Informational. Nobody.",
+        "where": "`docs/security.md:345`.",
+        "state": "fixed",
+        "commit": "5b228a7c3c06f36082091fd42eb839a4a9e8f5f0",
+        "test": "tests/unit/security-doc.test.ts::says of the emergency exit what the app has",
+        "command": "pnpm exec vitest run tests/unit/security-doc"
+      }
+    ]
+  }
+]

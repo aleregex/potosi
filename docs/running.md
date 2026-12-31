@@ -615,7 +615,7 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 ## What is not finished
 
 - **Closing a loan over the 92% line** has contract tests, and Break It shows it [as a simulation](break-it.md#closing-a-loan-over-the-line). It has run on testnet only [on an earlier version of the contracts, with a delay of a minute instead of a day](security.md#shown-on-testnet): the ones of today accept no delay under a day.
-- **Leaving without a price, for some.** The app's emergency exit pays from the vault's reserve only: taking the bonds of a loan when the reserve is empty is called [from the command line](release.md#what-changed). The fee sponsor does not pay for `exit` yet, so an account made with a passkey cannot use it.
+- **Leaving without a price, with an empty reserve.** The app's emergency exit pays from the vault's reserve only: taking the bonds of a loan when the reserve is empty is called [from the command line](release.md#what-changed).
 - **A real weekend.** Break It uses the age the price has at that moment. [The weekend case](break-it.md#live-on-testnet) is only in the contract tests.
 - **New dollars depend on prices we write ourselves.** The three sources on testnet are stand-ins, refreshed by the published site when a visitor finds them over an hour old, with a key that can do nothing else. It has done so with every local process stopped, and the whole path then passed against it ([the record](evidence/live-site-run.json), [what keeps testnet alive](#what-keeps-testnet-alive)). With no visitor for 12 hours, the next one waits for the refresh.
 - **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet only [from the command line](simulated.md#the-helper-on-testnet).
