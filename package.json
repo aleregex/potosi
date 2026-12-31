@@ -66,6 +66,7 @@
     "february": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/february.ts",
     "market:figure": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/market-figure.ts",
     "market:assets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/market-assets.ts",
+    "market:round-trips": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/market-round-trips.ts",
     "mainnet:plan": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/mainnet/plan.ts",
     "mainnet:rehearse": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/mainnet/rehearse.ts",
     "readme:figures": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/readme-figures.ts",
