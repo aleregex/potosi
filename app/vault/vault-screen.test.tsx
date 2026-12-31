@@ -164,7 +164,7 @@ describe("My vault screen", () => {
     lowerPrice(world, 3);
     const notice = (await screen.findByTestId("over-close-line-text")).textContent;
     expect(notice).toContain("What you owe is above 92% of your locked bonds' value.");
-    expect(notice).toContain("more than 24 hours after someone reports it");
+    expect(notice).toContain("Once 24 hours have passed since someone reported it");
     expect(notice).toContain(SOLD_RULE);
     expect(notice).toContain("Pay back or lock more bonds to get under it.");
     expect(screen.queryByTestId("above-limit-text")).toBeNull();

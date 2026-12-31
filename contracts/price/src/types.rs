@@ -57,7 +57,8 @@ pub struct Params {
     pub oracle_max_age_secs: u64,
     /// An oracle reading further than this from the accrual price is dropped.
     pub oracle_range_bps: u32,
-    /// Fewer valid readings than this and there is no median.
+    /// Fewer valid readings than this and there is no median. With 1 the list
+    /// holds one source and the bounds of the whole set are tighter.
     pub min_oracles: u32,
     /// How far a new official value may be from any value in force during the
     /// last 24 hours.

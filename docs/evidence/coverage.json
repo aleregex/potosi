@@ -4,20 +4,20 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-28T03:48:10.807Z",
-      "seconds": 75,
+      "date": "2026-12-31T03:31:15.535Z",
+      "seconds": 106,
       "totals": {
         "lines": {
-          "total": 432,
-          "covered": 423
+          "total": 440,
+          "covered": 431
         },
         "functions": {
-          "total": 81,
-          "covered": 72
+          "total": 82,
+          "covered": 73
         },
         "regions": {
-          "total": 948,
-          "covered": 934
+          "total": 958,
+          "covered": 944
         }
       },
       "files": {
@@ -58,16 +58,16 @@
         "contracts/price/src/pricing.rs": {
           "totals": {
             "lines": {
-              "total": 112,
-              "covered": 112
+              "total": 120,
+              "covered": 120
             },
             "functions": {
-              "total": 25,
-              "covered": 25
+              "total": 26,
+              "covered": 26
             },
             "regions": {
-              "total": 209,
-              "covered": 209
+              "total": 219,
+              "covered": 219
             }
           },
           "missedLines": []
@@ -89,35 +89,36 @@
           },
           "missedLines": [
             39,
-            71,
-            80,
-            89,
-            98,
-            106,
-            119,
-            127,
-            135
+            72,
+            81,
+            90,
+            99,
+            107,
+            120,
+            128,
+            136
           ]
         }
       },
       "sources": {
         "contracts/price/src/lib.rs": "7b30e7eace307ccfe6fe5c6929042faa940e8a2fbcc1d95658338bf3100e644f",
-        "contracts/price/src/oracle.rs": "136f8098edf3c4f0868be90e9db0506fd277e50e513cdfad99ac33f70f77cf20",
-        "contracts/price/src/pricing.rs": "3e1709b3570d2a6a624aee60f5b652e6e1b18711004a618964cf7ee1a80882c0",
-        "contracts/price/src/types.rs": "f579b48943fd7e82130f89e0892725a5f2656352dd42cc5a0fb1a14e80bdfc0f"
+        "contracts/price/src/oracle.rs": "1bff256c91cf3455cdcc175039f82c8d015715b2cbfc05274aede8614775839c",
+        "contracts/price/src/pricing.rs": "bca2f27ed1c39b6ed9eeae7ce206c79e84b7f146836721c8ebb5dfd9e45315f3",
+        "contracts/price/src/types.rs": "e8c893e4e932c45bab5f35f4655f577fda7f7303974e81732cc058e376d2513d"
       },
       "tests": {
         "contracts/price/src/test/accrual.rs": "f214eb130f83a28e62e3ba6e2e1b31ac36f1e2498f27b682228578b8ed97ee41",
         "contracts/price/src/test/admin.rs": "fbeb827918cca611a9c7931a0f7515b976fff80c8b2942715922bd8569c0b3cc",
-        "contracts/price/src/test/bounds.rs": "8c7d738124bb9f5dc53ee152b2b79ec8b2a152238e69bd64f7c086744e8071a3",
+        "contracts/price/src/test/bounds.rs": "1484aeff10e6b8813a5e35101ae67a0273916a03f946eaf833591dff0f7a1f02",
         "contracts/price/src/test/delay.rs": "c3e3657668692d427f5488af43585ff036eca67753f4fc92ee2aadfd2b42fbce",
         "contracts/price/src/test/deviation.rs": "505a1ff237cc1fdc988e5b0bf810311442167a6cfab9d46a9678a259fcf14acd",
         "contracts/price/src/test/hostile.rs": "d697cfceef1d0f915fa8ec7f6dea1e941e9bfa5fbd63b6138a8b7d154768b3ae",
-        "contracts/price/src/test/median.rs": "1818c0dcfdcd6111139da7e542b695db82f8e62626304af513e0484b243b6ceb",
+        "contracts/price/src/test/median.rs": "32def38e59901be1471d5583c8d25efc4e0eaa8bdcfbbd05b065e48d31501498",
         "contracts/price/src/test/memory.rs": "19376af072373c1a8ae7a3c0bcb25a7a92d540e041dd94ee28ea904297d02e05",
         "contracts/price/src/test/mint_limit.rs": "c1b68c69dbc79105d085a7343d3f15cc3ac752776edd79baa0c6eb2a2eb855bd",
-        "contracts/price/src/test/mod.rs": "c4d2c5f96f4ac142291dc458a37868d63ead02c606725f605ccee74cfcf412fd",
+        "contracts/price/src/test/mod.rs": "fdb21790c3daeb67f8391fd543bae92cb6c9f31e992fc4ed492d61cf91fcc1e9",
         "contracts/price/src/test/newest.rs": "53f660df6a5f68dd5839b534162485bc1cfd797e82c51e432ae604e3cad39dfa",
+        "contracts/price/src/test/one_feed.rs": "8168770909edf0a10034c01d716d534957586b28ed744c7b1dfb0cdc9879f12f",
         "contracts/price/src/test/oracles.rs": "180a27a61d939a33ee7717cf0b465c957f46be6585168683b4b9d5f25e1f3ca6",
         "contracts/price/src/test/property.rs": "47248c5efd8ba23464458c0d443f347d2b73e7ef3a0f0f47aa1cceed021b6a8f",
         "contracts/price/src/test/report.rs": "1e64d0545977dcf5bf38bf16524f806014c457d276dd13059ad8d437680717a7",
@@ -131,20 +132,20 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-28T03:49:26.186Z",
-      "seconds": 118,
+      "date": "2026-12-31T03:33:01.695Z",
+      "seconds": 283,
       "totals": {
         "lines": {
-          "total": 1109,
-          "covered": 1097
+          "total": 1120,
+          "covered": 1108
         },
         "functions": {
-          "total": 139,
-          "covered": 128
+          "total": 145,
+          "covered": 134
         },
         "regions": {
-          "total": 2393,
-          "covered": 2294
+          "total": 2443,
+          "covered": 2342
         }
       },
       "files": {
@@ -185,16 +186,16 @@
         "contracts/vault/src/external.rs": {
           "totals": {
             "lines": {
-              "total": 39,
-              "covered": 39
+              "total": 43,
+              "covered": 43
             },
             "functions": {
-              "total": 8,
-              "covered": 8
+              "total": 9,
+              "covered": 9
             },
             "regions": {
-              "total": 77,
-              "covered": 77
+              "total": 91,
+              "covered": 89
             }
           },
           "missedLines": []
@@ -219,20 +220,20 @@
         "contracts/vault/src/lib.rs": {
           "totals": {
             "lines": {
-              "total": 606,
-              "covered": 605
+              "total": 613,
+              "covered": 612
             },
             "functions": {
-              "total": 55,
-              "covered": 55
+              "total": 60,
+              "covered": 60
             },
             "regions": {
-              "total": 1372,
-              "covered": 1320
+              "total": 1408,
+              "covered": 1356
             }
           },
           "missedLines": [
-            529
+            535
           ]
         },
         "contracts/vault/src/math.rs": {
@@ -303,9 +304,9 @@
       "sources": {
         "contracts/vault/src/admin.rs": "1d81799069f08665f611c262a00edfcbc1ea4e428033fc7d276c480d497249a9",
         "contracts/vault/src/agent.rs": "59602a4c80eb51cfbbe1ae7fea494039950a31a0ff442e63d9f955b6bee78710",
-        "contracts/vault/src/external.rs": "65fa24d39afa8d5c91545979289d8db990df75bb84e7d7587b5906a16160fa49",
+        "contracts/vault/src/external.rs": "50793320648b26b2a000b80fc65a504b4f1706fb544b97657de55c1e71cd66d8",
         "contracts/vault/src/freeze.rs": "1188882016b484af35c8e479dfec2cf5a60c74392973705f4415ec8b40b33189",
-        "contracts/vault/src/lib.rs": "5581735e417a4e7340456fb03a83429b761f55acedd585b15be770ceee3d96a8",
+        "contracts/vault/src/lib.rs": "8deb4071834b4cecaab83347a591619998b6a0541f59580e5fa98fdc5b44df74",
         "contracts/vault/src/math.rs": "3d3b0bd663873046b00801d2db15fff1c5fbf91dcdc9c10a0e57eaf4b84d16f0",
         "contracts/vault/src/storage.rs": "2439f523d38c7098fd588eefda3d2ab5df515c4cca0063de0ee3ea1a52c777ab",
         "contracts/vault/src/types.rs": "57e1b63782c89823334b90eb381147acae31bc98ae0f9e54ead01d7186625ff4"
@@ -316,15 +317,16 @@
         "contracts/vault/src/test/asset.rs": "83f68bdedccf8ce6e7dd1eb38b777f8801aadeec868ef34aee943147134db7e1",
         "contracts/vault/src/test/auth.rs": "708a13c017d6b9b4abdb8aa8161be0a06fccbe4ea14fda5fa76339bcd6a7e515",
         "contracts/vault/src/test/caps.rs": "a65ab686d879a48a6d7ddc0195f8071c59d54011153ebcbe452b8611e35d22b6",
-        "contracts/vault/src/test/close.rs": "b8e1cda1ad0be279ef4418f7131af075842b76bc7ab8a85dcfdb7b4df9595514",
+        "contracts/vault/src/test/close.rs": "cb11cf3341077d8dcb069f5d863a8befa914d4b195b08331cbedc2723c19c0e0",
         "contracts/vault/src/test/february.rs": "00138eb7c94550c705731817f8d9dc291933bd57d49fee02f6fdb0ec9e53a87c",
         "contracts/vault/src/test/freeze.rs": "d35acee32a675e102bb37471c1a947caa8e76e0630d112bc2c0f004621a642c3",
         "contracts/vault/src/test/halted.rs": "deac60c0d2c4f73527467cd5b3004e588217ec777dd0e4c98d6fc4500c197b3e",
-        "contracts/vault/src/test/mod.rs": "886080d1aab450e7327e7483305c0ac5637694853102bda7c6620f4a72d3873b",
+        "contracts/vault/src/test/mod.rs": "2468e8ef266c01caa32c9f3cb15e2ecde1d4e190a565082b8c14b12dd1423074",
+        "contracts/vault/src/test/one_feed.rs": "c64503b7f1c407670cfe61c6ee6b8123ada6e57c24a49c028c23f339be42d1dd",
         "contracts/vault/src/test/operations.rs": "87b3be2553e9ca69bfd1d54f2b656dd6ca3a7ba35b4a24085d5af724dd261ab1",
         "contracts/vault/src/test/oracle.rs": "ae9975ebff9feac86d649e3b98328adec635e8d5fa9b52ff909a74f498d72237",
-        "contracts/vault/src/test/price.rs": "f0d77a3a5c95d79206ef5106a98379bc9289efdc180cf6d3fe251e724d5ba5b9",
-        "contracts/vault/src/test/property.rs": "8e7554a74dd617ce1d826dd8b4ba3b2ecac94eff6d21899abf836c236901cc97",
+        "contracts/vault/src/test/price.rs": "570a12b7d7cf34e6ddd59e6ce1ab284276060b145d66553bb1b907f23f3edf8f",
+        "contracts/vault/src/test/property.rs": "b223a9fa995133a68b57b6c76f3cf6bd15e5583a5d8a538b712c1079f450ba22",
         "contracts/vault/src/test/redeem.rs": "84be6a834719e08aad9817ca5752321c8a465e5a1d8be59379f39ce9d991fdc2",
         "contracts/vault/src/test/redeem_from.rs": "180a1cd52e2cdee71d1ba01eb3e32f73a73a29715b43c8937345247bbfeb0512",
         "contracts/vault/src/test/report_limits.rs": "678a6bc9738d353836f6449be19c6a5746991166f4b83d98fd6f1cacc26bf4f0",
@@ -343,8 +345,8 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-28T03:51:24.454Z",
-      "seconds": 33,
+      "date": "2026-12-31T03:37:45.103Z",
+      "seconds": 45,
       "totals": {
         "lines": {
           "total": 151,
@@ -391,8 +393,8 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-28T03:51:57.899Z",
-      "seconds": 28,
+      "date": "2026-12-31T03:38:29.606Z",
+      "seconds": 37,
       "totals": {
         "lines": {
           "total": 46,
@@ -439,8 +441,8 @@
       "tool": "cargo-llvm-cov",
       "version": "0.9.4",
       "command": "pnpm coverage --only contracts",
-      "date": "2026-12-28T03:52:25.561Z",
-      "seconds": 25,
+      "date": "2026-12-31T03:39:06.829Z",
+      "seconds": 50,
       "totals": {
         "lines": {
           "total": 23,

@@ -25,6 +25,13 @@ export interface Position {
   state: PositionState;
 }
 
+/** The wait before a loan over the close line can be closed. `closeTerms` says what it means at a moment. */
+export interface CloseClock {
+  /** When the loan was reported over the line, or null. It can be on for a loan that is under the line again. */
+  since: number | null;
+  delaySecs: number;
+}
+
 export interface Balances {
   bond: bigint;
   ptsi: bigint;
@@ -240,6 +247,8 @@ export interface PotosiClient {
   agentRepay(agent: Address, user: Address, amount: bigint): Promise<Receipt>;
 
   position(user: Address): Promise<Position>;
+  /** Whether somebody reported the loan of `user` over the close line, and the wait that the vault has. */
+  closeClock(user: Address): Promise<CloseClock>;
   balances(address: Address): Promise<Balances>;
   price(): Promise<PriceInfo>;
   limit(user: Address): Promise<Limit>;
@@ -289,6 +298,7 @@ export abstract class BaseClient implements PotosiClient {
   abstract simulate(operation: Operation): Promise<Effects>;
   abstract submit(operation: Operation): Promise<Receipt>;
   abstract position(user: Address): Promise<Position>;
+  abstract closeClock(user: Address): Promise<CloseClock>;
   abstract balances(address: Address): Promise<Balances>;
   abstract price(): Promise<PriceInfo>;
   abstract limit(user: Address): Promise<Limit>;

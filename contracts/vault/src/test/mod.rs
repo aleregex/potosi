@@ -15,6 +15,7 @@ mod close;
 mod february;
 mod freeze;
 mod halted;
+mod one_feed;
 mod operations;
 mod oracle;
 mod price;

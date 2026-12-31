@@ -20,7 +20,7 @@ describe("Price screen", () => {
     await screen.findByTestId("price-limit");
     const rule = screen.getByText(/The locked bonds are Treasury bonds/).textContent;
     expect(rule).toContain("that alone never closes an account");
-    expect(rule).toContain("stays above 92% of its locked bonds' value for more than 24 hours after someone reports it");
+    expect(rule).toContain("is above 92% of its locked bonds' value 24 hours or more after someone reported it above that line");
     expect(rule).toContain("a weekend or a missing price report cannot");
   });
 

@@ -1,6 +1,7 @@
 /** The generated parts of docs/market.md and the market lines of README.md. */
 import { ASSUMPTIONS, earned } from "./market-earnings.ts";
-import { VERDICT_TEXT, type MarketAssets, type MeasuredAsset } from "./market-assets.ts";
+import { ONE_FEED_PARAMS } from "../../lib/potosi/params.ts";
+import { lendable, VERDICT_TEXT, type MarketAssets, type MeasuredAsset } from "./market-assets.ts";
 import { grouped, longDate, millions } from "./readme.ts";
 
 /** A sentence quoted from a public page, as it was read. */
@@ -92,6 +93,7 @@ export function marketFiguresText(market: MarketAssets, quotes: Quote[], terms: 
   const { example, borrowedPercent, turns, adoptedPercent } = ASSUMPTIONS;
   const once = earned(example, 1, fees);
   const asIs = total.byVerdict["as-is"];
+  const can = lendable(assets);
   // The smallest part of a market that the table of earnings shows.
   const adopted = Math.min(...adoptedPercent);
   // What is in neither the largest account, nor a pool, nor another contract.
@@ -116,6 +118,10 @@ export function marketFiguresText(market: MarketAssets, quotes: Quote[], terms: 
     "assets-as-is": millions(total.byVerdict["as-is"]),
     "assets-approval": millions(total.byVerdict["approval-first"]),
     "assets-not-possible": millions(total.byVerdict["not-possible"]),
+    "assets-lendable": millions(can.total),
+    "assets-two-feeds": millions(can.twoFeeds),
+    "assets-one-feed": millions(can.oneFeed),
+    "limit-one-feed": `${ONE_FEED_PARAMS.ltvFreshBps / 100}%`,
     "assets-largest": assets[0].code,
     "assets-largest-share": `${Math.round((assets[0].dollars / total.byVerdict["as-is"]) * 100)}%`,
     "market-reachable": `$${grouped(reachable)}`,

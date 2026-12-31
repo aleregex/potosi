@@ -15,7 +15,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { ringsDrift, VERDICT_TEXT, type MarketAssets } from "./lib/market-assets.ts";
+import { lendable, ringsDrift, VERDICT_TEXT, type MarketAssets } from "./lib/market-assets.ts";
 import { readMarketAssets, readRecord, RECORD, recheckAssets } from "./lib/market-assets-source.ts";
 import { drift } from "./lib/market.ts";
 import { reasonOf } from "./lib/reason.ts";
@@ -31,6 +31,8 @@ function print({ readAt, ringOne, ringTwo, ringThree, fees }: MarketAssets): voi
   for (const { code, dollars: value, verdict, reason } of ringTwo.assets) {
     console.log(`  ${code.padEnd(8)} ${dollars(value).padStart(13)}  ${VERDICT_TEXT[verdict]}: ${reason}`);
   }
+  const can = lendable(ringTwo.assets);
+  console.log(`  ${dollars(can.total)} the rules can lend against: ${dollars(can.twoFeeds)} with two price feeds, ${dollars(can.oneFeed)} with one`);
   for (const { code, amount } of ringTwo.notConfirmed) {
     console.log(`  ${code.padEnd(8)} ${Math.floor(Number(amount)).toLocaleString("en-US")} tokens, not confirmed and not counted`);
   }

@@ -128,7 +128,7 @@ The review found no error in the arithmetic, the direction of rounding or the or
 | | Severity | Finding | Status |
 |---|---|---|---|
 | [S-1](#s-1) | High; needs the reporter's or price admin's key | Quick reports lower the value without limit, and redemptions follow it | fixed and deployed |
-| [S-2](#s-2) | Medium | An old clock closes a position without a new 24 hours | open, tested and documented |
+| [S-2](#s-2) | Medium | An old clock closes a position without a new 24 hours | open on testnet, closed in the source but for a relapse within three days |
 | [S-3](#s-3) | Medium | With issuance stopped, the last borrower cannot get the PTSI to repay | fixed and deployed |
 | [S-4](#s-4) | Medium; needs control of one source | One bad oracle can stop minting and closing | open, tested. `exit` works meanwhile |
 | [S-5](#s-5) | Low | If the reporter goes silent, redemptions pay too many bonds | fixed, deployed on 2026-12-30 |
@@ -176,7 +176,15 @@ In the test the thief ended with 1,499 of the 1,500 bonds for 16.16 PTSI.
 
 ### S-2
 
-**An old clock closes a position without a new 24 hours.** A position is reported over the line and recovers, because the price rises or its owner repays a part. Nobody calls `close` while it is healthy, so the clock stays. Weeks later it goes over the line again, and the first call closes it. The owner had no day to react. Anyone can clear the clock while the position is healthy, but nothing tells the owner to. It is [documented](vault.md#closing-a-position), and `vault/src/test/close.rs::an_unnoticed_recovery_keeps_the_clock` fixes the behavior.
+**An old clock closes a position without a new 24 hours.** A position is reported over the line and recovers, because the price rises or its owner repays a part. Nobody calls `close` while it is healthy, so the clock stays. Weeks later it goes over the line again, and the first call closes it. The owner had no day to react. Anyone can clear the clock while the position is healthy, but nothing tells the owner to. It is [documented](vault.md#closing-a-position), and testnet's vault works that way.
+
+**Closed in the source, except for a relapse within three days. Not deployed** ([release.md](release.md#the-next-release)).
+
+- **Touching the position is enough.** Any operation that adds bonds or lowers the debt clears the clock when what is left is surely at or under the line: `vault/src/test/close.rs::a_part_of_the_debt_clears_the_clock_once_it_is_enough`, `vault/src/test/close.rs::enough_new_bonds_clear_the_clock`, `vault/src/test/close.rs::a_repayment_by_the_agent_clears_the_clock_too`, `vault/src/test/close.rs::being_redeemed_from_clears_the_clock_once_it_is_enough`. "Surely" is with 1% off the official value, the widest band the price contract accepts, so nobody can clear a clock that `close` still needs: `vault/src/test/close.rs::a_cleared_clock_is_never_one_that_close_would_start`.
+- **It does not make `repay` depend on a price.** No source is asked, and a price contract that did not answer would leave the clock as it was: `vault/src/test/close.rs::the_clock_stops_without_asking_any_source`, `vault/src/test/price.rs::a_price_contract_that_does_not_answer_cannot_stop_a_repayment`.
+- **A report runs out** two days after the first one: `vault/src/test/close.rs::a_report_nobody_used_stops_counting`. Weeks later, the first call only starts a new day.
+- **What is left.** Nothing in the vault runs when only the price moves. So if it recovers and falls again within three days of a report, and nobody touches the position or calls `close` in between, the old report still counts: `vault/src/test/close.rs::an_unnoticed_recovery_keeps_the_clock`. Low, and [S-21](#s-21) uses it. Whoever calls `close` while the loan is healthy still resets it.
+- **What it costs.** A report that nobody acts on in three days, because no source answers for example, has to be made again, which gives the owner one more day.
 
 ### S-3
 
@@ -597,7 +605,7 @@ It needs:
 - The `stellar` CLI, version **26.1.0**. The CLI writes its version into the Wasm and optimizes it, so another version gives another hash.
 - For the vault, macOS on arm64. See below.
 
-**What is compared.** Testnet runs what this tree builds. If a contract's source moves on before it is deployed again, name the commit it was deployed from in `DEPLOYED_FROM` (`scripts/lib/wasm-hashes.ts`): it is then built from that commit, in a temporary clone.
+**What is compared.** Testnet runs what this tree builds, except `price` and `vault`: their source has [the next release](release.md#the-next-release), so they are built from the commit they were deployed from, named in `DEPLOYED_FROM` (`scripts/lib/wasm-hashes.ts`), in a temporary clone.
 
 Built with `stellar contract build` on macOS arm64 on 2026-12-30, every contract gives the hash recorded for testnet:
 

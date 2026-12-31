@@ -13,6 +13,7 @@ mod median;
 mod memory;
 mod mint_limit;
 mod newest;
+mod one_feed;
 mod oracles;
 mod property;
 mod report;

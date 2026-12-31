@@ -172,10 +172,11 @@ export const es = {
       },
       risk: {
         title: "¿Qué puede salir mal?",
-        text: "Si tus bonos pierden mucho valor y tu deuda pasa del {line} de lo que valen durante {delay}, se puede usar una parte para pagarla.",
+        text: "Si tus bonos bajan y tu deuda pasa del {line} de lo que valen, cualquiera puede reportarlo y, {delay} después, usar una parte para pagarla.",
         also: [
           "Desde que debes más del {swap}, otra persona ya puede cambiar sus dólares por algunos de tus bonos. No pierdes valor: tu deuda baja lo mismo.",
-          "Tu cuenta te dice qué tan cerca estás. Potosí no envía avisos.",
+          "Ese reporte puede seguir contando aunque tu préstamo se recupere.",
+          "Tu cuenta te dice qué tan cerca estás y si te reportaron. Potosí no envía avisos.",
           "Quien emite los bonos puede congelarlos.",
           "Esto es una red de prueba: puede fallar o empezar de cero.",
         ],
@@ -365,10 +366,18 @@ export const es = {
     limit: {
       states: {
         none: "No debes nada. Tus bonos están libres cuando quieras.",
-        calm: "Vas bien. Solo si tus bonos apartados valieran menos de {least} durante {delay} se podría usar una parte para pagar tu deuda.",
-        near: "Estás al borde de tu límite. Si tus bonos pierden {fall} de su valor y siguen así {delay}, se podrá usar una parte para pagar tu deuda. Devuelve algo para alejarte.",
-        over: "Debes demasiado para lo que valen tus bonos. Si sigue así {delay}, se podrá usar una parte para pagar tu deuda. Devuelve dólares para evitarlo.",
+        calm: "Vas bien. Solo si tus bonos apartados valieran menos de {least} se podría usar una parte para pagar tu deuda, {delay} después de que alguien lo reporte.",
+        near: "Estás al borde de tu límite. Si tus bonos pierden {fall} de su valor, se podrá usar una parte para pagar tu deuda {delay} después de que alguien lo reporte. Devuelve algo para alejarte.",
+        over: "Debes demasiado para lo que valen tus bonos. Alguien puede reportarlo y, {delay} después, se podrá usar una parte para pagar tu deuda. Devuelve dólares para evitarlo.",
         paused: "Ahora no hay un precio al día, así que no se puede pedir más. Devolver sí se puede.",
+      },
+      /** Of a loan that somebody reported over the line, in place of its state. "over": it still is. "due": the wait has passed. */
+      reported: {
+        word: "Reportado",
+        overWaits: "Debes demasiado para lo que valen tus bonos. Se reportó el {since} y, desde el {until}, se podrá usar una parte para pagar tu deuda. Devuelve dólares para evitarlo.",
+        overDue: "Debes demasiado para lo que valen tus bonos. Se reportó el {since}, así que ya se puede usar una parte para pagar tu deuda. Devuelve dólares para evitarlo.",
+        waits: "El {since} alguien reportó que debías demasiado, y ese reporte sigue contando. Si tus bonos pierden {fall} de su valor, se podrá usar una parte para pagar tu deuda desde el {until}. Devolver todo lo que debes lo termina.",
+        due: "El {since} alguien reportó que debías demasiado, y ese reporte sigue contando. Si tus bonos pierden {fall} de su valor, se podrá usar una parte para pagar tu deuda en el acto, sin otra espera. Devolver todo lo que debes lo termina.",
       },
       /** Said where the dollars are explained. */
       what: "Tu límite es lo más que puedes deber: el {share} de lo que valen tus bonos apartados.",
@@ -597,14 +606,14 @@ export const es = {
     below: "Lo mínimo que puedes pedir es {amount}.",
     review: "Si confirmas",
     use: "Usarás de tu límite",
-    near: "Al borde de tu límite: si tus bonos pierden {fall} durante {delay}, se podrá usar una parte para pagar tu deuda.",
+    near: "Al borde de tu límite: si tus bonos pierden {fall}, se podrá usar una parte para pagar tu deuda {delay} después de que alguien lo reporte.",
     owe: "Deberás",
     cost: "Interés y comisión",
     oneStep: "Se apartan los {bonds} que tienes libres: siguen siendo tuyos y rindiendo.",
     already: "Los devuelves cuando quieras, todo o una parte.",
     noDue: "sin fecha",
     /** What matters in place of a date: how far the bonds are from being used. */
-    distance: "Lo que importa es tu límite: tus bonos tendrían que perder {fall} de su valor, y seguir así {delay}, para que se use una parte para pagar tu deuda.",
+    distance: "Lo que importa es tu límite: tus bonos tendrían que perder {fall} de su valor para que se use una parte para pagar tu deuda, {delay} después de que alguien lo reporte.",
     submit: "Pedir {amount}",
     submitEmpty: "Escribe una cantidad",
   },

@@ -19,8 +19,8 @@ mod test;
 use soroban_sdk::{contract, contractimpl, panic_with_error, Address, Env};
 
 use external::{
-    answers, exit_price, floor_price, is_frozen, issuance_terms, mint_price, redeem_price,
-    BondClient, PtsiClient, Terms,
+    answers, exit_price, floor_price, is_frozen, issuance_terms, least_mint_price, mint_price,
+    redeem_price, BondClient, PtsiClient, Terms,
 };
 use math::{
     add, bonds_for, bonds_to_raise, bonds_with_bonus, debt_above, less_fee, max_debt,
@@ -51,6 +51,8 @@ const MIN_REDEEM_FROM_LTV_BPS: u32 = 8_000;
 /// The most the price contract ever lends, so a loan is never born over the line.
 const MIN_CLOSE_LTV_BPS: u32 = 9_000;
 const MAX_CLOSE_BONUS_BPS: u32 = 500;
+/// How long a report can be used to close, once `close_delay_secs` has passed.
+const REPORT_LIFE_SECS: u64 = 2 * SECS_PER_DAY;
 const MIN_CLOSE_DELAY_SECS: u64 = SECS_PER_DAY;
 const MAX_CLOSE_DELAY_SECS: u64 = 7 * SECS_PER_DAY;
 
@@ -182,9 +184,7 @@ impl Vault {
         totals.debt = sub(totals.debt, amount)?;
         totals.surplus = sub(totals.surplus, amount)?;
         storage::save(&env, &user, &position, &totals);
-        if position.debt == 0 {
-            clear_clock(&env, &user);
-        }
+        clear_clock_if_healthy(&env, &user, &position);
         Settled {
             user,
             amount,
@@ -323,7 +323,10 @@ impl Vault {
     /// Reports a position over the close line, and closes it if it was already
     /// reported at least `close_delay_secs` ago: the caller pays the whole
     /// debt and receives bonds of the same value plus the bonus. On a position
-    /// at or under the line it only resets the clock. The line does not move
+    /// at or under the line it only resets the clock. A report that nobody used
+    /// for `REPORT_LIFE_SECS` after that delay no longer counts, and this call
+    /// is a new one: the position may have recovered in between without anybody
+    /// noticing. The line does not move
     /// with the age of the official value, so time alone puts nobody over it.
     pub fn close(env: Env, caller: Address, user: Address) -> Result<(), Error> {
         caller.require_auth();
@@ -341,7 +344,9 @@ impl Vault {
             return Ok(());
         }
         let now = env.ledger().timestamp();
-        let Some(since) = storage::over_limit_since(&env, &user) else {
+        let last_moment = |since: u64| since + config.close_delay_secs + REPORT_LIFE_SECS;
+        let reported = storage::over_limit_since(&env, &user);
+        let Some(since) = reported.filter(|since| now <= last_moment(*since)) else {
             storage::start_clock(&env, &user, now);
             OverLimitStarted { user, since: now }.publish(&env);
             return Ok(());
@@ -513,7 +518,8 @@ impl Vault {
         storage::agent(&env, &user)
     }
 
-    /// When the position was reported over the close line, if it was.
+    /// When the position was reported over the close line, if it was. `close`
+    /// says whether that still counts.
     pub fn over_limit_since(env: Env, user: Address) -> Option<u64> {
         storage::over_limit_since(&env, &user)
     }
@@ -584,9 +590,7 @@ fn add_collateral(env: &Env, user: &Address, amount: i128) -> Result<i128, Error
     position.collateral = add(position.collateral, amount)?;
     totals.collateral = add(totals.collateral, amount)?;
     storage::save(env, user, &position, &totals);
-    if position.debt == 0 {
-        clear_clock(env, user);
-    }
+    clear_clock_if_healthy(env, user, &position);
     Ok(position.collateral)
 }
 
@@ -612,9 +616,7 @@ fn burn_debt(env: &Env, user: &Address, amount: i128) -> Result<i128, Error> {
     position.debt = sub(position.debt, amount)?;
     totals.debt = sub(totals.debt, amount)?;
     storage::save(env, user, &position, &totals);
-    if position.debt == 0 {
-        clear_clock(env, user);
-    }
+    clear_clock_if_healthy(env, user, &position);
 
     ptsi.burn_from_vault(user, &amount);
     Ok(position.debt)
@@ -754,9 +756,7 @@ fn redeem_from_position(
     // What did not cancel debt cancels PTSI issued by sales.
     cancel_sales(&mut totals, sub(ptsi_amount, debt_lowered)?)?;
     storage::save(env, target, &position, &totals);
-    if position.debt == 0 {
-        clear_clock(env, target);
-    }
+    clear_clock_if_healthy(env, target, &position);
 
     deliver_redemption(env, caller, ptsi_amount, quote.out);
     RedeemedFrom {
@@ -796,6 +796,23 @@ fn clear_clock(env: &Env, user: &Address) {
     if storage::over_limit_since(env, user).is_some() {
         storage::clear_clock(env, user);
         OverLimitCleared { user: user.clone() }.publish(env);
+    }
+}
+
+/// `clear_clock` for the calls that need no trustworthy price: when the position
+/// owes nothing, or is at or under the close line at the least that `close` could
+/// count its bonds for now. Without a clock it asks nothing, and it never fails.
+fn clear_clock_if_healthy(env: &Env, user: &Address, position: &Position) {
+    if storage::over_limit_since(env, user).is_none() {
+        return;
+    }
+    let line_bps = storage::config(env).close_ltv_bps;
+    let healthy = position.debt == 0
+        || least_mint_price(env, &storage::contracts(env).price).is_some_and(|price| {
+            max_debt(position.collateral, price, line_bps).is_ok_and(|line| position.debt <= line)
+        });
+    if healthy {
+        clear_clock(env, user);
     }
 }
 

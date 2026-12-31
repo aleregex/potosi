@@ -86,7 +86,8 @@ fn with_four_sources_takes_the_lower_middle_value() {
     assert_eq!(s.client.oracle_median(), 9_990_000);
 }
 
-/// The admin cannot make one enough either.
+/// The admin cannot make one enough either, not with the limits of two
+/// (`one_feed.rs` has the set that can).
 #[test]
 fn a_single_source_is_never_enough() {
     let s = Setup::with_prices(&[9_990_000]);

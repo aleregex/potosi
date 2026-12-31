@@ -36,7 +36,7 @@ export function useFigures() {
   };
 }
 
-/** How long a debt has to stay over the line before bonds can be used, as the live contracts have it: "un día entero". */
+/** How long after a loan is reported over the line bonds can be used, as the live contracts have it: "un día entero". */
 export function useCloseDelay(): string {
   const { copy } = useCopy();
   const { one, many } = copy.common.wholeDays;

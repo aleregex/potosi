@@ -6,6 +6,7 @@ import {
   type Address,
   type AgentStatus,
   type Balances,
+  type CloseClock,
   type Effects,
   type Health,
   type Limit,
@@ -34,6 +35,7 @@ import {
   findEvent,
   readAgentGrant,
   readAmount,
+  readCloseClock,
   readHealth,
   readInteger,
   readOraclePrice,
@@ -158,6 +160,11 @@ export class SorobanClient extends BaseClient {
 
   async position(user: Address): Promise<Position> {
     return readPosition(await this.vault("position", user));
+  }
+
+  async closeClock(user: Address): Promise<CloseClock> {
+    const [since, config] = await Promise.all([this.vault("over_limit_since", user), this.vault("config")]);
+    return readCloseClock(since, config);
   }
 
   async balances(address: Address): Promise<Balances> {

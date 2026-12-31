@@ -63,6 +63,7 @@
     "blend:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/blend-demo.ts",
     "accrual": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/accrual-history.ts",
     "freshness": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/freshness.ts",
+    "one-feed:rehearse": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/one-feed-rehearsal.ts",
     "release:rehearse": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/release-rehearsal.ts",
     "february": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/february.ts",
     "market:figure": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/market-figure.ts",

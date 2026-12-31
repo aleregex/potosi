@@ -3,8 +3,8 @@
  * worth, never against the borrowing limit, so the age of the official price
  * does not move it. And what closing a position over it costs and gives.
  */
-import type { Position } from "./client";
-import { DEFAULT_PARAMS, type Params } from "./params";
+import type { CloseClock, Position } from "./client";
+import { DEFAULT_PARAMS, LIVE_REPORT_LIFE_SECS, type Params } from "./params";
 import { maxDebt } from "./pricing";
 import { BPS, SCALE, mulDivFloor } from "./units";
 
@@ -27,6 +27,24 @@ export function closeLine(
   if (price === null) return { amount: null, over: false };
   const amount = maxDebt(position.collateral, price, params.closeLtvBps);
   return { amount, over: position.debt > amount };
+}
+
+/** A report that counts. Whether the loan is over the line now is another question: `closeLine`. */
+export interface CloseTerms {
+  /** When the loan was reported. */
+  since: number;
+  /** From when it can be closed, if it is over the line then. */
+  until: number;
+  /** Whether that moment has come: over the line, it can be closed at once. */
+  due: boolean;
+}
+
+/** What a clock means at `now`. null when no report counts: closing the loan then takes a new report and the whole wait. */
+export function closeTerms({ since, delaySecs }: CloseClock, now: number, lifeSecs: number | null = LIVE_REPORT_LIFE_SECS): CloseTerms | null {
+  if (since === null) return null;
+  const until = since + delaySecs;
+  if (lifeSecs !== null && now > until + lifeSecs) return null;
+  return { since, until, due: now >= until };
 }
 
 /** What whoever closes a position receives over what they pay, in bonds: 2%, as the vault is deployed. */

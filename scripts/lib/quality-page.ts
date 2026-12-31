@@ -16,7 +16,7 @@ function mutationTable(record: MutationRecord): string {
       WHAT[suite],
       `${run.tool.replace(/^.*\//, "")} ${run.version}`,
       ...[run.mutants, run.unviable, run.caught, run.missed, run.timeout].map(grouped),
-      minutes(run.seconds),
+      `${minutes(run.seconds)}${run.parts ? `, the longest of ${run.parts} parts` : ""}`,
       run.date.slice(0, 10),
     ];
   });

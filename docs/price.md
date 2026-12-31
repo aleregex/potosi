@@ -146,9 +146,28 @@ Reasons for the values and for their bounds are in [parameters.md](parameters.md
 | `accrual_cap_secs` | 604800 (7 days) | up to 14 days |
 | `oracle_max_age_secs` | 43200 (12 h) | 1 h to 48 h |
 | `oracle_range_bps` | 500 | from `max_deviation_bps` to 500 |
-| `min_oracles` | 2 | 2 to 10 |
+| `min_oracles` | 2 | 2 to 10. In the source, also 1, [with tighter bounds](#one-source) |
 | `max_nav_jump_bps` | 100 | 10 to 200 |
 | `min_report_gap_secs` | 3600 (1 h) | 3600 to 86400 |
+
+### One source
+
+> In the source, not on testnet: [release.md](release.md#the-next-release).
+
+A set with `min_oracles` of 1 is accepted only with exactly one source in the list and inside these bounds, on top of the table above. A set past any of them is `InvalidParams`, for the constructor too. The reasons, and what it does not defend against: [parameters.md](parameters.md#a-bond-with-one-price-feed).
+
+| Parameter | To deploy with | Accepted with one source |
+|---|---:|---|
+| `ltv_fresh_bps` | 7000 | up to 7000 |
+| `ltv_aged_bps` | 6000 | up to `ltv_fresh_bps` |
+| `pause_secs` | 345600 (96 h) | up to 96 h |
+| `max_deviation_bps` | 50 | 25 to 50 |
+| `oracle_max_age_secs` | 43200 (12 h) | 1 h to 24 h |
+| `max_nav_jump_bps` | 50 | 10 to 50 |
+
+The formulas are the same: with one reading, the median and the newest are that one. `price/src/test/one_feed.rs`.
+
+### The list
 
 The oracle list holds from `min_oracles` to 10 deployed Wasm contracts, without repeats, and `min_oracles` is more than half of them: a minority that agrees with a false official value never becomes the market. A repeated oracle would count twice towards `min_oracles`. An address that is not a contract is refused because calling one fails the whole transaction, even through a `try_` call.
 

@@ -211,6 +211,13 @@ Other operations clear the clock too, and emit `over_limit_cleared` when there w
 - `mint`, `pay` and `withdraw`: they only succeed if the position is within the borrowing limit, which is never above the line with the planned values. If the price contract were set to lend above the line, they would only clear the clock of a position that is not over it.
 - `deposit`, `repay`, `settle` and `redeem_from` (for the target), when the position is left without debt.
 
+> **In the source, not on testnet** ([release.md](release.md#the-next-release)): two changes that close most of [S-2](security.md#s-2). The paragraph after them is how testnet works.
+>
+> - **A part is enough.** `deposit`, `repay`, `agent_topup`, `agent_repay`, `settle` and `redeem_from` or `exit` (for the target) also clear the clock while debt is left, if the position is surely at or under the line: with its bonds at 1% below `nav_accrued()`. No rules of the price contract let `close` count them for less, so a clock is never cleared that `close` would start again. It asks no source. When there is no clock nothing is asked, and if the price contract did not answer, the clock would stay and the operation would go on.
+> - **A report runs out.** `close` can use a report for two days after `close_delay_secs`: from 24 to 72 hours after it, on testnet's setting. Later, the call counts as a new report and the owner has a new day. The two days are a constant, `REPORT_LIFE_SECS`: enough for whoever missed the first day, and short enough that an old report does not surprise anybody weeks later.
+>
+> What is left: a price that recovers and falls again within those three days, without anybody touching the position or calling `close` in between.
+
 **Limit of the clock.** Nothing runs on its own. A position that recovers, because of a new official value or a partial `repay` or `deposit`, keeps its old clock until one of the calls above. If nobody makes one and it goes over the line again later, it can be closed without another 24 hours. That is why `close` on a healthy position is allowed: anyone, the user included, can call it to reset the clock.
 
 ### Example

@@ -43,7 +43,7 @@ function Room({ now, none }: { now: AtPlaceNow; none: boolean }) {
     <>
       <p>{t.about}</p>
       {price.maxLtvBps > 0 ? <p data-testid="limit-what">{fill(copy.account.limit.what, { share: formatShare(price.maxLtvBps, locale) })}</p> : null}
-      {statement.owed > 0n && limit.state === "calm" ? <p data-testid="limit-calm">{limit.text}</p> : null}
+      {statement.owed > 0n && limit.state === "calm" && !limit.reported ? <p data-testid="limit-calm">{limit.text}</p> : null}
     </>
   );
   if (isPaused(now)) return <PlaceWords now={now} title={copy.header.nav.loan} about={about} testId="available" words={now.updating ? copy.prices.failed : copy.account.notNow.price} />;
@@ -62,15 +62,23 @@ function Use({ now }: { now: AtPlaceNow }) {
   const { money, count } = useFigures();
   const { sheet } = now;
   const { statement } = now.visit;
-  const { state, text, share } = useLimit(now.visit);
+  const { state, text, share, reported } = useLimit(now.visit);
   const { percent } = limitUse(statement, { maxDebt: statement.owed + statement.available });
   const paused = isPaused(now);
+  const atStake = state === "near" || state === "over";
   const t = copy.loan;
   return (
     <section data-testid="limit" data-state={state} className="flex flex-col gap-3 border border-edge bg-surface p-4 lg:p-6">
-      <h2 className="text-lead font-semibold" data-testid="owed">
-        {statement.owed === 0n ? t.nothing : fill(t.owed, { owed: money(statement.owed) })}
-      </h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lead font-semibold" data-testid="owed">
+          {statement.owed === 0n ? t.nothing : fill(t.owed, { owed: money(statement.owed) })}
+        </h2>
+        {reported ? (
+          <span data-testid="limit-word" className="text-small font-medium text-danger">
+            {copy.account.limit.reported.word}
+          </span>
+        ) : null}
+      </div>
       {paused ? null : (
         <>
           <Meter percent={percent} />
@@ -92,10 +100,10 @@ function Use({ now }: { now: AtPlaceNow }) {
         </span>
       </div>
       {/* What puts the bonds at stake is never behind a button. */}
-      {state === "near" || state === "over" || (paused && statement.owed > 0n) ? (
-        <p className={`text-small leading-[1.4] ${state === "near" || state === "over" ? "text-danger" : "text-muted"}`} data-testid="limit-text">
+      {reported || atStake || (paused && statement.owed > 0n) ? (
+        <p className={`text-small leading-[1.4] ${reported || atStake ? "text-danger" : "text-muted"}`} data-testid="limit-text">
           {text}
-          {state === "near" || state === "over" ? ` ${copy.account.limit.swap}` : ""}
+          {atStake ? ` ${copy.account.limit.swap}` : ""}
         </p>
       ) : null}
     </section>
