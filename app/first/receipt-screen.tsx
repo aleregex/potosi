@@ -3,6 +3,7 @@
 import { use } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
+import { Glyph } from "@/app/ui/icons";
 import { HOME, useCameFrom } from "@/app/ui/places";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
@@ -10,9 +11,10 @@ import { addressEnds, formatWhen } from "@/lib/potosi";
 import { NETWORK_ACCOUNT } from "@/lib/potosi/accounts";
 import { useFigures } from "./figures";
 import { WITH_RECEIPT, hasReceipt } from "./operations";
-import { ButtonLink, Document, Ending, Fold, Folds, Lead, Line, NetworkLink, Screen, Stamp, Title, Waiting } from "./parts";
+import { ButtonLink, Document, Ending, FIGURE, Fold, Folds, Lead, Line, Rows, Screen, Stamp, Title, Waiting } from "./parts";
 import { useInSheet } from "./sheet";
 import { TellAuthor } from "./tell-author";
+import { useCopied } from "./use-copied";
 import { useVisit } from "./use-statement";
 
 /** The things an account does on these screens, each with its receipt: what it counts, and whether it reached the wallet or left it. */
@@ -35,7 +37,7 @@ export function ReceiptScreen({ params }: { params: Promise<{ hash: string }> })
   return <Receipt hash={use(params).hash} />;
 }
 
-/** The same in a sheet, right after the operation: three lines at most, and the way on closes it. */
+/** The same in a sheet, right after the operation: what happened, what the account has now, and where to check it. */
 export function Receipt({ hash }: { hash: string }) {
   const inSheet = useInSheet() !== null;
   const { mode } = usePotosi();
@@ -82,8 +84,6 @@ export function Receipt({ hash }: { hash: string }) {
   const waiting = operation.kind === "buy" && isLast && statement.wallet >= operation.amount;
   const next = operations.data!.items[operations.data!.items.indexOf(operation) - 1];
   const deposited = operation.kind === "buy" && next?.kind === "deposit" && next.amount === operation.amount;
-  // A sale of bonds that were set aside releases them first. One of bonds from the wallet leaves those set aside as they were.
-  const released = operation.kind === "sell" && operations.data!.items[operations.data!.items.indexOf(operation) + 1]?.kind === "withdraw";
   // Of the account now, a receipt in the sheet says something only right after its operation.
   const recent = isLast || (deposited && operations.data!.items[1] === operation);
   const { party } = operation;
@@ -103,22 +103,20 @@ export function Receipt({ hash }: { hash: string }) {
   const kept = { label: t.kept, value: bonds(statement.kept), testId: "receipt-kept" };
   const owed = { label: t.owed, value: money(statement.owed), testId: "receipt-owed" };
   const dollars = { label: t.inWallet, value: money(visit.account.balances.ptsi), testId: "receipt-dollars" };
-  // The figure and two lines under it: what else moved, and what changed with it.
-  const after = !recent ? [date] : operation.kind === "mint" ? [owed, dollars] : operation.kind === "pay" ? [owed] : operation.kind === "repay" ? [owed, kept] : (operation.kind === "sell" && !released) || operation.kind === "redeem" || operation.kind === "send" || operation.kind === "receive" ? [dollars] : [kept];
-  const lines: Array<{ label: string; value: string; testId: string; whole?: string }> = [...(paid === null ? [] : [paid]), ...after].slice(0, 2);
+  // What else moved, and what the account has after it. An older receipt has its date instead.
+  const now = [
+    ...(statement.kept > 0n || inBonds ? [kept] : []),
+    dollars,
+    ...(statement.owed > 0n || operation.kind === "repay" || operation.kind === "pay" ? [owed] : []),
+  ];
+  const lines: Array<{ label: string; value: string; testId: string; whole?: string }> = [...(paid === null ? [] : [paid]), ...(recent ? now : [date])];
   const told = new Set(lines.map(({ testId }) => testId));
-  const network =
-    operation.explorerUrl === null ? null : (
-      <NetworkLink href={operation.explorerUrl} testId="receipt-link" fits={inSheet}>
-        {t.see}
-      </NetworkLink>
-    );
   return (
     <Screen
       intro={
         <>
           <Ending mark="done">{settled ? t.returnedAllTitle : allBack && statement.bonds > 0n ? t.allFreeTitle : t[title]}</Ending>
-          <div className={inSheet ? "flex flex-col gap-2 empty:hidden" : "contents"}>
+          <div className={inSheet ? "-mt-2 flex flex-col gap-2 text-center empty:hidden" : "contents"}>
             {deposited ? <Lead testId="receipt-deposited">{t.earning}</Lead> : waiting ? <Lead testId="receipt-waiting">{t.notDeposited}</Lead> : null}
             {settled && statement.kept > 0n ? <Lead testId="receipt-free">{fill(t.free, { bonds: bonds(statement.kept) })}</Lead> : null}
           </div>
@@ -136,18 +134,7 @@ export function Receipt({ hash }: { hash: string }) {
               {t.withdraw}
             </ButtonLink>
           ) : null}
-          {inSheet ? (
-            // Closing is no action of money: its button is the size of its word, beside where to check the operation.
-            <div className="flex items-center justify-between gap-4">
-              {network ?? <p className="text-note leading-[1.4] text-muted">{t.simulated}</p>}
-              <div className="min-w-28 shrink-0">{back("outlined")}</div>
-            </div>
-          ) : (
-            <>
-              {back(waiting || (settled && statement.kept > 0n) ? "outlined" : "primary")}
-              {network}
-            </>
-          )}
+          {back(inSheet || waiting || (settled && statement.kept > 0n) ? "outlined" : "primary")}
           {allBack && statement.bonds > 0n ? (
             <>
               {/* The end of the way through: borrowed, given back and the bonds free again. */}
@@ -161,24 +148,24 @@ export function Receipt({ hash }: { hash: string }) {
       }
     >
       <Document gap="gap-3" testId="receipt" hash={hash} flat>
-        <div className="flex items-end justify-between gap-3">
+        <div className={inSheet ? "text-center" : "flex items-end justify-between gap-3"}>
           <p className="min-w-0">
             {/* In a sheet the headline has just said it. */}
             <span className={inSheet ? "sr-only" : "block text-small text-muted"}>{t[did]}</span>
-            <span className="numeric block break-words text-[34px] font-semibold leading-[1.15] tracking-[-0.02em]" data-testid="receipt-amount" title={whole === amount ? undefined : whole}>
+            <span className={`block ${FIGURE}`} data-testid="receipt-amount" title={whole === amount ? undefined : whole}>
               {amount}
             </span>
           </p>
           {inSheet ? null : <Stamp tone="positive">{toWallet ? t.delivered : t.received}</Stamp>}
         </div>
-        <div className="flex flex-col gap-2 border-t border-line pt-3">
+        <Rows>
           {lines.map(({ label, value, testId, whole: exact }) => (
             <Line key={testId} label={label} testId={testId} title={exact === value ? undefined : exact}>
               {value}
             </Line>
           ))}
-        </div>
-        {operation.explorerUrl === null && !inSheet ? <p className="text-note text-muted">{t.simulated}</p> : null}
+          <Transaction hash={hash} url={operation.explorerUrl} />
+        </Rows>
       </Document>
       {inSheet ? null : (
         <Folds>
@@ -199,5 +186,42 @@ export function Receipt({ hash }: { hash: string }) {
         </Folds>
       )}
     </Screen>
+  );
+}
+
+/** The operation on the network: its hash, to copy or to look up. In the simulation there is none. */
+function Transaction({ hash, url }: { hash: string; url: string | null }) {
+  const { copy } = useCopy();
+  const { state, copyIt, whole } = useCopied<HTMLSpanElement>(hash);
+  const t = copy.receipt;
+  if (url === null) {
+    return (
+      <div className="flex items-baseline justify-between gap-3 text-body">
+        <span className="text-muted">{t.operation}</span>
+        <span data-testid="receipt-simulated" className="text-right text-small">
+          {t.simulated}
+        </span>
+      </div>
+    );
+  }
+  const done = state === "copied";
+  return (
+    <div className="flex items-center justify-between gap-3 text-body">
+      <span className="flex shrink-0 flex-col">
+        <span className="text-muted">{t.operation}</span>
+        <a href={url} target="_blank" rel="noreferrer" data-testid="receipt-link" className="-my-2 inline-flex min-h-11 items-center gap-1 text-small font-medium underline underline-offset-2 hover:text-positive">
+          {t.see}
+          <span aria-hidden="true">↗</span>
+        </a>
+      </span>
+      <span className="flex min-w-0 items-center gap-1">
+        <span ref={whole} title={hash} data-testid="receipt-hash" className="code min-w-0 select-text break-all text-right text-small">
+          {state === "byHand" ? hash : `${hash.slice(0, 6)}…${hash.slice(-6)}`}
+        </span>
+        <button type="button" data-testid="receipt-copy" aria-label={done ? copy.receive.copied : `${copy.money.copy}: ${t.operation}`} onClick={() => void copyIt()} className="-mr-3 grid size-11 shrink-0 place-items-center text-muted hover:text-ink">
+          <Glyph name={done ? "check" : "copy"} className="size-[18px]" />
+        </button>
+      </span>
+    </div>
   );
 }

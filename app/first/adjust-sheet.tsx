@@ -4,7 +4,7 @@ import { useCopy } from "@/app/copy";
 import { ACTION_PATH } from "@/app/ui/frame";
 import { useFigures } from "./figures";
 import { Choice } from "./how-sheet";
-import { ButtonLink, Line, Screen, Title, Waiting } from "./parts";
+import { ButtonLink, Line, Rows, Screen, Title, Waiting } from "./parts";
 import { useVisit } from "./use-statement";
 
 /** Bonds locked or unlocked by hand. Borrowing, giving back and selling already do it, so the one way here is a row of a loan that is owed. */
@@ -19,7 +19,7 @@ export function AdjustSheet() {
       intro={
         <>
           <Title>{t.title}</Title>
-          <p className="text-body leading-[1.45] text-muted">{t.text}</p>
+          <p className="text-small leading-[1.45] text-muted">{t.text}</p>
         </>
       }
       actions={
@@ -32,14 +32,14 @@ export function AdjustSheet() {
         </div>
       }
     >
-      <div className="flex flex-col gap-2">
+      <Rows>
         <Line label={t.locked} testId="kept-bonds">
           {bonds(visit.statement.kept)}
         </Line>
         <Line label={t.unused} testId="wallet-bonds">
           {bonds(visit.statement.wallet)}
         </Line>
-      </div>
+      </Rows>
     </Screen>
   );
 }

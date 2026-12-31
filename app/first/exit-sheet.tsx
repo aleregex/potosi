@@ -3,7 +3,7 @@
 import { useCopy } from "@/app/copy";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { LIVE_PARAMS, MEMORY_DAYS, exitQuote, formatShare, readExit, type ExitReading } from "@/lib/potosi";
+import { exitQuote, formatShare, readExit, type ExitReading } from "@/lib/potosi";
 import { AmountField, useAmount } from "./amount-field";
 import { useFigures } from "./figures";
 import { OperationSteps, useHeld } from "./operation-steps";
@@ -62,25 +62,18 @@ function ExitForm({ visit, hold }: { visit: ExitVisit; hold: ReturnType<typeof u
           cannot: off ? undefined : input.fault === "above" ? copy.amount.less : t.empty,
         },
       ]}
+      main={{ label: t.receive, value: bonds(quote.out), testId: "exit-receive" }}
       summary={
         <>
           <Line label={t.give} testId="exit-give">
             {typed.dollars(amount)}
           </Line>
-          {receive}
           <Line label={t.extra} testId="exit-extra">
             {quote.extra === null ? t.closed : bonds(quote.extra)}
           </Line>
         </>
       }
       note={fill(t.why, { share })}
-      details={
-        <>
-          <p>{fill(t.how, { days: MEMORY_DAYS, share, fee: formatShare(LIVE_PARAMS.redeemFeeBps, locale) })}</p>
-          <p>{t.normal}</p>
-          <p>{t.owing}</p>
-        </>
-      }
       doing={{ title: fill(copy.progress.doing.exit, { amount: shortMoney(amount) }), steps: ["network"] }}
       action={() => hold(() => send({ kind: "exit", amount }, () => client.submit({ kind: "exit", caller: account.address, ptsiAmount: amount, target: null })))}
     />

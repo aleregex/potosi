@@ -6,7 +6,7 @@ import { fill } from "@/lib/i18n";
 import { SCALE, bondsFromFaucet, earningsAt, exampleStatement, formatMoney, formatYearlyRate, worthOf } from "@/lib/potosi";
 import { CENT, FINE, useFigures } from "./figures";
 import { Info } from "./info";
-import { Document, Fold, Folds, Line, Screen, Title, Waiting } from "./parts";
+import { Document, Fold, Folds, Main, Screen, Title, Waiting } from "./parts";
 import { ValueChart } from "./value-chart";
 import { useVisit, type Visit } from "./use-statement";
 
@@ -39,9 +39,11 @@ function Yield({ visit }: { visit: Visit }) {
       intro={
         <>
           <Title>{t.title}</Title>
-          <Document gap="gap-2" flat>
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-body font-semibold">{none ? t.exampleTitle : t.yoursTitle}</h2>
+          <Document gap="gap-3" flat>
+            <div className="relative flex items-start justify-between gap-3">
+              <Main label={`${none ? t.exampleTitle : t.yoursTitle} · ${t.year.toLowerCase()}`} testId="yield-year" tone="text-positive">
+                {gain(year)}
+              </Main>
               {none ? null : (
                 <Info about={t.yoursTitle} testId="yield-info">
                   {basis}
@@ -49,30 +51,33 @@ function Yield({ visit }: { visit: Visit }) {
               )}
             </div>
             {none ? basis : null}
-            <p className="numeric text-[40px] font-semibold leading-[1.1] tracking-[-0.03em] text-positive" data-testid="yield-year">
-              {gain(year)}
-            </p>
-            <p className="-mt-1 pb-1 text-small text-muted">
-              {t.year} · <span data-testid="yield-rate">{fill(t.rate, { rate })}</span>
-            </p>
+            <dl className="grid grid-cols-2 divide-x divide-line border border-edge">
+              {[
+                { name: t.month, figure: gain(month), testId: "yield-month" },
+                { name: t.day, figure: gain(day, FINE), testId: "yield-day" },
+              ].map(({ name, figure, testId }) => (
+                <div key={testId} className="px-3.5 py-2.5">
+                  <dt className="text-note text-muted">{name}</dt>
+                  <dd className="numeric text-lead font-medium text-positive" data-testid={testId}>
+                    {figure}
+                  </dd>
+                </div>
+              ))}
+            </dl>
             {/* A year ahead is not money that is there. */}
-            <p className="-mt-1.5 pb-1 text-note text-muted" data-testid="yield-expected">
-              {copy.account.growth.expected}
+            <p className="text-note text-muted">
+              <span data-testid="yield-rate">{fill(t.rate, { rate })}</span> · <span data-testid="yield-expected">{copy.account.growth.expected}</span>
             </p>
-            <Line label={t.month} testId="yield-month" figure="font-medium text-positive">
-              {gain(month)}
-            </Line>
-            <Line label={t.day} testId="yield-day" figure="font-medium text-positive">
-              {gain(day, FINE)}
-            </Line>
           </Document>
         </>
       }
     >
       <Document>
-        <p className="text-body font-semibold">{t.one}</p>
-        <p className="numeric text-[28px] font-medium leading-[1.1]" data-testid="bond-value">
-          {formatMoney(worthOf(SCALE, price), locale, FINE)}
+        <p className="flex items-baseline justify-between gap-3">
+          <span className="text-small text-muted">{t.one}</span>
+          <span className="numeric text-head font-semibold" data-testid="bond-value">
+            {formatMoney(worthOf(SCALE, price), locale, FINE)}
+          </span>
         </p>
         <ValueChart />
       </Document>

@@ -76,6 +76,7 @@ function SellForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeo
           cannot: off ? undefined : input.fault === "above" ? copy.amount.less : t.empty,
         },
       ]}
+      main={{ label: t.receive, value: money(sale.out), testId: "sell-receive" }}
       summary={
         <>
           <Line label={t.you} testId="sell-bonds">
@@ -87,7 +88,6 @@ function SellForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeo
           <Line label={fill(t.fee, { share: formatShare(LIVE_PARAMS.sellFeeBps, locale) })} testId="sell-fee">
             {money(sale.fee)}
           </Line>
-          {receive}
         </>
       }
       note={t.happens}

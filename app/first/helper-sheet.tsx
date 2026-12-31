@@ -26,7 +26,7 @@ import {
 } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { useFigures } from "./figures";
-import { Line, Screen, Title, Waiting } from "./parts";
+import { Line, Rows, Screen, Title, Waiting } from "./parts";
 import { TwoSignatures, useCovered } from "./progress";
 import { useHelper, useLastHelperCheck } from "./use-helper";
 import { useVisit, type Visit } from "./use-statement";
@@ -61,7 +61,7 @@ function About() {
   const t = copy.helper;
   return (
     <>
-      <p className="text-body leading-[1.45]" data-testid="helper-powers">
+      <p className="text-small leading-[1.45]" data-testid="helper-powers">
         {t.can} {t.cannot}
       </p>
       <p className="text-small leading-[1.45] text-muted" data-testid="helper-rule">
@@ -74,11 +74,11 @@ function About() {
 function Field({ label, value, onChange, testId }: { label: string; value: string; onChange: (value: string) => void; testId: string }) {
   const id = useId();
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-3 !py-1.5">
       <label htmlFor={id} className="text-body text-muted">
         {label}
       </label>
-      <input id={id} data-testid={testId} inputMode="decimal" autoComplete="off" spellCheck={false} value={value} onChange={(event) => onChange(event.target.value)} className="numeric min-h-11 w-32 border border-edge bg-surface px-3 text-right text-body" />
+      <input id={id} data-testid={testId} inputMode="decimal" autoComplete="off" spellCheck={false} value={value} onChange={(event) => onChange(event.target.value)} className="numeric min-h-10 w-28 border border-edge bg-surface px-3 text-right text-body" />
     </div>
   );
 }
@@ -186,9 +186,11 @@ function Off({ visit: { account, price }, turnedOff, onTurnedOn }: { visit: Visi
       ) : null}
       {kind === undefined ? null : (
         <div className="flex flex-col gap-2">
-          <Field label={t.perAction} value={perAction} onChange={setPerAction} testId="helper-per-action" />
-          <Field label={t.perDay} value={perDay} onChange={setPerDay} testId="helper-per-day" />
-          <Field label={t.days} value={days} onChange={setDays} testId="helper-days" />
+          <Rows>
+            <Field label={t.perAction} value={perAction} onChange={setPerAction} testId="helper-per-action" />
+            <Field label={t.perDay} value={perDay} onChange={setPerDay} testId="helper-per-day" />
+            <Field label={t.days} value={days} onChange={setDays} testId="helper-days" />
+          </Rows>
           <p className="text-note leading-[1.4] text-muted">{t.units}</p>
           {fault === null ? null : (
             <p role="alert" className="text-small leading-[1.4] text-danger" data-testid="helper-fault">
@@ -270,31 +272,33 @@ function On({ visit: { client, account, price }, status, lastCheck, onTurnedOff 
         <p className="numeric text-note text-muted" data-testid="helper-address" title={status.agent}>
           {addressEnds(status.agent)}
         </p>
-        {record === null ? null : (
-          <Line label={t.since} testId="helper-since">
-            {record.since === null ? t.sinceOld : when(record.since)}
+        <Rows>
+          {record === null ? null : (
+            <Line label={t.since} testId="helper-since">
+              {record.since === null ? t.sinceOld : when(record.since)}
+            </Line>
+          )}
+          <Line label={t.perAction} testId="helper-limit-action">
+            {count(status.limits.maxPerOp)}
           </Line>
-        )}
-        <Line label={t.perAction} testId="helper-limit-action">
-          {count(status.limits.maxPerOp)}
-        </Line>
-        <Line label={t.perDay} testId="helper-limit-day">
-          {count(status.limits.maxPerDay)}
-        </Line>
-        <Line label={t.leftAdd} testId="helper-left-add">
-          {bonds(leftToday(status.limits.maxPerDay, status.addedToday))}
-        </Line>
-        <Line label={t.leftRepay} testId="helper-left-repay">
-          {money(leftToday(status.limits.maxPerDay, status.repaidToday))}
-        </Line>
-        <Line label={ended ? t.ended : t.ends} testId="helper-ends">
-          {when(status.limits.expiresAt)}
-        </Line>
-        {kind === "hosted" && lastCheck !== null ? (
-          <Line label={t.lastCheck} testId="helper-last-check">
-            {when(lastCheck)}
+          <Line label={t.perDay} testId="helper-limit-day">
+            {count(status.limits.maxPerDay)}
           </Line>
-        ) : null}
+          <Line label={t.leftAdd} testId="helper-left-add">
+            {bonds(leftToday(status.limits.maxPerDay, status.addedToday))}
+          </Line>
+          <Line label={t.leftRepay} testId="helper-left-repay">
+            {money(leftToday(status.limits.maxPerDay, status.repaidToday))}
+          </Line>
+          <Line label={ended ? t.ended : t.ends} testId="helper-ends">
+            {when(status.limits.expiresAt)}
+          </Line>
+          {kind === "hosted" && lastCheck !== null ? (
+            <Line label={t.lastCheck} testId="helper-last-check">
+              {when(lastCheck)}
+            </Line>
+          ) : null}
+        </Rows>
       </div>
       {!ended && status.allowance === 0n ? (
         <p className="text-small leading-[1.4] text-danger" data-testid="helper-no-allowance">
@@ -311,7 +315,7 @@ function On({ visit: { client, account, price }, status, lastCheck, onTurnedOff 
         {ran === null ? null : said(ran)}
       </p>
       <section className="flex flex-col gap-2">
-        <h3 className="text-body font-semibold">{t.done.title}</h3>
+        <h3 className="text-small font-semibold text-muted">{t.done.title}</h3>
         {record === null ? (
           <p className="text-small text-muted">{failed ? t.done.unread : copy.common.loading}</p>
         ) : record.done.length === 0 ? (

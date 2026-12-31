@@ -8,7 +8,7 @@ import { fill } from "@/lib/i18n";
 import { addressEnds } from "@/lib/potosi";
 import { TESTNET_DEPLOYMENT, contractUrl } from "@/lib/potosi/soroban/deployment";
 import { BUTTON, BUTTON_SHAPE } from "./action-button";
-import { Screen, Title } from "./parts";
+import { Rows, Screen, Title } from "./parts";
 import { useCopied } from "./use-copied";
 
 /** The account itself: its whole address, what holds it, the three tokens it uses, and the way out of it. */
@@ -38,7 +38,7 @@ function Address({ address }: { address: string }) {
   const where = own ? (name === null ? t.where.wallet : fill(t.where.named, { name })) : pollar?.active || passkey?.active ? t.where.potosi : t.where.browser;
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-lead font-semibold">{t.address}</h3>
+      <h3 className="text-small font-semibold text-muted">{t.address}</h3>
       <p ref={whole} data-testid="profile-address" className="code select-text break-all border border-edge bg-field p-3 text-body leading-[1.5]">
         {address}
       </p>
@@ -99,11 +99,11 @@ function Tokens() {
     { key: "tusdc", name: t.usdcName, what: t.usdc, id: desk?.usdc },
   ];
   return (
-    <section data-testid="tokens" className="flex flex-col gap-1 text-small leading-[1.45]">
-      <h3 className="text-lead font-semibold">{t.tokensTitle}</h3>
-      <ul className="flex flex-col">
+    <section data-testid="tokens" className="flex flex-col gap-2 text-small leading-[1.45]">
+      <h3 className="text-small font-semibold text-muted">{t.tokensTitle}</h3>
+      <Rows as="ul">
         {tokens.map(({ key, name, what, id }) => (
-          <li key={key} data-testid={`token-${key}`} className="flex min-h-11 items-center justify-between gap-3 border-t border-line py-1 text-small leading-[1.45]">
+          <li key={key} data-testid={`token-${key}`} className="flex min-h-11 items-center justify-between gap-3 !py-1 text-small leading-[1.45]">
             <p>
               <strong className="font-semibold">{name}</strong> <span className="text-muted">{what}</span>
             </p>
@@ -114,8 +114,8 @@ function Tokens() {
             ) : null}
           </li>
         ))}
-      </ul>
-      <p data-testid="tokens-about" className="border-t border-line pt-2 text-muted">
+      </Rows>
+      <p data-testid="tokens-about" className="pt-1 text-muted">
         {t.about} <strong className="font-semibold">{t.ticker}</strong>. {mode === "testnet" ? t.aboutContract : mode === "mock" ? t.aboutSimulated : null}
       </p>
       {mode === "testnet" ? <Contract id={ptsi} /> : null}

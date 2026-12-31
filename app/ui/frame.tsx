@@ -113,7 +113,7 @@ const LanguageChoiceHere = (props: { code: Locale; name?: string; onSame?: () =>
 /** The same languages as a list, for the settings. `onSame` is told when the one in use is chosen again. */
 export function LanguageList({ onSame }: { onSame: () => void }) {
   return (
-    <ul className="divide-y divide-line border border-edge [&_a]:min-h-14 [&_a]:px-4 [&_a]:outline-offset-[-3px]">
+    <ul className="divide-y divide-line border border-edge [&_a]:min-h-12 [&_a]:px-4 [&_a]:outline-offset-[-3px]">
       {LOCALES.map((code) => (
         <li key={code}>
           <Suspense fallback={<LanguageChoice code={code} path="/" name="settings-language" />}>
@@ -231,7 +231,7 @@ const LINK = "inline-flex min-h-11 items-center text-small font-medium text-ink 
 const CHOICE = "inline-flex min-h-11 items-center border border-edge px-3.5 font-medium hover:bg-desk";
 
 /** A row of a list of settings. */
-export const ROW = "flex min-h-14 w-full items-center gap-3.5 px-4 text-left text-body font-medium leading-tight text-ink outline-offset-[-3px] hover:bg-desk";
+export const ROW = "flex min-h-12 w-full items-center gap-3.5 px-4 text-left text-body font-medium leading-tight text-ink outline-offset-[-3px] hover:bg-desk";
 
 /** What a row says at its end: the value it has now, and whether it leads somewhere. */
 export const RowEnd = ({ value, leads = false }: { value?: ReactNode; leads?: boolean }) => (

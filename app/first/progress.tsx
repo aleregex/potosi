@@ -178,7 +178,7 @@ export function ProgressView({ run, clear }: { run: Run; clear: () => void }) {
   // What was pressed is covered: the keyboard and the reading go on from here.
   useEffect(() => box.current?.focus({ preventScroll: true }), [run.state]);
   return (
-    <div ref={box} tabIndex={-1} data-testid="progress" data-state={run.state} className="flex flex-col gap-5 !outline-none">
+    <div ref={box} tabIndex={-1} data-testid="progress" data-state={run.state} className="flex flex-col gap-4 !outline-none">
       {run.state === "working" ? <Under run={run} /> : <Failed run={run} clear={clear} />}
     </div>
   );
@@ -252,7 +252,7 @@ function Failed({ run: { doing, at, problem, again, rest }, clear }: { run: Run;
         <SheetHead mark={mark} testId="progress-title">
           {cancelled ?? (name === "Unconfirmed" ? t.unknown : t.failed)}
         </SheetHead>
-        <p className="text-pretty text-body leading-[1.4] text-muted">{text}</p>
+        <p className="text-balance text-center text-body leading-[1.4] text-muted">{text}</p>
       </div>
       <div className="flex flex-col gap-2.5">
         <button type="button" data-testid="progress-again" onClick={again} className={`${BUTTON_SHAPE} ${BUTTON.primary}`}>

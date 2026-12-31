@@ -76,11 +76,9 @@ function GiveBackForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<t
           cannot: off ? undefined : input.fault === "above" ? copy.amount.less : t.submitEmpty,
         },
       ]}
+      main={{ label: t.you, value: typed.dollars(amount), testId: "give-back-pay" }}
       summary={
         <>
-          <Line label={t.you} testId="give-back-pay">
-            {typed.dollars(amount)}
-          </Line>
           {left}
           <Line label={t.cost} testId="give-back-cost">
             {money(COST_OF_DOLLARS)}

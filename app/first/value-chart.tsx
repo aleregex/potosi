@@ -23,7 +23,7 @@ export function ValueChart() {
     </p>
   );
   if (failed && data === null) return none;
-  if (data === null || snapshot === null) return <div className="h-[130px]" />;
+  if (data === null || snapshot === null) return <div className="h-[118px]" />;
 
   const series = valueSeries(data, snapshot.price.accrual, SCALE, DAYS);
   const span = spanOf(series);
@@ -38,15 +38,15 @@ export function ValueChart() {
   const line = chartPoints(series, WIDTH, HEIGHT, 8, month).map((point) => point.join(" "));
   return (
     <figure className="mt-1">
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="block h-24 w-full text-positive" role="img" aria-label={fill(t.chart, { from: money(first), to: money(last) })} data-testid="value-chart">
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="block h-20 w-full text-positive" role="img" aria-label={fill(t.chart, { from: money(first), to: money(last) })} data-testid="value-chart">
         <polygon points={[`0 ${HEIGHT}`, ...line, `${WIDTH} ${HEIGHT}`].join(" ")} fill="currentColor" opacity="0.1" />
         <polyline points={line.join(" ")} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
         <path d={`M0 ${HEIGHT - 0.5}H${WIDTH}`} className="stroke-line" />
       </svg>
-      <figcaption className="mt-2 text-body">
+      <figcaption className="mt-2 text-small leading-[1.4]">
         <span data-testid="chart-caption">{fill(words, { count: span.count, amount: money(first) })}</span>
         {pace === null ? null : (
-          <span className="mt-1 block text-small leading-[1.4] text-muted" data-testid="chart-pace">
+          <span className="mt-0.5 block text-note text-muted" data-testid="chart-pace">
             {fill(paceWords, { count: span.count, pace: pace > 0n ? yearly(pace) : "", rate: yearly(snapshot.price.accrual.ratePerDay) })}
           </span>
         )}

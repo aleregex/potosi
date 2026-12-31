@@ -9,7 +9,7 @@ import { Chevron, Mark, type MarkName } from "@/app/ui/icons";
 import { TestBand } from "@/app/ui/network-bar";
 import { BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
 import { useGo, useInSheet } from "./sheet";
-import { SheetHead } from "./shell";
+import { SheetHead, StepBack } from "./shell";
 
 /**
  * Tells the grid how tall the headline is. With that the headline and the
@@ -123,9 +123,25 @@ function DeskScreen({ intro, children, outro, actions, more, back, gap = "gap-4"
   );
 }
 
-export function Title({ children, mark }: { children: ReactNode; mark?: MarkName }) {
-  if (useInSheet() !== null) return <SheetHead mark={mark}>{children}</SheetHead>;
-  return <h1 className="text-wrap font-serif text-[28px] font-semibold leading-[1.15] lg:text-balance lg:text-[clamp(38px,2.5vw,48px)] lg:leading-[1.12]">{children}</h1>;
+/** `onBack`: the title is of a step, and there is one before it. */
+export function Title({ children, mark, onBack }: { children: ReactNode; mark?: MarkName; onBack?: () => void }) {
+  const inSheet = useInSheet() !== null;
+  if (inSheet) {
+    return (
+      <SheetHead mark={mark} onBack={onBack}>
+        {children}
+      </SheetHead>
+    );
+  }
+  const title = <h1 className="text-wrap font-serif text-[28px] font-semibold leading-[1.15] lg:text-balance lg:text-[clamp(38px,2.5vw,48px)] lg:leading-[1.12]">{children}</h1>;
+  return onBack === undefined ? (
+    title
+  ) : (
+    <div className="flex items-center gap-1">
+      <StepBack onBack={onBack} />
+      {title}
+    </div>
+  );
 }
 
 /** The sentence under a title. */
@@ -172,6 +188,24 @@ export function Line({ label, children, testId, title, size = "text-body", figur
     </div>
   );
 }
+
+/** Lines that belong together, in one box with a hairline between them. */
+export const Rows = ({ children, testId, as: Tag = "div" }: { children: ReactNode; testId?: string; as?: "div" | "dl" | "ul" }) => (
+  <Tag data-testid={testId} className="divide-y divide-line border border-edge bg-surface empty:hidden [&>*]:px-3.5 [&>*]:py-2.5">
+    {children}
+  </Tag>
+);
+
+/** The one figure that a sheet is about, over its rows. */
+export const Main = ({ label, children, testId, tone = "" }: { label: ReactNode; children: ReactNode; testId?: string; tone?: string }) => (
+  <p className="flex flex-col gap-0.5">
+    <span className="text-small text-muted">{label}</span>
+    <span className={`${FIGURE} ${tone}`} data-testid={testId}>
+      {children}
+    </span>
+  </p>
+);
+export const FIGURE = "numeric break-words text-[32px] font-semibold leading-[1.15] tracking-[-0.02em]";
 
 export const Hairline = ({ className = "my-1.5" }: { className?: string }) => <div aria-hidden="true" className={`shrink-0 border-t border-line ${className}`} />;
 
@@ -293,20 +327,6 @@ export function SheetFoot({ children, free = false }: { children: ReactNode; fre
     >
       {children}
     </div>
-  );
-}
-
-/** What few people need, folded under one quiet word. */
-export function Details({ children }: { children: ReactNode }) {
-  const { copy } = useCopy();
-  return (
-    <details data-testid="details" className="scroll-mb-40" onToggle={({ currentTarget }) => currentTarget.open && currentTarget.scrollIntoView?.({ block: "nearest" })}>
-      <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 px-3 text-small font-medium text-muted hover:text-ink [&::-webkit-details-marker]:hidden" data-testid="details-open">
-        {copy.amount.details}
-        <Chevron />
-      </summary>
-      <div className="flex flex-col gap-2.5 pt-1 text-small leading-[1.45] text-muted">{children}</div>
-    </details>
   );
 }
 

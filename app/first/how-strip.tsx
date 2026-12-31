@@ -10,11 +10,11 @@ export function HowStrip() {
   const { copy } = useCopy();
   const { steps, yield: paid } = copy.account.strip;
   return (
-    <section data-testid="how-strip" aria-label={copy.account.strip.title} className="flex flex-col gap-3 border border-edge bg-surface px-4 py-3.5 lg:px-6 lg:py-5">
-      <ol className="grid gap-3">
+    <section data-testid="how-strip" aria-label={copy.account.strip.title} className="border border-edge bg-surface">
+      <ol className="divide-y divide-line">
         {steps.map(({ name, text }, index) => (
-          <li key={name} className="flex items-center gap-3.5">
-            <span className="grid size-11 shrink-0 place-items-center border border-line">
+          <li key={name} className="flex items-center gap-3.5 px-3.5 py-2.5">
+            <span className="grid size-10 shrink-0 place-items-center border border-line">
               <Glyph name={ICONS[index]} />
             </span>
             <p className="text-small leading-[1.35] text-muted">
@@ -26,7 +26,7 @@ export function HowStrip() {
           </li>
         ))}
       </ol>
-      <p className="border-t border-line pt-2.5 text-small leading-[1.4] text-positive">{paid}</p>
+      <p className="border-t border-line px-3.5 py-2.5 text-small leading-[1.4] text-positive">{paid}</p>
     </section>
   );
 }

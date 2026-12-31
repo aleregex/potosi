@@ -71,8 +71,6 @@ for (const locale of ["es", "en"] as const) {
       await expect(tid(page, "sheet-title")).toHaveText(t.steps.confirmTitle);
       await expect(tid(page, "buy-pay")).toHaveText("400 USDC");
       await expect(tid(page, "buy-receive")).toHaveText(received);
-      await tid(page, "details-open").click();
-      await expect(tid(page, "buy-who-sells")).toHaveText(t.buy.text);
       await looksRight(page);
       await tid(page, "buy-submit").click();
 
