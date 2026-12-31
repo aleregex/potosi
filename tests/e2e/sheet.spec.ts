@@ -21,46 +21,64 @@ async function failPrices(page: Page) {
 test.beforeEach(async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
   await enterEarn(page);
-  await expect(tid(page, "get-usdc")).toBeVisible();
+  await expect(tid(page, "buy-bonds")).toBeVisible();
 });
 
-test("an account with nothing offers two ways to have bonds, says how it works in a press, and says why there is nothing to send", async ({ page }) => {
+test("an account with nothing has the same places and forms at zero, one way to test USDC and then to bonds, and how it works in a press", async ({ page }) => {
   await expect(page).toHaveURL(/\/bonds$/);
-  await expect(tid(page, "get-usdc")).toHaveText("Get 1,000 test USDC");
-  // Nothing gives bonds for nothing, and there is nothing to buy with yet.
-  for (const id of ["get-bonds", "buy-bonds"]) await expect(tid(page, id)).toHaveCount(0);
+  // Earn is the same place at zero: its two buttons, and nothing that gives bonds for nothing.
+  await expect(tid(page, "main-buttons").getByRole("button")).toHaveText(["Buy", "Sell"]);
+  for (const id of ["get-bonds", "get-usdc"]) await expect(tid(page, id)).toHaveCount(0);
   await expect(await solidOnes(page)).toHaveCount(1);
   await expect(tid(page, "growth-empty")).toBeVisible();
   await expect(tid(page, "growth-line")).toHaveCount(0);
-  await goPlace(page, "account");
-  await tid(page, "go-send").click();
-  await expect(tid(page, "first-text")).toHaveText("You have no dollars to send yet. Dollars come from borrowing against your bonds.");
-  for (const part of ["first-go-loan", "send-close"]) await expect(tid(page, part)).toBeInViewport({ ratio: 1 });
-  await expect(await solidOnes(page)).toHaveCount(0);
-  for (const part of ["send-to", "send-continue", "send-amount", "send-submit"]) await expect(tid(page, part)).toHaveCount(0);
-  await expect(tid(page, "receipt")).toHaveCount(0);
-  expect(await bondsOf(page, null)).toEqual({ wallet: 0n, kept: 0n, owed: 0n });
-  // Dollars come from the loan, which first needs bonds and leads to them.
-  await tid(page, "first-go-loan").click();
-  await expect(page).toHaveURL(/\/loan$/);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await tid(page, "loan-to-bonds").click();
-  // The USDC counts in what the account has, and then the one button buys bonds with it.
-  await tid(page, "get-usdc").click();
-  await expect(tid(page, "buy-bonds")).toHaveText("Buy bonds");
-  await expect(await solidOnes(page)).toHaveCount(1);
+  // Buying with no USDC is the same form, with the faucet where Continue would be.
   await tid(page, "buy-bonds").click();
-  await expect(tid(page, "buy-submit")).not.toHaveAttribute("aria-disabled", "true");
+  await expect(tid(page, "sheet-foot").getByRole("button")).toHaveText(["Get 1,000 test USDC"]);
+  await expect(tid(page, "buy-continue")).toHaveCount(0);
   await tid(page, "sheet-close").click();
   await goPlace(page, "account");
+  // Home has one thing in copper: the test USDC to begin with.
+  await expect(tid(page, "get-usdc")).toHaveText("Get 1,000 test USDC");
+  await expect(await solidOnes(page)).toHaveCount(1);
+  // Sending with no dollars is the same form too, and it cannot go on to a summary.
+  await tid(page, "go-send").click();
+  await tid(page, "send-test").click();
+  await goOn(page, "send");
+  await expect(tid(page, "send-amount-hint")).toHaveText("You have $0.00.");
+  await expect(tid(page, "send-continue")).toHaveAttribute("aria-disabled", "true");
+  await expect(tid(page, "send-continue")).toBeInViewport({ ratio: 1 });
+  // Pressed all the same, with the keyboard: it stays where it is.
+  await tid(page, "send-continue").focus();
+  await page.keyboard.press("Enter");
+  await expect(tid(page, "send-amount")).toBeVisible();
+  await expect(tid(page, "send-submit")).toHaveCount(0);
+  await expect(tid(page, "receipt")).toHaveCount(0);
+  expect(await bondsOf(page, null)).toEqual({ wallet: 0n, kept: 0n, owed: 0n });
+  await tid(page, "sheet-close").click();
+  // Dollars come from the loan, which first needs bonds and leads to them.
+  await goPlace(page, "loan");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await tid(page, "loan-to-bonds").click();
+  await expect(page).toHaveURL(/\/bonds$/);
+  await goPlace(page, "account");
+  // The USDC counts in what the account has, and then the card of Earn is the next thing to do.
+  await tid(page, "get-usdc").click();
   await expect(tid(page, "held")).toHaveText("$1,000.00");
-  await expect(tid(page, "home-earn-text")).toHaveText("1,000 USDC ready to buy bonds.");
-  await expect(tid(page, "home-buy")).toHaveText("Buy bonds");
+  await expect(tid(page, "get-usdc")).toHaveCount(0);
+  await expect(tid(page, "home-earn")).toHaveAttribute("data-next", "true");
+  await expect(tid(page, "home-earn-text")).toHaveText("1,000 USDC ready · Buy bonds");
+  await expect(tid(page, "home-earn").getByRole("button")).toHaveCount(0);
   await expect(await solidOnes(page)).toHaveCount(1);
   await tid(page, "held-open").click();
   await expect(tid(page, "have-usdc").getByRole("definition")).toHaveText("$1,000.00");
   await tid(page, "sheet-close").click();
   await expect(tid(page, "operation")).toHaveCount(0);
+  // The card leads to Earn, and the purchase opens there, ready.
+  await tid(page, "home-earn-link").click();
+  await expect(page).toHaveURL(/\/bonds$/);
+  await expect(tid(page, "buy-continue")).not.toHaveAttribute("aria-disabled", "true");
+  await tid(page, "sheet-close").click();
   await tid(page, "go-settings").click();
   await tid(page, "go-how").click();
   await expect(tid(page, "how-strip").getByRole("listitem")).toHaveCount(3);
@@ -80,7 +98,7 @@ test("borrowing with free bonds sets them aside first, in the same sheet and in 
   await expect(tid(page, "backing")).toHaveCount(0);
   await tid(page, "go-get").click();
   await goOn(page, "get");
-  await expect(tid(page, "steps-ahead").getByRole("listitem")).toHaveText([/^Step 1 of 2: .*locked/, /^Step 2 of 2: /]);
+  await expect(tid(page, "steps-ahead").getByRole("listitem")).toHaveText([/Step 1 of 2: .*locked/, /Step 2 of 2: /]);
   await expect(tid(page, "steps-ahead")).toBeInViewport({ ratio: 1 });
   await tid(page, "get-submit").click();
   await expect(tid(page, "receipt-amount")).toHaveText("$300");
@@ -151,8 +169,10 @@ test("the sheet keeps the keyboard, closes with Esc and gives the focus back", a
   const scrolled = await page.evaluate(() => window.scrollY);
   await tid(page, "go-sell").focus();
   await page.keyboard.press("Enter");
-  const sheet = page.getByRole("dialog");
+  // The dialog of the operation is another one, and it is closed.
+  const sheet = page.locator("dialog[open]");
   await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveAttribute("data-testid", "sheet");
   await expect(sheet).toHaveAccessibleName(/\S/);
   expect(await fits(page)).toBe(true);
   // At the bottom of a phone, in the middle of a desk. Both are measured in the room the browser gives to what is
@@ -202,7 +222,11 @@ test("a whole loan happens without leaving its place, asks for nothing on GitHub
     await tid(page, done).click();
   }
   await pressConfirm(page, "withdraw");
-  await expect(tid(page, "sheet-title")).toHaveText("Done. You owe nothing and your bonds are free.");
+  // One word for a title: what was done is over its figure.
+  await expect(tid(page, "sheet-title")).toHaveText("Done");
+  await expect(tid(page, "receipt")).toContainText("Unlocked");
+  await expect(tid(page, "receipt-amount")).toHaveText("1,000\u00a0bonds");
+  await expect(tid(page, "receipt-owed")).toHaveCount(0);
   // Nothing is left to do: what remains is quiet.
   await expect(await solidOnes(page)).toHaveCount(0);
   await expect(tid(page, "go-free")).toBeVisible();
@@ -232,7 +256,7 @@ test("the emergency exit is in the loan only while the prices fail, and swaps th
   await goOn(page, "exit");
   await expect(tid(page, "sheet")).toContainText("Works even if the price sources fail. Costs up to 0.5% more.");
   await expect(tid(page, "exit-give")).toHaveText("$100");
-  await expect(tid(page, "exit-receive")).toHaveText(/^91\.\d\d bonds$/);
+  await expect(tid(page, "exit-receive")).toHaveText(/^91\.\d\d\sbonds$/);
   await expect(tid(page, "exit-extra")).toHaveText("the normal swap is closed");
   await expect(await solidOnes(page)).toHaveCount(1);
   expect(await fits(page)).toBe(true);
@@ -286,7 +310,21 @@ test("the bar chooses an amount with the keyboard and with the pointer, and what
   expect(await bondsOf(page, null)).toEqual({ wallet: 0n, kept: 1_000n * SCALE, owed: 4_882_500_000n });
 });
 
-test("no action of the first screens is underlined, and each is tall enough for a finger", async ({ page }) => {
+/**
+ * What is not a button of a place or of a form, and is drawn smaller on purpose: the quiet links at the end of a
+ * line, the control of the chart, the chips of the activity and Max beside an amount. Each by its test id, with the least height it keeps.
+ * Everything else that can be pressed is as tall as a finger.
+ */
+const QUIET: Array<[RegExp, number]> = [
+  [/^growth-by-(day|month|year)$/, 28],
+  [/^filter-/, 30],
+  [/-amount-max$/, 40],
+  [/^(growth-how|home-how|loan-how|operations-all|notice-lock|send-test)$/, 36],
+];
+/** The one link that is underlined, with dots: the rate of Earn, which is in a line of figures. */
+const UNDERLINED = ["growth-how"];
+
+test("no action of the first screens is underlined but the rate of Earn, each is tall enough for a finger, and only the quiet ones that are named are lower", async ({ page }) => {
   await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");
@@ -296,8 +334,16 @@ test("no action of the first screens is underlined, and each is tall enough for 
   const check = async (where: string) => {
     // A sheet on a desk comes in a little smaller.
     await page.waitForFunction(() => document.getAnimations().every((one) => !(one.effect as KeyframeEffect).target?.matches("dialog")));
-    const wrong = await page.locator("main :is(a, button, summary), dialog[open] :is(a, button)").filter({ visible: true }).evaluateAll((all) =>
-      all.filter((one) => getComputedStyle(one).textDecorationLine.includes("underline") || one.getBoundingClientRect().height < 43.5).map((one) => one.textContent),
+    const wrong = await page.locator("main :is(a, button, summary), dialog[open] :is(a, button)").filter({ visible: true }).evaluateAll(
+      (all, [quiet, underlined]) =>
+        all
+          .filter((one) => {
+            const id = (one as HTMLElement).dataset.testid ?? "";
+            const least = quiet.find(([name]) => new RegExp(name).test(id))?.[1] ?? 44;
+            return (getComputedStyle(one).textDecorationLine.includes("underline") && !underlined.includes(id)) || one.getBoundingClientRect().height < least - 0.5;
+          })
+          .map((one) => one.textContent),
+      [QUIET.map(([name, least]) => [name.source, least] as [string, number]), UNDERLINED] as const,
     );
     expect(wrong, where).toEqual([]);
   };
@@ -397,16 +443,22 @@ test("the account shows its last three movements by day, and the whole list is a
   await expect(page).toHaveURL(/\/account$/);
 });
 
-test("the legend of the chart opens with the keyboard", async ({ page }) => {
+test("what explains the figure of Earn opens with the keyboard, and the chart says under its bars what they mean", async ({ page }) => {
   await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
-  const legend = tid(page, "value-info").getByTestId("growth-legend");
-  await expect(page.getByTestId("growth-legend")).toBeHidden();
+  // What the bars mean, and that nothing ahead is guaranteed, is always in sight.
+  const legend = tid(page, "growth").getByTestId("growth-legend");
+  await expect(legend).toBeInViewport({ ratio: 1 });
+  await expect(legend.getByRole("listitem")).toHaveText(["Earned", /not guaranteed/]);
+  const words = tid(page, "value-info").locator("p").first();
+  await expect(words).toBeHidden();
   await tid(page, "value-info").locator("summary").focus();
   await page.keyboard.press("Enter");
-  await expect(legend).toBeVisible();
-  await expect(legend).toContainText("not guaranteed");
+  await expect(words).toBeVisible();
+  await expect(words).toContainText("United States Treasury");
+  await expect(words).toBeInViewport({ ratio: 1 });
   expect(await fits(page)).toBe(true);
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("growth-legend")).toBeHidden();
+  await expect(words).toBeHidden();
+  await expect(tid(page, "value-info").locator("summary")).toBeFocused();
 });

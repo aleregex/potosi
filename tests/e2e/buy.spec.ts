@@ -39,23 +39,22 @@ for (const locale of ["es", "en"] as const) {
     test("somebody with no bonds buys some with test USDC, and one press also deposits them", async ({ page }) => {
       const t = COPY[locale];
       await enterEarn(page);
-      // The first step is the test USDC, and nothing sells or gives bonds before it.
-      await expect(tid(page, "get-usdc")).toHaveText(fill(t.buy.getUsdc, { amount: formatWhole(TEST_USDC, locale) }));
-      for (const id of ["get-bonds", "buy-bonds"]) await expect(tid(page, id)).toHaveCount(0);
-      await looksRight(page);
-      await tid(page, "get-usdc").click();
-      // The second is buying with it.
-      await expect(tid(page, "buy-bonds")).toHaveText(t.bonds.buy);
-      await expect(tid(page, "get-usdc")).toHaveCount(0);
+      // Earn is the same with nothing: buying is its one button in copper, and nothing gives bonds for nothing.
+      await expect(tid(page, "buy-bonds")).toHaveText(t.bonds.buyShort);
+      for (const id of ["get-bonds", "get-usdc"]) await expect(tid(page, id)).toHaveCount(0);
       await looksRight(page);
 
+      // The first step is the test USDC: with none, the purchase offers it in the place of its Continue, and the form is the same.
       await tid(page, "buy-bonds").click();
       await expect(page.getByRole("dialog", { name: t.meta.buy })).toBeVisible();
       await expect(page).toHaveURL(/\/bonds$/);
-      await expect(tid(page, "buy-continue")).toHaveAttribute("aria-disabled", "true");
+      await expect(tid(page, "buy-amount")).toBeVisible();
+      await expect(tid(page, "buy-continue")).toHaveCount(0);
       await expect(tid(page, "get-usdc")).toHaveText(fill(t.buy.getUsdc, { amount: formatWhole(TEST_USDC, locale) }));
       await looksRight(page);
       await tid(page, "get-usdc").click();
+      // The second is buying with it.
+      await expect(tid(page, "get-usdc")).toHaveCount(0);
 
       await expect(tid(page, "buy-continue")).not.toHaveAttribute("aria-disabled", "true");
       await looksRight(page);
@@ -95,7 +94,7 @@ for (const locale of ["es", "en"] as const) {
       await expect(page).toHaveURL(/\/account$/);
       await goPlace(page, "bonds");
       await expect(tid(page, "row-bonds-figure")).toHaveText(received);
-      await expect(tid(page, "buy-bonds")).toHaveText(t.bonds.buy);
+      await expect(tid(page, "buy-bonds")).toHaveText(t.bonds.buyShort);
       await looksRight(page);
       await goPlace(page, "account");
       await expect(tid(page, "operation").first()).toHaveAttribute("data-kind", "deposit");
@@ -111,6 +110,7 @@ for (const locale of ["es", "en"] as const) {
     test("bonds are bought from Earn and from the first step, and deposited both times", async ({ page }) => {
       const t = COPY[locale];
       await enterEarn(page);
+      await tid(page, "buy-bonds").click();
       await tid(page, "get-usdc").click();
       await pressConfirm(page, "buy");
       await expect(tid(page, "receipt-deposited")).toBeVisible();
@@ -144,7 +144,7 @@ test("the desk has an address of its own, whose way back leads to Home", async (
   await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   await page.goto("/buy");
-  await expect(tid(page, "buy-continue")).toBeVisible();
+  await expect(tid(page, "buy-amount")).toBeVisible();
   await tid(page, "back").click();
   await expect(page).toHaveURL(/\/account$/);
 });

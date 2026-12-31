@@ -1,7 +1,11 @@
 import { expect, type Page } from "@playwright/test";
+import { MockWorld } from "../../lib/potosi";
 
-/** Next.js keeps visited screens mounted but hidden, so only the visible one counts. */
-export const tid = (page: Page, id: string) => page.getByTestId(id).filter({ visible: true });
+/**
+ * Next.js keeps visited screens mounted but hidden, so only the visible one counts.
+ * Nor does what a sheet that has closed still draws on its way out, for an instant.
+ */
+export const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]:not(dialog:not([open])):not(dialog:not([open]) *)`).filter({ visible: true });
 
 /** From the landing's one button to the page with the ways in. */
 export async function openLogin(page: Page): Promise<void> {
@@ -22,27 +26,66 @@ export async function enterEarn(page: Page): Promise<void> {
   await goPlace(page, "bonds");
 }
 
+const WORLD = "potosi.mock.world";
+const ACCOUNT = "potosi.mock.account";
+
 /**
- * A thousand free test bonds in the wallet, for a test that is about what comes
- * after the first steps. The first screens give test USDC and sell bonds for
- * it; only the settings give bonds for nothing. From one of the three places,
- * and back to it.
+ * Lets a test change the account in the simulated world, and loads the page
+ * again with it. For a test that is about what comes after: no screen gives
+ * that state in one press. Simulated only.
+ */
+export async function changeWorld(page: Page, change: (world: MockWorld, me: string) => void): Promise<void> {
+  // The world is saved with the account's first change, and the account when it enters.
+  await expect.poll(() => page.evaluate((key) => sessionStorage.getItem(key), ACCOUNT)).not.toBeNull();
+  const [saved, me] = await page.evaluate(([world, account]) => [sessionStorage.getItem(world), sessionStorage.getItem(account)!], [WORLD, ACCOUNT]);
+  const world = (saved === null ? null : MockWorld.restore(saved)) ?? new MockWorld();
+  change(world, me);
+  await page.evaluate(([key, text]) => sessionStorage.setItem(key, text), [WORLD, world.save()]);
+  await page.reload();
+}
+
+/**
+ * A thousand free test bonds in the wallet, not locked, for a test that is
+ * about what comes after the first steps. The three places give test USDC and
+ * sell bonds for it, which locks them (`buyBonds`); the free ones are only in
+ * the first of the three steps, at its own address. From one of the three
+ * places, and back to it. In both modes.
  */
 export async function takeBonds(page: Page, options?: { timeout?: number }): Promise<void> {
   const place = /\/(bonds|loan|account)$/.exec(new URL(page.url()).pathname)?.[1] as "bonds" | "loan" | "account" | undefined;
-  await tid(page, "go-settings").click();
-  const held = tid(page, "settings-bonds");
-  const before = (await held.textContent())!;
-  await tid(page, "get-bonds").click();
-  await expect(held).not.toHaveText(before, options);
-  await tid(page, "back").click();
-  if (place !== undefined) await goPlace(page, place);
+  await page.goto("/start");
+  await tid(page, "get-bonds").click(options);
+  // The second step is there once the bonds are.
+  await expect(tid(page, "deposit-submit")).toBeVisible(options);
+  await tid(page, "start-skip").click();
+  await expect(page).toHaveURL(/\/bonds$/);
+  if (place !== undefined && place !== "bonds") await goPlace(page, place);
 }
 
-/** On Home: the dollars in the wallet, which are in the sheet behind the figure. */
+/**
+ * The first steps as the screens offer them, from Home: a thousand test USDC,
+ * and then all of it for bonds, which the same press locks. Ends on Earn with
+ * the receipt of the purchase closed. In both modes.
+ */
+export async function buyBonds(page: Page, options?: { timeout?: number }): Promise<void> {
+  await goPlace(page, "account");
+  await tid(page, "get-usdc").click(options);
+  // The card of Earn is then the next thing to do: it leads there and opens the purchase.
+  await expect(tid(page, "home-earn")).toHaveAttribute("data-next", "true", options);
+  await tid(page, "home-earn-link").click();
+  await expect(page).toHaveURL(/\/bonds$/);
+  await pressConfirm(page, "buy", options);
+  await expect(tid(page, "receipt-deposited")).toBeVisible(options);
+  await tid(page, "back-to-account").click();
+  await expect(tid(page, "sheet")).toBeHidden();
+}
+
+/** On Home: the dollars in the wallet, which are in the sheet behind the figure. With none, the sheet has no line for them. */
 export async function expectDollars(page: Page, text: string, options?: { timeout?: number }): Promise<void> {
   await tid(page, "held-open").click();
-  await expect(tid(page, "have-dollars").getByRole("definition")).toHaveText(text, options);
+  await expect(tid(page, "have-total")).toBeVisible();
+  if (/^\D*0[.,]00\D*$/.test(text)) await expect(tid(page, "have-dollars")).toHaveCount(0, options);
+  else await expect(tid(page, "have-dollars").getByRole("definition")).toHaveText(text, options);
   await tid(page, "sheet-close").click();
 }
 
@@ -97,10 +140,10 @@ export async function receiptHash(page: Page): Promise<string> {
   return (await tid(page, "receipt").getAttribute("data-hash"))!;
 }
 
-/** The buttons in copper that can be reached: those of the sheet when one is open, those of the page otherwise. One that is on its way out is not open. */
+/** What is in copper and can be reached: the solid buttons, and at Home the card of the next thing to do. Those of the sheet when one is open, those of the page otherwise. One that is on its way out is not open. */
 export async function solidOnes(page: Page) {
   const sheet = page.locator("dialog[open][data-testid=sheet]");
-  return ((await sheet.count()) > 0 ? sheet : page.locator("main")).locator(":is(a, button).bg-primary").filter({ visible: true });
+  return ((await sheet.count()) > 0 ? sheet : page.locator("main")).locator(":is(a, button).bg-primary, [data-next]").filter({ visible: true });
 }
 
 /** Whether nothing is wider than the window. */

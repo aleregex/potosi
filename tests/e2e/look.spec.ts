@@ -111,7 +111,7 @@ test("the settings are one list with rows of one height, reached from the profil
   const rows = ["settings-profile", "settings-theme", "settings-language", "go-how", "settings-about", "settings-proof", "settings-accounts", "settings-break-it", "settings-advanced", "leave"];
   await expect(tid(page, "leave")).toBeVisible();
   const boxes = await Promise.all(rows.map(async (id) => (await tid(page, id).boundingBox())!));
-  expect(new Set(boxes.map(({ height }) => height))).toEqual(new Set([56]));
+  expect(new Set(boxes.map(({ height }) => height))).toEqual(new Set([48]));
   await expect(tid(page, "back")).toBeInViewport({ ratio: 1 });
   expect(await fits(page)).toBe(true);
   const before = await ground(page);
@@ -138,10 +138,15 @@ test("the old addresses lead to where their things are now", async ({ page }) =>
   }
 });
 
-test("each place has two buttons at most, and copper is on one button and no more, by day and by night", async ({ page }) => {
+test("each place has two buttons at most, and copper is on one thing and no more, by day and by night", async ({ page }) => {
+  // Solid on a button; at Home, the edge of the card that is the next thing to do.
   const COPPER = { light: "rgb(160, 78, 44)", dark: "rgb(217, 141, 99)" };
   const copper = async (scheme: "light" | "dark") =>
-    page.locator("body *").filter({ visible: true }).evaluateAll((all, colour) => all.filter((one) => getComputedStyle(one).backgroundColor === colour).map((one) => (one as HTMLElement).dataset.testid), COPPER[scheme]);
+    page.locator("body *").filter({ visible: true }).evaluateAll((all, colour) => {
+      const ones = all.filter((one) => { const look = getComputedStyle(one); return look.backgroundColor === colour || (look.borderTopColor === colour && look.borderTopWidth !== "0px"); });
+      // The edge of a card is drawn by a part of it with no name of its own: it is the card's.
+      return [...new Set(ones.map((one) => one.closest<HTMLElement>("[data-testid]")?.dataset.testid))];
+    }, COPPER[scheme]);
   await enterTest(page);
   const see = async (mains: Record<"bonds" | "loan" | "account", string>, most: Record<"bonds" | "loan" | "account", number>) => {
     for (const place of ["bonds", "loan", "account"] as const) {
@@ -154,11 +159,11 @@ test("each place has two buttons at most, and copper is on one button and no mor
       }
     }
   };
-  await see({ bonds: "get-usdc", loan: "loan-to-bonds", account: "get-usdc" }, { bonds: 1, loan: 1, account: 2 });
+  await see({ bonds: "buy-bonds", loan: "loan-to-bonds", account: "get-usdc" }, { bonds: 2, loan: 1, account: 2 });
   await goPlace(page, "bonds");
   await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
-  await see({ bonds: "buy-bonds", loan: "go-get", account: "home-get" }, { bonds: 2, loan: 1, account: 2 });
+  await see({ bonds: "buy-bonds", loan: "go-get", account: "home-borrow" }, { bonds: 2, loan: 1, account: 2 });
   await goPlace(page, "loan");
   await tid(page, "go-get").click();
   await pressConfirm(page, "get");
@@ -198,8 +203,9 @@ test("the growth of the bonds is the main thing on Earn, with its buttons in vie
     }
   };
   await enterEarn(page);
+  // At zero it is the same chart, empty, with the same two buttons.
   await expect(tid(page, "growth-empty")).toBeVisible();
-  await seen(tid(page, "growth-empty").locator(".."), ["get-usdc"]);
+  await seen(tid(page, "growth"), ["buy-bonds", "go-sell"]);
   const heights = await tid(page, "main-buttons").getByRole("button").evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height));
   expect(new Set(heights).size).toBe(1);
   await takeBonds(page);
@@ -220,7 +226,8 @@ test("on a phone nothing of Earn is cut by the bar in the first view", async ({ 
   await enterEarn(page);
   for (const height of [667, 740, 844, 932]) {
     await page.setViewportSize({ width: height === 667 ? 375 : 390, height });
-    await expect(tid(page, "get-usdc")).toBeInViewport({ ratio: 1 });
+    await expect(tid(page, "buy-bonds")).toBeInViewport({ ratio: 1 });
+    await expect(tid(page, "go-sell")).toBeInViewport({ ratio: 1 });
     await whole(`empty at ${height}`);
   }
   await takeBonds(page);
