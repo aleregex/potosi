@@ -1,7 +1,7 @@
 name: Mutation runs
 
-# Only for a branch pushed for this: `mutants/<anything>`. Each of the four
-# suites runs on a machine of its own, and its record is kept as an artifact.
+# Only for a branch pushed for this: `mutants/<anything>`. The suite runs in
+# eight parts, each on a machine of its own; `pnpm mutants --merge` joins them.
 on:
   push:
     branches: ["mutants/**"]
@@ -19,11 +19,12 @@ env:
 
 jobs:
   mutants:
-    name: pnpm mutants --only ${{ matrix.suite }}
+    name: pnpm mutants --only ${{ matrix.suite }} --shard ${{ matrix.shard }}/8
     strategy:
       fail-fast: false
       matrix:
         suite: [vault]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
@@ -50,16 +51,16 @@ jobs:
         shell: bash
         run: |
           set +e
-          pnpm mutants --only ${{ matrix.suite }} --jobs "$(nproc)" 2>&1 | tee "$RUNNER_TEMP/mutants-${{ matrix.suite }}.log"
+          pnpm mutants --only ${{ matrix.suite }} --shard ${{ matrix.shard }}/8 --jobs "$(nproc)" 2>&1 | tee "$RUNNER_TEMP/mutants-${{ matrix.suite }}-${{ matrix.shard }}.log"
           status=${PIPESTATUS[0]}
           echo "status=$status" >> "$GITHUB_OUTPUT"
-          tail -5 "$RUNNER_TEMP/mutants-${{ matrix.suite }}.log" >> "$GITHUB_STEP_SUMMARY"
+          tail -5 "$RUNNER_TEMP/mutants-${{ matrix.suite }}-${{ matrix.shard }}.log" >> "$GITHUB_STEP_SUMMARY"
           [ "$status" = 0 ] || [ "$status" = 1 ]
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mutation-${{ matrix.suite }}
+          name: mutation-${{ matrix.suite }}-${{ matrix.shard }}
           path: |
-            docs/evidence/mutation.json
-            ${{ runner.temp }}/mutants-${{ matrix.suite }}.log
+            mutation-parts/*.json
+            ${{ runner.temp }}/mutants-${{ matrix.suite }}-${{ matrix.shard }}.log
           if-no-files-found: warn
