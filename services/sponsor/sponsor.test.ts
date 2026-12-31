@@ -198,6 +198,19 @@ describe("limits", () => {
     expect(() => meter.reserve("d")).not.toThrow();
   });
 
+  it("gives an address its call of the day back with the account's, and forgets both the next day", () => {
+    const meter = new Meter({ ...limits, dailyPerAddress: 1 }, () => now);
+    const release = meter.reserve("a", "10.0.0.1");
+    expect(() => meter.reserve("b", "10.0.0.1")).toThrow("This network address has used all");
+    expect(() => meter.reserve("b", "10.0.0.2")).not.toThrow();
+    // Whoever has no address has no day of their own.
+    expect(() => meter.reserve("c")).not.toThrow();
+    release();
+    expect(() => meter.reserve("a", "10.0.0.1")).not.toThrow();
+    now += 86_400_000;
+    expect(() => meter.reserve("b", "10.0.0.1")).not.toThrow();
+  });
+
   it("stops a burst from one caller for a minute", () => {
     const meter = new Meter(limits, () => now);
     meter.request("origin", "one");
@@ -210,6 +223,13 @@ describe("limits", () => {
 
 describe("settings", () => {
   const secret = Keypair.random().secret();
+
+  it("gives one address a part of what everybody shares, and follows the limits that are set", () => {
+    expect(readConfig({ POTOSI_SPONSOR_SECRET: secret }).limits).toEqual({ dailyPerAccount: 40, dailyTotal: 500, perMinute: 20, originPerMinute: 60, paidPerMinute: 10, dailyPerAddress: 60 });
+    expect(readConfig({ POTOSI_SPONSOR_SECRET: secret, POTOSI_SPONSOR_PER_MINUTE: "7", POTOSI_SPONSOR_DAILY_PER_ACCOUNT: "5" }).limits).toMatchObject({ originPerMinute: 21, paidPerMinute: 4, dailyPerAddress: 8 });
+    expect(readConfig({ POTOSI_SPONSOR_SECRET: secret, POTOSI_SPONSOR_ORIGIN_PER_MINUTE: "30", POTOSI_SPONSOR_PAID_PER_MINUTE: "3", POTOSI_SPONSOR_DAILY_PER_ADDRESS: "9" }).limits).toMatchObject({ perMinute: 20, originPerMinute: 30, paidPerMinute: 3, dailyPerAddress: 9 });
+    expect(() => readConfig({ POTOSI_SPONSOR_SECRET: secret, POTOSI_SPONSOR_DAILY_PER_ADDRESS: "0" })).toThrow("POTOSI_SPONSOR_DAILY_PER_ADDRESS");
+  });
 
   it("refuses the mainnet passphrase", () => {
     expect(() => readConfig({ POTOSI_SPONSOR_SECRET: secret, POTOSI_SPONSOR_NETWORK_PASSPHRASE: Networks.PUBLIC })).toThrow("testnet only");

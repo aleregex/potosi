@@ -68,7 +68,7 @@ export async function answerInApp(request: Request, path: "/" | "/health"): Prom
     path,
     origin: request.headers.get("origin") ?? undefined,
     host,
-    // Set by the host's proxy. Without one, every caller shares a count.
+    // Set by the host's proxy. Without one, every caller shares a count, and nobody has a part of the minute or of the day of their own.
     address: request.headers.get("x-forwarded-for")?.split(",")[0].trim(),
     // Node reads a web stream this way; the DOM types do not say so.
     body: request.body as AsyncIterable<Uint8Array> | null,

@@ -274,6 +274,33 @@ describe("outside review: sponsor, valid calls that one address sends for its ow
     expect(words.filter((text) => /sponsor has paid all/.test(text))).toEqual([]);
   });
 
+  it("ours: the numbers: ten of the origin's sixty calls of a minute, and sixty of the five hundred of a day", async () => {
+    const { ask, paid, limits, minute } = sponsored();
+    expect(limits).toMatchObject({ paidPerMinute: 10, originPerMinute: 60, dailyPerAddress: 60, dailyTotal: 500 });
+    for (let passed = 0; passed < 10; passed += 1) {
+      const statuses = [];
+      for (let i = 0; i < 20; i += 1) statuses.push((await ask(own(passed * 20 + i), SENDER)).status);
+      expect(statuses).toEqual(passed < 6 ? [...Array<number>(10).fill(200), ...Array<number>(10).fill(429)] : Array<number>(20).fill(429));
+      minute();
+    }
+    expect(paid).toHaveBeenCalledTimes(60);
+  });
+
+  it("ours: the origin's minute still holds for everybody together, and it takes six addresses to fill it", async () => {
+    const { ask } = sponsored();
+    for (let sender = 0; sender < 6; sender += 1) for (let i = 0; i < 10; i += 1) expect((await ask(own(sender * 10 + i), `10.0.0.${sender}`)).status).toBe(200);
+    expect(await ask(VISITOR, VISITOR_AT)).toMatchObject({ status: 429, error: "Too many requests in a minute. Wait a moment and try again." });
+  });
+
+  it("ours: with no address to tell callers apart nobody has a part of their own, and the shared limits are the only ones", async () => {
+    const { ask, paid } = sponsored();
+    const statuses = [];
+    for (let i = 0; i < 30; i += 1) statuses.push((await ask(own(i), undefined)).status);
+    // Twenty readable requests a minute, which all of them share, as before.
+    expect(statuses).toEqual([...Array<number>(20).fill(200), ...Array<number>(10).fill(429)]);
+    expect(paid).toHaveBeenCalledTimes(20);
+  });
+
   it("ours: a call that passes and that the network does not take gives the address its call of the day back", async () => {
     let down = true;
     const { ask, paid } = sponsored({ env: { POTOSI_SPONSOR_DAILY_PER_ADDRESS: "1" }, sending: async () => { if (down) throw new Refusal(503, "The network did not take the transaction."); } });

@@ -102,12 +102,13 @@ describe("the sponsor inside the app", () => {
     vi.stubEnv("POTOSI_SPONSOR_DAILY_PER_ACCOUNT", "100");
     const spellings = [`${ORIGIN}/1`, `${ORIGIN}/2`, `${ORIGIN}:443`, `https://${HOST.toUpperCase()}`, `https://someone@${HOST}`];
     let sent = 0;
-    for (let i = 0; i < 40; i += 1) {
+    for (let i = 0; i < 100; i += 1) {
       const answer = await post(call(), { origin: spellings[i % spellings.length], "x-forwarded-for": `10.0.0.${i}` });
       if (answer.status === 200) sent += 1;
       else expect(answer.status).toBe(429);
     }
-    expect(sent).toBe(20);
+    // The origin's minute, which is three times the one of an address.
+    expect(sent).toBe(60);
   });
 
   it("answers with the origin, not with what was sent, and takes web pages only", async () => {

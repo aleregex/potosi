@@ -156,16 +156,22 @@ It never accepts an authorization in its own name, and it refuses to start with 
 |---|---|
 | Calls per account per day (UTC) | 40 |
 | Calls per day, everybody together | 500 |
-| Requests per minute that pass the simulation, per origin | 20 |
+| Calls per day (UTC) from one address, whatever accounts they are for | 60 |
+| Requests per minute that pass the simulation, per origin | 60 |
+| Requests per minute that pass the simulation, from one address | 10 |
 | Requests per minute that can be read, per address | 20 |
 | Requests per minute refused on reading (not `{ func, auth }`, or not a call it pays for), for an account that is not a passkey account, or by the simulation, per address | 20 |
 | Fee per transaction | 2 XLM |
+
+Each has a variable, written in `.env.example`. The three that came last follow the older ones when they are not set: the origin has three times the minute of an address (`POTOSI_SPONSOR_ORIGIN_PER_MINUTE`), half of an address's minute may be paid for (`POTOSI_SPONSOR_PAID_PER_MINUTE`), and an address has the day of one account and a half (`POTOSI_SPONSOR_DAILY_PER_ADDRESS`).
+
+**Why an address has limits of its own.** Passkey accounts cost nothing to make, so the limit per account stops nobody who makes more of them. What one sender can take of what all visitors share is therefore bounded by its address: 10 of the origin's 60 calls of a minute, and 60 of the 500 of a day. A person does not come near either. The first steps are five calls (the account, the test USDC, the purchase, locking the bonds, the loan), each after a fingerprint and a wait for the network, and a whole loan from nothing to everything paid back and unlocked is seven. The app never sends one again by itself. People behind one address, as in an office or on a phone network, share those 10 and those 60. With no address to tell callers apart (no `X-Forwarded-For`, as when the app runs on a developer's machine) nobody has a part of their own: only the limits per account, per origin and of the day hold, and the readable requests of everybody share one count of 20 a minute.
 
 The counts live in memory: a restart clears them, and [on the hosted site](#on-the-hosted-site) each instance counts for itself. Behind a reverse proxy the per-address limit sees the proxy's address. Every call is simulated with its signature before it counts against the origin or the calls of the day, and before it waits in line. So a request refused on reading, because its account does not run the passkey account's code, or by the simulation, as one without a valid signature is, uses up only its sender's minute, not the visitors'. It never costs a fee. Each address causes at most 20 lookups and 20 of these simulations a minute; a call that passes is simulated once more when its turn comes.
 
 What can still shut visitors out:
 
-- **Calls that are valid.** 20 a minute fill the origin's minute, and one address is enough. They need no secret: anybody can have new passkey accounts deployed, because the kit's deployer is shared and its key is public. The sponsor pays for each, up to 500 a day, and with those used up nobody is sponsored until the next day (UTC). The same signed call sent many times at once also counts each time, although only one can be paid.
+- **Calls that are valid, from several addresses.** They need no secret: anybody can have new passkey accounts deployed, because the kit's deployer is shared and its key is public. One address can no longer do it alone, but six of them, each sending its 10 calls, fill the origin's minute, and nine of them, each taking its 60, use up the 500 of a day (eight take 480); after that nobody is sponsored until the next day (UTC). Network addresses are cheap for whoever wants many. This is accepted, and it is a decision: the total of a day is what bounds the sponsor's loss, and a sponsor that pays for strangers without asking who they are cannot tell many senders from many visitors. The same signed call sent many times at once also counts each time, although only one can be paid.
 - **Many addresses at once.** Refused requests have no limit in common, so from enough addresses their lookups and simulations can use up what the RPC server gives the sponsor, and visitors are then told to try again.
 
 The `Origin` check stops other websites, not scripts, which can send any origin; what bounds the loss is the daily total and the fee cap. Calls that would have to be restored from archive are refused. It sends one transaction at a time, so visitors wait in line. When the network does not answer the sending, nobody knows whether it took the transaction: the sponsor answers with its hash, as for any other, the app looks for it on the network, and the next in line waits until it is found or its minute is over.

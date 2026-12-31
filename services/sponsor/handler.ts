@@ -3,7 +3,7 @@
  * service (server.ts) and the web app's route (in-app.ts) both answer with this.
  */
 import type { Chain } from "./chain.ts";
-import type { Meter } from "./limits.ts";
+import { originKey, paidKey, type Meter } from "./limits.ts";
 import { webOrigin } from "./origin.ts";
 import { Refusal } from "./refusal.ts";
 import { ACCOUNT_WASM, checkRequest, type Request } from "./rules.ts";
@@ -17,7 +17,7 @@ export interface Incoming {
   origin: string | undefined;
   /** The host the request was addressed to, where pages of it are let in. */
   host?: string;
-  /** The caller's network address, for the per-minute limit. */
+  /** The caller's network address, for the limits of one sender. */
   address: string | undefined;
   /** Read only once the caller is let in. */
   body: AsyncIterable<Uint8Array> | null;
@@ -100,20 +100,26 @@ export function sponsorHandler({ allows, chain, meter, log = () => {} }: Handler
         if (rejected) meter.request(rejected);
         throw error;
       }
+      // What is paid for is counted for its origin, which every visitor shares, and for the address
+      // it came from, which may have only a part of the origin's minute and of the sponsor's day:
+      // passkey accounts cost nothing to make, so one sender with many of them would otherwise
+      // take all of both. Callers behind one address share that part. With no address to tell
+      // callers apart nobody has a part of their own, and only the shared limits hold.
+      const mine = address ? [paidKey(address)] : [];
       // Lookups and simulations are calls to the network: limited by address, and not made for an
-      // origin that has had its minute.
-      meter.check(`origin ${origin}`);
+      // origin or a sender that has had its minute.
+      meter.check(originKey(origin), ...mine);
       meter.request(`address ${address ?? "unknown"}`);
       if (asked.kind === "call" && (await chain.wasmHashOf(asked.account)) !== ACCOUNT_WASM) {
         if (rejected) meter.request(rejected);
         throw new Refusal(422, "Only passkey accounts are sponsored.");
       }
       let release: (() => void) | undefined;
-      /** Only what is about to be sent counts against the origin and the calls of the day. */
+      /** Only what is about to be sent counts against the origin, its sender's minute and the calls of the day. */
       const passed = () => {
-        const undo = meter.reserve(asked.account);
+        const undo = meter.reserve(asked.account, address || undefined);
         try {
-          meter.request(`origin ${origin}`);
+          meter.request(originKey(origin), ...mine);
         } catch (error) {
           undo();
           throw error;

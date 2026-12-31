@@ -7,8 +7,18 @@ export interface Limits {
   dailyPerAccount: number;
   /** Sponsored calls in a day for everybody together: what caps the sponsor's loss. */
   dailyTotal: number;
-  /** Requests a minute from one origin, and from one address. */
+  /** Requests a minute from one address that can be read, and as many that are refused. */
   perMinute: number;
+  /**
+   * Sponsored calls a minute for everybody at one origin together. Without it, `perMinute`.
+   * The three below are what keeps one sender from taking what everybody shares: each is a
+   * part of a shared limit, and none of them refuses a caller whose address is not known.
+   */
+  originPerMinute?: number;
+  /** Sponsored calls a minute from one address, whatever accounts they are for. Without it, no limit of its own. */
+  paidPerMinute?: number;
+  /** Sponsored calls a day (UTC) from one address, whatever accounts they are for. Without it, no limit of its own. */
+  dailyPerAddress?: number;
 }
 
 export interface Config {
@@ -28,6 +38,25 @@ function positive(env: Record<string, string | undefined>, name: string, fallbac
   const value = Number(text);
   if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${name} must be a positive whole number.`);
   return value;
+}
+
+/**
+ * The limits that are not set follow the ones that are, so that a deployment which
+ * only names the older three keeps their proportions: the origin has three times
+ * the minute of one address, of which half may be paid for, and one address has
+ * the day of one account and a half.
+ */
+function readLimits(env: Record<string, string | undefined>): Required<Limits> {
+  const dailyPerAccount = positive(env, "POTOSI_SPONSOR_DAILY_PER_ACCOUNT", 40);
+  const perMinute = positive(env, "POTOSI_SPONSOR_PER_MINUTE", 20);
+  return {
+    dailyPerAccount,
+    dailyTotal: positive(env, "POTOSI_SPONSOR_DAILY_TOTAL", 500),
+    perMinute,
+    originPerMinute: positive(env, "POTOSI_SPONSOR_ORIGIN_PER_MINUTE", perMinute * 3),
+    paidPerMinute: positive(env, "POTOSI_SPONSOR_PAID_PER_MINUTE", Math.ceil(perMinute / 2)),
+    dailyPerAddress: positive(env, "POTOSI_SPONSOR_DAILY_PER_ADDRESS", Math.ceil(dailyPerAccount * 1.5)),
+  };
 }
 
 export function readConfig(env: Record<string, string | undefined>): Config {
@@ -55,10 +84,6 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     origins,
     rpcUrl: env.POTOSI_SPONSOR_RPC_URL || "https://soroban-testnet.stellar.org",
     maxFee: BigInt(positive(env, "POTOSI_SPONSOR_MAX_FEE_STROOPS", 20_000_000)),
-    limits: {
-      dailyPerAccount: positive(env, "POTOSI_SPONSOR_DAILY_PER_ACCOUNT", 40),
-      dailyTotal: positive(env, "POTOSI_SPONSOR_DAILY_TOTAL", 500),
-      perMinute: positive(env, "POTOSI_SPONSOR_PER_MINUTE", 20),
-    },
+    limits: readLimits(env),
   };
 }

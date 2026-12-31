@@ -97,7 +97,7 @@ It can propose another reporter, other sources and other parameters, or another 
 **Accounts**
 
 - A passkey account has one signer and no recovery. Whoever loses the passkey loses the account.
-- The sponsor has not been audited. Any script can use up its 500 calls a day, at up to 2 XLM each, and with 20 valid calls a minute, such as new accounts, shut the other visitors out for that minute. Requests that are refused have no limit in common, so from many addresses they can use up what the RPC server gives the sponsor ([entry.md](entry.md#what-the-sponsor-pays-for-and-its-limits)). Run inside the web app on serverless hosting, that cap is per instance, so the total can be higher ([entry.md](entry.md#on-the-hosted-site)).
+- The sponsor has not been audited. A script can use up its 500 calls a day, at up to 2 XLM each, or with 60 valid calls a minute, such as new accounts, shut the other visitors out for that minute. One network address cannot: it may have 10 of those 60 and 60 of those 500, so it takes six addresses for the minute and nine for the day. That stays possible on purpose: the day's total is what bounds the sponsor's loss. Requests that are refused have no limit in common, so from many addresses they can use up what the RPC server gives the sponsor ([entry.md](entry.md#what-the-sponsor-pays-for-and-its-limits)). Run inside the web app on serverless hosting, that cap is per instance, so the total can be higher ([entry.md](entry.md#on-the-hosted-site)).
 
 **The web app in a browser**
 
