@@ -76,7 +76,7 @@ describe("the sheet of the three places", () => {
     await show();
     expect(sheet().open).toBe(false);
     await open(id);
-    expect(sheet().open).toBe(true);
+    await waitFor(() => expect(sheet().open).toBe(true));
     expect(sheet().getAttribute("aria-label")).toBeTruthy();
     expect((await inSheet().findByTestId(submit)).textContent).toBe(label);
     expect(inSheet().queryByRole("main")).toBeNull();
@@ -100,9 +100,9 @@ describe("the sheet of the three places", () => {
     await inSheet().findByTestId("get-submit");
     expect(sheet().contains(document.activeElement)).toBe(true);
     act(() => void close());
-    expect(sheet().open).toBe(false);
-    expect(screen.queryByTestId("get-submit")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByTestId("go-get"));
+    await waitFor(() => expect(sheet().open).toBe(false));
+    await waitFor(() => expect(screen.queryByTestId("get-submit")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("go-get")));
   });
 
   it("stays when a press begins inside and ends outside", async () => {
@@ -121,7 +121,7 @@ describe("the sheet of the three places", () => {
     expect(world.position(ME).collateral).toBe(1_000n * SCALE);
     expect((await screen.findByTestId("back-to-account")).textContent).toBe("Listo");
     await open("back-to-account");
-    expect(sheet().open).toBe(false);
+    await waitFor(() => expect(sheet().open).toBe(false));
     await waitFor(async () => expect(await text("aside")).toBe("Bonos apartados: 1.000"));
     expect([router.push.mock.calls, router.replace.mock.calls]).toEqual([[], []]);
   });
@@ -327,8 +327,8 @@ describe("the sheet of the three places", () => {
     const growth = await screen.findByTestId("growth");
     expect(growth.dataset).toMatchObject({ of: "yours", known: "all", unit: "day" });
     await open("growth-by-month");
-    expect(screen.getByTestId("growth").dataset.unit).toBe("month");
-    expect(await text("growth-caption")).toBe("Este mes, hasta ahora");
+    await waitFor(() => expect(screen.getByTestId("growth").dataset.unit).toBe("month"));
+    await waitFor(async () => expect(await text("growth-caption")).toBe("Este mes, hasta ahora"));
     fireEvent.change(screen.getByTestId("growth-day"), { target: { value: "8" } });
     expect(await text("growth-caption")).toMatch(/, esperado$/);
     expect(await text("growth-legend")).toContain("Esperado al ritmo de hoy, no garantizado");
@@ -340,17 +340,17 @@ describe("the sheet of the three places", () => {
     await open("go-deposit");
     await userEvent.click(await inSheet().findByTestId("deposit-submit"));
     act(() => void escape());
-    expect(sheet().open).toBe(false);
+    await waitFor(() => expect(sheet().open).toBe(false));
     expect(await text("running")).toContain("en camino");
     // Any action leads back to the one that runs, and never starts a second one.
     await open("go-get");
-    expect(sheet().open).toBe(true);
+    await waitFor(() => expect(sheet().open).toBe(true));
     expect(screen.queryByTestId("get-submit")).toBeNull();
     act(() => void fireEvent.click(screen.getByTestId("sheet-close")));
     await act(async () => chain.pass());
     expect(await text("receipt-amount")).toBe("1.000 bonos");
-    expect(sheet().open).toBe(true);
-    expect(screen.queryByTestId("running")).toBeNull();
+    await waitFor(() => expect(sheet().open).toBe(true));
+    await waitFor(() => expect(screen.queryByTestId("running")).toBeNull());
     expect(world.position(ME).collateral).toBe(1_000n * SCALE);
   });
 
@@ -362,7 +362,7 @@ describe("the sheet of the three places", () => {
     act(() => void escape());
     await act(async () => chain.fail(new PotosiError("NetworkUnavailable")));
     await waitFor(() => expect(sheet().open).toBe(true));
-    expect(inSheet().getByRole("alert")).toBeTruthy();
+    expect(await inSheet().findByRole("alert")).toBeTruthy();
     expect(world.position(ME).collateral).toBe(0n);
   });
 
@@ -379,7 +379,7 @@ describe("the sheet of the three places", () => {
       await waitFor(() => expect(inSheet().getAllByRole("button").length).toBeGreaterThan(1));
       const all = [...sheet().querySelectorAll<HTMLElement>("button, a, summary")];
       expect(all.filter(({ className }) => className.includes("underline"))).toEqual([]);
-      expect(inSheet().getAllByRole("button").filter(({ className }) => className.includes("bg-primary"))).toHaveLength(1);
+      await waitFor(() => expect(inSheet().getAllByRole("button").filter(({ className }) => className.includes("bg-primary"))).toHaveLength(1));
       shown.unmount();
     }
   });
@@ -423,7 +423,7 @@ describe("the sheet of the three places", () => {
     await show(account === NEW ? "anywhere" : placeOf(id), account);
     if (!ADJUST.includes(id)) expect(screen.getByTestId(id).getAttribute("aria-disabled")).toBeNull();
     await open(id);
-    expect(sheet().open).toBe(true);
+    await waitFor(() => expect(sheet().open).toBe(true));
     expect((await inSheet().findByTestId("first-text")).textContent).toBe(why);
     // One button that can be pressed looks like the main one, and it is the way there.
     expect(inSheet().getAllByRole("button").filter(({ className }) => className.includes("bg-primary")).map(({ dataset }) => dataset.testid)).toEqual([way]);
@@ -544,10 +544,10 @@ describe("the sheet of the three places", () => {
     const [newest, older] = await screen.findAllByTestId("operation");
     await userEvent.click(within(newest).getByRole("button"));
     const lines = () => [...inSheet().getByTestId("receipt").querySelectorAll<HTMLElement>("[data-testid]")].map(({ dataset, textContent }) => [dataset.testid, textContent]);
-    expect(lines()).toEqual([["receipt-amount", "$100"], ["receipt-owed", "$100,00"], ["receipt-dollars", "$100,00"]]);
+    await waitFor(() => expect(lines()).toEqual([["receipt-amount", "$100"], ["receipt-owed", "$100,00"], ["receipt-dollars", "$100,00"]]));
     act(() => void escape());
     await userEvent.click(within(older).getByRole("button"));
-    expect(lines().map(([id]) => id)).toEqual(["receipt-amount", "receipt-date"]);
+    await waitFor(() => expect(lines().map(([id]) => id)).toEqual(["receipt-amount", "receipt-date"]));
   });
 
   it("borrows against bonds that are not set aside yet in two steps, named before the press and while they run", async () => {
@@ -558,7 +558,7 @@ describe("the sheet of the three places", () => {
     expect(within(await inSheet().findByTestId("steps-ahead")).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(names);
     await userEvent.click(inSheet().getByTestId("get-submit"));
     const steps = () => within(screen.getByTestId("steps")).getAllByRole("listitem").map(({ dataset, textContent }) => [dataset.state, textContent!.slice(0, 11)]);
-    expect(steps()).toEqual([["now", "Paso 1 de 2"], ["next", "Paso 2 de 2"]]);
+    await waitFor(() => expect(steps()).toEqual([["now", "Paso 1 de 2"], ["next", "Paso 2 de 2"]]));
     await act(async () => chain.pass());
     await waitFor(() => expect(steps().map(([state]) => state)).toEqual(["done", "now"]));
     expect(world.position(ME)).toMatchObject({ collateral: 1_000n * SCALE, debt: 0n });
@@ -575,7 +575,7 @@ describe("the sheet of the three places", () => {
     await act(async () => chain.pass());
     await waitFor(() => expect(world.position(ME).collateral).toBe(1_000n * SCALE));
     await act(async () => chain.fail(new PotosiError("NetworkUnavailable")));
-    expect(inSheet().getByRole("alert").textContent).toContain("El primer paso ya se hizo.");
+    await waitFor(() => expect(inSheet().getByRole("alert").textContent).toContain("El primer paso ya se hizo."));
     vi.restoreAllMocks();
     const sent = vi.spyOn(MockClient.prototype, "submit");
     await userEvent.click(inSheet().getByTestId("progress-again"));
@@ -610,7 +610,7 @@ describe("the sheet of the three places", () => {
     expect(await text("send-to-problem")).toBe("Esa es tu propia dirección.");
     fireEvent.change(inSheet().getByTestId("send-to"), { target: { value: "" } });
     await userEvent.click(inSheet().getByTestId("send-test"));
-    expect(send.textContent).toBe("Escribe una cantidad");
+    await waitFor(() => expect(send.textContent).toBe("Escribe una cantidad"));
     fireEvent.change(inSheet().getByTestId("send-amount"), { target: { value: "25" } });
     expect([await text("send-submit"), await text("send-left"), await text("send-owe")]).toEqual(["Enviar $25", "$275,00", "$300,00"]);
     const to = inSheet().getByTestId<HTMLInputElement>("send-to").value;
@@ -620,8 +620,9 @@ describe("the sheet of the three places", () => {
     expect([world.balances(to).ptsi, world.balances(ME).ptsi]).toEqual([25n * SCALE, 275n * SCALE]);
     expect(world.position(ME)).toMatchObject({ collateral: 1_000n * SCALE, debt: 300n * SCALE });
     await userEvent.click(inSheet().getByTestId("back-to-account"));
-    const [row] = await screen.findAllByTestId("operation");
-    expect(row.dataset.kind).toBe("send");
+    // The list may still be the one from before the operation.
+    await waitFor(() => expect(screen.getAllByTestId("operation")[0].dataset.kind).toBe("send"));
+    const [row] = screen.getAllByTestId("operation");
     expect(row.textContent).toContain("Enviaste dólares");
     expect(within(row).getByTestId("operation-party").textContent).toBe(`· A ${addressEnds(to)}`);
   });
@@ -708,7 +709,7 @@ describe("the sheet of the three places", () => {
     await show("account");
     await user.click(screen.getByTestId("go-receive"));
     await user.click(await inSheet().findByTestId("receive-copy"));
-    expect((await inSheet().findByRole("status")).textContent).toBe("No se pudo copiar. Selecciona la dirección y cópiala.");
+    await waitFor(() => expect(inSheet().getByRole("status").textContent).toBe("No se pudo copiar. Selecciona la dirección y cópiala."));
     expect(window.getSelection()!.toString()).toBe(ME);
   });
 });
