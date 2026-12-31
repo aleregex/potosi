@@ -202,9 +202,9 @@ The lying oracle writes to the shared stand-in for the seconds the reads take, a
 | Contracts on testnet | <!-- figure:built-contracts -->4<!-- /figure --> of ours: vault, PTSI, price and test bond. Also <!-- figure:built-price-sources -->3<!-- /figure --> stand-in price sources, and a desk that sells the test bond for test USDC | [Addresses](running.md#what-is-deployed-on-testnet) |
 | Attacks | <!-- figure:attacks-recorded -->5<!-- /figure --> recorded on testnet, all refused, and the replay of February. Anybody can run them on their own copy of the contracts | [Break It](https://potosi-lemon.vercel.app/break-it), `pnpm break-it --no-admin` for three of them |
 | Evidence that checks itself | <!-- figure:judge-checks -->18<!-- /figure --> checks without a network, and <!-- figure:claims -->130<!-- /figure --> claims, most of them against testnet | `pnpm judge`, `pnpm proof` |
-| Tests | <!-- figure:tests-app -->2,928<!-- /figure --> of the app and <!-- figure:tests-contracts -->627<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->29<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
+| Tests | <!-- figure:tests-app -->3,038<!-- /figure --> of the app and <!-- figure:tests-contracts -->627<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->29<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
 | Mutation testing | Small faults put in the code on purpose, and caught by the tests: price contract <!-- figure:mutants-price -->316 of 318<!-- /figure -->, vault <!-- figure:mutants-vault -->388 of 393<!-- /figure -->, the app's copy of the price rules <!-- figure:mutants-pricing -->223 of 237<!-- /figure --> | [Each one left](#mutation-testing), `pnpm mutants` |
-| Coverage | Tests run <!-- figure:coverage-lines -->98.6%<!-- /figure --> of the lines of the price and vault contracts, and <!-- figure:coverage-app -->87.9%<!-- /figure --> of the app's data layer | [By file](#coverage), `pnpm coverage` |
+| Coverage | Tests run <!-- figure:coverage-lines -->98.6%<!-- /figure --> of the lines of the price and vault contracts, and <!-- figure:coverage-app -->88.0%<!-- /figure --> of the app's data layer | [By file](#coverage), `pnpm coverage` |
 | Reproducible builds | The source gives the <!-- figure:built-compiled -->5<!-- /figure --> compiled contracts that testnet runs, byte for byte, on a Mac with Apple silicon. On Linux the vault may differ | [How](security.md#reproducible-builds), `pnpm wasm:hashes` |
 | A price rule tried on a real bond | Replayed over <!-- figure:accrual-updates -->643<!-- /figure --> official values of USTRY, a tokenized Treasury bond | [Method](accrual.md), `pnpm accrual --offline` |
 | A market that is measured | One bond and one network read from mainnet, every network from a public page | [Three rings](market.md), `pnpm market:assets --check` |
@@ -383,7 +383,7 @@ pnpm coverage --only app         # lib/potosi, with Vitest's V8 provider
 | `bond` contract | 99.3% (150 of 151) | 95.6% (22 of 23) | 99.6% (290 of 291) | not measured | 2026-12-31 |
 | `ptsi` contract | 97.8% (45 of 46) | 87.5% (7 of 8) | 99.0% (104 of 105) | not measured | 2026-12-31 |
 | `test-oracle` contract | 86.9% (20 of 23) | 57.1% (4 of 7) | 94.1% (48 of 51) | not measured | 2026-12-31 |
-| `lib/potosi` | 87.9% (3,247 of 3,693) | 86.1% (993 of 1,153) | not measured | 86.1% (2,557 of 2,967) | 2026-12-31 |
+| `lib/potosi` | 88.0% (3,277 of 3,723) | 86.2% (1,003 of 1,163) | not measured | 86.3% (2,597 of 3,008) | 2026-12-31 |
 
 <!-- /figure -->
 
