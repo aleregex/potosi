@@ -11,6 +11,7 @@ import {
   type Address,
   type Backend,
   type Balances,
+  type CloseClock,
   type Effects,
   type EntryStep,
   type Health,
@@ -36,6 +37,8 @@ export interface AccountSnapshot {
   limit: Limit;
   /** The most bonds that can go back to the wallet now. */
   withdrawable: bigint;
+  /** Whether the loan was reported over the close line, and the wait. */
+  clock: CloseClock;
 }
 
 /** Everything a screen needs to render, read through PotosiClient in one go. */
@@ -170,8 +173,8 @@ async function readSnapshot(client: PotosiClient, account: Address | null): Prom
     client.history(),
     account === null
       ? null
-      : Promise.all([client.balances(account), client.position(account), client.limit(account), client.withdrawable(account)]).then(
-          ([balances, position, limit, withdrawable]) => ({ address: account, balances, position, limit, withdrawable }),
+      : Promise.all([client.balances(account), client.position(account), client.limit(account), client.withdrawable(account), client.closeClock(account)]).then(
+          ([balances, position, limit, withdrawable, clock]) => ({ address: account, balances, position, limit, withdrawable, clock }),
         ),
   ]);
   return { price, health, history, account: accountSnapshot };

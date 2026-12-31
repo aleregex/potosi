@@ -121,8 +121,8 @@ it showed is in [security.md](security.md#shown-on-testnet).
 
 ## Closing a loan over the line
 
-The vault contract lets anyone close an account whose debt has stayed above the close line, 92% of its locked bonds' value, for more than 24 hours after somebody reported it: they repay the debt and take locked bonds worth that amount plus 2% (`close`). The age of the official price does not move that line, so a weekend closes nobody.
+The vault contract lets anyone close an account whose debt is above the close line, 92% of its locked bonds' value, 24 hours or more after somebody reported it: they repay the debt and take locked bonds worth that amount plus 2% (`close`). The age of the official price does not move that line, so a weekend closes nobody.
 
 [The case on Break It](break-it.md#closing-a-loan-over-the-line) is **simulated**, in the app on testnet too. **The fall is set for the case**: the value of the bond goes down 1% a day until the loan is over the line. **The delay is not shortened, the clock is moved forward.** Both accounts and all the amounts are in the memory of the page. No contract is asked and nothing is sent.
 
-Nowhere else does the simulated app close a loan: a position above the borrowing limit cannot mint or withdraw until it repays or the limit rises, and one over the close line only gets a notice. The screens describe the contract's rule in words.
+Nowhere else does the simulated app close a loan: a position above the borrowing limit cannot mint or withdraw until it repays or the limit rises, and one over the close line only gets a notice. The screens describe the contract's rule in words, and the account says if it was reported. The simulation forgets a report when the vault on testnet does: with nothing owed, or after dollars are taken or bonds withdrawn within the limit.

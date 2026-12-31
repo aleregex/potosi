@@ -391,7 +391,7 @@ function Dollars({ visit }: { visit: Visit }) {
           {/* Without a price to lend at there is no share to name. */}
           {!owing && price.maxLtvBps > 0 ? <p data-testid="row-dollars-about">{fill(t.dollars.about, { share: formatShare(price.maxLtvBps, locale) })}</p> : null}
           {owing ? <p data-testid="loan-terms">{t.dollars.terms}</p> : null}
-          {owing && limit.state === "calm" ? <p data-testid="limit-text">{limit.text}</p> : null}
+          {owing && limit.state === "calm" && !limit.reported ? <p data-testid="limit-text">{limit.text}</p> : null}
           <p className="text-muted">
             <abbr title={t.dollars.title} className="no-underline">
               {t.dollars.ticker}

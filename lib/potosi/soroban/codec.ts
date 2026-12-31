@@ -4,7 +4,7 @@
  * chain and bigint here, with no floating point in between.
  */
 import { Address, StrKey, nativeToScVal, scValToNative, type SorobanEvent, type xdr } from "@stellar/stellar-sdk";
-import type { AgentLimits, Balances, Effects, Health, Operation, Position, PositionState } from "../client";
+import type { AgentLimits, Balances, CloseClock, Effects, Health, Operation, Position, PositionState } from "../client";
 import { ErrorCode, PotosiError, type ErrorName } from "../errors";
 import { DEFAULT_PARAMS, type Params } from "../params";
 import type { Reserves } from "../pool";
@@ -194,6 +194,14 @@ export function readPosition(value: unknown): Position {
   const state = POSITION_STATES[int("state")];
   if (state === undefined) throw unexpected("Position.state");
   return { collateral: big("collateral"), debt: big("debt"), state };
+}
+
+/** The vault's `over_limit_since`, which is nothing for a loan nobody reported, and the wait in its `config`. */
+export function readCloseClock(since: unknown, config: unknown): CloseClock {
+  return {
+    since: since === null || since === undefined ? null : asNumber(since, "over_limit_since"),
+    delaySecs: reader(config, "Config").int("close_delay_secs"),
+  };
 }
 
 export function readHealth(value: unknown): Health {

@@ -35,7 +35,7 @@
         "severity": "Medium. Nothing but PTSI for the debt, and a loan over the close line that was reported once before.",
         "where": "`contracts/vault/src/lib.rs:339-350` and `:615-617`; the texts in `lib/i18n/en.ts:150`, `:374-376`, `:528` and `:534`, and the same in the other languages.",
         "state": "waiting for the contract release",
-        "reason": "The vault's next release clears the clock when a loan ends under the line by any path, and the app will then read the clock and say what is true; until it is deployed, the finding stands."
+        "reason": "The app part is done: the account reads `over_limit_since` and the wait, says since when a report counts and from when the loan can be closed, and no text promises a day by itself (`app/first/close-clock.test.tsx`). The vault of the next release clears the clock when an operation leaves the loan surely under the line, and forgets an old report. Until it is deployed, giving a part back still leaves the clock on."
       },
       {
         "id": "R1-3",

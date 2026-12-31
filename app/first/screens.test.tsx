@@ -99,8 +99,8 @@ describe("screen 0, enter", () => {
     expect(cost.said).toContain("devuelves lo mismo que sacaste");
     expect(cost.also).toContain("si le vendes bonos (0,2%) o si le cambias dólares por bonos (0,1%)");
     for (const also of ["No te los presta otra persona", "La red cobra aparte"]) expect(cost.also).toContain(also);
-    expect(risk.said).toContain("tu deuda pasa del 92% de lo que valen durante un día entero");
-    for (const also of ["Desde que debes más del 80%", "No pierdes valor", "no envía avisos", "puede congelarlos", "puede fallar o empezar de cero"]) expect(risk.also).toContain(also);
+    expect(risk.said).toContain("tu deuda pasa del 92% de lo que valen, cualquiera puede reportarlo y, un día entero después");
+    for (const also of ["puede seguir contando aunque tu préstamo se recupere", "Desde que debes más del 80%", "No pierdes valor", "no envía avisos", "puede congelarlos", "puede fallar o empezar de cero"]) expect(risk.also).toContain(also);
     expect(screen.getByTestId("questions").closest("details")).toBeNull();
   });
 
@@ -634,7 +634,7 @@ describe("screen 1, the step it offers and the four actions", () => {
     expect(await text("get-cost")).toBe("$0.00");
     expect(await text("get-due")).toBe("no due date");
     const { fall } = limitUse({ owed: 300n * SCALE, keptValue: 1_085n * SCALE }, { maxDebt: 9_765_000_000n });
-    expect(await text("get-distance")).toContain(`lose ${fall}% of their value, and stay there for a whole day`);
+    expect(await text("get-distance")).toContain(`lose ${fall}% of their value for part of them to be used to pay your debt, a whole day after somebody reports it`);
     expect(await text("get-use")).toBe("31%");
   });
 
@@ -856,16 +856,16 @@ describe("screen 1, what the account says it has", () => {
       // The two figures of the card say it.
       "$300,00 / $676,50",
       "$300.00 / $676.50",
-      "Usas 31% de tu límite: Vas bien. Solo si tus bonos guardados valieran menos de $326,09 durante un día entero se podría usar una parte para pagar tu deuda.",
-      "You are using 31% of your limit: You are fine. Only if your deposited bonds were worth less than $326.09 for a whole day could part of them be used to pay your debt.",
+      "Usas 31% de tu límite: Vas bien. Solo si tus bonos guardados valieran menos de $326,09 se podría usar una parte para pagar tu deuda, un día entero después de que alguien lo reporte.",
+      "You are using 31% of your limit: You are fine. Only if your deposited bonds were worth less than $326.09 could part of them be used to pay your debt, a whole day after somebody reports it.",
     ],
     [
       "everything taken",
       all,
       "Debes $976,50. No te queda nada por sacar.",
       "You owe $976.50. There is nothing left to take out.",
-      "Usas 100% de tu límite: Estás al borde de tu límite. Si tus bonos pierden 2% de su valor y siguen así un día entero, se podrá usar una parte para pagar tu deuda. Devuelve algo para alejarte.",
-      "You are using 100% of your limit: You are at the edge of your limit. If your bonds lose 2% of their value and stay there for a whole day, part of them can be used to pay your debt. Give something back to move away.",
+      "Usas 100% de tu límite: Estás al borde de tu límite. Si tus bonos pierden 2% de su valor, se podrá usar una parte para pagar tu deuda un día entero después de que alguien lo reporte. Devuelve algo para alejarte.",
+      "You are using 100% of your limit: You are at the edge of your limit. If your bonds lose 2% of their value, part of them can be used to pay your debt a whole day after somebody reports it. Give something back to move away.",
     ],
     ["nothing can be taken", oldPrice, "Ahora no se pueden sacar.", "They cannot be taken out right now.", null, null],
     [
@@ -917,7 +917,7 @@ describe("screen 2, get", () => {
     expect(amount().value).toBe("976,50");
     expect(await text("get-owe")).toBe("$976,50");
     // Before it is sent, not after.
-    expect(await text("get-near")).toBe("Al borde de tu límite: si tus bonos pierden 2% durante un día entero, se podrá usar una parte para pagar tu deuda.");
+    expect(await text("get-near")).toBe("Al borde de tu límite: si tus bonos pierden 2%, se podrá usar una parte para pagar tu deuda un día entero después de que alguien lo reporte.");
     fireEvent.change(amount(), { target: { value: "" } });
     expect(screen.getByTestId("get-submit").getAttribute("aria-disabled")).toBe("true");
   });

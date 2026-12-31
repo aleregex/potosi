@@ -91,5 +91,12 @@ export const ONE_FEED_PARAMS: Params = {
  */
 export const LIVE_PARAMS: Params = DEFAULT_PARAMS;
 
+/**
+ * For how long the vault on testnet still counts a report over the close line
+ * once the loan can be closed. null: until something clears it. The vault of
+ * the next release in docs/release.md has 2 days, and deploying it changes this.
+ */
+export const LIVE_REPORT_LIFE_SECS: number | null = null;
+
 /** Rate scale for `accrualRatePerDay`. */
 export const RATE_SCALE = SCALE;

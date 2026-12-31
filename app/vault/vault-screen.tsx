@@ -15,9 +15,11 @@ import {
   ERROR_MESSAGES,
   PTSI_SYMBOL,
   closeLine,
+  closeTerms,
   formatAge,
   formatAmount,
   formatBps,
+  formatMoment,
   movements,
   shortAddress,
   type Money,
@@ -153,7 +155,8 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
   const { unbooked } = snapshot.health;
   const lossOpen = unbooked > 0n;
   const closeable = closeLine(position, price.mintPrice).over;
-  const unusual = frozen || snapshot.health.frozen || lossOpen || limit.overLimit || closeable;
+  const report = position.debt === 0n ? null : closeTerms(account.clock, price.now);
+  const unusual = report !== null || frozen || snapshot.health.frozen || lossOpen || limit.overLimit || closeable;
   const suggestion = unusual ? null : suggest(account, price.maxLtvBps > 0 && price.mintPrice !== null);
 
   function select(name: Action) {
@@ -162,7 +165,7 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
     tabs.current[name]?.focus();
   }
 
-  const notices = frozen || snapshot.health.frozen || lossOpen || limit.overLimit || closeable || price.maxLtvBps === 0;
+  const notices = report !== null || frozen || snapshot.health.frozen || lossOpen || limit.overLimit || closeable || price.maxLtvBps === 0;
 
   return (
     <div className="space-y-5">
@@ -219,9 +222,9 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
             <Notice tone="warning" title={closeable ? "Too close to your locked bonds' value" : "Above the current limit"} testId="over-limit-notice">
               {closeable ? (
                 <span data-testid="over-close-line-text">
-                  What you owe is above {formatBps(DEFAULT_PARAMS.closeLtvBps)} of your locked bonds&apos; value. If it stays
-                  there for more than 24 hours after someone reports it, the vault lets anyone pay back what you owe and take
-                  locked bonds worth that amount plus 2%. Pay back or lock more bonds to get under it.
+                  What you owe is above {formatBps(DEFAULT_PARAMS.closeLtvBps)} of your locked bonds&apos; value. Once 24
+                  hours have passed since someone reported it, and while it is above that line, the vault lets anyone pay back
+                  what you owe and take locked bonds worth that amount plus 2%. Pay back or lock more bonds to get under it.
                 </span>
               ) : (
                 <span data-testid="above-limit-text">
@@ -230,6 +233,15 @@ function VaultContent({ account, snapshot }: { account: AccountSnapshot; snapsho
                   account.
                 </span>
               )}
+            </Notice>
+          ) : null}
+          {report ? (
+            <Notice tone="warning" title="Your account was reported" testId="close-notice">
+              <span data-testid="close-clock">
+                Reported as above {formatBps(DEFAULT_PARAMS.closeLtvBps)} of its locked bonds&apos; value on {formatMoment(report.since, "en")}. That
+                report still counts: {closeable ? "your account" : "if what you owe goes above that line again, your account"} can be closed{" "}
+                {report.due ? "at once, with no new wait" : `from ${formatMoment(report.until, "en")}`}. Paying back everything ends it.
+              </span>
             </Notice>
           ) : null}
           {price.maxLtvBps === 0 ? (

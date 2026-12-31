@@ -4,6 +4,7 @@ import {
   type Address,
   type AgentStatus,
   type Balances,
+  type CloseClock,
   type Effects,
   type Health,
   type Limit,
@@ -54,6 +55,10 @@ export class MockClient extends BaseClient {
 
   async position(user: Address): Promise<Position> {
     return this.world.position(user);
+  }
+
+  async closeClock(user: Address): Promise<CloseClock> {
+    return this.world.closeClock(user);
   }
 
   async balances(address: Address): Promise<Balances> {
