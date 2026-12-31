@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
-import { DESK_COLUMNS, Footer, Header, type Back } from "@/app/ui/frame";
+import { DESK_COLUMNS, Footer, Header, TitlePlaceProvider, useTitlePlace, type Back } from "@/app/ui/frame";
 import { Chevron, Mark, type MarkName } from "@/app/ui/icons";
 import { TestBand } from "@/app/ui/network-bar";
 import { BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
@@ -63,13 +64,15 @@ function SheetParts({ intro, children, outro, actions, more }: Parts) {
 export function Page({ children, back, bare = false, gap = "gap-4" }: { children: ReactNode; back?: Back; bare?: boolean; gap?: string }) {
   const { copy } = useCopy();
   const { readProblem, mode } = usePotosi();
+  /** The middle of the header, on a page with a way back: its title goes there. */
+  const [titlePlace, setTitlePlace] = useState<HTMLElement | null>(null);
   return (
-    <>
+    <TitlePlaceProvider value={titlePlace}>
     <TestBand />
     <div className="mx-auto w-full max-w-[440px] leading-[1.3] lg:max-w-[1200px]">
       {/* The band above takes one line of the window, and under one of the three places there is room for the bar. */}
       <div className={`flex ${mode === "mainnet" ? "min-h-[calc(100svh-var(--bar))]" : "min-h-[calc(100svh-2rem-1px-var(--bar))]"} flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
-        <Header back={back} bare={bare} />
+        <Header back={back} bare={bare} titlePlace={setTitlePlace} />
         {readProblem === null ? null : (
           <p role="alert" data-testid="first-read-problem" className="border border-edge bg-surface px-3 py-2 text-note">
             {copy.common.readFailed}
@@ -79,7 +82,7 @@ export function Page({ children, back, bare = false, gap = "gap-4" }: { children
       </div>
     </div>
     <Footer />
-    </>
+    </TitlePlaceProvider>
   );
 }
 
@@ -126,6 +129,7 @@ function DeskScreen({ intro, children, outro, actions, more, back, gap = "gap-4"
 /** `onBack`: the title is of a step, and there is one before it. */
 export function Title({ children, onBack }: { children: ReactNode; onBack?: () => void }) {
   const inSheet = useInSheet() !== null;
+  const inHeader = useTitlePlace();
   if (inSheet) {
     return (
       <SheetHead onBack={onBack}>
@@ -133,6 +137,8 @@ export function Title({ children, onBack }: { children: ReactNode; onBack?: () =
       </SheetHead>
     );
   }
+  // A page with a way back has one title, in the middle of its header, and none under it.
+  if (inHeader !== null && onBack === undefined) return createPortal(<h1 className="truncate text-body font-semibold leading-tight lg:text-lead">{children}</h1>, inHeader);
   const title = <h1 className="text-wrap font-serif text-[28px] font-semibold leading-[1.15] lg:text-balance lg:text-[clamp(38px,2.5vw,48px)] lg:leading-[1.12]">{children}</h1>;
   return onBack === undefined ? (
     title

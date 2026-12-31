@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
+import { openThere } from "@/app/ui/places";
 import { Glyph, Next, type IconName } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
 import { formatYearlyRate, type FirstStep } from "@/lib/potosi";
@@ -11,7 +11,7 @@ import { CENT, useFigures } from "./figures";
 import { DeskReading, FirstStepButton, useFirstStep, useWhole } from "./first-step";
 import { missingOf } from "./missing";
 import { OperationDays, OperationsLoading } from "./operations";
-import { PlaceButton, PlaceFigure, PlaceScreen, PlaceWay, type AtPlaceNow } from "./place-screen";
+import { PlaceButton, PlaceFigure, PlaceScreen, type AtPlaceNow } from "./place-screen";
 
 /** How many movements the place shows. The rest are in the full list. */
 const LAST = 3;
@@ -43,6 +43,7 @@ export function AccountScreen() {
             <div className="mt-1 flex flex-col gap-2">
               <Earn now={now} />
               <Borrow now={now} />
+              <TestMoney now={now} />
             </div>
           ),
           after: <Movements now={now} />,
@@ -86,25 +87,32 @@ function Buttons({ now }: { now: AtPlaceNow }) {
   );
 }
 
-/** A card that is a way to another place, all of it: its drawing in a square, its name, one line of what there is, and the arrow. A button goes under the link, not in it. */
-function Card({ href, testId, icon, title, text, children }: { href: string; testId: string; icon: IconName; title: string; text: string; children?: ReactNode }) {
+/**
+ * A card that is a way to another place, all of it: its drawing in a square,
+ * its name, one line of what there is, and the arrow. `opens`: it is the next
+ * thing to do, so it is the one thing in copper here, its line says what to
+ * do, and that opens over the place it leads to.
+ */
+function Card({ href, testId, icon, title, text, opens }: { href: string; testId: string; icon: IconName; title: string; text: string; opens?: string }) {
+  const next = opens !== undefined;
   return (
-    <section data-testid={testId} className="border border-edge bg-surface">
-      <Link href={href} data-testid={`${testId}-link`} className="flex items-center gap-3 p-3 outline-offset-[-3px] hover:bg-desk">
-        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center border border-edge bg-desk">
+    <section data-testid={testId} data-next={next || undefined} className={`relative border ${next ? "border-primary bg-primary/10" : "border-edge bg-surface"}`}>
+      {/* The border breathes, slowly, and only where motion is welcome. */}
+      {next ? <span aria-hidden="true" className="pointer-events-none absolute -inset-px border-2 border-primary motion-safe:animate-pulse motion-safe:[animation-duration:3s]" /> : null}
+      <Link href={href} data-testid={`${testId}-link`} onClick={next ? () => openThere(href, opens) : undefined} className={`flex items-center gap-3 p-3 outline-offset-[-3px] ${next ? "hover:bg-primary/15" : "hover:bg-desk"}`}>
+        <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center border ${next ? "border-primary bg-primary text-on-primary" : "border-edge bg-desk"}`}>
           <Glyph name={icon} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span role="heading" aria-level={2} className="text-body font-semibold leading-tight">
             {title}
           </span>
-          <span data-testid={`${testId}-text`} className="truncate text-small leading-[1.4] text-muted">
+          <span data-testid={`${testId}-text`} className={`truncate text-small leading-[1.4] ${next ? "font-medium text-ink" : "text-muted"}`}>
             {text}
           </span>
         </span>
-        <Next className="text-muted" />
+        <Next className={next ? "text-primary" : "text-muted"} />
       </Link>
-      {children === undefined ? null : <div className="px-3 pb-3">{children}</div>}
     </section>
   );
 }
@@ -116,41 +124,41 @@ function Earn({ now }: { now: AtPlaceNow }) {
   const { next, usdc } = useNext(now);
   const t = copy.money.earn;
   const rate = formatYearlyRate(price.accrual.ratePerDay, locale);
-  // The next step in one line: bonds earn, there is USDC to buy them with, or what they are worth.
-  const text = statement.bonds > 0n ? fill(t.some, { value: money(statement.value), rate }) : next === "buy" ? fill(t.ready, { usdc: typed.usdc(usdc) }) : fill(t.none, { rate });
-  return (
-    <Card href="/bonds" testId="home-earn" icon="yield" title={t.title} text={text}>
-      {next === "usdc" || next === "buy" || next === "testBonds" ? (
-        <OneProblem>
-          <FirstStepButton step={next} visit={now.visit} usdc={usdc} buyId="home-buy" />
-        </OneProblem>
-      ) : undefined}
-    </Card>
-  );
+  // An account that the issuer stopped cannot buy: then the card only leads to Earn.
+  const buys = next === "buy" && missingOf(now.visit).deposit !== "stopped";
+  // One line: there is USDC to buy bonds with, what they are worth, or what they earn.
+  const text = statement.bonds > 0n ? fill(t.some, { value: money(statement.value), rate }) : buys ? fill(t.buy, { usdc: typed.usdc(usdc) }) : fill(t.none, { rate });
+  return <Card href="/bonds" testId="home-earn" icon="yield" title={t.title} text={text} opens={buys ? "/buy" : undefined} />;
 }
 
 function Borrow({ now }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
   const { next } = useNext(now);
   const { visit } = now;
-  const { get } = missingOf(visit);
   const { money } = useFigures();
   const { bonds, owed, available, limit } = visit.statement;
   const t = copy.money.borrow;
   const room = available >= CENT ? money(available) : null;
-  const owes = [fill(t.owed, { owed: money(owed) }), ...(room === null ? [] : [fill(t.more, { amount: room })])].join(" · ");
+  // Borrowing is done on Loan: the card goes there, and the form opens over that place.
+  const gets = next === "borrow" && missingOf(visit).get === null && room !== null;
+  const owes = [fill(t.owed, { owed: money(owed) }), ...(room === null ? [] : [fill(gets ? t.getMore : t.more, { amount: room })])].join(" · ");
   // With no price to lend at, or an account that was stopped, there is no amount to say.
-  const text = owed > 0n ? owes : bonds === 0n ? t.first : limit === 0n ? copy.account.lacks.later : fill(t.upTo, { amount: money(available) });
+  const text = owed > 0n ? owes : bonds === 0n ? t.first : limit === 0n ? copy.account.lacks.later : fill(gets ? t.get : t.upTo, { amount: money(available) });
+  return <Card href="/loan" testId="home-borrow" icon="get" title={t.title} text={text} opens={gets ? "/get" : undefined} />;
+}
+
+/** Under the two cards, only while the account has nothing: the test money to begin with, which is then the one thing in copper. Free test bonds stand in for it where nobody sells any. */
+function TestMoney({ now }: { now: AtPlaceNow }) {
+  const { copy } = useCopy();
+  const { next, usdc } = useNext(now);
+  if (next !== "usdc" && next !== "testBonds") return null;
   return (
-    <Card href="/loan" testId="home-borrow" icon="get" title={t.title} text={text}>
-      {next === "borrow" ? (
-        // Borrowing is done on Loan: the button goes there, and its form opens over that place.
-        <PlaceWay place="/loan" opens="/get" testId="home-get" lacks={get === null ? null : get === "deposit" ? copy.account.lacks.bonds : copy.account.lacks.later}>
-          <Glyph name="get" />
-          {owed > 0n ? copy.loan.more : copy.loan.get}
-        </PlaceWay>
-      ) : undefined}
-    </Card>
+    <div data-testid="test-money" className="flex flex-col gap-1.5">
+      <OneProblem>
+        <FirstStepButton step={next} visit={now.visit} usdc={usdc} />
+      </OneProblem>
+      <p className="text-center text-note leading-[1.35] text-muted">{copy.money.testMoney}</p>
+    </div>
   );
 }
 

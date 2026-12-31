@@ -26,3 +26,25 @@ export function paceOf(series: readonly SeriesPoint[]): bigint | null {
   if (first === undefined || first.value <= 0n || last.time - first.time < DAY) return null;
   return ((last.value - first.value) * SCALE * BigInt(DAY)) / (first.value * BigInt(last.time - first.time));
 }
+
+/** The years the projection of Earn is drawn for. */
+export const PROJECTION_YEARS = [1, 5, 10] as const;
+
+export interface Projected {
+  years: number;
+  /** What the rate of today would add in that time. */
+  gained: bigint;
+  /** What the bonds would be worth then. */
+  worth: bigint;
+}
+
+/**
+ * What bonds worth `value` would be worth after each of `years` at today's
+ * rate, without compounding, like the rule itself: a year is 365 days of the
+ * rate per day, rounded down. It is no promise: the rate changes.
+ */
+export const projectedWorth = (value: bigint, accrual: Accrual, years: readonly number[] = PROJECTION_YEARS): Projected[] =>
+  years.map((count) => {
+    const gained = growthOver(value, accrual, 365 * count);
+    return { years: count, gained, worth: value + gained };
+  });

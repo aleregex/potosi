@@ -335,7 +335,8 @@ export const es = {
     /** How the bonds grew. The year ahead is a projection and always says so. */
     growth: {
       title: "Lo que rinden",
-      units: { day: "Día", month: "Mes", year: "Año" },
+      units: { day: "Día", month: "Mes", year: "Año", projection: "Proyección" },
+      projection: { year: "En 1 año", years: "En {count} años", note: "Al ritmo de hoy, no garantizado" },
       label: "Período",
       loading: "Leyendo tu historia",
       empty: "Aquí verás crecer tus bonos, día a día.",
@@ -414,6 +415,8 @@ export const es = {
     title: "Tus bonos",
     buy: "Comprar bonos",
     sell: "Vender bonos",
+    buyShort: "Comprar",
+    sellShort: "Vender",
     /** The second way to the first bonds, where a faucet gives them too. */
     withUsdc: "Comprar con USDC de prueba",
     owing: "Debes {owed}",
@@ -539,8 +542,9 @@ export const es = {
     address: "Tu dirección",
     copy: "Copiar",
     /** The two cards of Home: what the bonds earn, and what can be borrowed. */
-    earn: { title: "Ganar", none: "Los bonos del Tesoro rinden {rate} al año.", ready: "{usdc} listos para comprar bonos.", some: "Bonos {value} · {rate} al año" },
-    borrow: { title: "Pedir prestado", first: "Primero consigue bonos.", upTo: "Hasta {amount}. Sin interés.", owed: "Debes {owed}", more: "Hasta {amount} más" },
+    earn: { title: "Ganar", none: "Los bonos del Tesoro rinden {rate} al año.", ready: "{usdc} listos para comprar bonos.", buy: "{usdc} listos · Comprar bonos", some: "Bonos {value} · {rate} al año" },
+    borrow: { title: "Pedir prestado", first: "Primero consigue bonos.", upTo: "Hasta {amount}. Sin interés.", get: "Hasta {amount} · Pedir", getMore: "Hasta {amount} más · Pedir más", owed: "Debes {owed}", more: "Hasta {amount} más" },
+    testMoney: "Dinero de prueba para probar la app",
     movements: "Actividad",
     all: "Ver todo",
   },
@@ -1021,6 +1025,9 @@ export const es = {
     yesterday: "Ayer",
     done: "Hecha",
     toBonds: "Ir a mis bonos",
+    filter: "Mostrar",
+    all: "Todo",
+    kinds: { buy: "Compras", sell: "Ventas", mint: "Préstamos", repay: "Devoluciones", deposit: "Bloqueos", withdraw: "Desbloqueos", send: "Envíos", receive: "Recibidos" },
   },
   advanced: {
     title: "Avanzado",
