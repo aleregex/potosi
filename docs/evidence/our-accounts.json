@@ -638,5 +638,9 @@
   {
     "address": "GAYIUDTO6LRESERSTCPFJBIAMXS5LP6QG3YYS3H7TYZLE66L2GGB2W4D",
     "what": "throwaway account of pnpm break-it --record of 31 December 2026 (docs/evidence/break-it.json)"
+  },
+  {
+    "address": "GC42RN4LLUAITAA7OZLKKQTB6ONKD44JFG5RTV5TWVP4T2HZD3HOSNPZ",
+    "what": "the author's own account on the published site, signed in with a passkey through Pollar on 31 December 2026 (docs/evidence/real-runs.json)"
   }
 ]

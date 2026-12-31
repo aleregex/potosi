@@ -80,7 +80,7 @@ On testnet the contracts and transactions are real. The bond is a test token tha
 ## What is not finished
 
 - **Closing a loan** above {{close-line}} of its bonds' value is shown on Break It [as a simulation, with who pays and who gets the bonds](docs/break-it.md#closing-a-loan-over-the-line). It has not run on testnet with the contracts of today, which accept no delay under a day: only [on an earlier version of them, with a delay of a minute](docs/security.md#shown-on-testnet).
-- **No loan with a real passkey or a wallet extension is recorded on the contracts of today.** The author made one on the published site, through Pollar's passkey, on the contracts before them ([its transactions](docs/entry.md#signing-in-through-pollar)). The app's own wallet and passkey ways in were tested with stand-ins only. A lost passkey loses the account ([entry](docs/entry.md#not-done)).
+- **One loan made with a real passkey is recorded, and none with a wallet extension.** It is the author's own run, not a tester's, on the published site, through Pollar's passkey ([the record](docs/entry.md#signing-in-through-pollar)). The app's own wallet and passkey ways in were tested with stand-ins only. A lost passkey loses the account ([entry](docs/entry.md#not-done)).
 - **One dollar for several bonds** needs a new release: a vault holds one bond ([the design](docs/several-bonds.md)).
 - **Who may hold the bond** through a contract is an open question for its issuer and a lawyer ([mainnet.md](docs/mainnet.md#the-bond)).
 - **There is no mainnet deployment**, only [a plan](docs/mainnet.md), whose {{mainnet-steps}} steps were rehearsed on testnet.
