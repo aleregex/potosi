@@ -186,7 +186,7 @@ Not proven:
 
 - No real fingerprint reader, phone or security key was used, and no browser but Chromium.
 - Signing in on a second device (which depends on the indexer) was not tried.
-- Only deposit, mint, repay and withdraw were run with a passkey. Pay, sell, redeem and exit go through the same code but were not run that way. No screen of the app sends `settle`.
+- Only deposit, mint, repay and withdraw were run with a passkey. Pay, send, sell, redeem and exit go through the same code but were not run that way. No screen of the app sends `settle`.
 - Neither the kit nor the sponsor has been audited. The kit says so about itself.
 
 ## Not done
