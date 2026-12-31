@@ -650,4 +650,14 @@ describe("the sheet of the three places", () => {
     await waitFor(async () => expect(await text("receive-copy")).toBe("Copiada"));
     expect(await navigator.clipboard.readText()).toBe(ME);
   });
+
+  it("leaves the address selected where the browser does not let it be copied", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("refused"));
+    await show("account");
+    await user.click(screen.getByTestId("go-receive"));
+    await user.click(await inSheet().findByTestId("receive-copy"));
+    expect((await inSheet().findByRole("status")).textContent).toBe("No se pudo copiar. Selecciona la dirección y cópiala.");
+    expect(window.getSelection()!.toString()).toBe(ME);
+  });
 });

@@ -102,6 +102,18 @@ describe("what a place cannot do yet", () => {
     await screen.findByTestId("growth-empty");
     expect(order()).toEqual(["certificate", "growth-empty", "main-buttons"]);
   });
+
+  it("shows each action once, in one place alone", async () => {
+    operations(2);
+    const ways = { bonds: [<BondsScreen key="bonds" />, ["buy-bonds", "go-sell"]], loan: [<LoanScreen key="loan" />, ["go-get", "go-give-back"]], account: [<AccountScreen key="account" />, ["go-send", "go-receive"]] } as const;
+    const all = Object.values(ways).flatMap(([, ids]) => [...ids]);
+    for (const [place, ids] of Object.values(ways)) {
+      const shown = renderScreen(place, { world, account: ME, locale: "en" });
+      expect(within(await screen.findByTestId("main-buttons")).getAllByRole("button").map(({ dataset }) => dataset.testid)).toEqual(ids);
+      expect(all.filter((id) => screen.queryByTestId(id) !== null)).toEqual(ids);
+      shown.unmount();
+    }
+  });
 });
 
 describe("the drawings", () => {
