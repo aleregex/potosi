@@ -1,4 +1,5 @@
 import type { Copy } from ".";
+import { ISSUE } from "./issue.ts";
 
 /** The same texts as es.ts, in English. */
 export const en: Copy = {
@@ -454,8 +455,20 @@ export const en: Copy = {
     key: "The key of your account",
     through: "Through Pollar, the service people sign in to Potosí with.",
     custody: { google: "Pollar holds the key of this account, on the test network.", passkey: "Pollar holds the key of this account, on the test network, and signs when you confirm with your fingerprint or face.", wallet: "The key stays in your wallet." },
-    about: "They are Potosí's digital dollars. In a wallet they appear under this name:",
+    about: "They are Potosí's digital dollars, the token",
     ticker: "PTSI",
+    aboutContract: "A wallet or a block explorer may not list it or show that name. Its balance can be read from its contract:",
+    aboutSimulated: "Here they are simulated: there is no contract.",
+    copyContract: "Copy the contract",
+    contractCopied: "Copied",
+    contractByHand: "Could not copy. Select the contract and copy it.",
+    explorer: "See it on the explorer",
+    tokensTitle: "Three different tokens",
+    dollars: "the dollars Potosí issues",
+    bondName: "TBOND",
+    bond: "the test bond",
+    usdcName: "TUSDC",
+    usdc: "the desk's test USDC, a token of ours, not Circle's",
     send: "Send",
     receive: "Receive",
     movements: "Movements",
@@ -841,12 +854,12 @@ export const en: Copy = {
       copied: "Copied",
       byHand: "Could not copy. Select the sentence and copy it.",
       github: "Say it on GitHub",
-      /** The issue GitHub opens with. `pnpm testers:add` looks for the agreement word for word, and again in every later check: once an issue holds it, do not change it. */
+      /** The sentence that agrees to be named. `pnpm testers:add` looks for it word for word in this language too, for the issues already written: do not change it. */
       issue: {
-        title: "I tried Potosí on testnet",
-        agreement: "I tried Potosí on testnet with this account, and I agree to be named by my GitHub user name.",
+        agreement: ISSUE.agreement,
       },
-      note: "This page sends and stores nothing. GitHub opens with the text written, and nothing is public until you submit it there. If you do, or send the sentence and agree, your name and your account are listed in the repository's testers file; nothing is listed without your agreement.",
+      agree: "I agree to be named by my GitHub user name",
+      note: "This page sends and stores nothing. GitHub opens with the text written, and nothing is public until you submit it there. If you tick the box and submit it, or send the sentence and agree, your name and your account are listed in the repository's testers file; nothing is listed without your agreement.",
     },
   },
   refused: {

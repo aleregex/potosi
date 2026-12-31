@@ -522,7 +522,7 @@ What to ask of a tester, on https://potosi-lemon.vercel.app. Without step 5 the 
 3. **Loan**, **Borrow**, and the button with the amount. It takes two steps, which the screen names: the bonds are set aside, and the dollars arrive. Then **Done**.
 4. **Give back**, all of it.
 5. On that receipt, **Release my bonds** and not **Done**; then **Release 1,000 bonds**.
-6. On the last receipt, **Say it on GitHub**. Whoever closed it finds the same link at the foot of `/free`, in the same browser. It needs a GitHub account: GitHub asks whoever is not signed in to do so first, and then opens a new issue of this repository with their account and their agreement already written. They press the button that creates it.
+6. On the last receipt, **Say it on GitHub**. Whoever closed it finds the same link at the foot of `/free`, in the same browser. It needs a GitHub account: GitHub asks whoever is not signed in to do so first, and then opens a new issue of this repository, in English, with their account already written. **Tick the box beside the link first** (to agree to be named by their GitHub user name): without it the issue does not hold the sentence that agrees, and the command below refuses it. They press the button that creates it.
 
 Then, with the number of that issue:
 
