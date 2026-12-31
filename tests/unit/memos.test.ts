@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import type { Activity } from "../activity";
-import { MEMO_MAX, memoIn, memosText, parseMemos, saveMemo } from "../memos";
-import { keepMemo, type Pending } from "../pending";
-import { memoryStore, type KeyValueStore } from "../storage";
-import { SCALE } from "../units";
+import type { Activity } from "../../lib/potosi/activity";
+import { MEMO_MAX, memoIn, memosText, parseMemos, saveMemo } from "../../lib/potosi/memos";
+import { keepMemo, type Pending } from "../../lib/potosi/pending";
+import { memoryStore, type KeyValueStore } from "../../lib/potosi/storage";
+import { SCALE } from "../../lib/potosi/units";
 
 const ME = "visitor-1";
 const OTHER = "visitor-2";

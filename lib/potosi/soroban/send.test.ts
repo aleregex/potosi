@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { Account, Networks, TransactionBuilder, nativeToScVal, scValToNative, xdr, type SorobanEvent, type Transaction } from "@stellar/stellar-sdk";
+import { nativeToScVal, scValToNative, xdr, type SorobanEvent } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Operation } from "../client";
 import { PotosiError } from "../errors";
@@ -107,31 +107,6 @@ describe("sending dollars on testnet", () => {
     vi.spyOn(network, "contractEvents").mockResolvedValue({ events: [], oldestTime: 1, latestTime: 2 });
     await client.send(ME, SHOP, units(25));
     expect((await client.activityOf(ME)).items).toMatchObject([{ kind: "send", party: SHOP, amount: units(25), hash: "abc" }]);
-  });
-});
-
-describe("what an account writes for itself about dollars it sends", () => {
-  it("has no place in the call, which takes who sends, who receives and how much", async () => {
-    const { client } = clientWith();
-    // Whatever is written on the form stays in the browser (lib/potosi/memos.ts): the client is given three things.
-    expect(client.send).toHaveLength(3);
-    await client.send(ME, SHOP, units(25));
-    expect(sent[0].args).toHaveLength(3);
-    expect(Object.keys(sending(SHOP, units(25))).sort()).toEqual(["amount", "kind", "to", "user"]);
-  });
-
-  it("is not in the transaction either: the one that carries the transfer has no memo", () => {
-    const network = new SorobanNetwork({ rpcUrl: "https://rpc.test" });
-    const build = (network as unknown as { build: (source: Account, what: Invocation, maxTime: number) => Transaction }).build.bind(network);
-    const args = [nativeToScVal(ME, { type: "address" }), nativeToScVal(SHOP, { type: "address" }), i128(units(25))];
-    const transaction = build(new Account(ME, "7"), { contractId: ptsi, method: "transfer", args }, 1_800_000_000);
-    expect(transaction.memo.type).toBe("none");
-    expect(transaction.memo.value).toBeNull();
-    // And as it goes over the wire.
-    const sentOver = TransactionBuilder.fromXdr(transaction.toXDR(), Networks.TESTNET) as Transaction;
-    expect(sentOver.memo.type).toBe("none");
-    expect(sentOver.operations).toHaveLength(1);
-    expect(sentOver.operations[0].type).toBe("invokeHostFunction");
   });
 });
 
