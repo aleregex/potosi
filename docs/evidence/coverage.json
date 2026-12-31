@@ -492,24 +492,24 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2026-12-31T05:15:15.214Z",
-    "seconds": 96,
+    "date": "2026-12-31T06:30:51.470Z",
+    "seconds": 208,
     "totals": {
       "lines": {
-        "total": 3553,
-        "covered": 3113
+        "total": 3639,
+        "covered": 3198
       },
       "functions": {
-        "total": 1110,
-        "covered": 955
+        "total": 1135,
+        "covered": 981
       },
       "branches": {
-        "total": 2816,
-        "covered": 2415
+        "total": 2914,
+        "covered": 2514
       },
       "statements": {
-        "total": 4352,
-        "covered": 3756
+        "total": 4454,
+        "covered": 3857
       }
     },
     "files": {
@@ -537,48 +537,69 @@
       "lib/potosi/activity.ts": {
         "totals": {
           "lines": {
-            "total": 82,
-            "covered": 58
+            "total": 90,
+            "covered": 66
           },
           "functions": {
-            "total": 14,
-            "covered": 14
+            "total": 16,
+            "covered": 16
           },
           "branches": {
-            "total": 129,
-            "covered": 91
+            "total": 138,
+            "covered": 100
           },
           "statements": {
-            "total": 97,
-            "covered": 73
+            "total": 103,
+            "covered": 79
           }
         },
         "missedLines": [
-          176,
-          178,
-          180,
-          186,
-          190,
-          192,
-          196,
-          198,
-          200,
-          202,
-          204,
-          206,
-          208,
-          210,
-          212,
-          214,
-          216,
-          220,
-          222,
-          224,
-          293,
-          295,
-          297,
-          302
+          191,
+          193,
+          195,
+          201,
+          205,
+          207,
+          211,
+          213,
+          215,
+          217,
+          219,
+          221,
+          223,
+          225,
+          227,
+          229,
+          231,
+          235,
+          237,
+          239,
+          310,
+          312,
+          314,
+          319
         ]
+      },
+      "lib/potosi/address.ts": {
+        "totals": {
+          "lines": {
+            "total": 19,
+            "covered": 19
+          },
+          "functions": {
+            "total": 2,
+            "covered": 2
+          },
+          "branches": {
+            "total": 10,
+            "covered": 10
+          },
+          "statements": {
+            "total": 23,
+            "covered": 23
+          }
+        },
+        "missedLines": []
       },
       "lib/potosi/amount.ts": {
         "totals": {
@@ -736,20 +757,20 @@
       "lib/potosi/client.ts": {
         "totals": {
           "lines": {
-            "total": 15,
-            "covered": 15
+            "total": 16,
+            "covered": 16
           },
           "functions": {
-            "total": 15,
-            "covered": 15
+            "total": 16,
+            "covered": 16
           },
           "branches": {
             "total": 1,
             "covered": 1
           },
           "statements": {
-            "total": 15,
-            "covered": 15
+            "total": 16,
+            "covered": 16
           }
         },
         "missedLines": []
@@ -757,20 +778,20 @@
       "lib/potosi/close-line.ts": {
         "totals": {
           "lines": {
-            "total": 6,
-            "covered": 6
+            "total": 10,
+            "covered": 10
           },
           "functions": {
-            "total": 2,
-            "covered": 2
+            "total": 3,
+            "covered": 3
           },
           "branches": {
-            "total": 5,
-            "covered": 5
+            "total": 12,
+            "covered": 12
           },
           "statements": {
-            "total": 7,
-            "covered": 7
+            "total": 13,
+            "covered": 13
           }
         },
         "missedLines": []
@@ -843,7 +864,7 @@
       "lib/potosi/describe.ts": {
         "totals": {
           "lines": {
-            "total": 36,
+            "total": 37,
             "covered": 31
           },
           "functions": {
@@ -851,20 +872,21 @@
             "covered": 9
           },
           "branches": {
-            "total": 43,
+            "total": 44,
             "covered": 35
           },
           "statements": {
-            "total": 46,
+            "total": 47,
             "covered": 40
           }
         },
         "missedLines": [
-          76,
-          78,
-          82,
-          84,
-          86
+          73,
+          79,
+          81,
+          85,
+          87,
+          89
         ]
       },
       "lib/potosi/desk.ts": {
@@ -1129,20 +1151,20 @@
       "lib/potosi/mock/client.ts": {
         "totals": {
           "lines": {
-            "total": 42,
-            "covered": 42
+            "total": 44,
+            "covered": 44
           },
           "functions": {
-            "total": 32,
-            "covered": 32
+            "total": 35,
+            "covered": 35
           },
           "branches": {
             "total": 18,
             "covered": 16
           },
           "statements": {
-            "total": 47,
-            "covered": 47
+            "total": 50,
+            "covered": 50
           }
         },
         "missedLines": []
@@ -1171,24 +1193,24 @@
       "lib/potosi/mock/world.ts": {
         "totals": {
           "lines": {
-            "total": 550,
-            "covered": 549
+            "total": 564,
+            "covered": 563
           },
           "functions": {
-            "total": 102,
-            "covered": 101
+            "total": 103,
+            "covered": 102
           },
           "branches": {
-            "total": 378,
-            "covered": 370
+            "total": 392,
+            "covered": 383
           },
           "statements": {
-            "total": 630,
-            "covered": 627
+            "total": 646,
+            "covered": 642
           }
         },
         "missedLines": [
-          671
+          676
         ]
       },
       "lib/potosi/money-map.ts": {
@@ -1236,8 +1258,8 @@
       "lib/potosi/params.ts": {
         "totals": {
           "lines": {
-            "total": 5,
-            "covered": 5
+            "total": 7,
+            "covered": 7
           },
           "functions": {
             "total": 0,
@@ -1248,8 +1270,8 @@
             "covered": 0
           },
           "statements": {
-            "total": 5,
-            "covered": 5
+            "total": 7,
+            "covered": 7
           }
         },
         "missedLines": []
@@ -1257,20 +1279,20 @@
       "lib/potosi/pending.ts": {
         "totals": {
           "lines": {
-            "total": 23,
-            "covered": 23
+            "total": 31,
+            "covered": 31
           },
           "functions": {
-            "total": 6,
-            "covered": 6
+            "total": 8,
+            "covered": 8
           },
           "branches": {
-            "total": 37,
-            "covered": 37
+            "total": 48,
+            "covered": 48
           },
           "statements": {
-            "total": 27,
-            "covered": 27
+            "total": 36,
+            "covered": 36
           }
         },
         "missedLines": []
@@ -1548,68 +1570,68 @@
       "lib/potosi/soroban/client.ts": {
         "totals": {
           "lines": {
-            "total": 156,
-            "covered": 130
+            "total": 166,
+            "covered": 140
           },
           "functions": {
-            "total": 56,
-            "covered": 43
+            "total": 62,
+            "covered": 50
           },
           "branches": {
-            "total": 118,
-            "covered": 86
+            "total": 128,
+            "covered": 98
           },
           "statements": {
-            "total": 178,
-            "covered": 147
+            "total": 191,
+            "covered": 161
           }
         },
         "missedLines": [
-          78,
-          99,
-          149,
-          253,
-          254,
-          255,
-          256,
+          81,
+          102,
+          152,
           261,
           262,
           263,
-          324,
-          325,
-          330,
-          331,
-          335,
-          336,
-          341,
-          351,
-          355,
+          264,
+          269,
+          270,
+          271,
+          332,
+          333,
+          338,
+          339,
+          343,
+          344,
+          349,
           359,
-          381,
-          382,
-          383,
-          384,
-          388,
-          392
+          363,
+          367,
+          389,
+          390,
+          391,
+          392,
+          396,
+          400
         ]
       },
       "lib/potosi/soroban/codec.ts": {
         "totals": {
           "lines": {
-            "total": 172,
-            "covered": 172
+            "total": 180,
+            "covered": 180
           },
           "functions": {
-            "total": 52,
-            "covered": 52
+            "total": 55,
+            "covered": 55
           },
           "branches": {
-            "total": 181,
-            "covered": 173
+            "total": 196,
+            "covered": 188
           },
           "statements": {
-            "total": 209,
-            "covered": 204
+            "total": 217,
+            "covered": 212
           }
         },
         "missedLines": []
@@ -1663,16 +1685,16 @@
             "covered": 33
           },
           "functions": {
-            "total": 12,
-            "covered": 10
+            "total": 13,
+            "covered": 11
           },
           "branches": {
-            "total": 12,
-            "covered": 10
+            "total": 14,
+            "covered": 13
           },
           "statements": {
-            "total": 43,
-            "covered": 39
+            "total": 44,
+            "covered": 40
           }
         },
         "missedLines": [
@@ -1684,27 +1706,27 @@
       "lib/potosi/soroban/events.ts": {
         "totals": {
           "lines": {
-            "total": 23,
-            "covered": 19
+            "total": 26,
+            "covered": 22
           },
           "functions": {
-            "total": 5,
-            "covered": 4
+            "total": 7,
+            "covered": 6
           },
           "branches": {
-            "total": 38,
-            "covered": 29
+            "total": 43,
+            "covered": 34
           },
           "statements": {
-            "total": 31,
-            "covered": 25
+            "total": 36,
+            "covered": 30
           }
         },
         "missedLines": [
-          102,
-          103,
-          104,
-          105
+          121,
+          122,
+          123,
+          124
         ]
       },
       "lib/potosi/soroban/index.ts": {
@@ -1798,49 +1820,49 @@
       "lib/potosi/soroban/network.ts": {
         "totals": {
           "lines": {
-            "total": 193,
-            "covered": 167
+            "total": 196,
+            "covered": 170
           },
           "functions": {
             "total": 73,
             "covered": 60
           },
           "branches": {
-            "total": 98,
-            "covered": 79
+            "total": 102,
+            "covered": 83
           },
           "statements": {
-            "total": 248,
-            "covered": 210
+            "total": 251,
+            "covered": 213
           }
         },
         "missedLines": [
-          324,
           325,
-          348,
+          326,
           349,
-          351,
+          350,
           352,
-          354,
+          353,
           355,
-          357,
-          384,
-          387,
-          389,
-          463,
-          464,
-          465,
-          466,
-          467,
-          468,
+          356,
+          358,
+          385,
+          388,
+          390,
+          469,
+          470,
+          471,
           472,
           473,
           474,
+          478,
           479,
           480,
-          481,
-          518,
-          520
+          485,
+          486,
+          487,
+          524,
+          526
         ]
       },
       "lib/potosi/soroban/passkey/access.ts": {
@@ -2016,20 +2038,20 @@
       "lib/potosi/soroban/pollar.ts": {
         "totals": {
           "lines": {
-            "total": 186,
-            "covered": 169
+            "total": 187,
+            "covered": 170
           },
           "functions": {
-            "total": 78,
-            "covered": 63
+            "total": 79,
+            "covered": 64
           },
           "branches": {
-            "total": 162,
-            "covered": 133
+            "total": 166,
+            "covered": 137
           },
           "statements": {
-            "total": 249,
-            "covered": 214
+            "total": 251,
+            "covered": 216
           }
         },
         "missedLines": [
@@ -2048,8 +2070,8 @@
           331,
           332,
           337,
-          431,
-          433
+          432,
+          434
         ]
       },
       "lib/potosi/soroban/read-price.ts": {
@@ -2446,8 +2468,8 @@
             "covered": 16
           },
           "branches": {
-            "total": 27,
-            "covered": 24
+            "total": 29,
+            "covered": 26
           },
           "statements": {
             "total": 52,
@@ -2483,36 +2505,36 @@
         "missedLines": [
           20,
           22,
-          72,
           73,
-          80,
+          74,
           81,
-          82
+          82,
+          83
         ]
       },
       "lib/potosi/statement.ts": {
         "totals": {
           "lines": {
-            "total": 94,
-            "covered": 91
+            "total": 96,
+            "covered": 93
           },
           "functions": {
             "total": 41,
             "covered": 39
           },
           "branches": {
-            "total": 126,
-            "covered": 110
+            "total": 130,
+            "covered": 114
           },
           "statements": {
-            "total": 125,
-            "covered": 119
+            "total": 128,
+            "covered": 122
           }
         },
         "missedLines": [
-          132,
-          133,
-          199
+          138,
+          139,
+          205
         ]
       },
       "lib/potosi/storage.ts": {
@@ -2626,20 +2648,21 @@
     },
     "sources": {
       "lib/potosi/accounts.ts": "46a59396c269a6ba520f3235a99e583bcd6bb5cfd9035cf9fd6e5b950343c85d",
-      "lib/potosi/activity.ts": "2a2275a3fefeb0d9175d80a6de0badf3fd3abb57a1a0a4e0c005d12b1ef09d69",
+      "lib/potosi/activity.ts": "127b620a9cabcae592393ef5f566af843e96b697389e6f0778d31399ebf7f845",
+      "lib/potosi/address.ts": "cb6d3380219a129638dcca5800f487dd12e7cb02bc4bdd5a479837659faf9b63",
       "lib/potosi/amount.ts": "5400d69a94947c58d56863ebb5d3968539c373aedf2a0173790faaa50671dd17",
-      "lib/potosi/backend.ts": "52c3f075151da9b422d2009e9706ac8836d931ba9260e8049ffbebff047b319c",
+      "lib/potosi/backend.ts": "6e9fc6527939d86ffcff71250b0e7915b9385ac730fbe4b9846c66f77e52a04f",
       "lib/potosi/break-it-live.ts": "5a437539002beff7157552d9f433706fcbf0c3d9f10b0a4ac5c23407b3c578e1",
       "lib/potosi/break-it-record.ts": "78180dfb5b5ff590559330469418870ec7eaa868b5e6f48e987915b7843742ed",
       "lib/potosi/break-it-rules.ts": "115a2a2d30372bb264e25b650a9430226d1136a72878ec7629ba541aa2b08da0",
       "lib/potosi/break-it.ts": "726d71b8b4c4fe8eb238c570dd5086f4bbe30cfe7617a0a7ce0e1b5db4e31e95",
       "lib/potosi/bridge.ts": "9103b9e4d24e01ffed9d4fbd77bd00b6cc61b716371a11b8cf3f950dfd932928",
-      "lib/potosi/client.ts": "db8942f081b847c9a27c36dabe952f991bc59ee3ad0709265c89f91bddd362be",
-      "lib/potosi/close-line.ts": "ae8781aa79cbdaa43c0ab1e7499b66995c524000ae57623e0ecc8b199f2509a9",
+      "lib/potosi/client.ts": "636cfcd5c13872d83abbe1eaf2a1d28efd720dafad059b2c20a612184461086c",
+      "lib/potosi/close-line.ts": "d6c747682aa2c0922b7379e2fe2de1ee9594cb78caa47c47d9700d529dae01e5",
       "lib/potosi/closing.ts": "29d199cb47bed20debf30dc57158f8786b77c7bef2da341071c50817f2e1072f",
       "lib/potosi/config.ts": "acf5e76d34f37c6b969a734a1e23ae6a0fcba55e6da8100f9fdc301b9b429ddb",
       "lib/potosi/counter.ts": "c601194acf92e8816403e0bd8f42b583ae3f2ac212b9634e7d4f5a8237232c42",
-      "lib/potosi/describe.ts": "30268f2ad8bb5e9cd03a806aa618efab2e8c055dd8a6c79919803b9026372ff1",
+      "lib/potosi/describe.ts": "00a9c1c41395fefe2003d0b86140f34700a71fe6fb47ce1e169e8f1280a301df",
       "lib/potosi/desk.ts": "ddca132a06d67258d45245cbc7ef9684b1cd1663c6012cb3a9bef05f5c17bc6a",
       "lib/potosi/earned.ts": "a9014413248be245104878c3970858a94c5d1f43a5dc43ff347840b981b1b148",
       "lib/potosi/entry.ts": "df659f1d08b45329a0f0aa2fa70950bb9b785581305e0b06297fe19598ee6dcd",
@@ -2647,18 +2670,18 @@
       "lib/potosi/exiting.ts": "22f1190aa2abee4d37e30a58f9aaf73b2a2a196582eb88f8db1c97ac3ac53cb7",
       "lib/potosi/february.ts": "334003ec5ceccfa51d27e5179454826fdfb125eea367cea5adf4abb7eb450cae",
       "lib/potosi/growth.ts": "499b247e00eff1860d1f2efb2a7b64c6e0b6494ce2f18a86df1ed68d68bea6db",
-      "lib/potosi/index.ts": "5cc830d0c93f3b592d45e6b822256011a7d03fb829cd1ccd8a891422feba9f67",
+      "lib/potosi/index.ts": "8b84d9b592a0d3abf044cbc5ca37725d670c0b85cff501491e70aaf05e2b4752",
       "lib/potosi/keeper.ts": "e4dc8c7b2b22fbedb9b8e1ab5f15f85d92ed84724ddd0394f7169f7a138ae665",
       "lib/potosi/lending.ts": "424c7027ddad1e96b9640e65ec14cb6d16c6e7505ec9531406e4d89689091cf8",
       "lib/potosi/limit-use.ts": "25cf496f8845a3a9f3f074f64a814967c078cb2fe2e31d6bd79b2d68fbd1f6d4",
       "lib/potosi/loan.ts": "f5425318a332b86456ac65c33a37a87d6787aac91c9be2be78c0714f05fa83ba",
-      "lib/potosi/mock/client.ts": "9c20dca8a5dc4197f760f88bd3f53bdcf60855b9e18f9ddb5198658a8d16b2a8",
+      "lib/potosi/mock/client.ts": "06611728945a8bc96becfb5264d8710a69faae771c1dca914f975e1564cd1452",
       "lib/potosi/mock/persist.ts": "5b4bb5889db51f3ed6a6c82da936bf36e4dd01970359bd04683822eb1f8bc951",
-      "lib/potosi/mock/world.ts": "b543880d18a8ff67db0ed4be6b560c960fb69063be21e8c6aae448175e4ef64d",
+      "lib/potosi/mock/world.ts": "04d255ebcb7dcad08e421f9799e608cbdd07aacf0319d50e587ee8dc9466354b",
       "lib/potosi/money-map.ts": "9df4cde002359bce33c1be8952af764754d27f4c8d7db6e2b8e9a4ccc53bc391",
       "lib/potosi/pace.ts": "8859a9cb5a7080af6c8347c42b3557137a545054ca909fd04bf4ae2b764046ad",
-      "lib/potosi/params.ts": "963594c3a02e5b6c097290a8a6fc353f4752f13b86d539da084127a2e9785c4b",
-      "lib/potosi/pending.ts": "66a27800f705c76b18ec2fada75037d7b2e79874d4fae78e61df676b34b2fd6c",
+      "lib/potosi/params.ts": "bb26e96f692b4e52f3f6163e7e260e81e281e683e3ead2301f7b8727f10e539a",
+      "lib/potosi/pending.ts": "b02ef08001b9768ebf9033d0199185e549bf50b2471f791c813b456b034a2bcb",
       "lib/potosi/pool.ts": "6c2cc480f7a5c0c87db49d702b9d553c8ba26d091ea74c101fae4d6f46f4d00f",
       "lib/potosi/present.ts": "fa373611c11fd8869ea7f8367c34bcc1498408f100eab75803a054ed52d5e75a",
       "lib/potosi/price-refresh.ts": "7c0bbd041b752a2ee532a86c432ebf40198da951a50320be8a73d4a816902857",
@@ -2670,16 +2693,16 @@
       "lib/potosi/share.ts": "474a7acc4fea32048edb20b7814486bd0168f72be239e9944323daa807f71a6a",
       "lib/potosi/soroban/account-events.ts": "e9129da8c60484892e85fbce05e0cbc7975c6005473765a3388097298ca8b419",
       "lib/potosi/soroban/backend.ts": "375db68def927674abbac973f58f36fe8423e595b7da3a6faf2281bf5ad4f3f7",
-      "lib/potosi/soroban/client.ts": "a366e26e963867962341130a2e8e98c20841722ca8b1dc75269593dd30108bb2",
-      "lib/potosi/soroban/codec.ts": "32ee3ae5279b7d7d702e0f4c903a8d7a784b7f2a9119335439fdf31b9d2355ba",
+      "lib/potosi/soroban/client.ts": "9b44e3f138ccd1e5f5c8da350b4a9e1f76e2cdf3c8f928854a141b5044adb91c",
+      "lib/potosi/soroban/codec.ts": "fa3a03205f07a9fcc1d4041578d587e444cfd080ea324eb722e23f8072a2750a",
       "lib/potosi/soroban/deployment.ts": "48f7456295b0df51ea088cd83c8b33d74ee7578d0e47cc24d554fc575a20176b",
       "lib/potosi/soroban/desk.ts": "59fe755951b0ee153e63efd02fa57a4a29c6e048306ae71f391ea4758475a6d4",
-      "lib/potosi/soroban/event-history.ts": "0bbe67fe9bf4d9d6e9daf6b8dd7839258778fa33d9bebb9de602e7a24290783f",
-      "lib/potosi/soroban/events.ts": "044e5e7a12a971e2c4f14ff291a053252fd445148620dfdf33b9f1c393d197c4",
+      "lib/potosi/soroban/event-history.ts": "7987f0a2001e35d0acc413df3ea83ac8b703199f60bc01b2187b91fa2ceac5eb",
+      "lib/potosi/soroban/events.ts": "c038f7cf4afee58a05f7b137a83fbab786457e4cb16e949cb7d74d9ecbc5cae7",
       "lib/potosi/soroban/index.ts": "a890c35351f852eead1fbbed5274ae4e368a66c73a9974b40ed150cf13dbf171",
       "lib/potosi/soroban/last-loan.ts": "e0e3f8d5bcd555eeecef90197b0f7114485082eb4449438f30516a8bbb8ac906",
       "lib/potosi/soroban/lending.ts": "666bbb2cd2813eed4bb7130325ff454644555096c2cef27aa53a256df0396ecf",
-      "lib/potosi/soroban/network.ts": "02ffe085c88f956cd84fa9d8e3154662e27f5e76b64af126ddbfb5bde3e52055",
+      "lib/potosi/soroban/network.ts": "a1f727ad177fc0c2d1771f2fdccb119acc4a3bc79d9c79b37e3437f208dd0ded",
       "lib/potosi/soroban/passkey/access.ts": "611f74743a1e40e5d86e50d15ea980238fa163b6ffaf3bbef1548edc734f86dc",
       "lib/potosi/soroban/passkey/config.ts": "a89f392cff3e33532de45f3bb4423ba425354e1d0f281464e3603474efc146cd",
       "lib/potosi/soroban/passkey/errors.ts": "a1a0cae3b7f47548d23f534478ee91f86340c0b33ee1e6f3bf84a78ae5241f09",
@@ -2687,7 +2710,7 @@
       "lib/potosi/soroban/passkey/signer.ts": "ccd3803da8630ac7810c3de8de2fb83ca04161c4599444b8090c0eae203cda37",
       "lib/potosi/soroban/passkey/sponsor.ts": "ede7ac0ae272211cbcc535ad32645bc2404f0d705f5dff1786d5c0ec442d5a02",
       "lib/potosi/soroban/passkey/store.ts": "06396e6b3ab39ec80bd5dea8b8889000627862d6a001d9c2ae43974ff486e8cc",
-      "lib/potosi/soroban/pollar.ts": "e7fb17350123c2d0299bbf146a2ada6d1533db2452a8562c5ade2c7273a63c5d",
+      "lib/potosi/soroban/pollar.ts": "fd327208551b4cd9b50149f41c9478a164fd160f80663f36e2d062c3c431ef9f",
       "lib/potosi/soroban/read-price.ts": "38563195b62fc524e7c80d451a36030cd85062c0b73aaca9620333c43f3f01b2",
       "lib/potosi/soroban/scenario/attacks.ts": "f49080a6584d255860627338dda59185c219eaa2494d1d8906c6cc44f56ec205",
       "lib/potosi/soroban/scenario/context.ts": "44ddd26983698168cf525f94eef09809c6ad65f073426d24894b4ad8b66acc20",
@@ -2695,9 +2718,9 @@
       "lib/potosi/soroban/scenario/scenario.ts": "4e274896d181cdee92827e997b91509dae5acc64bf5c80db19ae70e6ccc4630d",
       "lib/potosi/soroban/scenario/setup.ts": "af4586a59feb81534a3c58d2042ac72dc16db71f0f268c3f447d43fb4fa557e8",
       "lib/potosi/soroban/signer.ts": "7f6ae3f39624dbbd6403e045c8eee18e345ab56bc80304546e61d428f7696271",
-      "lib/potosi/soroban/store.ts": "98549675653e1ef3766a4a70953a7c53287ddfcc712aea4ddfd22e186d716f92",
-      "lib/potosi/soroban/wallet.ts": "e51cfb18fc2b482c72154f3bd9d7322a0035f0a8f6e75a32f6d4e626ffa16603",
-      "lib/potosi/statement.ts": "99295ecf0cca006c3f8a7cc1551b4e1f44295c13245718fe08ba8a46674247c8",
+      "lib/potosi/soroban/store.ts": "ae5ec70c02cb225d91aaf9d30628c4ccd9515bff8384489a5095da9cf8ffabf5",
+      "lib/potosi/soroban/wallet.ts": "be157793e8dc720363e8a67318eb09cea0b372f0f712eb0e77d3ed2d2e075a1c",
+      "lib/potosi/statement.ts": "2f676fdea5d0b2083db7e3e2fe341b25d400708af7e4fa42e76ed6fa0b41aab7",
       "lib/potosi/storage.ts": "72a8bcfab9f0a9cbe99383aecf159b457c25c0ee909755f7c749a9e0a381f016",
       "lib/potosi/story.ts": "e046c872e1a8ce6aa8282584a27644d576bdc9842a0f5dbdf28249d50ece3526",
       "lib/potosi/units.ts": "43d660c97e5ff273a87c41f9321276088d8a468f9b464d4009c368ccecf17608",
@@ -2714,47 +2737,49 @@
       "app/evidence/evidence-screen.test.tsx": "d2285e7296001b37cedf7668af3be2594613c88dbb0843bb2977dc9e4113ab5e",
       "app/first/accounts-page.test.tsx": "f63d1c4f6ff5ee45fd1acf1d37d51b238a229f8ce6d9e67b713c69dd16a9a63c",
       "app/first/action-button.test.tsx": "c70bd9938ce3249cf104e0d840b7d38509b050987fc5291b48110bab33f6c08c",
-      "app/first/buy-screen.test.tsx": "dd054b03f492474bbfd15a1db0375234213bab8616a365407447d9bb3f372236",
-      "app/first/growth-chart.test.tsx": "cfdd094a18a673389491a5ab56992854cdee1d7293135ae21a40af73c9f58e32",
+      "app/first/buy-screen.test.tsx": "109977875670feb85b0ffb90a747d12318bd4f6eb980536b78b8072ac1ea543c",
+      "app/first/close-clock.test.tsx": "140d4b6a3e06f8838d9c7557614b4fe564547c0245c68af4aa211149533be31a",
+      "app/first/growth-chart.test.tsx": "eb55e9f72d1a56a239dc086948d17d1eff9ee91f9baf9ab631d459c4e86a63bf",
       "app/first/hero-picture.test.tsx": "3dadd291b64195bd82616580f9a66696f61c562cc55ddbcc29cd2b9a937ad584",
-      "app/first/leading.test.tsx": "06ac42a412255d865d6572baf2ec8b6269bb371aa4ecba99bae6a39fd08cf891",
-      "app/first/login-screen.test.tsx": "19c1a6b5f3a779aa5eb9b829360fd26cdb9e7655b700d608f4f28ce5a0675fac",
-      "app/first/one-tap.test.tsx": "933e987aff89cae067a28af007dfa9582c7336939d3d7417a94c3c517d013ffe",
-      "app/first/operations.test.tsx": "8f7db21598d94dbeefbdb69be6a3e2bca2fb61f60521eaf9836db893b0815e91",
-      "app/first/price-refresh.test.tsx": "580111ef3c131ffee360ef291a4666c58e7242fddd4cc10c1763741fc5ceeb56",
+      "app/first/leading.test.tsx": "eda358a954936bfa3a05c438ea69dc9b4d7c35f2d44998961a50e29c4105c32e",
+      "app/first/login-screen.test.tsx": "5da331ef43066d247796ed619f084847568cdd019c529e29137392815cfa8b6f",
+      "app/first/one-tap.test.tsx": "1ccbfc044d1f4a7578114e615a72f661c873d409dc591175daf14ea53b6397c4",
+      "app/first/operations.test.tsx": "1e3b5dfaedf147d9ddb6b6541dcbe2ad598373b31ed6300dfa9e2da2937fe776",
+      "app/first/price-refresh.test.tsx": "9b96de8711725993d81301d3e5b7687804e55725347f1571f16cc62d3d398e27",
       "app/first/price.test.tsx": "7da0f49d648ec324eed5e6c1f857ed447032a94e5ce6ed50cdeefc3a3736fdbf",
-      "app/first/profile-screen.test.tsx": "a507e56ff67f9489b795accca93d7b36d3b5146b90a7673bf8810cdc4f60aba0",
-      "app/first/progress.test.tsx": "900a2f3f20a30b0693528789e5d50fff3864b762d239cf2e99cd07da480d9034",
+      "app/first/progress.test.tsx": "2312ca95747f849a48603e20053375c01b49653bdf92f4fa29866aa88ddc4e52",
       "app/first/proof-page.test.tsx": "2558bc5101e019086d72adc8920f265da7226cb6aa6ae8870dc7e36b77415978",
       "app/first/reading.test.tsx": "a51a27780aa4c19a37875e5ca66315ae1685e430feb8e3be23ba808f79226e08",
-      "app/first/screens.test.tsx": "3b666bf84c5274e8f509fee7d699010901e0fad6827265d48996539da7a63765",
-      "app/first/sheet.test.tsx": "4d5bcd310ee38a69f7f4f6559f8932b83325f3da3d3349f29e6672b2b5bf4184",
+      "app/first/screens.test.tsx": "d2b581686e1c91bcb45152780f91405cfbd1b867079d33888c9ca99d097cea84",
+      "app/first/settings-screen.test.tsx": "57a54da73e46624d974a6d79bad0d474785f54f5291c626768fb4d45649a6437",
+      "app/first/sheet.test.tsx": "d72d7359784da442bd1a50b921c285aacee50930db4488f7bfaf753852bfdcaa",
       "app/first/steps.test.tsx": "8939d3ea2f2e235a4a1a518d9b364e41d4adbb6162aea79ecfdd8697e64ae0ab",
-      "app/first/tell-author.test.tsx": "be84675936342d3e6d2b4491286010336adda071e9b86a73771479dd91a5487a",
+      "app/first/tell-author.test.tsx": "3a9e676dddb4292bf51714ecc9b48a5052afed9a8fa99042e21e41c8226ae0be",
       "app/how-it-works/how-it-works-screen.test.tsx": "a1fe62ec2d78eb3e150f4f54746d65c7b5aa73ecb920bf0508834e5320f0b74e",
       "app/how-it-works/market-fact.test.tsx": "194816c051e661bf052a99b61f062c3a1cf3c8b09c22a812f8512660777acbc1",
       "app/how-it-works/recent-activity.test.tsx": "cabc8bd61bc6cf5c2d92f26d07e6fe0dcc0dfb97a3d444e70ad6101ab0681516",
       "app/lend/lend-screen.test.tsx": "e3ab8b559a58ed917577d688f79b098aa6317b670f78baaff30d625280156ef2",
       "app/network-states.test.tsx": "133ac36b02dedcc3faecb89bfd67ac541d543959e7a28d5c4f570d553bd3b136",
       "app/pay/pay-screen.test.tsx": "d21f147bdaeec49046eecc4460f2ff0887af48bfb0a52938346da5fa3709f0d7",
-      "app/price/price-screen.test.tsx": "7a0d0cc040cf02d3d06dbda7531e103dbdcfe8af8a2f388e888f8366e45df43d",
+      "app/price/price-screen.test.tsx": "d71ab7ac7b0327f6f4d3cc85527fa57c10522e035896d77058efbaa0fa6bc150",
       "app/redeem/redeem-screen.test.tsx": "e9f462566f47626ecd3b173390b5a50edae45a9c9e3456e488055ab5a2b505f0",
       "app/sell/sell-screen.test.tsx": "e2adb1edf5c857c97e1d88e875cac37bf7e3a2eff45da7db3158e65bc731c54c",
-      "app/ui/frame.test.tsx": "d8dfb0db2ed772e97c13e746dbbfca66240e243afbc4977010315d5167378581",
+      "app/ui/frame.test.tsx": "37696c7bbb1887c209e7ea2e16fcd9a0aef6217f8d05a14398112ae87642ff65",
       "app/ui/money-map.test.tsx": "5fba69ea94289b11947372980d649d6145d31fff2c8d29f91e8962a65843aba9",
-      "app/ui/passkey-gate.test.tsx": "238528979cc610ccc4551d1b0188154e5c9cd82789ea076fe22cc990636a4e29",
-      "app/ui/places.test.tsx": "a8d28cc7cc70e904fb0f47f0a2cf8df0b15f7e45db79a6fc7b0c2cc1ebb169c6",
+      "app/ui/passkey-gate.test.tsx": "9c50a69c759da2b5ff2c7aa5d2e6c2b2196b37caefe5eea2ad1212ad75a77d5f",
+      "app/ui/places.test.tsx": "063523dac0c46297aee68f24f261a6b79165e397ed051aa3f73a9b2c35a5785a",
       "app/ui/stepper.test.tsx": "507f0114b8fd42d2127e37af95358b60ceb31c2264bd46ea03670434cac94b10",
       "app/ui/theme.test.tsx": "7287a90e644c42ebd2c5bcebd3fb1e8b4d90e057dd171c8fbc6fd4a0948707b8",
       "app/vault/market-card.test.tsx": "2581b2f8072e9a55970c6d4d6b1fa02cd668d085ae7fe90665c4389c3d07e7b3",
-      "app/vault/vault-screen.test.tsx": "c3954e0550d93d57e184d7848cccd1ceed21beb7bb5d64f417e28cc7deccd883",
+      "app/vault/vault-screen.test.tsx": "62103ee045e540130ad2d70da7b72abc8619e842714e9d709ddf8bd1b50fcb76",
       "lib/pollar-proof/route-a.test.ts": "91c4d0f227383ad0d1fc628b2bc1c910c5238681ec2cee4bdccd2cff06a3c3c5",
-      "lib/potosi/__tests__/activity.test.ts": "7267b6cad4cac24f76e621482aaf118ffcc26b2c3c8eb22641de007183710794",
+      "lib/potosi/__tests__/activity.test.ts": "0f459b846fe32b14de6ecfa570c2afbb8aa0cd9a8d8d052f045e3a6b1b696447",
       "lib/potosi/__tests__/agent-of.test.ts": "61f09daaa4913cf4926bfc78252e4c96d9be858f744c18526de82fe9880fa087",
       "lib/potosi/__tests__/break-it-live.test.ts": "88fd38ca30ca4e0db5336abbf7b08a808fceac8b861101b012bbb33c874ad3bc",
       "lib/potosi/__tests__/break-it-record.sample.ts": "9256cc850b3a3447e18d51b40f6ce2191da14d4cac4dbb39b40aaff700bc8e76",
       "lib/potosi/__tests__/break-it-record.test.ts": "8afb64b7424609991698c17e915aa42b9f214373184ac6b023aab87d3dc46121",
       "lib/potosi/__tests__/break-it.test.ts": "28a201173e83a200e546966a79bb405c6cbc42fdf30ac4738d5ee56e2365f461",
+      "lib/potosi/__tests__/close-clock.test.ts": "b61a1dd68772d4e3e46bb3f4b9064f6f7a8209a518b2d56fc60d7e2be2276a82",
       "lib/potosi/__tests__/close-line.test.ts": "6bd7311c742cf9a93096f23ed91ad10498f1b2ca07653451773abd61874ffda4",
       "lib/potosi/__tests__/closing.test.ts": "55d43459d569b0eb6bac0b0acad70666b6422a3e600e8c705119b8c29d57bcce",
       "lib/potosi/__tests__/config.test.ts": "e7b97624f6dc882d103092aafb1b064fec8e996957b2784ce8a8982a65d56968",
@@ -2763,13 +2788,14 @@
       "lib/potosi/__tests__/keeper.test.ts": "19e5a10dc12020a9a6f1ed0d4ae80128ea28764504d52c1d863dc9446971aaa0",
       "lib/potosi/__tests__/lending.test.ts": "b1f2cace113f45f157de44de4c25a77adefc57f267acea8d73c61ddc9efa595e",
       "lib/potosi/__tests__/money-map.test.ts": "dd12d1b4f07cfbc1afa18650d1d4a40c607912eaa2d100d89b4b6238495ad41d",
+      "lib/potosi/__tests__/one-feed.test.ts": "e12ef482c193ee8d8b1200abe9da799b0e380b94d12de19850aa2c207a56f381",
       "lib/potosi/__tests__/pool.test.ts": "a94022c97a1fd3bfb76c53a748bf9033c8c7a4a92bbdb90eb0d99485143b8149",
       "lib/potosi/__tests__/pricing.test.ts": "f8699220fed9d75307e085851db6d1de276b81eb8f259fbe51ddc1c277306036",
       "lib/potosi/__tests__/units.test.ts": "62e9f6da3acce434b6a848d0fe5e99e7bb70d8f6f19d60fe90d7540998b3adbe",
-      "lib/potosi/__tests__/vault.test.ts": "59876189885c4414b6142e48269e761ca353329c1bfddd27ba439669b51fd054",
+      "lib/potosi/__tests__/vault.test.ts": "64cf721ff9a2bced0332060fa57202e2980ca1af4c7c05408e6f7b4d9bbadef3",
       "lib/potosi/__tests__/week.test.ts": "ebb6d802b6de07f5f6e4a7e73753418236f11592fa9d8b07680958085fc5f04a",
       "lib/potosi/__tests__/world-edges.test.ts": "8d3fa9fd4b9972494316389c6533ee5634c56acd430849253d87f48e0970ca14",
-      "lib/potosi/__tests__/world.test.ts": "ef42441c48f9bd82c3db0fc9e2ea214983baa748c4c914132c9e244d364fecbc",
+      "lib/potosi/__tests__/world.test.ts": "c9ee76131e32ec10be17caf526fd8b3833504751f97e1712705e14900ae4defb",
       "lib/potosi/accounts.test.ts": "f38144350f6a3e54ed9f0a1317377080c23906bcaad6fc6dfa5f65aa2afd723f",
       "lib/potosi/amount.test.ts": "52bbbbd788c19e479e26ff508ea6bb28f76f3d8fbc2dec2339bacd8748269511",
       "lib/potosi/desk.test.ts": "25685db92aa3898e20b5e962e7afc1a6b2b11b098db3749b4e9322769fb8a140",
@@ -2779,12 +2805,12 @@
       "lib/potosi/limit-use.test.ts": "1fe5bb450fb245252b26189d342c47e8bf7ce64027dd8f92c6514478464bacb2",
       "lib/potosi/loan.test.ts": "a18a3717684a887096c1b1308bae92b3e01c518aed0537c3eb5f1dd27e5d9023",
       "lib/potosi/pace.test.ts": "bd8ce02f7b1ef30cae4689d052b8e1e258e23ec01c9aae4fada2d6c1fd4f5049",
-      "lib/potosi/pending.test.ts": "58f813f15203a5a26765310d1b2bc5ab35d37c9819bd11988f58c0aefcc1b6ff",
+      "lib/potosi/pending.test.ts": "11dbf2c3e3ad5703dda14b30b3f28cbd716772bc0610776faa4a7aa0364ff238",
       "lib/potosi/present.test.ts": "7d3883c9d9a64663d7509830b7660553eb2539f3a0c93e5389812a092e6c803b",
       "lib/potosi/selling.test.ts": "cc62410cc024e1641b99fdaef158e9748643b4d4ec9a4392e7751012f111dc53",
       "lib/potosi/share.test.ts": "ac4ad9d800a12c117b456163346516f1e5f8bf45326084fac0b6f5d4076fcdca",
       "lib/potosi/soroban/client.agent.test.ts": "44dd94692a78f4ef8bb050c648faf64a1441c33c7e3b8a74f2d7a00c93f3c57c",
-      "lib/potosi/soroban/client.test.ts": "2facbac084d33d5d920478aa3c77ec5f74d69ae1f3cd78e404f345375e08da7c",
+      "lib/potosi/soroban/client.test.ts": "4ad829cd57133c90c578aa83c187a390d218a6d42b54863f0b3894abcc702c8e",
       "lib/potosi/soroban/codec.test.ts": "d180416b69dfce46655c05fc3c1355476172af1d55e8bf6c089337103079e6f0",
       "lib/potosi/soroban/desk.test.ts": "e7c2a6a13a8eb85596c4c2ba1569693b0ddff7ebe0e4a686aac8a2704cb2a782",
       "lib/potosi/soroban/events.test.ts": "18f7e80c450df7535fab81b8a65157bb7bf1077d483397b0e69e5cc3acc9b594",
@@ -2792,9 +2818,10 @@
       "lib/potosi/soroban/passkey/passkey.test.ts": "69fc34f72b163f75b83d2e193d037f9ce21ef6ad9b0042e4260eee4bf3f39f74",
       "lib/potosi/soroban/scenario/plan.test.ts": "f6d003e323ecd1df0c0551aaedb3735ed56405a56dabeac9c2adc9e59ee22d1d",
       "lib/potosi/soroban/scenario/scenario.test.ts": "7fc0854816323e7cebb86865281ca56ef5a936bab98089a56c8e0e7a9b2b4ac5",
+      "lib/potosi/soroban/send.test.ts": "ee507fa49c32b435680bdef8f55f98811ec78673a6eb5a1d91fc3a1ecddcf47a",
       "lib/potosi/soroban/store.test.ts": "ea05495f6e580820cd4e8d9ea96199e308ae9ba9113d4c23c65565c49eda4ade",
       "lib/potosi/soroban/wallet.test.ts": "55464a39f17bfe403ec80d039a668bbbe6c8b521953c39de5d54bfb251c6ee22",
-      "lib/potosi/statement.test.ts": "7ce8250e6566d4d48e0b0e502ba4e037432da9c77b95ec3b9c85d8d907f30175",
+      "lib/potosi/statement.test.ts": "a9f0ab72784f89c943a8793df5ca0d864e69b486c56f2afe7bf7d25cfa17e769",
       "lib/potosi/story.test.ts": "bea3741afdd421a2a280bd6df61e6b8e3cc45b57c748c549749063a4eccc3dcd",
       "lib/potosi/withdrawable.test.ts": "9ab309f5aaaaa873a79c4b5c05baa50167dde73855b7b1e8e96f726a76e8775b",
       "services/prices/chain.test.ts": "b54ee2cedeefaab5a62e5ed11c697f14e98bac4bf8cb29cbc8af0581fc2b25b8",
@@ -2806,6 +2833,7 @@
       "tests/render.tsx": "361ad30bfc8a68501dee380d23e3a1e02bf0ac0f0a1828061917131afade0cf1",
       "tests/setup.ts": "e006ee4034f5169b6121345adf7ffdc7b0b47da3b772474807157236d05e920e",
       "tests/unit/accrual-history.test.ts": "3df8864e06cd95841cb8d982c0690c7ad95def9e646fd0953f6bcfc6a7be1638",
+      "tests/unit/address.test.ts": "835573da2a9e5a6668c9ddd38b09849a7ea7a32d47ba73382b0a393eff9bb6a6",
       "tests/unit/admin-record.test.ts": "bee7dda043c3cd68bcb5c30d42840243611f2faf47f787ce6c0d6eeac4f34d30",
       "tests/unit/admin-two-of-three.test.ts": "762006e8aa731a26e120c9292a4e4696c3c5e3d17f31b2237e1154970bc277a8",
       "tests/unit/blend.test.ts": "60d31c51485da2c20ecd7a561de4174396972d74b6db4f72196a5f9df7ece118",
@@ -2829,7 +2857,7 @@
       "tests/unit/february-source.test.ts": "5e9da4cc3cf3b29dfe9d619bed10f95583371d92b1919f7cc2cda891e790f021",
       "tests/unit/fee-bump-fixtures.ts": "50bbaacbfa75086166f1e19c20589a738bcd3e9f3f1268adfd663ffd814cecf4",
       "tests/unit/findings.test.ts": "c272e65ce4c3b2130bedf4296f82e8e9cae47157bf585f547c064bdc9e156e96",
-      "tests/unit/first-screens-copy.test.ts": "ef689cf52d7dba66bf937906f0c3b500f40126f113e36283d576369f1b8aa190",
+      "tests/unit/first-screens-copy.test.ts": "4e764cc84396c1d94b82a0125a67aa0d23450f4925c37b62e48cbb7dee323181",
       "tests/unit/freshness.test.ts": "f7cde292f6526698c0263905bfbae8f0fa1d42fbe5342894f9daf14bacac4a0b",
       "tests/unit/issuer-rules.test.ts": "255da2a20908dd43b394413d01f99af408f21bc81fbf7053341eaa82443d8c67",
       "tests/unit/judge-net.test.ts": "c6fc73acfa412c7ad6de1a2b2b8fd2f63853185cb249df3d71dc0855a692d7c8",
@@ -2840,18 +2868,19 @@
       "tests/unit/live-site.test.ts": "3a2e5edcd75abdd725fd6df23c496b139e3ad5de2d055b80fe50f25f7216e457",
       "tests/unit/long-tests-summary.test.ts": "4b2d86175ea4fa3cd940972aea273f5c44afbde175252edbcd6ddd7655d1a58e",
       "tests/unit/mainnet-plan.test.ts": "fb9530c7befb997793c91b4d5461436f7d96b487ef86ba573314d81ea47b7af5",
-      "tests/unit/market-assets.test.ts": "cbf45ffe687bbea6b731a3fdf34ca0221347179d987f4d2fdb12feabc86a8d6e",
+      "tests/unit/market-assets.test.ts": "d50a7ecf6a42af54e8d6aee0592b3a6a1be0d73d411675d03218abea77b18cef",
       "tests/unit/market-page.test.tsx": "f189471eccf8e0b2c8b7c26f836d4cbd80ff5df59f291737cb828439c6a6dce4",
       "tests/unit/market-round-trips.test.ts": "9b0851959caf40f42dce118d2105c30c43318508d21f4355a8777389c56a5413",
       "tests/unit/market-selling.test.ts": "b2da994f44c05cb56959cba0e0f87797d1cc83a05b8bbf84cec13fcdef7835ec",
       "tests/unit/market.test.ts": "af21c36b35772508884500a7e3080f12960ab80af2f4f0f6372a0b26c1e7d768",
       "tests/unit/markets.test.ts": "3364babcda705a7497a0f8be6c43a53e8166771549251109588e1968691f5dc8",
+      "tests/unit/mutation-parts.test.ts": "78347c8e69dd2c6566f7c77d432aead801da2164e561b840d470f04eaa50265a",
       "tests/unit/mutation.test.ts": "c7b906e7c5a09006ec03fbe23cf7b6573b7c49dd0ffa9682b3d03733cfa7dbe9",
-      "tests/unit/outside-cents.test.tsx": "96dace453e1fe04b3f647d104dcf7a31478af66f3b10a7d5a22d494fce3e4989",
+      "tests/unit/outside-cents.test.tsx": "eee1dfc99619552c4186d4f52cc3dcb3d3eccaef363245ba12c55009f13954ed",
       "tests/unit/outside-growth.test.ts": "ceefd19150de9a56b9c4c7035a197adbfbeee95ac473d06a8ef2dbf328e32a02",
       "tests/unit/outside-resend.test.tsx": "77f24351299ceaee60bdeb398b36c33338973218f945ed426614bc49642fb739",
       "tests/unit/outside-sponsor-answer.test.ts": "1fc2484317564bc1d8f6c7b4dd86271dbe535abfa0c8b1d2d7f3ec0667b9f235",
-      "tests/unit/outside-sponsor.test.ts": "1bd57627c302f17c0edd0fb7344bf52dc70fc23f1ec9c7dee58631eef18db861",
+      "tests/unit/outside-sponsor.test.ts": "4d886aad8741bb55b464d6bf68dce297dac37ad44bf280b9403269184cbc6746",
       "tests/unit/outside-two-tabs.test.ts": "6481ab3b07624f5ba6a13cf467c238b4f4db4dea2f046e757ef85bf0874bd67a",
       "tests/unit/paid.test.ts": "e53afe52ca6fc849cac310f001a0c5ea7faca412cbe5c8e1e113e7831e10ce65",
       "tests/unit/peg.test.ts": "c98bc73803e8aea030e04fc87080e7e8fe7311855f46dba3cd61f5842a414d2e",
@@ -2868,7 +2897,7 @@
       "tests/unit/security-doc.test.ts": "02bd9a05807f39a58604595009d31ce6d0eac249a11436573f37ab39984b8cd9",
       "tests/unit/site-run.test.ts": "bf2a62962c6de26f09809e8d789318aea9823f01c470e092363f8c162f5e7022",
       "tests/unit/testers.test.ts": "8ddaeaa0d16c15a2575921dccb6b55a49b8b387a3a9efb5da1dfbd59601d9cc4",
-      "tests/unit/wasm-hashes.test.ts": "507833eb27f9b0eeff0bf1d087097720e2b8c1069a6fd46afd9b0a81ab131095",
+      "tests/unit/wasm-hashes.test.ts": "8cd404b820786d5265ba76155654de0b16a8615aab3dc7f0a91cf5d863472fe6",
       "tests/unit/windows-names.test.ts": "f6824b56fcaadc7b1a61156fc83fe836c0ae6e18ab80a847d49ed5978bf27d90",
       "tests/unit/x402-api.test.ts": "b97ec1b6036b245e1b97684c6c507a94b5b76402a93991519de23649ce0e6428",
       "tests/unit/x402-facilitator.test.ts": "e8305cd0907d601a18bca4ca06062baee74fa53db6ceba64e8259087b4f327cc",
@@ -2886,6 +2915,7 @@
       "app/first/accounts-page.test.tsx": 13,
       "app/first/action-button.test.tsx": 5,
       "app/first/buy-screen.test.tsx": 14,
+      "app/first/close-clock.test.tsx": 7,
       "app/first/growth-chart.test.tsx": 11,
       "app/first/hero-picture.test.tsx": 7,
       "app/first/leading.test.tsx": 21,
@@ -2894,12 +2924,12 @@
       "app/first/operations.test.tsx": 9,
       "app/first/price-refresh.test.tsx": 9,
       "app/first/price.test.tsx": 6,
-      "app/first/profile-screen.test.tsx": 9,
       "app/first/progress.test.tsx": 13,
       "app/first/proof-page.test.tsx": 14,
       "app/first/reading.test.tsx": 6,
-      "app/first/screens.test.tsx": 122,
-      "app/first/sheet.test.tsx": 49,
+      "app/first/screens.test.tsx": 131,
+      "app/first/settings-screen.test.tsx": 6,
+      "app/first/sheet.test.tsx": 60,
       "app/first/steps.test.tsx": 15,
       "app/first/tell-author.test.tsx": 8,
       "app/how-it-works/how-it-works-screen.test.tsx": 1,
@@ -2911,20 +2941,21 @@
       "app/price/price-screen.test.tsx": 10,
       "app/redeem/redeem-screen.test.tsx": 7,
       "app/sell/sell-screen.test.tsx": 7,
-      "app/ui/frame.test.tsx": 7,
+      "app/ui/frame.test.tsx": 9,
       "app/ui/money-map.test.tsx": 10,
       "app/ui/passkey-gate.test.tsx": 6,
-      "app/ui/places.test.tsx": 15,
+      "app/ui/places.test.tsx": 13,
       "app/ui/stepper.test.tsx": 3,
       "app/ui/theme.test.tsx": 3,
       "app/vault/market-card.test.tsx": 7,
       "app/vault/vault-screen.test.tsx": 21,
       "lib/pollar-proof/route-a.test.ts": 12,
-      "lib/potosi/__tests__/activity.test.ts": 8,
+      "lib/potosi/__tests__/activity.test.ts": 9,
       "lib/potosi/__tests__/agent-of.test.ts": 2,
       "lib/potosi/__tests__/break-it-live.test.ts": 8,
       "lib/potosi/__tests__/break-it-record.test.ts": 12,
       "lib/potosi/__tests__/break-it.test.ts": 19,
+      "lib/potosi/__tests__/close-clock.test.ts": 11,
       "lib/potosi/__tests__/close-line.test.ts": 6,
       "lib/potosi/__tests__/closing.test.ts": 8,
       "lib/potosi/__tests__/config.test.ts": 3,
@@ -2932,10 +2963,11 @@
       "lib/potosi/__tests__/keeper.test.ts": 18,
       "lib/potosi/__tests__/lending.test.ts": 13,
       "lib/potosi/__tests__/money-map.test.ts": 12,
+      "lib/potosi/__tests__/one-feed.test.ts": 11,
       "lib/potosi/__tests__/pool.test.ts": 16,
       "lib/potosi/__tests__/pricing.test.ts": 66,
       "lib/potosi/__tests__/units.test.ts": 6,
-      "lib/potosi/__tests__/vault.test.ts": 40,
+      "lib/potosi/__tests__/vault.test.ts": 44,
       "lib/potosi/__tests__/week.test.ts": 6,
       "lib/potosi/__tests__/world-edges.test.ts": 32,
       "lib/potosi/__tests__/world.test.ts": 55,
@@ -2948,12 +2980,12 @@
       "lib/potosi/limit-use.test.ts": 6,
       "lib/potosi/loan.test.ts": 9,
       "lib/potosi/pace.test.ts": 5,
-      "lib/potosi/pending.test.ts": 7,
+      "lib/potosi/pending.test.ts": 10,
       "lib/potosi/present.test.ts": 6,
       "lib/potosi/selling.test.ts": 3,
       "lib/potosi/share.test.ts": 4,
       "lib/potosi/soroban/client.agent.test.ts": 10,
-      "lib/potosi/soroban/client.test.ts": 29,
+      "lib/potosi/soroban/client.test.ts": 30,
       "lib/potosi/soroban/codec.test.ts": 103,
       "lib/potosi/soroban/desk.test.ts": 7,
       "lib/potosi/soroban/events.test.ts": 10,
@@ -2961,6 +2993,7 @@
       "lib/potosi/soroban/passkey/passkey.test.ts": 24,
       "lib/potosi/soroban/scenario/plan.test.ts": 6,
       "lib/potosi/soroban/scenario/scenario.test.ts": 8,
+      "lib/potosi/soroban/send.test.ts": 7,
       "lib/potosi/soroban/store.test.ts": 3,
       "lib/potosi/soroban/wallet.test.ts": 5,
       "lib/potosi/statement.test.ts": 25,
@@ -2973,6 +3006,7 @@
       "services/sponsor/in-app.test.ts": 17,
       "services/sponsor/sponsor.test.ts": 22,
       "tests/unit/accrual-history.test.ts": 26,
+      "tests/unit/address.test.ts": 4,
       "tests/unit/admin-record.test.ts": 12,
       "tests/unit/admin-two-of-three.test.ts": 26,
       "tests/unit/blend.test.ts": 23,
@@ -2994,7 +3028,7 @@
       "tests/unit/entry-setting.test.ts": 7,
       "tests/unit/february-source.test.ts": 5,
       "tests/unit/findings.test.ts": 2,
-      "tests/unit/first-screens-copy.test.ts": 79,
+      "tests/unit/first-screens-copy.test.ts": 85,
       "tests/unit/freshness.test.ts": 9,
       "tests/unit/issuer-rules.test.ts": 34,
       "tests/unit/judge-net.test.ts": 15,
@@ -3005,18 +3039,19 @@
       "tests/unit/live-site.test.ts": 4,
       "tests/unit/long-tests-summary.test.ts": 4,
       "tests/unit/mainnet-plan.test.ts": 11,
-      "tests/unit/market-assets.test.ts": 21,
+      "tests/unit/market-assets.test.ts": 23,
       "tests/unit/market-page.test.tsx": 7,
       "tests/unit/market-round-trips.test.ts": 13,
       "tests/unit/market-selling.test.ts": 4,
       "tests/unit/market.test.ts": 5,
       "tests/unit/markets.test.ts": 4,
+      "tests/unit/mutation-parts.test.ts": 22,
       "tests/unit/mutation.test.ts": 26,
       "tests/unit/outside-cents.test.tsx": 9,
       "tests/unit/outside-growth.test.ts": 19,
       "tests/unit/outside-resend.test.tsx": 5,
       "tests/unit/outside-sponsor-answer.test.ts": 14,
-      "tests/unit/outside-sponsor.test.ts": 23,
+      "tests/unit/outside-sponsor.test.ts": 24,
       "tests/unit/outside-two-tabs.test.ts": 5,
       "tests/unit/paid.test.ts": 10,
       "tests/unit/peg.test.ts": 2,
@@ -3030,7 +3065,7 @@
       "tests/unit/reason.test.ts": 3,
       "tests/unit/report-nav.test.ts": 17,
       "tests/unit/reviews.test.ts": 61,
-      "tests/unit/security-doc.test.ts": 115,
+      "tests/unit/security-doc.test.ts": 123,
       "tests/unit/site-run.test.ts": 5,
       "tests/unit/testers.test.ts": 40,
       "tests/unit/wasm-hashes.test.ts": 7,
