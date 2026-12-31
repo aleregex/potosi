@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { Keypair } from "@stellar/stellar-sdk";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -133,6 +134,11 @@ describe("without a network", () => {
   it("accepts a named tester whose account made a loan by the record, and no other", async () => {
     const root = copy();
     const record = JSON.parse(readFileSync(join(root, "docs/evidence/accounts.json"), "utf8")) as AccountsRecord;
+    // The copy gets two strangers, so that the test does not wait for one on the network: a loan like the recorded one, and its first half.
+    const steps = record.events.filter(({ account }) => account === loan.account);
+    const like = (account: string, digit: string) => (event: (typeof steps)[number], at: number) => ({ ...event, account, id: `${event.id.slice(0, -1)}${digit}`, hash: `${digit}${at}${event.hash.slice(2)}` });
+    record.events.push(...steps.map(like(Keypair.random().publicKey(), "8")), ...steps.slice(0, 2).map(like(Keypair.random().publicKey(), "9")));
+    record.events.sort((one, other) => (one.id < other.id ? -1 : 1));
     const ours = new Set([loan.account, ...oursOf(json("docs/evidence/our-accounts.json"), record.decided)]);
     const strangers = [...new Set(record.events.map(({ account }) => account))].filter((account) => !ours.has(account));
     const of = (account: string) => record.events.filter((event) => event.account === account);

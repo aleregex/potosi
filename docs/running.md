@@ -206,14 +206,14 @@ The source of truth is [`deployments/testnet.json`](../deployments/testnet.json)
 
 | Contract on testnet | ID |
 |---|---|
-| Vault: holds the bonds, issues the dollars | [`CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK`](https://stellar.expert/explorer/testnet/contract/CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK) |
-| PTSI: the dollars | [`CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK`](https://stellar.expert/explorer/testnet/contract/CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK) |
-| Price: official value, accrual, limits | [`CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C`](https://stellar.expert/explorer/testnet/contract/CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C) |
+| Vault: holds the bonds, issues the dollars | [`CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2`](https://stellar.expert/explorer/testnet/contract/CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2) |
+| PTSI: the dollars | [`CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF`](https://stellar.expert/explorer/testnet/contract/CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF) |
+| Price: official value, accrual, limits | [`CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX`](https://stellar.expert/explorer/testnet/contract/CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX) |
 | Bond: our test bond, TBOND | [`CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI`](https://stellar.expert/explorer/testnet/contract/CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI) |
-| Desk: a stand-in for the bond's issuer, sells TBOND for test USDC | [`CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND`](https://stellar.expert/explorer/testnet/contract/CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND) |
-| The desk's test USDC, TUSDC: a token of ours, not Circle's | [`CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW`](https://stellar.expert/explorer/testnet/contract/CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW) |
-| PTSI/USDC pool on Soroswap | [`CBBYXCCO5TQR6JWXM6FRTWCEE6J5WDI3A2PVMRD6RQL2SDGO5WZC7MKK`](https://stellar.expert/explorer/testnet/contract/CBBYXCCO5TQR6JWXM6FRTWCEE6J5WDI3A2PVMRD6RQL2SDGO5WZC7MKK) |
-| PTSI and USDC lending pool on Blend | [`CCEW2UZNNXYIZXQIEN2YYJVBULIYQWRJW3UUGVMNB4B3JM7EVTGT5PPK`](https://stellar.expert/explorer/testnet/contract/CCEW2UZNNXYIZXQIEN2YYJVBULIYQWRJW3UUGVMNB4B3JM7EVTGT5PPK) |
+| Desk: a stand-in for the bond's issuer, sells TBOND for test USDC | [`CAOU4HA6Z7ZZJYR6ESW23N44O6Z5RUWVXXQNXKZBKELBH74QCQYFRJ7M`](https://stellar.expert/explorer/testnet/contract/CAOU4HA6Z7ZZJYR6ESW23N44O6Z5RUWVXXQNXKZBKELBH74QCQYFRJ7M) |
+| The desk's test USDC, TUSDC: a token of ours, not Circle's | [`CACQG7HLC7YQJH3VIPVIYAU23MZYXTABYHX2SSK6V6U37AXHVD2G3EFD`](https://stellar.expert/explorer/testnet/contract/CACQG7HLC7YQJH3VIPVIYAU23MZYXTABYHX2SSK6V6U37AXHVD2G3EFD) |
+| PTSI/USDC pool on Soroswap | [`CANK2YZCD2ETS5JWF4ZGYN66W4B2A4H7S5IBCVYUH3GTQQTAON5KVJDZ`](https://stellar.expert/explorer/testnet/contract/CANK2YZCD2ETS5JWF4ZGYN66W4B2A4H7S5IBCVYUH3GTQQTAON5KVJDZ) |
+| PTSI and USDC lending pool on Blend | [`CC2A3BGIRQSF5ZSXG7YYR3C4B7VUKH7VEGP3RGZN7F3NSL3STBH6MZY6`](https://stellar.expert/explorer/testnet/contract/CC2A3BGIRQSF5ZSXG7YYR3C4B7VUKH7VEGP3RGZN7F3NSL3STBH6MZY6) |
 
 <!-- /figure -->
 
@@ -221,9 +221,9 @@ The three price sources, stand-ins of ours:
 
 | Stand-in for | ID |
 |---|---|
-| Reflector | `CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7LE` |
-| RedStone | `CATPSDYHRS7ZPTIALRLOFOC44UVNEAAG5THXSJHFCSZASRVRE5SMGM3D` |
-| Chainlink | `CDFYBQYEWD3PTMY33D2JEUSL3SOYL3ROSEKXLMSV2K567A3I2RBDHDHM` |
+| Reflector | `CBG4R3YLSNV4URCUIGPY54HNGPJRUE5QBIQMYXDASOOYLX3RYUY72AGS` |
+| RedStone | `CDN6BXM7BRBQJNVTSDFHYEYQLSBRGT55RLW2SH74XAXXCQ2K5455OXCY` |
+| Chainlink | `CAV3YCHN6HVCC4TUDRNDZROVI5GX4K7X6IGRTYPSVUVGBG3I2CVOEJEU` |
 
 The bond, the price contract, PTSI, the vault and the stand-in oracles run the Wasm that the current source builds (`pnpm wasm:hashes`); `pnpm proof` compares the hash of the desk and its USDC too. The pools are Soroswap's and Blend's. The contracts before these are in [release.md](release.md#the-contracts-before).
 
@@ -239,7 +239,7 @@ The rules in short: borrow up to 90% of the bonds' value while the official pric
 
 When a visitor opens the first screen, one of the three places or **Borrow** and a source's reading is over 60 minutes old, the page asks the app's own `POST /api/prices`. The route does one round of `scripts/report-nav.ts`, with the same code (`mirrorRound` in `scripts/lib/report-nav.ts`): it copies USTRY's newest official value if it is newer, and refreshes the three stand-in sources. The first screen says "Updating prices" in one quiet line under its button and goes on; the places say it to a screen reader only, and **Borrow** says it while there is no price to lend at. If it fails, the page says that prices are being updated and offers another try and the recorded loan. It needs no `stellar` CLI: `services/prices` signs with the SDK.
 
-**Who may write what, on testnet** (the contracts deployed on 2026-12-30):
+**Who may write what, on testnet** (the contracts deployed on 2026-12-31):
 
 | Question | Answer |
 |---|---|
@@ -278,7 +278,7 @@ pnpm prices:rehearse run --dir <folder> --no-keys                   # what the v
 
 ### The desk that sells test bonds
 
-`/buy` sells test bonds for test USDC at the official value ([what is simulated](simulated.md#testnet)). On testnet the app offers it because `deployments/testnet.json` names a desk, deployed on 2026-12-30. Deploying another takes the identity `potosi-issuer`, the `stellar` CLI, rustup and an official value under 96 hours old:
+`/buy` sells test bonds for test USDC at the official value ([what is simulated](simulated.md#testnet)). On testnet the app offers it because `deployments/testnet.json` names a desk, deployed on 2026-12-31. Deploying another takes the identity `potosi-issuer`, the `stellar` CLI, rustup and an official value under 96 hours old:
 
 ```bash
 pnpm desk:deploy             # checks everything and says what it would do. Sends nothing
@@ -447,7 +447,7 @@ Each prints the four transactions and `recorded the … run of … in docs/evide
 
 **After recording a run through Pollar**, add its row to the table "Whole loans on the published site" of [entry.md](entry.md#signing-in-through-pollar), and correct what the README's template says is not recorded.
 
-**After recording one of the app's own**, two lines of this page under [What is not finished](#what-is-not-finished) can be rewritten, each only for the run that was recorded. The README has both in one line, which starts **One loan made with a real passkey is recorded**: change it in its template, `docs/templates/README.template.md`, to say only what is still missing, and run `pnpm readme:figures`.
+**After recording one of the app's own**, two lines of this page under [What is not finished](#what-is-not-finished) can be rewritten, each only for the run that was recorded. The README has both in one line, which starts **No loan with a real passkey or a wallet extension is recorded**: change it in its template, `docs/templates/README.template.md`, to say only what is still missing, and run `pnpm readme:figures`.
 
 The line that starts **A wallet of your own** becomes:
 
@@ -619,7 +619,7 @@ Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded output
 - **A real weekend.** Break It uses the age the price has at that moment. [The weekend case](break-it.md#live-on-testnet) is only in the contract tests.
 - **New dollars depend on prices we write ourselves.** The three sources on testnet are stand-ins, refreshed by the published site when a visitor finds them over an hour old, with a key that can do nothing else. It has done so with every local process stopped, and the whole path then passed against it ([the record](evidence/live-site-run.json), [what keeps testnet alive](#what-keeps-testnet-alive)). With no visitor for 12 hours, the next one waits for the refresh.
 - **The helper**, a key you may allow to add your bonds or pay back for you, runs on testnet only [from the command line](simulated.md#the-helper-on-testnet).
-- **The app's own passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](entry.md#not-done): losing the passkey loses the account. They run only where there is no key of Pollar's, so not on the published site. Our sponsor, which pays their fees, is not audited either. They were tested [only with a simulated reader](entry.md#what-is-proven-and-what-is-not). The one loan recorded with a real passkey is the author's, [through Pollar](entry.md#signing-in-through-pollar), on the contracts of that day.
+- **The app's own passkey accounts**, opened with a fingerprint or face instead of a seed phrase, have [no backup passkey](entry.md#not-done): losing the passkey loses the account. They run only where there is no key of Pollar's, so not on the published site. Our sponsor, which pays their fees, is not audited either. They were tested [only with a simulated reader](entry.md#what-is-proven-and-what-is-not). No loan with a real passkey is recorded on the contracts of today: the author made one [through Pollar](entry.md#signing-in-through-pollar), on the contracts before them.
 - **The main way in is a release candidate.** Pollar's packages are pinned to one version of it, and signing in depends on Pollar's service. [Entering without signing in](entry.md#signing-in-through-pollar) does not.
 - **A wallet of your own** was tested with a stand-in that answers in the extension's place. [No run with the extension itself is recorded](simulated.md#testnet), neither the app's own way in nor through Pollar.
 - **One dollar for several bonds.** A vault holds one bond, and PTSI accepts one vault for ever, so each bond would have its own dollar. [The design](several-bonds.md) needs a new release.

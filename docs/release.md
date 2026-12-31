@@ -2,7 +2,7 @@
 
 What changed, how holders of the old vault leave, how the live site is switched, and what stops a switch.
 
-**It is deployed**, on Stellar testnet, since 2026-12-30: the price contract with its sources, PTSI, the vault and the [desk](simulated.md#testnet) that sells test bonds. Their addresses are in [`deployments/testnet.json`](../deployments/testnet.json), and their transactions in [evidence.md](evidence.md#the-release-of-30-december). `pnpm wasm:hashes` builds them again: the price contract and the vault from the commit they were deployed from, because the source already has [the next release](#the-next-release). A copy of the app uses the contracts of the file it was built with, so the live site changes when it is [published again](#switching-the-live-site).
+**It is deployed**, on Stellar testnet, since 2026-12-30: the price contract with its sources, PTSI, the vault and the [desk](simulated.md#testnet) that sells test bonds. On 2026-12-31 it was [deployed a second time](#the-second-deployment), with two changes. The addresses are in [`deployments/testnet.json`](../deployments/testnet.json), and their transactions in [evidence.md](evidence.md#the-release-of-31-december). `pnpm wasm:hashes` builds them again from this source. A copy of the app uses the contracts of the file it was built with, so the live site changes when it is [published again](#switching-the-live-site).
 
 ## What changed
 
@@ -44,7 +44,7 @@ It closes [S-14](security.md#s-14), [S-15](security.md#s-15), [S-5](security.md#
 Nothing was moved for anybody. The old contracts cannot be upgraded or stopped from working, and go on as they are, at [these addresses](#the-contracts-before).
 
 1. Repay what you owe in PTSI (`repay`), and take your bonds out (`withdraw`).
-2. Redeem the PTSI you have left for bonds (`redeem`), while the old vault's reserve has them. It asks no price source: the old vault redeems at the official value, which nobody updates any more.
+2. Exchange the PTSI you have left for bonds, while the old vault's reserve has them. In the vault of 2026-12-30, with `exit`: it asks no price source and costs 0.50% more, and `redeem` is refused because nobody refreshes its sources. In the one before it, with `redeem`, at the official value, which nobody updates any more.
 3. Deposit the bonds in the new vault.
 
 The app shows one set of contracts, so once the site is published with the new ones, the old vault is reached with the `stellar` CLI. Taking bonds out while something is still owed needs fresh sources, and nobody refreshes the old ones: repay in full first.
@@ -52,6 +52,21 @@ The app shows one set of contracts, so once the site is published with the new o
 Old PTSI and new PTSI are different tokens. The old one does not repay debt in the new vault.
 
 ## The contracts before
+
+**From 2026-12-30 to 2026-12-31**, built from commit `64e7be6`:
+
+| Contract | ID |
+|---|---|
+| Vault | [`CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK`](https://stellar.expert/explorer/testnet/contract/CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK) |
+| PTSI | [`CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK`](https://stellar.expert/explorer/testnet/contract/CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK) |
+| Price | [`CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C`](https://stellar.expert/explorer/testnet/contract/CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C) |
+| Reflector stand-in | [`CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7LE`](https://stellar.expert/explorer/testnet/contract/CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7LE) |
+| RedStone stand-in | [`CATPSDYHRS7ZPTIALRLOFOC44UVNEAAG5THXSJHFCSZASRVRE5SMGM3D`](https://stellar.expert/explorer/testnet/contract/CATPSDYHRS7ZPTIALRLOFOC44UVNEAAG5THXSJHFCSZASRVRE5SMGM3D) |
+| Chainlink stand-in | [`CDFYBQYEWD3PTMY33D2JEUSL3SOYL3ROSEKXLMSV2K567A3I2RBDHDHM`](https://stellar.expert/explorer/testnet/contract/CDFYBQYEWD3PTMY33D2JEUSL3SOYL3ROSEKXLMSV2K567A3I2RBDHDHM) |
+| Desk | [`CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND`](https://stellar.expert/explorer/testnet/contract/CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND) |
+| The desk's test USDC | [`CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW`](https://stellar.expert/explorer/testnet/contract/CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW) |
+
+**Until 2026-12-30:**
 
 | Contract | ID |
 |---|---|
@@ -62,46 +77,40 @@ Old PTSI and new PTSI are different tokens. The old one does not repay debt in t
 | RedStone stand-in | [`CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM`](https://stellar.expert/explorer/testnet/contract/CAAENWKXXUPEN6NYAQFHYTZNWAW2QEFJU66WRSOVH3MZ2FK23QC6CPTM) |
 | Chainlink stand-in | [`CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7`](https://stellar.expert/explorer/testnet/contract/CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7) |
 
-The vault and PTSI are also under `superseded` in `deployments/testnet.json`. The bond is the same for both sets.
+The vaults and PTSI tokens are also under `superseded` in `deployments/testnet.json`, and every contract of each set is in the [changelog](../CHANGELOG.md). The bond is the same for all of them.
 
-## The next release
+## The second deployment
 
-**It is in the source and not on testnet.** If it is not deployed, nothing on testnet changes: the source and its tests stay, and the pages that describe it say so.
+**On testnet since 2026-12-31**, with new addresses for the price contract, its sources, PTSI, the vault and the desk. The bond is the same.
 
-| | On testnet | Next release |
+| | Contracts of 2026-12-30 | Since 2026-12-31 |
 |---|---|---|
 | A bond with one price feed | Refused: a price needs two sources | Accepted up to 70%, inside [tighter bounds](parameters.md#a-bond-with-one-price-feed) |
 | A clock of `close` on a loan that paid a part or added bonds | Goes on until nothing is owed, or somebody calls `close`, `mint`, `pay` or `withdraw` | Stops when the loan is surely under the line ([S-2](security.md#s-2)) |
-| A report nobody acted on | Counts for ever | Counts for two days after the first one |
+| A report nobody acted on | Counts for ever | Counts for two days after the loan could first be closed |
 
-Only the code of the price contract and the vault changes. No default parameter, function, error or stored type does, so the app needs one constant, which is in the steps below. The vault fixes its price contract when it is created and PTSI accepts one vault, so it takes a new price contract, PTSI, vault, desk and pools. The sources would not need it, but the script that deploys the price contract deploys them too. [Verified source](registry.md#verified-source) is not in it.
+Only the code of the price contract and the vault changed. No default parameter, function, error or stored type did, so the app needed one constant, `LIVE_REPORT_LIFE_SECS` in `lib/potosi/params.ts`. The mark `delays-and-bounds` in `deployments/testnet.json` stays: the app reads it to know how these contracts sell and redeem, and that did not change. The vault fixes its price contract when it is created and PTSI accepts one vault, so it took a new price contract, PTSI, vault and desk. [Verified source](registry.md#verified-source) is not in it.
 
-**Rehearsed** with `pnpm one-feed:rehearse`, on testnet, with contracts and accounts of the run: [evidence/one-feed-rehearsal.txt](evidence/one-feed-rehearsal.txt). That run is also where the bond with one feed is shown. The app's own bond keeps its three sources.
+**The app's own bond keeps its three sources.** The bond with one feed is shown only by `pnpm one-feed:rehearse`, on testnet, with contracts and accounts of the run: [evidence/one-feed-rehearsal.txt](evidence/one-feed-rehearsal.txt).
 
-**To deploy it**, follow [the list below](#switching-the-live-site), with these differences:
-
-- **Step 1.** Before it, `pnpm one-feed:rehearse --skip-hours` on the merged commit. `pnpm wasm:hashes` still compares with the contracts of today.
-- **Step 4.** The desk is already recorded, so it is `pnpm desk:deploy --send --fresh`.
-- **Step 5 comes after two edits:** `DEPLOYED_FROM` back to `{}` with its test in `tests/unit/wasm-hashes.test.ts`, and the new addresses and hashes in `docs/claims.json`, where the comparison finds the hash of the sources.
-- **Step 6.** `LIVE_REPORT_LIFE_SECS` in `lib/potosi/params.ts` goes from `null` to `2 * DAY`, so that the app stops counting an old report when the vault does; a test asks for it once `DEPLOYED_FROM` is empty. The simulation still keeps the clock of a loan that gave a part back, so it promises less than the vault gives. `LIVE_PARAMS` and the mark `delays-and-bounds` in `deployments/testnet.json` stay: the app reads the mark to know how these contracts sell and redeem, and that does not change. The new addresses also go in [evidence.md](evidence.md#the-release-of-30-december), [running.md](running.md#what-is-deployed-on-testnet), [registry.md](registry.md) and [the contracts before](#the-contracts-before). Every "not on testnet" and "not deployed" about this release goes: `git grep -n "the-next-release" -- docs` finds the pages.
-- **Step 7.** Before `pnpm verify`, `pnpm one-feed:rehearse --record`, so that the record is of the deployed code. `pnpm release:rehearse` works again from here on, and until then it stops, because it refuses code that testnet does not run. The transaction after `--deploy` is the new vault's.
-- **The loans recorded with a real passkey, wallet or Pollar** (`docs/evidence/real-runs.json`) are checked against the vault in `deployments/testnet.json`, so `pnpm judge` refuses the ones made before. Before `pnpm verify` in step 7, take them out of that file and correct what the README's template and [running.md](running.md#what-is-not-finished) say is recorded. After step 8, make the loan again on the site and record it with `pnpm real-run:record`.
-- **Everybody's runs before it stop counting.** So it is done before anybody is sent the link, or not at all.
+**The simulation promises less than the vault gives:** it still keeps the clock of a loan that gave a part back, until the report runs out.
 
 ## Switching the live site
 
-For the owner: it needs the identities `potosi-issuer`, `potosi-reporter` and `potosi-sources`. Do it in one sitting. The site keeps the old contracts until step 8. Steps 3 to 6 were done on 2026-12-30. The list stays for the next release, which has to say in `DEPLOYED_FROM` (`scripts/lib/wasm-hashes.ts`) from which commit the deployed contracts were built.
+For the owner: it needs the identities `potosi-issuer`, `potosi-reporter` and `potosi-sources`. Do it in one sitting. The site keeps the old contracts until step 8. Steps 3 to 5 were done on 2026-12-30, and again on 2026-12-31. The list stays for another release. If its source is merged before it is deployed, `DEPLOYED_FROM` (`scripts/lib/wasm-hashes.ts`) has to say from which commit the deployed contracts were built. Everybody's runs before a deployment stop counting, so it is done before anybody is sent the link.
 
 1. **Check the source.** On a clean checkout of the merged branch: `pnpm verify`, `scripts/check-contracts.sh --long`, `pnpm wasm:hashes`.
 2. **Tell the holders** of the old vault, and give them time to leave. `pnpm record:accounts` lists who used it.
 3. **Deploy the price contract and its sources:** `scripts/deploy-price.sh --fresh --sources`. The sources then belong to `potosi-sources`, whose key the site holds. Moving them later takes five days.
-4. **Deploy PTSI and the vault:** `scripts/deploy-vault.sh --fresh`, and the desk for the new price contract with `pnpm desk:deploy --send`. The first records `"release": "delays-and-bounds"`, which makes the app show the new prices.
-5. **Compare the hashes.** `pnpm wasm:hashes` must reproduce the ones now in `deployments/testnet.json`.
+4. **Deploy PTSI and the vault:** `scripts/deploy-vault.sh --fresh`, and the desk for the new price contract with `pnpm desk:deploy --send --fresh`. The first records `"release": "delays-and-bounds"`, which makes the app show the new prices.
+5. **Compare the hashes.** `pnpm wasm:hashes` must reproduce the ones now in `deployments/testnet.json`. It finds the hash of the sources in `docs/claims.json`, so the new addresses go there first.
 6. **Bring the repository in line:**
-   - `lib/potosi/params.ts`: `LIVE_PARAMS` is `DEFAULT_PARAMS`.
+   - `lib/potosi/params.ts`: `LIVE_PARAMS` is `DEFAULT_PARAMS`, and `LIVE_REPORT_LIFE_SECS` is the vault's `REPORT_LIFE_SECS`.
    - `scripts/lib/wasm-hashes.ts`: `DEPLOYED_FROM` is empty.
    - `docs/claims.json`: the new addresses and hashes.
    - `docs/security.md` and the notes at the top of `price.md`, `vault.md` and `parameters.md`: deployed.
+   - The new addresses in [evidence.md](evidence.md#the-release-of-31-december), [running.md](running.md#what-is-deployed-on-testnet) and [registry.md](registry.md), and the old ones in [the contracts before](#the-contracts-before).
+   - `docs/evidence/real-runs.json`: `pnpm judge` checks its loans against the deployed vault, so the ones made before are taken out, and what the README's template and [running.md](running.md#what-is-not-finished) say is recorded is corrected. After step 8 the loan is made again on the site and recorded with `pnpm real-run:record`.
    - Scripts that need functions the new contracts do not have: removed.
    - `CHANGELOG.md`: a block for the deployment ([how](#tags-and-github-releases)).
 7. **Fill the records**, in this order:
@@ -112,7 +121,8 @@ For the owner: it needs the identities `potosi-issuer`, `potosi-reporter` and `p
    pnpm record:wasm                    # the code testnet runs
    pnpm record:judge-loan
    pnpm record:loan
-   pnpm record:accounts --deploy 5f7a3822eac2efb127d0edfdb26a4e56729934b27a1dd3ae10074bed3b109649   # the vault's deployment
+   pnpm record:accounts --deploy 1be2a86f2e0da7e60f820c09eb6d6321e77a30be7701ab9bfddad292a9e6aec3   # the vault's deployment
+   pnpm one-feed:rehearse --record     # a bond with one feed, on the deployed code
    pnpm break-it --record              # the attacks on the new contracts
    pnpm proof --record
    pnpm accrual --offline              # says which page has to be written again
@@ -134,8 +144,8 @@ To go back, publish the site from the commit before step 8. The old contracts ha
 Each block of [CHANGELOG.md](../CHANGELOG.md) can have a tag of the same name, `testnet-` and two digits, so that they sort. The tag goes on the commit the block names after "Recorded in", and the notes of the release are the block itself:
 
 ```bash
-name=testnet-09
-commit=64e7be6
+name=testnet-10
+commit=e1e407e
 git tag -a "$name" "$commit" -m "Contracts on Stellar testnet, $name"
 git push origin "$name"
 awk -v name="$name" '/^## /{on=($2==name);next} on' CHANGELOG.md |

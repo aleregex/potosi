@@ -601,6 +601,10 @@
   },
   {
     "address": "GBUJ2XFLJKQBGKFRMBO67UA3QQWFNTXQ2JIZNCOJCEO2FXNXNI2CTJM3",
+    "what": "throwaway account of an earlier pnpm record:judge-loan"
+  },
+  {
+    "address": "GDLMS5NWUP5JM25MMZ7EQ2EDX7V6V5PXVUTXYQQACL7MCXCOPS7FG5FJ",
     "what": "throwaway account of pnpm record:judge-loan (docs/evidence/judge-loan.json)"
   },
   {
@@ -609,6 +613,30 @@
   },
   {
     "address": "GCKGEOM6HOTGS64P5Z2CRIBF7WFGGIBH5EO22JZBLIV4QJQAJSOAHDAW",
-    "what": "the author's account, made with Pollar's passkey for the run recorded in docs/evidence/real-runs.json"
+    "what": "the author's account, made with Pollar's passkey for a loan of 31 December 2026 on the contracts before (docs/entry.md)"
+  },
+  {
+    "address": "GBS32JAUMRS2IPWXRTZUSCLHJQDJCFPGQBAJUDVZRS3NOZNUW2BSGVBC",
+    "what": "throwaway account of pnpm break-it --record of 31 December 2026 (docs/evidence/break-it.json)"
+  },
+  {
+    "address": "GABZTCLBESNE3MDE7WC34OXE66WOFBYCOUGJCJXKDOIB6Z6PDF5WHON3",
+    "what": "throwaway account of pnpm break-it --record of 31 December 2026 (docs/evidence/break-it.json)"
+  },
+  {
+    "address": "GCLCE2DJJR7EDITYQ2NZPIPNNKCJQS6UVXV3YOKCMA6244Z7C6GOBOQP",
+    "what": "throwaway account of pnpm break-it --record of 31 December 2026 (docs/evidence/break-it.json)"
+  },
+  {
+    "address": "GBGI7ZCTVQE5PPAYXPBLPF6OG5TOMYOXT6JCVIBZDPJOTKB5HN7BZHHW",
+    "what": "throwaway account of pnpm break-it --record of 31 December 2026 (docs/evidence/break-it.json)"
+  },
+  {
+    "address": "GDJNRWNILLYCSMPOT7I55F7ABYD2AYUA44HYNWAWNGJBL6DNZS2R4EIQ",
+    "what": "throwaway account of pnpm break-it --record of 31 December 2026 (docs/evidence/break-it.json)"
+  },
+  {
+    "address": "GAYIUDTO6LRESERSTCPFJBIAMXS5LP6QG3YYS3H7TYZLE66L2GGB2W4D",
+    "what": "throwaway account of pnpm break-it --record of 31 December 2026 (docs/evidence/break-it.json)"
   }
 ]

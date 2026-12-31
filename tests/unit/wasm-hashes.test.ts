@@ -37,8 +37,8 @@ describe("recorded Wasm hashes", () => {
 });
 
 describe("where the deployed contracts come from", () => {
-  it("is this tree, but for the two that the next release of docs/release.md changes", () => {
-    expect(DEPLOYED_FROM).toEqual({ price: "64e7be6", vault: "64e7be6" });
+  it("is this tree, for every one", () => {
+    expect(DEPLOYED_FROM).toEqual({});
   });
 });
 

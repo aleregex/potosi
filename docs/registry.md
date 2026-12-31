@@ -20,7 +20,7 @@ From Stellar's guide, [Verify a deployed contract](https://developers.stellar.or
 **Our contracts cannot get it as they are.** They were built on a computer, without `source_repo`:
 
 ```
-$ stellar contract info build --id CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK --network testnet
+$ stellar contract info build --id CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2 --network testnet
 ❌ error: 'source_repo' meta entry is not stored in the contract
 ```
 
@@ -75,9 +75,9 @@ cargo install --locked stellar-registry-cli
 | Name | Version | Wasm | Contract |
 |---|---|---|---|
 | `unverified/potosi-bond` | 0.1.0 | `d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038` | `CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI` |
-| `unverified/potosi-price` | 0.1.0 | `0f6948f325de9d319929fd7f5c5a3ff1d0bb6e9edfdeef5c1dac17668d5c041e` | `CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C` |
-| `unverified/potosi-ptsi` | 0.1.0 | `0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72` | `CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK` |
-| `unverified/potosi-vault` | 0.1.0 | `51669cfd540c094565183826ba20ae3fbf980d77e506a51a68d4a482a19f5703` | `CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK` |
+| `unverified/potosi-price` | 0.1.0 | `9a05454f6da22c7fc356b1759584385ea493f56f5606a56bb9bec584a5b7a0ec` | `CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX` |
+| `unverified/potosi-ptsi` | 0.1.0 | `0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72` | `CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF` |
+| `unverified/potosi-vault` | 0.1.0 | `57aacd47b99acf2fbd697d75880bcaeb59103e3dd962af85e9fe6b1896af3137` | `CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2` |
 
 The names are proposals. Whether they are free was not checked. The test oracle is a stand-in, so there is no reason to publish it.
 
@@ -111,7 +111,7 @@ The names are proposals. Whether they are free was not checked. The test oracle 
 - **It lasts.** A version cannot be replaced; the next must be higher. Publishing makes the name and the author's address public. A testnet reset removes it.
 - **It is not verified source.** The registry's "Verified Build" mark needs a release built by CI, as above, and deployed through the registry. `register-contract` does not give it.
 
-**Not in the next release** ([release.md](release.md#the-next-release)). Three things stand in the way, and none is in the contracts: the workflow of step 2 does not exist and can only run once it is on GitHub, the deploy scripts build their own files instead of taking those of a release, and `pnpm wasm:hashes` would have to build with the same `--meta` and on the system that built the vault, which gave another hash on Linux. Until the last one is solved, a deployment from CI could not be reproduced on the computer that checks it.
+**Not in the deployment of 2026-12-31** ([release.md](release.md#the-second-deployment)). Three things stand in the way, and none is in the contracts: the workflow of step 2 does not exist and can only run once it is on GitHub, the deploy scripts build their own files instead of taking those of a release, and `pnpm wasm:hashes` would have to build with the same `--meta` and on the system that built the vault, which gave another hash on Linux. Until the last one is solved, a deployment from CI could not be reproduced on the computer that checks it.
 
 ## What to do first
 

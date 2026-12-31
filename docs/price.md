@@ -1,6 +1,6 @@
 # Price contract
 
-> This page describes the release `delays-and-bounds`, which testnet runs since 2026-12-30. [release.md](release.md) lists every difference with the contracts before it.
+> This page describes the release `delays-and-bounds`, which testnet runs since 2026-12-30, with the two changes [deployed on 2026-12-31](release.md#the-second-deployment). [release.md](release.md) lists every difference with the contracts before it.
 
 `contracts/price` computes the price at which PTSI can be minted against a tokenized Treasury bond, and how much can be minted.
 
@@ -146,13 +146,13 @@ Reasons for the values and for their bounds are in [parameters.md](parameters.md
 | `accrual_cap_secs` | 604800 (7 days) | up to 14 days |
 | `oracle_max_age_secs` | 43200 (12 h) | 1 h to 48 h |
 | `oracle_range_bps` | 500 | from `max_deviation_bps` to 500 |
-| `min_oracles` | 2 | 2 to 10. In the source, also 1, [with tighter bounds](#one-source) |
+| `min_oracles` | 2 | 2 to 10, or 1 [with tighter bounds](#one-source) |
 | `max_nav_jump_bps` | 100 | 10 to 200 |
 | `min_report_gap_secs` | 3600 (1 h) | 3600 to 86400 |
 
 ### One source
 
-> In the source, not on testnet: [release.md](release.md#the-next-release).
+> On testnet since 2026-12-31 ([release.md](release.md#the-second-deployment)). The app's own bond has three sources, and its rules ask for two.
 
 A set with `min_oracles` of 1 is accepted only with exactly one source in the list and inside these bounds, on top of the table above. A set past any of them is `InvalidParams`, for the constructor too. The reasons, and what it does not defend against: [parameters.md](parameters.md#a-bond-with-one-price-feed).
 

@@ -2,7 +2,7 @@
 
 Values the mock (`lib/potosi/params.ts`) and the contracts share. Amounts and prices use 7 decimals.
 
-> This page describes the release `delays-and-bounds`, which testnet runs since 2026-12-30. [release.md](release.md) lists every difference with the contracts before it.
+> This page describes the release `delays-and-bounds`, which testnet runs since 2026-12-30, with the two changes [deployed on 2026-12-31](release.md#the-second-deployment). [release.md](release.md) lists every difference with the contracts before it.
 
 | Parameter | Value | Why |
 |---|---|---|
@@ -63,9 +63,9 @@ Tests: `price/src/test/bounds.rs`, which draws random sets, and `vault/src/test/
 
 ## A bond with one price feed
 
-> In the source, not on testnet: the contracts there are those of `delays-and-bounds`, which refuse any set with one source. [release.md](release.md#the-next-release) says what a deployment takes.
+> The price contract on testnet accepts such a set since 2026-12-31 ([release.md](release.md#the-second-deployment)). The app's own bond has three sources, and its rules ask for two.
 
-**The decision.** A bond that only one feed on its network quotes may be lent against, with the official value and that feed, for less and under tighter bounds. Until now it could not be at all: the largest bond that the vault could hold has one feed ([market.md](market.md#ring-2-the-same-network)).
+**The decision.** A bond that only one feed on its network quotes may be lent against, with the official value and that feed, for less and under tighter bounds. Before, it could not be at all: the largest bond that the vault could hold has one feed ([market.md](market.md#ring-2-the-same-network)).
 
 It is not a switch. A set of rules with `min_oracles` of 1 is valid only inside these bounds, on top of [those of every set](#bounds-no-key-can-pass), and a set with 2 or more is checked as before. So the vault, the app and the layout of the parameters do not change, and nobody can have one feed with the limits of two.
 

@@ -2,7 +2,7 @@
   "about": "What pnpm proof last saw for each claim of docs/claims.json. Written by pnpm proof --record.",
   "answers": {
     "bond-upload": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "1a57543a5d23087aa64a96799c2546f3701baf2ebfa94fc4a453a14f730fb7de",
@@ -17,7 +17,7 @@
       }
     },
     "bond-deploy": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "71d5d71a59c93e5d893a85b9cb4a2a53665d4da2be102559fc1c3a0b51563f94",
@@ -32,7 +32,7 @@
       }
     },
     "bond-mint": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "d2c7a66a73805ae139092cb6e0804d742baf0c8fe5c0d1fbdc6134bcea4224a8",
@@ -47,7 +47,7 @@
       }
     },
     "bond-transfer": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "9ecdc9d42891d8028f004d8a9305463f7f93dc5b2e97c7aae6e40b0faef91f70",
@@ -62,7 +62,7 @@
       }
     },
     "bond-freeze": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "5b06ad418c7ccc2c798b7608886ab32bd079585c8d76660164a104d926191bde",
@@ -77,7 +77,7 @@
       }
     },
     "bond-unfreeze": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "ba8ebe173987776fd70c18c09f1e078e2561e85d11ef7f349fc43b4e1f66f745",
@@ -92,7 +92,7 @@
       }
     },
     "bond-transfer-after-unfreeze": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "aad9f2ee93722bcd41365a12769669d2da1a85318545840fc5fa25f332969d2d",
@@ -107,7 +107,7 @@
       }
     },
     "bond-clawback": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "7dff330c4c4f6b9d49448388899f56e0620c05bc44fae5b38e63f243ebea6144",
@@ -122,7 +122,7 @@
       }
     },
     "bond-faucet": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "35301e566b23eae9c00059747fca8763227fb9175a309678bceb928c0a0372be",
@@ -137,7 +137,7 @@
       }
     },
     "oracle-upload": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "b1dd494f5f4cf7d92b9c487cc2d0ad67752d1acc614a2d657de34010b769c160",
@@ -152,7 +152,7 @@
       }
     },
     "oracle-reflector-deploy": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "6fbd798059253d0e23b0e304b47ac332a4d30ba18eb37159c917b3f4905c8c5c",
@@ -167,7 +167,7 @@
       }
     },
     "oracle-reflector-first-price": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "02a072363ec5839ff896e207cd85612e37bb061f08d70860b78374e57dbccbe2",
@@ -182,7 +182,7 @@
       }
     },
     "oracle-redstone-deploy": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "7501e55f6b765859b8f909cd780e2cd1704efb629c212dddd9030e4ed3595232",
@@ -197,7 +197,7 @@
       }
     },
     "oracle-redstone-first-price": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "a5b1b12ffe6df8ace8336952db3f499a985ce1cc6ff657f1f052617670beefdd",
@@ -212,7 +212,7 @@
       }
     },
     "oracle-chainlink-deploy": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "ed9cb009958f2a7aad0231aa104ea9c8995450870499035473c57a5226af109d",
@@ -227,7 +227,7 @@
       }
     },
     "oracle-chainlink-first-price": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "37c6f33a29a1155963b9584a25796b4ae3b7e798e35b6c1f633c912a6220aa42",
@@ -242,7 +242,7 @@
       }
     },
     "price-upload": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "494a69b3e0fda82e32c96034b3f1917b0500e3380e30728a38cb955a5e4ddef1",
@@ -257,7 +257,7 @@
       }
     },
     "price-deploy": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "090881d56ea3d8d2aef1e4cd20f7a25c66e5961db66085dc671b90f56e16a8f8",
@@ -272,7 +272,7 @@
       }
     },
     "price-report": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "170f17e35b64d13447217a36b9dd037155a7cfcd6ff271661717fe639f6cbbc7",
@@ -287,7 +287,7 @@
       }
     },
     "price-reflector-refresh": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "f56a9588553b97bf11f4c770366751b417c809bd1f7cdea8a9adf1f5ea18738c",
@@ -302,7 +302,7 @@
       }
     },
     "price-redstone-refresh": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "5d9d56addd53838b81d7f208d5f9c806195b852e54c5bfaf297a87fda5429f5a",
@@ -317,7 +317,7 @@
       }
     },
     "price-chainlink-refresh": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "6516a792f8db98c567bccb84fc310cf56bb3a963657e6f0b2e4806ec62870b0b",
@@ -332,7 +332,7 @@
       }
     },
     "price-report-without-signature": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "8c311ae43ad4347d408c3e9faa7b60558f6dff8a8103c48ae496014367fef9fd",
@@ -347,7 +347,7 @@
       }
     },
     "price-lower-rate": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "5edb322adf03cb5c8980e1b8c466723313e2cade51ed158518cdf1bf08be0e98",
@@ -362,7 +362,7 @@
       }
     },
     "price-weekend-reflector": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "c906079f254c8d48579a56a693e1f4633f37cea4f4f65cdc1781fa90b25c0610",
@@ -377,7 +377,7 @@
       }
     },
     "price-weekend-redstone": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "c4a475bd268cfa9a3f55fdbc4c23d4b6642d12fa65f94289a5dc482982342392",
@@ -392,7 +392,7 @@
       }
     },
     "price-weekend-chainlink": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "8d9b1cbee289345ede41aef5c1dc5fe59e80f9934578939b88c01c260863c394",
@@ -407,7 +407,7 @@
       }
     },
     "bond-wasm": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "wasm",
         "contractId": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
@@ -421,24 +421,24 @@
       }
     },
     "price-wasm": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "wasm",
-        "contractId": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
-        "sha256": "0f6948f325de9d319929fd7f5c5a3ff1d0bb6e9edfdeef5c1dac17668d5c041e"
+        "contractId": "CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX",
+        "sha256": "9a05454f6da22c7fc356b1759584385ea493f56f5606a56bb9bec584a5b7a0ec"
       },
       "result": "PASS",
-      "detail": "Wasm 0f6948f325de…",
+      "detail": "Wasm 9a05454f6da2…",
       "seen": {
         "kind": "wasm",
-        "sha256": "0f6948f325de9d319929fd7f5c5a3ff1d0bb6e9edfdeef5c1dac17668d5c041e"
+        "sha256": "9a05454f6da22c7fc356b1759584385ea493f56f5606a56bb9bec584a5b7a0ec"
       }
     },
     "oracle-reflector-wasm": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "wasm",
-        "contractId": "CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7LE",
+        "contractId": "CBG4R3YLSNV4URCUIGPY54HNGPJRUE5QBIQMYXDASOOYLX3RYUY72AGS",
         "sha256": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae"
       },
       "result": "PASS",
@@ -449,10 +449,10 @@
       }
     },
     "oracle-redstone-wasm": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "wasm",
-        "contractId": "CATPSDYHRS7ZPTIALRLOFOC44UVNEAAG5THXSJHFCSZASRVRE5SMGM3D",
+        "contractId": "CDN6BXM7BRBQJNVTSDFHYEYQLSBRGT55RLW2SH74XAXXCQ2K5455OXCY",
         "sha256": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae"
       },
       "result": "PASS",
@@ -463,10 +463,10 @@
       }
     },
     "oracle-chainlink-wasm": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "wasm",
-        "contractId": "CDFYBQYEWD3PTMY33D2JEUSL3SOYL3ROSEKXLMSV2K567A3I2RBDHDHM",
+        "contractId": "CAV3YCHN6HVCC4TUDRNDZROVI5GX4K7X6IGRTYPSVUVGBG3I2CVOEJEU",
         "sha256": "67b28f01356c39d5a7cd166423f4b06680e5865a6ef8f40738e223ef489e5aae"
       },
       "result": "PASS",
@@ -477,7 +477,7 @@
       }
     },
     "bond-name": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
         "contractId": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
@@ -494,7 +494,7 @@
       }
     },
     "bond-symbol": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
         "contractId": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
@@ -511,7 +511,7 @@
       }
     },
     "bond-decimals": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
         "contractId": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
@@ -528,7 +528,7 @@
       }
     },
     "bond-open": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
         "contractId": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
@@ -545,10 +545,10 @@
       }
     },
     "oracle-reflector-decimals": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7LE",
+        "contractId": "CBG4R3YLSNV4URCUIGPY54HNGPJRUE5QBIQMYXDASOOYLX3RYUY72AGS",
         "function": "decimals",
         "args": {},
         "operator": "equals",
@@ -562,10 +562,10 @@
       }
     },
     "oracle-redstone-decimals": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CATPSDYHRS7ZPTIALRLOFOC44UVNEAAG5THXSJHFCSZASRVRE5SMGM3D",
+        "contractId": "CDN6BXM7BRBQJNVTSDFHYEYQLSBRGT55RLW2SH74XAXXCQ2K5455OXCY",
         "function": "decimals",
         "args": {},
         "operator": "equals",
@@ -579,10 +579,10 @@
       }
     },
     "oracle-chainlink-decimals": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDFYBQYEWD3PTMY33D2JEUSL3SOYL3ROSEKXLMSV2K567A3I2RBDHDHM",
+        "contractId": "CAV3YCHN6HVCC4TUDRNDZROVI5GX4K7X6IGRTYPSVUVGBG3I2CVOEJEU",
         "function": "decimals",
         "args": {},
         "operator": "equals",
@@ -596,10 +596,10 @@
       }
     },
     "price-params": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
+        "contractId": "CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX",
         "function": "params",
         "args": {},
         "operator": "equals",
@@ -641,10 +641,10 @@
       }
     },
     "price-admin": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
+        "contractId": "CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX",
         "function": "admin",
         "args": {},
         "operator": "equals",
@@ -658,10 +658,10 @@
       }
     },
     "price-reporter": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
+        "contractId": "CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX",
         "function": "reporter",
         "args": {},
         "operator": "equals",
@@ -675,35 +675,35 @@
       }
     },
     "price-oracles": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
+        "contractId": "CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX",
         "function": "oracles",
         "args": {},
         "operator": "equals",
         "expected": [
-          "CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7LE",
-          "CATPSDYHRS7ZPTIALRLOFOC44UVNEAAG5THXSJHFCSZASRVRE5SMGM3D",
-          "CDFYBQYEWD3PTMY33D2JEUSL3SOYL3ROSEKXLMSV2K567A3I2RBDHDHM"
+          "CBG4R3YLSNV4URCUIGPY54HNGPJRUE5QBIQMYXDASOOYLX3RYUY72AGS",
+          "CDN6BXM7BRBQJNVTSDFHYEYQLSBRGT55RLW2SH74XAXXCQ2K5455OXCY",
+          "CAV3YCHN6HVCC4TUDRNDZROVI5GX4K7X6IGRTYPSVUVGBG3I2CVOEJEU"
         ]
       },
       "result": "PASS",
-      "detail": "oracles = [\"CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7L...",
+      "detail": "oracles = [\"CBG4R3YLSNV4URCUIGPY54HNGPJRUE5QBIQMYXDASOOYLX3RYUY72AG...",
       "seen": {
         "kind": "view",
         "value": [
-          "CD6J6LT6TCPLODGLEYLQCHWSIEXOSIYRNSVXIUGJVXLTMHRYIMAHY7LE",
-          "CATPSDYHRS7ZPTIALRLOFOC44UVNEAAG5THXSJHFCSZASRVRE5SMGM3D",
-          "CDFYBQYEWD3PTMY33D2JEUSL3SOYL3ROSEKXLMSV2K567A3I2RBDHDHM"
+          "CBG4R3YLSNV4URCUIGPY54HNGPJRUE5QBIQMYXDASOOYLX3RYUY72AGS",
+          "CDN6BXM7BRBQJNVTSDFHYEYQLSBRGT55RLW2SH74XAXXCQ2K5455OXCY",
+          "CAV3YCHN6HVCC4TUDRNDZROVI5GX4K7X6IGRTYPSVUVGBG3I2CVOEJEU"
         ]
       }
     },
     "price-asset": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
+        "contractId": "CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX",
         "function": "asset",
         "args": {},
         "operator": "equals",
@@ -721,10 +721,10 @@
       }
     },
     "price-last-report": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
+        "contractId": "CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX",
         "function": "last_report",
         "args": {},
         "field": "nav",
@@ -737,32 +737,32 @@
         "kind": "view",
         "value": {
           "nav": "10850000",
-          "timestamp": 1798608862
+          "timestamp": 1798702497
         }
       }
     },
     "price-accrued": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
+        "contractId": "CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX",
         "function": "nav_accrued",
         "args": {},
         "operator": "atLeast",
         "expected": "10647140"
       },
       "result": "PASS",
-      "detail": "nav_accrued = \"10850056\"",
+      "detail": "nav_accrued = \"10850013\"",
       "seen": {
         "kind": "view",
-        "value": "10850056"
+        "value": "10850013"
       }
     },
     "price-max-ltv": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
+        "contractId": "CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX",
         "function": "max_ltv_bps",
         "args": {},
         "operator": "atMost",
@@ -776,7 +776,7 @@
       }
     },
     "vault-ptsi-upload": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "2b5688770470ef6ff64c91782deb8ccc87bc268bfd32bf4c79ccf2a22237af2a",
@@ -791,7 +791,7 @@
       }
     },
     "vault-ptsi-deploy": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "3a8256125541579f4c76cad1695efcaa48150b3951429a8e8098bbc19751f0f2",
@@ -806,7 +806,7 @@
       }
     },
     "vault-upload": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "0354c35198003a0fab698caf29182698fbc1a5f3dbb73e626ddaa97a181833cf",
@@ -821,7 +821,7 @@
       }
     },
     "vault-deploy": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "c067f9542af88409878e53d65a9010e014727f5015a4eb15a3deda5d8d9f5bdd",
@@ -836,7 +836,7 @@
       }
     },
     "vault-set": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "7ac3db4094dd71260cb1714287c22dac63ca5be01bfa80783c0407400433355d",
@@ -851,7 +851,7 @@
       }
     },
     "vault-first-deposit": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "92a475fa5ebfe7c3cd7d58c20402c1240f4f8e1beb9a4ba25008babae8c79eb4",
@@ -866,7 +866,7 @@
       }
     },
     "vault-path-faucet": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "7da9ee6941dfa8d8eadc671a27ebbc44d4921ce9bc85ec432b24ba5e0c40a602",
@@ -881,7 +881,7 @@
       }
     },
     "vault-path-deposit": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "97a52e629ded0b10737e8b8b99a8d1a60a7c9539d61edff52939d12c37b758e2",
@@ -896,7 +896,7 @@
       }
     },
     "vault-path-mint": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "7f42a95008e124a91bd8bfd4dde4077c233b7e6576638737822b0740e076b190",
@@ -911,7 +911,7 @@
       }
     },
     "vault-path-pay": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "aeb976e63c0ac53d571b13b5e8989ca0849d8e1ff67454e21cebf8fad7faa8a9",
@@ -926,7 +926,7 @@
       }
     },
     "vault-path-sell": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "e359bc48297f4ba8e049c5958ca0e3758790cf14cdbac01ce441c01e0e017715",
@@ -941,7 +941,7 @@
       }
     },
     "vault-path-redeem": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "2c22e06475dc2a7e55e70d96c8883bbe90718e6c2304d9313f4d70eaefb05304",
@@ -956,7 +956,7 @@
       }
     },
     "vault-path-repay": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "5f2acacd6d548a9e0bf2e2896e95ecaa0a6785ce4b133998ae5ba843cebdfbae",
@@ -971,7 +971,7 @@
       }
     },
     "vault-path-withdraw": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "a52741bdb2f3393e18a107e3cf3ca599e4141303d610de4f4b1ae9d66ed99a7f",
@@ -986,7 +986,7 @@
       }
     },
     "vault-path-forged": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "c71c4217c39682ff7f0892058448af52899098e4359c6f526e1e3add76213ff7",
@@ -1001,7 +1001,7 @@
       }
     },
     "agent-set": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "07c0a397540d50cb536ef665aafe008232ede9337148633e36c84e9d7ade2ec0",
@@ -1016,7 +1016,7 @@
       }
     },
     "agent-allowance": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "d58c49712a88d2682abfa0885f69531d7b619b4917458934ccdd737a45505e8a",
@@ -1031,7 +1031,7 @@
       }
     },
     "agent-topup": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "b2ce58afe40aa76fbb0a69cc692c772ca729f1b7feb6fde9726e043bb917abe9",
@@ -1046,7 +1046,7 @@
       }
     },
     "agent-repay": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "4370ca921c38defa6531abfc4170fb69690c40d04a52444e255ed92aefd093ec",
@@ -1061,7 +1061,7 @@
       }
     },
     "agent-mint-refused": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "10f1c9a937fb78e448011178024454e7171dc0cd440e9444ae5804317f0b3b49",
@@ -1076,7 +1076,7 @@
       }
     },
     "agent-withdraw-refused": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "c26a99e92b229305edef043e597deaed023a5a93a2c2df2ceb6ee6b636107607",
@@ -1091,7 +1091,7 @@
       }
     },
     "agent-revoke": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "f9b29d89ef605f2e222800dd803b6a2ab33356be085483df9db5e5ea8e5db006",
@@ -1106,7 +1106,7 @@
       }
     },
     "freeze-issuer": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "337217663a6187eb819c0ad89fd436d077bd1af06644f6c78c4dad9e2e7535b3",
@@ -1121,7 +1121,7 @@
       }
     },
     "freeze-sync": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "f887d4b468da8ee7393ec9b568580412b4fea3e9a87be66981256e7fd5eb2380",
@@ -1136,7 +1136,7 @@
       }
     },
     "freeze-repay": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "0df6573dfc2b7883b8d99760976595bf30af8eb1fc1c0019c48b790409f16b6f",
@@ -1151,7 +1151,7 @@
       }
     },
     "freeze-clawback": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "b7314e08ad9701a2a72281406082aa012ac31f83bea755776fcad9ab2ee416c0",
@@ -1166,7 +1166,7 @@
       }
     },
     "freeze-loss-booked": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "d52df57104e7f2aa1db2589cce04ef81df8db3f5a8afa21d1753625556920d6f",
@@ -1181,7 +1181,7 @@
       }
     },
     "freeze-healthy-withdraw": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "577400d58e121a823ca59d3184274c16ed62e06f4c2001d03b8d1d1e752af058",
@@ -1196,7 +1196,7 @@
       }
     },
     "freeze-unfreeze": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "9a22c8216a498ef95da92733d57af85d2d531a0616ca6b06bbec8850bb627b06",
@@ -1211,7 +1211,7 @@
       }
     },
     "freeze-release": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "d039daff04a9152cf0e5d28446e897db192575eba18839ba1a7ae62e98433ff8",
@@ -1226,7 +1226,7 @@
       }
     },
     "exit-only-on": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "ebc12e562f316faebcbc3a252930e7f55edb884fc541678c0d05144071f4921c",
@@ -1241,7 +1241,7 @@
       }
     },
     "exit-only-repay": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "2fe7c7deaaedecc0989d065ce4f3438311187133b86ee54ab236df0a1d2ec71f",
@@ -1256,7 +1256,7 @@
       }
     },
     "exit-only-off": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "cff39941d98c3117254aedb2fec2883decb58fd030561e0fc21812065b99627b",
@@ -1271,7 +1271,7 @@
       }
     },
     "vault-close-healthy": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "91d5f18ae2cd019c3a17f33fcd6feb58fcec60d410e7fedc9763283a8392b150",
@@ -1286,7 +1286,7 @@
       }
     },
     "vault-close-no-clock": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
         "contractId": "CAHKIPKKND3FAHTXVU7YII23ASGWAK5TXG53B35UO4ZMEJT3N2GZFMIT",
@@ -1305,7 +1305,7 @@
       }
     },
     "security-demo-vault": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "86186894c3dc01ce650fa69a3ec14cf4330142a526b3f6f05094311d8159cbda",
@@ -1320,7 +1320,7 @@
       }
     },
     "security-demo-settle": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "822d506c022d510641b364355642c17c571173f85749e086fa0f1f7ac04c1fd2",
@@ -1335,7 +1335,7 @@
       }
     },
     "security-demo-clock": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "8eb9b0951c2bd7496436d65c54ba0fc29ea647869470d819969996ffba3b5342",
@@ -1350,7 +1350,7 @@
       }
     },
     "security-demo-close": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "40e573b6f80083efefe23b477084912be7fdc2f46436296470cd91dd60d53f30",
@@ -1365,7 +1365,7 @@
       }
     },
     "security-demo-report": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "tx",
         "hash": "2cd7605471f5409a5611f1c87676a3673d9e4d002d6a0893fbe31a0f6729d00d",
@@ -1380,10 +1380,10 @@
       }
     },
     "ptsi-wasm": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "wasm",
-        "contractId": "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK",
+        "contractId": "CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF",
         "sha256": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72"
       },
       "result": "PASS",
@@ -1394,31 +1394,31 @@
       }
     },
     "vault-wasm": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "wasm",
-        "contractId": "CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK",
-        "sha256": "51669cfd540c094565183826ba20ae3fbf980d77e506a51a68d4a482a19f5703"
+        "contractId": "CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2",
+        "sha256": "57aacd47b99acf2fbd697d75880bcaeb59103e3dd962af85e9fe6b1896af3137"
       },
       "result": "PASS",
-      "detail": "Wasm 51669cfd540c…",
+      "detail": "Wasm 57aacd47b99a…",
       "seen": {
         "kind": "wasm",
-        "sha256": "51669cfd540c094565183826ba20ae3fbf980d77e506a51a68d4a482a19f5703"
+        "sha256": "57aacd47b99acf2fbd697d75880bcaeb59103e3dd962af85e9fe6b1896af3137"
       }
     },
     "vault-contracts": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK",
+        "contractId": "CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2",
         "function": "contracts",
         "args": {},
         "operator": "equals",
         "expected": {
           "bond": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
-          "ptsi": "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK",
-          "price": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C"
+          "ptsi": "CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF",
+          "price": "CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX"
         }
       },
       "result": "PASS",
@@ -1427,16 +1427,16 @@
         "kind": "view",
         "value": {
           "bond": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
-          "price": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
-          "ptsi": "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK"
+          "price": "CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX",
+          "ptsi": "CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF"
         }
       }
     },
     "vault-config": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK",
+        "contractId": "CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2",
         "function": "config",
         "args": {},
         "operator": "equals",
@@ -1468,10 +1468,10 @@
       }
     },
     "vault-admin": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK",
+        "contractId": "CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2",
         "function": "admin",
         "args": {},
         "operator": "equals",
@@ -1485,10 +1485,10 @@
       }
     },
     "vault-no-shortfall": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK",
+        "contractId": "CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2",
         "function": "health",
         "args": {},
         "field": "shortfall",
@@ -1500,18 +1500,18 @@
       "seen": {
         "kind": "view",
         "value": {
-          "bonds_expected": "45186400000",
-          "bonds_held": "45186400000",
+          "bonds_expected": "9890000000",
+          "bonds_held": "9890000000",
           "frozen": false,
           "shortfall": "0"
         }
       }
     },
     "vault-exit-only-off": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK",
+        "contractId": "CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2",
         "function": "exit_only",
         "args": {},
         "operator": "equals",
@@ -1525,27 +1525,27 @@
       }
     },
     "ptsi-vault": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK",
+        "contractId": "CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF",
         "function": "vault",
         "args": {},
         "operator": "equals",
-        "expected": "CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK"
+        "expected": "CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2"
       },
       "result": "PASS",
-      "detail": "vault = \"CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK\"",
+      "detail": "vault = \"CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2\"",
       "seen": {
         "kind": "view",
-        "value": "CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK"
+        "value": "CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2"
       }
     },
     "ptsi-name": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK",
+        "contractId": "CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF",
         "function": "name",
         "args": {},
         "operator": "equals",
@@ -1559,10 +1559,10 @@
       }
     },
     "ptsi-symbol": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK",
+        "contractId": "CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF",
         "function": "symbol",
         "args": {},
         "operator": "equals",
@@ -1576,10 +1576,10 @@
       }
     },
     "ptsi-decimals": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK",
+        "contractId": "CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF",
         "function": "decimals",
         "args": {},
         "operator": "equals",
@@ -1593,10 +1593,10 @@
       }
     },
     "desk-wasm": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "wasm",
-        "contractId": "CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND",
+        "contractId": "CAOU4HA6Z7ZZJYR6ESW23N44O6Z5RUWVXXQNXKZBKELBH74QCQYFRJ7M",
         "sha256": "a21349cec2a69c5d933c2034b61f8be0ae473db1efea1a5ad2e1a6421832ddae"
       },
       "result": "PASS",
@@ -1607,10 +1607,10 @@
       }
     },
     "desk-usdc-wasm": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "wasm",
-        "contractId": "CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW",
+        "contractId": "CACQG7HLC7YQJH3VIPVIYAU23MZYXTABYHX2SSK6V6U37AXHVD2G3EFD",
         "sha256": "d5f1516883b44e6a4989060961d1e1b3fd8852cebc848e0983c35d6dc865e038"
       },
       "result": "PASS",
@@ -1621,18 +1621,18 @@
       }
     },
     "desk-setup": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND",
+        "contractId": "CAOU4HA6Z7ZZJYR6ESW23N44O6Z5RUWVXXQNXKZBKELBH74QCQYFRJ7M",
         "function": "setup",
         "args": {},
         "operator": "equals",
         "expected": {
           "admin": "GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA",
           "bond": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
-          "price": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
-          "usdc": "CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW"
+          "price": "CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX",
+          "usdc": "CACQG7HLC7YQJH3VIPVIYAU23MZYXTABYHX2SSK6V6U37AXHVD2G3EFD"
         }
       },
       "result": "PASS",
@@ -1642,16 +1642,16 @@
         "value": {
           "admin": "GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA",
           "bond": "CBRAZJWC3OQOLPF32WZXT77VLOSPDPVX5F5GMCAJEPLR3NSFEPNG3BCI",
-          "price": "CDUBSHKISQTNHVLXVHGUIV4WECR4Q62ONZQV2BQ3SUWVF6JM6MYAKB2C",
-          "usdc": "CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW"
+          "price": "CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX",
+          "usdc": "CACQG7HLC7YQJH3VIPVIYAU23MZYXTABYHX2SSK6V6U37AXHVD2G3EFD"
         }
       }
     },
     "desk-quote": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND",
+        "contractId": "CAOU4HA6Z7ZZJYR6ESW23N44O6Z5RUWVXXQNXKZBKELBH74QCQYFRJ7M",
         "function": "quote",
         "args": {
           "usdc_amount": "1000000000"
@@ -1661,20 +1661,20 @@
         "expected": "10647140"
       },
       "result": "PASS",
-      "detail": "quote.price = \"10850056\"",
+      "detail": "quote.price = \"10850013\"",
       "seen": {
         "kind": "view",
         "value": {
-          "bonds": "921654229",
-          "price": "10850056"
+          "bonds": "921657881",
+          "price": "10850013"
         }
       }
     },
     "desk-usdc-name": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW",
+        "contractId": "CACQG7HLC7YQJH3VIPVIYAU23MZYXTABYHX2SSK6V6U37AXHVD2G3EFD",
         "function": "name",
         "args": {},
         "operator": "equals",
@@ -1688,10 +1688,10 @@
       }
     },
     "desk-usdc-symbol": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW",
+        "contractId": "CACQG7HLC7YQJH3VIPVIYAU23MZYXTABYHX2SSK6V6U37AXHVD2G3EFD",
         "function": "symbol",
         "args": {},
         "operator": "equals",
@@ -1705,10 +1705,10 @@
       }
     },
     "desk-usdc-decimals": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CAMS6TS2PEHTVCXKOGEZZASDY6UYM6P6H2QR54VHQPMNYNIGRGEXROOW",
+        "contractId": "CACQG7HLC7YQJH3VIPVIYAU23MZYXTABYHX2SSK6V6U37AXHVD2G3EFD",
         "function": "decimals",
         "args": {},
         "operator": "equals",
@@ -1722,7 +1722,7 @@
       }
     },
     "accrual-page": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1742,7 +1742,7 @@
       }
     },
     "accrual-overshoots": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1766,7 +1766,7 @@
       }
     },
     "accrual-worst": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1790,7 +1790,7 @@
       }
     },
     "accrual-real-rate": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1818,7 +1818,7 @@
       }
     },
     "accrual-archive": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1837,7 +1837,7 @@
       }
     },
     "february-replay": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1858,7 +1858,7 @@
       }
     },
     "february-record": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1878,7 +1878,7 @@
       }
     },
     "accrual-feed": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1898,47 +1898,47 @@
       }
     },
     "market-pair": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CBBYXCCO5TQR6JWXM6FRTWCEE6J5WDI3A2PVMRD6RQL2SDGO5WZC7MKK",
-        "function": "token_1",
+        "contractId": "CANK2YZCD2ETS5JWF4ZGYN66W4B2A4H7S5IBCVYUH3GTQQTAON5KVJDZ",
+        "function": "token_0",
         "args": {},
         "operator": "equals",
-        "expected": "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK"
+        "expected": "CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF"
       },
       "result": "PASS",
-      "detail": "token_1 = \"CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK\"",
+      "detail": "token_0 = \"CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF\"",
       "seen": {
         "kind": "view",
-        "value": "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK"
+        "value": "CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF"
       }
     },
     "market-lending-pool": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "view",
-        "contractId": "CCEW2UZNNXYIZXQIEN2YYJVBULIYQWRJW3UUGVMNB4B3JM7EVTGT5PPK",
+        "contractId": "CC2A3BGIRQSF5ZSXG7YYR3C4B7VUKH7VEGP3RGZN7F3NSL3STBH6MZY6",
         "function": "get_reserve_list",
         "args": {},
         "operator": "equals",
         "expected": [
-          "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK",
+          "CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF",
           "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"
         ]
       },
       "result": "PASS",
-      "detail": "get_reserve_list = [\"CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3IS...",
+      "detail": "get_reserve_list = [\"CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDD...",
       "seen": {
         "kind": "view",
         "value": [
-          "CDBM5FTPZBIB3Y3THBELBFF2RGAWUSJSLVLAV3OP5VCHZNCQJ5OH3ISK",
+          "CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF",
           "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"
         ]
       }
     },
     "market-figure": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T08:12:48.338Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1959,7 +1959,7 @@
       }
     },
     "mainnet-bond-flags": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1981,7 +1981,7 @@
       }
     },
     "mainnet-feeds": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -1999,11 +1999,11 @@
         "kind": "command",
         "exitCode": 0,
         "timedOut": false,
-        "output": "Reflector 1.0837343 0.0 h"
+        "output": "Reflector 1.0839845 0.0 h"
       }
     },
     "mainnet-bond-interface": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -2025,7 +2025,7 @@
       }
     },
     "issuer-redemption": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -2047,7 +2047,7 @@
       }
     },
     "issuer-liquidity": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -2071,7 +2071,7 @@
       }
     },
     "live-site": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -2094,7 +2094,7 @@
       }
     },
     "live-break-it": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -2117,7 +2117,7 @@
       }
     },
     "readme-figures": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T10:23:36.702Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -2134,11 +2134,11 @@
         "kind": "command",
         "exitCode": 0,
         "timedOut": false,
-        "output": "OK: README.md, JUDGE.md, docs/market.md, docs/february.md, docs/verification.md match their sources, and every relative link resolves"
+        "output": "OK: README.md, JUDGE.md, docs/market.md, docs/february.md, docs/verification.md, docs/running.md, docs/security.md, docs/review-status.md match their sources, and every relative link resolves"
       }
     },
     "secret-scan": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [
@@ -2157,7 +2157,7 @@
       }
     },
     "secret-scan-self-test": {
-      "at": "2026-12-30T07:07:33.291Z",
+      "at": "2026-12-31T07:57:52.462Z",
       "asked": {
         "kind": "command",
         "command": [

@@ -33,8 +33,10 @@
         "title": "The app promises a day that S-2 does not give (S-2 is known; this is what it says to the borrower)",
         "severity": "Medium. Nothing but PTSI for the debt, and a loan over the close line that was reported once before.",
         "where": "`contracts/vault/src/lib.rs:339-350` and `:615-617`; the texts in `lib/i18n/en.ts:150`, `:374-376`, `:528` and `:534`, and the same in the other languages.",
-        "state": "waiting for the contract release",
-        "reason": "The app part is done: the account reads `over_limit_since` and the wait, says since when a report counts and from when the loan can be closed, and no text promises a day by itself (`app/first/close-clock.test.tsx`). The vault of the next release clears the clock when an operation leaves the loan surely under the line, and forgets an old report. Until it is deployed, giving a part back still leaves the clock on."
+        "state": "fixed",
+        "commit": "04e94209524396d09189874c52634614404bcd4f",
+        "test": "contracts/vault/src/test/close.rs::outside_an_owner_who_gave_a_part_back_gets_a_new_day",
+        "command": "cd contracts/vault && cargo test outside_an_owner"
       },
       {
         "id": "R1-3",

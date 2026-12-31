@@ -7,8 +7,8 @@
  *   (nothing)  read the network and print the figures with their inputs
  *   --check    also fail when they are too far from the recorded ones
  *   --update   also record them in docs/evidence/market-figure.json
- *   --selling  instead, ask what selling the bond on Stellar's exchange would pay,
- *              and record it in docs/evidence/market-selling.json
+ *   --selling  instead, ask what selling the bond would pay on Stellar's exchange and
+ *              in the largest swap pool, and record it in docs/evidence/market-selling.json
  *
  * Exit status: 0 when it worked, 1 when --check finds a difference, 2 on an error.
  * Mainnet is only read: no key, nothing signed, nothing sent.
@@ -28,8 +28,9 @@ const bonds = (amount: bigint) => (Number(amount) / 1e7).toLocaleString("en-US",
 const dollars = (amount: number) => `$${amount.toLocaleString("en-US")}`;
 
 function printSales({ official, sales }: SellingRecord): void {
+  const quote = (sold: number, usdc: number) => `${usdc.toLocaleString("en-US")} USDC (${costPercent({ bonds: sold, usdc }, official).toFixed(2)}% under the official value)`;
   for (const sale of sales) {
-    console.log(`selling          ${bonds(BigInt(sale.bonds) * 10n ** 7n).padStart(9)} USTRY pays ${sale.usdc.toLocaleString("en-US")} USDC, ${costPercent(sale, official).toFixed(2)}% under the official value`);
+    console.log(`selling          ${bonds(BigInt(sale.bonds) * 10n ** 7n).padStart(9)} USTRY pays ${quote(sale.bonds, sale.usdc)} on Stellar's exchange, ${quote(sale.bonds, sale.pool)} in Aquarius' pool`);
   }
 }
 
@@ -71,7 +72,7 @@ async function main(): Promise<number> {
   const recorded = (JSON.parse(readFileSync(RECORD, "utf8")) as { dollars: MarketFigures }).dollars;
   const selling = await quoteSales();
   printSales(selling);
-  const problems = [...drift(recorded, live), ...sellingDrift(selling)];
+  const problems = [...drift(recorded, live), ...sellingDrift(JSON.parse(readFileSync(SELLING, "utf8")) as SellingRecord, selling)];
   for (const problem of problems) console.error(`MISMATCH ${problem}`);
   if (problems.length === 0) console.log("OK: the recorded figures still hold");
   return problems.length === 0 ? 0 : 1;

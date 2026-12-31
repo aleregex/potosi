@@ -86,6 +86,8 @@ Each network call has 10 seconds and one retry. If testnet does not answer, the 
 
 **The copied official value.** `node scripts/report-nav.ts --check` exits 0 when testnet's official value and its time are ones USTRY's feed stored, in the committed history or on mainnet now. The first copy landed on 2026-12-24 at 23:44 UTC: 1.0846780, the value the feed stored at that time (transaction `0e1f274aa341fea31aad03f7208e6bb23b5ed41ea2eb2a2d8080de11e9794eed`). It is not a `pnpm proof` claim, because it would fail now and then for a reason that is not a fault: when the feed stores two values less than an hour apart the price contract refuses the second, and until the next copy testnet holds a value that is neither the feed's current one nor in the committed history.
 
+**What selling the bond costs.** `market-figure` also asks what a sale of USTRY would pay and compares each size with [the recorded quotes](market.md#selling-instead): it fails when one is more than 1 percentage point away, and says to run `pnpm market:figure --selling` again. Until 2026-12-31 it failed when selling 100,000 bonds cost over a fixed 1%, because the pages called that sale cheap. On that day it cost 99.79% on Stellar's exchange, the pages were corrected, and a fixed limit no longer checked what they say ([the tolerances](market.md#tolerance)).
+
 **The front page.** `readme-figures` runs `pnpm readme:figures --check`: it fails when `README.md` is not, byte for byte, what [its template](templates/README.template.md) and the records give, so also after a number or a word is typed into it; when a number or table between markers in `JUDGE.md`, `docs/market.md`, `docs/february.md`, `docs/running.md` or this page is not what its source says; when a relative link in any of them, in `docs/vault.md` or in `docs/several-bonds.md` is broken; or when tests were added or removed since they were last counted. `pnpm readme:figures` writes `README.md` and fills the numbers of the others in; `pnpm readme:figures --update` runs the app's and the contracts' tests first and records how many passed. `--site` looks at the published site and records what it lacks compared with this repository: run it after each deployment. `--time-contracts` times the contracts' tests in a copy with nothing compiled. `market-figure` measures the USTRY figure again ([market.md](market.md)). The `live-*` and `issuer-*` claims open a public web page and look for the words quoted from it, with `scripts/check-page.ts`.
 
 Claims are added only after they have been seen to pass. A testnet reset removes the transactions and contracts, so after one `pnpm proof` fails until the contracts are redeployed and the file is updated. The same applies after a new run of a deploy script if the claims are moved to the new instances.
@@ -145,9 +147,9 @@ If testnet does not answer, `--live` fails and says that the network is the prob
 
 ### The recorded loan
 
-`pnpm record:judge-loan` made it on 2026-12-30 with a new account whose key was never written down: 1,000 test bonds from the faucet, set aside, 500 PTSI out, 500 more refused, 500 back, bonds out.
+`pnpm record:judge-loan` made it on 2026-12-31 with a new account whose key was never written down: 1,000 test bonds from the faucet, set aside, 500 PTSI out, 500 more refused, 500 back, bonds out.
 
-**The refused request is a real transaction**, kept by testnet as failed: [`09b1d3d3…`](https://stellar.expert/explorer/testnet/tx/09b1d3d37b1d671a23e94470c0621f7e3ed15f5411eaf565a55d60bab80962ef). A client normally stops when the dry run refuses, so nothing is sent. The script makes the dry run of a request for 1 PTSI, which is allowed, and sends the request for 500 with that footprint and fee. The vault refused it with `AboveLimit` (4), and the ledger keeps the transaction as failed.
+**The refused request is a real transaction**, kept by testnet as failed: [`7f2d21a2…`](https://stellar.expert/explorer/testnet/tx/7f2d21a23af068a99748d07bbf6dfc8b3a4be7a893b03f1dd15146bdb61f9da5). A client normally stops when the dry run refuses, so nothing is sent. The script makes the dry run of a request for 1 PTSI, which is allowed, and sends the request for 500 with that footprint and fee. The vault refused it with `AboveLimit` (4), and the ledger keeps the transaction as failed.
 
 What ties the file to the network, without asking it:
 
@@ -197,7 +199,7 @@ The lying oracle writes to the shared stand-in for the seconds the reads take, a
 | Contracts on testnet | <!-- figure:built-contracts -->4<!-- /figure --> of ours: vault, PTSI, price and test bond. Also <!-- figure:built-price-sources -->3<!-- /figure --> stand-in price sources, and a desk that sells the test bond for test USDC | [Addresses](running.md#what-is-deployed-on-testnet) |
 | Attacks | <!-- figure:attacks-recorded -->5<!-- /figure --> recorded on testnet, all refused, and the replay of February. Anybody can run them on their own copy of the contracts | [Break It](https://potosi-lemon.vercel.app/break-it), `pnpm break-it` |
 | Evidence that checks itself | <!-- figure:judge-checks -->17<!-- /figure --> checks without a network, and <!-- figure:claims -->126<!-- /figure --> claims, most of them against testnet | `pnpm judge`, `pnpm proof` |
-| Tests | <!-- figure:tests-app -->2,753<!-- /figure --> of the app and <!-- figure:tests-contracts -->627<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->29<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
+| Tests | <!-- figure:tests-app -->2,790<!-- /figure --> of the app and <!-- figure:tests-contracts -->627<!-- /figure --> of the contracts passed at the last count. <!-- figure:property-tests-count -->29<!-- /figure --> tests state a rule and try it on random cases | `pnpm test`, `pnpm test:contracts` |
 | Mutation testing | Small faults put in the code on purpose, and caught by the tests: price contract <!-- figure:mutants-price -->316 of 318<!-- /figure -->, vault <!-- figure:mutants-vault -->388 of 393<!-- /figure -->, the app's copy of the price rules <!-- figure:mutants-pricing -->223 of 237<!-- /figure --> | [Each one left](#mutation-testing), `pnpm mutants` |
 | Coverage | Tests run <!-- figure:coverage-lines -->98.6%<!-- /figure --> of the lines of the price and vault contracts, and <!-- figure:coverage-app -->87.8%<!-- /figure --> of the app's data layer | [By file](#coverage), `pnpm coverage` |
 | Reproducible builds | The source gives the <!-- figure:built-compiled -->5<!-- /figure --> compiled contracts that testnet runs, byte for byte, on a Mac with Apple silicon. On Linux the vault may differ | [How](security.md#reproducible-builds), `pnpm wasm:hashes` |
@@ -269,7 +271,7 @@ pnpm mutants --merge <folder>           # joins the parts into the record; runs 
 | `price` contract | cargo-mutants 27.1.0 | 347 | 29 | 316 | 2 | 0 | 65 min | 2026-12-31 |
 | `vault` contract | cargo-mutants 27.1.0 | 413 | 20 | 388 | 5 | 0 | 42 min, the longest of 8 parts | 2026-12-31 |
 | `lib/potosi/pricing.ts` | mutation-ts.ts v24.23.0 | 237 | 0 | 223 | 14 | 0 | 2 min | 2026-12-31 |
-| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 702 | 0 | 662 | 33 | 7 | 29 min | 2026-12-31 |
+| `lib/potosi/mock/world.ts` | mutation-ts.ts v24.23.0 | 702 | 0 | 662 | 33 | 7 | 30 min | 2026-12-31 |
 
 <!-- /figure -->
 

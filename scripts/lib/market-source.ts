@@ -1,5 +1,5 @@
 /** Reads where USTRY sits on Stellar mainnet. Read-only: no key, nothing signed, nothing sent. */
-import { Address } from "@stellar/stellar-sdk";
+import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { call, latestValue, SOURCE } from "./accrual-source.ts";
 import { marketFigures, units, VENUES, type AssetRecord, type MarketFigures, type Venue } from "./market.ts";
 import { SIZES, type SellingRecord } from "./market-selling.ts";
@@ -36,7 +36,19 @@ export async function retry<T>(what: string, read: () => Promise<T>): Promise<T>
 
 const USDC = "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
 
-/** What Stellar's own exchange would pay in USDC for each of `SIZES` bonds sold at once. Horizon only quotes: nothing is sent. */
+/** The USTRY/USDC pool of Aquarius, the first swap contract of `VENUES`: the bond is its token 0. */
+const POOL = "CCX2TYR4AQTPPMTZOIMP3YIBHAYLLSTXVP47PAGTL753PCQFSKV32MIA";
+
+/** What that pool would pay for the bonds, after its fee, by its own `estimate_swap`. A simulation: nothing is sent. */
+async function poolPays(bonds: number): Promise<bigint> {
+  const [bond, usdc] = [0, 1].map((token) => xdr.ScVal.scvU32(token));
+  const amount = nativeToScVal(BigInt(bonds) * 10n ** 7n, { type: "u128" });
+  return (await retry("the pool's quote", () => call(POOL, "estimate_swap", bond, usdc, amount))).value as bigint;
+}
+
+const toCents = (amount: bigint) => Number(amount / 10n ** 5n) / 100;
+
+/** What Stellar's own exchange, and that pool, would pay in USDC for each of `SIZES` bonds sold at once. Only quotes: nothing is sent. */
 export async function quoteSales(): Promise<SellingRecord> {
   const official = await retry("the official value", latestValue);
   const sales = [];
@@ -45,7 +57,7 @@ export async function quoteSales(): Promise<SellingRecord> {
     const paths = await horizon<{ destination_amount: string }>(`${HORIZON}/paths/strict-send?${from}&destination_assets=${USDC}`);
     if (paths.length === 0) throw new Error(`Horizon has no quote for ${bonds} bonds`);
     const best = paths.map((path) => units(path.destination_amount)).reduce((a, b) => (a > b ? a : b));
-    sales.push({ bonds, usdc: Number(best / 10n ** 5n) / 100 });
+    sales.push({ bonds, usdc: toCents(best), pool: toCents(await poolPays(bonds)) });
   }
   return { readAt: new Date().toISOString(), official: (Number(official.value) / 1e8).toFixed(8), sales };
 }

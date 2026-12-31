@@ -61,10 +61,35 @@ The bond before this one, `CAQ7CXVHO6KDBONQJUDUY7GZ4GKRWU52TUPJRX4RAOHZF7IV4PO6V
 `authorized` and is listed under `superseded` in `deployments/testnet.json`.
 Testnet is reset from time to time, after which the links above stop resolving.
 
+## The release of 31 December
+
+What testnet runs now: the contracts of [the release](release.md), [deployed a second time](release.md#the-second-deployment)
+with two changes, and wired to the test bond above. The three sections after this one are
+about the contracts before it.
+
+| Contract | ID | Wasm SHA-256 | Deployment |
+|---|---|---|---|
+| Price | [`CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX`](https://stellar.expert/explorer/testnet/contract/CBVAOGRWLH4F3FE6AJAB6ZMBV2NZTY7BLFWQHPLFRZXXLTMSQGGSLPOX) | `9a05454f6da22c7fc356b1759584385ea493f56f5606a56bb9bec584a5b7a0ec` | [`ec97356e29bc3f644d724e55122b3981ccfed05194bdc441e417464bdc735173`](https://stellar.expert/explorer/testnet/tx/ec97356e29bc3f644d724e55122b3981ccfed05194bdc441e417464bdc735173) |
+| PTSI | [`CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF`](https://stellar.expert/explorer/testnet/contract/CAVP4LEDUAKR6LBU7QCXATNK5S7HAULUI5JNIGLGZP3IRUUYMBB5HDDF) | `0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72` | [`4d55a8c41e3ffece0539b35296b7379918fe835382b6f556e857b49ec7bbc16c`](https://stellar.expert/explorer/testnet/tx/4d55a8c41e3ffece0539b35296b7379918fe835382b6f556e857b49ec7bbc16c) |
+| Vault | [`CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2`](https://stellar.expert/explorer/testnet/contract/CCKHGRVGSRCVIDKZ4GKOGLFJCTH32WXMXMUC5HSJVZTQZ7NBYZYLHWC2) | `57aacd47b99acf2fbd697d75880bcaeb59103e3dd962af85e9fe6b1896af3137` | [`1be2a86f2e0da7e60f820c09eb6d6321e77a30be7701ab9bfddad292a9e6aec3`](https://stellar.expert/explorer/testnet/tx/1be2a86f2e0da7e60f820c09eb6d6321e77a30be7701ab9bfddad292a9e6aec3) |
+| Desk that sells test bonds | [`CAOU4HA6Z7ZZJYR6ESW23N44O6Z5RUWVXXQNXKZBKELBH74QCQYFRJ7M`](https://stellar.expert/explorer/testnet/contract/CAOU4HA6Z7ZZJYR6ESW23N44O6Z5RUWVXXQNXKZBKELBH74QCQYFRJ7M) | `a21349cec2a69c5d933c2034b61f8be0ae473db1efea1a5ad2e1a6421832ddae` | [`a58865459090894edabf99c4eeccad6f1d198e8e705c2d75c8b3429cc4324ae6`](https://stellar.expert/explorer/testnet/tx/a58865459090894edabf99c4eeccad6f1d198e8e705c2d75c8b3429cc4324ae6) |
+
+Two calls complete the set: PTSI was told its vault in
+[`c1954cbd390f20125adefc3055346ec44ac40f72cf852856237081071de9b762`](https://stellar.expert/explorer/testnet/tx/c1954cbd390f20125adefc3055346ec44ac40f72cf852856237081071de9b762),
+and the desk got 100,000 test bonds in
+[`04907d1ccce93ec497ffffb03d7ff009ade81b3c608431b7d0d83f5535022c55`](https://stellar.expert/explorer/testnet/tx/04907d1ccce93ec497ffffb03d7ff009ade81b3c608431b7d0d83f5535022c55).
+
+Admin of the four: `potosi-issuer`. The three stand-in sources, whose admin is
+`potosi-sources`, and the desk's test USDC are in [running.md](running.md#what-is-deployed-on-testnet).
+`pnpm proof` reads the hashes, the admins, the parameters and the vault's configuration from
+the network ([claims.json](claims.json)). The bond with one feed and the end of an old close
+clock were rehearsed on contracts of their own
+([evidence/one-feed-rehearsal.txt](evidence/one-feed-rehearsal.txt)).
+
 ## The release of 30 December
 
-What testnet runs now: the contracts of [the release](release.md), wired to the test
-bond above. The two sections after this one are about the contracts before it.
+**Replaced on 2026-12-31.** The first deployment of [the release](release.md), wired to the
+same test bond. The two sections after this one are about the contracts before it.
 
 | Contract | ID | Wasm SHA-256 | Deployment |
 |---|---|---|---|
@@ -73,10 +98,8 @@ bond above. The two sections after this one are about the contracts before it.
 | Vault | [`CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK`](https://stellar.expert/explorer/testnet/contract/CAYS4C5DUV645DKXAOUDFONPSWOSJBABYGLW46PF2LEFRLYFFPILZUKK) | `51669cfd540c094565183826ba20ae3fbf980d77e506a51a68d4a482a19f5703` | [`5f7a3822eac2efb127d0edfdb26a4e56729934b27a1dd3ae10074bed3b109649`](https://stellar.expert/explorer/testnet/tx/5f7a3822eac2efb127d0edfdb26a4e56729934b27a1dd3ae10074bed3b109649) |
 | Desk that sells test bonds | [`CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND`](https://stellar.expert/explorer/testnet/contract/CDEQZT3GB34U5DN4Y774ZTJ6YDS24DSKJVUIUXCGNBBEN7M2TJACZDND) | `a21349cec2a69c5d933c2034b61f8be0ae473db1efea1a5ad2e1a6421832ddae` | [`46dc5349a08ff233e201e6e1589a67c61ed86aae7c902bf40b238e331872dbf6`](https://stellar.expert/explorer/testnet/tx/46dc5349a08ff233e201e6e1589a67c61ed86aae7c902bf40b238e331872dbf6) |
 
-Admin of the four: `potosi-issuer`. The three stand-in sources, whose admin is
-`potosi-sources`, and the desk's test USDC are in [running.md](running.md#what-is-deployed-on-testnet).
-`pnpm proof` reads the hashes, the admins, the parameters and the vault's configuration from
-the network ([claims.json](claims.json)). The loan, the refused attacks and the leaving of a
+Admin of the four: `potosi-issuer`. The other addresses of that set are in
+[release.md](release.md#the-contracts-before). The loan, the refused attacks and the leaving of a
 holder were rehearsed on contracts of their own
 ([evidence/release-rehearsal.txt](evidence/release-rehearsal.txt)).
 
@@ -431,22 +454,22 @@ it shortens is in [security.md](security.md#shown-on-testnet).
 
 ## The loan that `pnpm judge` decodes
 
-Made on 2026-12-30 by `pnpm record:judge-loan` with the throwaway account `GBUJ2XFLJKQBGKFRMBO67UA3QQWFNTXQ2JIZNCOJCEO2FXNXNI2CTJM3`. The signed envelopes, results and metadata are in [evidence/judge-loan.json](evidence/judge-loan.json); how they are checked is in [verification.md](verification.md#the-recorded-loan).
+Made on 2026-12-31 by `pnpm record:judge-loan` with the throwaway account `GDLMS5NWUP5JM25MMZ7EQ2EDX7V6V5PXVUTXYQQACL7MCXCOPS7FG5FJ`. The signed envelopes, results and metadata are in [evidence/judge-loan.json](evidence/judge-loan.json); how they are checked is in [verification.md](verification.md#the-recorded-loan).
 
 | Step | Ledger | Transaction |
 |---|---:|---|
-| 1,000 TBOND from the test faucet | 6517862 | [`ca232db0bdb10e2386bd4599ec1a6562154bbb54bb95343a8eb1ea8bb77c86b9`](https://stellar.expert/explorer/testnet/tx/ca232db0bdb10e2386bd4599ec1a6562154bbb54bb95343a8eb1ea8bb77c86b9) |
-| 1,000 TBOND set aside in the vault | 6517863 | [`0f598f0a01fb712d2947f3b1c6c91ab01043df3f100f61cdf0885b4194327f0f`](https://stellar.expert/explorer/testnet/tx/0f598f0a01fb712d2947f3b1c6c91ab01043df3f100f61cdf0885b4194327f0f) |
-| 500 PTSI issued | 6517864 | [`a1693334ed332efdfc2e18a71f3ccf44dd4ccffd7b7d44b42d989ee771b84acc`](https://stellar.expert/explorer/testnet/tx/a1693334ed332efdfc2e18a71f3ccf44dd4ccffd7b7d44b42d989ee771b84acc) |
-| 500 PTSI more, over the limit of 976.50: failed with `AboveLimit` (4) | 6517865 | [`06ccc434cd42af1592371ebbe1d899029f2b70bd76ecb83f866706ab2ba4ea38`](https://stellar.expert/explorer/testnet/tx/06ccc434cd42af1592371ebbe1d899029f2b70bd76ecb83f866706ab2ba4ea38) |
-| 500 PTSI paid back | 6517866 | [`481882c34a932937256fb2efd472e681b742bac2bc747f0d394d2804ff3d15c6`](https://stellar.expert/explorer/testnet/tx/481882c34a932937256fb2efd472e681b742bac2bc747f0d394d2804ff3d15c6) |
-| 1,000 TBOND returned | 6517867 | [`2016c6e3536e65c5173a2ac94a67a7274fc7db9a7304ffadd26b9a283d3256d2`](https://stellar.expert/explorer/testnet/tx/2016c6e3536e65c5173a2ac94a67a7274fc7db9a7304ffadd26b9a283d3256d2) |
+| 1,000 TBOND from the test faucet | 6535839 | [`72891ac01fb66cf1b5c50c6afcf2f6f6e5618cd4fb884c5c2afea571b74ff955`](https://stellar.expert/explorer/testnet/tx/72891ac01fb66cf1b5c50c6afcf2f6f6e5618cd4fb884c5c2afea571b74ff955) |
+| 1,000 TBOND set aside in the vault | 6535840 | [`13edc861070c7ea07e7f91766162504cb620ce111aec1067f057cb68aa1161d6`](https://stellar.expert/explorer/testnet/tx/13edc861070c7ea07e7f91766162504cb620ce111aec1067f057cb68aa1161d6) |
+| 500 PTSI issued | 6535841 | [`47f646507eaf12cc45082e167168ae7522e6c270f4f9aa908827527c2dad9580`](https://stellar.expert/explorer/testnet/tx/47f646507eaf12cc45082e167168ae7522e6c270f4f9aa908827527c2dad9580) |
+| 500 PTSI more, over the limit of 976.50: failed with `AboveLimit` (4) | 6535842 | [`7f2d21a23af068a99748d07bbf6dfc8b3a4be7a893b03f1dd15146bdb61f9da5`](https://stellar.expert/explorer/testnet/tx/7f2d21a23af068a99748d07bbf6dfc8b3a4be7a893b03f1dd15146bdb61f9da5) |
+| 500 PTSI paid back | 6535843 | [`7bdd19c0f48b988037bfb38d544daf3ebc39d18f0018db6d24159d28293f0337`](https://stellar.expert/explorer/testnet/tx/7bdd19c0f48b988037bfb38d544daf3ebc39d18f0018db6d24159d28293f0337) |
+| 1,000 TBOND returned | 6535844 | [`e5c82b8fc17c3b4f3f24c2e908c6b97cc68077ecac0c6345068c25c20ca25134`](https://stellar.expert/explorer/testnet/tx/e5c82b8fc17c3b4f3f24c2e908c6b97cc68077ecac0c6345068c25c20ca25134) |
 
 ## Accounts that used the vault
 
 `/accounts` counts the accounts that the current vault's events name, since its
-deployment on 2026-12-30
-([`5f7a3822…`](https://stellar.expert/explorer/testnet/tx/5f7a3822eac2efb127d0edfdb26a4e56729934b27a1dd3ae10074bed3b109649)).
+deployment on 2026-12-31
+([`1be2a86f…`](https://stellar.expert/explorer/testnet/tx/1be2a86f2e0da7e60f820c09eb6d6321e77a30be7701ab9bfddad292a9e6aec3)).
 The record of the vault before it was last taken on that day and stays in the history of the file.
 An account is one of three:
 

@@ -30,7 +30,7 @@ At 0.1151 USDC per XLM:
 
 | Comes back | Does not come back |
 |---|---|
-| About 21.98 of the 22 USDC, if the bond's price does not move | About 95 XLM of fees (11.0 USDC). 94.53 of them only for uploading the code |
+| About 21.98 of the 22 USDC at the quotes of 2026-12-27, and about 21.8 at [those of 2026-12-31](#the-bond), if the bond's price does not move | About 95 XLM of fees (11.0 USDC). 94.53 of them only for uploading the code |
 | 5 XLM of reserves, when the accounts are closed | About 0.006 bonds: the vault's redemption fees, which stay in it |
 | The XLM margin that was not used | 0.0001 PTSI, locked in the pool by the exchange |
 
@@ -90,7 +90,7 @@ What the vault does in each case is in [freeze.md](freeze.md). `pnpm mainnet:pla
 | Stellar's own exchange | 18.4300503 | One operation, base fee. **The run uses this** |
 | Aquarius pool `CCX2TYR4AQTPPMTZOIMP3YIBHAYLLSTXVP47PAGTL753PCQFSKV32MIA` | 18.4038121 | 0.30% fee; 1,015,012 bonds and 1,099,717 USDC in it, so 20 USDC move its price by about 0.002% |
 
-Buying and selling back costs about 0.05% between the best offer and the best bid.
+Buying and selling back cost about 0.05% between the best offer and the best bid on 2026-12-27. **On 2026-12-31 it was about 0.8%**, with offers to buy near the official value for about 200 bonds in all. That is enough for the 18 of this run, and [not for a large sale](market.md#selling-instead). The same 20 USDC bought 18.3292856 bonds on the exchange that day and 18.3947044 in the pool.
 
 ## Prices
 

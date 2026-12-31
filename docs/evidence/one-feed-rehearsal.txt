@@ -1,34 +1,34 @@
-A bond with one price feed, and the close clock, on Stellar testnet, 2026-12-31T00:57:51.098Z
+A bond with one price feed, and the close clock, on Stellar testnet, 2026-12-31T07:42:05.100Z
 Contracts and accounts of this run only. The sources and the bonds are stand-ins of ours.
 
-account admin of every contract, reporter, writer of the sources and bond issuer: GCLMAQCHLN73F7VNSEUKQWBLK6DEWZVLMCFNZ7WML5U53DGN6ROH2GEA
-account borrower: GDOSFMLQXYCZ6F32SDVU2WYXFLHJCN5OQKQRY4E23EYYD6PT44MM36SV
-account holder who sold bonds: GBS7K3TO5375E2ANRRBHZU6ERZW2ZWEQAXR3HWIJBGM3DNXBAFJYPZJ6
+account admin of every contract, reporter, writer of the sources and bond issuer: GBSTNNR6AR5Z66QMWLKDS27FQFZ5ZR3TE5KLEK6ZGO7A34DXCHD4FEYQ
+account borrower: GDA7UK7Q2WIMG4G7ZLSEAW75SWY35SQMHET5FZ4TWSFTEEF2KGVTXG4C
+account holder who sold bonds: GBWAUOZRLXKXRRWTOEHT56VITTQIKKV7CU7ALXZ2GC3X4AKFF6BMVJO4
 
 ## Code
 code of price: 9a05454f6da22c7fc356b1759584385ea493f56f5606a56bb9bec584a5b7a0ec
-  tx f3090b1986612aac30a78625db10f8fb233eec137e0c2a494cbdc61484555111
+  tx 86c5b79d1cd175d7faafd64a14f520710580b720d05caf55972ec45469b552a9
 code of vault: 57aacd47b99acf2fbd697d75880bcaeb59103e3dd962af85e9fe6b1896af3137
-  tx 20e5f7c3c86ba4caea5bfe1d8f75056cba0a527ec8c77f4a7db7163eb002fe22
-This is not the code recorded for testnet: it is built from the source, before a deployment.
+  tx 256c787eb50704addf3d32d56bd7fce54f7aa27fab0e1dc717c1c9bb997769cf
+This is the code recorded for testnet.
 
 ## A bond with one price feed
-test bond: CDSBWFA4HR3P4HMCJKKR5YWEW5XLGT2L7E6KUR6VDOF4XLXBQSM3DD6E
-  tx 29dc5e51faa864d778b88d76c0161b88a9276f2f9029605919e8649297cfd818
-Reflector stand-in: CAY7SWPQ5MV64VD2UDB37C5XPBCFPYYK3V5QUKVIM5ND5LAILDFIT6ZJ
-  tx 465a262837357e6863aca04e38d7a6f6084fd9a9d14c362bc547858b9c31dbd2
+test bond: CCANVFS2WHOHD4EVJ2UBIZT3TNJ73YDN4IASOYN6I6QK6WYRE7GZE2JH
+  tx 1f89bfb84f25c700c3ce97629b402e54ab581a5477330e675dffb91cfc9c9a89
+Reflector stand-in: CAPNN2XVBOOKAAIOXPI7MS5UGMXBBRLOE2X7HVE4W4UF5OORY4NAVFIL
+  tx c57ca4d1d2b51e011786c57946edc757c3e4ed1f342dfb63fa811b84cadd3590
 Reflector stand-in says 1.085
-  tx 7916bbdc251bc6becca2d86cdc33c9286a1bdc6253375d64baaa175ab05b2bde
-  https://stellar.expert/explorer/testnet/tx/7916bbdc251bc6becca2d86cdc33c9286a1bdc6253375d64baaa175ab05b2bde
-price contract, one source: CD7MAHVX7ANGS3E564YZYH5UYSOTBMG647CK5FZHQ6RR2WRTOQTLWCRY
-  tx 60c145c7efc73b06da25769c164935a9ab35bf193244de90e6bf5c87c618d8fd
-PTSI: CBLPNMOOJ4MVRUQOXANYMA3F7XQPHAAM6G5G3S4YUK6E3XNHNRW4RVRJ
-  tx 6a6f499c5bd6617d0e3f7d5c70b0c18923d6018f7f8ae39e5ee3c2166e91b53c
-vault: CBMKR456OX3ISHGXRQYIOOKAURDUMS7PC3PUKHTIYKNBHA2D33VE5E7B
-  tx 8891e21d868d1787feba6cec450c7af7012704dd59e773b5dee5dc615c195736
+  tx bafff667866b51d935c1c3bf22a68a58261c240be538ac44b1e75a8714db88a9
+  https://stellar.expert/explorer/testnet/tx/bafff667866b51d935c1c3bf22a68a58261c240be538ac44b1e75a8714db88a9
+price contract, one source: CDYKPKFVXBXDO47DB7SE7ZEMNMFRVQF5CO3TWVAWTUYKAPM5WYP6EBPN
+  tx a8b2283d013734a970cc572457badebfdd5640834725d3fbae22adf53824a3d8
+PTSI: CDEK4HKIO637I57CYUPWIB2YXWEORQM2DPO3XJM6Z4SEOAXM3CEMG5QH
+  tx 82814e9dacfef0417b906b8b93984edc671612bcc827b70ff536fb1e893b3bde
+vault: CCQFKLZAEUTKEUZNYVCC5IIWSFMKVR4A5LBLUWLINIXPDKDSI6KCTZKX
+  tx 59aed5db3904fd964b031de70da094b681dd1527e1d6e27dd357680565a9ac7f
 PTSI names its vault
-  tx 6c93fa2f3483962a944b13e28e705bd7525254cc709575774c1259a42177292c
-  https://stellar.expert/explorer/testnet/tx/6c93fa2f3483962a944b13e28e705bd7525254cc709575774c1259a42177292c
+  tx b74aff48a12adb754f6f82a9081f28fde738c3a31739174698300bfcddfcbcd7
+  https://stellar.expert/explorer/testnet/tx/b74aff48a12adb754f6f82a9081f28fde738c3a31739174698300bfcddfcbcd7
 
 ## The rules it refuses, even from its admin
 the limits of two sources, 90% and 1% a day
@@ -42,91 +42,91 @@ one answer out of a list of two
 
 ## A loan
 borrower takes 1000 test bonds
-  tx 93339b0bc3e152688eef7e6db00e7990219ac6b7e8572b9479bef9b0d69ddd22
-  https://stellar.expert/explorer/testnet/tx/93339b0bc3e152688eef7e6db00e7990219ac6b7e8572b9479bef9b0d69ddd22
+  tx d37f7e9522bcec0ad93b357ac0a1e4970133c69d8d05d7b005da99c97552dd37
+  https://stellar.expert/explorer/testnet/tx/d37f7e9522bcec0ad93b357ac0a1e4970133c69d8d05d7b005da99c97552dd37
 borrower locks them
-  tx 4dc79e9d19a2eda3fff98806347a0001dba8a51d13a3950fb6b36f4d385e282a
-  https://stellar.expert/explorer/testnet/tx/4dc79e9d19a2eda3fff98806347a0001dba8a51d13a3950fb6b36f4d385e282a
+  tx 0af892dfd17eae6b71c9d1f99e3f1e8207bcafd028e7d4924c303a07d3d25a61
+  https://stellar.expert/explorer/testnet/tx/0af892dfd17eae6b71c9d1f99e3f1e8207bcafd028e7d4924c303a07d3d25a61
 borrower asks for 759.5000001
   refused: Error(Contract, #4) AboveLimit, in simulation, not sent
 borrower gets 759.50 PTSI, 70% of what the bonds are worth
-  tx 0e0d3b9bca29ce58984b29a374ee388dd614b9e65fccf9d6164053ab8af5c865
-  https://stellar.expert/explorer/testnet/tx/0e0d3b9bca29ce58984b29a374ee388dd614b9e65fccf9d6164053ab8af5c865
+  tx 59ce3fd0af31d167f613e4f4fa8b1006a823f2cf9e33a58e17fbfc09e03169ea
+  https://stellar.expert/explorer/testnet/tx/59ce3fd0af31d167f613e4f4fa8b1006a823f2cf9e33a58e17fbfc09e03169ea
 holder takes 100 test bonds
-  tx b3a97c69f154d7a9f80963b7565718f87488655b595459e11313673cc8ce2673
-  https://stellar.expert/explorer/testnet/tx/b3a97c69f154d7a9f80963b7565718f87488655b595459e11313673cc8ce2673
+  tx 6f3dc9230773f77ece3ff12d08f5a2902f56d38ee62cd2bba16a1096091d1dd1
+  https://stellar.expert/explorer/testnet/tx/6f3dc9230773f77ece3ff12d08f5a2902f56d38ee62cd2bba16a1096091d1dd1
 holder sells them to the vault, which leaves a reserve
-  tx bed79749595f3ba9c8a5bca715370a0f23ca2f70253316b95e4fba5cd419c477
-  https://stellar.expert/explorer/testnet/tx/bed79749595f3ba9c8a5bca715370a0f23ca2f70253316b95e4fba5cd419c477
+  tx bd542a5e8029727e9bf96f6207561d5ccd0fe0bc3832cf46c420e3ae18422f1c
+  https://stellar.expert/explorer/testnet/tx/bd542a5e8029727e9bf96f6207561d5ccd0fe0bc3832cf46c420e3ae18422f1c
 
 ## The only source says 1% less
 Reflector stand-in says 1.07415
-  tx a3f9db1b61d7b73684e45c5120765e1e865a7439182d43a94e37aa7380d4b4d9
-  https://stellar.expert/explorer/testnet/tx/a3f9db1b61d7b73684e45c5120765e1e865a7439182d43a94e37aa7380d4b4d9
+  tx b5c86d4159ba192b70c1bdc0ea86a940fde765c56c27bdcee86500f83de1dd80
+  https://stellar.expert/explorer/testnet/tx/b5c86d4159ba192b70c1bdc0ea86a940fde765c56c27bdcee86500f83de1dd80
 holder sells one more bond
   refused: Error(Contract, #6) PriceDeviation, in simulation, not sent
 holder redeems 10 PTSI
   refused: Error(Contract, #6) PriceDeviation, in simulation, not sent
 holder leaves with 10 PTSI by `exit`, which asks no source
-  tx 63d5b4060534063a2025b53ab9a253cf3dd010d6564c99a5f6e9115c9ff307ab
-  https://stellar.expert/explorer/testnet/tx/63d5b4060534063a2025b53ab9a253cf3dd010d6564c99a5f6e9115c9ff307ab
+  tx 10876dd5c4ad8ba249e0f5e0f14fa2ba26aafa7735903800711cdb5a8ad8c725
+  https://stellar.expert/explorer/testnet/tx/10876dd5c4ad8ba249e0f5e0f14fa2ba26aafa7735903800711cdb5a8ad8c725
 borrower pays everything back
-  tx 28a9c2e70a55ccd1ec80d2119f8c3176ea459a9af6f4e4b225a90d13f1f4a1b2
-  https://stellar.expert/explorer/testnet/tx/28a9c2e70a55ccd1ec80d2119f8c3176ea459a9af6f4e4b225a90d13f1f4a1b2
+  tx db9397123329dd337bd99eef63d3fd6cbd4944e8685e0b79ecde300569956a62
+  https://stellar.expert/explorer/testnet/tx/db9397123329dd337bd99eef63d3fd6cbd4944e8685e0b79ecde300569956a62
 borrower takes every bond out
-  tx 8c8d602e0e4c7bd00a05ce730f486a9530f844e12a30806ede53b42af2863ec8
-  https://stellar.expert/explorer/testnet/tx/8c8d602e0e4c7bd00a05ce730f486a9530f844e12a30806ede53b42af2863ec8
+  tx 9448d4ca75ec37c3ce8c108cb3c848eecb8eb94848d9b523da89fab739ba3fbb
+  https://stellar.expert/explorer/testnet/tx/9448d4ca75ec37c3ce8c108cb3c848eecb8eb94848d9b523da89fab739ba3fbb
 
 ## S-2: a loan near its limit, with two sources
-test bond: CAVAVQMGFA4SYCPQU5YD46MKU6AYGTYX5CAWYGVZ6PVIS37XBD32BVFF
-  tx c2735271f73e140a6b093bc080801555df2b868f8415b4350e349c388ad3af2f
-Reflector stand-in: CBEMSLI45MDFWF4VWKGAS6TKIXKIBXNIDHY5CIGRLJRSJSM5B6XVRCM4
-  tx d7940a35ca787a21e443d2f8d919229da6ddb45c8d84707817277167a7d16ec3
-RedStone stand-in: CAALIZSTCD5NLLAIQFF3P5PSCLWLO36HLVMYYPOLMYBUVSG3D5WNH7OY
-  tx b247ea42e9ddc67128025107de2b851c7ef2b13b0c22c60c50b8a5ed0f1dd6f2
+test bond: CDWUOM36W2WQGOGPWHMTZTCZGHWUNOPDKEJFS7XTFFJRYG3UR4S7IQZ4
+  tx 01f8056d20c8450ea63b40679c8c95cb0fe6a20fc52c5828fc1a8d045b047e09
+Reflector stand-in: CAXRBNZ46674PSB4PVNOMYOKOG75TNHJD7QNNHH2IVLZYD6WS7FSODRF
+  tx 8c6892e04d76aef4479d1bee6b25668e7dd5cc138b3126cb2fe245469ef12987
+RedStone stand-in: CDAYNLSYFKZBPB6FAEGDJZKGC3R7AWQFZ7EBYKFNTGHZED3LMYGNGSVF
+  tx 3ec143d293f9ef6996967f58935ac82ca4837c9aeb56b165f79dc7b7b797eb52
 Reflector stand-in says 1.085
-  tx 48f7b9de622f3f6dae77b4658f2bfbe5896643293ab5e2685a1a643027b01c11
-  https://stellar.expert/explorer/testnet/tx/48f7b9de622f3f6dae77b4658f2bfbe5896643293ab5e2685a1a643027b01c11
+  tx eddafacd32c3203263d97972f9f702f13b007b2422e9b824f84223408cd2008d
+  https://stellar.expert/explorer/testnet/tx/eddafacd32c3203263d97972f9f702f13b007b2422e9b824f84223408cd2008d
 RedStone stand-in says 1.085
-  tx 245ccf0aceb7c66e170c36c9a2cf694021a26e6c752d57474de66c50d138557a
-  https://stellar.expert/explorer/testnet/tx/245ccf0aceb7c66e170c36c9a2cf694021a26e6c752d57474de66c50d138557a
-price contract, 2 sources: CC7CRATSSVPYBCZ3ZTGKM6GKYF4VBC6FKLTJZTKVK4CU77L7KMTIZ667
-  tx 85925e377dbbe14fcfabd939da66781881a228726b9b2238107f9a35f3997495
-PTSI: CCQBHXVQOCKBWND42I4FTTQZVEVBZKHAJLUZAM5BF4UVUAR4TG7XBIXS
-  tx f28456a510ceea21740a57e7d0cb9de6d4d7f2f605ed90179e943fb93b888194
-vault: CAOTPBWF346P65URV2Z62SHWRSTQ6SA6RIQ2FL5NDFUESQQTUKOS5ETD
-  tx a204717af1bdd3c9306ab13e4f4549a16b0348d691de1b5e49baaf3ae5724a6b
+  tx b2312f44acf24ff753c1d3fe2d7f9527e28f2e3e4e6f7961d6b253f755552545
+  https://stellar.expert/explorer/testnet/tx/b2312f44acf24ff753c1d3fe2d7f9527e28f2e3e4e6f7961d6b253f755552545
+price contract, 2 sources: CBCB5KS66ZSFX3YPWQF2MLFHBLGLQSAYARSXQDVZWI2VFWMOXYCPC4PF
+  tx 1636cd868eba436dd428965fe8ca858920f5c88b617b8507f6e8fd51796365d2
+PTSI: CBOFTH4CC5SDJNDLYSYQ75RZKJM52RH7DMAVMNUQJG2RX5EPH4XMDDO6
+  tx a45ddbf60615352f8042ead4165f7716faf6a1508086ae4bbcedd8829b277df9
+vault: CBVWMK6EGLYXDTHGIFD7746KNZIVWXTEMD2E4QSC4XM26JNN5QQVD3L6
+  tx da62524536ac719c9f74d68b9bd12bdb085f12e78555c1cca9c8a16e1e767c96
 PTSI names its vault
-  tx 9f87c73293d5d2e839836bbb858ec8f87b8c69b27db9b151fc4ea22fc9fb654b
-  https://stellar.expert/explorer/testnet/tx/9f87c73293d5d2e839836bbb858ec8f87b8c69b27db9b151fc4ea22fc9fb654b
+  tx 1236ea4a6f04246db6102609db090744feca7577b9af68ecbf7d2534fc77e219
+  https://stellar.expert/explorer/testnet/tx/1236ea4a6f04246db6102609db090744feca7577b9af68ecbf7d2534fc77e219
 borrower takes 1000 test bonds
-  tx 4449e42f31e862befbac3a7fb1dfce20a043083164ae7fe9b46fd1e5b895e060
-  https://stellar.expert/explorer/testnet/tx/4449e42f31e862befbac3a7fb1dfce20a043083164ae7fe9b46fd1e5b895e060
+  tx fa767efd4b0d003d0ea8d03d235f05718de0318ea01a672c8f74513fc72648c8
+  https://stellar.expert/explorer/testnet/tx/fa767efd4b0d003d0ea8d03d235f05718de0318ea01a672c8f74513fc72648c8
 borrower locks them
-  tx 8e97b74f8d4e4d415fef3fedcf735fc35dabb5d4bafdfa2c395700beb7cec275
-  https://stellar.expert/explorer/testnet/tx/8e97b74f8d4e4d415fef3fedcf735fc35dabb5d4bafdfa2c395700beb7cec275
+  tx e732130c38ced04827c93252ba406f15ac9652e793c1b3258b3644bdb71a2867
+  https://stellar.expert/explorer/testnet/tx/e732130c38ced04827c93252ba406f15ac9652e793c1b3258b3644bdb71a2867
 borrower gets 976.50 PTSI, 90%
-  tx 8b7e123d7b4068bd6fbeb1eb7d20c14b40a0622b779ff745f967482e09b38807
-  https://stellar.expert/explorer/testnet/tx/8b7e123d7b4068bd6fbeb1eb7d20c14b40a0622b779ff745f967482e09b38807
+  tx 5785baf5918c94175b731c3db9e5bc760c24a17a2b329b30dad92cf40a8d8ad2
+  https://stellar.expert/explorer/testnet/tx/5785baf5918c94175b731c3db9e5bc760c24a17a2b329b30dad92cf40a8d8ad2
 the official value falls to 1.075235
-  tx baee2c0df34ea114bf91b3967ab025454b5bf37921cefc9b5155bb854011fb23
-  https://stellar.expert/explorer/testnet/tx/baee2c0df34ea114bf91b3967ab025454b5bf37921cefc9b5155bb854011fb23
+  tx f89e24817328de4e5aa5e03e13a9c523f6f46cb24100a45197e480599e523439
+  https://stellar.expert/explorer/testnet/tx/f89e24817328de4e5aa5e03e13a9c523f6f46cb24100a45197e480599e523439
 Reflector stand-in says 1.075235
-  tx 7d78cd1a3001590f1e7b50a1e011edd0b63c0af4003a91d761a2c5f54751d3a9
-  https://stellar.expert/explorer/testnet/tx/7d78cd1a3001590f1e7b50a1e011edd0b63c0af4003a91d761a2c5f54751d3a9
+  tx 1763284cb34b1c8ce5b42f84af15b680b41bb3dfbb07ddbebc9cac8a87938742
+  https://stellar.expert/explorer/testnet/tx/1763284cb34b1c8ce5b42f84af15b680b41bb3dfbb07ddbebc9cac8a87938742
 RedStone stand-in says 1.075235
-  tx 22cb4a1f628ee393ef9f6848d4b8e1ca252acd9693826bd63c6ea40b0946ecca
-  https://stellar.expert/explorer/testnet/tx/22cb4a1f628ee393ef9f6848d4b8e1ca252acd9693826bd63c6ea40b0946ecca
+  tx 7aff35c25e421c96e6bafa29c2a8db60613aa1d450c4b7e7115ada96f0686be4
+  https://stellar.expert/explorer/testnet/tx/7aff35c25e421c96e6bafa29c2a8db60613aa1d450c4b7e7115ada96f0686be4
 anybody reports the loan over the line
-  tx 0b3f1243f2d79c168f932832d22c94efc9a9585df8d0601d477ed344d4583cb0
-  https://stellar.expert/explorer/testnet/tx/0b3f1243f2d79c168f932832d22c94efc9a9585df8d0601d477ed344d4583cb0
-over_limit_since: 1798682437
+  tx 772a52410d180bb70732bde387d898c06a7f231ddef6547747f151c0a5d66377
+  https://stellar.expert/explorer/testnet/tx/772a52410d180bb70732bde387d898c06a7f231ddef6547747f151c0a5d66377
+over_limit_since: 1798707507
 borrower pays 1 back, which is not enough
-  tx c184565ad63c44fba2fddfdd8f3fa43f51691af007efb4de4f38629168dd7e35
-  https://stellar.expert/explorer/testnet/tx/c184565ad63c44fba2fddfdd8f3fa43f51691af007efb4de4f38629168dd7e35
+  tx ec4fb02a8f4ac5b5dd7d2da84bb3f8a26d0634a0ea5b1b79bc5a3b7dff878102
+  https://stellar.expert/explorer/testnet/tx/ec4fb02a8f4ac5b5dd7d2da84bb3f8a26d0634a0ea5b1b79bc5a3b7dff878102
 borrower pays 20 more
-  tx 72f979f40d837eb30369b959f624f303f1ad0ba19c285636ee3540c739ec7d98
-  https://stellar.expert/explorer/testnet/tx/72f979f40d837eb30369b959f624f303f1ad0ba19c285636ee3540c739ec7d98
+  tx 7add757b46c34dd03a913b4f439f3b83f67ab788b0dd4b58e2c2197d3c365f45
+  https://stellar.expert/explorer/testnet/tx/7add757b46c34dd03a913b4f439f3b83f67ab788b0dd4b58e2c2197d3c365f45
 over_limit_since: nothing, with the loan still open. The next time somebody reports it, a new day starts
 
 Every step gave the expected result.
