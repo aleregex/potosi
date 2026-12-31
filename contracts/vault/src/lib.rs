@@ -518,7 +518,8 @@ impl Vault {
         storage::agent(&env, &user)
     }
 
-    /// When the position was reported over the close line, if it was.
+    /// When the position was reported over the close line, if it was. `close`
+    /// says whether that still counts.
     pub fn over_limit_since(env: Env, user: Address) -> Option<u64> {
         storage::over_limit_since(&env, &user)
     }
