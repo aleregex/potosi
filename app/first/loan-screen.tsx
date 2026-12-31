@@ -9,7 +9,7 @@ import { BUTTON, BUTTON_SHAPE } from "./action-button";
 import { useFigures } from "./figures";
 import { Meter, useLimit } from "./limit-bar";
 import { missingOf } from "./missing";
-import { PlaceButton, PlaceFigure, PlaceScreen, type AtPlaceNow } from "./place-screen";
+import { PlaceButton, PlaceFigure, PlaceScreen, PlaceWords, type AtPlaceNow } from "./place-screen";
 
 /** The second place: how much can be borrowed against the bonds, how much of that is in use, borrowing and giving back. */
 export function LoanScreen() {
@@ -20,6 +20,7 @@ export function LoanScreen() {
         const none = statement.bonds === 0n && statement.owed === 0n;
         return {
           figure: <Room now={now} none={none} />,
+          saysPrice: isPaused(now),
           document: none ? undefined : <Use now={now} />,
           buttons: none ? <ToBonds /> : <Buttons now={now} />,
           quiet: <Quiet now={now} none={none} />,
@@ -29,7 +30,7 @@ export function LoanScreen() {
   );
 }
 
-/** With no price to lend at there is no figure to say, and none is made up. */
+/** With no price to lend at there is no figure to say: the place says so in words. */
 const isPaused = ({ visit: { statement } }: AtPlaceNow) => statement.limit === 0n && statement.bonds > 0n;
 
 function Room({ now, none }: { now: AtPlaceNow; none: boolean }) {
@@ -45,8 +46,9 @@ function Room({ now, none }: { now: AtPlaceNow; none: boolean }) {
       {statement.owed > 0n && limit.state === "calm" ? <p data-testid="limit-calm">{limit.text}</p> : null}
     </>
   );
+  if (isPaused(now)) return <PlaceWords now={now} title={copy.header.nav.loan} about={about} testId="available" words={now.updating ? copy.prices.failed : copy.account.notNow.price} />;
   return (
-    <PlaceFigure now={now} title={t.title} about={about} testId="available" figure={isPaused(now) ? "—" : money(statement.available)}>
+    <PlaceFigure now={now} title={t.title} about={about} testId="available" figure={money(statement.available)}>
       <p className="text-body leading-[1.4] text-muted" data-testid={none ? "bonds-first" : "loan-terms"}>
         {none ? t.first : t.terms}
       </p>

@@ -325,8 +325,10 @@ describe("the three places", () => {
     });
     vi.spyOn(MockClient.prototype, "limit").mockResolvedValue({ maxDebt: 0n, available: 0n, overLimit: false } as never);
     show(<LoanScreen />);
-    expect(await text("not-now")).toContain("no se pueden pedir dólares");
-    expect(await text("available")).toBe("—");
+    // In words, once, where the figure would be.
+    expect(await text("available")).toBe("Ahora no se pueden pedir dólares: el precio oficial es demasiado viejo o no coincide con las otras fuentes.");
+    expect(screen.queryByTestId("not-now")).toBeNull();
+    expect(screen.getByRole("main").textContent).not.toContain("—");
     expect(screen.getByTestId("go-exit")).toBeTruthy();
     expect(screen.queryByTestId("limit-share")).toBeNull();
     fireEvent.click(screen.getByTestId("go-get"));

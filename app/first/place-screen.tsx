@@ -32,6 +32,8 @@ export interface AtPlaceNow {
 interface Parts {
   /** The one large figure and what goes with it. */
   figure: ReactNode;
+  /** It already says that there is no price, so the notice over it does not. */
+  saysPrice?: boolean;
   /** One or two buttons, side by side. `stacked`: with names too long for that on a phone. */
   buttons: ReactNode;
   stacked?: boolean;
@@ -62,7 +64,7 @@ export function PlaceScreen({ path, children }: { path: string; children: (now: 
   const refresh = usePriceRefresh();
   if (visit === null) return <Reading />;
   const updating = refresh.state === "updating";
-  const { figure, document, fills = false, buttons, stacked = false, quiet, after } = children({ visit, sheet, operations: data, unread: failed, updating });
+  const { figure, saysPrice = false, document, fills = false, buttons, stacked = false, quiet, after } = children({ visit, sheet, operations: data, unread: failed, updating });
   return (
     <>
       <Page>
@@ -72,7 +74,7 @@ export function PlaceScreen({ path, children }: { path: string; children: (now: 
               {updating ? <PriceMessage {...refresh} at="room" /> : null}
               <div className="flex flex-col gap-3 empty:hidden">
                 {updating ? null : <PriceMessage {...refresh} at="room" />}
-                <NotNow visit={visit} updating={updating} />
+                <NotNow visit={visit} priceToo={!updating && !saysPrice} />
               </div>
               {figure}
             </div>
@@ -141,12 +143,12 @@ function OnItsWay({ visit, sheet }: { visit: Visit; sheet: SheetState }) {
   return sheet.view === null ? <PendingLine visit={visit} open={sheet.show} /> : null;
 }
 
-/** What stands in the way from outside the account. While new prices are on their way nothing did yet. */
-function NotNow({ visit, updating }: { visit: Visit; updating: boolean }) {
+/** What stands in the way from outside the account. `priceToo`: also that there is no price, which is not said while new ones are on their way. */
+function NotNow({ visit, priceToo }: { visit: Visit; priceToo: boolean }) {
   const { copy } = useCopy();
   const missing = missingOf(visit);
   const t = copy.account.notNow;
-  const why = missing.deposit === "stopped" ? t.stopped : missing.get === "price" && !updating ? t.price : null;
+  const why = missing.deposit === "stopped" ? t.stopped : missing.get === "price" && priceToo ? t.price : null;
   return why === null ? null : (
     <p className={BANNER} data-testid="not-now">
       {why}
@@ -154,9 +156,15 @@ function NotNow({ visit, updating }: { visit: Visit; updating: boolean }) {
   );
 }
 
-/** What the place is about, in one large figure with its cents smaller. A screen reader hears it whole. */
-export function PlaceFigure({ now: { visit, sheet }, title, about, testId, children, figure }: { now: AtPlaceNow; title: string; about?: ReactNode; testId: string; figure: string; children?: ReactNode }) {
-  const [, whole, cents] = /^(.*)([.,]\d\d)$/.exec(figure) ?? ["", figure, ""];
+interface Heading {
+  now: AtPlaceNow;
+  title: string;
+  /** Behind the button beside the title. */
+  about?: ReactNode;
+  testId: string;
+}
+
+function PlaceHeading({ now: { visit, sheet }, title, about, testId, children }: Heading & { children: ReactNode }) {
   return (
     <section data-testid="certificate" className="flex flex-col gap-2">
       <div className="relative flex h-9 items-center justify-between gap-3">
@@ -170,12 +178,33 @@ export function PlaceFigure({ now: { visit, sheet }, title, about, testId, child
         </div>
         <OnItsWay visit={visit} sheet={sheet} />
       </div>
-      <p className="numeric text-[56px] font-semibold leading-none tracking-[-0.04em] lg:text-[72px]" data-testid={testId}>
+      {children}
+    </section>
+  );
+}
+
+/** What the place is about, in one large figure with its cents smaller. A screen reader hears it whole. */
+export function PlaceFigure({ children, figure, ...heading }: Heading & { figure: string; children?: ReactNode }) {
+  const [, whole, cents] = /^(.*)([.,]\d\d)$/.exec(figure) ?? ["", figure, ""];
+  return (
+    <PlaceHeading {...heading}>
+      <p className="numeric text-[56px] font-semibold leading-none tracking-[-0.04em] lg:text-[72px]" data-testid={heading.testId}>
         {whole}
         <span className="text-[0.5em] tracking-[-0.02em] text-muted">{cents}</span>
       </p>
       {children}
-    </section>
+    </PlaceHeading>
+  );
+}
+
+/** The same place while there is no figure to say: why, in words. */
+export function PlaceWords({ words, ...heading }: Heading & { words: string }) {
+  return (
+    <PlaceHeading {...heading}>
+      <p className="text-balance text-title font-semibold leading-[1.3]" data-testid={heading.testId}>
+        {words}
+      </p>
+    </PlaceHeading>
   );
 }
 
