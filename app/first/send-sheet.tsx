@@ -181,7 +181,7 @@ function Recipient({ value, onChange, onLeave, problem, test }: { value: string;
         className={`code min-h-12 w-full border bg-field px-3.5 text-body placeholder:text-muted/60 focus:outline-2 focus:!-outline-offset-2 focus:outline-ink ${problem !== null ? "border-danger" : "border-ink"}`}
       />
       {/* The line under the field is always there: what it says changes, and nothing moves. */}
-      <div className="flex min-h-11 flex-wrap items-center gap-x-4 text-small leading-[1.4]">
+      <div className="flex min-h-5 flex-wrap items-center gap-x-4 text-small leading-[1.4]">
         {problem !== null ? (
           <p id={said} role="alert" data-testid="send-to-problem" className="text-danger">
             {problem}
@@ -196,7 +196,7 @@ function Recipient({ value, onChange, onLeave, problem, test }: { value: string;
               // The link goes away with the press: the keyboard goes on from the field.
               document.getElementById("send-to")?.focus();
             }}
-            className="min-h-11 font-medium text-muted hover:text-ink"
+            className="-my-2 min-h-9 font-medium text-muted hover:text-ink"
           >
             {t.test}
           </button>

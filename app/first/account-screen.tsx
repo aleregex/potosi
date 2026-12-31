@@ -100,7 +100,7 @@ function Card({ href, testId, icon, title, text, opens }: { href: string; testId
       {/* The border breathes, slowly, and only where motion is welcome. */}
       {next ? <span aria-hidden="true" className="pointer-events-none absolute -inset-px border-2 border-primary motion-safe:animate-pulse motion-safe:[animation-duration:3s]" /> : null}
       <Link href={href} data-testid={`${testId}-link`} onClick={next ? () => openThere(href, opens) : undefined} className={`flex items-center gap-3 p-3 outline-offset-[-3px] ${next ? "hover:bg-primary/15" : "hover:bg-desk"}`}>
-        <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center border ${next ? "border-primary bg-primary text-on-primary" : "border-edge bg-desk"}`}>
+        <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center ${next ? "text-primary" : "text-ink"}`}>
           <Glyph name={icon} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
