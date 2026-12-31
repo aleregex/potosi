@@ -84,7 +84,7 @@ Admin of the four: `potosi-issuer`. That account needs 2 of 3 signatures since 0
 Two transactions that change nothing carry the signatures of its first and second keys
 ([`9744093e99494b5c408511e7a8df8e88c53c26bd137dce659797505c73d940aa`](https://stellar.expert/explorer/testnet/tx/9744093e99494b5c408511e7a8df8e88c53c26bd137dce659797505c73d940aa))
 and of its first and third ([`f0c880885cfc89e529cb01766da2bbe4ddc2c3603d83e21510161d6f88335fe2`](https://stellar.expert/explorer/testnet/tx/f0c880885cfc89e529cb01766da2bbe4ddc2c3603d83e21510161d6f88335fe2)).
-The three keys are the author's, on three devices ([evidence/admin-signers.json](evidence/admin-signers.json), [S-18](security.md#s-18)).
+Three different people hold one key each, on their own devices, by the owner's word, with neutral labels and no names ([evidence/admin-signers.json](evidence/admin-signers.json), [S-18](security.md#s-18)).
 The three stand-in sources, whose admin is
 `potosi-sources`, and the desk's test USDC are in [running.md](running.md#what-is-deployed-on-testnet).
 `pnpm proof` reads the hashes, the admins, the parameters and the vault's configuration from

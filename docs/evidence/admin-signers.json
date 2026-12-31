@@ -11,15 +11,15 @@
     {
       "key": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E",
       "who": "signer 2",
-      "relation": "the author"
+      "relation": "a co-signer, another person, not named"
     },
     {
       "key": "GCE5AOGRZYTZQ56NYQ5HW6HYTVRNYGA5RYYEIHBGDP22IMVG3ARNPKG3",
       "who": "signer 3",
-      "relation": "the author"
+      "relation": "a co-signer, another person, not named"
     }
   ],
-  "recordedAt": "2026-12-31T10:27:58.898Z",
+  "recordedAt": "2026-12-31T15:26:12.622Z",
   "transaction": {
     "hash": "7811d7a913680d64db193bb3d451ef93a2254edaafc8207501caa5c5242a7a7a",
     "createdAt": "2026-12-31T08:07:47Z",

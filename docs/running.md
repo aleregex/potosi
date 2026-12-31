@@ -337,7 +337,7 @@ pnpm helper:record --run https://github.com/aleregex/potosi/actions/runs/<number
 
 The admin of the testnet contracts, `potosi-issuer`, is a classic account that **needs 2 of 3 signatures since 2026-12-31, 08:07 UTC** ([`7811d7a9…`](https://stellar.expert/explorer/testnet/tx/7811d7a913680d64db193bb3d451ef93a2254edaafc8207501caa5c5242a7a7a)). Its own key signed with the second in [`9744093e…`](https://stellar.expert/explorer/testnet/tx/9744093e99494b5c408511e7a8df8e88c53c26bd137dce659797505c73d940aa) and with the third in [`f0c88088…`](https://stellar.expert/explorer/testnet/tx/f0c880885cfc89e529cb01766da2bbe4ddc2c3603d83e21510161d6f88335fe2), two transactions that change nothing.
 
-**One person holds the three keys**: they are the author's own, on three different devices, and [the record](evidence/admin-signers.json) says so with neutral labels. This protects against one device lost or copied, because the other two still sign and can replace its key. It does not protect against that person, and nobody else has to agree to anything. That the keys are on three devices is the author's word: the network cannot show it ([S-18](security.md#s-18)).
+**Three different people hold one key each**, on their own devices: the author and two co-signers, whom [the record](evidence/admin-signers.json) gives neutral labels and does not name. One device lost or copied signs nothing alone, and the other two still sign and can replace its key. It does not protect against two of the three agreeing: together they are the admin. Who holds each key is the owner's word: the network shows the three keys and not who holds them ([S-18](security.md#s-18)).
 
 The rest of this section is how it was done, how to undo it and what it stopped. The commands were rehearsed first, on 2026-12-27, on a throwaway account ([transaction `34732fe1…`](https://stellar.expert/explorer/testnet/tx/34732fe17588f7bce055ca8e45acebfb01ed17e36adb0570841450cabc0fbac6)) with the `stellar` CLI 26.1.0.
 
@@ -352,7 +352,7 @@ pnpm admin:signers --check   # signers, weights and thresholds; exits 0 only wit
 
 The script only reads the account. It prints what to paste: the two new keys, one `set-options` transaction with all the changes, the check, a transaction per new key that changes nothing and proves that it signs, and the way back.
 
-**With two other people**, each keeping their own key, which is safer than what testnet has. With three devices of one person the steps are the same, and that person does each part on its device. A signer needs no account and no funds.
+**With two other people**, each keeping their own key, as testnet has. With three devices of one person the steps are the same, and that person does each part on its device; it protects less, and the record has to say so. A signer needs no account and no funds.
 
 1. Each of them, on their own computer, with the [`stellar` CLI](https://developers.stellar.org/docs/tools/cli/install-cli):
 

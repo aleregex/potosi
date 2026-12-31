@@ -18,7 +18,7 @@ A regulated tokenized bond with issuer controls:
 - It is not a security and holds no value. Nothing backs it.
 - No yield accrues inside the token.
 - No KYC or identity checks: the allowlist is whatever the issuer says.
-- The issuer is one address for ever: it cannot be replaced, and the contract cannot be upgraded. On testnet it is an account that needs 2 of 3 signatures since 2026-12-31, whose three keys one person holds ([S-18](security.md#s-18)).
+- The issuer is one address for ever: it cannot be replaced, and the contract cannot be upgraded. On testnet it is an account that needs 2 of 3 signatures since 2026-12-31, whose three keys three different people hold, by the owner's word ([S-18](security.md#s-18)).
 
 It is meant for local tests and testnet only.
 

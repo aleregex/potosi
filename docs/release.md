@@ -161,7 +161,7 @@ Any one of these:
 - A failure in step 1, or a hash in step 5 that is not reproduced.
 - An open finding of high severity in [security.md](security.md#open-findings) that this release is meant to close.
 - A holder of the old vault, not the owner's own test account, who has not left or said that they know.
-- An admin that is a single key, if anybody but the owner is to use the vault: [S-18](security.md#s-18). `pnpm admin:signers --check` has to pass. Three keys of one person are enough for this list, and are not three people.
+- An admin that is a single key, if anybody but the owner is to use the vault: [S-18](security.md#s-18). `pnpm admin:signers --check` has to pass. On testnet three different people hold one key each, by the owner's word. Three keys of one person would pass the check too, and would not be three people.
 - `mint_price` or `redeem_price` of the new price contract refused after step 7.
 - `pnpm judge --live` not passing in full, or one of the five taps failing for a reason other than the network.
 - For real bonds: no review by somebody outside the project. This release was reviewed only by its author's own tools.
