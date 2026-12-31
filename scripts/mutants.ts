@@ -17,6 +17,9 @@
  * runs all of them on what the first did not catch: what a part of the tests
  * catches, all of them catch.
  *
+ * A test of TypeScript that only ran out of time did not notice the change. Those
+ * mutants run again at the end, one at a time, and the second outcome counts.
+ *
  * Exit status: 0 when every mutant left has a written reason, 1 when one has
  * none, 2 when it could not run.
  */
@@ -36,6 +39,7 @@ import {
   SUITES,
   testsOf,
   TYPESCRIPT_FILES,
+  vitestOutcome,
   withReasons,
   type Mutant,
   type MutationRecord,
@@ -50,7 +54,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const TEST_TIMEOUT_SECS = 240;
 
 type Found = Map<string, Mutant & { outcome: Outcome }>;
-type Ran = Pick<SuiteRecord, "tool" | "version" | "passes"> & { found: Found };
+type Ran = Pick<SuiteRecord, "tool" | "version" | "passes" | "rerun"> & { found: Found };
 
 function quickTests(crate: "price" | "vault"): string[] {
   // The two long property tests of the vault take 35 of its 40 seconds.
@@ -110,10 +114,12 @@ async function typescript(suite: TypescriptSuite, jobs: number): Promise<Ran> {
   const dir = mkdtempSync(join(tmpdir(), "potosi-mutants-"));
   try {
     const source = readFileSync(join(ROOT, target), "utf8");
+    let runs = 0;
     /** Whether the tests notice, or run out of time. */
     const test = (file: string, tests: string[]): Promise<Outcome> =>
       new Promise((done, fail) => {
-        const args = ["exec", "vitest", "run", "--config", "scripts/mutated.config.mts", "--bail=1", ...tests];
+        const report = join(dir, `run-${(runs += 1)}.json`);
+        const args = ["exec", "vitest", "run", "--config", "scripts/mutated.config.mts", "--bail=1", "--reporter=json", `--outputFile=${report}`, ...tests];
         const child = spawn("pnpm", args, { cwd: ROOT, stdio: "ignore", env: { ...process.env, POTOSI_MUTATED: target, POTOSI_MUTANT: file }, detached: true });
         let late = false;
         const timer = setTimeout(() => {
@@ -123,7 +129,11 @@ async function typescript(suite: TypescriptSuite, jobs: number): Promise<Ran> {
         child.on("error", fail);
         child.on("close", (code) => {
           clearTimeout(timer);
-          done(late ? "timeout" : code === 0 ? "missed" : "caught");
+          try {
+            done(vitestOutcome(late ? null : code, existsSync(report) ? readFileSync(report, "utf8") : null));
+          } catch (error) {
+            fail(error);
+          }
         });
       });
 
@@ -137,6 +147,7 @@ async function typescript(suite: TypescriptSuite, jobs: number): Promise<Ran> {
     for (const tests of passes) if ((await test(broken, tests)) !== "caught") throw new Error("the tests do not see the changed file");
 
     const found: Found = new Map();
+    const late: { name: string; changed: string }[] = [];
     const waiting = mutantsOf(target, source);
     const work = async () => {
       for (let next = waiting.shift(); next; next = waiting.shift()) {
@@ -148,11 +159,19 @@ async function typescript(suite: TypescriptSuite, jobs: number): Promise<Ran> {
         if (outcome !== "caught") outcome = await test(changed, passes[1]);
         if (found.has(nameOf(mutant))) throw new Error(`two mutants are called ${nameOf(mutant)}`);
         found.set(nameOf(mutant), { ...mutant, outcome });
+        if (outcome === "timeout") late.push({ name: nameOf(mutant), changed });
         if (outcome !== "caught") console.log(`${outcome.toUpperCase()}  ${nameOf(mutant)}`);
       }
     };
     await Promise.all(Array.from({ length: jobs }, work));
-    return { tool: "scripts/lib/mutation-ts.ts", version: process.version, passes: passes.map((tests) => `vitest run ${tests.join(" ")}`), found };
+    const rerun: NonNullable<SuiteRecord["rerun"]> = [];
+    for (const { name, changed } of late) {
+      const mutant = { ...found.get(name)!, outcome: await test(changed, passes[1]) };
+      found.set(name, mutant);
+      rerun.push(mutant);
+      console.log(`ALONE: ${mutant.outcome.toUpperCase()}  ${name}`);
+    }
+    return { tool: "scripts/lib/mutation-ts.ts", version: process.version, passes: passes.map((tests) => `vitest run ${tests.join(" ")}`), rerun, found };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
