@@ -24,6 +24,7 @@ import type {
   Receipt,
   ValueHistory,
 } from "../client";
+import { closeLine, closeSeizes } from "../close-line";
 import { TEST_USDC_CAP, deskQuote, type DeskTerms, type Purchase } from "../desk";
 import { PotosiError, isPotosiError, type ErrorName } from "../errors";
 import type { ExitTerms } from "../exiting";
@@ -166,6 +167,8 @@ interface State {
   testUsdc: Map<Address, { held: bigint; given: bigint }>;
   agents: Map<Address, AgentGrant>;
   allowances: Map<Address, Allowance>;
+  /** When each position was reported over the close line. Only `close` writes it and clears it. */
+  overLimitSince: Map<Address, number>;
   /** The simulated PTSI/USDC pool. Nothing but `movePool` changes it. */
   pool: Reserves;
   /** The simulated lending pool. */
@@ -195,6 +198,15 @@ interface Detail {
   paidTo: Address | null;
   paidAmount: bigint;
 }
+
+/** What a call to `close` did. */
+export type Closing =
+  /** At or under the line: a clock that was running stops. */
+  | { result: "healthy" }
+  /** Over it, and nobody had said so: the clock starts. */
+  | { result: "reported"; since: number }
+  /** The caller paid the whole debt and got bonds for it. */
+  | { result: "closed"; paid: bigint; seized: bigint; price: bigint };
 
 export interface OracleTamper {
   /** Report this multiple of the official value (20000 = double). null clears it. */
@@ -235,6 +247,7 @@ function cloneState(state: State): State {
       ]),
     ),
     allowances: new Map([...state.allowances].map(([key, value]) => [key, { ...value }])),
+    overLimitSince: new Map(state.overLimitSince),
     lending: { ...state.lending },
     lenders: new Map([...state.lenders].map(([key, value]) => [key, { ...value }])),
   };
@@ -331,6 +344,7 @@ export class MockWorld {
       testUsdc: new Map(),
       agents: new Map(),
       allowances: new Map(),
+      overLimitSince: new Map(),
       pool: { ptsi: 500n * SCALE, usdc: 500n * SCALE },
       lending: { ptsiSupplied: 200n * SCALE, usdcSupplied: 500n * SCALE, usdcBorrowed: 0n },
       lenders: new Map(),
@@ -780,6 +794,22 @@ export class MockWorld {
     this.changed();
   }
 
+  // ------------------------------------------------- closing a loan over the line
+
+  /**
+   * The vault's `close`, which anybody can call: it reports a position over the
+   * close line, and once the report is `closeDelaySecs` old the caller pays the
+   * whole debt and gets bonds for it. It is not an operation of `PotosiClient`:
+   * only Break It uses it.
+   */
+  close(caller: Address, user: Address): Closing {
+    const draft = cloneState(this.state);
+    const done = doClose(draft, this.params, caller, user);
+    this.state = draft;
+    this.changed();
+    return done;
+  }
+
   // ------------------------------------------------------------ vault admin
   // Functions of the vault that only its admin can call, so they are not
   // operations of `PotosiClient`.
@@ -1020,6 +1050,37 @@ function doWithdraw(state: State, params: Params, user: Address, amount: bigint)
   position.collateral -= amount;
   sendBonds(state, user, amount);
   return priceUsed;
+}
+
+/** The checks in the order of the contract, and the first that fails decides. */
+function doClose(state: State, params: Params, caller: Address, user: Address): Closing {
+  requireVaultOpen(state);
+  requireNotHalted(state, user);
+  if (state.bondFrozen.has(caller)) throw new PotosiError("PositionFrozen");
+  requireNoUnbookedLoss(state);
+  const { mintPrice: price, mintPriceError } = readPrice(state, params);
+  if (price === null) throw new PotosiError(mintPriceError ?? "NotEnoughOracles");
+  const position = positionOf(state, user);
+  if (!closeLine(position, price, params).over) {
+    state.overLimitSince.delete(user);
+    return { result: "healthy" };
+  }
+  const since = state.overLimitSince.get(user);
+  if (since === undefined) {
+    state.overLimitSince.set(user, state.now);
+    return { result: "reported", since: state.now };
+  }
+  if (state.now - since < params.closeDelaySecs) throw new PotosiError("NotClosable");
+
+  const paid = position.debt;
+  const seized = closeSeizes(position, price);
+  debit(state.ptsi, caller, paid);
+  state.ptsiSupply -= paid;
+  position.debt = 0n;
+  position.collateral -= seized;
+  sendBonds(state, caller, seized);
+  state.overLimitSince.delete(user);
+  return { result: "closed", paid, seized, price };
 }
 
 /** What a redemption charges for a bond, and the price the threshold of its target is measured at. */
