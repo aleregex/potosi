@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MockClient, MockWorld, PotosiError, SCALE, TEST_WALLET_BONDS, heldByDebt, limitUse, mockBackend, saveRefusal, tabStore, type AccountAction, type ErrorName, type Locale, type PollarAccess } from "@/lib/potosi";
+import { MockClient, MockWorld, PotosiError, SCALE, TEST_USDC, TEST_WALLET_BONDS, heldByDebt, limitUse, mockBackend, saveRefusal, tabStore, type AccountAction, type Backend, type Desk, type ErrorName, type Locale, type PollarAccess } from "@/lib/potosi";
 import { accountsNamed } from "@/lib/tester-issue";
 import { renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
@@ -467,7 +467,8 @@ describe("without bonds", () => {
       none: "Todavía no tienes bonos. Cuando los tengas, rinden 2,92% al año.",
       send: "No tienes dólares para enviar.",
       loan: "Ir a Préstamo",
-      desk: "Comprar con USDC de prueba",
+      usdc: "Recibir 1.000 USDC de prueba",
+      buyBonds: "Comprar bonos",
       test: "En la red real comprarías bonos con dólares. Aquí puedes recibir unos de prueba.",
       buy: "Los bonos se compran con dólares, a quien los emite o en un mercado, y después aparecen aquí.",
       submit: "Recibir 1.000 bonos de prueba",
@@ -482,7 +483,8 @@ describe("without bonds", () => {
       none: "You have no bonds yet. Once you do, they earn 2.92% a year.",
       send: "You have no dollars to send.",
       loan: "Go to Loan",
-      desk: "Buy with test USDC",
+      usdc: "Get 1,000 test USDC",
+      buyBonds: "Buy bonds",
       test: "On the real network you would buy bonds with dollars. Here you can get test ones.",
       buy: "Bonds are bought with dollars, from whoever issues them or on a market, and then they appear here.",
       submit: "Get 1,000 test bonds",
@@ -496,21 +498,26 @@ describe("without bonds", () => {
   const title = () => screen.getByRole("heading", { level: 1 }).textContent;
   const LOCALES = ["es", "en"] as const;
 
-  it.each(LOCALES)("shows in %s the bonds at zero, with the test ones as the main button and buying beside it", async (locale) => {
+  it.each(LOCALES)("shows in %s the bonds at zero, with test USDC as the one button, and then buying with it", async (locale) => {
     const t = COPY[locale];
-    show(<BondsScreen />, locale, NEW);
-    expect(await text("get-bonds")).toBe(t.submit);
+    const shown = show(<BondsScreen />, locale, NEW);
+    expect(await text("get-usdc")).toBe(t.usdc);
     expect(title()).toBe(t.title);
     expect(await text("no-bonds")).toBe(t.none);
     expect(await text("value")).toBe(t.zero);
-    expect(await text("buy-bonds")).toBe(t.desk);
     // Nothing of its own to draw yet: a sentence, and nothing that looks like data.
     expect(await screen.findByTestId("growth-empty")).toBeTruthy();
     expect(screen.queryByTestId("growth-line")).toBeNull();
-    const live = within(screen.getByTestId("main-buttons")).getAllByRole("button");
-    expect(live.map(({ dataset }) => dataset.testid)).toEqual(["get-bonds", "buy-bonds"]);
-    expect(live.map(({ className }) => className.includes("bg-primary"))).toEqual([true, false]);
-    for (const id of ["yearly-rate", "bonds-from", "row-bonds", "debt-line", "go-sell"]) expect(screen.queryByTestId(id)).toBeNull();
+    const live = () => within(screen.getByTestId("main-buttons")).getAllByRole("button");
+    expect(live().map(({ dataset, className }) => [dataset.testid, className.includes("bg-primary")])).toEqual([["get-usdc", true]]);
+    // Nothing gives bonds for nothing, and nothing says where they come from while there is a step to take.
+    for (const id of ["get-bonds", "where-bonds-come-from", "yearly-rate", "bonds-from", "row-bonds", "debt-line", "go-sell"]) expect(screen.queryByTestId(id)).toBeNull();
+    shown.unmount();
+    world.usdcFaucet(NEW, TEST_USDC);
+    show(<BondsScreen />, locale, NEW);
+    expect(await text("buy-bonds")).toBe(t.buyBonds);
+    expect(live().map(({ dataset, className }) => [dataset.testid, className.includes("bg-primary")])).toEqual([["buy-bonds", true]]);
+    expect(await text("value")).toBe(t.zero);
   });
 
   it.each(LOCALES)("says in %s, on the account, that there is nothing to send and where dollars come from, and receiving works", async (locale) => {
@@ -541,9 +548,17 @@ describe("without bonds", () => {
     expect(screen.getByRole("main").textContent).not.toMatch(/prueba|test/i);
   });
 
-  it.each(LOCALES)("works, fails in one sentence and gets there on the second try, in %s", async (locale) => {
+  /** Testnet while no desk is recorded: `SorobanClient.sellsBonds` is false then, and the bonds come from their own faucet. */
+  class NoDesk extends MockClient {
+    override readonly sellsBonds = false;
+    override async desk(): Promise<Desk> {
+      return { available: false };
+    }
+  }
+
+  it.each(LOCALES)("where nobody sells bonds the free ones work, fail in one sentence and get there on the second try, in %s", async (locale) => {
     const t = COPY[locale];
-    const mock = mockBackend(world);
+    const mock: Backend = { ...mockBackend(world), client: (account) => new NoDesk(world, account ?? "visitor") };
     let settle: { pass: () => void; fail: (error: Error) => void };
     const takeTestBonds = vi.fn(async (account: string, amount: bigint) => {
       await new Promise<void>((pass, fail) => (settle = { pass, fail }));

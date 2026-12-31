@@ -43,7 +43,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:3000, press **Start** and then **Start with a test account** (**Empezar** and **Empezar con una cuenta de prueba** if your browser is in Spanish). This is the simulated mode: an in-memory model of the contracts that follows the real rules. A test account is created for you. It starts with no bonds: press **Get 1,000 test bonds** (**Recibir 1.000 bonos de prueba**) to go on.
+Open http://localhost:3000, press **Start** and then **Start with a test account** (**Empezar** and **Empezar con una cuenta de prueba** if your browser is in Spanish). This is the simulated mode: an in-memory model of the contracts that follows the real rules. A test account is created for you. It starts with nothing: press **Get 1,000 test USDC** (**Recibir 1.000 USDC de prueba**), and then **Buy bonds** (**Comprar bonos**), which buys them with that USDC and locks them.
 
 To check that a fresh clone works from start to finish, `pnpm rehearse` runs these commands in a temporary clone; the recorded run in [docs/evidence/clean-clone.md](evidence/clean-clone.md) is of one commit and says which: it speaks for that commit and not for later ones.
 
@@ -456,7 +456,7 @@ The automated tests use a stand-in that answers in the place of the wallet exten
 On https://potosi-lemon.vercel.app/login, once for each of the three:
 
 1. Enter with the button of the table. For **Use my wallet**, set the extension to testnet first, and choose it in the list. For **Use my fingerprint or face**, choose **Create one** the first time.
-2. **Get 1,000 test bonds**. In **Loan**, **Borrow**, which locks the bonds and then lends: two confirmations. Then **Pay back** with **Max**, and on that receipt **Unlock my bonds** with **Max**. All of it is needed, in one account.
+2. **Get 1,000 test USDC**, then **Buy bonds**, which buys them and then locks them: two confirmations. In **Loan**, **Borrow**. Then **Pay back** with **Max**, and on that receipt **Unlock my bonds** with **Max**. All of it is needed, in one account.
 3. Copy the account's address, which starts with `G` (**Home**, **Receive**, **Copy the address**), and run the one that fits, in a clone:
 
    ```bash
@@ -518,10 +518,10 @@ For the owner. It needs a network and no key.
 What to ask of a tester, on https://potosi-lemon.vercel.app. Without step 5 the loan is not complete, and the command below refuses it:
 
 1. **Start**, then **Enter without signing in**.
-2. **Get 1,000 test bonds**.
-3. **Loan**, **Borrow**, and the button with the amount. It takes two steps, which the screen names: the bonds are locked, and the dollars arrive. Then **Done**.
+2. **Get 1,000 test USDC**, then **Buy bonds** and the button with the amount. It takes two steps, which the screen names: the bonds are bought, and they are locked. Then **Done**.
+3. **Loan**, **Borrow**, and the button with the amount. Then **Done**.
 4. **Pay back**, all of it.
-5. On that receipt, **Unlock my bonds** and not **Done**; then **Unlock 1,000 bonds**.
+5. On that receipt, **Unlock my bonds** and not **Done**; then the button that unlocks them all.
 6. On the last receipt, **Say it on GitHub**. Whoever closed it finds the same link at the foot of `/free`, in the same browser. It needs a GitHub account: GitHub asks whoever is not signed in to do so first, and then opens a new issue of this repository, in English, with their account already written. **Tick the box beside the link first** (to agree to be named by their GitHub user name): without it the issue does not hold the sentence that agrees, and the command below refuses it. They press the button that creates it.
 
 Then, with the number of that issue:

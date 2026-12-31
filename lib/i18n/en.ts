@@ -477,11 +477,11 @@ export const en: Copy = {
     send: "Send",
     receive: "Receive",
     /** What the figure of Home is made of, behind the figure. */
-    parts: { bonds: "Bonds", dollars: "Dollars", owed: "You owe" },
+    parts: { bonds: "Bonds", usdc: "USDC", dollars: "Dollars", owed: "You owe", usdcNote: "The USDC is test USDC, counted at one dollar." },
     address: "Your address",
     copy: "Copy",
     /** The two cards of Home: what the bonds earn, and what can be borrowed. */
-    earn: { title: "Earn", none: "Treasury bonds earn {rate} a year.", some: "Bonds {value} · {rate} a year" },
+    earn: { title: "Earn", none: "Treasury bonds earn {rate} a year.", ready: "{usdc} ready to buy bonds.", some: "Bonds {value} · {rate} a year" },
     borrow: { title: "Borrow", first: "Get bonds first.", upTo: "Up to {amount}. No interest.", owed: "You owe {owed}", more: "Up to {amount} more" },
     movements: "Activity",
     all: "See all",

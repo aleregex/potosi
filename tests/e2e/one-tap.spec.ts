@@ -9,7 +9,7 @@ import { TEST_WALLET_BONDS, formatWhole, type Locale } from "../../lib/potosi";
 import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE, bondsOf, chainPosition, chainPtsi, sourceOf, succeededOnTestnet } from "./mode";
-import { enterTest, fits, goPlace, pressAdjust, pressLeave, receiptHash, tid } from "./nav";
+import { enterTest, fits, goPlace, pressAdjust, pressLeave, receiptHash, takeBonds, tid } from "./nav";
 
 /** The longest the whole path may take on testnet. */
 const PATH_LIMIT_MS = 90_000;
@@ -58,11 +58,11 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       const mark = (name: string) => marks.push(`${name} ${((Date.now() - started) / 1000).toFixed(1)}`);
 
       await tid(page, "enter-test").click();
-      await expect(tid(page, "get-bonds")).toBeVisible();
+      await expect(tid(page, "get-usdc")).toBeVisible();
       mark("account");
       // Read here: a later page is loaded anew, and the note is in this one.
       const answered = await answeredIn();
-      await tid(page, "get-bonds").click();
+      await takeBonds(page);
       await goPlace(page, "bonds");
       await expect(tid(page, "row-bonds-figure")).toContainText(formatWhole(TEST_WALLET_BONDS, locale));
       mark("bonds");
@@ -142,7 +142,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await expect(page).toHaveURL(/\/login$/);
       down = false;
       await tid(page, "enter-test").click();
-      await expect(tid(page, "get-bonds")).toBeVisible();
+      await expect(tid(page, "get-usdc")).toBeVisible();
     });
   });
 }
@@ -155,6 +155,6 @@ test("one failure of the account service is not the visitor's business", async (
     return asked === 1 ? route.fulfill({ status: 503, body: "" }) : route.continue();
   });
   await enterTest(page);
-  await expect(tid(page, "get-bonds")).toBeVisible();
+  await expect(tid(page, "get-usdc")).toBeVisible();
   expect(asked).toBe(2);
 });

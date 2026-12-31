@@ -2,7 +2,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE } from "./mode";
-import { enterEarn, enterTest, fits, goPlace, openLogin, tid } from "./nav";
+import { enterEarn, enterTest, fits, goPlace, openLogin, takeBonds, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 test.use({ locale: "en-US" });
@@ -14,7 +14,7 @@ const NIGHT = "rgb(18, 19, 17)";
 
 async function enter(page: Page) {
   await enterEarn(page);
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
 }
 
@@ -154,9 +154,9 @@ test("each place has two buttons at most, and copper is on one button and no mor
       }
     }
   };
-  await see({ bonds: "get-bonds", loan: "loan-to-bonds", account: "get-bonds" }, { bonds: 2, loan: 1, account: 2 });
+  await see({ bonds: "get-usdc", loan: "loan-to-bonds", account: "get-usdc" }, { bonds: 1, loan: 1, account: 2 });
   await goPlace(page, "bonds");
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   await see({ bonds: "buy-bonds", loan: "go-get", account: "home-get" }, { bonds: 2, loan: 1, account: 2 });
   await goPlace(page, "loan");
@@ -199,10 +199,10 @@ test("the growth of the bonds is the main thing on Earn, with its buttons in vie
   };
   await enterEarn(page);
   await expect(tid(page, "growth-empty")).toBeVisible();
-  await seen(tid(page, "growth-empty").locator(".."), ["buy-bonds", "get-bonds"]);
+  await seen(tid(page, "growth-empty").locator(".."), ["get-usdc"]);
   const heights = await tid(page, "main-buttons").getByRole("button").evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height));
   expect(new Set(heights).size).toBe(1);
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "growth")).toBeVisible();
   await seen(tid(page, "growth"), ["buy-bonds", "go-sell"]);
 });
@@ -220,10 +220,10 @@ test("on a phone nothing of Earn is cut by the bar in the first view", async ({ 
   await enterEarn(page);
   for (const height of [667, 740, 844, 932]) {
     await page.setViewportSize({ width: height === 667 ? 375 : 390, height });
-    await expect(tid(page, "get-bonds")).toBeInViewport({ ratio: 1 });
+    await expect(tid(page, "get-usdc")).toBeInViewport({ ratio: 1 });
     await whole(`empty at ${height}`);
   }
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   for (const height of [667, 740, 844, 932]) {
     await page.setViewportSize({ width: height === 667 ? 375 : 390, height });
     await page.evaluate(() => window.scrollTo(0, 0));

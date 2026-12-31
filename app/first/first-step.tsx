@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi, type Snapshot } from "@/app/potosi-provider";
+import { Glyph } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
 import { TEST_USDC, bondsFromFaucet, firstStep, formatWhole, haveWithUsdc, isPotosiError, statementOf, usdcOf, type Activity, type Desk, type FirstStep, type Statement } from "@/lib/potosi";
 import { ActionButton, type BUTTON } from "./action-button";
@@ -119,13 +120,14 @@ export function TestUsdcButton({ visit: { client, account }, usdc, look }: { vis
 }
 
 /** The one copper button of an account without bonds, for the step it is at. Nothing when there is no step. */
-export function FirstStepButton({ step, visit, usdc, sheet }: { step: FirstStep | null; visit: Visit; usdc: bigint; sheet: SheetState }) {
+export function FirstStepButton({ step, visit, usdc, sheet, buyId = "buy-bonds" }: { step: FirstStep | null; visit: Visit; usdc: bigint; sheet: SheetState; buyId?: string }) {
   const { copy } = useCopy();
   if (step === "usdc") return <TestUsdcButton visit={visit} usdc={usdc} look="solid" />;
   if (step === "testBonds") return <TestBondsButton statement={visit.statement} look="solid" />;
   if (step === "buy") {
     return (
-      <PlaceButton sheet={sheet} path="/buy" testId="buy-bonds" main lacks={missingOf(visit).deposit === "stopped" ? copy.account.lacks.later : null}>
+      <PlaceButton sheet={sheet} path="/buy" testId={buyId} main lacks={missingOf(visit).deposit === "stopped" ? copy.account.lacks.later : null}>
+        <Glyph name="buy" />
         {copy.bonds.buy}
       </PlaceButton>
     );
