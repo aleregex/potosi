@@ -62,7 +62,7 @@ The three loans of that day under two rules, on [Break It](docs/break-it.md). Th
 | | What there is | See it |
 |---|---|---|
 | The whole loan | 15 screens in English and Spanish. A test walks from the first tap to the bonds back with real transactions, and fails above 90 seconds | [The screens](docs/app.md#the-fifteen-screens), [the test](tests/e2e/one-tap.spec.ts) |
-| Contracts | 4 of ours: vault, PTSI, price and test bond. Also 3 stand-in price sources and a desk that sells test bonds | [Addresses](docs/running.md#what-is-deployed-on-testnet) |
+| Contracts | 4 of ours: vault, PTSI, price and test bond. Also 3 stand-in price sources and a desk that sells test bonds | [Addresses](docs/running.md#what-is-deployed-on-testnet), [every deployment](CHANGELOG.md) |
 | Attacks | 5 recorded, all refused | `pnpm break-it` |
 | PTSI in other protocols | A swap pool on Soroswap and a lending pool on Blend, with our own liquidity | [Markets](docs/markets.md) |
 | Around it | Signing in through Pollar, passkey accounts of our own whose fees we pay where there is no key of Pollar's, a helper with a narrow key, an API paid per call | [Entry](docs/entry.md), [helper](docs/agent.md), [API](docs/x402.md) |
