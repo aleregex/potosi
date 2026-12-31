@@ -32,7 +32,11 @@ export const CRATES = ["bond", "price", "ptsi", "test-oracle", "vault"] as const
  * (docs/security.md#reproducible-builds). Empty while testnet runs what this
  * tree builds; name the commit of a contract here when its source moves on.
  */
-export const DEPLOYED_FROM: Record<string, string> = {};
+export const DEPLOYED_FROM: Record<string, string> = {
+  // The source has the next release of docs/release.md, which is not deployed.
+  price: "64e7be6",
+  vault: "64e7be6",
+};
 
 /** The committed copy of the code testnet runs, saved by `pnpm record:wasm`. */
 export const wasmFile = (crate: string) => `deployments/wasm/${crate}.wasm`;
