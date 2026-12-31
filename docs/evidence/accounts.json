@@ -6,21 +6,21 @@
     "time": 1798702567,
     "hash": "1be2a86f2e0da7e60f820c09eb6d6321e77a30be7701ab9bfddad292a9e6aec3"
   },
-  "recordedAt": 1798702952,
+  "recordedAt": 1798703897,
   "gaps": [],
   "decided": [],
   "totals": {
-    "accounts": 2,
+    "accounts": 5,
     "ours": 2,
-    "cannotTell": 0,
+    "cannotTell": 3,
     "notOurs": 0,
     "setAside": {
-      "day": 0,
-      "total": 0
+      "day": 3,
+      "total": 3
     },
     "gotDollars": {
-      "day": 0,
-      "total": 0
+      "day": 1,
+      "total": 1
     },
     "gaveBack": {
       "day": 0,
@@ -33,6 +33,12 @@
     {"id":"0028071219051954176-0000000001","name":"deposited","account":"GDLMS5NWUP5JM25MMZ7EQ2EDX7V6V5PXVUTXYQQACL7MCXCOPS7FG5FJ","debt":null,"time":1798702862,"hash":"13edc861070c7ea07e7f91766162504cb620ce111aec1067f057cb68aa1161d6"},
     {"id":"0028071223346966528-0000000001","name":"minted","account":"GDLMS5NWUP5JM25MMZ7EQ2EDX7V6V5PXVUTXYQQACL7MCXCOPS7FG5FJ","debt":null,"time":1798702867,"hash":"47f646507eaf12cc45082e167168ae7522e6c270f4f9aa908827527c2dad9580"},
     {"id":"0028071231936905216-0000000001","name":"repaid","account":"GDLMS5NWUP5JM25MMZ7EQ2EDX7V6V5PXVUTXYQQACL7MCXCOPS7FG5FJ","debt":"0","time":1798702877,"hash":"7bdd19c0f48b988037bfb38d544daf3ebc39d18f0018db6d24159d28293f0337"},
-    {"id":"0028071236231872512-0000000001","name":"withdrawn","account":"GDLMS5NWUP5JM25MMZ7EQ2EDX7V6V5PXVUTXYQQACL7MCXCOPS7FG5FJ","debt":null,"time":1798702882,"hash":"e5c82b8fc17c3b4f3f24c2e908c6b97cc68077ecac0c6345068c25c20ca25134"}
+    {"id":"0028071236231872512-0000000001","name":"withdrawn","account":"GDLMS5NWUP5JM25MMZ7EQ2EDX7V6V5PXVUTXYQQACL7MCXCOPS7FG5FJ","debt":null,"time":1798702882,"hash":"e5c82b8fc17c3b4f3f24c2e908c6b97cc68077ecac0c6345068c25c20ca25134"},
+    {"id":"0028071953491402752-0000000001","name":"deposited","account":"GCIZPJR63O2WD3CJC5QQTHDFD4ZQY4KVBV3DK5MOBXTCOJN6ILJQUKYU","debt":null,"time":1798703717,"hash":"0c35f3110d15bdd6502c287a295a5ec860a3463c2bd5c6366195e38621e15503"},
+    {"id":"0028071957786427392-0000000001","name":"minted","account":"GCIZPJR63O2WD3CJC5QQTHDFD4ZQY4KVBV3DK5MOBXTCOJN6ILJQUKYU","debt":null,"time":1798703722,"hash":"36cab885f522b1b2e47904970660af25e638995fff3cb4948c6556c898da2ced"},
+    {"id":"0028072052275671040-0000000001","name":"deposited","account":"GBS32JAUMRS2IPWXRTZUSCLHJQDJCFPGQBAJUDVZRS3NOZNUW2BSGVBC","debt":null,"time":1798703832,"hash":"1e4fd0fc24c62b7c3cecaab0eecb1ba0e82d5b910cb3a267587ae1c9c5396ad4"},
+    {"id":"0028072056570613760-0000000001","name":"minted","account":"GBS32JAUMRS2IPWXRTZUSCLHJQDJCFPGQBAJUDVZRS3NOZNUW2BSGVBC","debt":null,"time":1798703837,"hash":"15d301793ff52659b80b759c2ec99538578f40f636c36195547ae3b046854ab3"},
+    {"id":"0028072069455495168-0000000001","name":"deposited","account":"GABZTCLBESNE3MDE7WC34OXE66WOFBYCOUGJCJXKDOIB6Z6PDF5WHON3","debt":null,"time":1798703852,"hash":"c31a393c059728fe3267d6bdd88861a4feff53fd018e62ab5564f99db46ef6c6"},
+    {"id":"0028072108110188544-0000000001","name":"deposited","account":"GCLCE2DJJR7EDITYQ2NZPIPNNKCJQS6UVXV3YOKCMA6244Z7C6GOBOQP","debt":null,"time":1798703897,"hash":"a4580ca0d2c4e77ed2fdacfde6b573788bc866b5652c684d5838a2730541a341"}
   ]
 }
