@@ -119,17 +119,22 @@ function ToBonds() {
   );
 }
 
+/** Borrowing is the main one, until nothing more can be borrowed: then it is giving back. */
 function Buttons({ now: { visit, sheet } }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
+  const { money } = useFigures();
   const { get } = missingOf(visit);
+  const { statement } = visit;
+  // Less than a cent reads as nothing in the figure, and counts as nothing here.
+  const back = statement.owed > 0n && money(statement.available) === money(0n);
   const { lacks } = copy.account;
   return (
     <>
-      <PlaceButton sheet={sheet} path="/get" testId="go-get" main lacks={get === null ? null : get === "deposit" ? lacks.bonds : lacks.later}>
+      <PlaceButton sheet={sheet} path="/get" testId="go-get" main={!back} lacks={get === null ? null : get === "deposit" ? lacks.bonds : lacks.later}>
         <Glyph name="get" />
         {copy.loan.get}
       </PlaceButton>
-      <PlaceButton sheet={sheet} path="/give-back" testId="go-give-back" lacks={visit.statement.owed === 0n ? lacks.debt : null}>
+      <PlaceButton sheet={sheet} path="/give-back" testId="go-give-back" main={back} lacks={statement.owed === 0n ? lacks.debt : null}>
         <Glyph name="giveBack" />
         {copy.loan.giveBack}
       </PlaceButton>
