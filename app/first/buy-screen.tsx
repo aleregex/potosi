@@ -7,7 +7,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
 import { TEST_USDC, bondsFor, bondsFromFaucet, formatWhole, isPotosiError, leastBonds, mostToSpend, moveBonds, type Desk } from "@/lib/potosi";
-import { ActionButton, type BUTTON } from "./action-button";
+import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
 import { useFigures } from "./figures";
 import { useHandOver } from "./instead";
@@ -77,8 +77,8 @@ function NoDesk() {
   );
 }
 
-/** Asks the test USDC's faucet for a thousand. */
-function TestUsdcButton({ visit, look }: { visit: BuyVisit; look: keyof typeof BUTTON }) {
+/** Asks the test USDC's faucet for a thousand. Offered once, in the place of Continue, while the account has none. */
+function TestUsdcButton({ visit }: { visit: BuyVisit }) {
   const { copy, locale } = useCopy();
   const { settle } = usePotosi();
   const { client, account, desk } = visit;
@@ -88,7 +88,6 @@ function TestUsdcButton({ visit, look }: { visit: BuyVisit; look: keyof typeof B
     <ActionButton
       testId="get-usdc"
       doing={{ title: fill(copy.progress.doing.testUsdc, { usdc: `${formatWhole(TEST_USDC, locale)} ${copy.amount.usdc}` }), steps: ["network"] }}
-      look={look}
       explain={(error, text) => (isPotosiError(error) && error.errorName === "FaucetCapReached" ? copy.buy.usdcUsed : text)}
       action={async () => {
         upTo.current ??= desk.usdc + TEST_USDC;
@@ -141,7 +140,7 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
   return (
     <OperationSteps
       name="buy"
-      faucet={lacks === "usdc" ? <TestUsdcButton visit={visit} look="primary" /> : null}
+      faucet={lacks === "usdc" ? <TestUsdcButton visit={visit} /> : null}
       questions={[
         {
           title: t.title,
@@ -160,28 +159,18 @@ function BuyForm({ visit, hold, lacks }: { visit: BuyVisit; hold: Hold; lacks: N
           cannot: off ? undefined : input.fault === "above" ? copy.amount.less : t.empty,
         },
       ]}
+      main={{ label: t.receive, value: bonds(receives), testId: "buy-receive" }}
       summary={
         <>
           <Line label={t.pay} testId="buy-pay">
             {typed.usdc(amount)}
           </Line>
-          {get}
           <Line label={t.value} testId="buy-value">
             {price === null ? "—" : fineMoney(price)}
           </Line>
           <Line label={t.fee} testId="buy-fee" figure="font-sans font-medium">
             {t.none}
           </Line>
-        </>
-      }
-      details={
-        <>
-          <p data-testid="buy-who-sells">{t.text}</p>
-          <p>{t.happens}</p>
-          <div data-testid="usdc-source" className="flex flex-col gap-2.5">
-            <p>{t.usdcIs}</p>
-            <TestUsdcButton visit={visit} look="plain" />
-          </div>
         </>
       }
       explain={(error, text) => (isPotosiError(error) && error.errorName === "StalePrice" ? t.notNow.stale : text)}

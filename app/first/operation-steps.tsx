@@ -4,8 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { useCopy } from "@/app/copy";
 import { ActionButton, OneProblem } from "./action-button";
 import { BUTTON, BUTTON_SHAPE } from "./button-look";
-import { Details, Document, Screen, SheetFoot, Title } from "./parts";
+import { Document, Main, Rows, Screen, SheetFoot, Title } from "./parts";
 import { Approval, type Doing, type StepName } from "./progress";
+import { StepBack } from "./shell";
 import { StepsAhead } from "./steps-ahead";
 import type { Visit } from "./use-statement";
 
@@ -31,12 +32,12 @@ interface Operation {
   /** The faucet of what is missing, in the place of the first Continue. The form around it is the same as ever. */
   faucet?: ReactNode;
   questions: readonly Question[];
-  /** Everything the press does, line by line. */
+  /** What the press is about: the one strong figure of the summary. */
+  main: { label: string; value: ReactNode; testId: string };
+  /** Everything else that it does, line by line. */
   summary: ReactNode;
-  /** What else has to be known before it, in one line. */
+  /** One short line at most, and only when it may change somebody's mind. */
   note?: ReactNode;
-  /** What few people need, folded. */
-  details?: ReactNode;
   /** Over every step. */
   notice?: ReactNode;
   doing: Doing;
@@ -50,7 +51,7 @@ interface Operation {
  * Every form of the app, one step at a time in one place: what is asked, and then
  * what will happen with the one button that sends it. Continue sends nothing.
  */
-export function OperationSteps({ name, faucet, questions, summary, note, details, notice, doing, action, explain, bare = false }: Operation) {
+export function OperationSteps({ name, faucet, questions, main, summary, note, notice, doing, action, explain, bare = false }: Operation) {
   const { copy } = useCopy();
   const [at, setAt] = useState(0);
   const box = useRef<HTMLDivElement>(null);
@@ -67,6 +68,7 @@ export function OperationSteps({ name, faucet, questions, summary, note, details
     setAt(to);
   };
 
+  const back = at === 0 ? undefined : () => go(at - 1);
   const question = questions[at] as Question | undefined;
   const last = question === undefined;
   const t = copy.steps;
@@ -78,16 +80,25 @@ export function OperationSteps({ name, faucet, questions, summary, note, details
     {notice}
     <div ref={box} key={at} role="group" aria-label={title || undefined} tabIndex={-1} data-testid="operation-step" data-step={last ? "confirm" : at + 1} className={`!outline-none ${at === 0 ? "" : "motion-safe:animate-appear"}`}>
       <Document gap="gap-4" flat>
-        {last && bare ? <h2 className="font-serif text-head font-semibold">{title}</h2> : null}
+        {last && bare ? (
+          <div className="flex items-center gap-1">
+            {back === undefined ? null : <StepBack onBack={back} />}
+            <h2 className="font-serif text-head font-semibold">{title}</h2>
+          </div>
+        ) : null}
         {question?.field}
         {last || question?.result ? (
-          <div className="flex flex-col gap-2.5" aria-live="polite" data-testid="lines">
-            {last ? summary : question?.result}
+          <div className="flex flex-col gap-3" aria-live="polite" data-testid="lines">
+            {last ? (
+              <Main label={main.label} testId={main.testId}>
+                {main.value}
+              </Main>
+            ) : null}
+            <Rows>{last ? summary : question?.result}</Rows>
           </div>
         ) : null}
         {last ? <StepsAhead steps={doing.steps} /> : null}
         {last && note ? <p className="text-small leading-[1.4] text-muted">{note}</p> : null}
-        {last && details ? <Details>{details}</Details> : null}
         <SheetFoot>
           {question === undefined ? (
             <Confirm name={name} doing={doing} action={action} explain={explain} disabled={blocked !== undefined}>
@@ -109,11 +120,6 @@ export function OperationSteps({ name, faucet, questions, summary, note, details
               </button>
             </>
           )}
-          {at === 0 ? null : (
-            <button type="button" data-testid="step-back" onClick={() => go(at - 1)} className={`${BUTTON_SHAPE} ${BUTTON.plain}`}>
-              {copy.progress.back}
-            </button>
-          )}
         </SheetFoot>
       </Document>
     </div>
@@ -122,7 +128,7 @@ export function OperationSteps({ name, faucet, questions, summary, note, details
   return bare ? (
     body
   ) : (
-    <Screen back="room" intro={<Title>{title}</Title>}>
+    <Screen back="room" intro={<Title onBack={back}>{title}</Title>}>
       {body}
     </Screen>
   );

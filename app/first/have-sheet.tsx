@@ -8,7 +8,7 @@ import { shownHave } from "./account-screen";
 import { BUTTON } from "./action-button";
 import { useFigures } from "./figures";
 import { DeskReading, useWhole } from "./first-step";
-import { Screen, Title, Waiting } from "./parts";
+import { Rows, Screen, Title, Waiting } from "./parts";
 import { useCopied } from "./use-copied";
 import { useVisit } from "./use-statement";
 
@@ -32,15 +32,13 @@ function Sum() {
   const { parts, title } = copy.money;
   return (
     <Screen intro={<Title>{copy.meta.have}</Title>}>
-      <dl className="flex flex-col gap-2.5 text-body">
+      <Rows as="dl">
         <Part testId="have-bonds" name={parts.bonds} figure={money(statement.value)} />
         {counted ? <Part testId="have-usdc" sign="+" name={parts.usdc} figure={money(usdc)} /> : null}
         <Part testId="have-dollars" sign="+" name={parts.dollars} figure={money(dollars)} />
         <Part testId="have-owed" sign="−" name={parts.owed} figure={money(statement.owed)} />
-        <div className="border-t border-edge pt-2.5 text-lead font-semibold">
-          <Part testId="have-total" sign="=" name={title} figure={money(have)} tone={have < 0n ? "text-danger" : ""} />
-        </div>
-      </dl>
+        <Part testId="have-total" sign="=" name={title} figure={money(have)} tone={have < 0n ? "text-danger" : ""} total />
+      </Rows>
       {counted ? (
         <p className="text-note leading-[1.4] text-muted" data-testid="have-usdc-note">
           {parts.usdcNote}
@@ -51,8 +49,8 @@ function Sum() {
   );
 }
 
-const Part = ({ sign, name, figure, testId, tone = "" }: { sign?: ReactNode; name: string; figure: string; testId: string; tone?: string }) => (
-  <div data-testid={testId} className="flex items-baseline gap-2">
+const Part = ({ sign, name, figure, testId, tone = "", total = false }: { sign?: ReactNode; name: string; figure: string; testId: string; tone?: string; total?: boolean }) => (
+  <div data-testid={testId} className={`flex items-baseline gap-2 ${total ? "bg-desk text-lead font-semibold" : "text-body"}`}>
     <span aria-hidden="true" className="numeric w-4 shrink-0 text-muted">
       {sign}
     </span>
@@ -68,9 +66,9 @@ function Address({ address }: { address: string }) {
   const t = copy.receive;
   const done = state === "copied";
   return (
-    <section data-testid="have-address" className="flex flex-col gap-2 border-t border-line pt-4">
+    <section data-testid="have-address" className="flex flex-col gap-1.5">
       <h3 className="text-small font-semibold text-muted">{copy.money.address}</h3>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 border border-edge py-1 pl-3.5 pr-1">
         <span ref={whole} title={address} className="code min-w-0 select-text break-all">
           {state === "byHand" ? address : addressEnds(address)}
         </span>

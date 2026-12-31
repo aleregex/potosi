@@ -419,7 +419,7 @@ for (const locale of ["es", "en"] as const) {
       await open(page, "go-get", "get-continue");
       await tid(page, "get-amount").fill("100");
       await goOn(page, "get");
-      await expect(tid(page, "get-one-step")).toHaveText(copy.get.already);
+      await expect(tid(page, "get-locked")).toHaveCount(0);
       await tid(page, "get-submit").click();
       await expect(tid(page, "receipt-amount")).toHaveText("$100", LONG);
       expect(await bondsOf(page, account)).toEqual({ wallet: 750n * SCALE, kept: 250n * SCALE, owed: 100n * SCALE });
@@ -494,7 +494,7 @@ for (const locale of ["es", "en"] as const) {
       await expect(tid(page, "instead-get")).toBeVisible();
       await tid(page, "get-bonds").click();
       await goOn(page, "get");
-      await expect(tid(page, "get-one-step")).toHaveText(fill(COPY[locale].get.oneStep, { bonds: countOf(TEST_WALLET_BONDS, locale) }));
+      await expect(tid(page, "get-locked")).toHaveText(countOf(TEST_WALLET_BONDS, locale));
       await tid(page, "get-submit").click();
       await expect(tid(page, "receipt-amount")).toHaveText("$300");
       expect(await bondsOf(page, null)).toEqual({ wallet: 0n, kept: TEST_WALLET_BONDS, owed: 300n * SCALE });

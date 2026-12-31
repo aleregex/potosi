@@ -93,7 +93,7 @@ export function AmountField({ id, label, unit, input, hint, above, below = "", l
       <label htmlFor={id} className={labelled ? "text-small font-medium" : "sr-only"}>
         {label}
       </label>
-      <div className={`flex min-h-[64px] items-center gap-2 border bg-field pl-3.5 pr-2 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ink ${edge}`}>
+      <div className={`flex min-h-14 items-center gap-2 border bg-field pl-3.5 pr-2 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ink ${edge}`}>
         {unit === "dollars" ? (
           <span aria-hidden="true" className={`numeric font-medium text-muted ${size}`}>
             $
@@ -110,14 +110,14 @@ export function AmountField({ id, label, unit, input, hint, above, below = "", l
           aria-invalid={problem === null ? undefined : true}
           onChange={(event) => input.type(event.target.value)}
           onFocus={(event) => event.target.select()}
-          className={`numeric h-[60px] w-0 min-w-0 flex-1 border-0 bg-transparent font-medium leading-[1.1] !outline-none placeholder:text-muted/60 ${size}`}
+          className={`numeric h-[52px] w-0 min-w-0 flex-1 border-0 bg-transparent font-medium leading-[1.1] !outline-none placeholder:text-muted/60 ${size}`}
         />
         {unit !== "dollars" ? (
           <span aria-hidden="true" className="text-body text-muted">
             {t[unit]}
           </span>
         ) : null}
-        <button type="button" data-testid={`${id}-max`} onClick={() => input.share(100)} className="min-h-11 shrink-0 border border-edge px-3 text-small font-medium hover:bg-desk">
+        <button type="button" data-testid={`${id}-max`} onClick={() => input.share(100)} className="min-h-10 shrink-0 border border-edge px-3 text-small font-medium hover:bg-desk">
           {t.max}
         </button>
       </div>

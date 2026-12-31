@@ -13,6 +13,7 @@ const Icon = ({ children, className = "size-5", box = 24, stroke = 2 }: { childr
 );
 
 const DRAWN = {
+  back: <path d="M11 5l-7 7 7 7M5 12h15" />,
   buy: <path d="M12 5v14M5 12h14" />,
   // Dollars come out of the tray, and go back into it.
   get: <path d="M12 3v11M7.5 10.5L12 15l4.5-4.5M4 16v5h16v-5" />,

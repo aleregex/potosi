@@ -90,12 +90,15 @@ export function GetPaper({ visit, hold, lacks = null, bare = false }: { visit: V
           cannot: off ? undefined : input.fault === "above" ? copy.amount.less : input.fault === "below" ? copy.amount.more : t.submitEmpty,
         },
       ]}
+      main={{ label: t.you, value: typed.dollars(amount), testId: "get-receive" }}
       summary={
         <>
-          <Line label={t.you} testId="get-receive">
-            {typed.dollars(amount)}
-          </Line>
           {owe}
+          {depositing ? (
+            <Line label={copy.receipt.kept} testId="get-locked">
+              {bonds(after.kept)}
+            </Line>
+          ) : null}
           <Line label={t.cost}>
             <span data-testid="get-cost">{money(COST_OF_DOLLARS)}</span>
             {" · "}
@@ -114,15 +117,9 @@ export function GetPaper({ visit, hold, lacks = null, bare = false }: { visit: V
           <span className="text-ink" data-testid="get-near">
             {fill(t.near, { fall: share(fall), delay })}
           </span>
-        ) : (
-          <span data-testid="get-one-step">{depositing ? fill(t.oneStep, { bonds: bonds(statement.wallet) }) : t.already}</span>
-        )
-      }
-      details={
-        <>
-          {state === "calm" ? <p data-testid="get-distance">{fill(t.distance, { fall: share(fall), delay })}</p> : null}
-          {price.maxLtvBps > 0 ? <p data-testid="get-limit">{fill(copy.account.limit.what, { share: formatShare(price.maxLtvBps, locale) })}</p> : null}
-        </>
+        ) : state === "calm" ? (
+          <span data-testid="get-distance">{fill(t.distance, { fall: share(fall) })}</span>
+        ) : null
       }
       notice={<PriceNotice at="form" />}
       doing={{ title: fill(copy.progress.doing.get, { amount: shortMoney(amount) }), steps }}

@@ -75,11 +75,9 @@ function SendForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHe
           cannot: most === 0n ? undefined : input.fault === "above" ? copy.amount.less : input.fault === "below" ? copy.amount.more : copy.get.submitEmpty,
         },
       ]}
+      main={{ label: t.you, value: figures.typed.dollars(amount), testId: "send-pay" }}
       summary={
         <>
-          <Line label={t.you} testId="send-pay">
-            {figures.typed.dollars(amount)}
-          </Line>
           {/* Whole: it is what gets signed, and there is no way back from a wrong one. */}
           <div className="flex items-baseline justify-between gap-6 text-body">
             <span className="text-muted">{copy.receipt.toWhom}</span>
@@ -123,7 +121,7 @@ function Recipient({ value, onChange, problem, test }: { value: string; onChange
         aria-describedby={problem === null ? undefined : said}
         aria-invalid={problem === null ? undefined : true}
         onChange={(event) => onChange(event.target.value)}
-        className={`code min-h-14 w-full border bg-field px-3.5 text-body placeholder:text-muted/60 focus:outline-2 focus:!-outline-offset-2 focus:outline-ink ${problem !== null ? "border-danger" : "border-ink"}`}
+        className={`code min-h-12 w-full border bg-field px-3.5 text-body placeholder:text-muted/60 focus:outline-2 focus:!-outline-offset-2 focus:outline-ink ${problem !== null ? "border-danger" : "border-ink"}`}
       />
       {/* The line under the field is always there: what it says changes, and nothing moves. */}
       <div className="flex min-h-11 items-center text-small leading-[1.4]">

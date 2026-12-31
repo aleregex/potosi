@@ -108,16 +108,11 @@ test("in every sheet the main button is in view, and nothing moves when a messag
         await expect(tid(page, "sheet").getByTestId("lines"), where).toBeInViewport({ ratio: 1 });
       }
       for (const one of all) expect(one, where).toEqual(all[0]);
-      // The summary is as tall as what it says, and its button is in view as well, also with the rest unfolded.
+      // The summary is as tall as what it says, and its button is in view as well.
       await field.fill("10");
       await goOn(page, id);
       await expect(tid(page, "sheet").getByTestId("lines"), where).toBeInViewport({ ratio: 1 });
       all.push(await measure(page, `${id}-submit`));
-      const details = tid(page, "sheet").getByTestId("details-open");
-      if ((await details.count()) > 0) {
-        await details.click();
-        all.push(await measure(page, `${id}-submit`));
-      }
       for (const { top, button, end, close, window } of all) {
         expect(top, where).toBeGreaterThanOrEqual(0);
         expect(button, where).toBeGreaterThan(top);
