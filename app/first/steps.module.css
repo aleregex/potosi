@@ -6,30 +6,18 @@
  */
 
 .stage {
-  display: flex;
-  flex-direction: column;
-  padding-top: 32px;
-}
-
-.head {
-  display: flex;
-  min-height: 44px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  position: relative;
+  padding-top: 48px;
 }
 
 /* There is nothing to skip until something moves. */
-.skip,
-.progress {
+.skip {
   display: none;
 }
 
 .steps {
   display: grid;
-  gap: 48px;
-  margin-top: 20px;
+  gap: 64px;
 }
 
 /* The picture over its words, and beside them where there is room. */
@@ -90,45 +78,50 @@
 }
 
 .track[data-moving] .stage {
+  --foot: 60px;
   position: sticky;
   top: 0;
   height: 100svh;
-  padding-top: 12px;
+  padding-top: 0;
 }
 
+/* In the room that every step leaves at its foot. */
 .track[data-moving] .skip {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(var(--bar) + 8px);
+  left: 50%;
   display: inline-flex;
+  translate: -50% 0;
+  /* At the end there is nothing left to skip. */
+  opacity: calc((1 - var(--progress, 0)) * 20);
+  /* A picture on its way in passes behind it. */
+  background: var(--desk);
 }
 
-.track[data-moving] .progress {
-  display: block;
-  flex-shrink: 0;
-  height: 2px;
-  margin-top: 8px;
-  background: linear-gradient(var(--ink) 0 0) 0 / calc(var(--progress, 0) * 100%) 100% no-repeat var(--line);
+.track[data-moving] .skip:focus-visible {
+  opacity: 1;
 }
 
-/* From the line of the progress to the foot of the window. What is over or under it is not seen, but a reader of the screen still has the three texts. */
+/* The whole window. What is over or under it is not seen, but a reader of the screen still has the three texts. */
 .track[data-moving] .steps {
-  flex: 1;
-  min-height: 0;
+  height: 100%;
   grid-template-rows: minmax(0, 1fr);
   gap: 0;
-  margin-top: 0;
   overflow-y: clip;
 }
 
 /* The bar of places covers the foot of a phone's window. */
 .track[data-moving] .step {
   grid-area: 1 / 1;
-  padding-bottom: var(--bar);
+  padding-block: 12px calc(var(--bar) + var(--foot));
   translate: 0 calc(var(--place, 0) * 100%);
   will-change: translate;
 }
 
 /* No taller than what the window leaves over the words. */
 .track[data-moving] .scene {
-  width: min(var(--widest), max(80px, (100svh - var(--bar) - 200px) * 1.15));
+  width: min(var(--widest), max(80px, (100svh - var(--bar) - 260px) * 1.15));
 }
 
 .track[data-moving] [data-part] {
@@ -137,34 +130,55 @@
 
 @media (min-width: 64rem) {
   .stage {
-    padding-top: 56px;
+    padding-top: 72px;
   }
 
   .steps {
-    gap: 72px;
-    margin-top: 40px;
+    gap: 96px;
   }
 
+  /* The words are in the middle of the height of the picture, with the title of the section over the first ones. */
   .step {
     grid-template-columns: minmax(280px, 1fr) minmax(0, 720px);
-    align-items: center;
-    gap: 56px;
+    grid-template-rows: 1fr auto auto 1fr;
+    gap: 0 56px;
+  }
+
+  .title {
+    grid-area: 2 / 1;
+    margin-bottom: 56px;
   }
 
   .words {
-    grid-area: 1 / 1;
+    grid-area: 3 / 1;
   }
 
   .scene {
     --widest: 100%;
-    grid-area: 1 / 2;
+    grid-area: 1 / 2 / -1 / 3;
+    align-self: center;
   }
 
-  .track[data-moving] .stage {
-    padding-top: 24px;
+  /* The second one the other way round. */
+  .step:nth-child(even) {
+    grid-template-columns: minmax(0, 720px) minmax(280px, 1fr);
+  }
+
+  .step:nth-child(even) .words {
+    grid-column: 2;
+  }
+
+  .step:nth-child(even) .scene {
+    grid-column: 1 / 2;
+  }
+
+  /* As much room over the picture as under it. */
+  .track[data-moving] .step {
+    align-content: stretch;
+    padding-block: var(--foot);
   }
 
   .track[data-moving] .scene {
-    width: min(100%, (100svh - 110px) * 1.15);
+    width: min(100%, (100svh - 2 * var(--foot)) * 1.15);
   }
 }

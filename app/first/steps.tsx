@@ -127,7 +127,8 @@ const distance = (track: HTMLElement) => Math.max(1, track.offsetHeight - (track
  * How it works: a press strikes a bond, coins go around it, and an arch keeps
  * it while dollars come out beside it. The stage stays in the window while the
  * page scrolls past it, and the scroll moves what is on it: one scene at a
- * time, large, and the next one comes up from below. It is a metaphor beside
+ * time, large, and the next one comes up from below. On a desk the pictures
+ * change sides: right, left, right. It is a metaphor beside
  * the words, never in their place. What the server sends is the three scenes
  * still, one under another, and so they stay without scripts or for whoever
  * asked for less motion.
@@ -193,21 +194,24 @@ export function Steps() {
   }, []);
 
   return (
-    <section data-testid="how-strip" className="border-t border-edge">
+    <section data-testid="how-strip" aria-labelledby="how-title">
       <div ref={track} data-testid="how-track" className={styles.track}>
         <div data-testid="how-stage" className={styles.stage}>
-          <div className={styles.head}>
-            <h2 className="font-serif text-[26px] font-semibold leading-[1.15] lg:text-[34px]">{title}</h2>
-            <button type="button" data-testid="how-skip" onClick={() => jump.current()} className={`${styles.skip} min-h-11 shrink-0 items-center text-small font-medium text-muted hover:text-ink`}>
-              {copy.enter.skip}
-            </button>
-          </div>
-          <div aria-hidden="true" className={styles.progress} />
+          {/* First for the keyboard, at the foot of the window for the eye: over nothing, and beside no title. */}
+          <button type="button" data-testid="how-skip" onClick={() => jump.current()} className={`${styles.skip} min-h-11 items-center px-4 text-small text-muted hover:text-ink`}>
+            {copy.enter.skip}
+          </button>
           <ol className={styles.steps}>
             {steps.map(({ name, text }, index) => {
               const Scene = SCENES[index];
               return (
                 <li key={index} data-step={index + 1} className={styles.step}>
+                  {/* The title of the section belongs to the first scene, and leaves with it. */}
+                  {index === 0 ? (
+                    <h2 id="how-title" className={`${styles.title} font-serif text-[30px] font-semibold leading-[1.1] lg:text-[56px] lg:tracking-[-0.01em]`}>
+                      {title}
+                    </h2>
+                  ) : null}
                   <div aria-hidden="true" className={styles.scene}>
                     <Scene />
                   </div>
