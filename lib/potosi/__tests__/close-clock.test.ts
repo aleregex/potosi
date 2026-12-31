@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEPLOYED_FROM } from "../../../scripts/lib/wasm-hashes";
-import { closeTerms } from "../close-line";
+import { closeLine, closeTerms } from "../close-line";
 import { MockClient } from "../mock/client";
 import { MockWorld } from "../mock/world";
 import { DAY, HOUR, LIVE_PARAMS, LIVE_REPORT_LIFE_SECS } from "../params";
@@ -53,20 +53,49 @@ describe("the clock of a loan reported over the close line", () => {
     expect(await terms()).toBeNull();
   });
 
+  /** A smaller part than in the outside review's Test B, so that the second fall fits in the days that the report counts. */
+  it("is still told to an owner who gave a part back, and a fall while the report counts gives no new day", async () => {
+    const world = reported();
+    const since = world.now();
+    world.advance(HOUR);
+    repay(world, world.position("owner").debt / 100n);
+    const over = () => closeLine(world.position("owner"), world.price().mintPrice).over;
+    expect(over()).toBe(false);
+    // Reports only: calling `close` in between would clear the clock.
+    for (let step = 0; step < 2; step += 1) {
+      world.advance(DAY);
+      const { nav } = world.price();
+      world.reportNav(nav - nav / 100n, world.now());
+    }
+    expect(over()).toBe(true);
+    expect(closeTerms(await clockOf(world), world.now())).toEqual({ since, until: since + DAY, due: true });
+    expect(world.close("closer", "owner").result).toBe("closed");
+  });
+
   /** The outside review's Test B: a tenth given back an hour later, a month in good health, and a second fall. */
-  it("is still told to an owner who gave a part back, and the next fall gives no new day", async () => {
+  it("gives a new day to an owner who gave a part back, once the report has run out", async () => {
     const world = reported();
     const since = world.now();
     world.advance(HOUR);
     repay(world, world.position("owner").debt / 10n);
-    world.advance(30 * DAY);
+    world.advance(3 * DAY - HOUR);
     expect(closeTerms(await clockOf(world), world.now())).toEqual({ since, until: since + DAY, due: true });
-    // Reports only: calling `close` in between would clear the clock.
+    world.advance(1);
+    expect(closeTerms(await clockOf(world), world.now())).toBeNull();
+    world.advance(27 * DAY);
     for (let step = 0; step < 10; step += 1) {
       world.advance(DAY);
       const { nav } = world.price();
       world.reportNav(nav - nav / 100n, world.now());
     }
+    expect(closeLine(world.position("owner"), world.price().mintPrice).over).toBe(true);
+    expect(closeTerms(await clockOf(world), world.now())).toBeNull();
+    const again = world.now();
+    expect(world.close("closer", "owner").result).toBe("reported");
+    expect(closeTerms(await clockOf(world), world.now())).toEqual({ since: again, until: again + DAY, due: false });
+    world.advance(DAY - 1);
+    expectReject(() => world.close("closer", "owner"), "NotClosable");
+    world.advance(1);
     expect(world.close("closer", "owner").result).toBe("closed");
   });
 
@@ -98,7 +127,7 @@ describe("the clock of a loan reported over the close line", () => {
   });
 
   it("has the life of a report that the vault on testnet has", () => {
-    // The vault of docs/release.md, "The next release", forgets a report. The one before it does not.
+    // The vault of docs/release.md, "The second deployment", forgets a report. The one before it does not.
     expect(LIVE_REPORT_LIFE_SECS).toBe("vault" in DEPLOYED_FROM ? null : 2 * DAY);
   });
 });
