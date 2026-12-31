@@ -6,5 +6,5 @@ export const generateMetadata = pageTitle("about");
 
 export default async function Page({ params }: PageProps<"/[lang]/about">) {
   const { lang } = await params;
-  return isLocale(lang) ? <AboutPage t={COPY[lang].about} /> : null;
+  return isLocale(lang) ? <AboutPage t={COPY[lang].about} seal={COPY[lang].enter.coin} /> : null;
 }
