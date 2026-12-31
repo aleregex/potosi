@@ -256,7 +256,7 @@ describe("the sheet of the three places", () => {
     withDollars();
     await show("anywhere");
     await open("go-exit");
-    expect((await inSheet().findByTestId("sheet-title")).textContent).toBe("Salida de emergencia");
+    await waitFor(() => expect(inSheet().getByTestId("sheet-title").textContent).toBe("Salida de emergencia"));
     expect(sheet().textContent).toContain("Funciona aunque fallen las fuentes de precio. Cuesta hasta 0,5% más.");
     expect(inSheet().getByTestId("exit-submit").getAttribute("aria-disabled")).toBe("true");
     fireEvent.change(inSheet().getByTestId("exit-amount"), { target: { value: "100" } });
@@ -596,7 +596,7 @@ describe("the sheet of the three places", () => {
     await userEvent.click(await inSheet().findByTestId("withdraw-submit"));
     expect(await inSheet().findByTestId("go-free")).toBeTruthy();
     expect(inSheet().queryByTestId("tell-author")).toBeNull();
-    expect((await inSheet().findByTestId("sheet-title")).textContent).toBe("Listo. No debes nada y tus bonos están libres.");
+    await waitFor(() => expect(inSheet().getByTestId("sheet-title").textContent).toBe("Listo. No debes nada y tus bonos están libres."));
     expect(world.balances(ME).bond).toBe(TEST_WALLET_BONDS);
   });
 
@@ -615,7 +615,7 @@ describe("the sheet of the three places", () => {
     expect([await text("send-submit"), await text("send-left"), await text("send-owe")]).toEqual(["Enviar $25", "$275,00", "$300,00"]);
     const to = inSheet().getByTestId<HTMLInputElement>("send-to").value;
     await userEvent.click(send);
-    expect((await inSheet().findByTestId("sheet-title")).textContent).toBe("Listo. Enviaste dólares.");
+    await waitFor(() => expect(inSheet().getByTestId("sheet-title").textContent).toBe("Listo. Enviaste dólares."));
     expect([await text("receipt-amount"), await text("receipt-party"), await text("receipt-dollars")]).toEqual(["$25", addressEnds(to), "$275,00"]);
     expect([world.balances(to).ptsi, world.balances(ME).ptsi]).toEqual([25n * SCALE, 275n * SCALE]);
     expect(world.position(ME)).toMatchObject({ collateral: 1_000n * SCALE, debt: 300n * SCALE });
@@ -670,7 +670,7 @@ describe("the sheet of the three places", () => {
     expect(row.textContent).toContain("Recibiste dólares");
     expect(within(row).getByTestId("operation-party").textContent).toBe(`· De ${ME}`);
     await userEvent.click(within(row).getByRole("button"));
-    expect((await inSheet().findByTestId("sheet-title")).textContent).toBe("Recibiste dólares.");
+    await waitFor(() => expect(inSheet().getByTestId("sheet-title").textContent).toBe("Recibiste dólares."));
     expect([await text("receipt-amount"), await text("receipt-party"), await text("receipt-dollars")]).toEqual(["$25", ME, "$25,00"]);
   });
 
