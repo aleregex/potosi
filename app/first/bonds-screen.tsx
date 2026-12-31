@@ -8,7 +8,6 @@ import { bondsFromFaucet, formatYearlyRate, type Activity } from "@/lib/potosi";
 import { useEarning } from "./earning";
 import { CENT, useFigures } from "./figures";
 import { GrowthChart } from "./growth-chart";
-import { Info } from "./info";
 import { missingOf } from "./missing";
 import { PlaceButton, PlaceFigure, PlaceScreen, type AtPlaceNow } from "./place-screen";
 import { missingSale } from "./sell-sheet";
@@ -24,7 +23,7 @@ export function BondsScreen() {
         fills: true,
         buttons: <Buttons now={now} />,
         stacked: isEmpty(now),
-        quiet: <Count now={now} />,
+        quiet: isEmpty(now) ? <Whence now={now} /> : undefined,
       })}
     </PlaceScreen>
   );
@@ -32,27 +31,39 @@ export function BondsScreen() {
 
 const isEmpty = ({ visit: { statement } }: AtPlaceNow) => statement.bonds === 0n && statement.owed === 0n;
 
-/** What the bonds are worth, what they earned and at what rate, and what is owed against them only when something is. */
+/** What the bonds are worth, how many they are and at what rate they earn, what they earned, and what is owed against them only when something is. */
 function Worth({ now }: { now: AtPlaceNow }) {
   const { copy, locale } = useCopy();
-  const { money } = useFigures();
+  const { mode } = usePotosi();
+  const { money, bonds } = useFigures();
   const { visit } = now;
   const { statement } = visit;
   const earning = useEarning(visit);
   const rate = formatYearlyRate(visit.price.accrual.ratePerDay, locale);
   const t = copy.account;
+  const about = (
+    <>
+      <p>{copy.bonds.about}</p>
+      {bondsFromFaucet(mode) ? <p data-testid="bonds-from">{t.faucet}</p> : null}
+    </>
+  );
   return (
-    <PlaceFigure now={now} title={t.title} testId="value" figure={money(statement.value)}>
+    <PlaceFigure now={now} title={t.title} about={isEmpty(now) ? undefined : about} testId="value" figure={money(statement.value)}>
       {statement.bonds > 0n ? (
-        <p className="text-body font-semibold leading-[1.35] text-positive">
+        <>
+          <p className="text-body font-semibold leading-[1.35]" data-testid="row-bonds">
+            <span data-testid="row-bonds-figure">{bonds(statement.bonds)}</span>
+            {" · "}
+            <span className="text-positive" data-testid="yearly-rate">
+              {fill(t.rate, { rate })}
+            </span>
+          </p>
           {earning.since !== null && earning.since >= CENT ? (
-            <>
-              <span data-testid="earned-since">+{fill(t.since, { amount: money(earning.since) })}</span>
-              {" · "}
-            </>
+            <p className="text-small leading-[1.4] text-positive" data-testid="earned-since">
+              +{fill(t.since, { amount: money(earning.since) })}
+            </p>
           ) : null}
-          <span data-testid="yearly-rate">{fill(t.rate, { rate })}</span>
-        </p>
+        </>
       ) : (
         <p className="text-body leading-[1.4] text-muted" data-testid="no-bonds">
           {fill(t.none, { rate })}
@@ -112,29 +123,12 @@ function Buttons({ now }: { now: AtPlaceNow }) {
   );
 }
 
-/** How many there are. With none, and no faucet to ask, where they come from. */
-function Count({ now }: { now: AtPlaceNow }) {
-  const { copy } = useCopy();
-  const { mode } = usePotosi();
-  const { bonds } = useFigures();
+/** With no bonds, and no faucet to ask, where they come from. */
+function Whence({ now }: { now: AtPlaceNow }) {
   const source = useBondSource(now.operations?.items ?? null);
-  const { statement } = now.visit;
-  if (isEmpty(now)) {
-    return source.left ? null : (
-      <p className="text-center text-note leading-[1.35] text-muted lg:text-left" data-testid="where-bonds-come-from">
-        {source.text}
-      </p>
-    );
-  }
-  return (
-    <div className="relative flex min-h-9 items-center justify-center gap-1 text-small text-muted lg:justify-start" data-testid="row-bonds">
-      <p className="numeric" data-testid="row-bonds-figure">
-        {bonds(statement.bonds)}
-      </p>
-      <Info about={copy.bonds.title} testId="bonds-info" side="above">
-        <p>{copy.bonds.about}</p>
-        {bondsFromFaucet(mode) ? <p data-testid="bonds-from">{copy.account.faucet}</p> : null}
-      </Info>
-    </div>
+  return source.left ? null : (
+    <p className="text-center text-note leading-[1.35] text-muted lg:text-left" data-testid="where-bonds-come-from">
+      {source.text}
+    </p>
   );
 }

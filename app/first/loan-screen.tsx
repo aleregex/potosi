@@ -23,7 +23,7 @@ export function LoanScreen() {
           saysPrice: isPaused(now),
           document: none ? undefined : <Use now={now} />,
           buttons: none ? <ToBonds /> : <Buttons now={now} />,
-          quiet: <Quiet now={now} none={none} />,
+          quiet: <Quiet now={now} />,
         };
       }}
     </PlaceScreen>
@@ -56,10 +56,11 @@ function Room({ now, none }: { now: AtPlaceNow; none: boolean }) {
   );
 }
 
-/** What is owed, and the limit as a bar: the part in use and the part that is left, counted over every bond of the account. */
+/** What is owed, and the limit as a bar: the part in use and the part that is left, counted over every bond of the account. Then the bonds that back it, with the way to move them by hand. */
 function Use({ now }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
-  const { money } = useFigures();
+  const { money, count } = useFigures();
+  const { sheet } = now;
   const { statement } = now.visit;
   const { state, text, share } = useLimit(now.visit);
   const { percent } = limitUse(statement, { maxDebt: statement.owed + statement.available });
@@ -79,6 +80,17 @@ function Use({ now }: { now: AtPlaceNow }) {
           </p>
         </>
       )}
+      <div className="flex items-center justify-between gap-3 text-body" data-testid="row-aside">
+        <span className="text-muted">{t.aside}</span>
+        <span className="flex items-center gap-3">
+          <span className="numeric font-medium" data-testid="aside">
+            {count(statement.kept)}
+          </span>
+          <button type="button" data-testid="go-adjust" aria-haspopup="dialog" onClick={(event) => sheet.show("/adjust", event.currentTarget)} className="min-h-11 border border-edge px-3 text-small font-medium hover:bg-desk">
+            {t.adjust}
+          </button>
+        </span>
+      </div>
       {/* What puts the bonds at stake is never behind a button. */}
       {state === "near" || state === "over" || (paused && statement.owed > 0n) ? (
         <p className={`text-small leading-[1.4] ${state === "near" || state === "over" ? "text-danger" : "text-muted"}`} data-testid="limit-text">
@@ -117,24 +129,13 @@ function Buttons({ now: { visit, sheet } }: { now: AtPlaceNow }) {
   );
 }
 
-/** The bonds that back it, with the way to move them by hand; and the way out only while the prices fail. */
-function Quiet({ now: { visit, sheet, updating }, none }: { now: AtPlaceNow; none: boolean }) {
+/** The way out, only while the prices fail. */
+function Quiet({ now: { visit, sheet, updating } }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
-  const { count } = useFigures();
-  const { statement, price } = visit;
+  const { price } = visit;
   const t = copy.loan;
   return (
     <>
-      {none ? null : (
-        <p className="flex items-center justify-center gap-1.5 text-small text-muted lg:justify-start">
-          <span data-testid="aside">{fill(t.aside, { count: count(statement.kept) })}</span>
-          <span aria-hidden="true">·</span>
-          <button type="button" data-testid="go-adjust" aria-haspopup="dialog" onClick={(event) => sheet.show("/adjust", event.currentTarget)} className="-mx-1 flex min-h-11 items-center gap-1 px-1 font-medium text-ink hover:text-muted">
-            {t.adjust}
-            <Next />
-          </button>
-        </p>
-      )}
       {price.mintPrice === null && !updating ? (
         // The last resort stands apart: a dashed box, with no colour of alarm.
         <button type="button" data-testid="go-exit" aria-haspopup="dialog" onClick={(event) => sheet.show("/exit", event.currentTarget)} className="flex min-h-[60px] items-center gap-3 border border-dashed border-edge bg-surface px-3.5 py-2 text-left text-body font-medium leading-[1.3] hover:bg-desk">

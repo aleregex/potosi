@@ -349,7 +349,7 @@ for (const locale of ["es", "en"] as const) {
         places.push(JSON.stringify((await tid(page, "main-buttons").boundingBox())!.x));
         expect(new Set(places).size).toBe(1);
         await goPlace(page, "loan");
-        await expect(tid(page, "aside")).toHaveText(fill(copy.loan.aside, { count: formatCount(BigInt(kept) * SCALE, locale) }), LONG);
+        await expect(tid(page, "aside")).toHaveText(formatCount(BigInt(kept) * SCALE, locale), LONG);
         await expect(tid(page, "owed")).toHaveText(owed > 0n ? fill(copy.loan.owed, { owed: formatMoney(owed, locale) }) : copy.loan.nothing);
         await buttons(/\/loan$/, "go-get", "go-give-back");
         // What was borrowed is still in the account, so the two are the same here.

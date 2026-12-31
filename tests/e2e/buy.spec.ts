@@ -91,7 +91,7 @@ for (const locale of ["es", "en"] as const) {
       await expect(tid(page, "operation").nth(1)).toHaveAttribute("data-kind", "buy");
       await looksRight(page);
       await goPlace(page, "loan");
-      await expect(tid(page, "aside")).toHaveText(fill(t.loan.aside, { count: received.split(" ")[0] }));
+      await expect(tid(page, "aside")).toHaveText(received.split(" ")[0]);
       await looksRight(page);
     });
 

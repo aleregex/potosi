@@ -332,7 +332,7 @@ export const es = {
     /** How the bonds grew. The year ahead is a projection and always says so. */
     growth: {
       title: "Lo que rinden",
-      units: { day: "Por día", month: "Por mes", year: "Por año" },
+      units: { day: "Día", month: "Mes", year: "Año" },
       label: "Período",
       loading: "Leyendo tu historia",
       empty: "Aquí verás crecer tus bonos, día a día.",
@@ -424,7 +424,7 @@ export const es = {
     about: "Es un préstamo contra tus bonos: siguen siendo tuyos y siguen rindiendo mientras debes.",
     first: "Primero van los bonos: lo que pides se presta contra ellos.",
     toBonds: "Ir a mis bonos",
-    aside: "Bonos apartados: {count}",
+    aside: "Bonos de respaldo",
     adjust: "Ajustar",
     exit: "Para cuando fallan los precios. Cuesta un poco más.",
   },
@@ -466,7 +466,8 @@ export const es = {
     owe: "Sigues debiendo",
     none: "No tienes dólares para enviar.",
     toLoan: "Ir a Préstamo",
-    empty: "Escribe la dirección",
+    empty: "Falta la dirección de quien recibe.",
+    emptyAmount: "Falta la cantidad.",
     submit: "Enviar {amount}",
   },
   receive: {
@@ -474,6 +475,8 @@ export const es = {
     text: "Comparte esta dirección: los dólares de Potosí que te envíen llegan a tu cuenta.",
     network: "Solo sirve en la red de prueba de Stellar.",
     simulated: "Es una cuenta simulada: nadie más puede enviarle nada.",
+    qr: "Código QR con la dirección de tu cuenta",
+    qrSimulated: "QR de una cuenta simulada",
     copy: "Copiar la dirección",
     copied: "Copiada",
     byHand: "No se pudo copiar. Selecciona la dirección y cópiala.",

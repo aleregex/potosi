@@ -276,11 +276,11 @@ describe("the three places", () => {
     const free = show(<LoanScreen />, "en");
     expect(await text("available")).toBe("$976.50");
     expect(await text("loan-terms")).toBe("No interest and no due date.");
-    expect([await text("owed"), await text("limit-share"), await text("limit-left"), await text("aside")]).toEqual(["You owe nothing", "Used: 0%", "Available: $976.50", "Bonds set aside: 0"]);
+    expect([await text("owed"), await text("limit-share"), await text("limit-left"), await text("aside")]).toEqual(["You owe nothing", "Used: 0%", "Available: $976.50", "0"]);
     free.unmount();
     take(300);
     show(<LoanScreen />, "en");
-    expect([await text("owed"), await text("limit-share"), await text("limit-left"), await text("aside")]).toEqual(["You owe $300.00", "Used: 31%", "Available: $676.50", "Bonds set aside: 1,000"]);
+    expect([await text("owed"), await text("limit-share"), await text("limit-left"), await text("aside")]).toEqual(["You owe $300.00", "Used: 31%", "Available: $676.50", "1,000"]);
     expect(screen.getByTestId("used-bar").style.width).toBe("31%");
     expect(screen.queryByTestId("go-exit")).toBeNull();
   });
