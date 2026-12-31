@@ -40,7 +40,7 @@ function helpFor(visit: ExitVisit): Offer {
 
 function ExitForm({ visit, hold }: { visit: ExitVisit; hold: ReturnType<typeof useHeld>["hold"] }) {
   const { copy, locale } = useCopy();
-  const { money, exactMoney, shortMoney, bonds } = useFigures();
+  const { money, typed, shortMoney, bonds } = useFigures();
   const { client, account } = visit;
   const { terms, most, lacks } = visit.exit;
   const send = useSend(visit);
@@ -87,7 +87,7 @@ function ExitForm({ visit, hold }: { visit: ExitVisit; hold: ReturnType<typeof u
         }
         action={
           <ActionButton testId="exit-submit" replace look={off ? "off" : "primary"} disabled={off || quote.out === 0n} doing={{ title: fill(copy.progress.doing.exit, { amount: shortMoney(amount) }), steps: ["network"] }} action={() => hold(() => send({ kind: "exit", amount }, () => client.submit({ kind: "exit", caller: account.address, ptsiAmount: amount, target: null })))}>
-            {off ? t.title : input.fault === "above" ? copy.amount.less : quote.out === 0n ? t.empty : fill(t.submit, { amount: exactMoney(amount) })}
+            {off ? t.title : input.fault === "above" ? copy.amount.less : quote.out === 0n ? t.empty : fill(t.submit, { amount: typed.dollars(amount) })}
           </ActionButton>
         }
       />

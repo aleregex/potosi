@@ -35,7 +35,8 @@ export function SendSheet() {
 function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; none: boolean }) {
   const { copy } = useCopy();
   const { mode, payee } = usePotosi();
-  const { money, exactMoney, shortMoney } = useFigures();
+  const figures = useFigures();
+  const { money, shortMoney } = figures;
   const { client, account, statement } = visit;
   const send = useSend(visit);
   const t = copy.send;
@@ -46,6 +47,7 @@ function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof
   // The address of something already sent does not wait in the next form.
   useLayoutEffect(() => () => setTyped(""), []);
   const to = typed.trim();
+  const missing = to === "" ? t.empty : input.text.trim() === "" ? t.emptyAmount : null;
   // In the simulation an account is any name.
   const wrong = to === "" ? null : to === account.address ? t.own : mode !== "mock" && !isNetworkAddress(to) ? t.bad : null;
 
@@ -62,10 +64,11 @@ function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof
       }
       field={
         <>
-          <Recipient value={typed} onChange={setTyped} problem={wrong} off={none} test={payee?.screen ?? null} />
+          <Recipient value={typed} onChange={setTyped} problem={wrong} off={none} test={mode === "mock" ? (payee?.screen ?? null) : null} />
           <AmountField
             id="send-amount"
             label={copy.get.amount}
+            labelled
             unit="dollars"
             input={input}
             hint={fill(t.upTo, { amount: money(most) })}
@@ -96,50 +99,61 @@ function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof
           doing={{ title: fill(copy.progress.doing.send, { amount: shortMoney(amount) }), steps: ["network"] }}
           action={() => hold(() => send({ kind: "send", amount, to }, () => client.send(account.address, to, amount)))}
         >
-          {none ? copy.meta.send : to === "" || wrong !== null ? t.empty : input.fault === "above" ? copy.amount.less : input.fault === "below" ? copy.amount.more : amount === 0n ? copy.get.submitEmpty : fill(t.submit, { amount: exactMoney(amount) })}
+          {none || missing !== null || wrong !== null || amount === 0n ? copy.money.send : fill(t.submit, { amount: figures.typed.dollars(amount) })}
         </ActionButton>
       }
+      help={none || missing === null ? null : <span data-testid="send-missing">{missing}</span>}
+      helps={none ? [] : [t.empty, t.emptyAmount]}
       details={<p>{t.accepts}</p>}
     />
   );
 }
 
-/** Who receives. While it is empty, a test address is one press away: another person's is not always at hand. */
+/** Who receives. In the simulation a test address is one press away: there is nobody to ask for one. */
 function Recipient({ value, onChange, problem, off, test }: { value: string; onChange: (text: string) => void; problem: string | null; off: boolean; test: string | null }) {
   const { copy } = useCopy();
   const said = useId();
   const t = copy.send;
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor="send-to" className="text-small font-medium">
+    <div className="flex flex-col">
+      <label htmlFor="send-to" className="mb-2 text-small font-medium">
         {t.to}
       </label>
-      <div className={`flex min-h-14 items-center gap-2 border bg-field pl-3.5 pr-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink ${problem !== null ? "border-danger" : off ? "border-line" : "border-ink"}`}>
-        <input
-          id="send-to"
-          data-testid="send-to"
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          disabled={off}
-          placeholder={t.placeholder}
-          value={value}
-          aria-describedby={problem === null ? undefined : said}
-          aria-invalid={problem === null ? undefined : true}
-          onChange={(event) => onChange(event.target.value)}
-          className="code w-0 min-w-0 flex-1 border-0 bg-transparent text-body !outline-none placeholder:text-muted/60"
-        />
-        {value === "" && test !== null ? (
-          <button type="button" data-testid="send-test" disabled={off} onClick={() => onChange(test)} className="min-h-11 shrink-0 border border-edge px-3 text-small font-medium hover:bg-desk disabled:border-line disabled:text-muted">
+      <input
+        id="send-to"
+        data-testid="send-to"
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        disabled={off}
+        placeholder={t.placeholder}
+        value={value}
+        aria-describedby={problem === null ? undefined : said}
+        aria-invalid={problem === null ? undefined : true}
+        onChange={(event) => onChange(event.target.value)}
+        className={`code min-h-14 w-full border bg-field px-3.5 text-body placeholder:text-muted/60 focus:outline-2 focus:!-outline-offset-2 focus:outline-ink ${problem !== null ? "border-danger" : off ? "border-line" : "border-ink"}`}
+      />
+      {/* The line under the field is always there: what it says changes, and nothing moves. */}
+      <div className="flex min-h-11 items-center text-small leading-[1.4]">
+        {problem !== null ? (
+          <p id={said} role="alert" data-testid="send-to-problem" className="text-danger">
+            {problem}
+          </p>
+        ) : value === "" && test !== null && !off ? (
+          <button
+            type="button"
+            data-testid="send-test"
+            onClick={() => {
+              onChange(test);
+              // The link goes away with the press: the keyboard goes on from the field.
+              document.getElementById("send-to")?.focus();
+            }}
+            className="min-h-11 font-medium text-muted hover:text-ink"
+          >
             {t.test}
           </button>
         ) : null}
       </div>
-      {problem === null ? null : (
-        <p id={said} role="alert" data-testid="send-to-problem" className="text-small leading-[1.4] text-danger">
-          {problem}
-        </p>
-      )}
     </div>
   );
 }

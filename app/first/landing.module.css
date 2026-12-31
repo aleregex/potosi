@@ -61,7 +61,7 @@
 @media (min-width: 64rem) {
   /* The words keep the line of the header, and the picture goes past it towards the edge of a wide window. */
   .hero {
-    --past: clamp(0px, (100vw - 1200px) / 2, 180px);
+    --past: clamp(0px, (100vw - 1200px) / 2, 240px);
     display: grid;
     grid-template-columns: minmax(0, 41fr) minmax(0, 59fr);
     grid-template-rows: 1fr auto auto 1fr;

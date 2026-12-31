@@ -55,7 +55,7 @@ function Held({ held, owed }: { held: string; owed: string }) {
 
 function MoveForm({ kind, visit, hold, lacks }: { kind: Kind; visit: Visit; hold: Hold; lacks: Missing | null }) {
   const { copy } = useCopy();
-  const { money, bonds, exactBonds } = useFigures();
+  const { money, bonds, typed } = useFigures();
   const { client, account, statement, price } = visit;
   const send = useSend(visit);
   const t = copy.move;
@@ -68,7 +68,7 @@ function MoveForm({ kind, visit, hold, lacks }: { kind: Kind; visit: Visit; hold
   const input = useAmount(owing || off ? null : most, most);
   const { amount } = input;
   const after = statementOf(accountAfter(account, kind, amount), price);
-  const limits = { bonds: exactBonds(most), owed: money(statement.owed) };
+  const limits = { bonds: typed.bonds(most), owed: money(statement.owed) };
 
   return (
     <Screen back="room" intro={<Title>{words.title}</Title>}>
@@ -117,7 +117,7 @@ function MoveForm({ kind, visit, hold, lacks }: { kind: Kind; visit: Visit; hold
             doing={{ title: fill(copy.progress.doing[kind], { bonds: bonds(amount) }), steps: ["network"] }}
             action={() => hold(() => send({ kind, amount }, () => moveBonds(client, account.address, kind, amount)))}
           >
-            {off ? copy.account.actions[kind] : input.fault === "above" ? copy.amount.less : amount === 0n ? t.empty : fill(words.submit, { bonds: exactBonds(amount) })}
+            {off ? copy.account.actions[kind] : input.fault === "above" ? copy.amount.less : amount === 0n ? t.empty : fill(words.submit, { bonds: typed.bonds(amount) })}
           </ActionButton>
         }
       />

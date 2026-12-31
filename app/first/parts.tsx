@@ -49,9 +49,9 @@ function SheetParts({ intro, children, outro, actions, more }: Parts) {
       {children}
       {outro}
       {actions === undefined ? null : (
-        <div className="flex flex-col gap-2.5">
+        <SheetFoot free={more !== undefined}>
           <OneProblem>{actions}</OneProblem>
-        </div>
+        </SheetFoot>
       )}
       {more}
     </div>
@@ -123,10 +123,10 @@ function DeskScreen({ intro, children, outro, actions, more, back, gap = "gap-4"
 }
 
 export function Title({ children }: { children: ReactNode }) {
-  // In a sheet it leaves room for the button that closes it.
+  // In a sheet it stays at the top beside the button that closes it, with room for it.
   if (useInSheet() !== null) {
     return (
-      <h2 data-testid="sheet-title" className="pr-11 font-serif text-title font-semibold leading-[1.15]">
+      <h2 data-testid="sheet-title" data-head className="sticky top-0 z-[6] -mx-(--sheet-side) bg-surface pb-1 pl-(--sheet-side) pr-16 pt-(--sheet-side) font-serif text-title font-semibold leading-[1.15]">
         {children}
       </h2>
     );
@@ -185,7 +185,7 @@ export const Hairline = ({ className = "my-1.5" }: { className?: string }) => <d
 export function Ending({ mark, children }: { mark: MarkName; children: ReactNode }) {
   const inSheet = useInSheet() !== null;
   return (
-    <div className={`flex flex-col gap-4 ${inSheet ? "items-center pt-3 text-center [&_h2]:pr-0" : "lg:flex-row lg:items-center lg:gap-5"}`}>
+    <div data-ending={inSheet || undefined} className={`flex flex-col gap-4 ${inSheet ? "items-center pt-3 text-center [&_h2]:static [&_h2]:m-0 [&_h2]:p-0" : "lg:flex-row lg:items-center lg:gap-5"}`}>
       <Mark name={mark} className="size-14 lg:size-16" />
       {children}
     </div>
@@ -284,11 +284,29 @@ export function Fold({ title, children, testId }: { title: string; children: Rea
 }
 export const Folds = ({ children }: { children: ReactNode }) => <div className="divide-y divide-line border border-edge bg-surface">{children}</div>;
 
+/** The main button of a sheet and the line over it. While the rest scrolls it stays at the foot, in view. `free`: more comes after it, and it scrolls too. */
+export function SheetFoot({ children, free = false }: { children: ReactNode; free?: boolean }) {
+  const inSheet = useInSheet() !== null && !free;
+  return (
+    <div
+      data-testid="sheet-foot"
+      data-foot={inSheet || undefined}
+      className={`flex flex-col gap-2.5 ${
+        inSheet
+          ? "sticky bottom-0 z-[5] -mx-(--sheet-side) bg-surface px-(--sheet-side) pb-(--sheet-foot) before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-linear-to-t before:from-surface before:to-transparent"
+          : ""
+      }`}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** What few people need, folded under one quiet word. */
 export function Details({ children }: { children: ReactNode }) {
   const { copy } = useCopy();
   return (
-    <details data-testid="details">
+    <details data-testid="details" className="scroll-mb-40" onToggle={({ currentTarget }) => currentTarget.open && currentTarget.scrollIntoView?.({ block: "nearest" })}>
       <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 px-3 text-small font-medium text-muted hover:text-ink [&::-webkit-details-marker]:hidden" data-testid="details-open">
         {copy.amount.details}
         <Chevron />

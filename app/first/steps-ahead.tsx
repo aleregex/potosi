@@ -2,12 +2,21 @@
 
 import { useNumbered, type StepName } from "./progress";
 
-/** Before the press of something that takes more than one operation: each of them, in order. Nothing when it is only one. */
-export function StepsAhead({ steps }: { steps: readonly StepName[] }) {
+const LINES = "flex flex-col gap-1.5 text-small leading-[1.4]";
+
+/** Before the press of something that takes more than one operation: each of them, in order. Nothing when it is only one; `reserve` keeps the room of two, where another amount may need them. */
+export function StepsAhead({ steps, reserve = false }: { steps: readonly StepName[]; reserve?: boolean }) {
   const names = useNumbered(steps);
-  if (steps.length < 2) return null;
+  if (steps.length < 2) {
+    return reserve ? (
+      <div aria-hidden="true" className={LINES}>
+        <span>&nbsp;</span>
+        <span>&nbsp;</span>
+      </div>
+    ) : null;
+  }
   return (
-    <ol data-testid="steps-ahead" className="flex flex-col gap-1.5 border-l-2 border-edge pl-3 text-small leading-[1.4]">
+    <ol data-testid="steps-ahead" className={`${LINES} border-l-2 border-edge pl-3`}>
       {names.map((name) => (
         <li key={name}>{name}</li>
       ))}

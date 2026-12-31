@@ -309,6 +309,15 @@ html:has(dialog:is(.sheet, .entering)[open]) {
   scrollbar-gutter: stable;
 }
 
+/* The title and the foot that stay in view bring their own space, so that nothing shows past them. `hidden` is the form that waits under its progress. */
+.sheet-body:has(> div:not([hidden]) [data-head]:not([data-ending] *)) {
+  padding-top: 0;
+}
+
+.sheet-body:has(> div:not([hidden]) [data-foot]) {
+  padding-bottom: 0;
+}
+
 dialog.sheet {
   transition: translate 180ms ease-out, opacity 180ms ease-out;
 

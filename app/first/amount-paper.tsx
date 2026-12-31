@@ -2,8 +2,9 @@
 
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { OneProblem } from "./action-button";
-import { Details, Document } from "./parts";
+import { Details, Document, SheetFoot } from "./parts";
 import { TwoSignatures } from "./progress";
+import { SamePlace } from "./same-place";
 import type { Visit } from "./use-statement";
 
 interface Paper {
@@ -15,16 +16,20 @@ interface Paper {
   /** The operations it will take, when there is more than one. */
   before?: ReactNode;
   action: ReactNode;
-  /** One short line under the button. */
+  /** One short line over the button. */
   help?: ReactNode;
+  /** The other lines that may take its place: it is as tall as the tallest, so that the button and the field stay where they are. */
+  helps?: readonly string[];
   /** How many times it will have to be approved, which is said before when it is more than once. */
   signatures?: number;
+  /** Another amount may take two operations: what says so has its room already. */
+  mayTakeTwo?: boolean;
   /** Everything else that is true, one press away. */
   details?: ReactNode;
 }
 
-/** The one paper of every amount: the field, the lines that say what will happen, and the button right under them. */
-export function AmountPaper({ first, field, lines, before, action, help, signatures = 0, details }: Paper) {
+/** The one paper of every amount: the field, the lines that say what will happen, and the button at the foot, which in a sheet is always in view. */
+export function AmountPaper({ first, field, lines, before, action, help, helps = [], signatures = 0, mayTakeTwo = false, details }: Paper) {
   return (
     <Document gap="gap-4" flat>
       {first}
@@ -33,12 +38,16 @@ export function AmountPaper({ first, field, lines, before, action, help, signatu
         {lines}
       </div>
       {before}
-      <div className="flex flex-col gap-2.5">
+      {details ? <Details>{details}</Details> : null}
+      <SheetFoot>
+        {help || helps.length > 0 ? (
+          <SamePlace atFoot texts={helps} className="text-balance text-center text-small leading-[1.4] text-muted">
+            <p>{help}</p>
+          </SamePlace>
+        ) : null}
+        <TwoSignatures count={signatures} reserve={mayTakeTwo} />
         <OneProblem>{action}</OneProblem>
-        {help ? <p className="text-balance text-center text-small leading-[1.4] text-muted">{help}</p> : null}
-        <TwoSignatures count={signatures} />
-        {details ? <Details>{details}</Details> : null}
-      </div>
+      </SheetFoot>
     </Document>
   );
 }

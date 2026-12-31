@@ -1,7 +1,7 @@
 "use client";
 
 import { useCopy } from "@/app/copy";
-import { fill } from "@/lib/i18n";
+import { fill, type Locale } from "@/lib/i18n";
 import { DAY, LIVE_PARAMS, SCALE, formatCount, formatExact, formatMoney } from "@/lib/potosi";
 
 /** How the figures of a screen are written, always with their unit: bonds are counted in bonds and valued in dollars. */
@@ -13,7 +13,13 @@ export function useFigures() {
   const short = (value: bigint) => (value < CENT ? formatExact : formatCount)(value, locale);
   return {
     money: (value: bigint) => formatMoney(value, locale),
-    /** An amount that moves, with no digit left out: "$300", "$0,0000001". */
+    /** An amount in a field and on the button that sends it: four decimals at most. What is sent is the amount itself. */
+    typed: {
+      dollars: (value: bigint) => `$${formatTyped(value, locale)}`,
+      bonds: (value: bigint) => counted(value, formatTyped(value, locale)),
+      usdc: (value: bigint) => `${formatTyped(value, locale)} ${copy.amount.usdc}`,
+    },
+    /** An amount that moved, with no digit left out: "$300", "$0,0000001". */
     exactMoney: (value: bigint) => `$${formatExact(value, locale)}`,
     /** An amount that moved, as the rest of the screen writes them: "$300", "$244,12". */
     shortMoney: (value: bigint) => `$${short(value)}`,
@@ -40,6 +46,10 @@ export function useCloseDelay(): string {
 
 /** What a day changes is far under a cent, so one bond is written with two decimals more. */
 export const FINE = 4;
+
+/** An amount as a field writes it, cut to four decimals: seven do not fit on a phone. Under that, all its digits, or it would read as nothing. */
+export const formatTyped = (value: bigint, locale: Locale) => formatExact(value < TYPED ? value : value - (value % TYPED), locale);
+const TYPED = SCALE / 10n ** BigInt(FINE);
 
 /** Under a cent a figure of money is not one that the screens show. */
 export const CENT = SCALE / 100n;

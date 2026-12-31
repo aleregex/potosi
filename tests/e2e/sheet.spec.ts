@@ -67,7 +67,7 @@ test("borrowing with free bonds sets them aside first, in the same sheet and in 
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");
   await expect(tid(page, "available")).toHaveText("$976.50");
-  await expect(tid(page, "aside")).toHaveText("Bonds set aside: 0");
+  await expect(tid(page, "aside")).toHaveText("0");
   await tid(page, "go-get").click();
   await expect(tid(page, "steps-ahead").getByRole("listitem")).toHaveText([/^Step 1 of 2: .*set aside/, /^Step 2 of 2: /]);
   await expect(tid(page, "steps-ahead")).toBeInViewport({ ratio: 1 });
@@ -75,7 +75,7 @@ test("borrowing with free bonds sets them aside first, in the same sheet and in 
   await expect(tid(page, "receipt-amount")).toHaveText("$300");
   expect(await bondsOf(page, null)).toEqual({ wallet: 0n, kept: 1_000n * SCALE, owed: 300n * SCALE });
   await tid(page, "back-to-account").click();
-  await expect(tid(page, "aside")).toHaveText("Bonds set aside: 1,000");
+  await expect(tid(page, "aside")).toHaveText("1,000");
   // With the bonds there already, the next one is a single step.
   await tid(page, "go-get").click();
   await expect(tid(page, "get-submit")).toBeVisible();
@@ -333,7 +333,7 @@ test("the operation takes the place of the form, and cannot be missed by the key
   expect(await page.evaluate(() => (window as unknown as { seen: unknown }).seen)).toMatchObject({ formShown: false, status: expect.stringContaining("Borrowing $300"), inDialog: true });
 });
 
-test("the account shows its last five movements by day and the way to all", async ({ page }) => {
+test("the account shows its movements by day, and the whole list is a page of its own", async ({ page }) => {
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");
@@ -343,12 +343,14 @@ test("the account shows its last five movements by day and the way to all", asyn
     await tid(page, "back-to-account").click();
   }
   await goPlace(page, "account");
-  await expect(tid(page, "operation")).toHaveCount(5);
+  await expect(tid(page, "operation")).toHaveCount(6);
   await expect(tid(page, "operations-day").getByRole("heading")).toHaveText(["Today"]);
   await tid(page, "operation").first().getByRole("button").click();
   await expect(tid(page, "receipt")).toBeVisible();
   await page.keyboard.press("Escape");
-  await tid(page, "operations-all").click();
+  // With no more than these there is no way to more.
+  await expect(tid(page, "operations-all")).toHaveCount(0);
+  await page.goto("/movements");
   await expect(page).toHaveURL(/\/movements$/);
   await expect(tid(page, "operation")).toHaveCount(6);
   await expect(tid(page, "place-bar").or(tid(page, "place-links"))).toHaveCount(0);

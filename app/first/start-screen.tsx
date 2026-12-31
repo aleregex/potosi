@@ -153,7 +153,7 @@ function Receive({ visit: { statement }, head, onAsk }: StepProps & { onAsk: () 
 
 function Keep({ visit, had, head, onAsk }: StepProps & { onAsk: () => void }) {
   const { copy, locale } = useCopy();
-  const { money, bonds, exactBonds } = useFigures();
+  const { money, bonds, typed } = useFigures();
   const { client, account, statement, price } = visit;
   const send = useSend(visit);
   const t = copy.start.keep;
@@ -184,7 +184,7 @@ function Keep({ visit, had, head, onAsk }: StepProps & { onAsk: () => void }) {
             await send({ kind: "deposit", amount: statement.wallet }, () => moveBonds(client, account.address, "deposit", statement.wallet));
           }}
         >
-          {fill(t.submit, { bonds: exactBonds(statement.wallet) })}
+          {fill(t.submit, { bonds: typed.bonds(statement.wallet) })}
         </ActionButton>
       </Document>
       <Note>{t.free}</Note>
