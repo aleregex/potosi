@@ -115,7 +115,7 @@ pnpm judge --json   # results as JSON; works with the others too
 | Claims have a supporting answer | `docs/claims.json`, `docs/evidence/claims-observed.json` | Every claim has a kind `pnpm proof` knows and a recorded answer to that same claim, and the answer supports it |
 | Admin signers record | `docs/evidence/admin-signers.json`, if it exists | The recorded transaction, signed by the admin's key, adds the two other recorded keys and sets the thresholds to 2 ([running.md](running.md#two-of-three-signatures-for-the-admin)) |
 | PTSI paid as a dollar record | `docs/evidence/paid-as-a-dollar.json`, if it exists | Its transactions decode to PTSI taken from the vault, paid to the payee and then swapped by them, with the amounts it states ([markets.md](markets.md#ptsi-used-as-a-dollar-by-two-people)) |
-| Real wallet and passkey records | `docs/evidence/real-runs.json`, if it exists | Each run decodes to a whole loan of that account that fits its kind ([running.md](running.md#records-of-runs-with-a-wallet-extension-and-a-passkey)) |
+| Real wallet, passkey and Pollar records | `docs/evidence/real-runs.json`, if it exists | Each run decodes to a whole loan of that account that fits its kind. For a run through Pollar, also who paid each fee, apart from what is only stated ([running.md](running.md#records-of-runs-with-a-wallet-extension-and-a-passkey)) |
 
 The last three are of runs that only people can make. While a record is missing its line passes, says **not recorded yet** and counts for no criterion, and `--live` has no line for it.
 
