@@ -11,7 +11,7 @@ import { Block, ButtonLink } from "./parts";
 const HEADING = "font-serif text-[26px] font-semibold leading-[1.15] lg:text-[34px]";
 
 /** The drawings under the first view. Each is a metaphor beside its text, never in its place: rates, costs and limits are only in words. */
-const PICTURES = { buy: "buy-bonds", earn: "earn-yield", borrow: "borrow-dollars", yield: "treasury-source", cost: "loan-cost", risk: "risk-collateral", mint: "minting-process" } as const;
+const PICTURES = { yield: "treasury-source", cost: "loan-cost", risk: "risk-collateral", mint: "minting-process" } as const;
 
 /** One of them, without a frame. It is asked for when it is about to be seen. */
 function Vignette({ name, className = "" }: { name: keyof typeof PICTURES; className?: string }) {
@@ -19,33 +19,6 @@ function Vignette({ name, className = "" }: { name: keyof typeof PICTURES; class
   return (
     // eslint-disable-next-line @next/next/no-img-element -- already in its final size and format
     <img src={`/landing/${PICTURES[name]}.webp`} alt={copy.enter.pictures[name]} width={900} height={600} loading="lazy" decoding="async" draggable={false} className={`reveal h-auto w-full select-none ${className}`} />
-  );
-}
-
-/** How it works: three equal columns where there is room. Under them, who pays the yield. */
-export function Steps() {
-  const { copy } = useCopy();
-  const { title, steps, yield: paid } = copy.account.strip;
-  const pictures = ["buy", "earn", "borrow"] as const;
-  return (
-    <section data-testid="how-strip" className="flex flex-col gap-7 border-t border-edge pt-8 lg:gap-10 lg:pt-14">
-      <h2 className={HEADING}>{title}</h2>
-      <ol className="grid gap-9 lg:grid-cols-3 lg:gap-10">
-        {steps.map(({ name, text }, index) => (
-          <li key={name} className="flex flex-col gap-4">
-            <Vignette name={pictures[index]} className="mx-auto max-w-[340px] lg:max-w-none" />
-            <div className="flex flex-col gap-1">
-              <h3 className="font-serif text-head font-semibold leading-[1.25]">
-                <span className="numeric mr-2 font-medium text-muted">{index + 1}</span>
-                {name}
-              </h3>
-              <p className="text-body leading-[1.5] text-muted">{text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <p className="border-t border-line pt-4 text-body leading-[1.45] text-positive">{paid}</p>
-    </section>
   );
 }
 

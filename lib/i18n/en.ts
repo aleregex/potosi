@@ -37,11 +37,9 @@ export const en: Copy = {
     toAccount: "Potosí, go to your account",
     language: "Language",
     network: {
-      label: "Network",
       mock: "Simulation",
       testnet: "Testnet",
       mainnet: "Mainnet",
-      soon: "Mainnet is not available yet: this is still test money.",
     },
     places: { account: "Your account", bonds: "Your bonds", dollars: "Your dollars" },
     /** The name of the button that turns the page dark. */
@@ -87,11 +85,10 @@ export const en: Copy = {
   enter: {
     coin: "Potosí · Vale un Potosí · ",
     picture: "The historic Villa Imperial of Potosí at the foot of Cerro Rico, with a ribbon of silver around the hill and a silver coin that bears the mark of Potosí",
+    /** Goes to the end of the moving drawings of how it works. */
+    skip: "Skip animation",
     /** What is drawn beside each text further down. */
     pictures: {
-      buy: "One hand offers three silver coins and another a certificate with the Cerro Rico on it",
-      earn: "An hourglass and three stacks of coins, each one taller, in front of a certificate",
-      borrow: "A certificate kept in an open chest and, beside it, a hand holding dollar bills",
       yield: "A building with columns and the flag of the United States, with a certificate and coins in front",
       cost: "Two equal stacks of coins on either side of an account book, with an arrow from one to the other",
       risk: "A tilted balance: the coins weigh more than the certificate",
@@ -897,6 +894,28 @@ export const en: Copy = {
     reason: "Potosí's answer: {error}. Its price sources were all too far from the official value, so there was no price to lend at.",
     counting: "The third loan was in XLM, counted here at the price the same source gave.",
     sources: "Where each number comes from",
+  },
+  closing: {
+    title: "Closing a loan over the line",
+    intent: "The bonds lose value, a loan goes over {line} of what they are worth, somebody reports it, and after {delay} anybody can close it.",
+    run: "Run this case",
+    again: "Run it again",
+    simulated: "Simulated run, no network. The fall is set for this case and the clock is moved forward. The rules and the wait are those of the deployed contracts.",
+    loan: "An account deposits {bonds} bonds and takes out all it can: {dollars}.",
+    fall: "Each bond falls from {before} to {after} in {reports} daily reports. The loan may now be {line} at most, so it is over the line.",
+    reported: "Somebody reports it. Closing it at once is refused: {error}.",
+    closed: "After {delay}, somebody pays the whole debt and receives bonds for it.",
+    who: "Who",
+    gave: "Gave",
+    got: "Received",
+    closer: "Whoever closed it",
+    borrower: "Whoever borrowed",
+    amount: "{count} bonds",
+    cancelled: "A debt of {dollars}, cancelled",
+    gain: "The bonds given are worth {worth}: {gain} more than what was paid for them.",
+    kept: "Whoever borrowed owes nothing, can withdraw the other {bonds} bonds, and keeps the {dollars} taken out.",
+    live: "Your copy on testnet cannot show this: the contracts accept no wait shorter than {delay}, and no fall this large in one visit. An earlier version of them ran it there, with a wait of a minute.",
+    record: "That run, with its transactions",
   },
   builders: {
     title: "Add it to your wallet app",

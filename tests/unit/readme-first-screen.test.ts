@@ -7,6 +7,7 @@ import { ANIMATION, IMAGES, MAX_ANIMATION_BYTES, MAX_PICTURE_BYTES, PICTURES } f
 import { shownFigures } from "../../scripts/lib/readme";
 import { read, TEMPLATE } from "../../scripts/lib/readme-pages";
 import { LIVE_PARAMS } from "../../lib/potosi/params";
+import { en } from "../../lib/i18n/en";
 
 const readme = read("README.md");
 /** Where README.md is written: the same page, with a name such as {{claims}} where each figure goes. */
@@ -63,8 +64,7 @@ describe("the page before its reference part", () => {
     ["Check it", ["judge-time", "contracts-time", "judge-checks", "claims", "tests-app", "tests-contracts", "mutants-caught", "mutants-viable"], ["JUDGE.md", "docs/verification.md#mutation-testing"]],
     ["What is different here", ["february-lent", "february-worth", "february-price-pushed", "limit-fresh", "limit-aged", "accrual-worst", "accrual-worst-silence"], ["docs/february.md", "docs/february.md#what-it-does-not-show", "docs/vault.md#when-the-price-gets-old", "docs/accrual.md"]],
     ["What works on testnet today", ["built-screens", "one-tap-limit", "built-contracts", "attacks-recorded"], ["docs/running.md#what-is-deployed-on-testnet", "docs/simulated.md", "docs/verification.md#what-is-built-and-what-checks-it"]],
-    ["The evidence against", ["terms-supplied", "terms-borrowed", "market-lending"], ["docs/market.md#the-evidence-against-us", "docs/market.md#what-it-earns"]],
-    ["Limits today", ["findings-open", "findings-levels", "findings-links", "fee-redeem", "reading-age", "freshness-now", "freshness-before", "freshness-before-age", "accounts-date", "accounts-total", "accounts-ours", "accounts-cannot-tell", "accounts-not-ours", "testers-named"], ["docs/freeze.md", "docs/mainnet.md#prices", "docs/simulated.md#testnet", "docs/mainnet.md#keys", "docs/release.md", "docs/freshness.md", "docs/evidence/release-rehearsal.txt", "docs/security.md#open-findings", "docs/security.md#s-14", "docs/security.md#s-15", "docs/security.md#s-18"]],
+    ["Limits today", ["terms-supplied", "terms-borrowed", "market-lending", "findings-open", "findings-levels", "findings-links", "fee-redeem", "reading-age", "freshness-now", "freshness-before", "freshness-before-age", "accounts-date", "accounts-total", "accounts-ours", "accounts-cannot-tell", "accounts-not-ours", "testers-named"], ["docs/market.md#the-evidence-against-us", "docs/market.md#what-it-earns", "docs/entry.md#signing-in-through-pollar", "docs/freeze.md", "docs/mainnet.md#prices", "docs/simulated.md#testnet", "docs/mainnet.md#keys", "docs/release.md", "docs/freshness.md", "docs/evidence/release-rehearsal.txt", "docs/security.md#open-findings", "docs/security.md#s-14", "docs/security.md#s-15", "docs/security.md#s-18"]],
     ["What is not finished", ["close-line", "mainnet-steps"], ["docs/running.md#what-is-not-finished", "docs/security.md#not-defended-and-accepted", "docs/security.md#shown-on-testnet"]],
     ["Licence", ["first-commit", "third-party-packages", "third-party-contracts"], ["LICENSE"]],
   ])("holds its figures and links under %s", (name, figures, links) => {
@@ -94,8 +94,8 @@ describe("the page before its reference part", () => {
     for (const link of links) expect(text).toContain(`](${link})`);
   });
 
-  it("goes from the description to the pictures, who it is for, the trial, the check, what is different, what works, the evidence against and only then the limits", () => {
-    const marks = ["# Potosí", "https://potosi-lemon.vercel.app**", `](${IMAGES}/${ANIMATION})`, `](${IMAGES}/phone-enter.png)`, "\n## Who it is for\n", "\n## Try it\n", "{{loan-links}}", "\n## Check it\n", "```bash", "\n## What is different here\n", "{{february-lent}}", "\n## What works on testnet today\n", "\n## The evidence against\n", "{{terms-borrowed}}", "\n## Limits today\n", "\n## What is not finished\n"];
+  it("goes from the description to the pictures, who it is for, the trial, the check, what is different, what works and only then the limits, with the evidence against among them", () => {
+    const marks = ["# Potosí", "https://potosi-lemon.vercel.app**", `](${IMAGES}/${ANIMATION})`, `](${IMAGES}/phone-enter.png)`, "\n## Who it is for\n", "\n## Try it\n", "{{loan-links}}", "\n## Check it\n", "```bash", "\n## What is different here\n", "{{february-lent}}", "\n## What works on testnet today\n", "\n## Limits today\n", "{{terms-borrowed}}", "\n## What is not finished\n"];
     const places = marks.map((mark) => firstOfTemplate.indexOf(mark));
     expect(places.every((place) => place >= 0)).toBe(true);
     expect(places).toEqual([...places].sort((a, b) => a - b));
@@ -108,6 +108,13 @@ describe("the page before its reference part", () => {
       expect(mark).not.toBe("");
       expect(opening).toContain(mark.trimEnd());
     }
+  });
+
+  it("names the buttons of the way in as the screens do, in the order they are pressed", () => {
+    const trial = section("Try it");
+    const names = [en.enter.begin, en.login.without, en.login.google, en.login.wallet, en.login.passkey].map((name) => trial.indexOf(`**${name}**`));
+    expect(names.every((place) => place >= 0)).toBe(true);
+    expect(names).toEqual([...names].sort((a, b) => a - b));
   });
 
   it("states no limit in its first 60 lines, only that the link is testnet and test money, with the way to the limits", () => {

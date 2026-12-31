@@ -62,13 +62,11 @@ export const es = {
     toAccount: "Potosí, ir a tu cuenta",
     /** The name of the menu that changes the language. */
     language: "Idioma",
-    /** The bar under the header: which network this is, and the switch between the two. Mainnet is not connected yet. */
+    /** The name of the network, beside the account on the profile. */
     network: {
-      label: "Red",
       mock: "Simulación",
       testnet: "Testnet",
       mainnet: "Mainnet",
-      soon: "Mainnet todavía no está disponible: sigues con dinero de prueba.",
     },
     places: { account: "Tu cuenta", bonds: "Tus bonos", dollars: "Tus dólares" },
     /** The name of the button that turns the page dark. */
@@ -117,11 +115,10 @@ export const es = {
   enter: {
     coin: "Potosí · Vale un Potosí · ",
     picture: "La histórica Villa Imperial de Potosí al pie del Cerro Rico, con una cinta de plata alrededor del cerro y una moneda de plata con el sello de Potosí",
+    /** Goes to the end of the moving drawings of how it works. */
+    skip: "Saltar animación",
     /** What is drawn beside each text further down. */
     pictures: {
-      buy: "Una mano ofrece tres monedas de plata y otra, un certificado con el Cerro Rico",
-      earn: "Un reloj de arena y tres pilas de monedas, cada una más alta, delante de un certificado",
-      borrow: "Un certificado guardado en un cofre abierto y, a su lado, una mano con billetes de dólar",
       yield: "Un edificio con columnas y la bandera de Estados Unidos, con un certificado y monedas delante",
       cost: "Dos pilas iguales de monedas a los lados de un libro de cuentas, con una flecha de una a la otra",
       risk: "Una balanza inclinada: las monedas pesan más que el certificado",
@@ -964,6 +961,29 @@ export const es = {
     reason: "La respuesta de Potosí: {error}. Todas sus fuentes de precio estaban demasiado lejos del valor oficial, así que no había precio con el que prestar.",
     counting: "El tercer préstamo fue en XLM, contado aquí al precio que dio la misma fuente.",
     sources: "De dónde sale cada número",
+  },
+  /** A loan over the close line, on Break It. */
+  closing: {
+    title: "Cerrar un préstamo que pasó la línea",
+    intent: "Los bonos pierden valor, un préstamo pasa del {line} de lo que valen, alguien lo reporta y, después de {delay}, cualquiera puede cerrarlo.",
+    run: "Correr este caso",
+    again: "Correrlo otra vez",
+    simulated: "Corrida simulada, sin red. La caída está puesta para este caso y el reloj se adelanta. Las reglas y la espera son las de los contratos desplegados.",
+    loan: "Una cuenta deposita {bonds} bonos y saca todo lo que puede: {dollars}.",
+    fall: "Cada bono baja de {before} a {after} en {reports} reportes diarios. Ahora el préstamo puede ser de {line} como mucho, así que pasó la línea.",
+    reported: "Alguien lo reporta. Cerrarlo en el momento se rechaza: {error}.",
+    closed: "Después de {delay}, alguien paga toda la deuda y recibe bonos por ella.",
+    who: "Quién",
+    gave: "Entregó",
+    got: "Recibió",
+    closer: "Quien lo cerró",
+    borrower: "Quien pidió prestado",
+    amount: "{count} bonos",
+    cancelled: "Una deuda de {dollars}, cancelada",
+    gain: "Los bonos entregados valen {worth}: {gain} más de lo que se pagó por ellos.",
+    kept: "Quien pidió prestado no debe nada, puede retirar los otros {bonds} bonos y se queda con los {dollars} que sacó.",
+    live: "Tu copia en la red de prueba no puede mostrar esto: los contratos no aceptan una espera menor que {delay}, ni una caída tan grande en una visita. Una versión anterior lo corrió ahí, con una espera de un minuto.",
+    record: "Esa corrida, con sus transacciones",
   },
   builders: {
     title: "Agrégalo a tu billetera",

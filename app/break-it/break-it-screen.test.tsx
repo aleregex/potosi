@@ -1,7 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { ATTACKS, runAttack } from "@/lib/potosi";
+import { COPY } from "@/lib/i18n/load";
+import { ATTACKS, formatCount, formatMoney, runAttack } from "@/lib/potosi";
+import { runClosing } from "@/lib/potosi/closing";
 import { ATTACK_IDS, loadBreakItRecord } from "@/lib/potosi/break-it-record";
 import { SAMPLE_HASH, sampleRecord } from "@/lib/potosi/__tests__/break-it-record.sample";
 import { renderScreen, slowBackend, type Scenario } from "@/tests/render";
@@ -42,6 +44,40 @@ describe("Break It screen", () => {
     await user.click(screen.getByTestId("attack-weekend"));
     expect(tried()).toBe("2");
     expect(through()).toBe("0");
+  });
+});
+
+describe("the loan over the line", () => {
+  const text = (id: string) => screen.getByTestId(`closing-${id}`).textContent;
+
+  it.each(["en", "es", "pt"] as const)("shows who paid what and who got which bonds, in %s", async (locale) => {
+    const user = userEvent.setup();
+    const { world } = renderScreen(<BreakItScreen />, { account: null, locale });
+    const before = world.save();
+    expect(screen.queryByTestId("closing-result")).toBeNull();
+    await user.click(screen.getByTestId("closing-run"));
+    const run = runClosing();
+    const [paid, bonds] = [formatMoney(run.paid, locale), formatCount(run.seized, locale)];
+    for (const side of ["closer", "borrower"]) {
+      expect(text(side)).toContain(paid);
+      expect(text(side)).toContain(bonds);
+    }
+    expect(text("reported")).toContain("NotClosable (306)");
+    expect(text("gain")).toContain(formatMoney(run.gained, locale));
+    expect(text("kept")).toContain(formatCount(run.borrower.after.collateral, locale));
+    expect(screen.getByTestId("closing-result").textContent).not.toMatch(/[{}]/);
+    expect(screen.getByTestId("closing-result").textContent).toContain(COPY[locale].closing.simulated);
+    // It is not one of the attacks, and it leaves the visitor's own world alone.
+    expect(tried()).toBe("0");
+    expect(world.save()).toBe(before);
+    expect(screen.queryByTestId("closing-live")).toBeNull();
+  });
+
+  it("says on testnet why the visitor's contracts cannot show it, and where it was run", () => {
+    renderScreen(<BreakItScreen />, { backend: slowBackend().backend, account: null, locale: "en" });
+    const why = screen.getByTestId("closing-live");
+    expect(why.textContent).toContain("no wait shorter than a whole day");
+    expect(within(why).getByRole("link").getAttribute("href")).toContain("docs/security.md#shown-on-testnet");
   });
 });
 
@@ -87,7 +123,8 @@ describe("Break It screen on testnet", () => {
     expect(screen.getByTestId("break-it-no-record").textContent).toContain(reason);
     expect(screen.getByTestId("break-it-simulated")).toBeTruthy();
     expect(screen.queryByTestId("recorded-run")).toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
+    // The case of the loan over the line, under them, has a link of its own.
+    expect(screen.queryAllByRole("link").filter((link) => !screen.getByTestId("closing").contains(link))).toEqual([]);
   });
 
   it("sums up the recorded run above what can be run, in every mode, with the sources of the February attack", () => {

@@ -5,8 +5,9 @@ import { usePotosi } from "@/app/potosi-provider";
 import type { PriceInfo } from "@/lib/potosi";
 import { HeroPicture } from "./hero-picture";
 import { ButtonLink, Lead, Screen, Title } from "./parts";
-import { Questions, Steps, TheName } from "./landing";
+import { Questions, TheName } from "./landing";
 import { PriceNotice } from "./price-refresh";
+import { Steps } from "./steps";
 
 /**
  * Screen 0: what this is, and one button, which leads to the ways in (login-screen.tsx).

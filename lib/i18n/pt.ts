@@ -37,11 +37,9 @@ export const pt: Copy = {
     toAccount: "Potosí, ir para sua conta",
     language: "Idioma",
     network: {
-      label: "Rede",
       mock: "Simulação",
       testnet: "Testnet",
       mainnet: "Mainnet",
-      soon: "A Mainnet ainda não está disponível: isto continua sendo dinheiro de teste.",
     },
     places: { account: "Sua conta", bonds: "Seus títulos", dollars: "Seus dólares" },
     /** The name of the button that turns the page dark. */
@@ -87,11 +85,10 @@ export const pt: Copy = {
   enter: {
     coin: "Potosí · Vale un Potosí · ",
     picture: "A histórica Villa Imperial de Potosí ao pé do Cerro Rico, com uma fita de prata em volta do morro e uma moeda de prata com a marca de Potosí",
+    /** Goes to the end of the moving drawings of how it works. */
+    skip: "Pular animação",
     /** What is drawn beside each text further down. */
     pictures: {
-      buy: "Uma mão oferece três moedas de prata e outra, um certificado com o Cerro Rico",
-      earn: "Uma ampulheta e três pilhas de moedas, cada uma mais alta, diante de um certificado",
-      borrow: "Um certificado guardado em um baú aberto e, ao lado, uma mão com notas de dólar",
       yield: "Um prédio com colunas e a bandeira dos Estados Unidos, com um certificado e moedas na frente",
       cost: "Duas pilhas iguais de moedas aos lados de um livro de contas, com uma seta de uma para a outra",
       risk: "Uma balança inclinada: as moedas pesam mais que o certificado",
@@ -897,6 +894,28 @@ export const pt: Copy = {
     reason: "A resposta do Potosí: {error}. Todas as suas fontes de preço estavam longe demais do valor oficial, então não havia preço com o qual emprestar.",
     counting: "O terceiro empréstimo foi em XLM, contado aqui pelo preço que a mesma fonte deu.",
     sources: "De onde vem cada número",
+  },
+  closing: {
+    title: "Fechar um empréstimo que passou da linha",
+    intent: "Os títulos perdem valor, um empréstimo passa de {line} do que eles valem, alguém o reporta e, depois de {delay}, qualquer pessoa pode fechá-lo.",
+    run: "Rodar este caso",
+    again: "Rodar de novo",
+    simulated: "Execução simulada, sem rede. A queda foi definida para este caso e o relógio é adiantado. As regras e a espera são as dos contratos implantados.",
+    loan: "Uma conta deposita {bonds} títulos e retira tudo o que pode: {dollars}.",
+    fall: "Cada título cai de {before} para {after} em {reports} relatórios diários. Agora o empréstimo pode ser de {line} no máximo, então passou da linha.",
+    reported: "Alguém o reporta. Fechá-lo na hora é recusado: {error}.",
+    closed: "Depois de {delay}, alguém paga a dívida inteira e recebe títulos por ela.",
+    who: "Quem",
+    gave: "Entregou",
+    got: "Recebeu",
+    closer: "Quem fechou",
+    borrower: "Quem pegou emprestado",
+    amount: "{count} títulos",
+    cancelled: "Uma dívida de {dollars}, cancelada",
+    gain: "Os títulos entregues valem {worth}: {gain} a mais do que foi pago por eles.",
+    kept: "Quem pegou emprestado não deve nada, pode retirar os outros {bonds} títulos e fica com os {dollars} que retirou.",
+    live: "A sua cópia na rede de teste não pode mostrar isto: os contratos não aceitam uma espera menor que {delay}, nem uma queda tão grande em uma visita. Uma versão anterior rodou isto lá, com uma espera de um minuto.",
+    record: "Essa execução, com as transações",
   },
   builders: {
     title: "Adicione à sua carteira",
