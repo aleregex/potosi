@@ -8,6 +8,12 @@ import { accountsNamed } from "@/lib/tester-issue";
 import { TellAuthor } from "./tell-author";
 
 const ACCOUNT = "GCHRG75FPZY4U7SJABNFAY5G2GHD3ECH7MIN7BZJXKLNPMR3BOES7GZA";
+/** The issue is in the language of the repository, whatever the app is in. */
+const TITLE = "I tried Potosí on testnet";
+const TRIED = "I tried Potosí on testnet with this account.";
+const AGREED = "I tried Potosí on testnet with this account, and I agree to be named by my GitHub user name.";
+const issueUrl = (sentence: string) => `https://github.com/aleregex/potosi/issues/new?${new URLSearchParams({ title: TITLE, body: `Account: ${ACCOUNT}\n\n${sentence}\n` })}`;
+const URL_WITHOUT = `https://github.com/aleregex/potosi/issues/new?title=I+tried+Potos%C3%AD+on+testnet&body=Account%3A+${ACCOUNT}%0A%0AI+tried+Potos%C3%AD+on+testnet+with+this+account.%0A`;
 const WORDS = {
   es: {
     ask: "¿Lo probaste y Potosí no es tuyo? Cuéntalo.",
@@ -16,8 +22,7 @@ const WORDS = {
     copied: "Copiado",
     byHand: "No se pudo copiar. Selecciona la frase y cópiala.",
     github: "Cuéntalo en GitHub",
-    url: `https://github.com/aleregex/potosi/issues/new?title=Prob%C3%A9+Potos%C3%AD+en+la+red+de+prueba&body=Account%3A+${ACCOUNT}%0A%0AProb%C3%A9+Potos%C3%AD+en+la+red+de+prueba+con+esta+cuenta+y+acepto+que+me+nombren+por+mi+usuario+de+GitHub.%0A`,
-    issue: ["Probé Potosí en la red de prueba", `Account: ${ACCOUNT}\n\nProbé Potosí en la red de prueba con esta cuenta y acepto que me nombren por mi usuario de GitHub.\n`],
+    agree: "Acepto que me nombren por mi usuario de GitHub",
     nothing: "Esta página no envía ni guarda nada.",
   },
   en: {
@@ -27,9 +32,18 @@ const WORDS = {
     copied: "Copied",
     byHand: "Could not copy. Select the sentence and copy it.",
     github: "Say it on GitHub",
-    url: `https://github.com/aleregex/potosi/issues/new?title=I+tried+Potos%C3%AD+on+testnet&body=Account%3A+${ACCOUNT}%0A%0AI+tried+Potos%C3%AD+on+testnet+with+this+account%2C+and+I+agree+to+be+named+by+my+GitHub+user+name.%0A`,
-    issue: ["I tried Potosí on testnet", `Account: ${ACCOUNT}\n\nI tried Potosí on testnet with this account, and I agree to be named by my GitHub user name.\n`],
+    agree: "I agree to be named by my GitHub user name",
     nothing: "This page sends and stores nothing.",
+  },
+  pt: {
+    ask: "Você testou e o Potosí não é seu? Conte.",
+    sentence: `Testei o Potosí na rede de teste e não sou seu autor. Minha conta: ${ACCOUNT}`,
+    copy: "Copiar",
+    copied: "Copiado",
+    byHand: "Não foi possível copiar. Selecione a frase e copie.",
+    github: "Conte no GitHub",
+    agree: "Aceito ser nomeado pelo meu usuário do GitHub",
+    nothing: "Esta página não envia nem guarda nada.",
   },
 };
 
@@ -45,7 +59,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe.each(["es", "en"] as const)("the line for whoever is not the author, in %s", (locale) => {
+describe.each(["es", "en", "pt"] as const)("the line for whoever is not the author, in %s", (locale) => {
   const t = WORDS[locale];
 
   it("copies the ready sentence with the account, and sends and keeps nothing", async () => {
@@ -75,18 +89,33 @@ describe.each(["es", "en"] as const)("the line for whoever is not the author, in
     Reflect.deleteProperty(navigator, "sendBeacon");
   });
 
-  it("opens GitHub in a new tab with the issue already written", () => {
+  it("opens GitHub in a new tab with the issue written in English, and without the agreement to be named", () => {
     show(locale);
     const link = screen.getByTestId("tell-github");
     expect(link.textContent).toBe(t.github);
-    expect(link.getAttribute("href")).toBe(t.url);
+    expect(link.getAttribute("href")).toBe(URL_WITHOUT);
+    expect(link.getAttribute("href")).toBe(issueUrl(TRIED));
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     // As GitHub reads it. No label: GitHub answers 404 to a visitor who asks for one.
-    const { searchParams } = new URL(t.url);
-    expect([...searchParams]).toEqual([["title", t.issue[0]], ["body", t.issue[1]]]);
+    const { searchParams } = new URL(link.getAttribute("href")!);
+    expect([...searchParams]).toEqual([["title", TITLE], ["body", `Account: ${ACCOUNT}\n\n${TRIED}\n`]]);
     expect(accountsNamed(searchParams.get("body")!)).toEqual([ACCOUNT]);
+    expect(searchParams.get("body")).not.toMatch(/agree|named/i);
     expect(screen.getByTestId("tell-author").textContent).toContain(t.nothing);
+  });
+
+  it("puts the agreement in the issue only while the box, unticked at first, is ticked", async () => {
+    const user = userEvent.setup();
+    show(locale);
+    const box = screen.getByRole<HTMLInputElement>("checkbox", { name: t.agree });
+    expect(box.checked).toBe(false);
+    await user.click(box);
+    const link = screen.getByTestId("tell-github");
+    expect(link.getAttribute("href")).toBe(issueUrl(AGREED));
+    expect(new URL(link.getAttribute("href")!).searchParams.get("body")!.toLowerCase()).toContain("i agree to be named by my github user");
+    await user.click(box);
+    expect(link.getAttribute("href")).toBe(URL_WITHOUT);
   });
 
   it.each([

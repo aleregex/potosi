@@ -4,11 +4,12 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { countAccounts, parseTesters, type AccountsRecord, type Tester, type VaultEvent } from "@/lib/potosi/accounts";
 import { COPY } from "@/lib/i18n/load";
+import { ISSUE } from "@/lib/i18n/issue";
 import { accountsNamed, issueBody, newIssueUrl } from "@/lib/tester-issue";
 import { repository } from "@/package.json";
 import { NoAnswer } from "../../scripts/lib/claims";
 import { readIssue } from "../../scripts/lib/github-issue";
-import { namedTesters, NOT_STATED, testerProblems, withTester, written } from "../../scripts/lib/testers";
+import { namedTesters, NOT_STATED, readCandidate, testerProblems, withTester, written } from "../../scripts/lib/testers";
 import { add, candidateOfIssue, recheck, type Files } from "../../scripts/lib/testers-main";
 import { shownBy } from "../../scripts/lib/account-owners";
 import { decode, type LoanFile } from "../../scripts/lib/judge-loan";
@@ -73,6 +74,12 @@ function network({ status = 200, body = issueBody(VISITOR, agreement), login = "
 const byName = (account: string) => ({ name: "A fixture", account, date: "2027-01-01", agreedIn: NOT_STATED, relation: NOT_STATED });
 
 describe("an issue", () => {
+  it("as the app writes it names a tester only with the box ticked", () => {
+    const issue = (sentence: string) => ({ url: URL_7, login: "a-visitor", createdAt: "2027-01-02T03:04:05Z", body: issueBody(VISITOR, sentence), association: "NONE" });
+    expect(() => readCandidate(issue(ISSUE.tried), repository)).toThrow("does not hold the sentence that agrees to be named");
+    expect(readCandidate(issue(ISSUE.agreement), repository).account).toBe(VISITOR);
+  });
+
   it.each(["en", "es"] as const)("as the app writes it in %s gives the name, the account, the place and the day", async (locale) => {
     const fetched = network({ body: issueBody(VISITOR, COPY[locale].free.tell.issue.agreement).replaceAll("\n", "\r\n") });
     expect(await candidateOfIssue(7, repository)).toEqual({ name: "a-visitor", account: VISITOR, date: "2027-01-02", agreedIn: URL_7, relation: "not stated" });
