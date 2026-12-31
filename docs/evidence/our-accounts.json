@@ -601,6 +601,10 @@
   },
   {
     "address": "GBUJ2XFLJKQBGKFRMBO67UA3QQWFNTXQ2JIZNCOJCEO2FXNXNI2CTJM3",
+    "what": "throwaway account of an earlier pnpm record:judge-loan"
+  },
+  {
+    "address": "GDLMS5NWUP5JM25MMZ7EQ2EDX7V6V5PXVUTXYQQACL7MCXCOPS7FG5FJ",
     "what": "throwaway account of pnpm record:judge-loan (docs/evidence/judge-loan.json)"
   },
   {
@@ -609,6 +613,6 @@
   },
   {
     "address": "GCKGEOM6HOTGS64P5Z2CRIBF7WFGGIBH5EO22JZBLIV4QJQAJSOAHDAW",
-    "what": "the author's account, made with Pollar's passkey for the run recorded in docs/evidence/real-runs.json"
+    "what": "the author's account, made with Pollar's passkey for a loan of 31 December 2026 on the contracts before (docs/entry.md)"
   }
 ]
