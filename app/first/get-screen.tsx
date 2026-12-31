@@ -55,7 +55,7 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
   const delay = useCloseDelay();
   const off = lacks !== null;
   const most = off ? 0n : (statement.available / CENT) * CENT;
-  const input = useAmount(off ? null : proposedAmount(most), most);
+  const input = useAmount(off ? null : proposedAmount(most), most, CENT);
   const { amount } = input;
   // The bonds in the wallet stay there when the deposited ones are enough.
   const depositing = statement.wallet > 0n && amount > statement.ready;
@@ -78,6 +78,7 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
           input={input}
           hint={fill(t.upTo, { amount: money(most) })}
           above={fill(t.above, { amount: money(most) })}
+          below={fill(t.below, { amount: money(CENT) })}
           off={off}
           // The bar is the limit: what is owed already takes its part of it.
           track={{ before: statement.owed === 0n ? 0 : limitUse(statement, { maxDebt: statement.owed + statement.available }).percent, near }}
@@ -123,7 +124,7 @@ export function GetPaper({ visit, hold, lacks = null }: { visit: Visit; hold: Re
               )
             }
           >
-            {off ? copy.account.actions.get : input.fault === "above" ? copy.amount.less : amount === 0n ? t.submitEmpty : fill(t.submit, { amount: exactMoney(amount) })}
+            {off ? copy.account.actions.get : input.fault === "above" ? copy.amount.less : input.fault === "below" ? copy.amount.more : amount === 0n ? t.submitEmpty : fill(t.submit, { amount: exactMoney(amount) })}
           </ActionButton>
         </>
       }

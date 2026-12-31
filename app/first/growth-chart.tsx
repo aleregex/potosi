@@ -102,7 +102,8 @@ function Drawn({ visit, read, explain }: Pick<Shown, "visit" | "explain"> & { re
   const money = (value: bigint) => {
     const size = value < 0n ? -value : value;
     const text = formatMoney(size, locale, size < SCALE ? FINE : 2);
-    return value < 0n ? `−${text}` : `+${text}`;
+    // "Less than $0.0001" takes no sign.
+    return value < 0n ? `−${text}` : text.startsWith("$") ? `+${text}` : text;
   };
   /** What a whole day, month or year brings at today's rate: the projection of the unit that is shown. */
   const whole = { caption: fill(t.ahead, { when: copy.yield[unit] }), amount: money(earningsAt(single ? oneBond : statement.value, price.accrual)[unit]) };
