@@ -121,6 +121,8 @@ export const en: Copy = {
       confirming: "Step {step} of {total}: your account is created. Waiting for the network to show it.",
       retrying: "The test network could not create your account. Trying once more.",
     },
+    /** The same in one line over the page. */
+    now: { creating: "Creating your test account", confirming: "Waiting for the test network", retrying: "Trying once more" },
     testFailed: "We could not create your account: the test network's service that creates them did not answer. We tried twice and nothing moved.",
     own: "I have a wallet, or I use my fingerprint",
     ownTitle: "Enter with your own",
@@ -170,17 +172,8 @@ export const en: Copy = {
       create: "Create one",
       note: "Creating one opens a new account, apart from the one of Google or of your wallet.",
     },
-    now: {
-      opening: { title: "Opening the way in", text: "It takes a moment." },
-      google: { title: "Choose your Google account", text: "A Google window has opened. When you finish there, we go on here." },
-      wallet: { title: "Connect your wallet", text: "Your wallet has opened: approve it there." },
-      signature: { title: "Sign in your wallet", text: "It only checks that the wallet is yours. It moves nothing." },
-      passkey: { title: "Confirm with your fingerprint or face", text: "Your device is asking for it." },
-      entering: { title: "Entering your account", text: "Almost there." },
-      creating: { title: "Preparing your account", text: "We are checking that your account is ready on the test network. It takes a few seconds." },
-    },
-    steps: { google: "Sign in with Google", wallet: "Connect your wallet", signature: "Sign to check that it is yours", passkey: "Confirm with your fingerprint or face", creating: "Prepare your account" },
-    waiting: "Waiting for you",
+    /** What is happening, in one line over the page. */
+    now: { opening: "Opening the way in", google: "Choose your Google account", wallet: "Connect your wallet", signature: "Sign in your wallet: it moves nothing", passkey: "Confirm with your fingerprint or face", creating: "Preparing your account", entering: "Entering your account" },
     cancel: "Cancel",
     cancelled: "You did not finish entering.",
     cancelledText: "Nothing happened. You can try again or choose another way.",
@@ -310,7 +303,7 @@ export const en: Copy = {
     short: { buy: "Buy", get: "Take out", giveBack: "Give back", sell: "Sell", more: "More" },
     /** In "More", what each action is for. */
     hints: { deposit: "They back the dollars you take out.", withdraw: "They go back to your wallet.", yield: "What you earn, and where it comes from.", exit: "For when prices fail. It costs a little more." },
-    /** Under an action that cannot be done yet. It opens all the same, and says there what is missing. */
+    /** What a screen reader is told of an action that cannot be done yet. It opens all the same, and says there what is missing. */
     lacks: { bonds: "Needs bonds", debt: "Nothing owed", later: "Not now" },
     /** The end of the list of operations, which starts with the last few. */
     list: { all: "Show all {count}" },
@@ -323,7 +316,6 @@ export const en: Copy = {
       loading: "Reading your history",
       empty: "Here you will see your bonds grow, day by day.",
       fresh: "Your bonds have just arrived. In an hour you start to see them grow.",
-      oneBond: "One bond is worth {amount} today.",
       pick: "Pick a bar",
       now: { day: "Today", month: "This month", year: "This year" },
       soFar: "{when}, so far",
@@ -831,21 +823,18 @@ export const en: Copy = {
   /** Who is here, how the app looks, and everything that is not on the main path. */
   profile: {
     title: "Profile",
-    account: "Your account",
-    kinds: { test: "Test account of this browser", wallet: "Your wallet", passkey: "You enter with your fingerprint or face", google: "You enter with Google", pollarWallet: "You enter with your wallet", pollarPasskey: "You enter with your fingerprint or face" },
+    kinds: { test: "Test account", wallet: "Wallet", passkey: "Passkey", google: "Google" },
+    /** What the button beside the account explains. */
+    key: "The key of your account",
     through: "Through Pollar, the service people sign in to Potosí with.",
     custody: { google: "Pollar holds the key of this account, on the test network.", passkey: "Pollar holds the key of this account, on the test network, and signs when you confirm with your fingerprint or face.", wallet: "The key stays in your wallet." },
     copy: "Copy the address",
     copied: "Copied",
     byHand: "It could not be copied. Select the address and copy it.",
-    none: "You have no account in this browser yet.",
-    enter: "Go to the start",
-    settings: "Settings",
-    network: "Network",
     theme: "Theme",
     themes: { light: "Day", dark: "Night" },
     language: "Language",
-    understand: "Understand Potosí",
+    earns: "How it earns",
     check: "Check it",
     proof: "The last loan on the network",
     accounts: "Who has used it",

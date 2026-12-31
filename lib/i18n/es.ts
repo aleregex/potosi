@@ -152,6 +152,8 @@ export const es = {
       confirming: "Paso {step} de {total}: tu cuenta ya está creada. Esperamos a que la red la muestre.",
       retrying: "La red de prueba no pudo crear tu cuenta. Lo intentamos otra vez.",
     },
+    /** The same in one line over the page. */
+    now: { creating: "Creando tu cuenta de prueba", confirming: "Esperando a la red de prueba", retrying: "Probando otra vez" },
     testFailed: "No pudimos crear tu cuenta: el servicio de la red de prueba que las crea no respondió. Lo intentamos dos veces y no se movió nada.",
     own: "Tengo billetera, o entro con mi huella",
     ownTitle: "Entra con lo tuyo",
@@ -203,17 +205,8 @@ export const es = {
       create: "Crear una",
       note: "Crear una abre una cuenta nueva, aparte de la de Google o la de tu billetera.",
     },
-    now: {
-      opening: { title: "Abriendo la entrada", text: "Tarda un momento." },
-      google: { title: "Elige tu cuenta de Google", text: "Se abrió una ventana de Google. Cuando termines ahí, seguimos aquí." },
-      wallet: { title: "Conecta tu billetera", text: "Se abrió tu billetera: aprueba ahí." },
-      signature: { title: "Firma en tu billetera", text: "Es solo para comprobar que es tuya. No mueve nada." },
-      passkey: { title: "Confirma con tu huella o tu rostro", text: "Tu dispositivo te lo está pidiendo." },
-      entering: { title: "Entrando a tu cuenta", text: "Ya casi." },
-      creating: { title: "Preparando tu cuenta", text: "Comprobamos que tu cuenta esté lista en la red de prueba. Tarda unos segundos." },
-    },
-    steps: { google: "Entrar con Google", wallet: "Conectar tu billetera", signature: "Firmar para comprobar que es tuya", passkey: "Confirmar con tu huella o tu rostro", creating: "Preparar tu cuenta" },
-    waiting: "Esperándote",
+    /** What is happening, in one line over the page. */
+    now: { opening: "Abriendo la entrada", google: "Elige tu cuenta de Google", wallet: "Conecta tu billetera", signature: "Firma en tu billetera: no mueve nada", passkey: "Confirma con tu huella o tu rostro", creating: "Preparando tu cuenta", entering: "Entrando a tu cuenta" },
     cancel: "Cancelar",
     cancelled: "No terminaste de entrar.",
     cancelledText: "No pasó nada. Puedes intentarlo de nuevo o elegir otra forma.",
@@ -347,7 +340,7 @@ export const es = {
     short: { buy: "Comprar", get: "Sacar", giveBack: "Devolver", sell: "Vender", more: "Más" },
     /** In "More", what each action is for. */
     hints: { deposit: "Quedan como respaldo para sacar dólares.", withdraw: "Vuelven a tu billetera.", yield: "Cuánto ganas y de dónde sale.", exit: "Si fallan los precios. Cuesta un poco más." },
-    /** Under an action that cannot be done yet. It opens all the same, and says there what is missing. */
+    /** What a screen reader is told of an action that cannot be done yet. It opens all the same, and says there what is missing. */
     lacks: { bonds: "Faltan bonos", debt: "No debes nada", later: "Ahora no" },
     /** The end of the list of operations, which starts with the last few. */
     list: { all: "Ver las {count}" },
@@ -361,7 +354,6 @@ export const es = {
       loading: "Leyendo tu historia",
       empty: "Aquí verás crecer tus bonos, día a día.",
       fresh: "Tus bonos acaban de llegar. En una hora empiezas a verlos crecer.",
-      oneBond: "Un bono vale hoy {amount}.",
       /** The one bar that is read, and what the drawing says to a screen reader. */
       pick: "Elige una barra",
       now: { day: "Hoy", month: "Este mes", year: "Este año" },
@@ -898,21 +890,18 @@ export const es = {
   /** Who is here, how the app looks, and everything that is not on the main path. */
   profile: {
     title: "Perfil",
-    account: "Tu cuenta",
-    kinds: { test: "Cuenta de prueba de este navegador", wallet: "Tu billetera", passkey: "Entras con tu huella o tu rostro", google: "Entras con Google", pollarWallet: "Entras con tu billetera", pollarPasskey: "Entras con tu huella o tu rostro" },
+    kinds: { test: "Cuenta de prueba", wallet: "Billetera", passkey: "Huella o rostro", google: "Google" },
+    /** What the button beside the account explains. */
+    key: "La llave de tu cuenta",
     through: "A través de Pollar, el servicio con el que se entra a Potosí.",
     custody: { google: "Pollar guarda la llave de esta cuenta, en la red de prueba.", passkey: "Pollar guarda la llave de esta cuenta, en la red de prueba, y firma cuando confirmas con tu huella o tu rostro.", wallet: "La llave sigue en tu billetera." },
     copy: "Copiar la dirección",
     copied: "Copiada",
     byHand: "No se pudo copiar. Selecciona la dirección y cópiala.",
-    none: "Todavía no tienes una cuenta en este navegador.",
-    enter: "Ir al inicio",
-    settings: "Ajustes",
-    network: "Red",
     theme: "Tema",
     themes: { light: "Día", dark: "Noche" },
     language: "Idioma",
-    understand: "Entender Potosí",
+    earns: "Cómo rinde",
     check: "Comprobarlo",
     proof: "El último préstamo en la red",
     accounts: "Quién lo ha usado",

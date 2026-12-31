@@ -121,6 +121,8 @@ export const pt: Copy = {
       confirming: "Passo {step} de {total}: sua conta já foi criada. Esperamos a rede mostrá-la.",
       retrying: "A rede de teste não conseguiu criar sua conta. Estamos tentando outra vez.",
     },
+    /** The same in one line over the page. */
+    now: { creating: "Criando sua conta de teste", confirming: "Esperando a rede de teste", retrying: "Tentando de novo" },
     testFailed: "Não conseguimos criar sua conta: o serviço da rede de teste que as cria não respondeu. Tentamos duas vezes e nada foi movido.",
     own: "Tenho carteira, ou entro com minha digital",
     ownTitle: "Entre com o que é seu",
@@ -170,17 +172,8 @@ export const pt: Copy = {
       create: "Criar uma",
       note: "Criar uma abre uma conta nova, separada da conta do Google ou da sua carteira.",
     },
-    now: {
-      opening: { title: "Abrindo a entrada", text: "Leva um momento." },
-      google: { title: "Escolha sua conta do Google", text: "Uma janela do Google foi aberta. Quando terminar lá, continuamos aqui." },
-      wallet: { title: "Conecte sua carteira", text: "Sua carteira foi aberta: aprove lá." },
-      signature: { title: "Assine na sua carteira", text: "É só para conferir que ela é sua. Não move nada." },
-      passkey: { title: "Confirme com a sua digital ou o seu rosto", text: "Seu dispositivo está pedindo." },
-      entering: { title: "Entrando na sua conta", text: "Quase lá." },
-      creating: { title: "Preparando sua conta", text: "Conferimos se a sua conta está pronta na rede de teste. Leva alguns segundos." },
-    },
-    steps: { google: "Entrar com o Google", wallet: "Conectar sua carteira", signature: "Assinar para conferir que é sua", passkey: "Confirmar com a sua digital ou o seu rosto", creating: "Preparar sua conta" },
-    waiting: "Esperando você",
+    /** What is happening, in one line over the page. */
+    now: { opening: "Abrindo a entrada", google: "Escolha sua conta do Google", wallet: "Conecte sua carteira", signature: "Assine na sua carteira: não move nada", passkey: "Confirme com a sua digital ou o seu rosto", creating: "Preparando sua conta", entering: "Entrando na sua conta" },
     cancel: "Cancelar",
     cancelled: "Você não terminou de entrar.",
     cancelledText: "Nada aconteceu. Você pode tentar de novo ou escolher outra forma.",
@@ -310,7 +303,7 @@ export const pt: Copy = {
     short: { buy: "Comprar", get: "Sacar", giveBack: "Devolver", sell: "Vender", more: "Mais" },
     /** In "More", what each action is for. */
     hints: { deposit: "Ficam como garantia para sacar dólares.", withdraw: "Voltam para a sua carteira.", yield: "Quanto você ganha e de onde vem.", exit: "Para quando os preços falham. Custa um pouco mais." },
-    /** Under an action that cannot be done yet. It opens all the same, and says there what is missing. */
+    /** What a screen reader is told of an action that cannot be done yet. It opens all the same, and says there what is missing. */
     lacks: { bonds: "Faltam títulos", debt: "Nada a devolver", later: "Agora não" },
     /** The end of the list of operations, which starts with the last few. */
     list: { all: "Ver as {count}" },
@@ -323,7 +316,6 @@ export const pt: Copy = {
       loading: "Lendo seu histórico",
       empty: "Aqui você vai ver seus títulos crescerem, dia a dia.",
       fresh: "Seus títulos acabaram de chegar. Em uma hora você começa a vê-los crescer.",
-      oneBond: "Um título vale hoje {amount}.",
       pick: "Escolha uma barra",
       now: { day: "Hoje", month: "Este mês", year: "Este ano" },
       soFar: "{when}, até agora",
@@ -831,21 +823,18 @@ export const pt: Copy = {
   /** Who is here, how the app looks, and everything that is not on the main path. */
   profile: {
     title: "Perfil",
-    account: "Sua conta",
-    kinds: { test: "Conta de teste deste navegador", wallet: "Sua carteira", passkey: "Você entra com a digital ou o rosto", google: "Você entra com o Google", pollarWallet: "Você entra com a sua carteira", pollarPasskey: "Você entra com a digital ou o rosto" },
+    kinds: { test: "Conta de teste", wallet: "Carteira", passkey: "Digital ou rosto", google: "Google" },
+    /** What the button beside the account explains. */
+    key: "A chave da sua conta",
     through: "Por meio do Pollar, o serviço com que se entra no Potosí.",
     custody: { google: "O Pollar guarda a chave desta conta, na rede de teste.", passkey: "O Pollar guarda a chave desta conta, na rede de teste, e assina quando você confirma com a digital ou o rosto.", wallet: "A chave continua na sua carteira." },
     copy: "Copiar o endereço",
     copied: "Copiado",
     byHand: "Não foi possível copiar. Selecione o endereço e copie.",
-    none: "Você ainda não tem uma conta neste navegador.",
-    enter: "Ir para o início",
-    settings: "Ajustes",
-    network: "Rede",
     theme: "Tema",
     themes: { light: "Dia", dark: "Noite" },
     language: "Idioma",
-    understand: "Entender o Potosí",
+    earns: "Como rende",
     check: "Comprovar",
     proof: "O último empréstimo na rede",
     accounts: "Quem já usou",

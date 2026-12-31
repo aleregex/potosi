@@ -67,12 +67,34 @@ describe("the operations of an account", () => {
 });
 
 describe("what the account cannot do yet", () => {
-  it("says why under each action, which opens all the same", async () => {
+  it("is a drawing and a word like the others, only quieter, and tells a screen reader why", async () => {
     world = new MockWorld();
     show();
-    const others = await screen.findByTestId("rows");
-    expect(within(others).getAllByRole("button").map(({ textContent }) => textContent)).toEqual(["Take outNeeds bonds", "Give backNothing owed", "SellNeeds bonds", "More"]);
-    for (const button of within(others).getAllByRole("button")) expect(button.getAttribute("aria-disabled")).toBeNull();
+    const buttons = within(await screen.findByTestId("rows")).getAllByRole("button");
+    expect(buttons.map(({ textContent }) => textContent)).toEqual(["Take out", "Give back", "Sell", "More"]);
+    const why = (button: HTMLElement) => {
+      const id = button.getAttribute("aria-describedby");
+      return id && document.getElementById(id);
+    };
+    expect(buttons.map((button) => (why(button) || null)?.textContent ?? null)).toEqual(["Needs bonds", "Nothing owed", "Needs bonds", null]);
+    // What it says is for the screen reader alone.
+    for (const button of buttons) expect((why(button) || null)?.hidden ?? true).toBe(true);
+    expect(buttons.map(({ className }) => className.includes("text-muted"))).toEqual([true, true, true, false]);
+    // All of them open, with the keyboard too.
+    for (const button of buttons) expect([button.getAttribute("aria-disabled"), button.hasAttribute("disabled"), button.tabIndex]).toEqual([null, false, 0]);
+  });
+
+  it("comes after the growth of the bonds, which is the first thing under what they are worth", async () => {
+    const order = () => [...screen.getByRole("main").querySelectorAll<HTMLElement>("[data-testid]")].filter((part) => !part.closest("[data-testid=growth] *")).map(({ dataset }) => dataset.testid).filter((id) => ["certificate", "growth", "growth-empty", "main-buttons", "rows", "row-dollars", "operations"].includes(id!));
+    operations(2);
+    const some = show();
+    await screen.findByTestId("growth");
+    expect(order()).toEqual(["certificate", "growth", "main-buttons", "rows", "row-dollars", "operations"]);
+    some.unmount();
+    world = new MockWorld();
+    show();
+    await screen.findByTestId("growth-empty");
+    expect(order()).toEqual(["certificate", "growth-empty", "main-buttons", "rows", "row-dollars", "operations"]);
   });
 
   it("shows each action once", async () => {

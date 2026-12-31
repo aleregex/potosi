@@ -8,9 +8,10 @@ import { usePotosi } from "@/app/potosi-provider";
 import { LANG_COOKIE, LOCALES, LOCALE_NAME, isLocale, type Locale } from "@/lib/i18n";
 import type { AccountAction } from "@/lib/potosi";
 import { Logo } from "./logo";
-import { Chevron, Globe } from "./icons";
+import { Chevron, Glyph, Next } from "./icons";
+import { useInside } from "./inside";
 import { PlaceLinks } from "./places";
-import { ThemeSwitch } from "./theme";
+import { ThemeSwitch, useKeptTheme } from "./theme";
 
 export function Brand() {
   const { copy } = useCopy();
@@ -59,7 +60,7 @@ function LanguageMenu() {
         data-testid="language"
         className="flex h-11 cursor-pointer list-none items-center gap-1.5 border border-edge bg-surface px-3 text-note font-medium text-ink hover:bg-desk [&::-webkit-details-marker]:hidden"
       >
-        <Globe />
+        <Glyph name="language" className="size-4" />
         {/* The code, where the name has no room. */}
         <span className="uppercase xl:hidden">{locale}</span>
         <span className="max-xl:hidden">{LOCALE_NAME[locale]}</span>
@@ -80,7 +81,7 @@ function LanguageMenu() {
 }
 
 /** One language of the menu: a link, which works without scripts and without cookies. Its look is `.language-choice` in globals.css, to keep it short. */
-function LanguageChoice({ code, path, name = "language" }: { code: Locale; path: string; name?: string }) {
+function LanguageChoice({ code, path, name = "language", onSame }: { code: Locale; path: string; name?: string; onSame?: () => void }) {
   const { locale } = useCopy();
   return (
     <a
@@ -95,6 +96,7 @@ function LanguageChoice({ code, path, name = "language" }: { code: Locale; path:
         if (code === locale) {
           event.preventDefault();
           event.currentTarget.closest("details")?.removeAttribute("open");
+          onSame?.();
           return;
         }
         event.currentTarget.search = window.location.search;
@@ -106,16 +108,16 @@ function LanguageChoice({ code, path, name = "language" }: { code: Locale; path:
   );
 }
 
-const LanguageChoiceHere = (props: { code: Locale; name?: string }) => <LanguageChoice {...props} path={plainPath(usePathname())} />;
+const LanguageChoiceHere = (props: { code: Locale; name?: string; onSame?: () => void }) => <LanguageChoice {...props} path={plainPath(usePathname())} />;
 
-/** The same languages in a row, for the page of settings. */
-export function LanguageRow() {
+/** The same languages as a list, for the profile. `onSame` is told when the one in use is chosen again. */
+export function LanguageList({ onSame }: { onSame: () => void }) {
   return (
-    <ul className="flex divide-x divide-line border border-edge">
+    <ul className="divide-y divide-line border border-edge [&_a]:min-h-14 [&_a]:px-4 [&_a]:outline-offset-[-3px]">
       {LOCALES.map((code) => (
-        <li key={code} className="flex-1">
+        <li key={code}>
           <Suspense fallback={<LanguageChoice code={code} path="/" name="profile-language" />}>
-            <LanguageChoiceHere code={code} name="profile-language" />
+            <LanguageChoiceHere code={code} name="profile-language" onSame={onSame} />
           </Suspense>
         </li>
       ))}
@@ -158,17 +160,44 @@ const listenToRoom = (listener: () => void) => {
 /** The address of the room the visitor came from: the account after opening a link. */
 export const useCameFrom = (): string => useSyncExternalStore(listenToRoom, () => room, () => PLACE_PATH.account);
 
-/** The one line at the top of every page: the brand, the places where the window is wide, what the page says, the light and the language. */
-export function Header({ children }: { children?: ReactNode }) {
+/** "unscripted": only where the browser runs no scripts, because a script takes whoever has no account away from there. */
+type Shown = "yes" | "no" | "unscripted";
+const UNSCRIPTED = "hidden [@media(scripting:none)]:block";
+
+/**
+ * What the frame of a page has around it, the one rule for all of them. Inside,
+ * where there is an account, the light and the language are in the profile, and
+ * so is everything the foot of the page leads to. The pages for everybody keep
+ * their foot. The page of an account shows neither while the account is read,
+ * so nothing comes and goes.
+ */
+function useAround(): { controls: Shown; foot: Shown } {
+  const entered = usePotosi().account !== null;
+  const inside = useInside();
+  return { controls: entered ? "no" : inside ? "unscripted" : "yes", foot: !inside ? "yes" : entered ? "no" : "unscripted" };
+}
+
+function Controls() {
+  const { controls } = useAround();
+  if (controls === "no") return null;
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-edge pb-3.5">
-      <Brand />
-      <PlaceLinks />
-      <div className="flex items-center gap-2 text-right text-note text-muted">
-        {children}
+    <div className={controls === "yes" ? "" : UNSCRIPTED}>
+      <div data-testid="header-controls" className="flex items-center gap-2">
         <ThemeSwitch />
         <LanguageSwitch />
       </div>
+    </div>
+  );
+}
+
+/** The one line at the top of every page: the brand, the places where the window is wide, and for whoever has no account the light and the language. */
+export function Header() {
+  useKeptTheme();
+  return (
+    <header className="flex min-h-[59px] items-center justify-between gap-3 border-b border-edge pb-3.5">
+      <Brand />
+      <PlaceLinks />
+      <Controls />
     </header>
   );
 }
@@ -176,25 +205,37 @@ export function Header({ children }: { children?: ReactNode }) {
 const LINK = "inline-flex min-h-11 items-center text-small font-medium text-ink hover:text-muted";
 const CHOICE = "inline-flex min-h-11 items-center border border-edge px-3.5 font-medium hover:bg-desk";
 
+/** A row of a list of settings. */
+export const ROW = "flex min-h-14 w-full items-center gap-3.5 px-4 text-left text-body font-medium leading-tight text-ink outline-offset-[-3px] hover:bg-desk";
+
+/** What a row says at its end: the value it has now, and whether it leads somewhere. */
+export const RowEnd = ({ value, leads = false }: { value?: ReactNode; leads?: boolean }) => (
+  <span className="ml-auto flex shrink-0 items-center gap-2.5 text-small font-normal text-muted">
+    {value}
+    {leads ? <Next /> : null}
+  </span>
+);
+
 /**
  * The way out of an account. A test account ends with it, because its key is
  * only here, so it says that and asks once more. A wallet or a passkey can
  * come back, so it just leaves.
  */
-export function Leave() {
+export function Leave({ row = false }: { row?: boolean }) {
   const { copy } = useCopy();
   const { mode, testAccount, leave } = usePotosi();
   const [asking, setAsking] = useState(false);
   const t = copy.footer.leaving;
   if (!asking) {
     return (
-      <button type="button" className={LINK} data-testid="leave" onClick={() => (testAccount ? setAsking(true) : void leave())}>
+      <button type="button" className={row ? ROW : LINK} data-testid="leave" onClick={() => (testAccount ? setAsking(true) : void leave())}>
+        {row ? <Glyph name="exit" /> : null}
         {copy.footer.leave}
       </button>
     );
   }
   return (
-    <div role="group" aria-label={copy.footer.leave} data-testid="leaving" className="my-2 flex max-w-[440px] flex-col gap-1 border border-edge bg-surface px-3 py-2.5 leading-[1.45] text-ink">
+    <div role="group" aria-label={copy.footer.leave} data-testid="leaving" className={`flex flex-col gap-1 bg-surface leading-[1.45] text-ink ${row ? "p-4 text-small" : "my-2 max-w-[440px] border border-edge px-3 py-2.5"}`}>
       <p>{mode === "mock" ? t.simulated : t.text}</p>
       <p className="flex flex-wrap gap-2 pt-1">
         <button type="button" autoFocus className={CHOICE} data-testid="leave-stay" onClick={() => setAsking(false)}>
@@ -208,47 +249,54 @@ export function Leave() {
   );
 }
 
-/** The foot of every page: the brand on a ground of ink, what Potosí does in one line, and everything that is not on the main path. */
-export function Footer({ children, width = "max-w-[1200px] lg:px-10", leaves = true }: { children?: ReactNode; width?: string; leaves?: boolean }) {
+/** The foot of the pages for everybody: the brand on a ground of ink, what Potosí does in one line, and everything that is not on the main path. */
+export function Footer({ children, width = "max-w-[1200px] lg:px-10" }: { children?: ReactNode; width?: string }) {
   const { copy } = useCopy();
   const { account } = usePotosi();
+  const { foot } = useAround();
+  // The room for the bar of places, which floats over the end of the page.
+  const room = <div aria-hidden="true" className="h-(--bar)" />;
+  if (foot === "no") return room;
   return (
-    <footer className="night relative overflow-hidden border-t border-edge pb-(--bar)">
-      <Logo className="pointer-events-none absolute -right-8 -top-10 h-[340px] w-[267px] text-ink opacity-[0.07] sm:right-6 lg:right-16" />
-      <div className={`relative mx-auto w-full px-5 py-8 lg:py-12 ${width}`}>
-        <div className="flex items-center gap-3.5">
-          <Logo className="h-11 w-[34.6px]" />
-          <span className="font-serif text-[34px] font-semibold leading-none">Potosí</span>
-        </div>
-        <p className="mt-4 max-w-[320px] font-serif text-lead font-semibold leading-snug lg:max-w-[420px] lg:text-head">{copy.footer.line}</p>
-        <div className="mt-6 border-t border-line pt-2 text-note text-muted">
-          <nav aria-label={copy.footer.label}>
-            <ul className="flex flex-wrap gap-x-6">
-              <li>
-                <Link href="/advanced" className={LINK} data-testid="footer-advanced">
-                  {copy.footer.advanced}
-                </Link>
-              </li>
-              <li>
-                <Link href="/break-it" className={LINK} data-testid="footer-break-it">
-                  {copy.footer.breakIt}
-                </Link>
-              </li>
-              <li>
-                <Link href="/about" className={LINK} data-testid="footer-about">
-                  {copy.footer.about}
-                </Link>
-              </li>
-              {account === null || !leaves ? null : (
+    <>
+      {foot === "yes" ? null : room}
+      <footer className={`night relative overflow-hidden border-t border-edge pb-(--bar) ${foot === "yes" ? "" : UNSCRIPTED}`}>
+        <Logo className="pointer-events-none absolute -right-8 -top-10 h-[340px] w-[267px] text-ink opacity-[0.07] sm:right-6 lg:right-16" />
+        <div className={`relative mx-auto w-full px-5 py-8 lg:py-12 ${width}`}>
+          <div className="flex items-center gap-3.5">
+            <Logo className="h-11 w-[34.6px]" />
+            <span className="font-serif text-[34px] font-semibold leading-none">Potosí</span>
+          </div>
+          <p className="mt-4 max-w-[320px] font-serif text-lead font-semibold leading-snug lg:max-w-[420px] lg:text-head">{copy.footer.line}</p>
+          <div className="mt-6 border-t border-line pt-2 text-note text-muted">
+            <nav aria-label={copy.footer.label}>
+              <ul className="flex flex-wrap gap-x-6">
                 <li>
-                  <Leave />
+                  <Link href="/advanced" className={LINK} data-testid="footer-advanced">
+                    {copy.footer.advanced}
+                  </Link>
                 </li>
-              )}
-            </ul>
-          </nav>
-          {children}
+                <li>
+                  <Link href="/break-it" className={LINK} data-testid="footer-break-it">
+                    {copy.footer.breakIt}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/about" className={LINK} data-testid="footer-about">
+                    {copy.footer.about}
+                  </Link>
+                </li>
+                {account === null ? null : (
+                  <li>
+                    <Leave />
+                  </li>
+                )}
+              </ul>
+            </nav>
+            {children}
+          </div>
         </div>
-      </div>
-    </footer>
+      </footer>
+    </>
   );
 }

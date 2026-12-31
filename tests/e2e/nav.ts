@@ -16,7 +16,14 @@ export async function enterTest(page: Page): Promise<void> {
   await tid(page, "enter-test").click();
 }
 
-/** Opens a page from the Advanced index, which every page links to at its foot. */
+/** Presses the way out of the account, which is on the profile. A test account asks once more. */
+export async function pressLeave(page: Page): Promise<void> {
+  await tid(page, "place-profile").click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await tid(page, "leave").click();
+}
+
+/** Opens a page from the Advanced index, which every page for everybody links to at its foot. */
 export async function goTo(page: Page, name: string): Promise<void> {
   const link = tid(page, "advanced-index").getByRole("link", { name, exact: true });
   await tid(page, "footer-advanced").click();

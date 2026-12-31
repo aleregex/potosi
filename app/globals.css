@@ -288,7 +288,7 @@ html {
 }
 
 /* A sheet comes up over the page, which stays where it was. */
-html:has(dialog.sheet[open]) {
+html:has(dialog:is(.sheet, .entering)[open]) {
   overflow: hidden;
   scrollbar-gutter: stable;
 }
@@ -308,6 +308,28 @@ dialog.sheet {
   }
 }
 
+/* Over the whole page while somebody enters. Where the browser cannot blur what is behind, less of it is seen. */
+dialog.entering {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: color-mix(in srgb, var(--desk) 94%, transparent);
+  animation: appear 200ms ease-out both;
+
+  &::backdrop {
+    background: none;
+  }
+
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    background: color-mix(in srgb, var(--desk) 62%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -322,7 +344,7 @@ dialog.sheet {
   outline-offset: 2px;
 }
 
-/* What moves: the pillars of a wait, the mark that is struck while an operation is on its way, the sign of how it ended, a block in the place of what is read, and a bar or a coin crossing the money map once, out of sight before and after. */
+/* What moves: the pillars of a wait, the bar of one, the mark that is struck while an operation is on its way, the sign of how it ended, a block in the place of what is read, and a bar or a coin crossing the money map once, out of sight before and after. */
 @theme {
   --animate-pillar: pillar 900ms ease-in-out infinite;
   --animate-strike: strike 2.4s ease-in-out infinite both;
@@ -330,6 +352,7 @@ dialog.sheet {
   --animate-draw: draw 380ms ease-out 140ms both;
   --animate-appear: appear 240ms ease-out both;
   --animate-wait: wait 1.6s ease-in-out infinite;
+  --animate-pass: pass 1.5s ease-in-out infinite;
   --animate-cross-x: cross-x 700ms ease-in-out both;
   --animate-cross-y: cross-y 700ms ease-in-out both;
 
@@ -395,6 +418,16 @@ dialog.sheet {
   @keyframes wait {
     50% {
       opacity: 0.45;
+    }
+  }
+
+  /* A wait whose end is not known: a piece of the bar crosses it. */
+  @keyframes pass {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
     }
   }
 

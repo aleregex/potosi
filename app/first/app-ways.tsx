@@ -7,10 +7,11 @@ import { Chevron } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
 import { bondsFromFaucet, enterTwice, isPotosiError, type EntryProgress } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
+import type { Entering } from "./entering-overlay";
 import { Note } from "./parts";
 
 /** The ways in of the app itself: a test account, and folded under it the visitor's own wallet and a passkey. */
-export function AppWays({ onEntering }: { onEntering: (entering: boolean) => void }) {
+export function AppWays({ onEntering }: { onEntering: (entering: Entering | null) => void }) {
   const { copy } = useCopy();
   const { mode } = usePotosi();
   const t = copy.enter;
@@ -44,7 +45,7 @@ const STEPS: readonly EntryProgress[] = ["creating", "confirming"];
  * The way in for whoever has nothing: one press, no wallet, no fingerprint and
  * no dialog. The line under the button tells what is happening meanwhile.
  */
-export function TestEntry({ onEntering, quiet = false }: { onEntering: (entering: boolean) => void; quiet?: boolean }) {
+export function TestEntry({ onEntering, quiet = false }: { onEntering: (entering: Entering | null) => void; quiet?: boolean }) {
   const { copy } = useCopy();
   const { enterDemo } = usePotosi();
   const [progress, setProgress] = useState<EntryProgress | null>(null);
@@ -56,11 +57,16 @@ export function TestEntry({ onEntering, quiet = false }: { onEntering: (entering
         look={quiet ? "plain" : "primary"}
         explain={(error, text) => (isPotosiError(error) && error.errorName === "NetworkUnavailable" ? t.testFailed : text)}
         action={async () => {
-          onEntering(true);
+          const tell = (at: EntryProgress) => {
+            setProgress(at);
+            onEntering({ text: t.now[at], step: at });
+          };
+          tell("creating");
           try {
-            await enterTwice((onStep) => enterDemo(0n, onStep), setProgress);
+            await enterTwice((onStep) => enterDemo(0n, onStep), tell);
+            onEntering({ text: copy.login.now.entering, step: "entering" });
           } catch (error) {
-            onEntering(false);
+            onEntering(null);
             throw error;
           } finally {
             setProgress(null);
@@ -79,19 +85,21 @@ export function TestEntry({ onEntering, quiet = false }: { onEntering: (entering
 }
 
 /** The visitor's own wallet and a passkey. The simulation has nothing to sign, so there they are only shown. */
-function OwnEntries({ first, onEntering }: { first: boolean; onEntering: (entering: boolean) => void }) {
+function OwnEntries({ first, onEntering }: { first: boolean; onEntering: (entering: Entering | null) => void }) {
   const { copy } = useCopy();
   const { mode, client, wallet, passkey } = usePotosi();
   const t = copy.enter;
   const why = mode === "mock" ? t.onlyTest : client !== null && passkey === null ? t.noPasskey : null;
 
   /** The buttons stay until the next screen is there, or come back when nobody got in. */
-  const entering = (enter: () => Promise<string>) => async () => {
-    onEntering(true);
+  const entering = (way: "wallet" | "passkey", enter: () => Promise<string>) => async () => {
+    onEntering({ text: copy.login.now[way], step: way });
     try {
-      return await enter();
+      const next = await enter();
+      onEntering({ text: copy.login.now.entering, step: "entering" });
+      return next;
     } catch (error) {
-      onEntering(false);
+      onEntering(null);
       throw error;
     }
   };
@@ -110,7 +118,7 @@ function OwnEntries({ first, onEntering }: { first: boolean; onEntering: (enteri
         look={first ? "primary" : "outlined"}
         disabled={wallet === null}
         explain={explain}
-        action={entering(async () => {
+        action={entering("wallet", async () => {
           await wallet!.connect();
           return "/account";
         })}
@@ -122,7 +130,7 @@ function OwnEntries({ first, onEntering }: { first: boolean; onEntering: (enteri
         testId="enter-passkey"
         look="outlined"
         disabled={passkey === null}
-        action={entering(async () => {
+        action={entering("passkey", async () => {
           if (passkey!.known()) {
             await passkey!.signIn();
             return "/account";

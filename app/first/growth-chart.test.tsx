@@ -33,12 +33,11 @@ const nothingDrawn = () => {
 
 describe("the growth of the bonds", () => {
   it.each([
-    ["es", "Aquí verás crecer tus bonos, día a día.", "Un bono vale hoy $1,0850."],
-    ["en", "Here you will see your bonds grow, day by day.", "One bond is worth $1.0850 today."],
-  ] as const)("draws nothing for an account without bonds, and says what will be there, in %s", async (locale, says, value) => {
+    ["es", "Aquí verás crecer tus bonos, día a día."],
+    ["en", "Here you will see your bonds grow, day by day."],
+  ] as const)("draws nothing for an account without bonds, and says in one line what will be there, in %s", async (locale, says) => {
     show(locale);
-    expect(await text("growth-empty")).toBe(says + value);
-    expect(await text("growth-one-bond")).toBe(value);
+    expect(await text("growth-empty")).toBe(says);
     nothingDrawn();
     expect(screen.queryByTestId("growth")).toBeNull();
   });

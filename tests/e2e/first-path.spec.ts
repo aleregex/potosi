@@ -12,7 +12,7 @@ import { COPY } from "../../lib/i18n/load";
 import { fill } from "../../lib/i18n";
 import deployment from "../../deployments/testnet.json";
 import { LIVE, bondsOf, chainPosition, chainPtsi, chainTerms, sourceOf, succeededOnTestnet } from "./mode";
-import { enterTest, fits, openLogin, pressMore, receiptHash, solidOnes, tid } from "./nav";
+import { enterTest, fits, openLogin, pressLeave, pressMore, receiptHash, solidOnes, tid } from "./nav";
 import { startSponsor, virtualAuthenticator, type RunningSponsor } from "./passkey-setup";
 
 const BROWSER: Record<Locale, string> = { es: "es-AR", en: "en-US", pt: "pt-BR" };
@@ -614,7 +614,7 @@ test("the path works with the keyboard alone, and leaving ends the visit", async
   await page.keyboard.press("Enter");
   await expect(tid(page, "sheet")).toHaveCount(0);
   await expect(tid(page, "row-dollars-figure")).toHaveText("$250.00");
-  await tid(page, "leave").click();
+  await pressLeave(page);
   // The account ends with it, so it asks once more.
   await expect(tid(page, "leaving")).toContainText(COPY.en.footer.leaving.simulated);
   // It says that the account exists in this tab alone, and another one does not have it.

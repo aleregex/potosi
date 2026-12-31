@@ -5,52 +5,59 @@ import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useSt
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { Header } from "@/app/ui/frame";
-import { GoogleLetter, Glyph, Mark, Striking } from "@/app/ui/icons";
+import { GoogleLetter, Glyph, Mark } from "@/app/ui/icons";
 import { TestBand } from "@/app/ui/network-bar";
 import { isPotosiError, type PollarSignIn, type PollarStep, type PollarWallet } from "@/lib/potosi";
 import { OneProblem } from "./action-button";
 import { AppWays, TestEntry } from "./app-ways";
 import { BUTTON, BUTTON_SHAPE, failureText } from "./button-look";
+import { EnteringOverlay, type Entering } from "./entering-overlay";
 import { HeroPicture } from "./hero-picture";
 import { Note } from "./parts";
-import { CENTERED, HEADLINE, Steps } from "./progress";
+import { CENTERED, HEADLINE } from "./progress";
 
 /**
  * Where one enters: the Villa Imperial at one side and the ways in at the
  * other, all in the first view. With a key of Pollar's they are Google, the
  * visitor's own wallet and a passkey, and entering without any of them. Without
- * it they are the app's own (app-ways.tsx).
+ * it they are the app's own (app-ways.tsx). From the press until the account is
+ * there, and when an account is already there, one line over the whole page says
+ * what is happening (entering-overlay.tsx).
  */
 export function LoginScreen() {
   const { copy } = useCopy();
   const { mode, client, account, withPollar } = usePotosi();
   const router = useRouter();
   // Entering makes the account before its screen is there, and this one stays until then.
-  const [entering, setEntering] = useState(false);
-  useLayoutEffect(() => () => setEntering(false), []);
-  const inside = client !== null && account !== null && !entering;
+  const [entering, setEntering] = useState<Entering | null>(null);
+  useLayoutEffect(() => () => setEntering(null), []);
+  const inside = client !== null && account !== null && entering === null;
   useEffect(() => {
     if (inside) router.replace("/account");
   }, [router, inside]);
 
+  const over = entering ?? (inside ? { text: copy.login.now.entering, step: "entering" } : null);
   return (
     <>
-      <TestBand />
-      <div className={`flex flex-col leading-[1.3] ${mode === "mainnet" ? "min-h-svh" : "min-h-[calc(100svh-2rem-1px)]"} lg:grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]`}>
-        <div className="flex flex-1 flex-col px-5 pb-6 pt-5 lg:order-2 lg:px-10 lg:pb-10">
-          <Header />
-          <div className="mx-auto w-full max-w-[270px] py-1 min-[390px]:max-w-[300px] lg:hidden [@media(max-height:780px)]:max-w-[240px] [@media(max-height:680px)]:max-w-[180px]">
-            <HeroPicture />
+      <div inert={over !== null} data-testid="login-page">
+        <TestBand />
+        <div className={`flex flex-col leading-[1.3] ${mode === "mainnet" ? "min-h-svh" : "min-h-[calc(100svh-2rem-1px)]"} lg:grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]`}>
+          <div className="flex flex-1 flex-col px-5 pb-6 pt-5 lg:order-2 lg:px-10 lg:pb-10">
+            <Header />
+            <div className="mx-auto w-full max-w-[270px] py-1 min-[390px]:max-w-[300px] lg:hidden [@media(max-height:780px)]:max-w-[240px] [@media(max-height:680px)]:max-w-[180px]">
+              <HeroPicture />
+            </div>
+            <main className="mx-auto flex w-full max-w-[400px] flex-1 flex-col gap-4 lg:justify-center lg:gap-6 lg:py-8">
+              <OneProblem>{withPollar ? <Ways onEntering={setEntering} /> : <Own onEntering={setEntering} />}</OneProblem>
+            </main>
           </div>
-          <main className="mx-auto flex w-full max-w-[400px] flex-1 flex-col gap-4 lg:justify-center lg:gap-6 lg:py-8">
-            <OneProblem>{withPollar ? <Ways onEntering={setEntering} /> : <Own onEntering={setEntering} />}</OneProblem>
-          </main>
+          <aside className="relative hidden flex-col justify-center gap-[clamp(8px,3vh,36px)] overflow-hidden border-r border-edge px-[clamp(24px,3vw,64px)] py-10 lg:order-1 lg:flex">
+            <HeroPicture className="mx-auto max-w-[calc((100svh-15rem)*4/3)]" />
+            <p className="mx-auto max-w-[520px] text-balance text-center font-serif text-[clamp(26px,2.3vw,38px)] font-semibold leading-[1.15]">{copy.footer.line}</p>
+          </aside>
         </div>
-        <aside className="relative hidden flex-col justify-center gap-[clamp(8px,3vh,36px)] overflow-hidden border-r border-edge px-[clamp(24px,3vw,64px)] py-10 lg:order-1 lg:flex">
-          <HeroPicture className="mx-auto max-w-[calc((100svh-15rem)*4/3)]" />
-          <p className="mx-auto max-w-[520px] text-balance text-center font-serif text-[clamp(26px,2.3vw,38px)] font-semibold leading-[1.15]">{copy.footer.line}</p>
-        </aside>
       </div>
+      {over === null ? null : <EnteringOverlay {...over} />}
     </>
   );
 }
@@ -81,7 +88,7 @@ const Where = () => {
 };
 
 /** The app's own ways in, where there is no key of Pollar's. */
-function Own({ onEntering }: { onEntering: (entering: boolean) => void }) {
+function Own({ onEntering }: { onEntering: (entering: Entering | null) => void }) {
   return (
     <>
       <Head />
@@ -93,16 +100,14 @@ function Own({ onEntering }: { onEntering: (entering: boolean) => void }) {
   );
 }
 
-type View = { name: "ways" | "wallets" | "passkeys" } | { name: "working"; what: PollarSignIn; step: PollarStep } | { name: "failed"; what: PollarSignIn; error: unknown };
+/** What is on the page. While somebody enters it stays as it was, under the line that says so. */
+type View = { name: "ways" | "wallets" | "passkeys" } | { name: "failed"; what: PollarSignIn; error: unknown };
 
-/** The steps a person goes through in each way in, in order. The others are moments of these. */
-const PATHS = { google: ["google", "creating"], wallet: ["wallet", "signature", "creating"], passkey: ["passkey", "creating"] } as const;
-/** What waits for the person, and not for a machine. */
-const THEIRS: readonly PollarStep[] = ["google", "wallet", "signature", "passkey"];
 /** Somebody thought it over, or left it: nothing failed. */
 const CALM = ["SignInCancelled", "PasskeyCancelled", "WalletDeclined", "SignatureDeclined"];
 
-function Ways({ onEntering }: { onEntering: (entering: boolean) => void }) {
+function Ways({ onEntering }: { onEntering: (entering: Entering | null) => void }) {
+  const { copy } = useCopy();
   const { pollar } = usePotosi();
   const router = useRouter();
   const [view, setView] = useState<View>({ name: "ways" });
@@ -131,47 +136,45 @@ function Ways({ onEntering }: { onEntering: (entering: boolean) => void }) {
   );
   useEffect(() => () => cancel?.(), [cancel]);
 
+  const back = () => {
+    turn.current += 1;
+    onEntering(null);
+    setView({ name: "ways" });
+  };
+  const leave = () => {
+    cancel?.();
+    back();
+  };
   const enter = async (what: PollarSignIn) => {
     if (!pollar) return;
     const mine = (turn.current += 1);
     const here = () => mine === turn.current;
-    onEntering(true);
-    setView({ name: "working", what, step: "opening" });
+    const tell = (step: PollarStep) => onEntering({ text: copy.login.now[step], step, cancel: leave });
+    tell("opening");
     try {
-      await pollar.signIn(what, (step) => here() && setView({ name: "working", what, step }));
-      if (here()) startTransition(() => router.push("/account"));
+      await pollar.signIn(what, (step) => here() && tell(step));
+      if (!here()) return;
+      // There is an account now: nothing is left to cancel.
+      onEntering({ text: copy.login.now.entering, step: "entering" });
+      startTransition(() => router.push("/account"));
     } catch (error) {
       if (!here()) return;
-      onEntering(false);
+      onEntering(null);
       setView({ name: "failed", what, error });
     }
-  };
-  const back = () => {
-    turn.current += 1;
-    onEntering(false);
-    setView({ name: "ways" });
   };
 
   return (
     <div ref={box} tabIndex={-1} data-testid="login" data-view={view.name} className="flex flex-col gap-4 !outline-none lg:gap-6">
-      {view.name === "ways" ? (
+      {view.name === "failed" ? (
+        <Failed error={view.error} again={() => void enter(view.what)} back={back} />
+      ) : view.name === "ways" ? (
         <Choices ready={pollar !== null} enter={enter} show={(name) => setView({ name })} onEntering={onEntering} />
       ) : view.name === "wallets" ? (
         <Wallets enter={enter} back={back} />
-      ) : view.name === "passkeys" ? (
+      ) : (
         <Passkeys enter={enter} back={back} />
-      ) : view.name === "working" ? (
-        <Working
-          what={view.what}
-          step={view.step}
-          cancel={() => {
-            pollar?.cancel();
-            back();
-          }}
-        />
-      ) : view.name === "failed" ? (
-        <Failed error={view.error} again={() => void enter(view.what)} back={back} />
-      ) : null}
+      )}
     </div>
   );
 }
@@ -182,7 +185,7 @@ const Way = ({ look, testId, onClick, disabled = false, children }: { look: keyo
   </button>
 );
 
-function Choices({ ready, enter, show, onEntering }: { ready: boolean; enter: (what: PollarSignIn) => void; show: (name: "wallets" | "passkeys") => void; onEntering: (entering: boolean) => void }) {
+function Choices({ ready, enter, show, onEntering }: { ready: boolean; enter: (what: PollarSignIn) => void; show: (name: "wallets" | "passkeys") => void; onEntering: (entering: Entering | null) => void }) {
   const { copy } = useCopy();
   const t = copy.login;
   return (
@@ -300,37 +303,6 @@ function Passkeys({ enter, back }: { enter: (what: PollarSignIn) => void; back: 
         <Note className="lg:!text-center">{t.note}</Note>
       </div>
       <Back onClick={back} />
-    </>
-  );
-}
-
-function Working({ what, step, cancel }: { what: PollarSignIn; step: PollarStep; cancel: () => void }) {
-  const { copy } = useCopy();
-  const t = copy.login;
-  const path: readonly (keyof typeof t.steps)[] = PATHS[what.way];
-  const at = step === "opening" ? 0 : step === "entering" ? path.length - 1 : Math.max(0, path.indexOf(step));
-  const waits = THEIRS.includes(step);
-  const { states } = copy.progress;
-  return (
-    <>
-      <div className={CENTERED}>
-        <Striking className="mb-3 h-16 w-[50px]" />
-        <div role="status" className={CENTERED} data-testid="login-now" data-step={step}>
-          <h1 className={HEADLINE}>{t.now[step].title}</h1>
-          <p className="text-pretty text-body leading-[1.45] text-muted">{t.now[step].text}</p>
-        </div>
-      </div>
-      <Steps
-        at={path[at]}
-        rows={path.map((name, index) => ({
-          name: t.steps[name],
-          state: index < at ? "done" : index === at ? "now" : "next",
-          said: index < at ? states.done : index > at ? states.next : waits ? t.waiting : copy.common.working,
-        }))}
-      />
-      <Way look="outlined" testId="login-cancel" onClick={cancel}>
-        {t.cancel}
-      </Way>
     </>
   );
 }

@@ -39,6 +39,16 @@ const DRAWN = {
   tools: <path d="M4 7h16M4 12h16M4 17h9" />,
   breakIt: <path d="M4 4h16v16H4zM12 4l-3 6 5 3-3 7" />,
   how: <path d="M4 4h16v16H4zM12 11v5M12 7.5v.5" />,
+  // The settings of the profile.
+  copy: <path d="M9 9h11v11H9zM15 9V4H4v11h5" />,
+  day: <path d="M8 8h8v8H8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1" />,
+  night: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />,
+  language: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof DRAWN;
@@ -77,22 +87,11 @@ export const Cross = () => (
   </Icon>
 );
 
-export const Globe = () => (
-  <Icon className="size-4">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18" />
-  </Icon>
-);
-
 /** By day it offers the night, and by night the day. The page's light picks which one shows, so it is right before any script runs. */
 export const Light = () => (
   <>
-    <Icon className="size-[18px] dark:hidden">
-      <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />
-    </Icon>
-    <Icon className="hidden size-[18px] dark:block">
-      <path d="M8 8h8v8H8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1" />
-    </Icon>
+    <Glyph name="night" className="size-[18px] dark:hidden" />
+    <Glyph name="day" className="hidden size-[18px] dark:block" />
   </>
 );
 
