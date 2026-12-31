@@ -2,11 +2,11 @@
  * A transaction kept in docs/evidence/, and how much of it can be believed.
  *
  * Offline, `soundCall` computes the hash again from the envelope, checks the
- * signature of its source, and checks that the contract events are the ones the
- * result was hashed from. That the result is the network's is what
+ * signature of its source and of whoever wrapped it in a fee bump, and checks
+ * that the contract events are the ones the result was hashed from. That the result is the network's is what
  * `againstHorizon` asks testnet, byte for byte.
  */
-import { Networks, scValToNative, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { FeeBumpTransaction, Networks, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { decode, type Decoded } from "./judge-loan.ts";
 import { horizonTransaction, rpcCall, rpcTransaction, type HorizonTransaction } from "./judge-net.ts";
 
@@ -34,9 +34,11 @@ export function soundCall(recorded: RecordedTx): Call {
   const short = `${recorded.hash.slice(0, 8)}…`;
   if (found.hash !== recorded.hash) throw new Error(`${short}: the envelope's hash is ${found.hash}`);
   if (!found.signed) throw new Error(`${short}: not signed by its source`);
+  if (found.feeBump?.signed === false) throw new Error(`${short}: not signed by ${found.feeBump.payer}, who pays for it`);
   if (!found.successful || !recorded.successful) throw new Error(`${short}: it did not succeed`);
   if (!found.eventsHashed) throw new Error(`${short}: the events are not the ones the result was hashed from`);
-  const transaction = TransactionBuilder.fromXdr(recorded.envelopeXdr, Networks.TESTNET) as Transaction;
+  const sent = TransactionBuilder.fromXdr(recorded.envelopeXdr, Networks.TESTNET);
+  const transaction = sent instanceof FeeBumpTransaction ? sent.innerTransaction : sent;
   return { ...found, ledger: recorded.ledger, closedAt: recorded.closedAt, maxTime: Number(transaction.timeBounds?.maxTime ?? 0) };
 }
 

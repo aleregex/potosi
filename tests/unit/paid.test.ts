@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { chainOf, findChain, paidContracts, paidProblems, stepOf, type PaidRecord, type Step, type Taken } from "../../scripts/lib/paid";
 import { soundCall, type RecordedTx } from "../../scripts/lib/ledger-record";
 import { identityName } from "../../scripts/lib/paid-swap";
+import { wrapped } from "./fee-bump-fixtures";
 
 /** Real testnet transactions, from a run of `pnpm paid:rehearse`: two throwaway keys, no person. */
 const fixture = JSON.parse(readFileSync("tests/unit/paid.fixture.json", "utf8")) as PaidRecord;
@@ -41,6 +42,13 @@ describe("the recorded transactions of a rehearsal", () => {
     expect(changed((r) => (r.transactions.swap.resultMetaXdr = r.transactions.mint.resultMetaXdr))).toContain("hashed from");
     expect(changed((r) => (r.transactions.swap.ledger = 1))).toContain("no swap");
   });
+});
+
+it("reads a payment and a swap that somebody else paid the fees of, as Pollar does", () => {
+  const [mint, swap] = [wrapped(transactions.mint), wrapped(transactions.swap)];
+  const found = findChain([mint, swap], payer.account, payee.account, contracts);
+  expect(found).toMatchObject({ how: "pay", amounts: fixture.amounts, transactions: { mint: { hash: mint.hash }, swap: { hash: swap.hash } } });
+  expect(changed((r) => (r.transactions = { mint, transfer: mint, swap }))).toBe("");
 });
 
 describe("the order and the amounts", () => {
