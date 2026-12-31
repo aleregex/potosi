@@ -152,6 +152,8 @@ export const es = {
       confirming: "Paso {step} de {total}: tu cuenta ya está creada. Esperamos a que la red la muestre.",
       retrying: "La red de prueba no pudo crear tu cuenta. Lo intentamos otra vez.",
     },
+    /** The same in one line over the page. */
+    now: { creating: "Creando tu cuenta de prueba", confirming: "Esperando a la red de prueba", retrying: "Probando otra vez" },
     testFailed: "No pudimos crear tu cuenta: el servicio de la red de prueba que las crea no respondió. Lo intentamos dos veces y no se movió nada.",
     own: "Tengo billetera, o entro con mi huella",
     ownTitle: "Entra con lo tuyo",
@@ -203,17 +205,8 @@ export const es = {
       create: "Crear una",
       note: "Crear una abre una cuenta nueva, aparte de la de Google o la de tu billetera.",
     },
-    now: {
-      opening: { title: "Abriendo la entrada", text: "Tarda un momento." },
-      google: { title: "Elige tu cuenta de Google", text: "Se abrió una ventana de Google. Cuando termines ahí, seguimos aquí." },
-      wallet: { title: "Conecta tu billetera", text: "Se abrió tu billetera: aprueba ahí." },
-      signature: { title: "Firma en tu billetera", text: "Es solo para comprobar que es tuya. No mueve nada." },
-      passkey: { title: "Confirma con tu huella o tu rostro", text: "Tu dispositivo te lo está pidiendo." },
-      entering: { title: "Entrando a tu cuenta", text: "Ya casi." },
-      creating: { title: "Preparando tu cuenta", text: "Comprobamos que tu cuenta esté lista en la red de prueba. Tarda unos segundos." },
-    },
-    steps: { google: "Entrar con Google", wallet: "Conectar tu billetera", signature: "Firmar para comprobar que es tuya", passkey: "Confirmar con tu huella o tu rostro", creating: "Preparar tu cuenta" },
-    waiting: "Esperándote",
+    /** What is happening, in one line over the page. */
+    now: { opening: "Abriendo la entrada", google: "Elige tu cuenta de Google", wallet: "Conecta tu billetera", signature: "Firma en tu billetera: no mueve nada", passkey: "Confirma con tu huella o tu rostro", creating: "Preparando tu cuenta", entering: "Entrando a tu cuenta" },
     cancel: "Cancelar",
     cancelled: "No terminaste de entrar.",
     cancelledText: "No pasó nada. Puedes intentarlo de nuevo o elegir otra forma.",

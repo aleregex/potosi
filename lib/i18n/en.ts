@@ -121,6 +121,8 @@ export const en: Copy = {
       confirming: "Step {step} of {total}: your account is created. Waiting for the network to show it.",
       retrying: "The test network could not create your account. Trying once more.",
     },
+    /** The same in one line over the page. */
+    now: { creating: "Creating your test account", confirming: "Waiting for the test network", retrying: "Trying once more" },
     testFailed: "We could not create your account: the test network's service that creates them did not answer. We tried twice and nothing moved.",
     own: "I have a wallet, or I use my fingerprint",
     ownTitle: "Enter with your own",
@@ -170,17 +172,8 @@ export const en: Copy = {
       create: "Create one",
       note: "Creating one opens a new account, apart from the one of Google or of your wallet.",
     },
-    now: {
-      opening: { title: "Opening the way in", text: "It takes a moment." },
-      google: { title: "Choose your Google account", text: "A Google window has opened. When you finish there, we go on here." },
-      wallet: { title: "Connect your wallet", text: "Your wallet has opened: approve it there." },
-      signature: { title: "Sign in your wallet", text: "It only checks that the wallet is yours. It moves nothing." },
-      passkey: { title: "Confirm with your fingerprint or face", text: "Your device is asking for it." },
-      entering: { title: "Entering your account", text: "Almost there." },
-      creating: { title: "Preparing your account", text: "We are checking that your account is ready on the test network. It takes a few seconds." },
-    },
-    steps: { google: "Sign in with Google", wallet: "Connect your wallet", signature: "Sign to check that it is yours", passkey: "Confirm with your fingerprint or face", creating: "Prepare your account" },
-    waiting: "Waiting for you",
+    /** What is happening, in one line over the page. */
+    now: { opening: "Opening the way in", google: "Choose your Google account", wallet: "Connect your wallet", signature: "Sign in your wallet: it moves nothing", passkey: "Confirm with your fingerprint or face", creating: "Preparing your account", entering: "Entering your account" },
     cancel: "Cancel",
     cancelled: "You did not finish entering.",
     cancelledText: "Nothing happened. You can try again or choose another way.",

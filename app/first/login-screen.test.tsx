@@ -126,18 +126,76 @@ describe("where one enters, with a key of Pollar's", () => {
     expect(pollar.signIn.mock.calls[0][0]).toEqual({ way: "google" });
     const t = COPY.en.login;
     const now = () => screen.getByTestId("login-now").textContent;
-    expect(now()).toContain(t.now.opening.title);
+    expect(now()).toBe(t.now.opening);
     settle().step("google");
-    expect(now()).toBe(t.now.google.title + t.now.google.text);
-    expect(screen.getByTestId("steps").textContent).toContain(t.waiting);
+    expect(now()).toBe(t.now.google);
     settle().step("creating");
-    expect(now()).toContain(t.now.creating.title);
-    expect(within(screen.getByTestId("steps")).getAllByRole("listitem").map(({ dataset }) => dataset.state)).toEqual(["done", "now"]);
+    expect(now()).toBe(t.now.creating);
     await settle().pass();
+    expect(now()).toBe(t.now.entering);
+    // There is an account already: nothing is left to cancel.
+    expect(screen.queryByTestId("login-cancel")).toBeNull();
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
-    // It is not taken there twice, nor shown the ways in again meanwhile.
+    // It is not taken there twice, nor can the ways in be pressed again meanwhile.
     expect(router.replace).not.toHaveBeenCalled();
-    expect(screen.queryByTestId("enter-google")).toBeNull();
+    expect(screen.getByTestId("enter-google").closest("[inert]")).toBeTruthy();
+  });
+
+  it("covers the whole page while somebody enters, takes the keyboard, and gives the page back when it fails", async () => {
+    const { settle } = login();
+    const page = screen.getByTestId("login-page");
+    expect(page.hasAttribute("inert")).toBe(false);
+    expect(screen.queryByTestId("entering")).toBeNull();
+    await press("enter-google");
+    const over = screen.getByTestId<HTMLDialogElement>("entering");
+    expect(over.open).toBe(true);
+    expect(page.hasAttribute("inert")).toBe(true);
+    // The header, the picture and every button are in what cannot be reached, and the line that says so is not.
+    for (const part of [screen.getByTestId("header-controls"), screen.getByRole("main", { hidden: true }), screen.getByTestId("enter-test")]) expect(page.contains(part)).toBe(true);
+    expect(page.contains(over)).toBe(false);
+    expect(over.contains(document.activeElement)).toBe(true);
+    const line = within(over).getByRole("status");
+    expect([line.textContent, line.getAttribute("aria-live")]).toEqual([COPY.en.login.now.opening, "polite"]);
+    await settle().fail("SignInCancelled");
+    expect(screen.queryByTestId("entering")).toBeNull();
+    expect(page.hasAttribute("inert")).toBe(false);
+    expect(screen.getByTestId("login").contains(document.activeElement)).toBe(true);
+    expect(screen.getByTestId("login-again")).toBeTruthy();
+  });
+
+  it("covers the page for a test account too, which cannot be cancelled, and Esc does not take it away", async () => {
+    const at = standIn();
+    let pass = () => {};
+    const enter: Backend["enter"] = async (bonds, onStep) => {
+      onStep?.("creating");
+      await new Promise<void>((resolve) => (pass = resolve));
+      return mockBackend(world).enter(bonds);
+    };
+    renderScreen(<LoginScreen />, { backend: { ...at.backend, enter }, account: null });
+    await press("enter-test");
+    expect(screen.getByTestId("login-now").textContent).toBe(COPY.en.enter.now.creating);
+    expect(screen.queryByTestId("login-cancel")).toBeNull();
+    fireEvent(screen.getByTestId("entering"), new Event("cancel", { cancelable: true }));
+    expect(screen.getByTestId<HTMLDialogElement>("entering").open).toBe(true);
+    expect(screen.getByTestId("login-page").hasAttribute("inert")).toBe(true);
+    await act(async () => pass());
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
+  });
+
+  it("cancels with Esc what its button cancels", async () => {
+    const { pollar } = login();
+    await press("enter-google");
+    fireEvent(screen.getByTestId("entering"), new Event("cancel", { cancelable: true }));
+    expect(pollar.cancel).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("entering")).toBeNull();
+    expect(entries()).toHaveLength(4);
+  });
+
+  it("says that it is opening the account of whoever is in already, over the page", async () => {
+    renderScreen(<LoginScreen />, { backend: standIn("google").backend, account: ME });
+    expect(screen.getByTestId("login-now").textContent).toBe(COPY.en.login.now.entering);
+    expect(screen.getByTestId("login-page").hasAttribute("inert")).toBe(true);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/account"));
   });
 
   it("says that the service does not answer, and lets one try again or enter without it", async () => {
@@ -216,12 +274,15 @@ describe("an account that came in through Pollar", () => {
     inside(way);
     const { through, custody, kinds } = COPY.en.profile;
     expect((await screen.findByTestId("profile-custody")).textContent).toBe(`${through} ${custody[way]}`);
-    expect(screen.getByTestId("profile-kind").textContent).toBe({ google: kinds.google, wallet: kinds.pollarWallet, passkey: kinds.pollarPasskey }[way]);
+    // Behind the button beside the account, and not on the page.
+    expect(screen.getByTestId<HTMLDetailsElement>("profile-info").open).toBe(false);
+    expect(screen.getByTestId("profile-info").contains(screen.getByTestId("profile-custody"))).toBe(true);
+    expect(screen.getByTestId("profile-kind").textContent).toBe(kinds[way]);
   });
 
   it("leaves Pollar too when it leaves the account, with no warning that it is lost", async () => {
     const { pollar } = inside("google");
-    fireEvent.click(await screen.findByTestId("leave"));
+    fireEvent.click(await within(screen.getByRole("main")).findByTestId("leave"));
     const confirm = screen.queryByTestId("leave-confirm");
     if (confirm) fireEvent.click(confirm);
     await waitFor(() => expect(pollar.signOut).toHaveBeenCalledTimes(1));

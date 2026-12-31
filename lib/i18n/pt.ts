@@ -121,6 +121,8 @@ export const pt: Copy = {
       confirming: "Passo {step} de {total}: sua conta já foi criada. Esperamos a rede mostrá-la.",
       retrying: "A rede de teste não conseguiu criar sua conta. Estamos tentando outra vez.",
     },
+    /** The same in one line over the page. */
+    now: { creating: "Criando sua conta de teste", confirming: "Esperando a rede de teste", retrying: "Tentando de novo" },
     testFailed: "Não conseguimos criar sua conta: o serviço da rede de teste que as cria não respondeu. Tentamos duas vezes e nada foi movido.",
     own: "Tenho carteira, ou entro com minha digital",
     ownTitle: "Entre com o que é seu",
@@ -170,17 +172,8 @@ export const pt: Copy = {
       create: "Criar uma",
       note: "Criar uma abre uma conta nova, separada da conta do Google ou da sua carteira.",
     },
-    now: {
-      opening: { title: "Abrindo a entrada", text: "Leva um momento." },
-      google: { title: "Escolha sua conta do Google", text: "Uma janela do Google foi aberta. Quando terminar lá, continuamos aqui." },
-      wallet: { title: "Conecte sua carteira", text: "Sua carteira foi aberta: aprove lá." },
-      signature: { title: "Assine na sua carteira", text: "É só para conferir que ela é sua. Não move nada." },
-      passkey: { title: "Confirme com a sua digital ou o seu rosto", text: "Seu dispositivo está pedindo." },
-      entering: { title: "Entrando na sua conta", text: "Quase lá." },
-      creating: { title: "Preparando sua conta", text: "Conferimos se a sua conta está pronta na rede de teste. Leva alguns segundos." },
-    },
-    steps: { google: "Entrar com o Google", wallet: "Conectar sua carteira", signature: "Assinar para conferir que é sua", passkey: "Confirmar com a sua digital ou o seu rosto", creating: "Preparar sua conta" },
-    waiting: "Esperando você",
+    /** What is happening, in one line over the page. */
+    now: { opening: "Abrindo a entrada", google: "Escolha sua conta do Google", wallet: "Conecte sua carteira", signature: "Assine na sua carteira: não move nada", passkey: "Confirme com a sua digital ou o seu rosto", creating: "Preparando sua conta", entering: "Entrando na sua conta" },
     cancel: "Cancelar",
     cancelled: "Você não terminou de entrar.",
     cancelledText: "Nada aconteceu. Você pode tentar de novo ou escolher outra forma.",
