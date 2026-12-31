@@ -160,7 +160,7 @@ describe("the page before its reference part", () => {
   it("keeps the limit of the second ring beside its number", () => {
     expect(template).not.toContain("{{assets-as-is}}");
     const market = read("docs/market.md");
-    expect(under(market, "Ring 2: the same network")).toMatch(/figure:assets-as-is[\s\S]*USDY has one, so with today's rules nobody could get dollars against it/);
+    expect(under(market, "Ring 2: the same network")).toMatch(/figure:assets-as-is[\s\S]*USDY has one, so it needs the rules of the next point[\s\S]*figure:limit-one-feed[\s\S]*no bond of the app uses them/);
     const line = under(market, "What it earns").split("\n").find((one) => one.includes("figure:assets-largest-share"))!;
     expect(line).toContain("figure:assets-largest -->");
     expect(line).toContain("one price feed");

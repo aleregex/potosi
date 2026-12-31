@@ -9,7 +9,12 @@ import { wrapped } from "./fee-bump-fixtures";
 
 /** Real testnet transactions, from a run of `pnpm paid:rehearse`: two throwaway keys, no person. */
 const fixture = JSON.parse(readFileSync("tests/unit/paid.fixture.json", "utf8")) as PaidRecord;
-const contracts = paidContracts(JSON.parse(readFileSync("deployments/testnet.json", "utf8")));
+/** The contracts of that run, which are those of testnet-09, and the router and test USDC of Soroswap. */
+const contractOf = (name: string) => {
+  const sets = JSON.parse(readFileSync("tests/unit/testnet-deployments.fixture.json", "utf8")) as { name: string; contracts: { name: string; id: string }[] }[];
+  return { contractId: sets.find((set) => set.name === "testnet-09")!.contracts.find((one) => one.name === name)!.id };
+};
+const contracts = paidContracts({ ...JSON.parse(readFileSync("deployments/testnet.json", "utf8")), vault: contractOf("Vault"), ptsi: contractOf("PTSI") });
 const { payer, payee, transactions } = fixture;
 /** The record with one thing changed. */
 const changed = (change: (record: PaidRecord) => void) => {
