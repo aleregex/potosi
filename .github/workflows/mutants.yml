@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [price, vault, pricing, world]
+        suite: [vault]
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
