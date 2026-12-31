@@ -5,6 +5,7 @@ import { OneProblem } from "./action-button";
 import { Details, Document, SheetFoot } from "./parts";
 import { TwoSignatures } from "./progress";
 import { SamePlace } from "./same-place";
+import { useInSheet } from "./sheet";
 import type { Visit } from "./use-statement";
 
 interface Paper {
@@ -28,8 +29,10 @@ interface Paper {
   details?: ReactNode;
 }
 
-/** The one paper of every amount: the field, the lines that say what will happen, and the button at the foot, which in a sheet is always in view. */
+/** The one paper of every amount: the field, the lines that say what will happen, and the button at the foot, which in a sheet is always in view. Only a sheet keeps room for what may come: it is as tall as what is in it, and a page is not. */
 export function AmountPaper({ first, field, lines, before, action, help, helps = [], signatures = 0, mayTakeTwo = false, details }: Paper) {
+  const inSheet = useInSheet() !== null;
+  const room = inSheet ? helps : [];
   return (
     <Document gap="gap-4" flat>
       {first}
@@ -40,12 +43,12 @@ export function AmountPaper({ first, field, lines, before, action, help, helps =
       {before}
       {details ? <Details>{details}</Details> : null}
       <SheetFoot>
-        {help || helps.length > 0 ? (
-          <SamePlace atFoot texts={helps} className="text-balance text-center text-small leading-[1.4] text-muted">
+        {help || room.length > 0 ? (
+          <SamePlace atFoot texts={room} className="text-balance text-center text-small leading-[1.4] text-muted">
             <p>{help}</p>
           </SamePlace>
         ) : null}
-        <TwoSignatures count={signatures} reserve={mayTakeTwo} />
+        <TwoSignatures count={signatures} reserve={inSheet && mayTakeTwo} />
         <OneProblem>{action}</OneProblem>
       </SheetFoot>
     </Document>
