@@ -340,7 +340,7 @@ export const es = {
     short: { buy: "Comprar", get: "Sacar", giveBack: "Devolver", sell: "Vender", more: "Más" },
     /** In "More", what each action is for. */
     hints: { deposit: "Quedan como respaldo para sacar dólares.", withdraw: "Vuelven a tu billetera.", yield: "Cuánto ganas y de dónde sale.", exit: "Si fallan los precios. Cuesta un poco más." },
-    /** Under an action that cannot be done yet. It opens all the same, and says there what is missing. */
+    /** What a screen reader is told of an action that cannot be done yet. It opens all the same, and says there what is missing. */
     lacks: { bonds: "Faltan bonos", debt: "No debes nada", later: "Ahora no" },
     /** The end of the list of operations, which starts with the last few. */
     list: { all: "Ver las {count}" },
@@ -354,7 +354,6 @@ export const es = {
       loading: "Leyendo tu historia",
       empty: "Aquí verás crecer tus bonos, día a día.",
       fresh: "Tus bonos acaban de llegar. En una hora empiezas a verlos crecer.",
-      oneBond: "Un bono vale hoy {amount}.",
       /** The one bar that is read, and what the drawing says to a screen reader. */
       pick: "Elige una barra",
       now: { day: "Hoy", month: "Este mes", year: "Este año" },

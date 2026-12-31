@@ -57,12 +57,92 @@ test("the places of the app are one press away, the one in use is marked, and a 
   if (!isMobile) return;
   // The end of the page can be scrolled out from under the bar.
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const [leave, place] = [(await tid(page, "leave").boundingBox())!, (await tid(page, "place-bar").boundingBox())!];
-  expect(leave.y + leave.height).toBeLessThanOrEqual(place.y);
+  const [last, place] = [(await tid(page, "operations").boundingBox())!, (await tid(page, "place-bar").boundingBox())!];
+  expect(last.y + last.height).toBeLessThanOrEqual(place.y);
   await tid(page, "main-get").click();
   await expect(tid(page, "sheet")).toBeVisible();
   const over = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("dialog, nav")?.tagName, { x: place.x + place.width / 2, y: place.y + place.height / 2 });
   expect(over).toBe("DIALOG");
+});
+
+test("inside there is neither light, language nor foot around the page, and the pages for everybody have them", async ({ page }) => {
+  const around = async () => [await tid(page, "theme").count(), await tid(page, "language").count(), await page.locator("footer").filter({ visible: true }).count()];
+  for (const path of ["/", "/proof", "/about"]) {
+    await page.goto(path);
+    await expect(tid(page, "theme")).toBeVisible();
+    expect(await around(), path).toEqual([1, 1, 1]);
+  }
+  await enter(page);
+  for (const path of ["/account", "/yield", "/operations", "/profile"]) {
+    await page.goto(path);
+    await expect(tid(page, "place-bar").or(tid(page, "place-links"))).toBeVisible();
+    expect(await around(), path).toEqual([0, 0, 0]);
+  }
+});
+
+test("the profile is one list with rows of one height, in one screen, and says and changes the light and the language", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
+  await enter(page);
+  await tid(page, "place-profile").click();
+  const rows = ["profile-theme", "profile-language", "go-how", "profile-yield", "profile-about", "profile-check", "leave"];
+  await expect(tid(page, "leave")).toBeVisible();
+  const boxes = await Promise.all(rows.map(async (id) => (await tid(page, id).boundingBox())!));
+  expect(new Set(boxes.map(({ height }) => height))).toEqual(new Set([56]));
+  // Nothing has to be scrolled, nor is under the bar.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+  if (isMobile) expect(boxes.at(-1)!.y + 56).toBeLessThanOrEqual((await tid(page, "place-bar").boundingBox())!.y);
+  const before = await ground(page);
+  await tid(page, "profile-theme").click();
+  expect(await ground(page)).not.toBe(before);
+  await tid(page, "profile-check").click();
+  await expect(tid(page, "sheet").getByRole("link")).toHaveCount(4);
+  await tid(page, "profile-accounts").click();
+  await expect(page).toHaveURL(/\/accounts$/);
+  await page.goto("/profile");
+  await tid(page, "profile-language").click();
+  await tid(page, "profile-language-es").click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page).toHaveURL(/\/profile$/);
+});
+
+test("while somebody enters, one line covers the page and the keyboard cannot leave it", async ({ page }) => {
+  await page.goto("/login");
+  await expect(tid(page, "enter-test")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  // The next page never arrives, so what is said meanwhile stays.
+  await page.route(/\/account\b/, () => {});
+  await tid(page, "enter-test").click();
+  await expect(tid(page, "entering")).toBeVisible();
+  await expect(tid(page, "login-now")).toHaveText(t.login.now.entering);
+  await expect(tid(page, "login-page")).toHaveAttribute("inert", "");
+  const { width, height } = await tid(page, "entering").evaluate((over) => over.getBoundingClientRect());
+  expect([width, height]).toEqual(await page.evaluate(() => [document.documentElement.clientWidth, window.innerHeight]));
+  await page.keyboard.press("Tab");
+  // The browser's own bar can be reached, and then the focus is on nothing of the page.
+  expect(await page.evaluate(() => document.activeElement === document.body || document.activeElement?.closest("dialog") !== null)).toBe(true);
+});
+
+test("the growth of the bonds is the main thing on the account, with the first buttons in view under it", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
+  const seen = async (chart: ReturnType<typeof tid>, buttons: string[]) => {
+    const box = (await chart.boundingBox())!;
+    const { height } = page.viewportSize()!;
+    expect(box.height / height).toBeGreaterThan(0.38);
+    const end = isMobile ? (await tid(page, "place-bar").boundingBox())!.y : height;
+    for (const id of buttons) {
+      const button = (await tid(page, id).boundingBox())!;
+      expect(button.y).toBeGreaterThanOrEqual(box.y + box.height);
+      expect(button.y + button.height).toBeLessThanOrEqual(end);
+    }
+  };
+  await enterTest(page);
+  await expect(tid(page, "growth-empty")).toBeVisible();
+  await seen(tid(page, "growth-empty").locator(".."), ["main-buy", "get-bonds"]);
+  const heights = await tid(page, "rows").getByRole("button").evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height));
+  expect(new Set(heights).size).toBe(1);
+  await tid(page, "get-bonds").click();
+  await expect(tid(page, "growth")).toBeVisible();
+  await seen(tid(page, "growth"), ["main-buy", "main-get"]);
 });
 
 test("the band says one line, and the network is behind a press", async ({ page }) => {

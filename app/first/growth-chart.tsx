@@ -5,12 +5,17 @@ import { useCopy } from "@/app/copy";
 import { fill } from "@/lib/i18n";
 import { SCALE, earningBars, formatBar, formatMoney, formatYearlyRate, worthOf, type BarUnit, type EarningBar } from "@/lib/potosi";
 import type { useEarning } from "./earning";
-import { FINE, useFigures } from "./figures";
+import { FINE } from "./figures";
 import { Info } from "./info";
 import { Block } from "./parts";
 import type { Visit } from "./use-statement";
 
-const PLACE = "h-32 lg:h-44";
+/** The main thing to see on the account: a card whose height does not depend on what it says, in which the bars take what the words leave. */
+const CARD = "flex flex-col border border-edge bg-surface";
+const HEIGHT = "h-[clamp(320px,44svh,420px)] lg:h-[clamp(360px,48svh,560px)]";
+/** Two buttons, one over the other, are under it, and are seen without scrolling. */
+const HEIGHT_EMPTY = "h-[clamp(260px,40svh,400px)] lg:h-[clamp(320px,43svh,520px)]";
+const PLACE = "min-h-0 flex-1";
 const UNITS: BarUnit[] = ["day", "month", "year"];
 const COLUMNS = "grid auto-cols-fr grid-flow-col gap-1.5 sm:gap-2.5";
 /** What is not here yet: hardly there, slanted hairlines inside another one. */
@@ -25,15 +30,15 @@ interface Shown {
  * What the account's bonds earn, a bar for each day, month or year. A solid
  * bar is what they really earned. What is still to come is a faint outline,
  * and says that it is only expected. While the history is read there are grey
- * bars, and an account without bonds has a sentence.
+ * bars, and an account without bonds has a sentence over bars that are only an outline.
  */
 export function GrowthChart({ visit, earning }: Shown) {
   const { copy } = useCopy();
   const { read, known } = earning;
-  if (visit.statement.bonds === 0n) return <Empty visit={visit} />;
+  if (visit.statement.bonds === 0n) return <Empty />;
   if (read === null && !known) {
     return (
-      <div data-testid="growth-loading" className="flex flex-col gap-3 border border-edge bg-surface p-4">
+      <div data-testid="growth-loading" className={`${CARD} ${HEIGHT} gap-3 p-4 lg:p-5`}>
         <p role="status" className="sr-only">
           {copy.account.growth.loading}
         </p>
@@ -51,22 +56,17 @@ export function GrowthChart({ visit, earning }: Shown) {
 }
 
 /** In the chart's place, when there is nothing of the account to draw. */
-function Empty({ visit }: { visit: Visit }) {
+function Empty() {
   const { copy } = useCopy();
-  const { fineMoney } = useFigures();
-  const t = copy.account.growth;
   return (
-    <div className="relative border border-edge bg-surface">
-      <div aria-hidden="true" className={`${COLUMNS} h-36 items-end px-4 pt-4 lg:h-44`}>
+    <div className={`${CARD} ${HEIGHT_EMPTY} px-4 pt-5 lg:px-5 lg:pt-6`}>
+      <p data-testid="growth-empty" className="max-w-[300px] text-balance font-serif text-title font-semibold leading-[1.2] lg:max-w-[420px] lg:text-[30px]">
+        {copy.account.growth.empty}
+      </p>
+      <div aria-hidden="true" className={`${COLUMNS} ${PLACE} items-end`}>
         {[18, 22, 27, 32, 38, 45, 53, 62, 72, 84].map((height) => (
           <span key={height} className="border border-b-0 border-dashed border-line" style={{ height: `${height}%` }} />
         ))}
-      </div>
-      <div data-testid="growth-empty" className="absolute inset-0 flex flex-col items-start justify-start gap-1 p-4">
-        <p className="max-w-[230px] bg-surface text-body font-medium leading-[1.4]">{t.empty}</p>
-        <p className="bg-surface text-small text-muted" data-testid="growth-one-bond">
-          {fill(t.oneBond, { amount: fineMoney(worthOf(SCALE, visit.price)) })}
-        </p>
       </div>
     </div>
   );
@@ -108,7 +108,7 @@ function Drawn({ visit, read }: { visit: Visit; read: Shown["earning"]["read"] }
   }
 
   return (
-    <figure data-testid="growth" data-of={of} data-known={known} data-unit={unit} className="flex flex-col gap-3 border border-edge bg-surface p-4 lg:p-5">
+    <figure data-testid="growth" data-of={of} data-known={known} data-unit={unit} className={`${CARD} ${HEIGHT} gap-3 p-4 lg:p-5`}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-body font-semibold">{t.title}</h2>
         <Info about={t.title} testId="growth-info">
@@ -136,7 +136,7 @@ function Drawn({ visit, read }: { visit: Visit; read: Shown["earning"]["read"] }
           {captionOf(shown)}
         </span>
         <span className="flex flex-wrap items-baseline gap-x-2.5">
-          <span data-testid="growth-gained" className={`numeric text-head font-semibold ${isAhead(shown) ? "text-muted" : "text-positive"}`}>
+          <span data-testid="growth-gained" className={`numeric text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] lg:text-[40px] ${isAhead(shown) ? "text-muted" : "text-positive"}`}>
             {amountOf(shown)}
           </span>
           {shown.when === "now" && known === "all" ? (

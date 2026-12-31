@@ -303,7 +303,7 @@ export const en: Copy = {
     short: { buy: "Buy", get: "Take out", giveBack: "Give back", sell: "Sell", more: "More" },
     /** In "More", what each action is for. */
     hints: { deposit: "They back the dollars you take out.", withdraw: "They go back to your wallet.", yield: "What you earn, and where it comes from.", exit: "For when prices fail. It costs a little more." },
-    /** Under an action that cannot be done yet. It opens all the same, and says there what is missing. */
+    /** What a screen reader is told of an action that cannot be done yet. It opens all the same, and says there what is missing. */
     lacks: { bonds: "Needs bonds", debt: "Nothing owed", later: "Not now" },
     /** The end of the list of operations, which starts with the last few. */
     list: { all: "Show all {count}" },
@@ -316,7 +316,6 @@ export const en: Copy = {
       loading: "Reading your history",
       empty: "Here you will see your bonds grow, day by day.",
       fresh: "Your bonds have just arrived. In an hour you start to see them grow.",
-      oneBond: "One bond is worth {amount} today.",
       pick: "Pick a bar",
       now: { day: "Today", month: "This month", year: "This year" },
       soFar: "{when}, so far",

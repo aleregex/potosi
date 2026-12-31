@@ -58,7 +58,7 @@ export function AccountScreen() {
   return (
     <>
       <Page>
-        {/* One order at every width: what there is, what can be done, how it grew; then the dollars and the last operations, beside it where there is room. */}
+        {/* One order at every width: what there is, how it grew, which is the main thing to see, and what can be done; then the bonds, the dollars and the last operations, beside it where there is room. */}
         <main className="flex flex-1 flex-col gap-4 lg:grid lg:flex-none lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-start lg:gap-x-12 lg:gap-y-6 lg:pt-6">
           <div className="flex flex-col gap-3 empty:hidden lg:col-span-2">
             <PriceNotice />
@@ -66,10 +66,11 @@ export function AccountScreen() {
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             <Worth visit={visit} sheet={sheet} />
-            <Actions visit={visit} sheet={sheet} operations={items} />
             <Growth visit={visit} />
+            <Actions visit={visit} sheet={sheet} operations={items} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
+            <Bonds visit={visit} />
             <Dollars visit={visit} />
             <section className={CARD} data-testid="operations">
               <h2 className="pb-1 text-body font-semibold">{t.operations}</h2>
@@ -98,7 +99,7 @@ const AccountBlocks = () => (
   <>
     <div className="flex flex-col gap-3 border border-edge bg-surface p-4">
       <Block className="h-5 w-1/3" />
-      <Block className="h-36 w-full" />
+      <Block className="h-60 w-full" />
     </div>
     <div className="grid grid-cols-2 gap-2.5">
       <Block className="h-[50px]" />
@@ -153,20 +154,17 @@ function Big({ children }: { children: string }) {
   );
 }
 
-/** What the bonds are worth and what they earned, and under it how many there are and what is owed against them. */
+/** What the bonds are worth and what they earned, and under it what is owed against them. */
 function Worth({ visit, sheet }: { visit: Visit; sheet: SheetState }) {
   const { copy, locale } = useCopy();
-  const { mode } = usePotosi();
-  const { money, bonds } = useFigures();
+  const { money } = useFigures();
   const earning = useEarning(visit);
   const earningText = useEarningText();
   const { statement, price } = visit;
   const t = copy.account;
   const some = statement.bonds > 0n;
-  const where = bondsText(statement);
   return (
-    <section data-testid="certificate" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
+    <section data-testid="certificate" className="flex flex-col gap-2">
         <div className="flex h-9 items-center justify-between gap-3">
           <h1 className="shrink-0 text-body font-medium text-muted">{t.title}</h1>
           <OnItsWay visit={visit} sheet={sheet} />
@@ -187,41 +185,45 @@ function Worth({ visit, sheet }: { visit: Visit; sheet: SheetState }) {
             {fill(t.none, { rate: formatYearlyRate(price.accrual.ratePerDay, locale) })}
           </p>
         )}
-      </div>
-      {some || statement.owed > 0n ? (
-        <div className="divide-y divide-line border border-edge bg-surface">
-          {some ? (
-            <div data-testid="row-bonds" className="flex items-center justify-between gap-3 px-4 py-2.5">
-              <div className="min-w-0">
-                <p className="numeric text-body font-semibold" data-testid="row-bonds-figure">
-                  {bonds(statement.bonds)}
-                </p>
-                <p className="text-note leading-[1.4] text-muted" data-testid="row-bonds-text">
-                  {fill(t.bonds[where], { kept: bonds(statement.kept), wallet: bonds(statement.wallet) })}
-                </p>
-              </div>
-              <Info about={t.bonds.title} testId="bonds-info">
-                <p>{t.bonds.about}</p>
-                {statement.wallet > 0n ? <p>{t.bonds.toDeposit}</p> : null}
-                {bondsFromFaucet(mode) ? <p data-testid="bonds-from">{t.faucet}</p> : null}
-              </Info>
+      {/* A debt is told beside what the bonds are worth, before anything else. */}
+      {statement.owed === 0n ? null : (
+        <dl className="flex flex-wrap gap-x-5 gap-y-1 text-body leading-[1.35]">
+          {(["owed", "available"] as const).map((name) => (
+            <div key={name} className="flex items-baseline gap-1.5">
+              <dt className="text-muted">{t[name]}</dt>
+              <dd className="numeric font-semibold" data-testid={name}>
+                {money(statement[name])}
+              </dd>
             </div>
-          ) : null}
-          {/* A debt is told beside what the bonds are worth, before anything else. */}
-          {statement.owed === 0n ? null : (
-            <dl className="grid grid-cols-2 divide-x divide-line">
-              {(["owed", "available"] as const).map((name) => (
-                <div key={name} className="px-4 py-2.5">
-                  <dt className="text-note text-muted">{t[name]}</dt>
-                  <dd className="numeric text-head font-semibold leading-[1.2]" data-testid={name}>
-                    {money(statement[name])}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
-      ) : null}
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+
+/** How many bonds there are, and where. */
+function Bonds({ visit: { statement } }: { visit: Visit }) {
+  const { copy } = useCopy();
+  const { mode } = usePotosi();
+  const { bonds } = useFigures();
+  const t = copy.account.bonds;
+  if (statement.bonds === 0n) return null;
+  return (
+    <section data-testid="row-bonds" className="flex items-center justify-between gap-3 border border-edge bg-surface px-4 py-3 lg:px-5">
+      <div className="min-w-0">
+        <p className="numeric text-body font-semibold" data-testid="row-bonds-figure">
+          {bonds(statement.bonds)}
+        </p>
+        <p className="text-note leading-[1.4] text-muted" data-testid="row-bonds-text">
+          {fill(t[bondsText(statement)], { kept: bonds(statement.kept), wallet: bonds(statement.wallet) })}
+        </p>
+      </div>
+      <Info about={t.title} testId="bonds-info">
+        <p>{t.about}</p>
+        {statement.wallet > 0n ? <p>{t.toDeposit}</p> : null}
+        {bondsFromFaucet(mode) ? <p data-testid="bonds-from">{copy.account.faucet}</p> : null}
+      </Info>
     </section>
   );
 }
@@ -293,7 +295,7 @@ function Actions({ visit, sheet, operations }: { visit: Visit; sheet: SheetState
   );
 }
 
-/** The other actions, quieter. All of them open: under one that cannot be done yet there is why, and its sheet says what to do about it. */
+/** The other actions, a drawing and a word each. All of them open. One that cannot be done yet is quieter: a screen reader is told why, and its sheet says what to do about it. */
 function Others({ visit, sheet, names }: { visit: Visit; sheet: SheetState; names: ActionName[] }) {
   const { copy } = useCopy();
   const { statement } = visit;
@@ -314,13 +316,19 @@ function Others({ visit, sheet, names }: { visit: Visit; sheet: SheetState; name
               type="button"
               data-testid={ACTIONS[name].testId}
               aria-haspopup="dialog"
+              aria-describedby={why(name) === null ? undefined : `${ACTIONS[name].testId}-why`}
+              data-lacks={why(name) === null ? undefined : true}
               onClick={(event) => sheet.show(ACTIONS[name].path, event.currentTarget)}
-              className="flex h-full min-h-[64px] w-full flex-col items-center gap-1.5 px-1 py-2.5 text-center text-note font-medium leading-tight outline-offset-[-4px] hover:bg-desk"
+              className={`flex h-[68px] w-full flex-col items-center justify-center gap-1.5 px-1 text-center text-note leading-tight outline-offset-[-4px] hover:bg-desk ${why(name) === null ? "font-medium" : "text-muted"}`}
             >
               <Glyph name={name} />
               {short[name]}
-              {why(name) === null ? null : <span className="text-[12px] font-normal text-muted">{why(name)}</span>}
             </button>
+            {why(name) === null ? null : (
+              <span id={`${ACTIONS[name].testId}-why`} hidden>
+                {why(name)}
+              </span>
+            )}
           </li>
         ))}
       </ul>

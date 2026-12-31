@@ -303,7 +303,7 @@ export const pt: Copy = {
     short: { buy: "Comprar", get: "Sacar", giveBack: "Devolver", sell: "Vender", more: "Mais" },
     /** In "More", what each action is for. */
     hints: { deposit: "Ficam como garantia para sacar dólares.", withdraw: "Voltam para a sua carteira.", yield: "Quanto você ganha e de onde vem.", exit: "Para quando os preços falham. Custa um pouco mais." },
-    /** Under an action that cannot be done yet. It opens all the same, and says there what is missing. */
+    /** What a screen reader is told of an action that cannot be done yet. It opens all the same, and says there what is missing. */
     lacks: { bonds: "Faltam títulos", debt: "Nada a devolver", later: "Agora não" },
     /** The end of the list of operations, which starts with the last few. */
     list: { all: "Ver as {count}" },
@@ -316,7 +316,6 @@ export const pt: Copy = {
       loading: "Lendo seu histórico",
       empty: "Aqui você vai ver seus títulos crescerem, dia a dia.",
       fresh: "Seus títulos acabaram de chegar. Em uma hora você começa a vê-los crescer.",
-      oneBond: "Um título vale hoje {amount}.",
       pick: "Escolha uma barra",
       now: { day: "Hoje", month: "Este mês", year: "Este ano" },
       soFar: "{when}, até agora",
