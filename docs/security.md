@@ -402,7 +402,20 @@ Somebody outside the project read part of it and filed what they found as an iss
 
 <!-- figure:reviews-tables -->
 
-No review from outside is recorded yet.
+### R1: dexalien
+
+| Finding | Where | State | Commit | Test | Issue |
+|---|---|---|---|---|---|
+| R1-1. Twenty well-formed requests a minute shut every visitor out of the fee sponsor | `services/sponsor/handler.ts:101-104`; `docs/entry.md:157`. | fixed | [`92f044e`](https://github.com/aleregex/potosi/commit/92f044eb7a4e5a4af25a7d29e58f9a7a5b311924) | `tests/unit/outside-sponsor.test.ts::a visitor is served after 20 unsigned requests from 20 other addresses` | [#1](https://github.com/aleregex/potosi/issues/1) |
+| R1-2. The app promises a day that S-2 does not give (S-2 is known; this is what it says to the borrower) | `contracts/vault/src/lib.rs:339-350` and `:615-617`; the texts in `lib/i18n/en.ts:150`, `:374-376`, `:528` and `:534`, and the same in the other languages. | waiting for the contract release | none | none | [#1](https://github.com/aleregex/potosi/issues/1) |
+| R1-3. A passkey account cannot use the emergency exit | `services/sponsor/rules.ts:21-36`; the screen is `app/first/exit-sheet.tsx`. | fixed | [`132e835`](https://github.com/aleregex/potosi/commit/132e835936200e1ed1aa362ee6f3b3b06472286b) | `tests/unit/outside-sponsor.test.ts::which leaves the vault` | [#1](https://github.com/aleregex/potosi/issues/1) |
+| R1-4. After an unknown answer, "Try again" can send a second operation while the first can still go through | `app/first/use-send.ts:61-69`; `lib/potosi/soroban/passkey/sponsor.ts` (`submit`). | fixed | [`386ee80`](https://github.com/aleregex/potosi/commit/386ee80c67b88f859e7fa8d6bc81b40cf163f81a) | `tests/unit/outside-resend.test.tsx::outside review: a second press does not send again while the first can still be applied` | [#1](https://github.com/aleregex/potosi/issues/1) |
+| R1-5. Two tabs of one account can send with the same sequence number | `lib/potosi/soroban/network.ts:139` and `:341-349`. | fixed | [`b082124`](https://github.com/aleregex/potosi/commit/b0821240378bed7878211bd3bf57ec8ba08f28ab) | `tests/unit/outside-two-tabs.test.ts::send one operation of an account at a time, and the second is told at once` | [#1](https://github.com/aleregex/potosi/issues/1) |
+| R1-6. After a swap or an emergency exit, the account's chart stops being the account's | `lib/potosi/growth.ts:51`. | fixed | [`02e049b`](https://github.com/aleregex/potosi/commit/02e049baaa038c97206f6dfba8ccef9dce861de7) | `tests/unit/outside-growth.test.ts::are followed for the owner of a loan that is closed and for whoever closes it` | [#1](https://github.com/aleregex/potosi/issues/1) |
+| R1-7. A minimal loan leaves a debt the app shows as $0.00 | `app/first/get-screen.tsx:108`. | fixed | [`9c2d882`](https://github.com/aleregex/potosi/commit/9c2d882a63fdef39c94203d7b1d70ec845bc8af7) | `tests/unit/outside-cents.test.tsx::outside review: money under the last decimal shown says so, and nothing else changes` | [#1](https://github.com/aleregex/potosi/issues/1) |
+| R1-8. The site sends no headers against framing | `next.config.ts` has no `headers()`. | fixed | [`a4bcea2`](https://github.com/aleregex/potosi/commit/a4bcea29a4cf4fe6e3054ba516aab8270e138e5f) | `tests/e2e/headers.spec.ts::a page that frames the app shows nothing of it` | [#1](https://github.com/aleregex/potosi/issues/1) |
+| R1-9. A clean clone on Windows fails its own checks | there is no `.gitattributes`; paths are compared with `/` in the records of `scripts/lib` and in `tests/unit`. | fixed | [`e8ce415`](https://github.com/aleregex/potosi/commit/e8ce4155027819d80b67262d6ac29f6092fa75f7) | `tests/unit/windows-names.test.ts::are written with / whatever they came with` | [#1](https://github.com/aleregex/potosi/issues/1) |
+| R1-10. `docs/security.md` says the app has no button for `exit` | `docs/security.md:345`. | fixed | [`5b228a7`](https://github.com/aleregex/potosi/commit/5b228a7c3c06f36082091fd42eb839a4a9e8f5f0) | `tests/unit/security-doc.test.ts::says of the emergency exit what the app has` | [#1](https://github.com/aleregex/potosi/issues/1) |
 
 <!-- /figure -->
 
@@ -554,7 +567,23 @@ Problems found in this repository before this page, from its history.
 | The vault asked its bond `is_frozen`, which no Stellar asset has, so a vault for the real bond would have refused every deposit | `dfc708c` | Fixed and deployed to testnet: [whose freeze counts](#whose-freeze-counts) |
 | Contract tests failed in a fresh clone | `7216f70`, `e7c18bd` | Fixed |
 
-<!-- figure:reviews-fixed --><!-- /figure -->
+<!-- figure:reviews-fixed -->
+
+Found from outside, and fixed:
+
+| Problem | Fixed in | Status |
+|---|---|---|
+| R1-1. Twenty well-formed requests a minute shut every visitor out of the fee sponsor | [`92f044e`](https://github.com/aleregex/potosi/commit/92f044eb7a4e5a4af25a7d29e58f9a7a5b311924) | Fixed. Found by [dexalien](https://github.com/aleregex/potosi/issues/1) |
+| R1-3. A passkey account cannot use the emergency exit | [`132e835`](https://github.com/aleregex/potosi/commit/132e835936200e1ed1aa362ee6f3b3b06472286b) | Fixed. Found by [dexalien](https://github.com/aleregex/potosi/issues/1) |
+| R1-4. After an unknown answer, "Try again" can send a second operation while the first can still go through | [`386ee80`](https://github.com/aleregex/potosi/commit/386ee80c67b88f859e7fa8d6bc81b40cf163f81a) | Fixed. Found by [dexalien](https://github.com/aleregex/potosi/issues/1) |
+| R1-5. Two tabs of one account can send with the same sequence number | [`b082124`](https://github.com/aleregex/potosi/commit/b0821240378bed7878211bd3bf57ec8ba08f28ab) | Fixed. Found by [dexalien](https://github.com/aleregex/potosi/issues/1) |
+| R1-6. After a swap or an emergency exit, the account's chart stops being the account's | [`02e049b`](https://github.com/aleregex/potosi/commit/02e049baaa038c97206f6dfba8ccef9dce861de7) | Fixed. Found by [dexalien](https://github.com/aleregex/potosi/issues/1) |
+| R1-7. A minimal loan leaves a debt the app shows as $0.00 | [`9c2d882`](https://github.com/aleregex/potosi/commit/9c2d882a63fdef39c94203d7b1d70ec845bc8af7) | Fixed. Found by [dexalien](https://github.com/aleregex/potosi/issues/1) |
+| R1-8. The site sends no headers against framing | [`a4bcea2`](https://github.com/aleregex/potosi/commit/a4bcea29a4cf4fe6e3054ba516aab8270e138e5f) | Fixed. Found by [dexalien](https://github.com/aleregex/potosi/issues/1) |
+| R1-9. A clean clone on Windows fails its own checks | [`e8ce415`](https://github.com/aleregex/potosi/commit/e8ce4155027819d80b67262d6ac29f6092fa75f7) | Fixed. Found by [dexalien](https://github.com/aleregex/potosi/issues/1) |
+| R1-10. `docs/security.md` says the app has no button for `exit` | [`5b228a7`](https://github.com/aleregex/potosi/commit/5b228a7c3c06f36082091fd42eb839a4a9e8f5f0) | Fixed. Found by [dexalien](https://github.com/aleregex/potosi/issues/1) |
+
+<!-- /figure -->
 
 ## Reproducible builds
 
