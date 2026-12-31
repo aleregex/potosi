@@ -151,6 +151,7 @@ export type Operation =
   | { kind: "repay"; user: Address; amount: bigint }
   | { kind: "withdraw"; user: Address; amount: bigint }
   | { kind: "pay"; user: Address; to: Address; amount: bigint }
+  | { kind: "send"; user: Address; to: Address; amount: bigint }
   | { kind: "sell"; user: Address; bondAmount: bigint }
   | { kind: "redeem"; caller: Address; ptsiAmount: bigint }
   | { kind: "redeem_from"; caller: Address; ptsiAmount: bigint; target: Address }
@@ -215,7 +216,10 @@ export interface PotosiClient {
   mint(user: Address, amount: bigint): Promise<Receipt>;
   repay(user: Address, amount: bigint): Promise<Receipt>;
   withdraw(user: Address, amount: bigint): Promise<Receipt>;
+  /** Borrows `amount` and delivers it to somebody else: it is owed, and the dollars held stay. */
   pay(user: Address, to: Address, amount: bigint): Promise<Receipt>;
+  /** Moves dollars that the account holds to somebody else. The token's own transfer: no debt, no bond and no price take part. */
+  send(user: Address, to: Address, amount: bigint): Promise<Receipt>;
   sell(user: Address, bondAmount: bigint): Promise<Receipt>;
   /** Redeems against the reserve only. */
   redeem(caller: Address, ptsiAmount: bigint): Promise<Receipt>;
@@ -321,6 +325,9 @@ export abstract class BaseClient implements PotosiClient {
   }
   pay(user: Address, to: Address, amount: bigint) {
     return this.submit({ kind: "pay", user, to, amount });
+  }
+  send(user: Address, to: Address, amount: bigint) {
+    return this.submit({ kind: "send", user, to, amount });
   }
   sell(user: Address, bondAmount: bigint) {
     return this.submit({ kind: "sell", user, bondAmount });

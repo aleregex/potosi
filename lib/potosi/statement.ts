@@ -80,11 +80,11 @@ export function statementOf({ balances, position }: { balances: Balances; positi
 }
 
 /** The account as it will be once `amount` moved, for the lines over a button. Nothing here is sent. */
-export function accountAfter<T extends { balances: Balances; position: Position }>(account: T, kind: "deposit" | "withdraw" | "mint" | "repay" | "pay", amount: bigint): T {
+export function accountAfter<T extends { balances: Balances; position: Position }>(account: T, kind: "deposit" | "withdraw" | "mint" | "repay" | "send", amount: bigint): T {
   const { balances, position } = account;
   const [bonds, dollars] = kind === "deposit" ? [amount, 0n] : kind === "withdraw" ? [-amount, 0n] : kind === "mint" ? [0n, amount] : [0n, -amount];
-  // What is paid goes to somebody else: it is owed, and never was in the wallet.
-  if (kind === "pay") return { ...account, position: { ...position, debt: position.debt + amount } };
+  // What is sent leaves the wallet, and what is owed stays.
+  if (kind === "send") return { ...account, balances: { ...balances, ptsi: balances.ptsi - amount } };
   return {
     ...account,
     balances: { bond: balances.bond - bonds, ptsi: balances.ptsi + dollars },

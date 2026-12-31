@@ -336,7 +336,7 @@ export const es = {
     since: "{amount} ganados",
     how: "¿Cómo rinde?",
     /** What a screen reader is told of an action that cannot be done yet. It opens all the same, and says there what is missing. */
-    lacks: { bonds: "Faltan bonos", debt: "No debes nada", later: "Ahora no" },
+    lacks: { bonds: "Faltan bonos", debt: "No debes nada", dollars: "No tienes dólares", later: "Ahora no" },
     /** How the bonds grew. The year ahead is a projection and always says so. */
     growth: {
       title: "Lo que rinden",
@@ -470,8 +470,10 @@ export const es = {
     upTo: "Puedes enviar hasta {amount}.",
     above: "Es más de lo que puedes enviar: hasta {amount}.",
     below: "Lo mínimo que puedes enviar es {amount}.",
-    lent: "Se prestan contra tus bonos: los deberás tú.",
-    stay: "Los {held} que ya tienes no se tocan.",
+    left: "En tu cuenta quedan",
+    owe: "Sigues debiendo",
+    none: "No tienes dólares para enviar.",
+    toLoan: "Ir a Préstamo",
     empty: "Escribe la dirección",
     submit: "Enviar {amount}",
   },
@@ -549,6 +551,11 @@ export const es = {
     repay: "Devolviste dólares",
     withdraw: "Liberaste bonos",
     pay: "Enviaste dólares",
+    send: "Enviaste dólares",
+    receive: "Recibiste dólares",
+    /** Who they went to, or came from, by the ends of the address. */
+    toWhom: "A {address}",
+    fromWhom: "De {address}",
     sell: "Vendiste bonos",
     redeem: "Cambiaste dólares por bonos",
     other: "Otra operación",
@@ -726,7 +733,7 @@ export const es = {
       tooMuch: "Pidiendo {asked}, más de lo permitido",
     },
     /** The operations of one press, and the two moments of a single one. */
-    steps: { buy: "Comprar los bonos", deposit: "Apartar tus bonos como respaldo", withdraw: "Liberarlos", sell: "Venderlos", mint: "Recibir los dólares", pay: "Enviar los dólares", wallet: "Aprobar en tu billetera", network: "Confirmar en la red" },
+    steps: { buy: "Comprar los bonos", deposit: "Apartar tus bonos como respaldo", withdraw: "Liberarlos", sell: "Venderlos", mint: "Recibir los dólares", wallet: "Aprobar en tu billetera", network: "Confirmar en la red" },
     /** Before the name of each, when there is more than one. */
     numbered: "Paso {step} de {total}: {name}",
     states: { wallet: "Esperando tu billetera", network: "Confirmando", done: "Listo", next: "Después" },
@@ -766,6 +773,7 @@ export const es = {
     swappedTitle: "Listo. Cambiaste dólares por bonos.",
     givenTitle: "Listo. Recibiste bonos de prueba.",
     sentTitle: "Listo. Enviaste dólares.",
+    receivedTitle: "Recibiste dólares.",
     /** The end of the way: nothing owed and every bond free. */
     allFreeTitle: "Listo. No debes nada y tus bonos están libres.",
     label: "Recibo",
@@ -778,6 +786,9 @@ export const es = {
     swapped: "Entregaste",
     given: "Recibiste",
     sent: "Enviaste",
+    arrived: "Recibiste",
+    toWhom: "Para",
+    fromWhom: "De parte de",
     got: "Te pagaron",
     inWallet: "Tienes en tu billetera",
     /** A purchase deposits what it bought. When that did not happen the bonds wait in the wallet. */

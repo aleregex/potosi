@@ -4,52 +4,42 @@ import { useId, useLayoutEffect, useState } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
-import { COST_OF_DOLLARS, accountAfter, formatShare, isNetworkAddress, limitUse, payDollars, statementOf, type Missing } from "@/lib/potosi";
+import { accountAfter, isNetworkAddress } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
 import { AmountPaper, useHeld } from "./amount-paper";
-import { CENT, useCloseDelay, useFigures } from "./figures";
-import { FirstFor } from "./first";
+import { CENT, useFigures } from "./figures";
+import { First } from "./first";
 import { useHandOver } from "./instead";
-import { missingOf } from "./missing";
-import { Line, Screen, Title, Waiting } from "./parts";
+import { ButtonLink, Line, Screen, Title, Waiting } from "./parts";
 import { PendingGate } from "./pending";
-import type { StepName } from "./progress";
-import { StepsAhead } from "./steps-ahead";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
-/**
- * Dollars for somebody else. The vault lends them against the account's bonds and
- * delivers them to the address, so they are owed here and the dollars that the
- * account holds stay: the form says so.
- */
+/** Dollars that the account holds, for somebody else: never more than there are, and what is owed stays owed. */
 export function SendSheet() {
   const { copy } = useCopy();
   const { shown, sending, hold } = useHeld(useVisit());
-  // It is lent the same way as what one borrows, so it lacks the same.
-  const lacks = shown === null || sending ? null : missingOf(shown).get;
-  useHandOver(lacks !== null, "send-submit");
+  const none = shown !== null && !sending && shown.account.balances.ptsi < CENT;
+  useHandOver(none, "send-submit");
   if (shown === null) return <Waiting />;
   return (
     <PendingGate visit={shown}>
       <Screen intro={<Title>{copy.send.title}</Title>}>
-        <SendForm key={lacks === null ? "ready" : "waiting"} visit={shown} hold={hold} lacks={lacks} />
+        <SendForm key={none ? "waiting" : "ready"} visit={shown} hold={hold} none={none} />
       </Screen>
     </PendingGate>
   );
 }
 
-function SendForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; lacks: Missing | null }) {
-  const { copy, locale } = useCopy();
+function SendForm({ visit, hold, none }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; none: boolean }) {
+  const { copy } = useCopy();
   const { mode, payee } = usePotosi();
   const { money, exactMoney, shortMoney } = useFigures();
-  const { client, account, statement, price } = visit;
+  const { client, account, statement } = visit;
   const send = useSend(visit);
-  const delay = useCloseDelay();
   const t = copy.send;
-  const off = lacks !== null;
-  const most = off ? 0n : (statement.available / CENT) * CENT;
+  const most = (account.balances.ptsi / CENT) * CENT;
   const input = useAmount(null, most, CENT);
   const { amount } = input;
   const [typed, setTyped] = useState("");
@@ -58,18 +48,21 @@ function SendForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeo
   const to = typed.trim();
   // In the simulation an account is any name.
   const wrong = to === "" ? null : to === account.address ? t.own : mode !== "mock" && !isNetworkAddress(to) ? t.bad : null;
-  const depositing = statement.wallet > 0n && amount > statement.ready;
-  const steps: StepName[] = depositing ? ["deposit", "pay"] : ["pay"];
-  const after = statementOf(accountAfter(depositing ? accountAfter(account, "deposit", statement.wallet) : account, "pay", amount), price);
-  const { state, fall } = limitUse(after, { maxDebt: after.owed + after.ready });
-  const near = state === "near" || state === "over";
 
   return (
     <AmountPaper
-      first={off ? <FirstFor action="get" lacks={lacks} visit={visit} /> : null}
+      first={
+        none ? (
+          <First lacks="dollars" text={t.none}>
+            <ButtonLink href="/loan" look="primary" testId="first-go-loan">
+              {t.toLoan}
+            </ButtonLink>
+          </First>
+        ) : null
+      }
       field={
         <>
-          <Recipient value={typed} onChange={setTyped} problem={wrong} off={off} test={payee?.screen ?? null} />
+          <Recipient value={typed} onChange={setTyped} problem={wrong} off={none} test={payee?.screen ?? null} />
           <AmountField
             id="send-amount"
             label={copy.get.amount}
@@ -78,57 +71,35 @@ function SendForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeo
             hint={fill(t.upTo, { amount: money(most) })}
             above={fill(t.above, { amount: money(most) })}
             below={fill(t.below, { amount: money(CENT) })}
-            off={off}
+            off={none}
           />
         </>
       }
       lines={
         <>
-          <Line label={copy.get.owe} testId="send-owe">
-            {money(after.owed)}
+          <Line label={t.left} testId="send-left">
+            {money(accountAfter(account, "send", amount).balances.ptsi)}
           </Line>
-          <Line label={copy.get.cost} testId="send-cost">
-            {money(COST_OF_DOLLARS)}
-          </Line>
+          {statement.owed === 0n ? null : (
+            <Line label={t.owe} testId="send-owe">
+              {money(statement.owed)}
+            </Line>
+          )}
         </>
       }
-      before={off ? null : <StepsAhead steps={steps} />}
       action={
         <ActionButton
           testId="send-submit"
           replace
-          look={off ? "off" : "primary"}
-          disabled={off || amount === 0n || to === "" || wrong !== null}
-          doing={{ title: fill(copy.progress.doing.send, { amount: shortMoney(amount) }), steps }}
-          action={(step) =>
-            hold(() =>
-              send({ kind: "send", amount }, (last) => {
-                const told: Parameters<typeof payDollars>[0] = {
-                  balances: (address) => client.balances(address),
-                  submit: (operation) => {
-                    const isLast = operation.kind !== "deposit";
-                    if (isLast) last();
-                    step(isLast ? "pay" : "deposit");
-                    return client.submit(operation);
-                  },
-                };
-                return payDollars(told, account.address, to, amount, depositing);
-              }),
-            )
-          }
+          look={none ? "off" : "primary"}
+          disabled={none || amount === 0n || to === "" || wrong !== null}
+          doing={{ title: fill(copy.progress.doing.send, { amount: shortMoney(amount) }), steps: ["network"] }}
+          action={() => hold(() => send({ kind: "send", amount, to }, () => client.send(account.address, to, amount)))}
         >
-          {off ? copy.meta.send : to === "" || wrong !== null ? t.empty : input.fault === "above" ? copy.amount.less : input.fault === "below" ? copy.amount.more : amount === 0n ? copy.get.submitEmpty : fill(t.submit, { amount: exactMoney(amount) })}
+          {none ? copy.meta.send : to === "" || wrong !== null ? t.empty : input.fault === "above" ? copy.amount.less : input.fault === "below" ? copy.amount.more : amount === 0n ? copy.get.submitEmpty : fill(t.submit, { amount: exactMoney(amount) })}
         </ActionButton>
       }
-      help={off ? null : near ? <span className="text-ink" data-testid="send-near">{fill(copy.get.near, { fall: formatShare(fall * 100, locale), delay })}</span> : <span data-testid="send-lent">{account.balances.ptsi > 0n ? `${t.lent} ${fill(t.stay, { held: money(account.balances.ptsi) })}` : t.lent}</span>}
-      signatures={off ? 0 : steps.length}
-      details={
-        <>
-          {near ? <p>{t.lent}</p> : null}
-          <p>{t.accepts}</p>
-          <p>{copy.get.already}</p>
-        </>
-      }
+      details={<p>{t.accepts}</p>}
     />
   );
 }

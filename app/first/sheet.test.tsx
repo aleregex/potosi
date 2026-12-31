@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MockClient, MockWorld, ORACLE_NAMES, PotosiError, SCALE, TEST_WALLET_BONDS, VAULT_ADDRESS, formatMoney, saleOf, type Operation } from "@/lib/potosi";
+import { MockClient, MockWorld, ORACLE_NAMES, PotosiError, SCALE, TEST_WALLET_BONDS, VAULT_ADDRESS, addressEnds, formatMoney, saleOf, type Operation } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
 import { AccountSheet, useAccountSheet } from "./account-sheet";
@@ -600,28 +600,78 @@ describe("the sheet of the three places", () => {
     expect(world.balances(ME).bond).toBe(TEST_WALLET_BONDS);
   });
 
-  it("sends dollars to an address, lent against the bonds, and says before it that they will be owed", async () => {
+  it("sends dollars that the account holds to an address, and says before what is left and what is still owed", async () => {
     withDollars();
     await show("account");
     await open("go-send");
     const send = await inSheet().findByTestId("send-submit");
     expect([send.textContent, send.getAttribute("aria-disabled")]).toEqual(["Escribe la dirección", "true"]);
-    // To oneself it would only be a debt.
     fireEvent.change(inSheet().getByTestId("send-to"), { target: { value: ME } });
     expect(await text("send-to-problem")).toBe("Esa es tu propia dirección.");
     fireEvent.change(inSheet().getByTestId("send-to"), { target: { value: "" } });
     await userEvent.click(inSheet().getByTestId("send-test"));
     expect(send.textContent).toBe("Escribe una cantidad");
     fireEvent.change(inSheet().getByTestId("send-amount"), { target: { value: "25" } });
-    expect([await text("send-submit"), await text("send-owe")]).toEqual(["Enviar $25", "$325,00"]);
-    expect(await text("send-lent")).toBe("Se prestan contra tus bonos: los deberás tú. Los $300,00 que ya tienes no se tocan.");
+    expect([await text("send-submit"), await text("send-left"), await text("send-owe")]).toEqual(["Enviar $25", "$275,00", "$300,00"]);
     const to = inSheet().getByTestId<HTMLInputElement>("send-to").value;
     await userEvent.click(send);
-    expect([await text("receipt-amount"), await text("receipt-owed")]).toEqual(["$25", "$325,00"]);
-    expect(world.balances(to).ptsi).toBe(25n * SCALE);
-    // What the account held is still there.
+    expect((await inSheet().findByTestId("sheet-title")).textContent).toBe("Listo. Enviaste dólares.");
+    expect([await text("receipt-amount"), await text("receipt-party"), await text("receipt-dollars")]).toEqual(["$25", addressEnds(to), "$275,00"]);
+    expect([world.balances(to).ptsi, world.balances(ME).ptsi]).toEqual([25n * SCALE, 275n * SCALE]);
+    expect(world.position(ME)).toMatchObject({ collateral: 1_000n * SCALE, debt: 300n * SCALE });
+    await userEvent.click(inSheet().getByTestId("back-to-account"));
+    const [row] = await screen.findAllByTestId("operation");
+    expect(row.dataset.kind).toBe("send");
+    expect(row.textContent).toContain("Enviaste dólares");
+    expect(within(row).getByTestId("operation-party").textContent).toBe(`· A ${addressEnds(to)}`);
+  });
+
+  it("never sends more than the account holds, although more could be borrowed", async () => {
+    withDollars();
+    await show("account");
+    await open("go-send");
+    await userEvent.click(await inSheet().findByTestId("send-test"));
+    expect(await text("send-amount-hint")).toBe("Puedes enviar hasta $300,00.");
+    fireEvent.change(inSheet().getByTestId("send-amount"), { target: { value: "300,01" } });
+    expect(await text("send-amount-problem")).toBe("Es más de lo que puedes enviar: hasta $300,00.");
+    expect(inSheet().getByTestId("send-submit").getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(inSheet().getByTestId("send-submit"));
     expect(world.balances(ME).ptsi).toBe(300n * SCALE);
-    expect(world.position(ME).debt).toBe(325n * SCALE);
+  });
+
+  it("sends without a price, which moving one's own dollars does not need", async () => {
+    withDollars();
+    failSources();
+    await show("account");
+    await open("go-send");
+    await userEvent.click(await inSheet().findByTestId("send-test"));
+    fireEvent.change(inSheet().getByTestId("send-amount"), { target: { value: "300" } });
+    await userEvent.click(inSheet().getByTestId("send-submit"));
+    expect([await text("receipt-amount"), await text("receipt-dollars")]).toEqual(["$300", "$0,00"]);
+  });
+
+  it("says that there is nothing to send with none in the account, and leads to the loan", async () => {
+    await show("account");
+    await open("go-send");
+    expect(await text("first-text")).toBe("No tienes dólares para enviar.");
+    expect(inSheet().getByTestId("send-submit").getAttribute("aria-disabled")).toBe("true");
+    const main = inSheet().getAllByRole("button").filter(({ className }) => className.includes("bg-primary")).map(({ dataset }) => dataset.testid);
+    expect(main).toEqual(["first-go-loan"]);
+    await userEvent.click(inSheet().getByTestId("first-go-loan"));
+    expect(router.push).toHaveBeenCalledWith("/loan");
+  });
+
+  it("shows whoever received them that they did, from whom and how many they have", async () => {
+    withDollars();
+    world.execute(ME, { kind: "send", user: ME, to: "friend", amount: 25n * SCALE });
+    await show("account", "friend");
+    const [row] = await screen.findAllByTestId("operation");
+    expect(row.dataset.kind).toBe("receive");
+    expect(row.textContent).toContain("Recibiste dólares");
+    expect(within(row).getByTestId("operation-party").textContent).toBe(`· De ${ME}`);
+    await userEvent.click(within(row).getByRole("button"));
+    expect((await inSheet().findByTestId("sheet-title")).textContent).toBe("Recibiste dólares.");
+    expect([await text("receipt-amount"), await text("receipt-party"), await text("receipt-dollars")]).toEqual(["$25", ME, "$25,00"]);
   });
 
   it("does not send twice when the first answer was lost", async () => {
@@ -639,7 +689,7 @@ describe("the sheet of the three places", () => {
     await userEvent.click(await inSheet().findByTestId("progress-again"));
     expect(await text("receipt-amount")).toBe("$25");
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(world.position(ME).debt).toBe(325n * SCALE);
+    expect(world.balances(ME).ptsi).toBe(275n * SCALE);
   });
 
   it("shows the whole address to receive, and copies it", async () => {

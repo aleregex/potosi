@@ -33,6 +33,7 @@ const OPERATIONS: { [Kind in Operation["kind"]]: Extract<Operation, { kind: Kind
   repay: { kind: "repay", user: ME, amount: 1n },
   withdraw: { kind: "withdraw", user: ME, amount: 1n },
   pay: { kind: "pay", user: ME, to: OTHER, amount: 1n },
+  send: { kind: "send", user: ME, to: OTHER, amount: 1n },
   sell: { kind: "sell", user: ME, bondAmount: 1n },
   redeem: { kind: "redeem", caller: ME, ptsiAmount: 1n },
   redeem_from: { kind: "redeem_from", caller: ME, ptsiAmount: 1n, target: OTHER },

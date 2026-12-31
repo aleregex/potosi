@@ -6,8 +6,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { Glyph, Next } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
 import { addressEnds } from "@/lib/potosi";
-import { useFigures } from "./figures";
-import { missingOf } from "./missing";
+import { CENT, useFigures } from "./figures";
 import { OperationDays, OperationsLoading } from "./operations";
 import { PlaceButton, PlaceFigure, PlaceScreen, type AtPlaceNow } from "./place-screen";
 
@@ -64,11 +63,9 @@ function Held({ now }: { now: AtPlaceNow }) {
 
 function Buttons({ now: { visit, sheet } }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
-  const { get } = missingOf(visit);
-  const { lacks } = copy.account;
   return (
     <>
-      <PlaceButton sheet={sheet} path="/send" testId="go-send" main lacks={get === null ? null : get === "deposit" ? lacks.bonds : lacks.later}>
+      <PlaceButton sheet={sheet} path="/send" testId="go-send" main lacks={visit.account.balances.ptsi < CENT ? copy.account.lacks.dollars : null}>
         <Glyph name="send" />
         {copy.money.send}
       </PlaceButton>

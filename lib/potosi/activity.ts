@@ -12,6 +12,8 @@ export type ActivityKind =
   | "deposit"
   | "mint"
   | "pay"
+  | "send"
+  | "receive"
   | "repay"
   | "settle"
   | "withdraw"
@@ -38,7 +40,7 @@ export type ActivityKind =
   | "excess_booked"
   | "shortfall_covered";
 
-/** One event of the vault, or test bonds that came to an account: from the bond's faucet, or bought at the desk. */
+/** One event of the vault, or what moved an account without it: test bonds from the bond's faucet or the desk, and dollars sent from one account to another. */
 export interface Activity {
   /** Unique, and larger for a later event. */
   id: string;
@@ -51,6 +53,8 @@ export interface Activity {
   other: bigint | null;
   /** The other account whose bonds it moved, and by how many: the loan a swap took them from, or whoever closed a loan. */
   counterpart?: { account: Address; bonds: bigint };
+  /** Only for dollars sent and received: who they went to, or came from. */
+  party?: Address;
   /** In the list of one account: how many bonds it brought to them, or took from them. */
   moved?: bigint;
   /** Only for `exit_only`. */
@@ -84,9 +88,16 @@ export function bondsMovedFor({ kind, account, amount, other, counterpart }: Act
   }
 }
 
-/** The list of `user`: their own operations and those of others that moved their bonds, each with how many. */
+/** Dollars that somebody sent, as `user` saw them when they are the one who received them. */
+const seenBy = (item: Activity, user: Address): Activity =>
+  item.kind === "send" && item.party === user && item.account !== null && item.account !== user ? { ...item, kind: "receive", account: user, party: item.account } : item;
+
+/** The list of `user`: their own operations, the dollars that others sent them and what others did that moved their bonds, each with how many. */
 export const listOf = (items: readonly Activity[], user: Address): Activity[] =>
-  items.filter(({ account, counterpart }) => account === user || counterpart?.account === user).map((item) => ({ ...item, moved: bondsMovedFor(item, user) }));
+  items
+    .map((item) => seenBy(item, user))
+    .filter(({ account, counterpart }) => account === user || counterpart?.account === user)
+    .map((item) => ({ ...item, moved: bondsMovedFor(item, user) }));
 
 export interface ActivityFeed {
   /** Newest first. */
@@ -172,6 +183,10 @@ export function activityText({ kind, amount, other, on }: Activity): string {
       return `Got ${a} dollars`;
     case "pay":
       return `Paid ${a} dollars from the vault`;
+    case "send":
+      return `Sent ${a} dollars`;
+    case "receive":
+      return `Received ${a} dollars`;
     case "repay":
       return `Paid back ${a} dollars`;
     case "settle":
@@ -280,6 +295,8 @@ export function activityOfReceipt({ operation, effects, takenFromTarget, hash, t
       return entry(operation.kind, operation.user, operation.amount);
     case "pay":
       return entry("pay", operation.user, operation.amount);
+    case "send":
+      return { ...entry("send", operation.user, operation.amount), party: operation.to };
     case "sell":
       return entry("sell", operation.user, operation.bondAmount, effects.ptsiDelta);
     case "redeem":

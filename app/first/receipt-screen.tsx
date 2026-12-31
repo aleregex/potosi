@@ -6,7 +6,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { useCameFrom } from "@/app/ui/places";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { formatWhen } from "@/lib/potosi";
+import { addressEnds, formatWhen } from "@/lib/potosi";
 import { NETWORK_ACCOUNT } from "@/lib/potosi/accounts";
 import { useFigures } from "./figures";
 import { WITH_RECEIPT, hasReceipt } from "./operations";
@@ -23,6 +23,8 @@ const SHOWN = {
   deposit: { inBonds: true, toWallet: false, title: "depositedTitle", did: "deposited" },
   mint: { inBonds: false, toWallet: true, title: "title", did: "took" },
   pay: { inBonds: false, toWallet: false, title: "sentTitle", did: "sent" },
+  send: { inBonds: false, toWallet: false, title: "sentTitle", did: "sent" },
+  receive: { inBonds: false, toWallet: true, title: "receivedTitle", did: "arrived" },
   repay: { inBonds: false, toWallet: false, title: "returnedTitle", did: "returned" },
   withdraw: { inBonds: true, toWallet: true, title: "withdrawnTitle", did: "withdrawn" },
   redeem: { inBonds: false, toWallet: true, title: "swappedTitle", did: "swapped" },
@@ -82,8 +84,11 @@ export function Receipt({ hash }: { hash: string }) {
   const deposited = operation.kind === "buy" && next?.kind === "deposit" && next.amount === operation.amount;
   // Of the account now, a receipt in the sheet says something only right after its operation.
   const recent = isLast || (deposited && operations.data!.items[1] === operation);
+  const { party } = operation;
   const paid =
-    operation.other === null
+    party !== undefined
+      ? { label: operation.kind === "receive" ? t.fromWhom : t.toWhom, value: addressEnds(party), testId: "receipt-party", whole: party }
+      : operation.other === null
       ? null
       : operation.kind === "buy"
         ? { label: t.paid, value: shortUsdc(operation.other), testId: "receipt-paid", whole: usdc(operation.other) }
@@ -97,7 +102,7 @@ export function Receipt({ hash }: { hash: string }) {
   const owed = { label: t.owed, value: money(statement.owed), testId: "receipt-owed" };
   const dollars = { label: t.inWallet, value: money(visit.account.balances.ptsi), testId: "receipt-dollars" };
   // The figure and two lines under it: what else moved, and what changed with it.
-  const after = !recent ? [date] : operation.kind === "mint" ? [owed, dollars] : operation.kind === "pay" ? [owed] : operation.kind === "repay" ? [owed, kept] : operation.kind === "redeem" ? [dollars] : [kept];
+  const after = !recent ? [date] : operation.kind === "mint" ? [owed, dollars] : operation.kind === "pay" ? [owed] : operation.kind === "repay" ? [owed, kept] : operation.kind === "redeem" || operation.kind === "send" || operation.kind === "receive" ? [dollars] : [kept];
   const lines: Array<{ label: string; value: string; testId: string; whole?: string }> = [...(paid === null ? [] : [paid]), ...after].slice(0, 2);
   const told = new Set(lines.map(({ testId }) => testId));
   return (

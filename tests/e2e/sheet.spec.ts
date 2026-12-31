@@ -33,8 +33,8 @@ test("an account with nothing offers two ways to have bonds, says how it works i
   await expect(tid(page, "growth-line")).toHaveCount(0);
   await goPlace(page, "account");
   await tid(page, "go-send").click();
-  await expect(tid(page, "first-text")).toHaveText(/bonds/);
-  for (const part of ["first-go-buy", "send-amount", "send-submit"]) await expect(tid(page, part)).toBeInViewport({ ratio: 1 });
+  await expect(tid(page, "first-text")).toHaveText("You have no dollars to send.");
+  for (const part of ["first-go-loan", "send-amount", "send-submit"]) await expect(tid(page, part)).toBeInViewport({ ratio: 1 });
   await expect(await solidOnes(page)).toHaveCount(1);
   for (const field of ["send-to", "send-amount"]) await expect(tid(page, field)).toBeDisabled();
   await expect(tid(page, "send-submit")).toHaveAttribute("aria-disabled", "true");
@@ -42,8 +42,12 @@ test("an account with nothing offers two ways to have bonds, says how it works i
   await tid(page, "send-submit").press("Enter");
   await expect(tid(page, "receipt")).toHaveCount(0);
   expect(await bondsOf(page, null)).toEqual({ wallet: 0n, kept: 0n, owed: 0n });
-  // What is missing leads to buying, in the same sheet.
-  await tid(page, "first-go-buy").click();
+  // Dollars come from the loan, which first needs bonds and leads to them.
+  await tid(page, "first-go-loan").click();
+  await expect(page).toHaveURL(/\/loan$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await tid(page, "loan-to-bonds").click();
+  await tid(page, "buy-bonds").click();
   await expect(tid(page, "get-usdc")).toBeVisible();
   await tid(page, "sheet-close").click();
   await expect(tid(page, "operation")).toHaveCount(0);
@@ -78,7 +82,7 @@ test("borrowing with free bonds sets them aside first, in the same sheet and in 
   await expect(tid(page, "steps-ahead")).toHaveCount(0);
 });
 
-test("dollars are sent to an address, which adds to the debt and leaves what the account holds", async ({ page }) => {
+test("dollars that the account holds are sent to an address, and the debt stays as it was", async ({ page }) => {
   await tid(page, "get-bonds").click();
   await goPlace(page, "loan");
   await tid(page, "go-get").click();
@@ -90,16 +94,20 @@ test("dollars are sent to an address, which adds to the debt and leaves what the
   await expect(tid(page, "send-submit")).toHaveAttribute("aria-disabled", "true");
   await tid(page, "send-test").click();
   await tid(page, "send-amount").fill("25");
-  await expect(tid(page, "send-owe")).toHaveText("$325.00");
-  await expect(tid(page, "send-lent")).toBeVisible();
+  await expect(tid(page, "send-left")).toHaveText("$275.00");
+  await expect(tid(page, "send-owe")).toHaveText("$300.00");
+  const to = await tid(page, "send-to").inputValue();
   await expect(tid(page, "send-submit")).toBeInViewport({ ratio: 1 });
   await tid(page, "send-submit").click();
   await expect(tid(page, "receipt-amount")).toHaveText("$25");
-  await expect(tid(page, "receipt-owed")).toHaveText("$325.00");
+  await expect(tid(page, "receipt-party")).toHaveText(to);
+  await expect(tid(page, "receipt-dollars")).toHaveText("$275.00");
   await tid(page, "back-to-account").click();
-  await expect(tid(page, "held")).toHaveText("$300.00");
-  await expect(tid(page, "operation").first()).toHaveAttribute("data-kind", "pay");
-  expect(await bondsOf(page, null)).toMatchObject({ owed: 325n * SCALE });
+  await expect(tid(page, "held")).toHaveText("$275.00");
+  await expect(tid(page, "operation").first()).toHaveAttribute("data-kind", "send");
+  await expect(tid(page, "operation").first()).toContainText(`You sent dollars`);
+  await expect(tid(page, "operation").first()).toContainText(to);
+  expect(await bondsOf(page, null)).toMatchObject({ owed: 300n * SCALE });
   await expect(page).toHaveURL(/\/account$/);
 });
 

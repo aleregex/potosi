@@ -3,15 +3,15 @@
 import { useCopy } from "@/app/copy";
 import { fill, type Copy, type Locale } from "@/lib/i18n";
 import { Glyph, Next, type IconName } from "@/app/ui/icons";
-import { SCALE, formatCount, formatMoney, formatWhen, type Activity } from "@/lib/potosi";
+import { SCALE, addressEnds, formatCount, formatMoney, formatWhen, type Activity } from "@/lib/potosi";
 import { Block } from "./parts";
 
-const NAMED = ["faucet", "buy", "deposit", "mint", "repay", "withdraw", "pay", "sell", "redeem"] as const;
+const NAMED = ["faucet", "buy", "deposit", "mint", "repay", "withdraw", "pay", "send", "receive", "sell", "redeem"] as const;
 type Named = (typeof NAMED)[number];
 const IN_BONDS: readonly string[] = ["faucet", "buy", "deposit", "withdraw", "sell"];
 
 /** The ones the receipt can show. */
-export const WITH_RECEIPT = ["faucet", "buy", "deposit", "mint", "pay", "repay", "withdraw", "sell", "redeem"] as const;
+export const WITH_RECEIPT = ["faucet", "buy", "deposit", "mint", "pay", "send", "receive", "repay", "withdraw", "sell", "redeem"] as const;
 export const hasReceipt = (kind: string): kind is (typeof WITH_RECEIPT)[number] => (WITH_RECEIPT as readonly string[]).includes(kind);
 
 const isNamed = (kind: string): kind is Named => (NAMED as readonly string[]).includes(kind);
@@ -25,7 +25,12 @@ function operationAmount({ kind, amount }: Activity, words: Copy["operations"], 
   return IN_BONDS.includes(kind) ? fill(amount === SCALE ? words.bond : words.bonds, { count: formatCount(amount, locale) }) : formatMoney(amount, locale);
 }
 
-const ICON: Record<Named, IconName> = { faucet: "bonds", buy: "buy", deposit: "deposit", mint: "get", repay: "giveBack", withdraw: "withdraw", pay: "send", sell: "sell", redeem: "giveBack" };
+const ICON: Record<Named, IconName> = { faucet: "bonds", buy: "buy", deposit: "deposit", mint: "get", repay: "giveBack", withdraw: "withdraw", pay: "send", send: "send", receive: "receive", sell: "sell", redeem: "giveBack" };
+
+/** Who the dollars went to, or came from. null for what has nobody else in it. */
+function withWhom({ kind, party }: Activity, words: Copy["operations"]): string | null {
+  return party === undefined ? null : fill(kind === "receive" ? words.fromWhom : words.toWhom, { address: addressEnds(party) });
+}
 
 /** The visitor's own day, which is also the one their clock shows beside each operation. */
 const dayOf = (time: number) => new Date(time * 1000).toDateString();
@@ -90,6 +95,7 @@ export function Operations({ items, now, open, at }: { items: Activity[]; now: n
     <ul className={`flex flex-col text-small ${open ? "" : "gap-2"}`}>
       {items.map((item) => {
         const text = operationText(item, copy.operations);
+        const whom = withWhom(item, copy.operations);
         if (open && hasReceipt(item.kind)) {
           return (
             <li key={item.id} data-testid="operation" data-hash={item.hash} data-kind={item.kind} className="border-b border-line last:border-b-0">
@@ -104,6 +110,11 @@ export function Operations({ items, now, open, at }: { items: Activity[]; now: n
                     <Glyph name="check" className="size-3.5 text-positive" />
                     <span className="sr-only">{copy.movements.done}.</span>
                     {when(item.time)}
+                    {whom === null ? null : (
+                      <span data-testid="operation-party" title={item.party}>
+                        · {whom}
+                      </span>
+                    )}
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
@@ -124,7 +135,10 @@ export function Operations({ items, now, open, at }: { items: Activity[]; now: n
                   {text} <span aria-hidden="true">↗</span>
                 </a>
               )}
-              <span className="block text-note text-muted">{when(item.time)}</span>
+              <span className="block text-note text-muted">
+                {when(item.time)}
+                {whom === null ? null : ` · ${whom}`}
+              </span>
             </span>
             <span className="numeric text-right font-medium">{operationAmount(item, copy.operations, locale)}</span>
           </li>

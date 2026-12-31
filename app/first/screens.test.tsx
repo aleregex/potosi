@@ -438,7 +438,8 @@ describe("without bonds", () => {
     es: {
       title: "Tus bonos valen",
       none: "Todavía no tienes bonos. Cuando los tengas, rinden 2,92% al año.",
-      send: "Para pedir dólares hacen falta bonos.",
+      send: "No tienes dólares para enviar.",
+      loan: "Ir a Préstamo",
       desk: "Comprar con USDC de prueba",
       test: "En la red real comprarías bonos con dólares. Aquí puedes recibir unos de prueba.",
       buy: "Los bonos se compran con dólares, a quien los emite o en un mercado, y después aparecen aquí.",
@@ -452,7 +453,8 @@ describe("without bonds", () => {
     en: {
       title: "Your bonds are worth",
       none: "You have no bonds yet. Once you do, they earn 2.92% a year.",
-      send: "Borrowing dollars needs bonds.",
+      send: "You have no dollars to send.",
+      loan: "Go to Loan",
       desk: "Buy with test USDC",
       test: "On the real network you would buy bonds with dollars. Here you can get test ones.",
       buy: "Bonds are bought with dollars, from whoever issues them or on a market, and then they appear here.",
@@ -484,7 +486,7 @@ describe("without bonds", () => {
     for (const id of ["yearly-rate", "bonds-from", "row-bonds", "debt-line", "go-sell"]) expect(screen.queryByTestId(id)).toBeNull();
   });
 
-  it.each(LOCALES)("says in %s, on the account, what sending needs before there are bonds, and receiving works", async (locale) => {
+  it.each(LOCALES)("says in %s, on the account, that there is nothing to send and where dollars come from, and receiving works", async (locale) => {
     const t = COPY[locale];
     show(<AccountScreen />, locale, NEW);
     expect(await text("held")).toBe(t.zero);
@@ -493,6 +495,7 @@ describe("without bonds", () => {
     expect(send.getAttribute("aria-disabled")).toBeNull();
     fireEvent.click(send);
     expect(await text("first-text")).toBe(t.send);
+    expect(await text("first-go-loan")).toBe(t.loan);
     expect(screen.getByTestId("send-submit").getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByTestId<HTMLInputElement>("send-amount").disabled).toBe(true);
     expect(screen.getByTestId<HTMLInputElement>("send-to").disabled).toBe(true);
@@ -570,13 +573,13 @@ describe("what each place offers", () => {
   };
 
   it.each<[string, () => unknown, string]>([
-    ["bonds in the wallet, none set aside", () => {}, "go-give-back"],
-    ["bonds set aside, no dollars out", () => run("deposit", 1_000), "go-give-back"],
+    ["bonds in the wallet, none set aside", () => {}, "go-give-back go-send"],
+    ["bonds set aside, no dollars out", () => run("deposit", 1_000), "go-give-back go-send"],
     ["dollars out", () => take(300), ""],
-    ["every dollar out", allTaken, "go-get go-send go-sell"],
-    ["dollars out and spent", spent, ""],
-    ["everything given back", freed, "go-give-back"],
-    ["an account stopped by the issuer, with dollars out", stopped, "buy-bonds go-sell go-get go-send"],
+    ["every dollar out", allTaken, "go-get go-sell"],
+    ["dollars out and spent", spent, "go-send"],
+    ["everything given back", freed, "go-give-back go-send"],
+    ["an account stopped by the issuer, with dollars out", stopped, "buy-bonds go-sell go-get"],
   ])("is always the same two buttons in each place, and one that cannot be done yet opens too and says why: %s", async (_, prepare, lacking) => {
     prepare();
     for (const locale of ["es", "en"] as const) {
@@ -1238,9 +1241,6 @@ describe("the line for whoever is not the author", () => {
     expect(screen.queryByTestId("tell-author")).toBeNull();
   });
 
-  it("is not there while the bonds are still kept", async () => {
-    loan(REAL, false);
-    on("testnet", REAL);
   const receipt = async (mode: "testnet" | "mainnet" | "mock", account: string) => {
     loan(account);
     const { hash } = world.history().at(-1)!;
@@ -1267,6 +1267,9 @@ describe("the line for whoever is not the author", () => {
     expect(screen.getByRole("main").textContent).not.toContain("GitHub");
   });
 
+  it("is not there while the bonds are still kept", async () => {
+    loan(REAL, false);
+    on("testnet", REAL);
     await screen.findByTestId("release");
     expect(screen.queryByTestId("tell-author")).toBeNull();
   });

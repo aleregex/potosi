@@ -4,7 +4,7 @@
  */
 import type { Activity } from "../activity";
 import type { OfficialValue } from "../client";
-import { decodeEvent, decodeReport, ledgerChunks } from "./events";
+import { decodeEvent, decodeReport, decodeTransfer, ledgerChunks } from "./events";
 import type { ContractEvents, SorobanNetwork } from "./network";
 
 /** Ledgers read again, because the nodes of the public RPC are not all at the same one. */
@@ -60,14 +60,14 @@ export class EventHistory {
 
   constructor(private readonly network: SorobanNetwork) {}
 
-  /** What the vault did for one account, and the test bonds it was given or bought. */
+  /** What the vault did for one account, the test bonds it was given or bought, and the dollars it sent and received. */
   account(account: string): Promise<PastEvents<Activity>> {
     const { network } = this;
     let log = this.accounts.get(account);
     if (log === undefined) {
-      const { vault, bond, desk } = network.deployment;
+      const { vault, bond, ptsi, desk } = network.deployment;
       const contracts = desk === null ? [vault, bond] : [vault, bond, desk.contractId];
-      log = new EventLog(network, (start, end) => network.contractEvents(contracts, start, end, account), decodeEvent);
+      log = new EventLog(network, (start, end) => network.contractEvents(contracts, start, end, account, ptsi), (event) => (String(event.contractId) === ptsi ? decodeTransfer : decodeEvent)(event));
       this.accounts.set(account, log);
     }
     return log.read();

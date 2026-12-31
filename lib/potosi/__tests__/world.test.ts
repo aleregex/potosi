@@ -571,6 +571,7 @@ describe("agent permissions", () => {
       { kind: "withdraw", user: "alice", amount: units(1) },
       { kind: "mint", user: "alice", amount: units(1) },
       { kind: "pay", user: "alice", to: "keeper", amount: units(1) },
+      { kind: "send", user: "alice", to: "keeper", amount: units(1) },
       { kind: "sell", user: "alice", bondAmount: units(1) },
       { kind: "set_agent", user: "alice", agent: "keeper", limits: { ...limits, maxPerDay: units(9_000) } },
     ] as const) {
@@ -646,6 +647,7 @@ describe("invariants under random sequences", () => {
           : roll === 5 ? { kind: "sell", user, bondAmount: amount() }
           : roll === 6 ? { kind: "redeem", caller: user, ptsiAmount: amount() }
           : roll === 7 ? { kind: "redeem_from", caller: user, ptsiAmount: amount(), target: users[Math.floor(random() * users.length)] }
+          : roll === 8 ? { kind: "send", user, to: random() < 0.5 ? "payee" : users[0], amount: amount() }
           : null;
         if (operation === null) {
           world.advance(Math.floor(random() * 30 * HOUR));
@@ -653,6 +655,7 @@ describe("invariants under random sequences", () => {
           const debtBefore = world.position(user).debt;
           try {
             world.execute(user, operation);
+            if (operation.kind === "send") expect(world.position(user).debt).toBe(debtBefore);
             // 3. A successful mint, pay or withdrawal never leaves the position above the limit.
             if (operation.kind === "mint" || operation.kind === "pay" || operation.kind === "withdraw") {
               if (world.position(user).debt > 0n) expect(world.limit(user).overLimit).toBe(false);

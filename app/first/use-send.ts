@@ -56,7 +56,7 @@ export function useForget(): () => void {
 }
 
 /** What is sent. A purchase says what USDC there was before it, which the statement does not have. */
-type Sent = { kind: Exclude<Pending["kind"], "buy">; amount: bigint } | { kind: "buy"; amount: bigint; before: bigint };
+type Sent = { kind: Exclude<Pending["kind"], "buy" | "send">; amount: bigint } | { kind: "buy"; amount: bigint; before: bigint } | { kind: "send"; amount: bigint; to: string };
 
 /**
  * Sends one operation of the account and returns the address of its receipt.
@@ -95,10 +95,10 @@ export function useSend({ client, account, statement }: Visit): (what: Sent, act
         return receiptOf(client, earlier);
       }
     }
-    const before = what.kind === "buy" ? what.before : kind === "deposit" || kind === "withdraw" ? statement.kept : kind === "sell" ? statement.bonds : kind === "exit" ? account.balances.ptsi : statement.owed;
+    const before = what.kind === "buy" ? what.before : kind === "deposit" || kind === "withdraw" ? statement.kept : kind === "sell" ? statement.bonds : kind === "exit" || kind === "send" ? account.balances.ptsi : statement.owed;
     const write = () => {
       live = Date.now();
-      savePending(store, { account: account.address, kind, amount, before, sentAt: live });
+      savePending(store, { account: account.address, kind, amount, before, sentAt: live, ...(what.kind === "send" ? { to: what.to } : {}) });
     };
     write();
     try {
