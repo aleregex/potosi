@@ -218,23 +218,23 @@ describe("when it does not go through", () => {
   });
 });
 
-describe("the test bonds of Home", () => {
-  it("have the same screen, and once they come the page under it shows them", async () => {
+describe("the test USDC of Home", () => {
+  it("has the same screen, and once it comes the page under it counts it", async () => {
     world = new MockWorld();
     let come = () => {};
-    const backend = mockBackend(world);
-    const takeTestBonds: Backend["takeTestBonds"] = async (address, amount) => {
+    const take = MockClient.prototype.takeTestUsdc;
+    vi.spyOn(MockClient.prototype, "takeTestUsdc").mockImplementation(async function (this: MockClient, address, amount) {
       await new Promise<void>((pass) => (come = pass));
-      return backend.takeTestBonds(address, amount);
-    };
-    show({ ...backend, takeTestBonds }, <AccountScreen />);
-    await userEvent.click(await screen.findByTestId("get-bonds"));
+      return take.call(this, address, amount);
+    });
+    show(mockBackend(world), <AccountScreen />);
+    await userEvent.click(await screen.findByTestId("get-usdc"));
     const dialog = screen.getByTestId<HTMLDialogElement>("progress-dialog");
     expect(dialog.open).toBe(true);
-    expect(within(dialog).getByTestId("progress-title").textContent).toBe("Pidiendo 1.000 bonos de prueba");
+    expect(within(dialog).getByTestId("progress-title").textContent).toBe("Pidiendo 1.000 USDC de prueba");
     await act(async () => come());
     await waitFor(() => expect(dialog.open).toBe(false));
-    await waitFor(() => expect(screen.getByTestId("held").textContent).toBe("$1.085,00"));
+    await waitFor(() => expect(screen.getByTestId("held").textContent).toBe("$1.000,00"));
   });
 });
 

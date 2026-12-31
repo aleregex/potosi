@@ -103,7 +103,8 @@ describe("what a place cannot do yet", () => {
     some.unmount();
     renderScreen(<BondsScreen />, { world: new MockWorld(), account: ME, locale: "en" });
     await screen.findByTestId("growth-empty");
-    expect(order()).toEqual(["certificate", "growth-empty", "main-buttons", "growth-how"]);
+    // Without bonds the place is the same, at zero.
+    expect(order()).toEqual(["certificate", "row-bonds", "growth", "main-buttons", "growth-how"]);
   });
 
   it("has how it works as the last thing of every place, in the same quiet words", async () => {

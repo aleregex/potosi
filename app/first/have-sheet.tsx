@@ -7,30 +7,46 @@ import { addressEnds } from "@/lib/potosi";
 import { shownHave } from "./account-screen";
 import { BUTTON } from "./action-button";
 import { useFigures } from "./figures";
+import { DeskReading, useWhole } from "./first-step";
 import { Screen, Title, Waiting } from "./parts";
 import { useCopied } from "./use-copied";
 import { useVisit } from "./use-statement";
 
 /** What the figure of Home is made of, line by line, and the address of the account. */
 export function HaveSheet() {
+  return (
+    <DeskReading>
+      <Sum />
+    </DeskReading>
+  );
+}
+
+function Sum() {
   const { copy } = useCopy();
   const { money } = useFigures();
   const visit = useVisit();
-  if (visit === null) return <Waiting />;
-  const { statement, account } = visit;
-  const have = shownHave(statement.have);
+  const { whole } = useWhole();
+  if (visit === null || whole === null) return <Waiting />;
+  const { statement, dollars, usdc, counted } = whole;
+  const have = shownHave(whole.have);
   const { parts, title } = copy.money;
   return (
     <Screen intro={<Title>{copy.meta.have}</Title>}>
       <dl className="flex flex-col gap-2.5 text-body">
         <Part testId="have-bonds" name={parts.bonds} figure={money(statement.value)} />
-        <Part testId="have-dollars" sign="+" name={parts.dollars} figure={money(account.balances.ptsi)} />
+        {counted ? <Part testId="have-usdc" sign="+" name={parts.usdc} figure={money(usdc)} /> : null}
+        <Part testId="have-dollars" sign="+" name={parts.dollars} figure={money(dollars)} />
         <Part testId="have-owed" sign="−" name={parts.owed} figure={money(statement.owed)} />
         <div className="border-t border-edge pt-2.5 text-lead font-semibold">
           <Part testId="have-total" sign="=" name={title} figure={money(have)} tone={have < 0n ? "text-danger" : ""} />
         </div>
       </dl>
-      <Address address={account.address} />
+      {counted ? (
+        <p className="text-note leading-[1.4] text-muted" data-testid="have-usdc-note">
+          {parts.usdcNote}
+        </p>
+      ) : null}
+      <Address address={visit.account.address} />
     </Screen>
   );
 }

@@ -6,7 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MockWorld, ORACLE_NAMES, SCALE } from "../../lib/potosi";
 import { LIVE, bondsOf } from "./mode";
-import { enterEarn, expectDollars, fits, goOn, goPlace, pressAdjust, pressConfirm, receiptHash, solidOnes, tid } from "./nav";
+import { enterEarn, expectDollars, fits, goOn, goPlace, pressAdjust, pressConfirm, receiptHash, solidOnes, takeBonds, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 
@@ -21,13 +21,14 @@ async function failPrices(page: Page) {
 test.beforeEach(async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
   await enterEarn(page);
-  await expect(tid(page, "get-bonds")).toBeVisible();
+  await expect(tid(page, "get-usdc")).toBeVisible();
 });
 
 test("an account with nothing offers two ways to have bonds, says how it works in a press, and says why there is nothing to send", async ({ page }) => {
   await expect(page).toHaveURL(/\/bonds$/);
-  await expect(tid(page, "get-bonds")).toHaveText("Get 1,000 test bonds");
-  await expect(tid(page, "buy-bonds")).toHaveText("Buy with test USDC");
+  await expect(tid(page, "get-usdc")).toHaveText("Get 1,000 test USDC");
+  // Nothing gives bonds for nothing, and there is nothing to buy with yet.
+  for (const id of ["get-bonds", "buy-bonds"]) await expect(tid(page, id)).toHaveCount(0);
   await expect(await solidOnes(page)).toHaveCount(1);
   await expect(tid(page, "growth-empty")).toBeVisible();
   await expect(tid(page, "growth-line")).toHaveCount(0);
@@ -44,8 +45,20 @@ test("an account with nothing offers two ways to have bonds, says how it works i
   await expect(page).toHaveURL(/\/loan$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await tid(page, "loan-to-bonds").click();
+  // The USDC counts in what the account has, and then the one button buys bonds with it.
+  await tid(page, "get-usdc").click();
+  await expect(tid(page, "buy-bonds")).toHaveText("Buy bonds");
+  await expect(await solidOnes(page)).toHaveCount(1);
   await tid(page, "buy-bonds").click();
-  await expect(tid(page, "get-usdc")).toBeVisible();
+  await expect(tid(page, "buy-submit")).not.toHaveAttribute("aria-disabled", "true");
+  await tid(page, "sheet-close").click();
+  await goPlace(page, "account");
+  await expect(tid(page, "held")).toHaveText("$1,000.00");
+  await expect(tid(page, "home-earn-text")).toHaveText("1,000 USDC ready to buy bonds.");
+  await expect(tid(page, "home-buy")).toHaveText("Buy bonds");
+  await expect(await solidOnes(page)).toHaveCount(1);
+  await tid(page, "held-open").click();
+  await expect(tid(page, "have-usdc").getByRole("definition")).toHaveText("$1,000.00");
   await tid(page, "sheet-close").click();
   await expect(tid(page, "operation")).toHaveCount(0);
   await tid(page, "go-settings").click();
@@ -60,7 +73,7 @@ test("an account with nothing offers two ways to have bonds, says how it works i
 });
 
 test("borrowing with free bonds sets them aside first, in the same sheet and in one press, and says both steps before", async ({ page }) => {
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");
   await expect(tid(page, "available")).toHaveText("$976.50");
@@ -82,7 +95,7 @@ test("borrowing with free bonds sets them aside first, in the same sheet and in 
 });
 
 test("dollars that the account holds are sent to an address, and the debt stays as it was", async ({ page }) => {
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await goPlace(page, "loan");
   await tid(page, "go-get").click();
   await pressConfirm(page, "get");
@@ -130,7 +143,7 @@ test("the address to receive at is whole, and one press copies it", async ({ pag
 });
 
 test("the sheet keeps the keyboard, closes with Esc and gives the focus back", async ({ page, isMobile }) => {
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   // The dialog of the operation is gone, and not only on its way out.
   await expect(tid(page, "progress")).toHaveCount(0);
@@ -171,7 +184,7 @@ test("the sheet keeps the keyboard, closes with Esc and gives the focus back", a
 });
 
 test("a whole loan happens without leaving its place, asks for nothing on GitHub in the simulation, and a page left with a sheet open comes back without it", async ({ page }) => {
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");
   const visited: string[] = [];
@@ -205,7 +218,7 @@ test("a whole loan happens without leaving its place, asks for nothing on GitHub
 });
 
 test("the emergency exit is in the loan only while the prices fail, and swaps the dollars for bonds in the same sheet", async ({ page }) => {
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");
   await tid(page, "go-get").click();
@@ -239,7 +252,7 @@ test("the emergency exit is in the loan only while the prices fail, and swaps th
 });
 
 test("the bar chooses an amount with the keyboard and with the pointer, and what is sent is what the field says", async ({ page }) => {
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await goPlace(page, "loan");
   await tid(page, "go-get").click();
   const [bar, field] = [tid(page, "get-amount-slider"), tid(page, "get-amount")];
@@ -274,7 +287,7 @@ test("the bar chooses an amount with the keyboard and with the pointer, and what
 });
 
 test("no action of the first screens is underlined, and each is tall enough for a finger", async ({ page }) => {
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");
   await tid(page, "go-get").click();
@@ -310,7 +323,7 @@ test("no action of the first screens is underlined, and each is tall enough for 
 });
 
 test("the two actions of Earn stay in reach of a thumb, and selling frees what it needs and pays what it said", async ({ page, isMobile }) => {
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   for (const id of ["buy-bonds", "go-sell"]) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
   if (isMobile) {
     await page.evaluate(() => window.scrollTo(0, 200));
@@ -337,7 +350,7 @@ test("the two actions of Earn stay in reach of a thumb, and selling frees what i
 });
 
 test("the operation takes the place of the form, and cannot be missed by the keyboard or by a screen reader", async ({ page }) => {
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");
   // Everything the simulation does is instant: the page is stopped in the middle of it.
@@ -358,7 +371,7 @@ test("the operation takes the place of the form, and cannot be missed by the key
 });
 
 test("the account shows its last three movements by day, and the whole list is a page of its own", async ({ page }) => {
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");
   for (const [open, form] of [["go-get", "get"], ["go-give-back", "give-back"], ["go-get", "get"], ["go-give-back", "give-back"]]) {
@@ -385,7 +398,7 @@ test("the account shows its last three movements by day, and the whole list is a
 });
 
 test("the legend of the chart opens with the keyboard", async ({ page }) => {
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   const legend = tid(page, "value-info").getByTestId("growth-legend");
   await expect(page.getByTestId("growth-legend")).toBeHidden();

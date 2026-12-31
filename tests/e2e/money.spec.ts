@@ -8,7 +8,7 @@ import { SCALE, type Locale } from "../../lib/potosi";
 import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE, bondsOf } from "./mode";
-import { enterEarn, fits, goPlace, pressAdjust, pressConfirm, receiptHash, solidOnes, tid } from "./nav";
+import { enterEarn, fits, goPlace, pressAdjust, pressConfirm, receiptHash, solidOnes, takeBonds, tid } from "./nav";
 
 test.skip(LIVE, "the same rules on testnet are in first-path.spec.ts");
 
@@ -18,7 +18,7 @@ const units = (whole: number) => BigInt(whole) * SCALE;
 /** An account with 1,000 free bonds, at Earn. */
 async function withBonds(page: Page) {
   await enterEarn(page);
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
 }
 

@@ -35,11 +35,19 @@ describe("the growth of the bonds", () => {
   it.each([
     ["es", "Aquí verás crecer tus bonos, día a día."],
     ["en", "Here you will see your bonds grow, day by day."],
-  ] as const)("draws nothing for an account without bonds, and says in one line what will be there, in %s", async (locale, says) => {
+  ] as const)("is the same card for an account without bonds, at zero: one line says what will be there, and only ghosts from today on, in %s", async (locale, says) => {
     show(locale);
     expect(await text("growth-empty")).toBe(says);
-    nothingDrawn();
-    expect(screen.queryByTestId("growth")).toBeNull();
+    expect(screen.getByTestId("growth").dataset.none).toBe("true");
+    expect(await text("growth-gained")).toBe(locale === "es" ? "$0,00" : "$0.00");
+    expect(screen.getByTestId("growth-gained").className).toContain("text-muted");
+    // Nothing was earned and no history is made up: what is before today is empty, and the rest is outlines of one height.
+    expect(screen.queryByTestId("growth-earned")).toBeNull();
+    const bars = screen.getAllByTestId("growth-bar");
+    expect(bars.map(({ dataset }) => dataset.when)).toEqual([...Array<string>(5).fill("before"), "now", ...Array<string>(5).fill("ahead")]);
+    expect(bars.map((bar) => bar.querySelector("[data-testid=growth-ghost]") !== null)).toEqual([...Array<boolean>(5).fill(false), ...Array<boolean>(6).fill(true)]);
+    expect(new Set(screen.getAllByTestId("growth-ghost").map(({ style }) => style.height)).size).toBe(1);
+    for (const unit of ["day", "month", "year"]) expect(screen.getByTestId(`growth-by-${unit}`)).toBeTruthy();
   });
 
   it("is grey bars while the history is read, and never a figure", async () => {

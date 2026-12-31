@@ -11,28 +11,28 @@ import { GrowthChart, GrowthLegend } from "./growth-chart";
 import { missingOf } from "./missing";
 import { PlaceButton, PlaceFigure, PlaceScreen, type AtPlaceNow } from "./place-screen";
 import { missingSale } from "./sell-sheet";
-import { TestBondsButton, sellsHere, useBondSource } from "./test-bonds";
+import { sellsHere, useBondSource } from "./test-bonds";
 
-/** Earn: what the bonds are worth, how they grew, and buying or selling them. */
+/** Earn: what the bonds are worth, how they grew, and buying or selling them. It is the same with bonds and without: the figures are zero, and the buttons are where they always are. */
 export function BondsScreen() {
   const { copy } = useCopy();
+  const { client, mode } = usePotosi();
+  // Bonds are bought with test USDC, inside the purchase. Only where nobody sells them is there something more to say.
+  const sells = sellsHere(client, bondsFromFaucet(mode));
   return (
     <PlaceScreen path="/bonds">
       {(now) => ({
         figure: <Worth now={now} />,
         document: <Growth now={now} />,
         fills: true,
-        buttons: isEmpty(now) ? <FirstBonds now={now} /> : <Trade now={now} />,
-        stacked: isEmpty(now),
-        quiet: isEmpty(now) ? <Whence now={now} /> : undefined,
+        buttons: <Trade now={now} />,
+        quiet: now.visit.statement.bonds === 0n && !sells ? <Whence now={now} /> : undefined,
         how: { path: "/yield", testId: "growth-how", text: copy.account.how },
         narrow: true,
       })}
     </PlaceScreen>
   );
 }
-
-const isEmpty = ({ visit: { statement } }: AtPlaceNow) => statement.bonds === 0n && statement.owed === 0n;
 
 /** What the bonds are worth, how many they are and at what rate they earn, what they earned, and what is owed against them only when something is. */
 function Worth({ now }: { now: AtPlaceNow }) {
@@ -48,31 +48,23 @@ function Worth({ now }: { now: AtPlaceNow }) {
     <>
       <p>{copy.bonds.about}</p>
       {bondsFromFaucet(mode) ? <p data-testid="bonds-from">{t.faucet}</p> : null}
-      {statement.bonds > 0n ? <GrowthLegend /> : null}
+      <GrowthLegend />
     </>
   );
   return (
-    <PlaceFigure now={now} title={t.title} about={isEmpty(now) ? undefined : about} testId="value" figure={money(statement.value)}>
-      {statement.bonds > 0n ? (
-        <>
-          <p className="text-body font-semibold leading-[1.35]" data-testid="row-bonds">
-            <span data-testid="row-bonds-figure">{bonds(statement.bonds)}</span>
-            {" · "}
-            <span className="text-positive" data-testid="yearly-rate">
-              {fill(t.rate, { rate })}
-            </span>
-          </p>
-          {earning.since !== null && earning.since >= CENT ? (
-            <p className="text-small leading-[1.4] text-positive" data-testid="earned-since">
-              +{fill(t.since, { amount: money(earning.since) })}
-            </p>
-          ) : null}
-        </>
-      ) : (
-        <p className="text-body leading-[1.4] text-muted" data-testid="no-bonds">
-          {fill(t.none, { rate })}
+    <PlaceFigure now={now} title={t.title} about={about} testId="value" figure={money(statement.value)}>
+      <p className="text-body font-semibold leading-[1.35]" data-testid="row-bonds">
+        <span data-testid="row-bonds-figure">{bonds(statement.bonds)}</span>
+        {" · "}
+        <span className="text-positive" data-testid="yearly-rate">
+          {fill(t.rate, { rate })}
+        </span>
+      </p>
+      {earning.since !== null && earning.since >= CENT ? (
+        <p className="text-small leading-[1.4] text-positive" data-testid="earned-since">
+          +{fill(t.since, { amount: money(earning.since) })}
         </p>
-      )}
+      ) : null}
       {statement.owed === 0n ? null : (
         <p className="text-small leading-[1.4] text-muted" data-testid="debt-line">
           <span data-testid="owed">{fill(copy.bonds.owing, { owed: money(statement.owed) })}</span>
@@ -89,23 +81,6 @@ function Worth({ now }: { now: AtPlaceNow }) {
 }
 
 const Growth = ({ now: { visit } }: { now: AtPlaceNow }) => <GrowthChart visit={visit} earning={useEarning(visit)} />;
-
-/** The first bonds of an account with nothing: from the faucet where there is one, and from the desk. The only button in copper here. */
-export function FirstBonds({ now: { visit, sheet, operations } }: { now: AtPlaceNow }) {
-  const { copy } = useCopy();
-  const { client, mode } = usePotosi();
-  const source = useBondSource(operations?.items ?? null);
-  return (
-    <>
-      {source.left ? <TestBondsButton statement={visit.statement} look="solid" /> : null}
-      {sellsHere(client, bondsFromFaucet(mode)) ? (
-        <PlaceButton sheet={sheet} path="/buy" testId="buy-bonds" main={!source.left} lacks={missingOf(visit).deposit === "stopped" ? copy.account.lacks.later : null}>
-          {copy.bonds.withUsdc}
-        </PlaceButton>
-      ) : null}
-    </>
-  );
-}
 
 /** Buying, which is what most people come for and so in copper, and selling. */
 function Trade({ now: { visit, sheet } }: { now: AtPlaceNow }) {
@@ -126,10 +101,10 @@ function Trade({ now: { visit, sheet } }: { now: AtPlaceNow }) {
   );
 }
 
-/** With no bonds, and no faucet to ask, where they come from. */
+/** With no bonds, where nobody sells any here: where they come from. */
 function Whence({ now }: { now: AtPlaceNow }) {
   const source = useBondSource(now.operations?.items ?? null);
-  return source.left ? null : (
+  return (
     <p className="text-center text-note leading-[1.35] text-muted lg:text-left" data-testid="where-bonds-come-from">
       {source.text}
     </p>

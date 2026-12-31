@@ -9,7 +9,7 @@ import { fill, type Locale } from "../../lib/i18n";
 import { SCALE, TEST_USDC, bondsFor, formatCount, formatWhole } from "../../lib/potosi";
 import { INITIAL_NAV } from "../../lib/potosi/mock/world";
 import { LIVE, bondsOf } from "./mode";
-import { enterEarn, fits, goOn, goPlace, pressConfirm, pressLeave, receiptHash, solidOnes, tid } from "./nav";
+import { enterEarn, fits, goOn, goPlace, pressConfirm, pressLeave, receiptHash, solidOnes, takeBonds, tid } from "./nav";
 
 test.skip(LIVE, "The desk is not part of the testnet suite.");
 
@@ -39,8 +39,14 @@ for (const locale of ["es", "en"] as const) {
     test("somebody with no bonds buys some with test USDC, and one press also deposits them", async ({ page }) => {
       const t = COPY[locale];
       await enterEarn(page);
-      await expect(tid(page, "get-bonds")).toBeVisible();
-      await expect(tid(page, "buy-bonds")).toHaveText(t.bonds.withUsdc);
+      // The first step is the test USDC, and nothing sells or gives bonds before it.
+      await expect(tid(page, "get-usdc")).toHaveText(fill(t.buy.getUsdc, { amount: formatWhole(TEST_USDC, locale) }));
+      for (const id of ["get-bonds", "buy-bonds"]) await expect(tid(page, id)).toHaveCount(0);
+      await looksRight(page);
+      await tid(page, "get-usdc").click();
+      // The second is buying with it.
+      await expect(tid(page, "buy-bonds")).toHaveText(t.bonds.buy);
+      await expect(tid(page, "get-usdc")).toHaveCount(0);
       await looksRight(page);
 
       await tid(page, "buy-bonds").click();
@@ -107,7 +113,6 @@ for (const locale of ["es", "en"] as const) {
     test("bonds are bought from Earn and from the first step, and deposited both times", async ({ page }) => {
       const t = COPY[locale];
       await enterEarn(page);
-      await tid(page, "buy-bonds").click();
       await tid(page, "get-usdc").click();
       await pressConfirm(page, "buy");
       await expect(tid(page, "receipt-deposited")).toBeVisible();
@@ -138,7 +143,7 @@ for (const locale of ["es", "en"] as const) {
 
 test("the desk has an address of its own, whose way back leads to Home", async ({ page }) => {
   await enterEarn(page);
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   await page.goto("/buy");
   await expect(tid(page, "buy-continue")).toBeVisible();

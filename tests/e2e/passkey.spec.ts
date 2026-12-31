@@ -7,7 +7,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SCALE, TEST_WALLET_BONDS, formatAmount } from "../../lib/potosi";
 import { LIVE, bondsOf, chainPosition, chainPtsi, expectChainLimit, succeededOnTestnet } from "./mode";
-import { pressConfirm } from "./nav";
+import { pressConfirm, takeBonds } from "./nav";
 import { startSponsor, virtualAuthenticator, type RunningSponsor } from "./passkey-setup";
 
 test.skip(!LIVE, "Passkey accounts exist on testnet only.");
@@ -120,7 +120,7 @@ test("the first screens with a fingerprint: enter, get test bonds, get dollars, 
   await expect(tid(page, "get-bonds")).toBeVisible({ timeout: 180_000 });
   await tid(page, "start-skip").click();
   await expect(tid(page, "value")).toHaveText("$0.00");
-  await tid(page, "get-bonds").click();
+  await takeBonds(page, { timeout: 120_000 });
   await expect(tid(page, "row-bonds-figure")).toHaveText("1,000 bonds", { timeout: 120_000 });
   await expect(tid(page, "row-dollars-figure")).toHaveText("$0.00");
   await tid(page, "row-dollars").click();

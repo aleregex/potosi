@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderScreen } from "@/tests/render";
+import { MockWorld, TEST_WALLET_BONDS, mockBackend } from "@/lib/potosi";
+import { TEST_ACCOUNT, renderScreen } from "@/tests/render";
 import { Inside } from "@/app/ui/inside";
 import { SettingsScreen } from "./settings-screen";
 
@@ -28,12 +29,28 @@ describe("the settings", () => {
     await screen.findByTestId("leave");
     const main = screen.getByRole("main");
     const rows = [...main.querySelectorAll<HTMLElement>("a, button")].map(({ dataset }) => dataset.testid);
-    expect(rows).toEqual(["settings-profile", "settings-theme", "settings-language", "go-how", "settings-about", "settings-proof", "settings-accounts", "settings-break-it", "settings-advanced", "leave"]);
+    expect(rows).toEqual(["settings-profile", "settings-theme", "settings-language", "go-how", "settings-about", "settings-proof", "settings-accounts", "settings-break-it", "settings-advanced", "get-bonds", "leave"]);
     expect(within(main).getAllByRole("heading", { level: 1 }).map(({ textContent }) => textContent)).toEqual(["Profile and settings"]);
     expect(within(screen.getByRole("banner")).getByTestId("back").getAttribute("href")).toBe("/account");
     for (const id of ["place-bar", "place-links", "go-settings"]) expect(screen.queryByTestId(id)).toBeNull();
     // Nothing here is the main thing to do.
     expect([...main.querySelectorAll<HTMLElement>("a, button")].filter(({ className }) => className.includes("bg-primary"))).toEqual([]);
+  });
+
+  it("give free test bonds, the only place that does, and say how many bonds there are", async () => {
+    const world = new MockWorld();
+    renderScreen(settings, { world });
+    const button = await screen.findByTestId("get-bonds");
+    expect([button.textContent, screen.getByTestId("settings-bonds").textContent]).toEqual(["Get 1,000 test bonds", "0 bonds"]);
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.getByTestId("settings-bonds").textContent).toBe("1,000 bonds"));
+    expect(world.balances(TEST_ACCOUNT).bond).toBe(TEST_WALLET_BONDS);
+  });
+
+  it("give none where there is no faucet", async () => {
+    renderScreen(settings, { backend: { ...mockBackend(new MockWorld()), mode: "mainnet", demo: null } });
+    await screen.findByTestId("leave");
+    expect(screen.queryByTestId("settings-test-bonds")).toBeNull();
   });
 
   it("turn the light with a switch, which says whether it is on", async () => {

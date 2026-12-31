@@ -2,7 +2,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MockWorld, SCALE } from "../../lib/potosi";
 import { LIVE } from "./mode";
-import { enterEarn, goOn, goPlace, pressAdjust, tid } from "./nav";
+import { enterEarn, goOn, goPlace, pressAdjust, takeBonds, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 
@@ -11,7 +11,7 @@ const WORLD = "potosi.mock.world";
 /** Enters, and lets the test change the account in the simulated world before the page is loaded again. */
 async function enterWith(page: Page, change: (world: MockWorld, me: string) => void): Promise<void> {
   await enterEarn(page);
-  await tid(page, "get-bonds").click();
+  await takeBonds(page);
   await expect(tid(page, "go-sell")).toBeVisible();
   const saved = await page.evaluate((key) => [sessionStorage.getItem(key)!, sessionStorage.getItem("potosi.mock.account")!], WORLD);
   const world = MockWorld.restore(saved[0])!;

@@ -3,63 +3,65 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
-import { usePotosi } from "@/app/potosi-provider";
 import { Glyph, Next } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
-import { bondsFromFaucet, formatYearlyRate } from "@/lib/potosi";
+import { formatYearlyRate, type FirstStep } from "@/lib/potosi";
 import { OneProblem } from "./action-button";
 import { CENT, useFigures } from "./figures";
+import { DeskReading, FirstStepButton, useFirstStep, useWhole } from "./first-step";
 import { missingOf } from "./missing";
 import { OperationDays, OperationsLoading } from "./operations";
 import { PlaceButton, PlaceFigure, PlaceScreen, type AtPlaceNow } from "./place-screen";
-import { TestBondsButton, sellsHere, useBondSource } from "./test-bonds";
 
 /** How many movements the place shows. The rest are in the full list. */
 const LAST = 3;
 
 /**
- * The next thing to do from Home, which has the one button in copper: the test
- * bonds of an account without any, or buying some where the faucet has no more
- * for it; sending while there are dollars, and borrowing while there are none.
- * null where there is no way to bonds from here.
+ * The next thing to do from Home, which has the one button in copper. An
+ * account without bonds takes its first steps: test USDC, then buying bonds
+ * with it, and free test bonds only where nobody sells any. After that,
+ * sending while there are dollars, and borrowing while there are none. null
+ * where there is no way to bonds from here, and until the USDC is read.
  */
-function useNext({ visit, operations }: AtPlaceNow): "bonds" | "buy" | "send" | "borrow" | null {
-  const { client, mode } = usePotosi();
-  const { left } = useBondSource(operations?.items ?? null);
+function useNext({ visit, operations }: AtPlaceNow): { next: FirstStep | "send" | "borrow" | null; usdc: bigint } {
+  const { ready, step, usdc } = useFirstStep(visit.statement, operations?.items ?? null);
   const none = visit.statement.bonds === 0n;
-  if (none && left) return "bonds";
-  if (visit.account.balances.ptsi >= CENT) return "send";
-  if (!none) return "borrow";
-  return sellsHere(client, bondsFromFaucet(mode)) ? "buy" : null;
+  const after = visit.account.balances.ptsi >= CENT ? "send" : none ? null : "borrow";
+  return { next: !ready ? null : (step ?? after), usdc };
 }
 
 /** Home, where everybody arrives: one figure with everything in it, sending and receiving, the ways to the other two places, and what the account did. */
 export function AccountScreen() {
   const { copy } = useCopy();
   return (
-    <PlaceScreen path="/account">
-      {(now) => ({
-        figure: <Have now={now} />,
-        buttons: <Buttons now={now} />,
-        quiet: (
-          <div className="mt-2 flex flex-col gap-2.5">
-            <Earn now={now} />
-            <Borrow now={now} />
-          </div>
-        ),
-        after: <Movements now={now} />,
-        how: { path: "/how", testId: "home-how", text: copy.account.strip.title },
-        narrow: true,
-      })}
-    </PlaceScreen>
+    <DeskReading>
+      <PlaceScreen path="/account">
+        {(now) => ({
+          figure: <Have now={now} />,
+          buttons: <Buttons now={now} />,
+          quiet: (
+            <div className="mt-2 flex flex-col gap-2.5">
+              <Earn now={now} />
+              <Borrow now={now} />
+            </div>
+          ),
+          after: <Movements now={now} />,
+          how: { path: "/how", testId: "home-how", text: copy.account.strip.title },
+          narrow: true,
+        })}
+      </PlaceScreen>
+    </DeskReading>
   );
 }
 
-/** The one figure. What it is made of is in a sheet, so this never gains a line. */
+/** The one figure: bonds, test USDC and dollars, less what is owed. What it is made of is in a sheet, so this never gains a line. */
 function Have({ now }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
   const { money } = useFigures();
-  const have = shownHave(now.visit.statement.have);
+  const { whole } = useWhole();
+  // Until the USDC is read there is no sum to say: a figure that then jumped would be a wrong one first.
+  if (whole === null) return <PlaceFigure now={now} title={copy.money.title} testId="held-reading" figure={"\u00a0"} />;
+  const have = shownHave(whole.have);
   return <PlaceFigure now={now} title={copy.money.title} opens="/have" testId="held" figure={money(have)} under={have < 0n} />;
 }
 
@@ -68,7 +70,7 @@ export const shownHave = (have: bigint): bigint => (have < 0n && have > -CENT ? 
 
 function Buttons({ now }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
-  const next = useNext(now);
+  const { next } = useNext(now);
   const { visit, sheet } = now;
   return (
     <>
@@ -114,23 +116,19 @@ function Card({ href, testId, title, text, children }: { href?: string; testId: 
 
 function Earn({ now }: { now: AtPlaceNow }) {
   const { copy, locale } = useCopy();
-  const { money } = useFigures();
+  const { money, typed } = useFigures();
   const { statement, price } = now.visit;
-  const next = useNext(now);
+  const { next, usdc } = useNext(now);
   const t = copy.money.earn;
   const rate = formatYearlyRate(price.accrual.ratePerDay, locale);
-  const none = statement.bonds === 0n;
+  // The next step in one line: bonds earn, there is USDC to buy them with, or what they are worth.
+  const text = statement.bonds > 0n ? fill(t.some, { value: money(statement.value), rate }) : next === "buy" ? fill(t.ready, { usdc: typed.usdc(usdc) }) : fill(t.none, { rate });
   return (
-    <Card href="/bonds" testId="home-earn" title={t.title} text={none ? fill(t.none, { rate }) : fill(t.some, { value: money(statement.value), rate })}>
-      {next === "bonds" ? (
+    <Card href="/bonds" testId="home-earn" title={t.title} text={text}>
+      {next === "usdc" || next === "buy" || next === "testBonds" ? (
         <OneProblem>
-          <TestBondsButton statement={statement} look="solid" />
+          <FirstStepButton step={next} visit={now.visit} usdc={usdc} sheet={now.sheet} buyId="home-buy" />
         </OneProblem>
-      ) : next === "buy" ? (
-        <PlaceButton sheet={now.sheet} path="/buy" testId="home-buy" main lacks={missingOf(now.visit).deposit === "stopped" ? copy.account.lacks.later : null}>
-          <Glyph name="buy" />
-          {copy.bonds.withUsdc}
-        </PlaceButton>
       ) : undefined}
     </Card>
   );
@@ -138,7 +136,7 @@ function Earn({ now }: { now: AtPlaceNow }) {
 
 function Borrow({ now }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
-  const next = useNext(now);
+  const { next } = useNext(now);
   const { visit, sheet } = now;
   const { get } = missingOf(visit);
   const { money } = useFigures();

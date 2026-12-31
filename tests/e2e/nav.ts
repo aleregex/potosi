@@ -22,6 +22,23 @@ export async function enterEarn(page: Page): Promise<void> {
   await goPlace(page, "bonds");
 }
 
+/**
+ * A thousand free test bonds in the wallet, for a test that is about what comes
+ * after the first steps. The first screens give test USDC and sell bonds for
+ * it; only the settings give bonds for nothing. From one of the three places,
+ * and back to it.
+ */
+export async function takeBonds(page: Page, options?: { timeout?: number }): Promise<void> {
+  const place = /\/(bonds|loan|account)$/.exec(new URL(page.url()).pathname)?.[1] as "bonds" | "loan" | "account" | undefined;
+  await tid(page, "go-settings").click();
+  const held = tid(page, "settings-bonds");
+  const before = (await held.textContent())!;
+  await tid(page, "get-bonds").click();
+  await expect(held).not.toHaveText(before, options);
+  await tid(page, "back").click();
+  if (place !== undefined) await goPlace(page, place);
+}
+
 /** On Home: the dollars in the wallet, which are in the sheet behind the figure. */
 export async function expectDollars(page: Page, text: string, options?: { timeout?: number }): Promise<void> {
   await tid(page, "held-open").click();

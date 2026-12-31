@@ -476,11 +476,11 @@ export const pt: Copy = {
     send: "Enviar",
     receive: "Receber",
     /** What the figure of Home is made of, behind the figure. */
-    parts: { bonds: "Títulos", dollars: "Dólares", owed: "Você deve" },
+    parts: { bonds: "Títulos", usdc: "USDC", dollars: "Dólares", owed: "Você deve", usdcNote: "O USDC é de teste e conta como um dólar." },
     address: "Seu endereço",
     copy: "Copiar",
     /** The two cards of Home: what the bonds earn, and what can be borrowed. */
-    earn: { title: "Render", none: "Os títulos do Tesouro rendem {rate} ao ano.", some: "Títulos {value} · {rate} ao ano" },
+    earn: { title: "Render", none: "Os títulos do Tesouro rendem {rate} ao ano.", ready: "{usdc} prontos para comprar títulos.", some: "Títulos {value} · {rate} ao ano" },
     borrow: { title: "Pedir emprestado", first: "Primeiro consiga títulos.", upTo: "Até {amount}. Sem juros.", owed: "Você deve {owed}", more: "Até {amount} a mais" },
     movements: "Atividade",
     all: "Ver tudo",

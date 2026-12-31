@@ -528,11 +528,11 @@ export const es = {
     send: "Enviar",
     receive: "Recibir",
     /** What the figure of Home is made of, behind the figure. */
-    parts: { bonds: "Bonos", dollars: "Dólares", owed: "Debes" },
+    parts: { bonds: "Bonos", usdc: "USDC", dollars: "Dólares", owed: "Debes", usdcNote: "El USDC es de prueba y se cuenta a un dólar." },
     address: "Tu dirección",
     copy: "Copiar",
     /** The two cards of Home: what the bonds earn, and what can be borrowed. */
-    earn: { title: "Ganar", none: "Los bonos del Tesoro rinden {rate} al año.", some: "Bonos {value} · {rate} al año" },
+    earn: { title: "Ganar", none: "Los bonos del Tesoro rinden {rate} al año.", ready: "{usdc} listos para comprar bonos.", some: "Bonos {value} · {rate} al año" },
     borrow: { title: "Pedir prestado", first: "Primero consigue bonos.", upTo: "Hasta {amount}. Sin interés.", owed: "Debes {owed}", more: "Hasta {amount} más" },
     movements: "Actividad",
     all: "Ver todo",

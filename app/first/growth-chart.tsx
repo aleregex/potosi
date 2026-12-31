@@ -12,7 +12,6 @@ import type { Visit } from "./use-statement";
 /** The main thing to see on the account: a card whose height does not depend on what it says, in which the bars take what the words leave. On a phone it fills what the first view has left (`FIRST_VIEW` in account-screen.tsx). */
 const CARD = "flex flex-col border border-edge bg-surface";
 const HEIGHT = "max-lg:min-h-[216px] max-lg:flex-1 lg:h-[clamp(360px,48svh,560px)]";
-const HEIGHT_EMPTY = "max-lg:min-h-[150px] max-lg:flex-1 lg:h-[clamp(320px,43svh,520px)]";
 const PLACE = "relative min-h-0 flex-1";
 /** Out of the flow, so that the shares of the bars are of the height that is really there. */
 const FILL = "absolute inset-0";
@@ -36,13 +35,15 @@ interface Shown {
  * still to come is a ghost, an outline alone, and what was before the bonds is
  * empty. The one strong figure is what was earned in the running one; a quiet
  * line under it says what a whole one brings at today's rate. While the history
- * is read there are grey bars, and an account without bonds has a sentence over
- * bars that are only an outline.
+ * is read there are grey bars. An account without bonds has the same card:
+ * zero as its figure, a line that says what will be here, and only ghosts
+ * from today on, all of one height, since nothing is expected of no bonds.
  */
 export function GrowthChart({ visit, earning }: Shown) {
   const { copy } = useCopy();
   const { read, known } = earning;
-  if (visit.statement.bonds === 0n) return <Empty />;
+  // Without bonds there is no history to wait for: the same card, at zero.
+  if (visit.statement.bonds === 0n) return <Drawn visit={visit} read={null} />;
   if (read === null && !known) {
     return (
       <div data-testid="growth-loading" className={`${CARD} ${HEIGHT} gap-3 p-4 lg:p-5`}>
@@ -64,25 +65,6 @@ export function GrowthChart({ visit, earning }: Shown) {
   return <Drawn visit={visit} read={read} />;
 }
 
-/** In the chart's place, when there is nothing of the account to draw. */
-function Empty() {
-  const { copy } = useCopy();
-  return (
-    <div className={`${CARD} ${HEIGHT_EMPTY} px-4 pt-5 lg:px-5 lg:pt-6`}>
-      <p data-testid="growth-empty" className="max-w-[300px] text-balance font-serif text-title font-semibold leading-[1.2] lg:max-w-[420px] lg:text-[30px]">
-        {copy.account.growth.empty}
-      </p>
-      <div aria-hidden="true" className={PLACE}>
-        <div className={`${COLUMNS} ${FILL} items-end`}>
-          {[18, 22, 27, 32, 38, 45, 53, 62, 72, 84].map((height) => (
-            <span key={height} className="border border-b-0 border-dashed border-line" style={{ height: `${height}%` }} />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"]["read"] }) {
   const { copy, locale } = useCopy();
   const [unit, setUnit] = useState<BarUnit>("day");
@@ -95,6 +77,7 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
   const account = { operations: read?.items ?? [], bonds: statement.bonds, value: statement.value };
   const { of, known, bars } = earningBars(unit, account, read?.history ?? null, price.accrual, read?.history.now ?? price.now, oneBond);
 
+  const none = statement.bonds === 0n;
   const single = of === "one";
   const running = bars.findIndex(({ when }) => when === "now");
   // Before the bonds came there is nothing to read.
@@ -114,7 +97,7 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
   // With nothing earned yet, the running bar has only that to say.
   const isWhole = (bar: EarningBar) => bar.when === "now" && known !== "all";
   const captionOf = (bar: EarningBar) => isWhole(bar) ? whole.caption : fill(isAhead(bar) ? t.ahead : bar.when === "now" ? t.soFar : t.past, { when: bar.when === "now" ? t.now[unit] : formatBar(bar.from, unit, locale, true) });
-  const amountOf = (bar: EarningBar) => isWhole(bar) ? whole.amount : money(isAhead(bar) ? bar.expected : bar.earned);
+  const amountOf = (bar: EarningBar) => none ? formatMoney(0n, locale) : isWhole(bar) ? whole.amount : money(isAhead(bar) ? bar.expected : bar.earned);
   const said = (bar: EarningBar) => fill(t.said, { caption: captionOf(bar), amount: amountOf(bar) });
   const shown = bars[index];
 
@@ -126,7 +109,7 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
   }
 
   return (
-    <figure data-testid="growth" data-of={of} data-known={known} data-unit={unit} aria-label={t.title} className={`${CARD} ${HEIGHT} gap-3 p-4 lg:p-5`}>
+    <figure data-testid="growth" data-of={of} data-known={known} data-none={none || undefined} data-unit={unit} aria-label={t.title} className={`${CARD} ${HEIGHT} gap-3 p-4 lg:p-5`}>
       <figcaption className="flex flex-col">
         <span data-testid="growth-caption" className="text-note text-muted">
           {captionOf(shown)}
@@ -136,8 +119,8 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
         </span>
         {/* Beside what is itself only expected the projection would say the same twice. Its line stays, so that nothing moves. */}
         {known !== "all" ? (
-          <span className="text-note leading-[1.35] text-muted" data-testid={known === "new" ? "growth-empty" : "growth-unknown"}>
-            {known === "new" ? t.fresh : copy.yield.noHistory}
+          <span className="text-note leading-[1.35] text-muted" data-testid={none || known === "new" ? "growth-empty" : "growth-unknown"}>
+            {none ? t.empty : known === "new" ? t.fresh : copy.yield.noHistory}
           </span>
         ) : (
           <span className="min-h-[1.35em] text-note leading-[1.35] text-muted">
@@ -161,7 +144,7 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
       >
         <div role="img" aria-label={fill(single ? t.chartOne : t.chart, { read: said(bars[running]) })} data-testid="growth-bars" className={`${COLUMNS} ${FILL}`}>
           {bars.map((bar, at) => (
-            <Bar key={bar.from} bar={bar} ahead={isAhead(bar)} read={at === index} further={at - running} tall={known === "all" ? 1 : LOW} />
+            <Bar key={bar.from} bar={none ? { ...bar, expectedShare: 1 } : bar} ahead={isAhead(bar)} read={at === index} further={at - running} tall={known === "all" ? 1 : LOW} />
           ))}
         </div>
         <input

@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { fill } from "@/lib/i18n";
 import { COPY } from "@/lib/i18n/load";
-import { MockClient, MockWorld, TEST_WALLET_BONDS, mockBackend, worthOf, type Locale } from "@/lib/potosi";
+import { MockClient, MockWorld, TEST_USDC, TEST_WALLET_BONDS, mockBackend, worthOf, type Desk, type Locale } from "@/lib/potosi";
 import { TEST_ACCOUNT as ME, renderScreen, units } from "@/tests/render";
 import { AccountScreen } from "./account-screen";
 
@@ -39,23 +40,41 @@ function holding(world: MockWorld, ptsi: bigint, debt: bigint) {
 }
 
 describe("Home", () => {
-  it("offers an empty account test bonds, as its one main button, and nothing to borrow yet", async () => {
+  it("offers an empty account test USDC, as its one main button, and nothing to borrow yet", async () => {
     await show(worldWith("nothing"));
     expect(text("held")).toBe("$0.00");
     expect(text("home-earn-text")).toMatch(/^Treasury bonds earn \d+\.\d+% a year\.$/);
     expect(screen.getByTestId("home-earn-link").getAttribute("href")).toBe("/bonds");
     expect(text("home-borrow-text")).toBe("Get bonds first.");
     expect(within(screen.getByTestId("home-borrow")).queryByRole("link")).toBeNull();
-    expect(copper()).toEqual(["get-bonds"]);
+    expect(copper()).toEqual(["get-usdc"]);
+    expect(text("get-usdc")).toBe("Get 1,000 test USDC");
+    // Nothing here gives bonds for nothing.
+    expect(screen.queryByTestId("get-bonds")).toBeNull();
   });
 
-  it("gives the test bonds there, and then its main button is borrowing", async () => {
+  it("gives the test USDC there and counts it in the figure, and then its main button is buying bonds", async () => {
     const world = worldWith("nothing");
     await show(world);
-    await userEvent.click(screen.getByTestId("get-bonds"));
-    await waitFor(() => expect(text("held")).toBe("$1,085.00"));
-    expect(world.balances(ME).bond).toBe(TEST_WALLET_BONDS);
-    expect(screen.queryByTestId("get-bonds")).toBeNull();
+    await userEvent.click(screen.getByTestId("get-usdc"));
+    await waitFor(() => expect(text("held")).toBe("$1,000.00"));
+    expect([world.desk(ME).usdc, world.balances(ME).bond]).toEqual([TEST_USDC, 0n]);
+    expect(text("home-earn-text")).toBe("1,000 USDC ready to buy bonds.");
+    expect(screen.queryByTestId("get-usdc")).toBeNull();
+    expect([copper(), text("home-buy")]).toEqual([["home-buy"], "Buy bonds"]);
+    fireEvent.click(screen.getByTestId("home-buy"));
+    expect(await within(screen.getByTestId("sheet")).findByTestId("buy-continue")).toBeTruthy();
+  });
+
+  it("goes on to borrowing once the bonds are bought, and what the account has is what it paid", async () => {
+    const world = worldWith("nothing");
+    world.usdcFaucet(ME, TEST_USDC);
+    const { bonds } = world.buyBonds(ME, ME, TEST_USDC, 0n);
+    await show(world);
+    expect(world.desk(ME).usdc).toBe(0n);
+    // The desk keeps what does not make a whole unit of a bond: under a cent.
+    expect(text("held")).toBe(units(1_000) === worthOf(bonds, world.price()) ? "$1,000.00" : "$999.99");
+    expect(text("home-earn-text")).toMatch(/^Bonds \$(1,000\.00|999\.99) · /);
     expect(copper()).toEqual(["home-get"]);
   });
 
@@ -102,21 +121,77 @@ describe("Home", () => {
     expect(document.getElementById(screen.getByTestId("home-get").getAttribute("aria-describedby")!)!.textContent).toBe("Not now");
   });
 
-  it("never has two buttons in copper without bonds: test bonds, then sending, then buying", async () => {
+  it("never has two buttons in copper without bonds: the first steps come before sending", async () => {
     const world = worldWith("nothing");
     // Dollars that somebody sent, in an account that never had bonds.
-    const balances = vi.spyOn(MockClient.prototype, "balances").mockResolvedValue({ bond: 0n, ptsi: units(5) });
+    vi.spyOn(MockClient.prototype, "balances").mockResolvedValue({ bond: 0n, ptsi: units(5) });
+    await show(world);
+    expect([copper(), text("held")]).toEqual([["get-usdc"], "$5.00"]);
+    cleanup();
+    world.usdcFaucet(ME, TEST_USDC);
+    await show(world);
+    expect([copper(), text("held")]).toEqual([["home-buy"], "$1,005.00"]);
+  });
+
+  describe("where nobody sells bonds", () => {
+    /** Testnet while no desk is recorded: `SorobanClient.sellsBonds` is false then. */
+    class NoDesk extends MockClient {
+      override readonly sellsBonds = false;
+      override async desk(): Promise<Desk> {
+        return { available: false };
+      }
+    }
+    const without = async (world: MockWorld) => {
+      renderScreen(<AccountScreen />, { world, backend: { ...mockBackend(world), mode: "testnet", demo: null, client: (account) => new NoDesk(world, account ?? "visitor") } });
+      await screen.findByTestId("held");
+    };
+
+    it("gives the free test bonds as before, then sends, and then has nothing in copper", async () => {
+      const world = worldWith("nothing");
+      const balances = vi.spyOn(MockClient.prototype, "balances").mockResolvedValue({ bond: 0n, ptsi: units(5) });
+      await without(world);
+      expect(copper()).toEqual(["get-bonds"]);
+      expect(document.body.textContent).not.toMatch(/USDC/);
+      cleanup();
+      // The faucet has no more for it, and its bonds are gone.
+      world.faucet(ME);
+      await without(world);
+      await waitFor(() => expect(copper()).toEqual(["go-send"]));
+      cleanup();
+      balances.mockResolvedValue({ bond: 0n, ptsi: 0n });
+      await without(world);
+      await waitFor(() => expect(screen.getByTestId("operations").textContent).not.toBe(""));
+      expect(copper()).toEqual([]);
+    });
+
+    it("has no line for USDC in the sum", async () => {
+      await without(worldWith("debt"));
+      fireEvent.click(screen.getByTestId("held-open"));
+      const sheet = within(screen.getByTestId("sheet"));
+      await sheet.findByTestId("have-total");
+      for (const id of ["have-usdc", "have-usdc-note"]) expect(sheet.queryByTestId(id)).toBeNull();
+    });
+  });
+
+  it("gives the free test bonds where the desk has sold everything, so that nobody is left without a way", async () => {
+    const world = worldWith("nothing");
+    vi.spyOn(MockClient.prototype, "desk").mockResolvedValue({ available: true, contract: "sim-desk", simulated: true, price: world.price().navAccrued, stock: 0n, usdc: 0n });
     await show(world);
     expect(copper()).toEqual(["get-bonds"]);
-    cleanup();
-    // The faucet has no more for it, and its bonds are gone.
-    world.faucet(ME);
+  });
+
+  it("counts the test USDC in the figure and gives it a line of the sum, over the dollars, with what it is counted at", async () => {
+    const world = worldWith("debt");
+    world.usdcFaucet(ME, units(250));
     await show(world);
-    await waitFor(() => expect(copper()).toEqual(["go-send"]));
-    cleanup();
-    balances.mockResolvedValue({ bond: 0n, ptsi: 0n });
-    await show(world);
-    await waitFor(() => expect(copper()).toEqual(["home-buy"]));
+    expect(text("held")).toBe("$1,335.00");
+    fireEvent.click(screen.getByTestId("held-open"));
+    const sheet = within(screen.getByTestId("sheet"));
+    const ids = [...(await sheet.findByTestId("have-total")).closest("dl")!.querySelectorAll<HTMLElement>("[data-testid]")].map(({ dataset }) => dataset.testid);
+    expect(ids).toEqual(["have-bonds", "have-usdc", "have-dollars", "have-owed", "have-total"]);
+    expect([...sheet.getByTestId("have-usdc").children].map(({ textContent }) => textContent)).toEqual(["+", "USDC", "$250.00"]);
+    expect(within(sheet.getByTestId("have-total")).getByText("$1,335.00")).toBeTruthy();
+    expect(sheet.getByTestId("have-usdc-note").textContent).toBe("The USDC is test USDC, counted at one dollar.");
   });
 
   it("shows a figure under zero with its sign and in red, on the page and in the sheet", async () => {
@@ -172,5 +247,14 @@ describe("Home", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
     expect(within(screen.getByTestId("home-earn-link")).getByRole("heading").textContent).toBe(earn.title);
     expect(text("home-borrow-text")).toBe(borrow.first);
+    expect(text("get-usdc")).toBe(fill(COPY[locale].buy.getUsdc, { amount: "1.000" }));
+    cleanup();
+    const world = worldWith("nothing");
+    world.usdcFaucet(ME, TEST_USDC);
+    await show(world, locale);
+    expect(text("home-earn-text")).toBe(fill(earn.ready, { usdc: "1.000 USDC" }));
+    expect(text("home-buy")).toBe(COPY[locale].bonds.buy);
+    fireEvent.click(screen.getByTestId("held-open"));
+    expect((await screen.findByTestId("have-usdc-note")).textContent).toBe(COPY[locale].money.parts.usdcNote);
   });
 });
