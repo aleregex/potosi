@@ -1,0 +1,65 @@
+name: Mutation runs
+
+# Only for a branch pushed for this: `mutants/<anything>`. Each of the four
+# suites runs on a machine of its own, and its record is kept as an artifact.
+on:
+  push:
+    branches: ["mutants/**"]
+
+permissions:
+  contents: read
+
+env:
+  # The same Rust as contracts/rust-toolchain.toml and ci.yml.
+  RUST_VERSION: "1.99.1"
+  # The version the record of this repository was made with.
+  CARGO_MUTANTS_VERSION: "27.1.0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+
+jobs:
+  mutants:
+    name: pnpm mutants --only ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [price, vault, pricing, world]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Rust
+        if: matrix.suite == 'price' || matrix.suite == 'vault'
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target wasm32v1-none
+          rustup default "$RUST_VERSION"
+      - name: Install cargo-mutants
+        if: matrix.suite == 'price' || matrix.suite == 'vault'
+        run: cargo install --locked cargo-mutants --version "$CARGO_MUTANTS_VERSION"
+      - name: The machine
+        run: nproc && free -g | head -2 && df -h / | tail -1
+      # Exit 1 means a mutant was left without a written reason: the record is still the result.
+      - name: Run the suite
+        id: run
+        shell: bash
+        run: |
+          set +e
+          pnpm mutants --only ${{ matrix.suite }} --jobs "$(nproc)" 2>&1 | tee "$RUNNER_TEMP/mutants-${{ matrix.suite }}.log"
+          status=${PIPESTATUS[0]}
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          tail -5 "$RUNNER_TEMP/mutants-${{ matrix.suite }}.log" >> "$GITHUB_STEP_SUMMARY"
+          [ "$status" = 0 ] || [ "$status" = 1 ]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-${{ matrix.suite }}
+          path: |
+            docs/evidence/mutation.json
+            ${{ runner.temp }}/mutants-${{ matrix.suite }}.log
+          if-no-files-found: warn
