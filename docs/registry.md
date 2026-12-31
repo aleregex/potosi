@@ -111,6 +111,8 @@ The names are proposals. Whether they are free was not checked. The test oracle 
 - **It lasts.** A version cannot be replaced; the next must be higher. Publishing makes the name and the author's address public. A testnet reset removes it.
 - **It is not verified source.** The registry's "Verified Build" mark needs a release built by CI, as above, and deployed through the registry. `register-contract` does not give it.
 
+**Not in the next release** ([release.md](release.md#the-next-release)). Three things stand in the way, and none is in the contracts: the workflow of step 2 does not exist and can only run once it is on GitHub, the deploy scripts build their own files instead of taking those of a release, and `pnpm wasm:hashes` would have to build with the same `--meta` and on the system that built the vault, which gave another hash on Linux. Until the last one is solved, a deployment from CI could not be reproduced on the computer that checks it.
+
 ## What to do first
 
 With the contracts that exist, only the registry is possible, and it adds a name, not a proof. Verified source is worth more, and it needs a new deployment. If one is made for another reason, such as [S-1](security.md#s-1), build it in CI from the start.

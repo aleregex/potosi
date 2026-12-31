@@ -2,7 +2,7 @@
 
 What changed, how holders of the old vault leave, how the live site is switched, and what stops a switch.
 
-**It is deployed**, on Stellar testnet, since 2026-12-30: the price contract with its sources, PTSI, the vault and the [desk](simulated.md#testnet) that sells test bonds. Their addresses are in [`deployments/testnet.json`](../deployments/testnet.json), and their transactions in [evidence.md](evidence.md#the-release-of-30-december). `pnpm wasm:hashes` checks that the current source builds them. A copy of the app uses the contracts of the file it was built with, so the live site changes when it is [published again](#switching-the-live-site).
+**It is deployed**, on Stellar testnet, since 2026-12-30: the price contract with its sources, PTSI, the vault and the [desk](simulated.md#testnet) that sells test bonds. Their addresses are in [`deployments/testnet.json`](../deployments/testnet.json), and their transactions in [evidence.md](evidence.md#the-release-of-30-december). `pnpm wasm:hashes` builds them again: the price contract and the vault from the commit they were deployed from, because the source already has [the next release](#the-next-release). A copy of the app uses the contracts of the file it was built with, so the live site changes when it is [published again](#switching-the-live-site).
 
 ## What changed
 
@@ -63,6 +63,29 @@ Old PTSI and new PTSI are different tokens. The old one does not repay debt in t
 | Chainlink stand-in | [`CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7`](https://stellar.expert/explorer/testnet/contract/CD5HLHDCNWWIEUCLLSNRMMCZTVWH4YUY74TMWWEEWNQEKCNDPMJK6QP7) |
 
 The vault and PTSI are also under `superseded` in `deployments/testnet.json`. The bond is the same for both sets.
+
+## The next release
+
+**It is in the source and not on testnet.** If it is not deployed, nothing on testnet changes: the source and its tests stay, and the pages that describe it say so.
+
+| | On testnet | Next release |
+|---|---|---|
+| A bond with one price feed | Refused: a price needs two sources | Accepted up to 70%, inside [tighter bounds](parameters.md#a-bond-with-one-price-feed) |
+| A clock of `close` on a loan that paid a part or added bonds | Goes on until nothing is owed, or somebody calls `close`, `mint`, `pay` or `withdraw` | Stops when the loan is surely under the line ([S-2](security.md#s-2)) |
+| A report nobody acted on | Counts for ever | Counts for two days after the first one |
+
+Only the code of the price contract and the vault changes. No default parameter, function, error or stored type does, so the app needs no change. The vault fixes its price contract when it is created and PTSI accepts one vault, so it takes a new price contract, PTSI, vault, desk and pools. The sources would not need it, but the script that deploys the price contract deploys them too. [Verified source](registry.md#verified-source) is not in it.
+
+**Rehearsed** with `pnpm one-feed:rehearse`, on testnet, with contracts and accounts of the run: [evidence/one-feed-rehearsal.txt](evidence/one-feed-rehearsal.txt). That run is also where the bond with one feed is shown. The app's own bond keeps its three sources.
+
+**To deploy it**, follow [the list below](#switching-the-live-site), with these differences:
+
+- **Step 1.** Before it, `pnpm one-feed:rehearse --skip-hours` on the merged commit. `pnpm wasm:hashes` still compares with the contracts of today.
+- **Step 4.** The desk is already recorded, so it is `pnpm desk:deploy --send --fresh`.
+- **Step 5 comes after two edits:** `DEPLOYED_FROM` back to `{}` with its test in `tests/unit/wasm-hashes.test.ts`, and the new addresses and hashes in `docs/claims.json`, where the comparison finds the hash of the sources.
+- **Step 6.** `LIVE_PARAMS` and the mark `delays-and-bounds` in `deployments/testnet.json` stay: the app reads the mark to know how these contracts sell and redeem, and that does not change. The new addresses also go in [evidence.md](evidence.md#the-release-of-30-december), [running.md](running.md#what-is-deployed-on-testnet), [registry.md](registry.md) and [the contracts before](#the-contracts-before). Every "not on testnet" and "not deployed" about this release goes: `git grep -n "the-next-release" -- docs` finds the pages.
+- **Step 7.** Before `pnpm verify`, `pnpm one-feed:rehearse --record`, so that the record is of the deployed code. `pnpm release:rehearse` works again from here on, and until then it stops, because it refuses code that testnet does not run. The transaction after `--deploy` is the new vault's.
+- **Everybody's runs before it stop counting.** So it is done before anybody is sent the link, or not at all.
 
 ## Switching the live site
 
