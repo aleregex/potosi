@@ -209,7 +209,7 @@ describe("the ways to the desk", () => {
     unmount();
     world.faucet(ME, TEST_WALLET_BONDS);
     show(<BondsScreen />);
-    expect(within(await screen.findByTestId("main-buttons")).getByTestId("buy-bonds").textContent).toBe("Comprar");
+    expect(within(await screen.findByTestId("main-buttons")).getByTestId("buy-bonds").textContent).toBe("Comprar bonos");
   });
 
   it.each(["es", "en"] as const)("are not there without a desk, and no screen speaks of one (%s)", async (locale) => {

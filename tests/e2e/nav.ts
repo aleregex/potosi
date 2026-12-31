@@ -38,9 +38,14 @@ export async function goTo(page: Page, name: string): Promise<void> {
   await link.click();
 }
 
-/** Opens the form that sets bonds aside or releases them by hand, from the quiet line of the loan. */
+/** Opens the form that locks bonds or unlocks them by hand: from its row of the loan while something is owed, and else at its own address. */
 export async function pressAdjust(page: Page, id: "go-deposit" | "go-withdraw"): Promise<void> {
   await goPlace(page, "loan");
+  await tid(page, "main-buttons").waitFor();
+  if ((await tid(page, "go-give-back").count()) === 0) {
+    await page.goto(id === "go-deposit" ? "/deposit" : "/withdraw");
+    return;
+  }
   await tid(page, "go-adjust").click();
   await tid(page, "sheet").getByTestId(id).click();
 }

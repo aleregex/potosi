@@ -21,6 +21,7 @@ test("a helper is turned on from the loan, gives dollars back, and is turned off
   await tid(page, "back-to-account").click();
 
   await expect(tid(page, "helper-row-state")).toHaveText("Off");
+  await expect(tid(page, "go-helper")).toContainText("Auto-protect");
   await tid(page, "go-helper").click();
   await expect(tid(page, "helper-only-tab")).toContainText("A key in this tab");
   await expect(tid(page, "helper-choice")).toHaveCount(0);

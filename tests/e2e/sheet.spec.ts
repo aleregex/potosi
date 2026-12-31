@@ -67,7 +67,7 @@ test("borrowing with free bonds sets them aside first, in the same sheet and in 
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");
   await expect(tid(page, "available")).toHaveText("$976.50");
-  await expect(tid(page, "aside")).toHaveText("0");
+  await expect(tid(page, "backing")).toHaveCount(0);
   await tid(page, "go-get").click();
   await expect(tid(page, "steps-ahead").getByRole("listitem")).toHaveText([/^Step 1 of 2: .*set aside/, /^Step 2 of 2: /]);
   await expect(tid(page, "steps-ahead")).toBeInViewport({ ratio: 1 });
@@ -75,7 +75,7 @@ test("borrowing with free bonds sets them aside first, in the same sheet and in 
   await expect(tid(page, "receipt-amount")).toHaveText("$300");
   expect(await bondsOf(page, null)).toEqual({ wallet: 0n, kept: 1_000n * SCALE, owed: 300n * SCALE });
   await tid(page, "back-to-account").click();
-  await expect(tid(page, "aside")).toHaveText("1,000");
+  await expect(tid(page, "aside")).toHaveText("1,000 locked");
   // With the bonds there already, the next one is a single step.
   await tid(page, "go-get").click();
   await expect(tid(page, "get-submit")).toBeVisible();
@@ -259,13 +259,17 @@ test("the bar chooses an amount with the keyboard and with the pointer, and what
 test("no action of the first screens is underlined, and each is tall enough for a finger", async ({ page }) => {
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-sell")).toBeVisible();
+  await goPlace(page, "loan");
+  await tid(page, "go-get").click();
+  await tid(page, "get-submit").click();
+  await tid(page, "back-to-account").click();
   const check = async (where: string) => {
     const wrong = await page.locator("main :is(a, button, summary), dialog[open] :is(a, button)").filter({ visible: true }).evaluateAll((all) =>
       all.filter((one) => getComputedStyle(one).textDecorationLine.includes("underline") || one.getBoundingClientRect().height < 43.5).map((one) => one.textContent),
     );
     expect(wrong, where).toEqual([]);
   };
-  for (const [place, ids] of [["bonds", ["buy-bonds", "go-sell"]], ["loan", ["go-get", "go-give-back", "go-adjust"]], ["account", ["go-send", "go-receive"]]] as const) {
+  for (const [place, ids] of [["bonds", ["buy-bonds", "go-sell"]], ["loan", ["go-get", "go-give-back", "go-adjust", "go-helper", "loan-how"]], ["account", ["go-send", "go-receive"]]] as const) {
     await goPlace(page, place);
     await expect(tid(page, "main-buttons")).toBeVisible();
     await check(place);

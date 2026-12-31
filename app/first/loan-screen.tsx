@@ -1,36 +1,48 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { Glyph, Next } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
-import { formatShare, limitUse } from "@/lib/potosi";
+import { formatShare, limitUse, percentOf } from "@/lib/potosi";
 import { BUTTON, BUTTON_SHAPE } from "./action-button";
-import { CENT, useFigures } from "./figures";
+import { useFigures } from "./figures";
 import { HelperRow } from "./helper-row";
 import { Meter, useLimit } from "./limit-bar";
 import { missingOf } from "./missing";
-import { PlaceButton, PlaceFigure, PlaceScreen, PlaceWords, type AtPlaceNow } from "./place-screen";
+import { PlaceButton, PlaceFigure, PlaceRow, PlaceScreen, PlaceWords, type AtPlaceNow } from "./place-screen";
 
-/** The second place: how much can be borrowed against the bonds, how much of that is in use, borrowing and giving back. */
+/** Loan: how much can be borrowed while nothing is owed, and with a debt how much that is, giving it back, and the bonds behind it. */
 export function LoanScreen() {
   return (
     <PlaceScreen path="/loan">
       {(now) => {
         const { statement } = now.visit;
-        const none = statement.bonds === 0n && statement.owed === 0n;
+        const owes = statement.owed > 0n;
+        const none = statement.bonds === 0n && !owes;
+        const how = <How now={now} />;
         return {
-          figure: <Room now={now} none={none} />,
-          saysPrice: isPaused(now),
-          document: none ? undefined : <Use now={now} />,
-          buttons: none ? <ToBonds /> : <Buttons now={now} />,
+          figure: owes ? <Debt now={now} /> : <Room now={now} none={none} />,
+          // Over the line the sentence of the loan is about that, not about the price.
+          saysPrice: isPaused(now) && !(owes && limitUse(statement, now.visit.account.limit).state === "over"),
+          buttons: owes ? <Both now={now} /> : none ? <ToBonds /> : <Borrow now={now} main />,
           quiet: (
             <>
               <Quiet now={now} />
-              {/* A helper that is on can be turned off also from an account with nothing in it. */}
-              {none ? <HelperRow now={now} onlyOn /> : null}
+              {/* A helper that is on can be turned off also while nothing is owed. */}
+              {owes ? null : <HelperRow now={now} onlyOn />}
             </>
           ),
+          after: owes ? (
+            <div className="flex flex-col gap-6">
+              <Backing now={now} />
+              <HelperRow now={now} />
+              {how}
+            </div>
+          ) : undefined,
+          last: owes ? undefined : how,
+          narrow: true,
         };
       }}
     </PlaceScreen>
@@ -40,22 +52,28 @@ export function LoanScreen() {
 /** With no price to lend at there is no figure to say: the place says so in words. */
 const isPaused = ({ visit: { statement } }: AtPlaceNow) => statement.limit === 0n && statement.bonds > 0n;
 
-function Room({ now, none }: { now: AtPlaceNow; none: boolean }) {
+/** What the loan is and what the limit means, behind the button beside the title. */
+function About({ now: { visit }, children }: { now: AtPlaceNow; children?: ReactNode }) {
   const { copy, locale } = useCopy();
-  const { money } = useFigures();
-  const { statement, price } = now.visit;
-  const limit = useLimit(now.visit);
-  const t = copy.loan;
-  const about = (
+  const { maxLtvBps } = visit.price;
+  return (
     <>
-      <p>{t.about}</p>
-      {price.maxLtvBps > 0 ? <p data-testid="limit-what">{fill(copy.account.limit.what, { share: formatShare(price.maxLtvBps, locale) })}</p> : null}
-      {statement.owed > 0n && limit.state === "calm" && !limit.reported ? <p data-testid="limit-calm">{limit.text}</p> : null}
+      <p>{copy.loan.about}</p>
+      {maxLtvBps > 0 ? <p data-testid="limit-what">{fill(copy.account.limit.what, { share: formatShare(maxLtvBps, locale) })}</p> : null}
+      {children}
     </>
   );
+}
+
+/** Nothing is owed: how much can be. */
+function Room({ now, none }: { now: AtPlaceNow; none: boolean }) {
+  const { copy } = useCopy();
+  const { money } = useFigures();
+  const t = copy.loan;
+  const about = <About now={now} />;
   if (isPaused(now)) return <PlaceWords now={now} title={copy.header.nav.loan} about={about} testId="available" words={now.updating ? copy.prices.failed : copy.account.notNow.price} />;
   return (
-    <PlaceFigure now={now} title={t.title} about={about} testId="available" figure={money(statement.available)}>
+    <PlaceFigure now={now} title={t.title} about={about} testId="available" figure={money(now.visit.statement.available)}>
       <p className="text-body leading-[1.4] text-muted" data-testid={none ? "bonds-first" : "loan-terms"}>
         {none ? t.first : t.terms}
       </p>
@@ -63,58 +81,71 @@ function Room({ now, none }: { now: AtPlaceNow; none: boolean }) {
   );
 }
 
-/** What is owed, and the limit as a bar: the part in use and the part that is left, counted over every bond of the account. Then the bonds that back it, with the way to move them by hand. */
-function Use({ now }: { now: AtPlaceNow }) {
+/** What is owed, of how much, and the limit as a bar: the part in use, counted over every bond of the account. */
+function Debt({ now }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
-  const { money, count } = useFigures();
-  const { sheet } = now;
+  const { money } = useFigures();
   const { statement } = now.visit;
-  const { state, text, share, reported } = useLimit(now.visit);
+  const { state, text, reported } = useLimit(now.visit);
   const { percent } = limitUse(statement, { maxDebt: statement.owed + statement.available });
   const paused = isPaused(now);
   const atStake = state === "near" || state === "over";
   const t = copy.loan;
+  const about = <About now={now}>{state === "calm" && !reported ? <p data-testid="limit-calm">{text}</p> : null}</About>;
   return (
-    <section data-testid="limit" data-state={state} className="flex flex-col gap-3 border border-edge bg-surface p-4 lg:p-6">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lead font-semibold" data-testid="owed">
-          {statement.owed === 0n ? t.nothing : fill(t.owed, { owed: money(statement.owed) })}
-        </h2>
-        {reported ? (
-          <span data-testid="limit-word" className="text-small font-medium text-danger">
-            {copy.account.limit.reported.word}
-          </span>
+    <PlaceFigure now={now} title={t.owing} about={about} testId="owed" figure={money(statement.owed)}>
+      <div data-testid="limit" data-state={state} className="flex flex-col gap-3">
+        <p className="flex items-baseline justify-between gap-3 text-body leading-[1.4] text-muted empty:hidden">
+          {paused ? null : <span data-testid="limit-of">{fill(t.of, { limit: money(statement.limit) })}</span>}
+          {reported ? (
+            <span data-testid="limit-word" className="text-small font-medium text-danger">
+              {copy.account.limit.reported.word}
+            </span>
+          ) : null}
+        </p>
+        {paused ? null : <Meter percent={percent} />}
+        {/* What puts the bonds at stake is never behind a button. */}
+        {reported || atStake || paused ? (
+          <p className={`text-small leading-[1.4] ${reported || atStake ? "text-danger" : "text-muted"}`} data-testid="limit-text">
+            {text}
+            {atStake ? ` ${copy.account.limit.swap}` : ""}
+          </p>
         ) : null}
       </div>
-      {paused ? null : (
-        <>
-          <Meter percent={percent} />
-          <p className="flex justify-between gap-3 text-small text-muted">
-            <span data-testid="limit-share">{fill(t.used, { percent: share(percent) })}</span>
-            <span data-testid="limit-left">{fill(t.left, { amount: money(statement.available) })}</span>
-          </p>
-        </>
-      )}
-      <div className="flex items-center justify-between gap-3 text-body" data-testid="row-aside">
-        <span className="text-muted">{t.aside}</span>
-        <span className="flex items-center gap-3">
-          <span className="numeric font-medium" data-testid="aside">
-            {count(statement.kept)}
-          </span>
-          <button type="button" data-testid="go-adjust" aria-haspopup="dialog" onClick={(event) => sheet.show("/adjust", event.currentTarget)} className="min-h-11 border border-edge px-3 text-small font-medium hover:bg-desk">
-            {t.adjust}
-          </button>
-        </span>
+    </PlaceFigure>
+  );
+}
+
+/** The bonds of the account: the part locked for the loan and the part that is not, with the way to move them by hand. */
+function Backing({ now: { visit, sheet } }: { now: AtPlaceNow }) {
+  const { copy } = useCopy();
+  const { count } = useFigures();
+  const { bonds, kept, wallet } = visit.statement;
+  const t = copy.loan;
+  return (
+    <section data-testid="backing" className="flex flex-col gap-3">
+      <h2 className="text-body font-semibold">{t.bonds}</h2>
+      <div aria-hidden="true" className="h-2.5 overflow-hidden bg-line">
+        <div className="h-full bg-ink" style={{ width: `${percentOf(kept, bonds)}%` }} data-testid="locked-bar" />
       </div>
-      <HelperRow now={now} />
-      {/* What puts the bonds at stake is never behind a button. */}
-      {reported || atStake || (paused && statement.owed > 0n) ? (
-        <p className={`text-small leading-[1.4] ${reported || atStake ? "text-danger" : "text-muted"}`} data-testid="limit-text">
-          {text}
-          {atStake ? ` ${copy.account.limit.swap}` : ""}
-        </p>
-      ) : null}
+      <p className="numeric text-small text-muted">
+        <span data-testid="aside">{fill(t.locked, { bonds: count(kept) })}</span>
+        {" · "}
+        <span data-testid="unused">{fill(t.unused, { bonds: count(wallet) })}</span>
+      </p>
+      <PlaceRow sheet={sheet} path="/adjust" testId="go-adjust">
+        {t.move}
+      </PlaceRow>
     </section>
+  );
+}
+
+function How({ now: { sheet } }: { now: AtPlaceNow }) {
+  const { copy } = useCopy();
+  return (
+    <PlaceRow sheet={sheet} path="/how" testId="loan-how">
+      {copy.loan.how}
+    </PlaceRow>
   );
 }
 
@@ -127,21 +158,25 @@ function ToBonds() {
   );
 }
 
-/** Borrowing is the main one, until nothing more can be borrowed: then it is giving back. */
-function Buttons({ now: { visit, sheet } }: { now: AtPlaceNow }) {
+/** The main button while nothing is owed. With a debt it is the other one, and this offers more. */
+function Borrow({ now: { visit, sheet }, main = false }: { now: AtPlaceNow; main?: boolean }) {
   const { copy } = useCopy();
   const { get } = missingOf(visit);
-  const { statement } = visit;
-  // A cent is the least that can be borrowed.
-  const back = statement.owed > 0n && statement.available < CENT;
   const { lacks } = copy.account;
   return (
+    <PlaceButton sheet={sheet} path="/get" testId="go-get" main={main} lacks={get === null ? null : get === "deposit" ? lacks.bonds : lacks.later}>
+      <Glyph name="get" />
+      {main ? copy.loan.get : copy.loan.more}
+    </PlaceButton>
+  );
+}
+
+function Both({ now }: { now: AtPlaceNow }) {
+  const { copy } = useCopy();
+  return (
     <>
-      <PlaceButton sheet={sheet} path="/get" testId="go-get" main={!back} lacks={get === null ? null : get === "deposit" ? lacks.bonds : lacks.later}>
-        <Glyph name="get" />
-        {copy.loan.get}
-      </PlaceButton>
-      <PlaceButton sheet={sheet} path="/give-back" testId="go-give-back" main={back} lacks={statement.owed === 0n ? lacks.debt : null}>
+      <Borrow now={now} />
+      <PlaceButton sheet={now.sheet} path="/give-back" testId="go-give-back" main>
         <Glyph name="giveBack" />
         {copy.loan.giveBack}
       </PlaceButton>

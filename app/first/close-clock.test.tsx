@@ -104,7 +104,8 @@ describe("what the loan's place says of a loan reported over the line", () => {
     world.close("anybody", ME);
     giveBack(1n);
     renderScreen(<LoanScreen />, { world, account: ME, locale: "en" });
-    await screen.findByTestId("limit");
+    await screen.findByTestId("available");
+    expect(screen.queryByTestId("limit")).toBeNull();
     expect(document.body.textContent).not.toContain("report");
   });
 

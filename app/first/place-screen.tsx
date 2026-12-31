@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
+import { Next } from "@/app/ui/icons";
 import { useRoom } from "@/app/ui/places";
 import { useFollowing } from "@/app/ui/use-reading";
 import type { ActivityFeed } from "@/lib/potosi";
@@ -44,6 +45,10 @@ interface Parts {
   fills?: boolean;
   /** What comes after the buttons on a phone, and at the right where the window is wide. */
   after?: ReactNode;
+  /** One quiet row at the end: on a phone right after the first view, and under the buttons where the window is wide. Not together with `after`. */
+  last?: ReactNode;
+  /** Where the window is wide the two columns stand closer, 960px in all. */
+  narrow?: boolean;
 }
 
 /** 95px are the header with the space around it, and 16 the gap before the bar. */
@@ -64,11 +69,11 @@ export function PlaceScreen({ path, children }: { path: string; children: (now: 
   const refresh = usePriceRefresh();
   if (visit === null) return <Reading />;
   const updating = refresh.state === "updating";
-  const { figure, saysPrice = false, document, fills = false, buttons, stacked = false, quiet, after } = children({ visit, sheet, operations: data, unread: failed, updating });
+  const { figure, saysPrice = false, document, fills = false, buttons, stacked = false, quiet, after, last, narrow = false } = children({ visit, sheet, operations: data, unread: failed, updating });
   return (
     <>
       <Page>
-        <main className="flex flex-1 flex-col gap-6 lg:grid lg:flex-none lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-[72px] lg:gap-y-7 lg:pt-6">
+        <main className={`flex flex-1 flex-col gap-6 lg:grid lg:flex-none lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-[72px] lg:gap-y-7 lg:pt-6 ${narrow ? "lg:mx-auto lg:w-full lg:max-w-[960px]" : ""}`}>
           <div data-testid="first-view" className={`flex flex-col gap-4 lg:contents ${mode === "mainnet" ? "[--band:0px]" : "[--band:33px]"} ${fills ? FIRST_VIEW : ""}`}>
             <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
               {updating ? <PriceMessage {...refresh} at="room" /> : null}
@@ -89,6 +94,7 @@ export function PlaceScreen({ path, children }: { path: string; children: (now: 
             </div>
           </div>
           {after === undefined ? null : <div className={RIGHT}>{after}</div>}
+          {last === undefined ? null : <div className="min-w-0 lg:col-start-1 lg:row-start-3 lg:max-w-[440px]">{last}</div>}
         </main>
       </Page>
       <AccountSheet state={sheet} />
@@ -205,6 +211,16 @@ export function PlaceWords({ words, ...heading }: Heading & { words: string }) {
         {words}
       </p>
     </PlaceHeading>
+  );
+}
+
+/** A row of a place that opens a sheet: words at the left, and at the right an arrow or what stands for it. */
+export function PlaceRow({ sheet, path, testId, end, children }: { sheet: SheetState; path: string; testId: string; end?: ReactNode; children: ReactNode }) {
+  return (
+    <button type="button" data-testid={testId} aria-haspopup="dialog" onClick={(event) => sheet.show(path, event.currentTarget)} className="flex min-h-12 w-full items-center justify-between gap-3 border border-edge bg-surface px-4 text-left text-body font-medium hover:bg-desk">
+      {children}
+      {end ?? <Next className="text-muted" />}
+    </button>
   );
 }
 

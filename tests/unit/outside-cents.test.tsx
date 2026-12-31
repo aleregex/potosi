@@ -61,7 +61,7 @@ describe("outside review: a debt under a cent", () => {
 
   it.each([["en", "less than $0.01"], ["es", "menos de $0,01"], ["pt", "menos de $0,01"]] as const)("is not shown as nothing in the places that say it, in %s", async (locale, said) => {
     const loan = show(<LoanScreen />, locale);
-    expect(await text("owed")).toBe(fill(COPY[locale].loan.owed, { owed: said }));
+    expect(await text("owed")).toBe(said);
     loan.unmount();
     show(<BondsScreen />, locale);
     expect(await text("owed")).toBe(fill(COPY[locale].bonds.owing, { owed: said }));

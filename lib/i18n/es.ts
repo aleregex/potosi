@@ -27,7 +27,7 @@
  */
 export const es = {
   meta: {
-    helper: "Ayudante",
+    helper: "Protección automática",
     description: "Tus bonos del Tesoro rinden. Saca dólares sin venderlos. Demo en la red de prueba de Stellar.",
     login: "Entrar",
     account: "Tu cuenta",
@@ -42,7 +42,7 @@ export const es = {
     giveBack: "Devolver dólares",
     bonds: "Tus bonos",
     loan: "Tu préstamo",
-    adjust: "Bonos apartados",
+    adjust: "Bloquear o desbloquear bonos",
     send: "Enviar dólares",
     receive: "Recibir dólares",
     movements: "Movimientos",
@@ -411,8 +411,8 @@ export const es = {
   /** The first place: what the bonds are worth is in `account`. */
   bonds: {
     title: "Tus bonos",
-    buy: "Comprar",
-    sell: "Vender",
+    buy: "Comprar bonos",
+    sell: "Vender bonos",
     /** The second way to the first bonds, where a faucet gives them too. */
     withUsdc: "Comprar con USDC de prueba",
     owing: "Debes {owed}",
@@ -425,28 +425,29 @@ export const es = {
     terms: "Sin interés y sin fecha para devolver.",
     get: "Pedir",
     giveBack: "Devolver",
-    /** The bar: what is owed on one side and what is left on the other. */
-    owed: "Debes {owed}",
-    nothing: "No debes nada",
-    used: "Usado: {percent}",
-    left: "Disponible: {amount}",
+    /** With a debt: what is owed, of how much, and the bonds behind it. */
+    more: "Pedir más",
+    owing: "Debes",
+    of: "de {limit} de límite",
+    bonds: "Tus bonos",
+    locked: "{bonds} bloqueados",
+    unused: "{bonds} sin usar",
+    move: "Bloquear o desbloquear bonos",
+    how: "Cómo funciona el préstamo",
     /** Behind the button beside the figure. */
     about: "Es un préstamo contra tus bonos: siguen siendo tuyos y siguen rindiendo mientras debes.",
     first: "Primero van los bonos: lo que pides se presta contra ellos.",
     toBonds: "Ir a mis bonos",
-    aside: "Bonos de respaldo",
-    adjust: "Ajustar",
     exit: "Para cuando fallan los precios. Cuesta un poco más.",
   },
   /** By hand, what borrowing and giving back already do. */
   /** El ayudante de un préstamo: una llave que solo puede hacerlo más seguro. */
   helper: {
-    title: "Ayudante",
+    title: "Protección automática",
+    short: "Cerca de tu límite, usa los bonos sin usar o tus dólares.",
     off: "Apagado",
     on: "Activo",
     ended: "Terminado",
-    turnOn: "Activar",
-    see: "Ver",
     can: "Puede apartar tus propios bonos para tu préstamo y devolver tus propios dólares contra tu propia deuda, dentro de los límites que pongas.",
     cannot: "No puede pedir más, sacar nada ni enviar nada a nadie.",
     rule: "Actúa cuando tu deuda pasa el {trigger} de tu límite y la lleva al {target}, hasta donde alcancen tus límites.",
@@ -493,10 +494,12 @@ export const es = {
     turnedOff: "El ayudante está apagado.",
   },
   adjust: {
-    title: "Bonos apartados",
-    text: "Los bonos apartados respaldan lo que pides. Pedir los aparta y vender los libera, así que esto casi nunca hace falta.",
-    deposit: "Respaldan lo que pides.",
-    withdraw: "Vuelven a tu billetera.",
+    title: "Bloquear o desbloquear bonos",
+    text: "Los bonos bloqueados respaldan lo que pides. Pedir los bloquea y vender los desbloquea, así que esto casi nunca hace falta.",
+    locked: "Bloqueados",
+    unused: "Sin usar",
+    deposit: { name: "Bloquear bonos", hint: "Respaldan lo que pides." },
+    withdraw: { name: "Desbloquear bonos", hint: "Vuelven a tu billetera." },
   },
   /** The third place: the dollars, and everything that was done. */
   money: {

@@ -5,7 +5,6 @@ import { useCopy } from "@/app/copy";
 import { fill } from "@/lib/i18n";
 import { SCALE, earningBars, earningsAt, formatBar, formatMoney, worthOf, type BarUnit, type EarningBar } from "@/lib/potosi";
 import type { useEarning } from "./earning";
-import { Next } from "@/app/ui/icons";
 import { FINE } from "./figures";
 import { Info } from "./info";
 import { Block } from "./parts";
@@ -26,8 +25,6 @@ const AHEAD = "border border-line bg-[repeating-linear-gradient(135deg,transpare
 interface Shown {
   visit: Visit;
   earning: ReturnType<typeof useEarning>;
-  /** Opens how the bonds earn. */
-  explain: (from: HTMLElement) => void;
 }
 
 /**
@@ -37,7 +34,7 @@ interface Shown {
  * earned in the running one, and what a whole one brings at today's rate. While the history is read there are grey
  * bars, and an account without bonds has a sentence over bars that are only an outline.
  */
-export function GrowthChart({ visit, earning, explain }: Shown) {
+export function GrowthChart({ visit, earning }: Shown) {
   const { copy } = useCopy();
   const { read, known } = earning;
   if (visit.statement.bonds === 0n) return <Empty />;
@@ -59,7 +56,7 @@ export function GrowthChart({ visit, earning, explain }: Shown) {
       </div>
     );
   }
-  return <Drawn visit={visit} read={read} explain={explain} />;
+  return <Drawn visit={visit} read={read} />;
 }
 
 /** In the chart's place, when there is nothing of the account to draw. */
@@ -81,7 +78,7 @@ function Empty() {
   );
 }
 
-function Drawn({ visit, read, explain }: Pick<Shown, "visit" | "explain"> & { read: Shown["earning"]["read"] }) {
+function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"]["read"] }) {
   const { copy, locale } = useCopy();
   const [unit, setUnit] = useState<BarUnit>("day");
   /** The bar that is being read. null: the one that is running. */
@@ -199,28 +196,22 @@ function Drawn({ visit, read, explain }: Pick<Shown, "visit" | "explain"> & { re
         ))}
       </div>
       {single ? <p className="text-note text-muted">{t.one}</p> : null}
-      <div className="-mb-2 -mt-2 flex items-center justify-between gap-3">
-        <div role="group" aria-label={t.label} className="-ml-2 flex">
-          {UNITS.map((one) => (
-            <button
-              key={one}
-              type="button"
-              data-testid={`growth-by-${one}`}
-              aria-pressed={one === unit}
-              onClick={() => {
-                setUnit(one);
-                setPicked(null);
-              }}
-              className="min-h-11 px-2 text-note text-muted hover:text-ink aria-pressed:font-semibold aria-pressed:text-ink [&>span]:aria-pressed:shadow-[0_2px_0_var(--ink)]"
-            >
-              <span className="pb-1">{t.units[one]}</span>
-            </button>
-          ))}
-        </div>
-        <button type="button" data-testid="growth-how" aria-haspopup="dialog" onClick={(event) => explain(event.currentTarget)} className="-mr-2 flex min-h-11 items-center gap-1.5 px-2 text-note font-medium text-muted hover:text-ink">
-          {copy.account.how}
-          <Next />
-        </button>
+      <div role="group" aria-label={t.label} className="-mb-2 -ml-2 -mt-2 flex">
+        {UNITS.map((one) => (
+          <button
+            key={one}
+            type="button"
+            data-testid={`growth-by-${one}`}
+            aria-pressed={one === unit}
+            onClick={() => {
+              setUnit(one);
+              setPicked(null);
+            }}
+            className="min-h-11 px-2 text-note text-muted hover:text-ink aria-pressed:font-semibold aria-pressed:text-ink [&>span]:aria-pressed:shadow-[0_2px_0_var(--ink)]"
+          >
+            <span className="pb-1">{t.units[one]}</span>
+          </button>
+        ))}
       </div>
     </figure>
   );
