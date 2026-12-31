@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { firstScreenFigures, oneTapSeconds, type Loan, type ThirdParty } from "../../scripts/lib/first-screen";
+import { firstScreenFigures, oneTapSeconds, videoLink, type Loan, type ThirdParty } from "../../scripts/lib/first-screen";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { findings } from "../../scripts/lib/findings";
 import { ANIMATION, IMAGES, MAX_ANIMATION_BYTES, MAX_PICTURE_BYTES, PICTURES } from "../../scripts/lib/readme-images";
@@ -176,6 +176,13 @@ describe("the page before its reference part", () => {
     expect(blocks.filter((line) => !/\]\([^)]+\)|`(pnpm|git) /.test(line))).toEqual([]);
   });
 
+  it("links the video beside the live link once there is one, and says nothing before", () => {
+    expect(firstOfTemplate.split("\n").find((line) => line.startsWith("**https://potosi-lemon.vercel.app**"))).toMatch(/\{\{video\}\}$/);
+    expect(videoLink({ url: null })).toBe("");
+    expect(videoLink({ url: "https://example.com/watch?v=a" })).toBe(" [Watch the video](https://example.com/watch?v=a).");
+    for (const url of ["", "http://example.com", "example.com", "https://example.com/a) b"]) expect(() => videoLink({ url })).toThrow("video.json");
+  });
+
   it("holds no typed number, and neither does the rest of the page", () => expect(typedDigits(template)).toEqual([]));
 
   it("would show one if it did", () => {
@@ -211,7 +218,11 @@ describe("the pictures", () => {
 });
 
 describe("the whole page", () => {
-  it("says nothing about scoring", () => expect([...scoringWords(readme), ...scoringWords(template)]).toEqual([]));
+  it("says nothing about scoring, apart from what people from outside wrote of their own reading", () => {
+    const quoted = shownFigures(template, readme, {}).find(({ name }) => name === "reviews-limit")!.shown;
+    expect(quoted).not.toBe("");
+    expect([...scoringWords(readme.replace(quoted, "")), ...scoringWords(template)]).toEqual([]);
+  });
 
   it("would be caught if it did", () => {
     expect(scoringWords("Reviewers should rate this and award full points.")).toHaveLength(4);

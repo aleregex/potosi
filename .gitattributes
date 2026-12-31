@@ -1,0 +1,10 @@
+# The records hold the hashes of files as they are here: with LF, also in a clone on Windows.
+* text=auto eol=lf
+
+# Never text, whatever their first bytes look like.
+*.gif binary
+*.ico binary
+*.png binary
+*.wasm binary
+*.webp binary
+*.woff2 binary

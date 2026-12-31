@@ -17,7 +17,12 @@ export function deskCalls(recorded: typeof desk): Record<string, readonly string
   return recorded === undefined ? {} : { [recorded.contractId]: ["buy"], [recorded.usdc.contractId]: ["faucet"] };
 }
 
-/** The calls a visitor makes. Nothing an administrator or an issuer does is here. */
+/**
+ * The calls a visitor makes. Nothing an administrator or an issuer does is here. `exit` and
+ * `settle` are the ways out when the price sources fail or no PTSI is left to repay with: like
+ * the rest they need the signature of the account whose dollars or bonds they use.
+ * tests/unit/outside-sponsor.test.ts compares this list with every operation of the app.
+ */
 export const ALLOWED_CALLS: Record<string, readonly string[]> = {
   [potosi.vault.contractId]: [
     "deposit",
@@ -28,6 +33,8 @@ export const ALLOWED_CALLS: Record<string, readonly string[]> = {
     "sell",
     "redeem",
     "redeem_from",
+    "exit",
+    "settle",
     "close",
     "set_agent",
     "revoke_agent",

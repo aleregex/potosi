@@ -17,19 +17,19 @@ export interface AmountInput {
   /** Which whole percent of the most it is. */
   percent: number;
   /** Why it cannot be done. */
-  fault: Exclude<AmountFault, "empty"> | "above" | null;
+  fault: Exclude<AmountFault, "empty"> | "above" | "below" | null;
   type: (text: string) => void;
   /** Puts in a whole percent of the most there is. */
   share: (percent: number) => void;
 }
 
 /**
- * A typed amount, read by the page's language. Over `most` it is refused, not
- * lowered. It starts at `initial`, or empty, and every visit starts again:
+ * A typed amount, read by the page's language. Over `most`, or under `least`, it
+ * is refused and not changed. It starts at `initial`, or empty, and every visit starts again:
  * Next.js keeps a visited screen with its state, and the amount of an operation
  * that is already done must not wait in the next one's field.
  */
-export function useAmount(initial: bigint | null, most: bigint): AmountInput {
+export function useAmount(initial: bigint | null, most: bigint, least = 0n): AmountInput {
   const { locale } = useCopy();
   const [typed, setTyped] = useState<Typed>(null);
   useLayoutEffect(() => () => setTyped(null), []);
@@ -38,7 +38,7 @@ export function useAmount(initial: bigint | null, most: bigint): AmountInput {
   const set = typed === null ? initial : picked === null ? null : picked.percent === 100 ? most : picked.amount;
   const text = typeof typed === "string" ? typed : set === null || set === 0n ? "" : formatExact(set, locale);
   const read = set === null ? readAmount(text, locale) : { amount: set };
-  const fault = "amount" in read ? (read.amount > most ? "above" : null) : read.fault === "empty" ? null : read.fault;
+  const fault = "amount" in read ? (read.amount > most ? "above" : read.amount > 0n && read.amount < least ? "below" : null) : read.fault === "empty" ? null : read.fault;
   const amount = "amount" in read && fault === null ? read.amount : 0n;
   return {
     text,
@@ -57,13 +57,15 @@ interface Field {
   input: AmountInput;
   hint: string;
   above: string;
+  /** Only where there is a least amount. */
+  below?: string;
   /** Nothing can be done yet: the field is there to be seen. */
   off?: boolean;
   track?: Track;
 }
 
 /** The field with its unit and the control that fills it with the most there is, how much that is or what is wrong, and the same as a bar to drag. */
-export function AmountField({ id, label, unit, input, hint, above, off = false, track }: Field) {
+export function AmountField({ id, label, unit, input, hint, above, below = "", off = false, track }: Field) {
   const { copy, locale } = useCopy();
   const { exactMoney, exactBonds, usdc } = useFigures();
   const said = useId();
@@ -74,6 +76,7 @@ export function AmountField({ id, label, unit, input, hint, above, off = false, 
       ? null
       : {
           above,
+          below,
           notANumber: t.notANumber,
           tooManyDecimals: fill(t.tooManyDecimals, { count: DECIMALS }),
           marks: fill(t.marks, { example: formatExact((12_345n * SCALE) / 10n, locale) }),

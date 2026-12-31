@@ -4,8 +4,9 @@
  * `pnpm judge` can use it. `pnpm mutants` writes it.
  */
 import { createHash } from "node:crypto";
-import { globSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { filesIn, slashed } from "./paths.ts";
 
 export const MUTATION_FILE = "docs/evidence/mutation.json";
 export const SUITES = ["price", "vault", "pricing", "world"] as const;
@@ -53,17 +54,23 @@ export interface SuiteRecord {
   /** SHA-256 of every test file that ran, so that a changed test makes the record old too. */
   tests: Record<string, string>;
   survivors: Survivor[];
+  /**
+   * The mutants that ran out of time beside others, and what became of each when
+   * it ran again with nothing beside it. That is the outcome counted above. Only
+   * the TypeScript suites do it, and a run from before they did has no list.
+   */
+  rerun?: (Mutant & { outcome: Outcome })[];
 }
 
 export type MutationRecord = Record<Suite, SuiteRecord>;
 
-/** SHA-256 of each file, by name. */
+/** SHA-256 of each file, by its name with "/". */
 export const hashesOf = (root: string, files: string[]): Record<string, string> =>
-  Object.fromEntries([...files].sort().map((file) => [file, createHash("sha256").update(readFileSync(join(root, file))).digest("hex")]));
+  Object.fromEntries(files.map(slashed).sort().map((file) => [file, createHash("sha256").update(readFileSync(join(root, file))).digest("hex")]));
 
 /** Every source file of a contract, apart from its tests, which live beside them. */
 export function crateFiles(root: string, crate: string): { sources: string[]; tests: string[] } {
-  const files = globSync(`contracts/${crate}/src/**/*.rs`, { cwd: root });
+  const files = filesIn(root, `contracts/${crate}/src/**/*.rs`);
   const isTest = (file: string) => /\/test(\/|\.rs$)/.test(file);
   return { sources: files.filter((file) => !isTest(file)), tests: files.filter(isTest) };
 }
@@ -73,7 +80,7 @@ export const sourcesOf = (root: string, suite: Suite) => hashesOf(root, suite ==
 
 /** The files of the tests that a suite runs, and of what they share. */
 export const testsOf = (root: string, suite: Suite) =>
-  hashesOf(root, suite === "price" || suite === "vault" ? crateFiles(root, suite).tests : [...new Set(globSync(["lib/potosi/**/*.test.ts", "lib/potosi/__tests__/**/*.ts"], { cwd: root }))]);
+  hashesOf(root, suite === "price" || suite === "vault" ? crateFiles(root, suite).tests : filesIn(root, ["lib/potosi/**/*.test.ts", "lib/potosi/__tests__/**/*.ts"]));
 
 /** The files that are not the ones recorded: changed, added or gone. */
 export function changedFiles(recorded: Record<string, string> | undefined, now: Record<string, string>): string[] {
@@ -103,6 +110,12 @@ export function mutationProblems(record: MutationRecord, root: string): string[]
     for (const outcome of ["missed", "timeout"] as const) {
       const listed = run.survivors.filter((survivor) => survivor.outcome === outcome).length;
       if (listed !== run[outcome]) say(`${run[outcome]} mutants with outcome "${outcome}", and ${listed} are listed`);
+    }
+    if (run.rerun) {
+      const again = new Map(run.rerun.map((mutant) => [nameOf(mutant), mutant.outcome]));
+      const left = new Map(run.survivors.map((survivor) => [nameOf(survivor), survivor.outcome as Outcome]));
+      for (const [name, outcome] of left) if (outcome === "timeout" && !again.has(name)) say(`${name} timed out and did not run again alone`);
+      for (const [name, outcome] of again) if ((left.get(name) ?? "caught") !== outcome) say(`${name} is not recorded with the outcome it had alone`);
     }
     if (new Set(run.survivors.map(nameOf)).size !== run.survivors.length) say("a mutant is listed twice");
     const now = sourcesOf(root, suite);
@@ -134,6 +147,50 @@ export function withReasons(survivors: Survivor[], earlier: Survivor[]): Survivo
     const reason = at < 0 ? "" : unused.splice(at, 1)[0].reason;
     return { ...survivor, reason };
   });
+}
+
+// ---- Vitest ----
+
+/** The part of the report of `vitest --reporter=json` that says what failed. */
+interface VitestReport {
+  testResults: { status: string; message: string; assertionResults: { status: string; failureMessages: string[] }[] }[];
+}
+
+const OUT_OF_TIME = /^(\w*Error: )?(Test|Hook) timed out in \d+ms/;
+
+/**
+ * What a run of the tests over a mutant shows. `code` is its exit code, or null
+ * if it was stopped, and `report` what it wrote, or null if it wrote nothing.
+ *
+ * A test that ran out of time did not notice the change: it may only be slow. So
+ * a mutant is caught when a test, or the loading of its file, failed for another
+ * reason. A failed run without one, such as a process that died, is a timeout
+ * too: nothing in it says that a test noticed.
+ */
+export function vitestOutcome(code: number | null, report: string | null): Outcome {
+  if (code === 0) return "missed";
+  if (code === null || report === null) return "timeout";
+  const { testResults } = JSON.parse(report) as VitestReport;
+  const noticed = (messages: string[]) => messages.length > 0 && !messages.some((message) => OUT_OF_TIME.test(message));
+  const caught = testResults.some(
+    ({ status, message, assertionResults }) =>
+      (status === "failed" && message !== "" && noticed([message])) || assertionResults.some((test) => test.status === "failed" && noticed(test.failureMessages)),
+  );
+  return caught ? "caught" : "timeout";
+}
+
+/**
+ * The outcome of a mutant, from `run`, which runs the tests and stops at the
+ * first failed one if told to. Stopped that way, Vitest can end before it writes
+ * down which test failed. Such a run says nothing of why it failed, so the tests
+ * run again to the end. One that had to be stopped is a timeout at once.
+ */
+export async function settledOutcome(run: (bail: boolean) => Promise<{ code: number | null; report: string | null }>): Promise<Outcome> {
+  const first = await run(true);
+  const outcome = vitestOutcome(first.code, first.report);
+  if (outcome !== "timeout" || first.code === null) return outcome;
+  const whole = await run(false);
+  return vitestOutcome(whole.code, whole.report) === "caught" ? "caught" : "timeout";
 }
 
 // ---- cargo-mutants ----

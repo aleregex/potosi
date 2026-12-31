@@ -13,6 +13,7 @@ export type ActivityKind =
   | "mint"
   | "pay"
   | "repay"
+  | "settle"
   | "withdraw"
   | "sell"
   | "redeem"
@@ -48,6 +49,10 @@ export interface Activity {
   amount: bigint | null;
   /** The other side of an exchange: dollars for a sale, bonds for a swap or a close, USDC for bonds bought at the desk. */
   other: bigint | null;
+  /** The other account whose bonds it moved, and by how many: the loan a swap took them from, or whoever closed a loan. */
+  counterpart?: { account: Address; bonds: bigint };
+  /** In the list of one account: how many bonds it brought to them, or took from them. */
+  moved?: bigint;
   /** Only for `exit_only`. */
   on: boolean | null;
   /** Unix seconds of the ledger that applied it. */
@@ -56,6 +61,32 @@ export interface Activity {
   /** Explorer link when the transaction is real. */
   explorerUrl: string | null;
 }
+
+/** How many bonds the operation brought to `user`, or took from them, in the wallet and the vault together. */
+export function bondsMovedFor({ kind, account, amount, other, counterpart }: Activity, user: Address | null): bigint {
+  const aside = counterpart !== undefined && counterpart.account === user ? counterpart.bonds : 0n;
+  if (account !== user) return aside;
+  switch (kind) {
+    case "faucet":
+    case "buy":
+      return aside + (amount ?? 0n);
+    case "sell":
+    case "loss_booked":
+      return aside - (amount ?? 0n);
+    case "redeem":
+    case "redeem_from":
+      return aside + (other ?? 0n);
+    case "close":
+    case "settle":
+      return aside - (other ?? 0n);
+    default:
+      return aside;
+  }
+}
+
+/** The list of `user`: their own operations and those of others that moved their bonds, each with how many. */
+export const listOf = (items: readonly Activity[], user: Address): Activity[] =>
+  items.filter(({ account, counterpart }) => account === user || counterpart?.account === user).map((item) => ({ ...item, moved: bondsMovedFor(item, user) }));
 
 export interface ActivityFeed {
   /** Newest first. */
@@ -143,6 +174,8 @@ export function activityText({ kind, amount, other, on }: Activity): string {
       return `Paid ${a} dollars from the vault`;
     case "repay":
       return `Paid back ${a} dollars`;
+    case "settle":
+      return `Paid back ${a} dollars with ${b} locked bonds`;
     case "withdraw":
       return `Took out ${a} bonds`;
     case "sell":
@@ -209,8 +242,20 @@ export function activityOfGrant({ account, amount, paid, time, hash, after }: { 
   return { id: `${orderId(after)}-${orderId(index)}`, kind: paid === null ? "faucet" : "buy", account, amount, other: paid, on: null, time, hash, explorerUrl: null };
 }
 
+/** A loan that somebody closed in the simulation. */
+export interface ClosedLoan {
+  user: Address;
+  caller: Address;
+  paid: bigint;
+  seized: bigint;
+  time: number;
+  hash: string;
+  /** How many operations the world had applied before it. */
+  after: number;
+}
+
 /** The simulation's receipt as the event the vault would have emitted, or null when it would emit none. */
-export function activityOfReceipt({ operation, effects, hash, time, explorerUrl }: Receipt, sequence: number): Activity | null {
+export function activityOfReceipt({ operation, effects, takenFromTarget, hash, time, explorerUrl }: Receipt, sequence: number): Activity | null {
   const entry = (kind: ActivityKind, account: Address, amount: bigint | null = null, other: bigint | null = null): Activity => ({
     id: orderId(sequence),
     kind,
@@ -221,6 +266,11 @@ export function activityOfReceipt({ operation, effects, hash, time, explorerUrl 
     time,
     hash,
     explorerUrl,
+  });
+  const swap = (target: Address | null): Activity => ({
+    ...entry(target === null ? "redeem" : "redeem_from", effects.subject, "ptsiAmount" in operation ? operation.ptsiAmount : null, effects.bondDelta),
+    // Whoever swaps against their own loan sees in the effects what it lost.
+    ...(target === null ? {} : { counterpart: { account: target, bonds: -(takenFromTarget ?? -effects.collateralDelta) } }),
   });
   switch (operation.kind) {
     case "deposit":
@@ -233,11 +283,11 @@ export function activityOfReceipt({ operation, effects, hash, time, explorerUrl 
     case "sell":
       return entry("sell", operation.user, operation.bondAmount, effects.ptsiDelta);
     case "redeem":
+      return swap(null);
     case "redeem_from":
-      return entry(operation.kind, operation.caller, operation.ptsiAmount, effects.bondDelta);
     case "exit":
-      // The vault emits the event of the redemption it is.
-      return entry(operation.target === null ? "redeem" : "redeem_from", operation.caller, operation.ptsiAmount, effects.bondDelta);
+      // The vault emits the event of the redemption an exit is.
+      return swap(operation.target);
     case "agent_topup":
     case "agent_repay":
       return entry(operation.kind, operation.user, operation.amount);
@@ -252,6 +302,20 @@ export function activityOfReceipt({ operation, effects, hash, time, explorerUrl 
       return null;
   }
 }
+
+/** A loan the simulation closed, as the event the vault would have emitted. After every operation and grant of that moment. */
+export const activityOfClosed = ({ user, caller, paid, seized, time, hash, after }: ClosedLoan): Activity => ({
+  id: `${orderId(after)}-closed-${hash}`,
+  kind: "close",
+  account: user,
+  amount: paid,
+  other: seized,
+  counterpart: { account: caller, bonds: seized },
+  on: null,
+  time,
+  hash,
+  explorerUrl: null,
+});
 
 /** A purchase at the desk, before the network lists its event. */
 export const activityOfPurchase = ({ buyer, bonds, usdc, time, hash, explorerUrl }: Purchase): Activity => ({

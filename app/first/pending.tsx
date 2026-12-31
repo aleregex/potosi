@@ -5,28 +5,24 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { Cross, Striking } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
-import { PENDING_MS, landed, receiptOf, type Pending, type PendingKind } from "@/lib/potosi";
+import { landed, receiptOf, type Pending, type PendingKind } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { useFigures } from "./figures";
 import { ButtonLink, Screen, Title } from "./parts";
 import { useGo } from "./sheet";
 import { StatusLine } from "./status-line";
-import { useForget, usePending } from "./use-send";
+import { LOOK_EVERY_MS, useForget, usePending, usePendingLife } from "./use-send";
 import type { Visit } from "./use-statement";
-
-const LOOK_EVERY_MS = 2_500;
-/** Nothing in the simulation takes time, so what did not happen at once never will. */
-const SIMULATED_MS = 4_000;
 
 /** Looks for the operation until it is found or can no longer happen. `found` gets the address of its receipt. */
 function useWatch(pending: Pending | null, { client }: Visit, found: (receipt: string) => void): "waiting" | "gone" {
-  const { mode, testAccount, settle } = usePotosi();
+  const { settle } = usePotosi();
+  const life = usePendingLife();
   const [goneAt, setGoneAt] = useState<number | null>(null);
   const latest = useRef({ client, found, settle });
   useEffect(() => {
     latest.current = { client, found, settle };
   });
-  const life = mode === "mock" ? SIMULATED_MS : testAccount ? PENDING_MS.testAccount : PENDING_MS.wallet;
 
   useEffect(() => {
     if (pending === null) return;

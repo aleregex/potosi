@@ -1,4 +1,4 @@
-import { activityOfGrant, activityOfReceipt, summarize, type Activity, type ActivityFeed, type Usage } from "../activity";
+import { activityOfClosed, activityOfGrant, activityOfReceipt, listOf, summarize, type Activity, type ActivityFeed, type Usage } from "../activity";
 import {
   BaseClient,
   type Address,
@@ -22,6 +22,8 @@ import type { ExitTerms } from "../exiting";
 import type { Lending, LendingAction, LendingChange, LendingReceipt } from "../lending";
 import { mostWithdrawable } from "../withdrawable";
 import { DESK_ADDRESS, MockWorld } from "./world";
+
+const newestFirst = (a: Activity, b: Activity) => b.time - a.time || (a.id < b.id ? 1 : -1);
 
 /**
  * PotosiClient over a MockWorld. Several clients can share one world, each
@@ -128,10 +130,8 @@ export class MockClient extends BaseClient {
   }
 
   private activity(): Activity[] {
-    return this.world
-      .history()
-      .flatMap((receipt, index) => activityOfReceipt(receipt, index + 1) ?? [])
-      .reverse();
+    const operations = this.world.history().flatMap((receipt, index) => activityOfReceipt(receipt, index + 1) ?? []);
+    return [...operations, ...this.world.closedLoans().map(activityOfClosed)].sort(newestFirst);
   }
 
   private feed(items: Activity[]): ActivityFeed {
@@ -143,10 +143,9 @@ export class MockClient extends BaseClient {
   }
 
   async activityOf(user: Address): Promise<ActivityFeed> {
-    const operations = this.activity().filter(({ account }) => account === user);
-    const grants = this.world.grantsTo(user).map(activityOfGrant).reverse();
+    const grants = this.world.grantsTo(user).map(activityOfGrant);
     // The faucet belongs to the bond, and the desk is no part of the vault, so only the account's own list has it.
-    return this.feed([...operations, ...grants].sort((a, b) => (a.id < b.id ? 1 : -1)));
+    return this.feed(listOf([...this.activity(), ...grants], user).sort(newestFirst));
   }
 
   async officialValues(): Promise<ValueHistory> {

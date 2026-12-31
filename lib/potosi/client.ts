@@ -190,6 +190,8 @@ export interface Receipt {
   effects: Effects;
   /** Transaction hash. In mock mode it starts with "sim-" and is not on any network. */
   hash: string;
+  /** Bonds that a swap took from the loan it named. Only the simulation says it here: on the network it is in the event. */
+  takenFromTarget?: bigint;
   simulated: boolean;
   /** Ledger time at which it was applied. */
   time: number;

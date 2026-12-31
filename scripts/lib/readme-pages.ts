@@ -5,7 +5,7 @@
  * they were counted. Used by `pnpm readme:figures` and `pnpm judge`. No network.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, globSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseTesters, type AccountsRecord } from "../../lib/potosi/accounts.ts";
@@ -21,12 +21,15 @@ import { roundTripFigures, ROUND_TRIPS_FILE, type SavedRecord } from "./round-tr
 import { sellingFigures, type SellingRecord } from "./market-selling.ts";
 import type { MarketFigures } from "./market.ts";
 import { COVERAGE_FILE, type CoverageRecord } from "./coverage.ts";
-import { firstScreenFigures, type ContractsTime, type JudgeRun, type Loan, type ThirdParty } from "./first-screen.ts";
+import { firstScreenFigures, videoLink, type ContractsTime, type JudgeRun, type Loan, type ThirdParty, type Video } from "./first-screen.ts";
 import { attacksInSource, siteFigures, type SiteRecord } from "./live-site.ts";
 import { findingFigures } from "./findings.ts";
 import { MUTATION_FILE, type MutationRecord } from "./mutation.ts";
+import { filesIn } from "./paths.ts";
 import { propertyTable, rustProperties, typescriptProperties, type PropertyTest } from "./property-tests.ts";
 import { qualityFigures } from "./quality-page.ts";
+import { reviewFigures } from "./reviews-page.ts";
+import { REVIEWS_FILE, type Review } from "./reviews.ts";
 import { TESTERS_FILE } from "./testers.ts";
 import { anchors, declaredTests, fill, firstDifference, grouped, longDate, millions, relativeLinks, render, shownFigures, type Shown } from "./readme.ts";
 
@@ -35,12 +38,13 @@ export const README = "README.md";
 /** README.md with a name such as {{claims}} where each figure goes. Its links are those of README.md, from the root. */
 export const TEMPLATE = "docs/templates/README.template.md";
 /** The pages with figures between markers. */
-export const PAGES = ["JUDGE.md", "docs/market.md", "docs/february.md", "docs/verification.md", "docs/running.md"];
+export const PAGES = ["JUDGE.md", "docs/market.md", "docs/february.md", "docs/verification.md", "docs/running.md", "docs/security.md", "docs/review-status.md"];
 const LINKED = [README, ...PAGES, "docs/several-bonds.md", "docs/vault.md"];
 const SNIPPET = "examples/spend-without-selling.tsx";
 export const COUNTS = "docs/evidence/test-counts.json";
 export const JUDGE_RUN = "docs/evidence/judge-run.json";
 export const SITE = "docs/evidence/live-site.json";
+const VIDEO = "docs/templates/video.json";
 export const BREAK_IT_SCREEN = "app/break-it/break-it-screen.tsx";
 export const CONTRACTS_TIME = "docs/evidence/contract-tests-time.json";
 const EXPLORER = "https://stellar.expert/explorer/testnet/contract";
@@ -57,8 +61,7 @@ export interface Counts {
 
 export function declared(): Counts["declared"] {
   const count = (patterns: string[], language: "ts" | "rust") =>
-    globSync(patterns, { cwd: ROOT, exclude: (name) => /(^|\/)(target|node_modules)$/.test(String(name)) })
-      .reduce((sum, path) => sum + declaredTests(read(path), language), 0);
+    filesIn(ROOT, patterns).reduce((sum, path) => sum + declaredTests(read(path), language), 0);
   return {
     // The files vitest.config.mts includes.
     app: count(["{lib,services}/**/*.test.ts", "app/**/*.test.tsx", "tests/unit/**/*.test.{ts,tsx}"], "ts"),
@@ -68,7 +71,7 @@ export function declared(): Counts["declared"] {
 
 /** Every property test in the sources. `prng` is the generator of the app's tests. */
 export function propertyTests(): PropertyTest[] {
-  const files = (pattern: string) => globSync(pattern, { cwd: ROOT, exclude: (name) => /(^|\/)(target|node_modules)$/.test(String(name)) }).sort();
+  const files = (pattern: string) => filesIn(ROOT, pattern);
   return [
     ...files("contracts/*/src/**/*.rs").flatMap((file) => rustProperties(file, read(file))),
     ...files("{lib,services,app,tests/unit}/**/*.test.{ts,tsx}").flatMap((file) => (/^import .*\bprng\b.* from /m.test(read(file)) ? typescriptProperties(file, read(file)) : [])),
@@ -77,7 +80,7 @@ export function propertyTests(): PropertyTest[] {
 
 /** Pages of the app: the screens of the first path, without the four beside it (three show records, one is the profile), and those behind "Advanced". */
 function screens(): { first: number; advanced: number } {
-  const pages = globSync("app/[[]lang]/**/page.tsx", { cwd: ROOT }).map((path) => path.replaceAll("\\", "/"));
+  const pages = filesIn(ROOT, "app/[[]lang]/**/page.tsx");
   const within = (group: string) => pages.filter((path) => path.includes(`/(${group})/`));
   return { first: within("first").filter((path) => !/\/(proof|accounts|operations|profile)\/page\.tsx$/.test(path)).length, advanced: within("advanced").length };
 }
@@ -168,15 +171,17 @@ export function collect(): Record<string, string> {
     "accrual-first": longDate(accrual.first),
     "accrual-last": longDate(accrual.last),
     contracts: contractTable(),
+    video: videoLink(JSON.parse(read(VIDEO)) as Video),
     ...marketFiguresText(assets, quotes, terms),
     ...sellingFigures(JSON.parse(read("docs/evidence/market-selling.json")) as SellingRecord),
     ...roundTripFigures(JSON.parse(read(ROUND_TRIPS_FILE)) as SavedRecord),
     ...findingFigures(read("docs/security.md")),
+    ...reviewFigures(JSON.parse(read(REVIEWS_FILE)) as Review[], (JSON.parse(read("package.json")) as { repository: string }).repository),
     ...freshnessFigures(),
     ...qualityFigures(mutation, coverage),
     ...builtFigures({
       deployed: JSON.parse(read("deployments/testnet.json")),
-      compiled: globSync("deployments/wasm/*.wasm", { cwd: ROOT }).length,
+      compiled: filesIn(ROOT, "deployments/wasm/*.wasm").length,
       screens: screens(),
       judgeChecks: judge.checks,
       properties: properties.length,

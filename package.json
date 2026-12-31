@@ -40,6 +40,7 @@
     "record:accounts": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/record-accounts.ts",
     "testers:add": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/testers.ts",
     "builders:add": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/builders.ts",
+    "reviews:add": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/reviews.ts",
     "record:judge-loan": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/record-judge-loan.ts",
     "record:site-run": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/record-live-site-run.ts",
     "record:wasm": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/record-wasm.ts",

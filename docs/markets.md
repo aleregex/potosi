@@ -155,7 +155,7 @@ pnpm paid:record \
   --payee <G...> --payee-name "<name or handle>" --payee-relation "<relation to the author>"
 ```
 
-It reads testnet, finds the payer's PTSI from the vault, the payment and the swap after it, and writes `docs/evidence/paid-as-a-dollar.json`; or it says which step is missing and writes nothing. With the vault's `pay`, what the app sends, the first two are one transaction. A mint followed by a transfer of PTSI is accepted too. Commit the file.
+It reads testnet, finds the payer's PTSI from the vault, the payment and the swap after it, and writes `docs/evidence/paid-as-a-dollar.json`; or it says which step is missing and writes nothing. All six options are needed, and a missing one is named (`paid-record: --payer is missing`). There is no dry run: `--out <another file>` tries it without touching the record. With the vault's `pay`, what the app sends, the first two are one transaction. A mint followed by a transfer of PTSI is accepted too. Commit the file.
 
 **What the checks can tell.** `pnpm judge` decodes the recorded transactions: who signed them, the amounts in the events the ledger hashed, and the order. `pnpm judge --live` compares them with testnet. **What they cannot tell:** that the two accounts belong to two people, who those are, what their relation to the author is, or that anything was bought: those are as stated on the command line. The USDC is a test token and the pool's liquidity is ours.
 

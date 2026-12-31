@@ -12,8 +12,12 @@ export type Locale = "es" | "en" | "pt";
 const localize = (text: string, locale: Locale) =>
   locale === "en" ? text : text.replace(/[.,]/g, (mark) => (mark === "." ? "," : "."));
 
-/** "$1.084,68" in Spanish, "$1,084.68" in English. */
+const LESS_THAN: Record<Locale, string> = { es: "menos de", en: "less than", pt: "menos de" };
+
+/** "$1.084,68" in Spanish, "$1,084.68" in English. Something that the decimals shown would turn into nothing is "less than $0.01". */
 export function formatMoney(value: bigint, locale: Locale, decimals = 2): string {
+  const least = SCALE / 10n ** BigInt(decimals);
+  if (value > 0n && value < least) return `${LESS_THAN[locale]} ${formatMoney(least, locale, decimals)}`;
   const text = localize(formatAmount(value, { minDecimals: decimals, maxDecimals: decimals }), locale);
   return text.startsWith("-") ? `-$${text.slice(1)}` : `$${text}`;
 }

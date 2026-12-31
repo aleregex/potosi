@@ -1,7 +1,8 @@
 // @vitest-environment node
 /** While testnet runs the contracts before docs/release.md, the app may not describe the rules of that release. Before and after, no screen types them: they come from the parameters. */
-import { globSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { filesIn } from "../../scripts/lib/paths";
 import deployment from "../../deployments/testnet.json";
 import { DEFAULT_PARAMS, HOUR, LIVE_PARAMS } from "../../lib/potosi/params";
 import { isNextRelease } from "../../lib/potosi/release";
@@ -31,7 +32,7 @@ describe("what the app says while the contracts before the release are live", ()
   });
 
   it("holds no typed sentence about the rules of the release, in any screen or language: they come from the parameters", () => {
-    const files = globSync(["app/**/*.{ts,tsx}", "lib/i18n/*.ts", "lib/potosi/present.ts"]).filter((path) => !path.includes(".test."));
+    const files = filesIn(".", ["app/**/*.{ts,tsx}", "lib/i18n/*.ts", "lib/potosi/present.ts"]).filter((path) => !path.includes(".test."));
     expect(files.length).toBeGreaterThan(50);
     const found = files.flatMap((path) => visible(path).filter(describesTheRelease).map((line) => `${path}: ${line.trim()}`));
     expect(found).toEqual([]);

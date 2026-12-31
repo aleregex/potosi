@@ -24,6 +24,7 @@ import type {
   Receipt,
   ValueHistory,
 } from "../client";
+import type { ClosedLoan } from "../activity";
 import { closeLine, closeSeizes } from "../close-line";
 import { TEST_USDC_CAP, deskQuote, type DeskTerms, type Purchase } from "../desk";
 import { PotosiError, isPotosiError, type ErrorName } from "../errors";
@@ -312,6 +313,7 @@ export class MockWorld {
   readonly params: Params;
   private state: State;
   private receipts: Receipt[] = [];
+  private closed: ClosedLoan[] = [];
   private listeners = new Set<() => void>();
 
   constructor(options: MockWorldOptions = {}) {
@@ -384,18 +386,19 @@ export class MockWorld {
 
   /** The whole world as text. */
   save(): string {
-    return pack({ state: this.state, receipts: this.receipts });
+    return pack({ state: this.state, receipts: this.receipts, closed: this.closed });
   }
 
   /** A world saved by `save`, or null when the text is not one. */
   static restore(text: string): MockWorld | null {
-    const saved = unpack(text) as { state?: State; receipts?: Receipt[] } | null;
+    const saved = unpack(text) as { state?: State; receipts?: Receipt[]; closed?: ClosedLoan[] } | null;
     // A world of an older version of the app lacks something this one needs.
     const fresh = new MockWorld();
     if (!saved?.state || !Array.isArray(saved.receipts)) return null;
     if (Object.keys(fresh.state).some((key) => !Object.hasOwn(saved.state!, key))) return null;
     fresh.state = saved.state;
     fresh.receipts = saved.receipts;
+    fresh.closed = saved.closed ?? [];
     return fresh;
   }
 
@@ -416,10 +419,13 @@ export class MockWorld {
     const draft = cloneState(before);
     const detail = applyOperation(draft, signer, operation, this.params);
     draft.sequence += 1;
+    const target = "target" in operation ? operation.target : null;
+    const locked = (state: State) => (target === null ? 0n : (state.positions.get(target)?.collateral ?? 0n));
     const receipt: Receipt = {
       operation,
       signer,
       effects: diff(before, draft, detail),
+      ...(target === null ? {} : { takenFromTarget: locked(before) - locked(draft) }),
       hash: simulatedHash(draft.sequence, operation, signer),
       simulated: true,
       time: draft.now,
@@ -643,6 +649,11 @@ export class MockWorld {
     return [...this.receipts];
   }
 
+  /** The loans that somebody closed, oldest first. */
+  closedLoans(): ClosedLoan[] {
+    return [...this.closed];
+  }
+
   ptsiSupply(): bigint {
     return this.state.ptsiSupply;
   }
@@ -806,6 +817,10 @@ export class MockWorld {
     const draft = cloneState(this.state);
     const done = doClose(draft, this.params, caller, user);
     this.state = draft;
+    if (done.result === "closed") {
+      const { paid, seized } = done;
+      this.closed.push({ user, caller, paid, seized, time: draft.now, hash: `sim-close-${this.closed.length + 1}`, after: this.receipts.length });
+    }
     this.changed();
     return done;
   }

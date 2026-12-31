@@ -229,6 +229,13 @@ function testsNow(): string {
   }
 }
 
+/** The record of the reviews by itself, then what the generated pages show of it. */
+function reviews(): string {
+  const said = OWNER_RUNS.reviews.offline();
+  demand(compareFigures((name) => name.startsWith("reviews-")).problems);
+  return said;
+}
+
 const OFFLINE: Check[] = [
   { id: "loan", title: "recorded loan decodes and adds up", criteria: ["working product"], run: recordedLoan },
   { id: "price-rule", title: "price rule replayed on real history", criteria: ["innovation"], run: priceRule },
@@ -246,6 +253,7 @@ const OFFLINE: Check[] = [
   { id: "paid", title: "PTSI paid as a dollar record", criteria: OWNER_RUNS.paid.criteria, run: OWNER_RUNS.paid.offline },
   { id: "real-runs", title: "real wallet, passkey and Pollar records", criteria: OWNER_RUNS.real.criteria, run: OWNER_RUNS.real.offline },
   { id: "builders", title: "who builds on the client", criteria: OWNER_RUNS.builders.criteria, run: OWNER_RUNS.builders.offline },
+  { id: "reviews", title: "reviews from outside record", criteria: OWNER_RUNS.reviews.criteria, run: reviews },
 ];
 
 const TESTS: Check = { id: "tests-now", title: "the app's tests pass now", criteria: ["code quality"], run: testsNow };
