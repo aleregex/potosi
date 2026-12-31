@@ -45,8 +45,9 @@ export const es = {
     adjust: "Bonos apartados",
     send: "Enviar dólares",
     receive: "Recibir dólares",
-    movements: "Movimientos",
-    settings: "Ajustes",
+    movements: "Actividad",
+    have: "Lo que tienes",
+    settings: "Perfil y ajustes",
     yield: "Cómo rinden tus bonos",
     start: "Primeros pasos",
     free: "Bonos libres",
@@ -63,7 +64,7 @@ export const es = {
     back: "Volver",
     home: "Potosí, inicio",
     /** The brand, once there is an account to go to. */
-    toAccount: "Potosí, ir a tus bonos",
+    toAccount: "Potosí, ir a Inicio",
     /** The name of the menu that changes the language. */
     language: "Idioma",
     /** The name of the network, beside the account on the profile. */
@@ -76,9 +77,9 @@ export const es = {
     dark: "Modo oscuro",
     /** The bar of places: the name of the bar, and one word for each. */
     menu: "Secciones",
-    nav: { bonds: "Bonos", loan: "Préstamo", account: "Cuenta" },
-    /** The gear at the end of the header. */
-    settings: "Ajustes",
+    nav: { bonds: "Ganar", loan: "Préstamo", account: "Inicio" },
+    /** The person at the end of the header. */
+    settings: "Perfil y ajustes",
   },
   footer: {
     label: "Más de Potosí",
@@ -406,7 +407,7 @@ export const es = {
       buy: "Los bonos se compran con dólares, a quien los emite o en un mercado, y después aparecen aquí.",
     },
     noneYet: "Aquí aparecerá todo lo que hagas, como comprar bonos, pedir dólares o devolverlos, cada cosa con su recibo.",
-    noOperations: "No pudimos leer tus movimientos.",
+    noOperations: "No pudimos leer tu actividad.",
   },
   /** The first place: what the bonds are worth is in `account`. */
   bonds: {
@@ -507,7 +508,7 @@ export const es = {
     key: "La llave de tu cuenta",
     through: "A través de Pollar, el servicio con el que se entra a Potosí.",
     custody: { google: "Pollar guarda la llave de esta cuenta, en la red de prueba.", passkey: "Pollar guarda la llave de esta cuenta, en la red de prueba, y firma cuando confirmas con tu huella o tu rostro.", wallet: "La llave sigue en tu billetera." },
-    about: "Son dólares digitales de Potosí, el token",
+    about: "Tus dólares son dólares digitales de Potosí, el token",
     ticker: "PTSI",
     aboutContract: "Puede que una billetera o un explorador de bloques no lo liste ni muestre ese nombre. Su saldo se puede leer en su contrato:",
     aboutSimulated: "Aquí son simulados: no hay contrato.",
@@ -523,8 +524,15 @@ export const es = {
     usdc: "el USDC de prueba del mostrador, un token nuestro, no el de Circle",
     send: "Enviar",
     receive: "Recibir",
-    movements: "Movimientos",
-    all: "Ver todos",
+    /** What the figure of Home is made of, behind the figure. */
+    parts: { bonds: "Bonos", dollars: "Dólares", owed: "Debes" },
+    address: "Tu dirección",
+    copy: "Copiar",
+    /** The two cards of Home: what the bonds earn, and what can be borrowed. */
+    earn: { title: "Ganar", none: "Los bonos del Tesoro rinden {rate} al año.", some: "Bonos {value} · {rate} al año" },
+    borrow: { title: "Pedir prestado", first: "Primero consigue bonos.", upTo: "Hasta {amount}. Sin interés.", owed: "Debes {owed}", more: "Hasta {amount} más" },
+    movements: "Actividad",
+    all: "Ver todo",
   },
   send: {
     title: "¿A quién le envías dólares?",
@@ -817,7 +825,6 @@ export const es = {
     two: "Tu billetera te pedirá dos firmas.",
     twoPasskey: "Tu dispositivo te pedirá la huella o el rostro dos veces.",
     passkey: "Si tu dispositivo te lo pide, confirma con tu huella o tu rostro.",
-    gotBonds: "Recibiste {bonds} de prueba.",
     /** Pollar's own question, when the app is set to ask before each signature. */
     confirm: {
       title: "¿Confirmas esta operación?",
@@ -992,9 +999,9 @@ export const es = {
   },
   /** Who is here, how the app looks, and everything that is not on the main path. */
   settings: {
-    title: "Ajustes",
+    title: "Perfil y ajustes",
+    profile: "Perfil",
     dark: "Modo oscuro",
-    testBonds: "Recibir bonos de prueba",
     language: "Idioma",
     check: "Comprobarlo",
     proof: "El último préstamo en la red",
@@ -1004,7 +1011,7 @@ export const es = {
   },
   /** Every operation of the account, by day. */
   movements: {
-    title: "Movimientos",
+    title: "Actividad",
     none: "Todavía no hay nada",
     today: "Hoy",
     yesterday: "Ayer",

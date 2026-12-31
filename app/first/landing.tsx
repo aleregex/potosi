@@ -2,6 +2,7 @@
 
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
+import { HOME } from "@/app/ui/places";
 import { fill } from "@/lib/i18n";
 import { LIVE_PARAMS, formatShare, formatYearlyRate, type PriceInfo } from "@/lib/potosi";
 import { useCloseDelay } from "./figures";
@@ -83,7 +84,7 @@ export function Closing() {
       <div className="flex w-full flex-col gap-6 max-lg:order-2 lg:gap-8">
         <h2 className={`font-serif font-semibold ${styles.statement}`}>{entered ? t.closing.back : t.closing.title}</h2>
         <div className="flex flex-col gap-2.5 lg:max-w-[360px]">
-          <ButtonLink href={entered ? "/bonds" : "/login"} look="primary" testId="enter-end-start">
+          <ButtonLink href={entered ? HOME : "/login"} look="primary" testId="enter-end-start">
             {entered ? t.resume : t.begin}
           </ButtonLink>
           <ButtonLink href="/proof" look="outlined" testId="enter-proof">

@@ -8,17 +8,16 @@ import { SCALE, type Locale } from "../../lib/potosi";
 import { fill } from "../../lib/i18n";
 import { COPY } from "../../lib/i18n/load";
 import { LIVE, bondsOf } from "./mode";
-import { enterTest, fits, goPlace, pressAdjust, receiptHash, solidOnes, tid } from "./nav";
+import { enterEarn, fits, goPlace, pressAdjust, receiptHash, solidOnes, tid } from "./nav";
 
 test.skip(LIVE, "the same rules on testnet are in first-path.spec.ts");
 
 const headline = (page: Page) => page.getByRole("heading", { level: 1 }).filter({ visible: true });
 const units = (whole: number) => BigInt(whole) * SCALE;
 
-/** An account with 1,000 free bonds, at the first place. */
+/** An account with 1,000 free bonds, at Earn. */
 async function withBonds(page: Page) {
-  await enterTest(page);
-  await expect(page).toHaveURL(/\/bonds$/);
+  await enterEarn(page);
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-sell")).toBeVisible();
 }
@@ -52,7 +51,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await expect(await solidOnes(page)).toHaveCount(1);
       await expect(tid(page, "enter-test")).toBeInViewport({ ratio: 1 });
       await tid(page, "enter-test").click();
-      await expect(page).toHaveURL(/\/bonds$/);
+      await expect(page).toHaveURL(/\/account$/);
       await page.goto("/start");
       for (const [step, button] of [[1, "get-bonds"], [2, "deposit-submit"], [3, "get-submit"]] as const) {
         await expect(tid(page, "start-step")).toHaveText(fill(copy.start.step, { step, total: 3 }));
@@ -64,6 +63,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       }
       await expect(tid(page, "receipt-amount")).toHaveText("$300");
       await tid(page, "back-to-account").click();
+      await goPlace(page, "bonds");
       for (const id of ["value", "yearly-rate", "growth-empty", "owed"]) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
       await expect(await solidOnes(page)).toHaveCount(1);
       await goPlace(page, "loan");
@@ -94,7 +94,7 @@ for (const locale of ["es", "en"] as const satisfies readonly Locale[]) {
       await page.goto("/deposit");
       await tid(page, "deposit-amount").fill("7");
       await tid(page, "back").click();
-      await expect(page).toHaveURL(/\/bonds$/);
+      await expect(page).toHaveURL(/\/account$/);
       await page.goBack();
       await expect(page).toHaveURL(/\/deposit$/);
       await expect(tid(page, "deposit-amount")).toHaveValue("600");

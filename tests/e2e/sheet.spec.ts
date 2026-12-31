@@ -6,7 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MockWorld, ORACLE_NAMES, SCALE } from "../../lib/potosi";
 import { LIVE, bondsOf } from "./mode";
-import { enterTest, fits, goPlace, pressAdjust, receiptHash, solidOnes, tid } from "./nav";
+import { enterEarn, expectDollars, fits, goPlace, pressAdjust, receiptHash, solidOnes, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 
@@ -20,7 +20,7 @@ async function failPrices(page: Page) {
 
 test.beforeEach(async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
-  await enterTest(page);
+  await enterEarn(page);
   await expect(tid(page, "get-bonds")).toBeVisible();
 });
 
@@ -89,7 +89,8 @@ test("dollars that the account holds are sent to an address, and the debt stays 
   await tid(page, "get-submit").click();
   await tid(page, "back-to-account").click();
   await goPlace(page, "account");
-  await expect(tid(page, "held")).toHaveText("$300.00");
+  await expect(tid(page, "held")).toHaveText("$1,085.00");
+  await expectDollars(page, "$300.00");
   await tid(page, "go-send").click();
   await expect(tid(page, "send-submit")).toHaveAttribute("aria-disabled", "true");
   await tid(page, "send-test").click();
@@ -103,7 +104,8 @@ test("dollars that the account holds are sent to an address, and the debt stays 
   await expect(tid(page, "receipt-party")).toHaveText(to);
   await expect(tid(page, "receipt-dollars")).toHaveText("$275.00");
   await tid(page, "back-to-account").click();
-  await expect(tid(page, "held")).toHaveText("$275.00");
+  await expectDollars(page, "$275.00");
+  await expect(tid(page, "held")).toHaveText("$1,060.00");
   await expect(tid(page, "operation").first()).toHaveAttribute("data-kind", "send");
   await expect(tid(page, "operation").first()).toContainText(`You sent dollars`);
   await expect(tid(page, "operation").first()).toContainText(to);
@@ -286,7 +288,7 @@ test("no action of the first screens is underlined, and each is tall enough for 
   await check("go-how");
 });
 
-test("the two actions of the first place stay in reach of a thumb, and selling frees what it needs and pays what it said", async ({ page, isMobile }) => {
+test("the two actions of Earn stay in reach of a thumb, and selling frees what it needs and pays what it said", async ({ page, isMobile }) => {
   await tid(page, "get-bonds").click();
   for (const id of ["buy-bonds", "go-sell"]) await expect(tid(page, id)).toBeInViewport({ ratio: 1 });
   if (isMobile) {
@@ -308,7 +310,7 @@ test("the two actions of the first place stay in reach of a thumb, and selling f
   await expect(tid(page, "receipt-kept")).toHaveText("900 bonds");
   await tid(page, "back-to-account").click();
   await goPlace(page, "account");
-  await expect(tid(page, "held")).toHaveText(paid);
+  await expectDollars(page, paid);
   expect(await bondsOf(page, null)).toMatchObject({ wallet: 0n, kept: 900n * SCALE, owed: 0n });
 });
 
@@ -356,9 +358,10 @@ test("the account shows its movements by day, and the whole list is a page of it
   await expect(tid(page, "place-bar").or(tid(page, "place-links"))).toHaveCount(0);
   await tid(page, "back").click();
   await expect(page).toHaveURL(/\/account$/);
-  // From inside, the brand leads to the first place.
+  // From inside, the brand leads to Home.
+  await goPlace(page, "loan");
   await tid(page, "brand").click();
-  await expect(page).toHaveURL(/\/bonds$/);
+  await expect(page).toHaveURL(/\/account$/);
 });
 
 test("the legend of the chart opens with the keyboard", async ({ page }) => {

@@ -102,7 +102,7 @@ describe.each(LOCALES)("one tap, in %s", (locale) => {
     act(() => tries[0].step("confirming"));
     expect(line()).toBe(t.confirming);
     await act(async () => tries[0].pass());
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
     expect(enter).toHaveBeenCalledTimes(1);
     expect(enter.mock.calls[0][0]).toBe(0n);
   });
@@ -116,7 +116,7 @@ describe.each(LOCALES)("one tap, in %s", (locale) => {
     await waitFor(() => expect(tries).toHaveLength(2), { timeout: 4_000 });
     expect(line()).toBe(t.retrying);
     await act(async () => tries[1].pass());
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
   });
 
   it("says what failed after the second try, and a new press starts again", async () => {
@@ -132,7 +132,7 @@ describe.each(LOCALES)("one tap, in %s", (locale) => {
     await userEvent.click(button());
     expect(screen.queryByRole("alert")).toBeNull();
     await act(async () => tries[2].pass());
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
   });
 });
 
@@ -147,5 +147,5 @@ it("does not lose a press that comes before the app has loaded", async () => {
     </CopyProvider>,
   );
   fireEvent.click(screen.getByTestId("enter-test"));
-  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
 });

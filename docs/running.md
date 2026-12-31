@@ -457,7 +457,7 @@ On https://potosi-lemon.vercel.app/login, once for each of the three:
 
 1. Enter with the button of the table. For **Use my wallet**, set the extension to testnet first, and choose it in the list. For **Use my fingerprint or face**, choose **Create one** the first time.
 2. **Get 1,000 test bonds**. In **Loan**, **Borrow**, which sets the bonds aside and then lends: two confirmations. Then **Give back** with **Max**, and on that receipt **Release my bonds** with **Max**. All of it is needed, in one account.
-3. Copy the account's address, which starts with `G` (**Account**, **Receive**, **Copy the address**), and run the one that fits, in a clone:
+3. Copy the account's address, which starts with `G` (**Home**, **Receive**, **Copy the address**), and run the one that fits, in a clone:
 
    ```bash
    pnpm real-run:record --kind pollar-google --account <G...> --by "<name or handle>" --device "<phone, browser>" --site https://potosi-lemon.vercel.app

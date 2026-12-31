@@ -21,8 +21,9 @@ export const pt: Copy = {
     adjust: "Títulos separados",
     send: "Enviar dólares",
     receive: "Receber dólares",
-    movements: "Movimentações",
-    settings: "Ajustes",
+    movements: "Atividade",
+    have: "O que você tem",
+    settings: "Perfil e ajustes",
     yield: "Como seus títulos rendem",
     start: "Primeiros passos",
     free: "Títulos livres",
@@ -37,7 +38,7 @@ export const pt: Copy = {
     note: { mock: "Simulação, sem dinheiro real", testnet: "Demo com dinheiro de teste" },
     back: "Voltar",
     home: "Potosí, início",
-    toAccount: "Potosí, ir para seus títulos",
+    toAccount: "Potosí, ir para o Início",
     language: "Idioma",
     network: {
       mock: "Simulação",
@@ -48,8 +49,8 @@ export const pt: Copy = {
     dark: "Modo escuro",
     /** The bar of places: the name of the bar, and one word for each. */
     menu: "Seções",
-    nav: { bonds: "Títulos", loan: "Empréstimo", account: "Conta" },
-    settings: "Ajustes",
+    nav: { bonds: "Render", loan: "Empréstimo", account: "Início" },
+    settings: "Perfil e ajustes",
   },
   footer: {
     label: "Mais do Potosí",
@@ -361,7 +362,7 @@ export const pt: Copy = {
       buy: "Os títulos são comprados com dólares, de quem os emite ou em um mercado, e depois aparecem aqui.",
     },
     noneYet: "Aqui vai aparecer tudo o que você fizer, como comprar títulos, pedir dólares ou devolvê-los, cada coisa com seu recibo.",
-    noOperations: "Não conseguimos ler suas movimentações.",
+    noOperations: "Não conseguimos ler sua atividade.",
   },
   bonds: {
     title: "Seus títulos",
@@ -454,7 +455,7 @@ export const pt: Copy = {
     key: "A chave da sua conta",
     through: "Por meio do Pollar, o serviço com que se entra no Potosí.",
     custody: { google: "O Pollar guarda a chave desta conta, na rede de teste.", passkey: "O Pollar guarda a chave desta conta, na rede de teste, e assina quando você confirma com a digital ou o rosto.", wallet: "A chave continua na sua carteira." },
-    about: "São dólares digitais do Potosí, o token",
+    about: "Seus dólares são dólares digitais do Potosí, o token",
     ticker: "PTSI",
     aboutContract: "Uma carteira ou um explorador de blocos pode não listá-lo nem mostrar esse nome. O saldo pode ser lido no contrato dele:",
     aboutSimulated: "Aqui são simulados: não há contrato.",
@@ -470,8 +471,15 @@ export const pt: Copy = {
     usdc: "o USDC de teste do balcão, um token nosso, não o da Circle",
     send: "Enviar",
     receive: "Receber",
-    movements: "Movimentações",
-    all: "Ver todas",
+    /** What the figure of Home is made of, behind the figure. */
+    parts: { bonds: "Títulos", dollars: "Dólares", owed: "Você deve" },
+    address: "Seu endereço",
+    copy: "Copiar",
+    /** The two cards of Home: what the bonds earn, and what can be borrowed. */
+    earn: { title: "Render", none: "Os títulos do Tesouro rendem {rate} ao ano.", some: "Títulos {value} · {rate} ao ano" },
+    borrow: { title: "Pedir emprestado", first: "Primeiro consiga títulos.", upTo: "Até {amount}. Sem juros.", owed: "Você deve {owed}", more: "Até {amount} a mais" },
+    movements: "Atividade",
+    all: "Ver tudo",
   },
   send: {
     title: "Para quem você envia dólares?",
@@ -750,7 +758,6 @@ export const pt: Copy = {
     two: "Sua carteira vai pedir duas assinaturas.",
     twoPasskey: "Seu dispositivo vai pedir a digital ou o rosto duas vezes.",
     passkey: "Se o seu dispositivo pedir, confirme com a digital ou o rosto.",
-    gotBonds: "Você recebeu {bonds} de teste.",
     confirm: {
       title: "Você confirma esta operação?",
       text: "É a que você acabou de pedir no Potosí. Se o que for assinado for outra coisa, não a enviamos.",
@@ -920,9 +927,9 @@ export const pt: Copy = {
   },
   /** Who is here, how the app looks, and everything that is not on the main path. */
   settings: {
-    title: "Ajustes",
+    title: "Perfil e ajustes",
+    profile: "Perfil",
     dark: "Modo escuro",
-    testBonds: "Receber títulos de teste",
     language: "Idioma",
     check: "Comprovar",
     proof: "O último empréstimo na rede",
@@ -932,7 +939,7 @@ export const pt: Copy = {
   },
   /** Every operation of the account, by day. */
   movements: {
-    title: "Movimentações",
+    title: "Atividade",
     none: "Ainda não há nada",
     today: "Hoje",
     yesterday: "Ontem",

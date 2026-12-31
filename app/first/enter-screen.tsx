@@ -2,6 +2,7 @@
 
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
+import { HOME } from "@/app/ui/places";
 import type { PriceInfo } from "@/lib/potosi";
 import { OneProblem } from "./action-button";
 import { HeroPicture } from "./hero-picture";
@@ -36,7 +37,7 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
             <OneProblem>
               <PriceNotice at="first" />
               {account !== null ? (
-                <ButtonLink href="/bonds" look="primary" testId="enter-resume">
+                <ButtonLink href={HOME} look="primary" testId="enter-resume">
                   {t.resume}
                 </ButtonLink>
               ) : (

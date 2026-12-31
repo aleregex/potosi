@@ -203,7 +203,7 @@ describe("the way back", () => {
     const { useCameFrom } = await import("@/app/ui/places");
     const From = () => <p data-testid="from">{useCameFrom()}</p>;
     render(<From />);
-    expect(await text("from")).toBe("/bonds");
+    expect(await text("from")).toBe("/account");
   });
 });
 

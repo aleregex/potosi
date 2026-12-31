@@ -5,12 +5,12 @@
  */
 import { expect, test } from "@playwright/test";
 import { LIVE } from "./mode";
-import { enterTest, fits, goPlace, tid } from "./nav";
+import { enterEarn, fits, goPlace, tid } from "./nav";
 
 test.skip(LIVE, "says nothing about the network");
 
 test("a helper is turned on from the loan, gives dollars back, and is turned off", async ({ page }) => {
-  await enterTest(page);
+  await enterEarn(page);
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-sell")).toBeVisible();
   await goPlace(page, "loan");

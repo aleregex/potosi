@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useRef } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
@@ -24,8 +24,8 @@ export function useBondSource(operations: readonly Activity[] | null) {
 /** The desk takes test USDC: only where the bonds are test ones too. */
 export const sellsHere = (client: { sellsBonds: boolean } | null, faucet: boolean) => faucet && client?.sellsBonds === true;
 
-/** Asks the faucet for a thousand test bonds. `tell` says at the end that they arrived, where nothing on the screen would. */
-export function TestBondsButton({ statement, look, onAsk, disabled, tell = false, children }: { statement: Statement; look: keyof typeof BUTTON; onAsk?: () => void; disabled?: boolean; tell?: boolean; children?: (name: string) => ReactNode }) {
+/** Asks the faucet for a thousand test bonds. */
+export function TestBondsButton({ statement, look, onAsk }: { statement: Statement; look: keyof typeof BUTTON; onAsk?: () => void }) {
   const { copy, locale } = useCopy();
   const { takeTestBonds } = usePotosi();
   const { bonds } = useFigures();
@@ -41,10 +41,9 @@ export function TestBondsButton({ statement, look, onAsk, disabled, tell = false
 
   const name = fill(copy.account.trial.submit, { bonds: formatWhole(TEST_WALLET_BONDS, locale) });
   const given = { bonds: bonds(TEST_WALLET_BONDS) };
-  const { doing, gotBonds } = copy.progress;
   return (
-    <ActionButton testId="get-bonds" look={look} action={take} disabled={disabled} doing={{ title: fill(doing.testBonds, given), steps: ["network"], done: tell ? fill(gotBonds, given) : undefined }}>
-      {children === undefined ? name : children(name)}
+    <ActionButton testId="get-bonds" look={look} action={take} doing={{ title: fill(copy.progress.doing.testBonds, given), steps: ["network"] }}>
+      {name}
     </ActionButton>
   );
 }

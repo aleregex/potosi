@@ -25,8 +25,6 @@ export interface Doing {
   steps: readonly StepName[];
   /** How many times it has to be signed, when that is not once for each step. */
   signatures?: number;
-  /** What it says at the end, where no receipt follows and the screen under it does not tell. */
-  done?: string;
 }
 
 /** How an operation is going. */
@@ -35,7 +33,7 @@ interface Run {
   doing: Doing;
   /** The step that is being sent. */
   at: StepName;
-  state: "working" | "done" | "failed";
+  state: "working" | "failed";
   problem: { error: unknown; text: string } | null;
   /** Presses the same button again. */
   again: () => void;
@@ -48,8 +46,8 @@ export interface Progress {
   start: (doing: Doing, again: () => void, rest: () => void) => void;
   step: (at: StepName) => void;
   fail: (error: unknown, text: string) => void;
-  /** It went well. Stays with `done` when that is all there is to see. */
-  end: (done?: string) => void;
+  /** It went well: what comes next, or the screen under it, tells. */
+  end: () => void;
   clear: () => void;
 }
 
@@ -66,7 +64,7 @@ export function useProgress(): Progress {
       },
       step: (at) => setRun((now) => now && { ...now, at }),
       fail: (error, text) => setRun((now) => now && { ...now, state: "failed", problem: { error, text } }),
-      end: (done) => setRun((now) => (now === null || done === undefined ? null : { ...now, state: "done" })),
+      end: () => setRun(null),
       clear,
     }),
     [clear],
@@ -162,13 +160,13 @@ export const HEADLINE = "text-balance font-serif text-title font-semibold leadin
  * of the form: what is being done, what the visitor has to do, and the steps.
  * What went wrong is said here too, with the way to try again and the way back.
  */
-export function ProgressView({ run, clear, onDone }: { run: Run; clear: () => void; onDone: () => void }) {
+export function ProgressView({ run, clear }: { run: Run; clear: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   // What was pressed is covered: the keyboard and the reading go on from here.
   useEffect(() => box.current?.focus({ preventScroll: true }), [run.state]);
   return (
     <div ref={box} tabIndex={-1} data-testid="progress" data-state={run.state} className="flex min-h-[330px] flex-col justify-center gap-6 py-3 !outline-none">
-      {run.state === "working" ? <Under run={run} /> : run.state === "done" ? <Well run={run} onDone={onDone} /> : <Failed run={run} clear={clear} />}
+      {run.state === "working" ? <Under run={run} /> : <Failed run={run} clear={clear} />}
     </div>
   );
 }
@@ -290,23 +288,6 @@ function Failed({ run: { doing, at, problem, again, rest }, clear }: { run: Run;
   );
 }
 
-function Well({ run: { doing }, onDone }: { run: Run; onDone: () => void }) {
-  const { copy } = useCopy();
-  return (
-    <>
-      <div role="status" className={CENTERED}>
-        <Mark name="done" className="mb-3 size-16" />
-        <h2 className={HEADLINE} data-testid="progress-done-text">
-          {doing.done}
-        </h2>
-      </div>
-      <button type="button" data-testid="progress-done" onClick={onDone} className={`${BUTTON_SHAPE} ${BUTTON.primary}`}>
-        {copy.receipt.done}
-      </button>
-    </>
-  );
-}
-
 /**
  * Around the pages: what is pressed on one, and not in a sheet, shows its
  * operation in a dialog over it. The dialog can be put away while the operation
@@ -323,7 +304,7 @@ export function PageProgress({ children }: { children: ReactNode }) {
     <>
       <ProgressContext.Provider value={progress}>{children}</ProgressContext.Provider>
       <Shell open={run !== null && !away} turn={run?.id} label={run?.doing.title ?? copy.pending.running} testId="progress-dialog" onClose={() => (run?.state === "working" ? setHidden(run.id) : clear())}>
-        {run === null ? null : <ProgressView key={run.id} run={run} clear={clear} onDone={clear} />}
+        {run === null ? null : <ProgressView key={run.id} run={run} clear={clear} />}
       </Shell>
       {away ? (
         <div className="fixed inset-x-0 bottom-[calc(var(--bar)+12px)] z-20 mx-auto w-fit">

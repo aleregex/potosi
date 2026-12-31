@@ -9,7 +9,7 @@ import { fill, type Locale } from "../../lib/i18n";
 import { SCALE, TEST_USDC, bondsFor, formatCount, formatWhole } from "../../lib/potosi";
 import { INITIAL_NAV } from "../../lib/potosi/mock/world";
 import { LIVE, bondsOf } from "./mode";
-import { enterTest, fits, goPlace, pressLeave, receiptHash, solidOnes, tid } from "./nav";
+import { enterEarn, fits, goPlace, pressLeave, receiptHash, solidOnes, tid } from "./nav";
 
 test.skip(LIVE, "The desk is not part of the testnet suite.");
 
@@ -38,7 +38,7 @@ for (const locale of ["es", "en"] as const) {
 
     test("somebody with no bonds buys some with test USDC, and one press also deposits them", async ({ page }) => {
       const t = COPY[locale];
-      await enterTest(page);
+      await enterEarn(page);
       await expect(tid(page, "get-bonds")).toBeVisible();
       await expect(tid(page, "buy-bonds")).toHaveText(t.bonds.withUsdc);
       await looksRight(page);
@@ -83,6 +83,8 @@ for (const locale of ["es", "en"] as const) {
 
       await expect(tid(page, "receipt-next")).toHaveCount(0);
       await tid(page, "back-to-account").click();
+      await expect(page).toHaveURL(/\/account$/);
+      await goPlace(page, "bonds");
       await expect(tid(page, "row-bonds-figure")).toHaveText(received);
       await expect(tid(page, "buy-bonds")).toHaveText(t.bonds.buy);
       await looksRight(page);
@@ -95,9 +97,9 @@ for (const locale of ["es", "en"] as const) {
       await looksRight(page);
     });
 
-    test("bonds are bought from the first place and from the first step, and deposited both times", async ({ page }) => {
+    test("bonds are bought from Earn and from the first step, and deposited both times", async ({ page }) => {
       const t = COPY[locale];
-      await enterTest(page);
+      await enterEarn(page);
       await tid(page, "buy-bonds").click();
       await tid(page, "get-usdc").click();
       await tid(page, "buy-submit").click();
@@ -114,7 +116,7 @@ for (const locale of ["es", "en"] as const) {
       await tid(page, "leave-confirm").click();
       await tid(page, "enter-start").click();
       await tid(page, "enter-test").click();
-      await expect(page).toHaveURL(/\/bonds$/);
+      await expect(page).toHaveURL(/\/account$/);
       await page.goto("/start");
       await expect(tid(page, "buy-bonds")).toHaveText(t.bonds.withUsdc);
       await tid(page, "buy-bonds").click();
@@ -127,12 +129,12 @@ for (const locale of ["es", "en"] as const) {
   });
 }
 
-test("the desk has an address of its own, whose way back leads to the bonds", async ({ page }) => {
-  await enterTest(page);
+test("the desk has an address of its own, whose way back leads to Home", async ({ page }) => {
+  await enterEarn(page);
   await tid(page, "get-bonds").click();
   await expect(tid(page, "go-sell")).toBeVisible();
   await page.goto("/buy");
   await expect(tid(page, "buy-submit")).toBeVisible();
   await tid(page, "back").click();
-  await expect(page).toHaveURL(/\/bonds$/);
+  await expect(page).toHaveURL(/\/account$/);
 });

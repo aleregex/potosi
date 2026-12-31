@@ -20,7 +20,6 @@ import {
   type PollarStep,
 } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
-import { AccountScreen } from "./account-screen";
 import { EnterScreen } from "./enter-screen";
 import { LoginScreen } from "./login-screen";
 import { LoanScreen } from "./loan-screen";
@@ -136,7 +135,7 @@ describe("where one enters, with a key of Pollar's", () => {
     expect(now()).toBe(t.now.entering);
     // There is an account already: nothing is left to cancel.
     expect(screen.queryByTestId("login-cancel")).toBeNull();
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
     // It is not taken there twice, nor can the ways in be pressed again meanwhile.
     expect(router.replace).not.toHaveBeenCalled();
     expect(screen.getByTestId("enter-google").closest("[inert]")).toBeTruthy();
@@ -180,7 +179,7 @@ describe("where one enters, with a key of Pollar's", () => {
     expect(screen.getByTestId<HTMLDialogElement>("entering").open).toBe(true);
     expect(screen.getByTestId("login-page").hasAttribute("inert")).toBe(true);
     await act(async () => pass());
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
   });
 
   it("cancels with Esc what its button cancels", async () => {
@@ -196,7 +195,7 @@ describe("where one enters, with a key of Pollar's", () => {
     renderScreen(<LoginScreen />, { backend: standIn("google").backend, account: ME });
     expect(screen.getByTestId("login-now").textContent).toBe(COPY.en.login.now.entering);
     expect(screen.getByTestId("login-page").hasAttribute("inert")).toBe(true);
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/bonds"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/account"));
   });
 
   it("says that the service does not answer, and lets one try again or enter without it", async () => {
@@ -209,7 +208,7 @@ describe("where one enters, with a key of Pollar's", () => {
     await settle().fail("SignInUnavailable");
     await press("login-other");
     await press("enter-test");
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
   });
 
   it.each(["SignInCancelled", "PasskeyCancelled", "WalletDeclined"] as const)("is calm about %s", async (name) => {
@@ -272,14 +271,15 @@ describe("an account that came in through Pollar", () => {
   };
 
   it.each(["google", "wallet", "passkey"] as const)("says where the dollars are and who holds the key: %s", async (way) => {
-    inside(way, <AccountScreen />);
+    inside(way);
+    fireEvent.click(await screen.findByTestId("settings-profile"));
     const { through, custody, where } = COPY.en.money;
     expect((await screen.findByTestId("account-custody")).textContent).toBe(`${through} ${custody[way]}`);
-    // Behind the button beside the title, and not on the page.
-    expect(screen.getByTestId<HTMLDetailsElement>("held-info").open).toBe(false);
-    expect(screen.getByTestId("held-info").contains(screen.getByTestId("account-custody"))).toBe(true);
+    // In the profile, and not on the page.
+    expect(screen.getByTestId("sheet").contains(screen.getByTestId("account-custody"))).toBe(true);
+    expect(screen.getByTestId("profile-address").textContent).toBe(ME);
     // A session of before the names were kept does not have the one of its wallet.
-    expect(screen.getByTestId("held-where").textContent).toBe(`${ME} · ${way === "wallet" ? where.wallet : where.potosi}`);
+    expect(screen.getByTestId("held-where").textContent).toBe(way === "wallet" ? where.wallet : where.potosi);
   });
 
   it("leaves Pollar too when it leaves the account, with no warning that it is lost", async () => {

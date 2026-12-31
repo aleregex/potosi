@@ -1,0 +1,73 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useCopy } from "@/app/copy";
+import { Glyph } from "@/app/ui/icons";
+import { addressEnds } from "@/lib/potosi";
+import { shownHave } from "./account-screen";
+import { BUTTON } from "./action-button";
+import { useFigures } from "./figures";
+import { Screen, Title, Waiting } from "./parts";
+import { useCopied } from "./use-copied";
+import { useVisit } from "./use-statement";
+
+/** What the figure of Home is made of, line by line, and the address of the account. */
+export function HaveSheet() {
+  const { copy } = useCopy();
+  const { money } = useFigures();
+  const visit = useVisit();
+  if (visit === null) return <Waiting />;
+  const { statement, account } = visit;
+  const have = shownHave(statement.have);
+  const { parts, title } = copy.money;
+  return (
+    <Screen intro={<Title>{copy.meta.have}</Title>}>
+      <dl className="flex flex-col gap-2.5 text-body">
+        <Part testId="have-bonds" name={parts.bonds} figure={money(statement.value)} />
+        <Part testId="have-dollars" sign="+" name={parts.dollars} figure={money(account.balances.ptsi)} />
+        <Part testId="have-owed" sign="−" name={parts.owed} figure={money(statement.owed)} />
+        <div className="border-t border-edge pt-2.5 text-lead font-semibold">
+          <Part testId="have-total" sign="=" name={title} figure={money(have)} tone={have < 0n ? "text-danger" : ""} />
+        </div>
+      </dl>
+      <Address address={account.address} />
+    </Screen>
+  );
+}
+
+const Part = ({ sign, name, figure, testId, tone = "" }: { sign?: ReactNode; name: string; figure: string; testId: string; tone?: string }) => (
+  <div data-testid={testId} className="flex items-baseline gap-2">
+    <span aria-hidden="true" className="numeric w-4 shrink-0 text-muted">
+      {sign}
+    </span>
+    <dt className="flex-1">{name}</dt>
+    <dd className={`numeric whitespace-nowrap ${tone}`}>{figure}</dd>
+  </div>
+);
+
+/** The two ends of the address, with a button that copies all of it. Where the browser refuses, all of it is shown to copy by hand. */
+function Address({ address }: { address: string }) {
+  const { copy } = useCopy();
+  const { state, copyIt, whole } = useCopied<HTMLSpanElement>(address);
+  const t = copy.receive;
+  const done = state === "copied";
+  return (
+    <section data-testid="have-address" className="flex flex-col gap-2 border-t border-line pt-4">
+      <h3 className="text-small font-semibold text-muted">{copy.money.address}</h3>
+      <div className="flex items-center justify-between gap-3">
+        <span ref={whole} title={address} className="code min-w-0 select-text break-all">
+          {state === "byHand" ? address : addressEnds(address)}
+        </span>
+        <button type="button" data-testid="have-copy" aria-label={done ? t.copied : t.copy} onClick={() => void copyIt()} className={`flex shrink-0 items-center gap-2 ${BUTTON.quiet}`}>
+          <Glyph name={done ? "check" : "copy"} className="size-4" />
+          <span aria-live="polite">{done ? t.copied : copy.money.copy}</span>
+        </button>
+      </div>
+      {state === "byHand" ? (
+        <p role="status" className="text-small text-muted">
+          {t.byHand}
+        </p>
+      ) : null}
+    </section>
+  );
+}

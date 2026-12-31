@@ -3,11 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MockClient, MockWorld, PotosiError, SCALE, TEST_USDC, TEST_WALLET_BONDS, mockBackend, type Backend, type Operation } from "@/lib/potosi";
 import { renderScreen } from "@/tests/render";
+import { AccountScreen } from "./account-screen";
 import { BondsScreen } from "./bonds-screen";
 import { LoanScreen } from "./loan-screen";
 import { MoveScreen } from "./move-screen";
 import { PageProgress } from "./progress";
-import { SettingsScreen } from "./settings-screen";
 
 const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ usePathname: () => "/account", useRouter: () => router }));
@@ -201,15 +201,23 @@ describe("when it does not go through", () => {
   });
 });
 
-describe("the test bonds of the settings", () => {
-  it("have the same screen, and say at the end that they came", async () => {
-    show(undefined, <SettingsScreen />);
+describe("the test bonds of Home", () => {
+  it("have the same screen, and once they come the page under it shows them", async () => {
+    world = new MockWorld();
+    let come = () => {};
+    const backend = mockBackend(world);
+    const takeTestBonds: Backend["takeTestBonds"] = async (address, amount) => {
+      await new Promise<void>((pass) => (come = pass));
+      return backend.takeTestBonds(address, amount);
+    };
+    show({ ...backend, takeTestBonds }, <AccountScreen />);
     await userEvent.click(await screen.findByTestId("get-bonds"));
     const dialog = screen.getByTestId<HTMLDialogElement>("progress-dialog");
-    expect((await within(dialog).findByTestId("progress-done-text")).textContent).toBe("Recibiste 1.000 bonos de prueba.");
-    expect(within(dialog).getByTestId("mark").dataset.mark).toBe("done");
-    await userEvent.click(within(dialog).getByTestId("progress-done"));
-    expect(dialog.open).toBe(false);
+    expect(dialog.open).toBe(true);
+    expect(within(dialog).getByTestId("progress-title").textContent).toBe("Pidiendo 1.000 bonos de prueba");
+    await act(async () => come());
+    await waitFor(() => expect(dialog.open).toBe(false));
+    await waitFor(() => expect(screen.getByTestId("held").textContent).toBe("$1.085,00"));
   });
 });
 

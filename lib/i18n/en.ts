@@ -22,8 +22,9 @@ export const en: Copy = {
     adjust: "Bonds set aside",
     send: "Send dollars",
     receive: "Receive dollars",
-    movements: "Movements",
-    settings: "Settings",
+    movements: "Activity",
+    have: "What you have",
+    settings: "Profile and settings",
     yield: "How your bonds earn",
     start: "First steps",
     free: "Bonds free",
@@ -38,7 +39,7 @@ export const en: Copy = {
     note: { mock: "Simulation, no real money", testnet: "Demo with test money" },
     back: "Back",
     home: "Potosí home",
-    toAccount: "Potosí, go to your bonds",
+    toAccount: "Potosí, go to Home",
     language: "Language",
     network: {
       mock: "Simulation",
@@ -49,8 +50,8 @@ export const en: Copy = {
     dark: "Dark mode",
     /** The bar of places: the name of the bar, and one word for each. */
     menu: "Sections",
-    nav: { bonds: "Bonds", loan: "Loan", account: "Account" },
-    settings: "Settings",
+    nav: { bonds: "Earn", loan: "Loan", account: "Home" },
+    settings: "Profile and settings",
   },
   footer: {
     label: "More of Potosí",
@@ -362,7 +363,7 @@ export const en: Copy = {
       buy: "Bonds are bought with dollars, from whoever issues them or on a market, and then they appear here.",
     },
     noneYet: "Everything you do will appear here, like buying bonds, borrowing dollars or giving them back, each with its receipt.",
-    noOperations: "We could not read your movements.",
+    noOperations: "We could not read your activity.",
   },
   bonds: {
     title: "Your bonds",
@@ -455,7 +456,7 @@ export const en: Copy = {
     key: "The key of your account",
     through: "Through Pollar, the service people sign in to Potosí with.",
     custody: { google: "Pollar holds the key of this account, on the test network.", passkey: "Pollar holds the key of this account, on the test network, and signs when you confirm with your fingerprint or face.", wallet: "The key stays in your wallet." },
-    about: "They are Potosí's digital dollars, the token",
+    about: "Your dollars are Potosí's digital dollars, the token",
     ticker: "PTSI",
     aboutContract: "A wallet or a block explorer may not list it or show that name. Its balance can be read from its contract:",
     aboutSimulated: "Here they are simulated: there is no contract.",
@@ -471,7 +472,14 @@ export const en: Copy = {
     usdc: "the desk's test USDC, a token of ours, not Circle's",
     send: "Send",
     receive: "Receive",
-    movements: "Movements",
+    /** What the figure of Home is made of, behind the figure. */
+    parts: { bonds: "Bonds", dollars: "Dollars", owed: "You owe" },
+    address: "Your address",
+    copy: "Copy",
+    /** The two cards of Home: what the bonds earn, and what can be borrowed. */
+    earn: { title: "Earn", none: "Treasury bonds earn {rate} a year.", some: "Bonds {value} · {rate} a year" },
+    borrow: { title: "Borrow", first: "Get bonds first.", upTo: "Up to {amount}. No interest.", owed: "You owe {owed}", more: "Up to {amount} more" },
+    movements: "Activity",
     all: "See all",
   },
   send: {
@@ -751,7 +759,6 @@ export const en: Copy = {
     two: "Your wallet will ask you to sign twice.",
     twoPasskey: "Your device will ask for your fingerprint or face twice.",
     passkey: "If your device asks, confirm with your fingerprint or face.",
-    gotBonds: "You received {bonds} to test with.",
     confirm: {
       title: "Do you confirm this operation?",
       text: "It is the one you just asked for in Potosí. If what gets signed were anything else, we do not send it.",
@@ -921,9 +928,9 @@ export const en: Copy = {
   },
   /** Who is here, how the app looks, and everything that is not on the main path. */
   settings: {
-    title: "Settings",
+    title: "Profile and settings",
+    profile: "Profile",
     dark: "Dark mode",
-    testBonds: "Get test bonds",
     language: "Language",
     check: "Check it",
     proof: "The last loan on the network",
@@ -933,7 +940,7 @@ export const en: Copy = {
   },
   /** Every operation of the account, by day. */
   movements: {
-    title: "Movements",
+    title: "Activity",
     none: "Nothing yet",
     today: "Today",
     yesterday: "Yesterday",

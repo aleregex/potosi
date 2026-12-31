@@ -17,7 +17,6 @@ import { LoanScreen } from "./loan-screen";
 import { LoginScreen } from "./login-screen";
 import { ReceiptScreen } from "./receipt-screen";
 import { RefusedScreen } from "./refused-screen";
-import { SettingsScreen } from "./settings-screen";
 
 const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => router }));
@@ -72,7 +71,7 @@ describe("screen 0, enter", () => {
     expect(await text("enter-note")).toContain("Nada de esto es dinero real");
     await waitFor(() => expect(screen.getByTestId("enter-test").getAttribute("aria-disabled")).toBeNull());
     await userEvent.click(screen.getByTestId("enter-test"));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
   });
 
   it("has no example of an account, and the coin of its picture is at its end", async () => {
@@ -153,13 +152,13 @@ describe("screen 0, enter", () => {
 
   it("leads whoever already has an account back to it", async () => {
     show(<EnterScreen />);
-    expect((await screen.findByTestId("enter-resume")).getAttribute("href")).toBe("/bonds");
+    expect((await screen.findByTestId("enter-resume")).getAttribute("href")).toBe("/account");
     expect(screen.queryByTestId("enter-start")).toBeNull();
   });
 
   it("takes whoever is inside from the ways in to the account", async () => {
     show(<LoginScreen />);
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/bonds"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/account"));
   });
 
   /** The ways in on testnet, with a wallet and a passkey under the test's control. */
@@ -245,17 +244,17 @@ describe("the three places", () => {
   const buttons = () => within(screen.getByTestId("main-buttons")).getAllByRole("button").map(({ dataset }) => dataset.testid);
   const copper = () => [...document.querySelectorAll<HTMLElement>("a, button")].filter(({ className }) => /(^| )bg-primary( |$)/.test(className)).map(({ dataset }) => dataset.testid);
 
-  it("have one figure each, and two buttons at most, the first one in copper", async () => {
+  it("have one figure each, and two buttons at most: the first one in copper, and neither of them at Home", async () => {
     take(300);
-    for (const [place, figure, value, two] of [
-      [<BondsScreen key="bonds" />, "value", "$1.085,00", ["buy-bonds", "go-sell"]],
-      [<LoanScreen key="loan" />, "available", "$676,50", ["go-get", "go-give-back"]],
-      [<AccountScreen key="account" />, "held", "$300,00", ["go-send", "go-receive"]],
+    for (const [place, figure, value, two, main] of [
+      [<BondsScreen key="bonds" />, "value", "$1.085,00", ["buy-bonds", "go-sell"], ["buy-bonds"]],
+      [<LoanScreen key="loan" />, "available", "$676,50", ["go-get", "go-give-back"], ["go-get"]],
+      [<AccountScreen key="account" />, "held", "$1.085,00", ["go-send", "go-receive"], []],
     ] as const) {
       const shown = show(place);
       expect(await text(figure)).toBe(value);
       expect(buttons()).toEqual(two);
-      expect(copper()).toEqual([two[0]]);
+      expect(copper()).toEqual(main);
       expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
       expect(screen.queryByTestId("go-more")).toBeNull();
       shown.unmount();
@@ -309,10 +308,9 @@ describe("the three places", () => {
     expect(await screen.findByTestId("withdraw-submit")).toBeTruthy();
   });
 
-  it("say on the account where the dollars are, and what the account did, newest first", async () => {
+  it("say at Home what the account did, newest first", async () => {
     take(300);
     show(<AccountScreen />, "en");
-    expect(await text("held-where")).toBe(`${ME} · in this browser`);
     await waitFor(() => expect(screen.getAllByTestId("operation").map((row) => row.dataset.kind)).toEqual(["mint", "deposit", "faucet"]));
     expect(within(screen.getByTestId("operations")).getByTestId("operations-day").textContent).toContain("Today");
   });
@@ -561,7 +559,7 @@ describe("without bonds", () => {
     expect((await screen.findByTestId("enter-test")).closest("main")!.textContent).toContain("Con dinero de prueba y sin registro.");
     await waitFor(() => expect(screen.getByTestId("enter-test").getAttribute("aria-disabled")).toBeNull());
     await userEvent.click(screen.getByTestId("enter-test"));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/bonds"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/account"));
     expect(fresh.balances(await enter.mock.results[0].value)).toEqual({ bond: 0n, ptsi: 0n });
   });
 });
@@ -710,13 +708,17 @@ describe("what each place offers", () => {
   });
 
   it("gives a thousand test bonds at a time until the account has had its share", async () => {
-    show(<SettingsScreen />);
+    run("deposit", 1_000);
+    const some = show(<MoveScreen kind="deposit" />);
     await userEvent.click(await screen.findByTestId("get-bonds"));
-    await waitFor(() => expect(world.balances(ME).bond).toBe(2_000n * SCALE));
-    act(() => void world.faucet(ME, 8_000n * SCALE));
-    // The row stays in the list, and says why it gives no more.
-    await waitFor(async () => expect(await text("get-bonds")).toContain("Esta cuenta ya recibió todos los bonos de prueba que se le pueden dar."));
-    expect(screen.getByTestId("get-bonds").getAttribute("aria-disabled")).toBe("true");
+    await waitFor(() => expect(world.balances(ME).bond).toBe(1_000n * SCALE));
+    some.unmount();
+    world.faucet(ME, 8_000n * SCALE);
+    run("deposit", 9_000);
+    show(<MoveScreen kind="deposit" />);
+    // It is not offered any more, and the screen says why.
+    await waitFor(() => expect(screen.getByRole("main").textContent).toContain("Esta cuenta ya recibió todos los bonos de prueba que se le pueden dar."));
+    expect(screen.queryByTestId("get-bonds")).toBeNull();
   });
 });
 

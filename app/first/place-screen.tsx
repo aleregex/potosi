@@ -4,8 +4,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
+import { Glyph } from "@/app/ui/icons";
 import { useRoom } from "@/app/ui/places";
 import { useFollowing } from "@/app/ui/use-reading";
+import { fill } from "@/lib/i18n";
 import type { ActivityFeed } from "@/lib/potosi";
 import { AccountSheet, useAccountSheet } from "./account-sheet";
 import { BANNER, BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
@@ -44,6 +46,8 @@ interface Parts {
   fills?: boolean;
   /** What comes after the buttons on a phone, and at the right where the window is wide. */
   after?: ReactNode;
+  /** Two narrower columns where the window is wide, for a place with no document. */
+  narrow?: boolean;
 }
 
 /** 95px are the header with the space around it, and 16 the gap before the bar. */
@@ -64,11 +68,11 @@ export function PlaceScreen({ path, children }: { path: string; children: (now: 
   const refresh = usePriceRefresh();
   if (visit === null) return <Reading />;
   const updating = refresh.state === "updating";
-  const { figure, saysPrice = false, document, fills = false, buttons, stacked = false, quiet, after } = children({ visit, sheet, operations: data, unread: failed, updating });
+  const { figure, saysPrice = false, document, fills = false, buttons, stacked = false, quiet, after, narrow = false } = children({ visit, sheet, operations: data, unread: failed, updating });
   return (
     <>
       <Page>
-        <main className="flex flex-1 flex-col gap-6 lg:grid lg:flex-none lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-[72px] lg:gap-y-7 lg:pt-6">
+        <main className={`flex flex-1 flex-col gap-6 lg:grid lg:flex-none lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-y-7 lg:pt-6 ${narrow ? "lg:mx-auto lg:w-full lg:max-w-[960px] lg:gap-x-14" : "lg:gap-x-[72px]"}`}>
           <div data-testid="first-view" className={`flex flex-col gap-4 lg:contents ${mode === "mainnet" ? "[--band:0px]" : "[--band:33px]"} ${fills ? FIRST_VIEW : ""}`}>
             <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
               {updating ? <PriceMessage {...refresh} at="room" /> : null}
@@ -161,15 +165,23 @@ interface Heading {
   title: string;
   /** Behind the button beside the title. */
   about?: ReactNode;
+  /** Instead of `about`: the sheet that the button and the figure itself open. */
+  opens?: string;
   testId: string;
 }
 
-function PlaceHeading({ now: { visit, sheet }, title, about, testId, children }: Heading & { children: ReactNode }) {
+function PlaceHeading({ now: { visit, sheet }, title, about, opens, testId, children }: Heading & { children: ReactNode }) {
+  const { copy } = useCopy();
   return (
     <section data-testid="certificate" className="flex flex-col gap-2">
       <div className="relative flex h-9 items-center justify-between gap-3">
         <div className="flex shrink-0 items-center gap-1">
           <h1 className="text-body font-medium text-muted">{title}</h1>
+          {opens === undefined ? null : (
+            <button type="button" data-testid={`${testId}-info`} aria-haspopup="dialog" aria-label={fill(copy.common.info, { what: title })} onClick={(event) => sheet.show(opens, event.currentTarget)} className="-my-3 grid size-11 shrink-0 place-items-center text-muted hover:text-ink">
+              <Glyph name="how" className="size-[18px]" />
+            </button>
+          )}
           {about === undefined ? null : (
             <Info about={title} testId={`${testId}-info`} side="below">
               {about}
@@ -183,14 +195,26 @@ function PlaceHeading({ now: { visit, sheet }, title, about, testId, children }:
   );
 }
 
-/** What the place is about, in one large figure with its cents smaller. A screen reader hears it whole. */
-export function PlaceFigure({ children, figure, ...heading }: Heading & { figure: string; children?: ReactNode }) {
+/** What the place is about, in one large figure with its cents smaller. A screen reader hears it whole. `under`: the figure is under zero, and in red. */
+export function PlaceFigure({ children, figure, under = false, ...heading }: Heading & { figure: string; under?: boolean; children?: ReactNode }) {
   const [, whole, cents] = /^(.*)([.,]\d\d)$/.exec(figure) ?? ["", figure, ""];
+  const { opens, testId, now } = heading;
+  const written = (
+    <>
+      {whole}
+      <span className={`text-[0.5em] tracking-[-0.02em] ${under ? "" : "text-muted"}`}>{cents}</span>
+    </>
+  );
   return (
     <PlaceHeading {...heading}>
-      <p className="numeric text-[56px] font-semibold leading-none tracking-[-0.04em] lg:text-[72px]" data-testid={heading.testId}>
-        {whole}
-        <span className="text-[0.5em] tracking-[-0.02em] text-muted">{cents}</span>
+      <p className={`numeric text-[56px] font-semibold leading-none tracking-[-0.04em] lg:text-[72px] ${under ? "text-danger" : ""}`} data-testid={testId}>
+        {opens === undefined ? (
+          written
+        ) : (
+          <button type="button" data-testid={`${testId}-open`} aria-haspopup="dialog" onClick={(event) => now.sheet.show(opens, event.currentTarget)} className="text-left">
+            {written}
+          </button>
+        )}
       </p>
       {children}
     </PlaceHeading>

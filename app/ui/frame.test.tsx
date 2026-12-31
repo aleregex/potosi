@@ -26,7 +26,7 @@ const BOTH = ["theme", "language"];
 const FOOT = ["/advanced", "/break-it", "/about"];
 
 describe("what is around a page", () => {
-  it("is the brand, the places and the gear in the three places", () => {
+  it("is the brand, the places and the profile in the three places", () => {
     renderScreen(ofAPlace);
     expect(around()).toEqual({ controls: [], foot: null });
     for (const id of ["brand", "place-links", "place-bar", "go-settings"]) expect(screen.getByTestId(id)).toBeTruthy();

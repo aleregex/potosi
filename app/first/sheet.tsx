@@ -123,7 +123,7 @@ export function Sheet({ state, label, children }: { state: SheetState; label: st
             <div key={view.turn} hidden={run !== null}>
               {children}
             </div>
-            {run === null ? null : <ProgressView key={`run-${run.id}`} run={run} clear={clear} onDone={close} />}
+            {run === null ? null : <ProgressView key={`run-${run.id}`} run={run} clear={clear} />}
           </ProgressContext.Provider>
         </SheetContext.Provider>
       )}
