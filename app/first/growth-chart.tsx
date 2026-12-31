@@ -6,7 +6,6 @@ import { fill } from "@/lib/i18n";
 import { SCALE, earningBars, earningsAt, formatBar, formatMoney, worthOf, type BarUnit, type EarningBar } from "@/lib/potosi";
 import type { useEarning } from "./earning";
 import { FINE } from "./figures";
-import { Info } from "./info";
 import { Block } from "./parts";
 import type { Visit } from "./use-statement";
 
@@ -19,8 +18,12 @@ const PLACE = "relative min-h-0 flex-1";
 const FILL = "absolute inset-0";
 const UNITS: BarUnit[] = ["day", "month", "year"];
 const COLUMNS = "grid auto-cols-fr grid-flow-col gap-1.5 sm:gap-2.5";
-/** What is not here yet: hardly there, slanted hairlines inside another one. */
-const AHEAD = "border border-line bg-[repeating-linear-gradient(135deg,transparent_0_6px,color-mix(in_srgb,var(--line)_60%,transparent)_6px_7px)]";
+/** What is not here yet: an outline with nothing in it. */
+const GHOST = "border border-edge";
+/** The outlines go away little by little: the further ahead, the less there is to say. */
+const fading = (ahead: number) => 0.6 - 0.07 * ahead;
+/** While nothing was earned there is nothing to compare the ghosts with, and they leave the most of the card empty. */
+const LOW = 0.55;
 
 interface Shown {
   visit: Visit;
@@ -28,11 +31,13 @@ interface Shown {
 }
 
 /**
- * What the account's bonds earn, a bar for each day, month or year. A solid
- * bar is what they really earned. What is still to come is a faint outline,
- * and says that it is only expected. Each unit has its two figures: what was
- * earned in the running one, and what a whole one brings at today's rate. While the history is read there are grey
- * bars, and an account without bonds has a sentence over bars that are only an outline.
+ * What the account's bonds earn, a bar for each day, month or year, with the
+ * running one in the middle. A solid bar is what they really earned. What is
+ * still to come is a ghost, an outline alone, and what was before the bonds is
+ * empty. The one strong figure is what was earned in the running one; a quiet
+ * line under it says what a whole one brings at today's rate. While the history
+ * is read there are grey bars, and an account without bonds has a sentence over
+ * bars that are only an outline.
  */
 export function GrowthChart({ visit, earning }: Shown) {
   const { copy } = useCopy();
@@ -44,7 +49,7 @@ export function GrowthChart({ visit, earning }: Shown) {
         <p role="status" className="sr-only">
           {copy.account.growth.loading}
         </p>
-        <Block className="h-5 w-1/2" />
+        <Block className="h-14 w-1/2" />
         <div aria-hidden="true" className={PLACE}>
           <div className={`${COLUMNS} ${FILL} items-end`}>
             {[30, 45, 38, 60, 52, 70, 64, 80, 74, 88].map((height) => (
@@ -92,6 +97,8 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
 
   const single = of === "one";
   const running = bars.findIndex(({ when }) => when === "now");
+  // Before the bonds came there is nothing to read.
+  const first = bars.findIndex(({ when }) => when !== "before");
   const index = picked ?? running;
   // Until something is known of the bonds, the running one is only expected too.
   const isAhead = ({ when }: EarningBar) => when === "ahead" || known !== "all";
@@ -115,46 +122,30 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
     const box = event.currentTarget.getBoundingClientRect();
     if (box.width === 0) return;
     const at = Math.floor(((event.clientX - box.left) / box.width) * bars.length);
-    setPicked(Math.max(0, Math.min(bars.length - 1, at)));
+    setPicked(Math.max(first, Math.min(bars.length - 1, at)));
   }
 
   return (
-    <figure data-testid="growth" data-of={of} data-known={known} data-unit={unit} className={`${CARD} ${HEIGHT} gap-3 p-4 lg:p-5`}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-body font-semibold">{t.title}</h2>
-        <Info about={t.title} testId="growth-info">
-          <ul className="flex flex-col gap-2" data-testid="growth-legend">
-            {known === "all" ? (
-              <li className="flex items-center gap-2.5">
-                <span aria-hidden="true" className="size-3 shrink-0 bg-positive" />
-                {t.earned}
-              </li>
-            ) : null}
-            <li className="flex items-center gap-2.5">
-              <span aria-hidden="true" className={`size-3 shrink-0 ${AHEAD} border-muted`} />
-              {t.expected}
-            </li>
-          </ul>
-        </Info>
-      </div>
-      <figcaption className="flex items-end justify-between gap-3">
-        <span className="flex shrink-0 flex-col">
-          <span data-testid="growth-caption" className="text-note text-muted">
-            {captionOf(shown)}
-          </span>
-          <span data-testid="growth-gained" className={`numeric text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] lg:text-[40px] ${isAhead(shown) ? "text-muted" : "text-positive"}`}>
-            {amountOf(shown)}
-          </span>
+    <figure data-testid="growth" data-of={of} data-known={known} data-unit={unit} aria-label={t.title} className={`${CARD} ${HEIGHT} gap-3 p-4 lg:p-5`}>
+      <figcaption className="flex flex-col">
+        <span data-testid="growth-caption" className="text-note text-muted">
+          {captionOf(shown)}
         </span>
-        {/* Beside what is itself only expected the projection would say the same twice. */}
+        <span data-testid="growth-gained" className={`numeric text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] lg:text-[40px] ${isAhead(shown) ? "text-muted" : "text-positive"}`}>
+          {amountOf(shown)}
+        </span>
+        {/* Beside what is itself only expected the projection would say the same twice. Its line stays, so that nothing moves. */}
         {known !== "all" ? (
-          <span className="max-w-[230px] text-note leading-[1.35]" data-testid={known === "new" ? "growth-empty" : "growth-unknown"}>
+          <span className="text-note leading-[1.35] text-muted" data-testid={known === "new" ? "growth-empty" : "growth-unknown"}>
             {known === "new" ? t.fresh : copy.yield.noHistory}
           </span>
-        ) : isAhead(shown) ? null : (
-          <span className="flex flex-col items-end pb-1 text-right text-muted" data-testid="growth-whole">
-            <span className="text-note">{whole.caption}</span>
-            <span className="numeric text-lead font-medium">{whole.amount}</span>
+        ) : (
+          <span className="min-h-[1.35em] text-note leading-[1.35] text-muted">
+            {isAhead(shown) ? null : (
+              <span data-testid="growth-whole">
+                {whole.caption} <span className="numeric">{whole.amount}</span>
+              </span>
+            )}
           </span>
         )}
       </figcaption>
@@ -170,12 +161,12 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
       >
         <div role="img" aria-label={fill(single ? t.chartOne : t.chart, { read: said(bars[running]) })} data-testid="growth-bars" className={`${COLUMNS} ${FILL}`}>
           {bars.map((bar, at) => (
-            <Bar key={bar.from} bar={bar} ahead={isAhead(bar)} read={at === index} />
+            <Bar key={bar.from} bar={bar} ahead={isAhead(bar)} read={at === index} further={at - running} tall={known === "all" ? 1 : LOW} />
           ))}
         </div>
         <input
           type="range"
-          min={0}
+          min={first}
           max={bars.length - 1}
           step={1}
           value={index}
@@ -217,13 +208,31 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
   );
 }
 
-/** What is expected, hollow, with what was really earned solid inside it. */
-function Bar({ bar, ahead, read }: { bar: EarningBar; ahead: boolean; read: boolean }) {
+/** What is expected, hollow, with what was really earned solid inside it. A place from before the bonds has neither. */
+function Bar({ bar, ahead, read, further, tall }: { bar: EarningBar; ahead: boolean; read: boolean; further: number; tall: number }) {
   const { earnedShare, expectedShare, when } = bar;
+  const kind = when === "before" ? "none" : ahead ? "expected" : "earned";
   return (
-    <span data-testid="growth-bar" data-when={when} data-kind={ahead ? "expected" : "earned"} className={`relative block h-full ${read ? "bg-desk" : ""}`}>
-      {ahead || when === "now" ? <span className={`absolute inset-x-0 bottom-0 border-b-0 ${AHEAD}`} style={{ height: `${expectedShare * 100}%` }} /> : null}
-      {ahead ? null : <span className="absolute inset-x-0 bottom-0 min-h-[2px] bg-positive" style={{ height: `${earnedShare * 100}%` }} />}
+    <span data-testid="growth-bar" data-when={when} data-kind={kind} className={`relative block h-full ${read ? "bg-desk" : ""}`}>
+      {kind === "expected" || when === "now" ? <span data-testid="growth-ghost" className={`absolute inset-x-0 bottom-0 border-b-0 ${GHOST}`} style={{ height: `${expectedShare * tall * 100}%`, opacity: fading(further) }} /> : null}
+      {kind === "earned" ? <span data-testid="growth-earned" className="absolute inset-x-0 bottom-0 min-h-[2px] bg-positive" style={{ height: `${earnedShare * 100}%` }} /> : null}
     </span>
+  );
+}
+
+/** What the bars mean, and that nothing ahead is guaranteed: with what explains the figure of the place. */
+export function GrowthLegend() {
+  const t = useCopy().copy.account.growth;
+  return (
+    <ul className="flex flex-col gap-2" data-testid="growth-legend">
+      <li className="flex items-center gap-2.5">
+        <span aria-hidden="true" className="size-3 shrink-0 bg-positive" />
+        {t.earned}
+      </li>
+      <li className="flex items-center gap-2.5">
+        <span aria-hidden="true" className={`size-3 shrink-0 ${GHOST}`} />
+        {t.expected}
+      </li>
+    </ul>
   );
 }

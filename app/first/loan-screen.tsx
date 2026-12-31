@@ -15,13 +15,13 @@ import { PlaceButton, PlaceFigure, PlaceRow, PlaceScreen, PlaceWords, type AtPla
 
 /** Loan: how much can be borrowed while nothing is owed, and with a debt how much that is, giving it back, and the bonds behind it. */
 export function LoanScreen() {
+  const { copy } = useCopy();
   return (
     <PlaceScreen path="/loan">
       {(now) => {
         const { statement } = now.visit;
         const owes = statement.owed > 0n;
         const none = statement.bonds === 0n && !owes;
-        const how = <How now={now} />;
         return {
           figure: owes ? <Debt now={now} /> : <Room now={now} none={none} />,
           // Over the line the sentence of the loan is about that, not about the price.
@@ -38,10 +38,9 @@ export function LoanScreen() {
             <div className="flex flex-col gap-6">
               <Backing now={now} />
               <HelperRow now={now} />
-              {how}
             </div>
           ) : undefined,
-          last: owes ? undefined : how,
+          how: { path: "/how", testId: "loan-how", text: copy.loan.how },
           narrow: true,
         };
       }}
@@ -137,15 +136,6 @@ function Backing({ now: { visit, sheet } }: { now: AtPlaceNow }) {
         {t.move}
       </PlaceRow>
     </section>
-  );
-}
-
-function How({ now: { sheet } }: { now: AtPlaceNow }) {
-  const { copy } = useCopy();
-  return (
-    <PlaceRow sheet={sheet} path="/how" testId="loan-how">
-      {copy.loan.how}
-    </PlaceRow>
   );
 }
 
