@@ -312,7 +312,8 @@ dialog.sheet {
 dialog.entering {
   position: fixed;
   inset: 0;
-  width: 100%;
+  /* The window's width, not the page's: where a scrollbar keeps its place, the page is narrower and a strip would stay uncovered. */
+  width: 100vw;
   height: 100%;
   max-width: none;
   max-height: none;
