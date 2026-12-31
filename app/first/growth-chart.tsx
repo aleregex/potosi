@@ -114,23 +114,6 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
 
   return (
     <figure data-testid="growth" data-of={of} data-known={known} data-none={none || undefined} data-unit={unit} aria-label={t.title} className={`${CARD} ${HEIGHT} gap-3 p-4 lg:p-5`}>
-      <div role="group" aria-label={t.label} data-testid="growth-views" className="grid grid-cols-4 border border-edge lg:inline-grid lg:self-start">
-        {VIEWS.map((one) => (
-          <button
-            key={one}
-            type="button"
-            data-testid={`growth-by-${one}`}
-            aria-pressed={one === view}
-            onClick={() => {
-              setView(one);
-              setPicked(null);
-            }}
-            className="h-8 truncate border-l border-edge px-2 text-[13px] font-medium leading-none text-ink outline-offset-[-3px] first:border-l-0 hover:bg-desk aria-pressed:bg-ink aria-pressed:text-surface lg:px-3"
-          >
-            {t.units[one]}
-          </button>
-        ))}
-      </div>
       {view === "projection" ? <Projection visit={visit} /> : null}
       <figcaption className={view === "projection" ? "hidden" : "flex flex-col"}>
         <span data-testid="growth-gained" className={`numeric text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] lg:text-[40px] ${isAhead(shown) ? "text-muted" : "text-positive"}`}>
@@ -194,6 +177,23 @@ function Drawn({ visit, read }: Pick<Shown, "visit"> & { read: Shown["earning"][
       </div>
       {single && view !== "projection" ? <p className="text-note text-muted">{t.one}</p> : null}
       {view === "projection" ? null : <GrowthLegend />}
+      <div role="group" aria-label={t.label} data-testid="growth-views" className="flex border border-edge lg:self-start">
+        {VIEWS.map((one) => (
+          <button
+            key={one}
+            type="button"
+            data-testid={`growth-by-${one}`}
+            aria-pressed={one === view}
+            onClick={() => {
+              setView(one);
+              setPicked(null);
+            }}
+            className="h-7 flex-auto whitespace-nowrap border-l border-edge px-1.5 text-[12.5px] font-medium leading-none text-ink outline-offset-[-3px] first:border-l-0 hover:bg-desk aria-pressed:bg-ink aria-pressed:text-surface lg:px-3"
+          >
+            {t.units[one]}
+          </button>
+        ))}
+      </div>
     </figure>
   );
 }
@@ -292,14 +292,14 @@ function Projection({ visit }: Pick<Shown, "visit">) {
           </span>
         ))}
       </div>
-      <ul className="flex min-w-0 gap-x-4 whitespace-nowrap text-note leading-[1.35] text-muted" data-testid="projection-note">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-note leading-[1.35] text-muted" data-testid="projection-note">
         <li className="flex shrink-0 items-center gap-1.5">
           <span aria-hidden="true" className="size-2.5 shrink-0 bg-positive" />
           {t.now.day}
         </li>
-        <li className="flex min-w-0 items-center gap-1.5">
+        <li className="flex items-start gap-1.5 [&>span:first-child]:mt-[3px]">
           <span aria-hidden="true" className={`size-2.5 shrink-0 ${GHOST}`} />
-          <span className="truncate">{t.projection.note}</span>
+          <span>{t.projection.note}</span>
         </li>
       </ul>
     </>
@@ -310,14 +310,14 @@ function Projection({ visit }: Pick<Shown, "visit">) {
 function GrowthLegend() {
   const t = useCopy().copy.account.growth;
   return (
-    <ul className="flex min-w-0 gap-x-4 whitespace-nowrap text-note leading-[1.35] text-muted" data-testid="growth-legend">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-note leading-[1.35] text-muted" data-testid="growth-legend">
       <li className="flex shrink-0 items-center gap-1.5">
         <span aria-hidden="true" className="size-2.5 shrink-0 bg-positive" />
         {t.earned}
       </li>
-      <li className="flex min-w-0 items-center gap-1.5">
+      <li className="flex items-start gap-1.5 [&>span:first-child]:mt-[3px]">
         <span aria-hidden="true" className={`size-2.5 shrink-0 ${GHOST}`} />
-        <span className="truncate">{t.expected}</span>
+        <span>{t.expected}</span>
       </li>
     </ul>
   );
