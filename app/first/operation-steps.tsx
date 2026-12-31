@@ -53,20 +53,16 @@ interface Operation {
  */
 export function OperationSteps({ name, faucet, questions, main, summary, note, notice, doing, action, explain, bare = false }: Operation) {
   const { copy } = useCopy();
-  const [at, setAt] = useState(0);
+  // `moved`: a press led to this step, and not the screen coming back.
+  const [{ at, moved }, setStep] = useState({ at: 0, moved: false });
   const box = useRef<HTMLDivElement>(null);
-  const moved = useRef(false);
   // Next.js keeps a screen that was left: the next visit starts at the first step.
-  useLayoutEffect(() => () => setAt(0), []);
+  useLayoutEffect(() => () => setStep({ at: 0, moved: false }), []);
   // The button that was pressed is gone: the keyboard and the reading go on from the new step.
   useEffect(() => {
-    if (moved.current) box.current?.focus();
-    moved.current = false;
-  }, [at]);
-  const go = (to: number) => {
-    moved.current = true;
-    setAt(to);
-  };
+    if (moved) box.current?.focus();
+  }, [at, moved]);
+  const go = (to: number) => setStep({ at: to, moved: true });
 
   const back = at === 0 ? undefined : () => go(at - 1);
   const question = questions[at] as Question | undefined;
