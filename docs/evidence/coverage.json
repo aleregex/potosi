@@ -492,8 +492,8 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2026-12-31T20:58:57.156Z",
-    "seconds": 89,
+    "date": "2026-12-31T22:16:43.603Z",
+    "seconds": 94,
     "totals": {
       "lines": {
         "total": 3723,
@@ -2962,7 +2962,7 @@
       "tests/unit/memos.test.ts": "a3f6342cf3f9f231bce3d8d77f453d857819b229eb62d534d59486fe1938e9c1",
       "tests/unit/mutation-parts.test.ts": "78347c8e69dd2c6566f7c77d432aead801da2164e561b840d470f04eaa50265a",
       "tests/unit/mutation.test.ts": "c7b906e7c5a09006ec03fbe23cf7b6573b7c49dd0ffa9682b3d03733cfa7dbe9",
-      "tests/unit/network-guard.test.ts": "69386fd43e97b25adb471b5f09bde364cee6aecbce5c99c2d62d3376de60bd88",
+      "tests/unit/network-guard.test.ts": "4b8ddebac5d3cafd7b9df1e1c50bfc18167fddff6cef25b7832fdead3403604c",
       "tests/unit/outside-cents.test.tsx": "53db3a1b43be0449211cd67d6a47203bb2f683a5454e2a665bf8d7ff123d79c7",
       "tests/unit/outside-growth.test.ts": "ceefd19150de9a56b9c4c7035a197adbfbeee95ac473d06a8ef2dbf328e32a02",
       "tests/unit/outside-resend.test.tsx": "77f24351299ceaee60bdeb398b36c33338973218f945ed426614bc49642fb739",
@@ -3143,7 +3143,7 @@
       "tests/unit/market-assets.test.ts": 23,
       "tests/unit/market-page.test.tsx": 7,
       "tests/unit/market-round-trips.test.ts": 13,
-      "tests/unit/market-selling.test.ts": 39,
+      "tests/unit/market-selling.test.ts": 40,
       "tests/unit/market.test.ts": 5,
       "tests/unit/markets.test.ts": 4,
       "tests/unit/memos.test.ts": 16,

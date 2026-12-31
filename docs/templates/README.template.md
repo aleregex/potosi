@@ -4,7 +4,7 @@
 
 **Potosí puts tokenized Treasury bonds to work on Stellar. You deposit your bonds and take out digital dollars (PTSI, our own token) against them, without selling them and without interest. You give the dollars back and withdraw your bonds, which never stopped earning.**
 
-Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). The first commit is from {{first-commit}}, and everything of ours here was written from that day on (`git log --reverse`).
+**Where it goes from here.** Testnet today. Then an outside audit, the agreements that a real bond needs, a first small run on mainnet, and local money in and out in Latin America, each step with what opens it and what closes it ([the roadmap](docs/roadmap.md)).
 
 **https://potosi-lemon.vercel.app** opens an account on testnet, Stellar's test network, in two taps, with no wallet and with test money ([limits today](#limits-today)).{{video}}
 
@@ -19,7 +19,7 @@ The simulated app on a desktop, one picture per step. Below, the same app on a p
 ## Who it is for
 
 - **Somebody who holds tokenized Treasury bonds and needs dollars without selling them** ([how it works](docs/vault.md#how-it-works), [the alternatives](docs/market.md#what-a-holder-who-needs-dollars-can-do)).
-- **A wallet or app developer who wants to offer that**, with [one button](examples/spend-without-selling.tsx) and the client of [`lib/potosi`](lib/potosi), installed from a tarball that `pnpm client:pack` builds; it is not on the npm registry yet ([the wallet's side](docs/market.md#who-adopts-it)).
+- **A wallet or app developer who wants to offer that**, with [one button](examples/spend-without-selling.tsx) and the client of [`lib/potosi`](lib/potosi) ([the wallet's side](docs/market.md#who-adopts-it)).
 
 **What Potosí earns.** No interest: {{fee-sell}} when somebody sells bonds to the vault for PTSI and {{fee-redeem}} when somebody exchanges PTSI for bonds, which is nothing on a loan that is opened and paid back ([what it earns](docs/market.md#what-it-earns)).
 
@@ -70,21 +70,49 @@ pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 
 The three loans of that day under two rules, on [Break It](docs/break-it.md). The lender in the picture is a model that believes the pushed price.
 
+## In short
+
+| The question | The short answer | Where to check |
+|---|---|---|
+| Does it build, run and do what this page says? | A whole loan runs on testnet from two taps, and the transactions of the last one are on [`/proof`](https://potosi-lemon.vercel.app/proof). A [scheduled run](https://github.com/aleregex/potosi/actions/workflows/attack-run.yml) attacks the testnet vault with real transactions | [Try it](#try-it), [what works on testnet today](#what-works-on-testnet-today), [the contracts](#contracts-on-testnet) |
+| Is it new for Stellar? | The vault issues its own dollars against bonds that stay the holder's, so no lender has to come first and there is no interest. What can be taken out falls as the price gets old, and a pushed price lends nothing: the loans of [a real attack on a lending pool](docs/february.md) are refused | [What is different here](#what-is-different-here) |
+| Who is it for, and would they use it? | Holders of tokenized Treasury bonds who need dollars and do not want to sell, and wallets that want to offer that with one button. Of the {{accounts-total}} accounts that had used the vault on {{accounts-date}}, {{accounts-not-ours}} are confirmed as somebody else's, and {{testers-named}} ([who](https://potosi-lemon.vercel.app/accounts)) | [Who it is for](#who-it-is-for), [the evidence against us](docs/market.md#the-evidence-against-us) |
+| Would another developer trust the code? | Tests of the app and of the contracts, faults put in the contracts on purpose to see that the tests catch them, a review from outside with its findings open or fixed in public, and a page whose every figure is written from a record | [Check it](#check-it), [security.md](docs/security.md), [JUDGE.md](JUDGE.md) |
+| What comes after testnet? | Security first, the law and the bond's issuer beside it, then real money in small amounts, then people in one country, then the next country. Nothing of it has a date, and each step has a condition | [Where it goes](#where-it-goes) |
+
+## Where it goes
+
+```mermaid
+flowchart LR
+  T["Testnet: done"] ==> S["Security: outside audit"]
+  T ==> L["Law and issuer: who may hold the bond"]
+  S ==> M["Mainnet, small: our own money"]
+  L ==> M
+  M ==> P["Closed pilot: first country, first ramp"]
+  P ==> O["Open: country by country"]
+```
+
+- **The order is by what each step needs, not by a calendar**: a step opens when the ones before it close, and every one says how anybody can check that it closed ([the roadmap](docs/roadmap.md)).
+- **Security and the law run side by side, and both come before real money**: an outside audit of the vault and the price contracts, and the answer of the bond's issuer and of a lawyer to who may hold the bond through a contract ([what is asked](docs/roadmap.md#law-and-the-issuer)). Neither has started, and the page says so.
+- **The first real money is ours, in small amounts**, with a cap, two of three signatures and the brakes tried ([the plan of that run](docs/mainnet.md), rehearsed on testnet).
+- **It starts in Latin America**: Mexico, Brazil, Argentina, Colombia and Bolivia are the candidates, and the order among them comes from where a holder is allowed and where local money can go in and out ([why there](docs/roadmap.md#where-it-starts-latin-america)).
+- **Local money is the difference for a person**: from a bond to money in a bank account without selling the bond, and back. It is not built ([ramps](docs/roadmap.md#closed-pilot-with-the-first-local-ramp)).
+
 ## What holds PTSI near a dollar
 
 Anybody can exchange PTSI at the vault for bonds, less {{fee-redeem}}, with a bond counted at its official value: the highest of thirty days, or the market's when that is higher. So when PTSI is cheap in a market, buying it there and exchanging it pays, and that buying lifts its price back to about {{ptsi-floor}} dollars ([why it stops there](docs/markets.md#why-the-price-returns-to-1)).
 
 Shown on testnet on {{peg-date}}, in the pool of today: {{peg-steps}} ([the whole run](docs/evidence/markets-demo.txt), [what it leaves out](docs/markets.md#what-this-shows-and-what-it-does-not)). The dollars in that pool are ours, and the account that bought was the demo's own. The app shows that price, in colour, on [its overview](https://potosi-lemon.vercel.app/vault).
 
-## Ideas from the organizers' list that this covers
+## What is built around the vault
 
-| Idea, as the Ideas tab names it | Level | What Potosí has | Where |
-|---|---|---|---|
-| Put tokenized assets to work | Medium | Deposit bonds, take out dollars without selling them, with no interest. Testnet. | [the vault](docs/vault.md) |
-| Price guard | Mild | A price contract: the official value plus accrual, and readings from more than one source that must agree. Testnet. | [the price](docs/price.md) |
-| Paid API, your choice of dollar | Mild | An API paid per call in PTSI. Testnet. | `pnpm x402:demo`, [how](docs/x402.md) |
-| Deposit from any chain | Mild | USDC brought from Ethereum's test network. One transfer is recorded; the app shows it and does not use it yet. | [how](docs/cctp.md) |
-| No seed phrase, no fees | Mild | An account in two taps, a passkey, fees paid for the user. One loan with a real passkey is recorded. | [entry](docs/entry.md) |
+| What | What Potosí has | Where |
+|---|---|---|
+| Put tokenized assets to work | Deposit bonds, take out dollars without selling them, with no interest. Testnet. | [the vault](docs/vault.md) |
+| Price guard | A price contract: the official value plus accrual, and readings from more than one source that must agree. Testnet. | [the price](docs/price.md) |
+| Paid API, your choice of dollar | An API paid per call in PTSI. Testnet. | `pnpm x402:demo`, [how](docs/x402.md) |
+| Deposit from any chain | USDC brought from Ethereum's test network. One transfer is recorded; the app shows it and does not use it yet. | [how](docs/cctp.md) |
+| No seed phrase, no fees | An account in two taps, a passkey, fees paid for the user. One loan with a real passkey is recorded. | [entry](docs/entry.md) |
 
 ## What works on testnet today
 
@@ -114,9 +142,10 @@ On testnet the contracts and transactions are real. The bond is a test token tha
 
 - **Closing a loan** above {{close-line}} of its bonds' value is shown on Break It [as a simulation, with who pays and who gets the bonds](docs/break-it.md#closing-a-loan-over-the-line). It has not run on testnet with the contracts of today, which accept no delay under a day: only [on an earlier version of them, with a delay of a minute](docs/security.md#shown-on-testnet).
 - **One loan made with a real passkey is recorded, and none with a wallet extension.** It is the author's own run, not a tester's, on the published site, through Pollar's passkey ([the record](docs/entry.md#signing-in-through-pollar)). The app's own wallet and passkey ways in were tested with stand-ins only. A lost passkey loses the account ([entry](docs/entry.md#not-done)).
+- **The client of `lib/potosi` is not on the npm registry yet**: `pnpm client:pack` builds a tarball to install it from ([how](docs/running.md#publishing-the-client-package)).
 - **One dollar for several bonds** needs a new release: a vault holds one bond ([the design](docs/several-bonds.md)).
 - **Who may hold the bond** through a contract is an open question for its issuer and a lawyer ([mainnet.md](docs/mainnet.md#the-bond)).
-- **There is no mainnet deployment**, only [a plan](docs/mainnet.md), whose {{mainnet-steps}} steps were rehearsed on testnet.
+- **There is no mainnet deployment**, only [a roadmap](docs/roadmap.md) and [the plan of its first small run](docs/mainnet.md), whose {{mainnet-steps}} steps were rehearsed on testnet.
 
 More: [the full list](docs/running.md#what-is-not-finished), and [what the contracts do not defend against](docs/security.md#not-defended-and-accepted).
 
@@ -135,6 +164,6 @@ On testnet, new dollars need price readings under {{reading-age}} old: if they a
 
 ## Licence
 
-Ours, under the [Apache License](LICENSE); the first commit is from {{first-commit}} (`git log --reverse`). Not ours, used unmodified: {{third-party-packages}}; the Pollar ones are a release candidate, pinned to one version ([`package.json`](package.json)); on testnet, the contracts of {{third-party-contracts}}. The fonts are IBM Plex, by IBM, under the [SIL Open Font License](app/fonts/OFL.txt), copied from Fontsource into `app/fonts`.
+Ours, under the [Apache License](LICENSE); the first commit is from {{first-commit}} (`git log --reverse`), at [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail), where it started. Not ours, used unmodified: {{third-party-packages}}; the Pollar ones are a release candidate, pinned to one version ([`package.json`](package.json)); on testnet, the contracts of {{third-party-contracts}}. The fonts are IBM Plex, by IBM, under the [SIL Open Font License](app/fonts/OFL.txt), copied from Fontsource into `app/fonts`.
 
 This page is generated: `pnpm readme:figures` writes it from [its template](docs/templates/README.template.md) and the recorded evidence. Change the template, not this file.

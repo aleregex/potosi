@@ -719,6 +719,7 @@ What the contracts do not defend against: [security.md](security.md#not-defended
 - [`docs/markets.md`](markets.md): the PTSI/USDC pool, the peg and the lending pool
 - [`docs/x402.md`](x402.md): the price API paid per call in PTSI
 - [`docs/cctp.md`](cctp.md): bringing test USDC from Ethereum Sepolia
+- [`docs/roadmap.md`](roadmap.md): from testnet to real dollars, step by step, with what opens and closes each one
 - [`docs/break-it.md`](break-it.md): the six attacks, live on testnet and simulated
 - [`docs/verification.md`](verification.md): what each check covers and what CI runs
 - [`docs/evidence.md`](evidence.md): transactions on testnet

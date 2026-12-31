@@ -61,3 +61,7 @@ target/
 
 # the client package that pnpm client:pack builds
 /dist-client/
+
+# The admin's proofs for the co-signers are sent to them, not kept here (docs/running.md)
+prove-potosi-admin-*.xdr
+signed-potosi-admin-*.xdr

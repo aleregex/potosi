@@ -1,6 +1,6 @@
 # A small run on mainnet
 
-What it would take to run Potosí once on Stellar mainnet, with about 20 dollars and tight limits, and get the money back. **Nothing of Potosí is on mainnet, and the points below have to be settled first.** This page is the preparation.
+What it would take to run Potosí once on Stellar mainnet, with about 20 dollars and tight limits, and get the money back. **Nothing of Potosí is on mainnet, and the points below have to be settled first.** This page is the preparation. It is the third step of [the roadmap](roadmap.md#mainnet-small), which says what comes before it and after it.
 
 No script in this repository sends a transaction to mainnet or takes a mainnet key. `pnpm mainnet:plan` reads mainnet and simulates; `pnpm mainnet:rehearse` does the whole list on testnet. The commands that send are written below for the owner to run by hand.
 

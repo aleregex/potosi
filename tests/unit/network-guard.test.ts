@@ -4,6 +4,7 @@ import dgram from "node:dgram";
 import dns from "node:dns";
 import { request } from "node:http";
 import net, { type AddressInfo } from "node:net";
+import os from "node:os";
 import tls from "node:tls";
 import { describe, expect, it } from "vitest";
 import { installed, takeAttempts } from "../network-guard.mjs";
@@ -60,10 +61,13 @@ describe("a host that is not this machine", () => {
   });
 });
 
+// A machine without IPv6, as many containers are, cannot listen on ::1: there that case is skipped, and says so.
+const HAS_IPV6 = Object.values(os.networkInterfaces()).flat().some((address) => address?.family === "IPv6" && address.internal);
+
 describe("this machine", () => {
-  it.each(["127.0.0.1", "localhost", "::1"])("is reached as %s", async (host) => {
+  const reach = async (host: string) => {
     const server = net.createServer((socket) => socket.end("here"));
-    await new Promise<void>((ready) => server.listen(0, host, ready));
+    await new Promise<void>((ready, fail) => server.once("error", fail).listen(0, host, ready));
     try {
       const socket = net.connect((server.address() as AddressInfo).port, host);
       const said = await new Promise<string>((done, fail) => socket.on("data", (chunk) => done(String(chunk))).on("error", fail));
@@ -72,5 +76,7 @@ describe("this machine", () => {
     } finally {
       server.close();
     }
-  });
+  };
+  it.each(["127.0.0.1", "localhost"])("is reached as %s", reach);
+  it.skipIf(!HAS_IPV6)("is reached as ::1", () => reach("::1"));
 });
