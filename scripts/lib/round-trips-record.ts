@@ -146,6 +146,7 @@ export function roundTripFigures(record: SavedRecord): Record<string, string> {
     "market-trips-from": longDate(period.from),
     "market-trips-to": longDate(period.to),
     "market-trips-ledgers": `${grouped(period.fromLedger)} to ${grouped(period.toLedger)}`,
+    "market-trips-days": String(Math.max(...record.rules.windows)),
     "market-trips-accounts": grouped(everybody.size),
     "market-trips-times": grouped(add((asset) => last(asset).trips)),
     "market-trips-dollars": money(dollars),

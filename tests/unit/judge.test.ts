@@ -176,7 +176,7 @@ describe.concurrent("one byte changed in a recorded file", () => {
     ["deployments/wasm/test-oracle.wasm", () => 1_000, "fingerprints", /test-oracle\.wasm has SHA-256/],
     ["deployments/wasm/vault.wasm", () => 5_000, "fingerprints", /vault\.wasm has SHA-256/],
     ["docs/evidence/market-figure.json", after('"total": '), "market", /market-total is/],
-    ["docs/evidence/market-round-trips.json", after('"dollars": '), "round-trips", /its results are not what its orders give/],
+    ["docs/evidence/market-round-trips.json", after('"largestAccount": '), "round-trips", /its results are not what its orders give/],
     ["docs/evidence/test-counts.json", after('"app": '), "readme-figures", /tests-app is/],
     ["README.md", after("](docs/market"), "readme-links", /does not exist/],
     ["README.md", after("**A pushed price lends nothing.** On "), "readme-figures", /README\.md: february-date is .*, and its source gives/],

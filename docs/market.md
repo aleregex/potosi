@@ -174,7 +174,7 @@ Not counted either: <!-- figure:market-trips-soon -->16<!-- /figure --> sales th
 - **One person with two accounts**, or somebody who sold here and bought elsewhere. An account may also be a company's.
 - **Accounts left out for their many payments.** The trades of <!-- figure:market-trips-busy -->26 accounts<!-- /figure --> among them show a sale that came back, for <!-- figure:market-trips-busy-dollars -->$8,528<!-- /figure --> in all. We did not look further: they may be programs. With them the figure would be larger, and still small.
 - **Sales for anything but USDC**, such as XLM or another dollar.
-- **Accounts that cannot hold the bond any more** and sold it or bought it back through a contract or another asset. They are "gone" in the table above, and the sales of those accounts are not in its last columns.
+- **Accounts that cannot hold the bond any more** and sold it or bought it back through a contract or another asset. They are under Gone in the table above, and the sales of those accounts are not in its last columns.
 - **The assets that nothing trades:** <!-- figure:market-trips-untraded -->FLTT, WTGX, WTSY, WTTS, TIPS, WTST and WTLG<!-- /figure -->. No offer, no pool and no contract holds them, so no account of theirs was read.
 
 **With the issuer** the chain shows less: the bonds that go to its account and come from it, and not the dollars, which may be in a bank. So this has no cost and is in no total. Bonds that come back can also be a dividend paid in bonds or a transfer of another kind.
