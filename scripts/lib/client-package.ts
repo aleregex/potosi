@@ -59,7 +59,8 @@ export function manifest(root: RootPackage): Record<string, unknown> {
       ),
       "./package.json": "./package.json",
     },
-    files: ["dist"],
+    // npm adds LICENSE and README.md by itself, and not NOTICE.
+    files: ["dist", "NOTICE"],
     dependencies: versions(DEPENDENCIES),
     peerDependencies: versions(PEERS),
     publishConfig: { access: "public" },
