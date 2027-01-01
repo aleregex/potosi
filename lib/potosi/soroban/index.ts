@@ -3,4 +3,5 @@
  * Stellar SDK with it, and the simulated mode must not download that.
  */
 export { testnetBackend, type TestnetOptions } from "./backend";
+export { mainnetBackend, type MainnetOptions } from "./mainnet";
 export { SorobanClient } from "./client";

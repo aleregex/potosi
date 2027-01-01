@@ -71,6 +71,7 @@ test("the places of the app are one press away, the one in use is marked, and a 
   const [last, place] = [(await tid(page, "operations").boundingBox())!, (await tid(page, "place-bar").boundingBox())!];
   expect(last.y + last.height).toBeLessThanOrEqual(place.y);
   await tid(page, "go-send").click();
+  await tid(page, "send-address-way").click();
   await expect(tid(page, "sheet")).toBeVisible();
   const over = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("dialog, nav")?.tagName, { x: place.x + place.width / 2, y: place.y + place.height / 2 });
   expect(over).toBe("DIALOG");

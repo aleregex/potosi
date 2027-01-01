@@ -22,3 +22,15 @@ export function wasAgreed(): boolean {
   left -= 1;
   return true;
 }
+
+/** How many of Pollar's own windows are on screen. They ask by themselves for what is done in them. */
+let windows = 0;
+
+/** While one is open the app neither answers nor asks. Returns how to say that it was closed. */
+export function pollarAsksItself(): () => void {
+  windows += 1;
+  return () => {
+    windows -= 1;
+  };
+}
+export const isAskedByPollar = (): boolean => windows > 0;

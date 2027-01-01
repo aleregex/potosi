@@ -209,6 +209,12 @@ export function readCloseClock(since: unknown, config: unknown): CloseClock {
   };
 }
 
+/** The most PTSI that one account may owe and that the vault may issue in all. */
+export function readCaps(config: unknown): { account: bigint; total: bigint } {
+  const { big } = reader(config, "Config");
+  return { account: big("account_cap"), total: big("total_cap") };
+}
+
 export function readHealth(value: unknown): Health {
   const { big, flag } = reader(value, "Health");
   const bondsExpected = big("bonds_expected");

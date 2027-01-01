@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { CopyProvider } from "@/app/copy";
 import { PollarQuestion } from "@/app/ui/pollar-question";
 import { PotosiProvider } from "@/app/potosi-provider";
-import { resolveMode } from "@/lib/potosi";
+import { NETWORK_SCRIPT, mainnetOn, resolveMode } from "@/lib/potosi";
 import { LOCALES, isLocale } from "@/lib/i18n";
 import { COPY } from "@/lib/i18n/load";
+import { MAINNET_COPY } from "@/lib/i18n/mainnet";
 import { THEME_SCRIPT } from "@/app/ui/theme-script";
 import "../globals.css";
 
@@ -51,10 +52,10 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
     <html lang={lang} data-potosi-mode={resolveMode()} className={`${plexSerif.variable} ${plexSans.variable} ${plexMono.variable}`} suppressHydrationWarning>
       <head>
         {/* The light chosen before, set before anything is painted. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: mainnetOn() ? THEME_SCRIPT + ";" + NETWORK_SCRIPT : THEME_SCRIPT }} />
       </head>
       <body>
-        <CopyProvider locale={lang} copy={COPY[lang]}>
+        <CopyProvider locale={lang} copy={COPY[lang]} mainnet={mainnetOn() ? MAINNET_COPY[lang] : undefined}>
           <PotosiProvider>
             {children}
             <PollarQuestion />

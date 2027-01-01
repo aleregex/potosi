@@ -16,12 +16,14 @@ import {
   type PotosiClient,
   type PriceInfo,
   type Receipt,
+  type Standing,
   type ValueHistory,
 } from "../client";
 import { PotosiError, isPotosiError, type ErrorName } from "../errors";
 import type { ExitTerms } from "../exiting";
 import type { Lending, LendingAction, LendingChange, LendingReceipt } from "../lending";
 import { DAY, type Params } from "../params";
+import { allowedOn } from "../networks";
 import { marketOf } from "../pool";
 import { classifyOracles, maxDebt, type OracleInput } from "../pricing";
 import { SCALE, mulDivFloor } from "../units";
@@ -35,6 +37,7 @@ import {
   findEvent,
   readAgentGrant,
   readAmount,
+  readCaps,
   readCloseClock,
   readHealth,
   readInteger,
@@ -51,7 +54,6 @@ import {
   type Approval,
   type ContractCall,
 } from "./codec";
-import { transactionUrl } from "./deployment";
 import { decodeEvent, ledgerChunks } from "./events";
 import { EventHistory } from "./event-history";
 import { buyAtDesk, readDesk, takeUsdc } from "./desk";
@@ -131,9 +133,9 @@ function signerOf(operation: Operation): Address | null {
   return subjectOf(operation);
 }
 
-/** PotosiClient over the contracts deployed on Stellar testnet. */
+/** PotosiClient over the contracts deployed on a Stellar network: testnet, or mainnet when its network is that one. */
 export class SorobanClient extends BaseClient {
-  readonly mode = "testnet" as const;
+  readonly mode: "testnet" | "mainnet";
 
   constructor(
     private readonly network: SorobanNetwork,
@@ -146,6 +148,7 @@ export class SorobanClient extends BaseClient {
     private readonly past: EventHistory = new EventHistory(network),
   ) {
     super();
+    this.mode = network.info.name;
   }
 
   as(signer: Address): PotosiClient {
@@ -170,8 +173,36 @@ export class SorobanClient extends BaseClient {
   async balances(address: Address): Promise<Balances> {
     const { bond, ptsi } = this.network.deployment;
     const read = (token: string) => this.network.view(token, "balance", [encodeAddress(address)]).then(readAmount);
-    const [bonds, dollars] = await Promise.all([read(bond), read(ptsi)]);
+    // Without a trustline a classic asset answers with an error: the account holds none.
+    const held = this.network.deployment.classicBond === null ? read(bond) : balanceOrNull(this.network, bond, address).then((amount) => amount ?? 0n);
+    const [bonds, dollars] = await Promise.all([held, read(ptsi)]);
     return { bond: bonds, ptsi: dollars };
+  }
+
+  /** Asked only on mainnet, where the caps are small enough to meet: the vault counts a debt against both, and what it sold against the second. */
+  override async standing(user: Address): Promise<Standing | null> {
+    if (this.mode !== "mainnet") return null;
+    const [position, totals, config, held, usdc] = await Promise.all([
+      this.position(user),
+      this.vault("totals").then(readTotals),
+      this.vault("config").then(readCaps),
+      balanceOrNull(this.network, this.network.deployment.bond, user),
+      balanceOrNull(this.network, this.network.deployment.swapUsdc, user),
+    ]);
+    const left = (cap: bigint, used: bigint) => (cap > used ? cap - used : 0n);
+    const account = { cap: config.account, used: position.debt };
+    const total = { cap: config.total, used: totals.debt + totals.sold };
+    const [mine, all] = [left(account.cap, account.used), left(total.cap, total.used)];
+    return { account, total, room: mine < all ? mine : all, trustsBond: held !== null, usdc: usdc ?? 0n };
+  }
+
+  /** Opens the trustline that a classic bond needs before anybody can send it to the account. */
+  override async trustBond(): Promise<void> {
+    const asset = this.network.deployment.classicBond;
+    if (asset === null) throw new PotosiError("NotAvailable");
+    const signing = this.signers(this.signer);
+    if (signing?.trust === undefined) throw new PotosiError("NotAuthorized");
+    await this.network.exclusively(this.signer, () => signing.trust!(asset));
   }
 
   async health(): Promise<Health> {
@@ -301,7 +332,7 @@ export class SorobanClient extends BaseClient {
         chunks.slice(next, next + together).map(([start, end]) => network.contractEvents(network.deployment.vault, start, end)),
       );
       for (const { events, oldestTime, latestTime } of replies) {
-        items.push(...events.flatMap((event) => decodeEvent(event) ?? []).reverse());
+        items.push(...events.flatMap((event) => decodeEvent(event, network.deployment.explorer) ?? []).reverse());
         windowStart = oldestTime;
         now = Math.max(now, latestTime);
       }
@@ -419,6 +450,7 @@ export class SorobanClient extends BaseClient {
 
   /** Checked here because a dry run would only ask for the missing signature, not refuse. */
   private async call(operation: Operation): Promise<ContractCall & { contractId: string }> {
+    if (!allowedOn(this.network.info.name, operation.kind)) throw new PotosiError("NotAvailable");
     // Before any request: the signature the contract asks for has to be this client's.
     const signedBy = signerOf(operation);
     if (signedBy !== null && signedBy !== this.signer) throw new PotosiError("NotAuthorized");
@@ -494,7 +526,7 @@ export class SorobanClient extends BaseClient {
         hash,
         simulated: false,
         time,
-        explorerUrl: transactionUrl(hash),
+        explorerUrl: this.network.transactionUrl(hash),
       };
       this.session.addReceipt(receipt);
       return receipt;

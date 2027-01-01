@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HomeOrders } from "@/app/cash/local-money";
 import { useCopy } from "@/app/copy";
 import { openThere } from "@/app/ui/places";
 import { Glyph, Next, type IconName } from "@/app/ui/icons";
@@ -46,7 +47,12 @@ export function AccountScreen() {
               <TestMoney now={now} />
             </div>
           ),
-          after: <Movements now={now} />,
+          after: (
+            <div className="flex flex-col gap-6">
+              <HomeOrders />
+              <Movements now={now} />
+            </div>
+          ),
           how: { path: "/how", testId: "home-how", text: copy.account.strip.title },
           narrow: true,
         })}

@@ -29,3 +29,10 @@ export function browserStore(fallback: () => KeyValueStore): KeyValueStore {
     return fallback();
   }
 }
+
+/** The same store under names of its own, so that two networks never read each other's. */
+export const prefixed = (prefix: string, store: KeyValueStore): KeyValueStore => ({
+  getItem: (key) => store.getItem(prefix + key),
+  setItem: (key, value) => store.setItem(prefix + key, value),
+  removeItem: (key) => store.removeItem(prefix + key),
+});

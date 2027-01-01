@@ -1,13 +1,13 @@
-/** What the /cash screen decides by itself: its key, its one corridor, and how an order is told. Pollar does the rest. */
+/** What the app decides by itself about bolivianos: the key, its one corridor, and how an order is told. Pollar does the rest. */
 import type { RampDirection, RampOrder, RampRoute } from "@pollar/core";
 
 /** What every publishable key of a Pollar app on mainnet starts with. */
 const MAINNET_KEY = "pub_mainnet_";
 
 /**
- * The one setting of /cash, apart from the key of the login, which is for testnet.
- * null: the screen says that it is not set up, and nothing leads to it. A secret
- * key or one of testnet counts as none.
+ * The key of Pollar on mainnet, the same as the login's there (lib/potosi/entry.ts).
+ * null: the screen says that it is not set up. A secret key or one of testnet
+ * counts as none.
  */
 export function cashKey(value: string | undefined = process.env.NEXT_PUBLIC_POLLAR_MAINNET_PUBLISHABLE_KEY): string | null {
   return value?.startsWith(MAINNET_KEY) ? value : null;

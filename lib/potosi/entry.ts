@@ -13,6 +13,13 @@ export function pollarKey(mode: Mode, value: string | undefined = process.env.NE
   return mode === "testnet" && value?.startsWith(POLLAR_TEST_KEY) ? value : null;
 }
 
+const POLLAR_MAINNET_KEY = "pub_mainnet_";
+
+/** The same for mainnet, with a key of its own. Without it the way in there is a wallet extension. */
+export function pollarMainnetKey(mode: Mode, value: string | undefined = process.env.NEXT_PUBLIC_POLLAR_MAINNET_PUBLISHABLE_KEY): string | null {
+  return mode === "mainnet" && value?.startsWith(POLLAR_MAINNET_KEY) ? value : null;
+}
+
 /** What is happening while a test account is made. */
 export type EntryStep = "creating" | "confirming";
 export type EntryProgress = EntryStep | "retrying";

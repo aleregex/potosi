@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { filesIn, nameIn } from "../../scripts/lib/paths";
 
 const ROOT = join(__dirname, "../..");
-/** The only files of the published app that have it: the login on testnet, and /cash on mainnet. */
-const ON_DEMAND = ["app/pollar-client.ts", "app/cash/cash-pollar.tsx"];
+/** The only files of the published app that have it: the client of each network, and the window for bolivianos. */
+const ON_DEMAND = ["app/pollar-client.ts", "app/pollar-mainnet-client.ts", "app/cash/cash-pollar.tsx"];
 const POLLAR = /^(@pollar\/|@creit\.tech\/stellar-wallets-kit)/;
 
 /** What a file names in its imports: `now` comes with it, `later` is a download of its own. */

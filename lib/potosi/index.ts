@@ -5,6 +5,8 @@ export * from "./bridge";
 export * from "./client";
 export * from "./close-line";
 export * from "./config";
+export * from "./networks";
+export * from "./network-choice";
 export * from "./describe";
 export * from "./desk";
 export * from "./entry";
@@ -30,7 +32,7 @@ export * from "./selling";
 export * from "./exiting";
 export * from "./counter";
 export * from "./refusal-store";
-export { browserStore, memoryStore, tabStore, type KeyValueStore } from "./storage";
+export { browserStore, memoryStore, prefixed, tabStore, type KeyValueStore } from "./storage";
 export { MockClient } from "./mock/client";
 export {
   MockWorld,

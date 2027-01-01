@@ -111,6 +111,7 @@ async function getTestBonds(page: Page, locale: Locale, account: () => Promise<s
   await goPlace(page, "account");
   await expect(tid(page, "held")).toHaveText(formatMoney(0n, locale));
   await tid(page, "go-send").click();
+  await tid(page, "send-address-way").click();
   await tid(page, "send-to").fill(LIVE ? Keypair.random().publicKey() : "somebody");
   await goOn(page, "send");
   await expect(tid(page, "send-amount-hint")).toContainText(formatMoney(0n, locale));

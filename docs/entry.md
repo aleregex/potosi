@@ -43,16 +43,26 @@ Calls made at `localhost`, which are no loan and do not count as one. On 30 Dece
 
 Not seen yet: the visitor's own wallet through Pollar, and a trustline set through it. No automated test signs in through Pollar, because Google's page wants a person: a stand-in answers in its place in `tests/unit/pollar-signer.test.ts` and `app/first/login-screen.test.tsx`.
 
+## Entering on mainnet
+
+With `NEXT_PUBLIC_POTOSI_MAINNET=on` every page has a switch between the app's own network and mainnet, and this browser remembers the choice. With any other value the switch stays, says that mainnet is turned off, and nothing of mainnet can be reached. Before the first time it says what is at stake.
+
+`/login` there offers Google, the visitor's own wallet and a passkey, all through Pollar, with the publishable key of a mainnet app in `NEXT_PUBLIC_POLLAR_MAINNET_PUBLISHABLE_KEY` (`app/pollar-mainnet-client.ts`). Keys that do not start with `pub_mainnet_` are ignored. Without one the only way in is a wallet extension. There is no test account, no passkey account of the app's own, no sponsor and no faucet.
+
+What works there is the loan: lock USTRY, borrow PTSI, pay back, unlock, and send PTSI. Everything else says that it is not on mainnet (`capabilitiesOf` in `lib/potosi/networks.ts`), and the client refuses any other operation before it asks the network. USTRY is bought elsewhere. **No operation has been signed on mainnet from this app yet**: reading and simulating were tried against the real contracts, signing through Pollar was not.
+
 ## Bolivianos with real money
 
-`/cash` is apart from the rest of the app: **it moves real money on Stellar mainnet**, in either mode, with a key and an account of its own. With `NEXT_PUBLIC_POLLAR_MAINNET_PUBLISHABLE_KEY` set to a key that starts with `pub_mainnet_`, the settings and the foot of the page lead to it. Without it the page says that it is not set up. The bonds and the loan stay on the test network, and nothing of `/cash` shows there.
+**This moves real money on Stellar mainnet.** On the home, Receive asks between crypto (the address and its QR) and local currency, and Send between an address and the visitor's bank. Local currency needs mainnet turned on, the switch on mainnet, and an account that came in through Pollar with the key above. Off mainnet the choice is there and cannot be pressed, and on mainnet whoever came in with a wallet extension is asked to enter through Pollar. `/cash` shows the same components at an address of their own, and no menu leads to it.
+
+There is one client of Pollar for mainnet (`app/pollar-mainnet-client.ts`) and one session: whoever signed in at `/login` uses the same account and wallet here. While Pollar's window is open, Pollar asks for the yes to what is done in it, and the app's own question stays quiet.
 
 | | |
 |---|---|
 | Cash in | Pay bolivianos with a QR, receive USDC on Stellar |
 | Cash out | Send USDC on Stellar, receive bolivianos in an account at a Bolivian bank |
 
-**Who does what.** Pollar operates both, chooses the company that makes each payment, and gives the amounts, the costs, the QR, the forms and any identity check, in its own window (`RampWidget`). The app shows Pollar's answers and computes no amount. Its own code (`app/cash`, `lib/cash.ts`) leaves only Bolivia, bolivianos and USDC on Stellar to choose from, shows the visitor's address and balance, and lists the orders with their number, state, amounts and a link for each transaction. A route can go through Polygon: Pollar then asks the visitor to set up a wallet there.
+**Who does what.** Pollar operates both, chooses the company that makes each payment, and gives the amounts, the costs, the QR, the forms and any identity check, in its own window (`RampWidget`). The app shows Pollar's answers and computes no amount. Its own code (`app/cash`, `lib/cash.ts`) leaves only Bolivia, bolivianos and USDC on Stellar to choose from, shows the visitor's balance, and lists the orders with their number, state, amounts and a link for each transaction: all under Pollar's window, and the last three on the home. A route can go through Polygon: Pollar then asks the visitor to set up a wallet there.
 
 **Who holds the key.** The dashboard of this app asks for co-signed wallets, for which Pollar wants a way to recover the account before it signs anything. With the visitor's own wallet, the key stays in it.
 
@@ -62,7 +72,7 @@ Not seen yet: the visitor's own wallet through Pollar, and a trustline set throu
 
 **What was seen.** On 31 December 2026, in Chromium on the production build at `http://localhost:3000`: Pollar gave its mainnet settings, its window opened, and Google's page to choose an account loaded. With Pollar's answers simulated, the signed-in page, a price each way and the form of the bank were shown.
 
-**What was not.** Nobody has signed in on this page, and no order, payment, identity check, signature or transfer was made through it. Coming back from Google, setting up the wallet on Polygon and the limits of each payment are not verified either.
+**What was not.** That was with a session of its own, before the page shared the app's. Nobody has signed in through it, and no order, payment, identity check, signature or transfer was made through it. Coming back from Google, setting up the wallet on Polygon and the limits of each payment are not verified either.
 
 ## The app's own passkey accounts
 

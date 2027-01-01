@@ -1,6 +1,6 @@
 /**
- * Pollar's client for the browser. Only this module and the development check
- * import its packages, and it is itself imported only when somebody opens the
+ * Pollar's client for the browser. Only this module, app/pollar-mainnet-client.ts,
+ * app/cash/cash-pollar.tsx and the development check import its packages, and it is itself imported only when somebody opens the
  * page to sign in or comes back signed in through Pollar.
  */
 import { Networks } from "@creit.tech/stellar-wallets-kit";
@@ -31,17 +31,20 @@ export const openGoogle: NonNullable<PollarClientConfig["openAuthUrl"]> = async 
   }
 };
 
-/** `apiKey` is the publishable key of a test app: lib/potosi/entry.ts lets no other through, and the network is the key's. */
-export function pollarClient(apiKey: string): PollarSdk {
-  return new PollarClient({
+/** The network is the key's: `network` is for the visitor's own wallets, which have to sign for the same one. */
+export function makePollarClient(apiKey: string, network: Networks, Client: typeof PollarClient = PollarClient): PollarClient {
+  return new Client({
     apiKey,
     // Asks nothing by itself: the dashboard decides, as the stricter of the two wins. What it asks is shown by app/ui/pollar-question.tsx.
     confirmation: "auto",
     // They sign in the visitor's extension. "Not installed" is not worth a line in the console.
-    walletAdapters: stellarWalletsKitAdapters({ network: Networks.TESTNET, logLevel: "warn" }),
+    walletAdapters: stellarWalletsKitAdapters({ network, logLevel: "warn" }),
     logLevel: "warn",
     openAuthUrl: openGoogle,
     passkey: browserPasskeyCeremony,
     recoveryPasskey: browserRecoveryPasskey,
   });
 }
+
+/** `apiKey` is the publishable key of a test app: lib/potosi/entry.ts lets no other through. */
+export const pollarClient = (apiKey: string): PollarSdk => makePollarClient(apiKey, Networks.TESTNET);

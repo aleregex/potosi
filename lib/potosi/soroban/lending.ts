@@ -3,7 +3,7 @@
  * calls it makes. The function names are the ones the deployed pool answers to,
  * as scripts/lib/blend-net.ts and scripts/blend-demo.ts use them.
  */
-import { Asset, Networks, nativeToScVal } from "@stellar/stellar-sdk";
+import { Asset, nativeToScVal } from "@stellar/stellar-sdk";
 import type { Address } from "../client";
 import { PotosiError, isPotosiError } from "../errors";
 import {
@@ -34,7 +34,6 @@ import {
   readPoolPositions,
   readPoolReserve,
 } from "./codec";
-import { transactionUrl } from "./deployment";
 import type { Invocation, SorobanNetwork } from "./network";
 import type { Signers } from "./signer";
 
@@ -135,7 +134,7 @@ export async function prepareLending(network: SorobanNetwork, signer: Address, a
   let invocation: Invocation;
   let received = 0n;
   if (kind === "interest") {
-    const path = nativeToScVal([Asset.native().contractId(Networks.TESTNET), usdc], { type: ["address", "address"] });
+    const path = nativeToScVal([Asset.native().contractId(network.info.passphrase), usdc], { type: ["address", "address"] });
     const quoted = await network.view(swapRouter, "router_get_amounts_out", [encodeAmount(amount), path]);
     if (!Array.isArray(quoted)) throw new PotosiError("NetworkUnavailable");
     received = readAmount(quoted[1]);
@@ -192,7 +191,7 @@ export async function sendLending(network: SorobanNetwork, signers: Signers, sig
     }
     try {
       const { hash } = await signing.send(invocation);
-      return { changes, hash, simulated: false, explorerUrl: transactionUrl(hash) };
+      return { changes, hash, simulated: false, explorerUrl: network.transactionUrl(hash) };
     } catch (error) {
       throw inPoolWords(error);
     }

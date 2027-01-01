@@ -2,6 +2,8 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import type { PollarSession } from "../backend";
 import type { Address, Receipt } from "../client";
+import { PotosiError } from "../errors";
+import type { NetworkName } from "../networks";
 import type { KeyValueStore } from "../storage";
 import type { Purchase } from "../desk";
 import { fromJson, toJson } from "./codec";
@@ -14,7 +16,7 @@ export { memoryStore, tabStore, type KeyValueStore } from "../storage";
  * is kept in localStorage, so that closing the tab does not lose the account;
  * leaving the account deletes it. Pages of this site are the only ones that can
  * read it there, as before in sessionStorage. This class is part of the testnet
- * mode alone: there is no mode in which it holds a mainnet key. Everything
+ * mode alone: on mainnet this class refuses to keep any key. Everything
  * else, the helper's key included, still ends with the tab.
  */
 export class SessionStore {
@@ -31,13 +33,14 @@ export class SessionStore {
     private readonly storage: KeyValueStore,
     vault: string,
     private readonly accountStorage: KeyValueStore = storage,
+    private readonly network: NetworkName = "testnet",
   ) {
-    this.accountKey = `potosi.testnet.account.${vault}`;
-    this.historyKey = `potosi.testnet.history.${vault}`;
-    this.purchasesKey = `potosi.testnet.purchases.${vault}`;
-    this.helperKey = `potosi.testnet.helper.${vault}`;
-    this.walletKey = `potosi.testnet.wallet.${vault}`;
-    this.pollarKey = `potosi.testnet.pollar.${vault}`;
+    this.accountKey = `potosi.${network}.account.${vault}`;
+    this.historyKey = `potosi.${network}.history.${vault}`;
+    this.purchasesKey = `potosi.${network}.purchases.${vault}`;
+    this.helperKey = `potosi.${network}.helper.${vault}`;
+    this.walletKey = `potosi.${network}.wallet.${vault}`;
+    this.pollarKey = `potosi.${network}.pollar.${vault}`;
   }
 
   /** `ready` is false while the account is still being funded. */
@@ -71,6 +74,8 @@ export class SessionStore {
   }
 
   private saveKey(name: string, keypair: Keypair, ready: boolean, storage = this.storage): void {
+    // No key that could hold real money is ever kept by this app.
+    if (this.network === "mainnet") throw new PotosiError("NotAvailable");
     storage.setItem(name, JSON.stringify({ secret: keypair.secret(), ready }));
   }
 

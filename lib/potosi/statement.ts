@@ -3,7 +3,7 @@
  * client's readings with the rules of pricing.ts. Pure, no network.
  */
 import type { Activity } from "./activity";
-import type { Accrual, Balances, Position, PositionState, PriceInfo, ValueHistory } from "./client";
+import type { Accrual, Balances, Position, PositionState, PriceInfo, Standing, ValueHistory } from "./client";
 import type { Desk } from "./desk";
 import { DAY, DEFAULT_PARAMS } from "./params";
 import { maxDebt, navAccrued } from "./pricing";
@@ -58,12 +58,18 @@ export interface Statement {
   returnable: bigint;
 }
 
-export function statementOf({ balances, position }: { balances: Balances; position: Position }, price: PriceInfo): Statement {
+export function statementOf({ balances, position, standing }: { balances: Balances; position: Position; standing?: Standing | null }, price: PriceInfo): Statement {
   const bonds = balances.bond + position.collateral;
   const owed = position.debt;
   const allowed = (amount: bigint) => (price.mintPrice === null || position.state !== "active" ? 0n : maxDebt(amount, price.mintPrice, price.maxLtvBps));
   const room = (most: bigint) => (most > owed ? most - owed : 0n);
   const limit = allowed(bonds);
+  // The vault's caps, where they are small: `standing` was read with the debt it names, and this may be the account after one more step.
+  const capped = (amount: bigint) => {
+    if (!standing) return amount;
+    const left = standing.room + standing.account.used - owed;
+    return left < amount ? (left > 0n ? left : 0n) : amount;
+  };
   const value = worth(bonds, price.navAccrued);
   return {
     bonds,
@@ -76,7 +82,7 @@ export function statementOf({ balances, position }: { balances: Balances; positi
     owed,
     net: value > owed ? value - owed : 0n,
     have: value + balances.ptsi - owed,
-    available: room(limit),
+    available: capped(room(limit)),
     ready: room(allowed(position.collateral)),
     usedShare: limit === 0n ? (owed > 0n ? 1 : 0) : Math.min(1, Number((owed * BPS) / limit) / Number(BPS)),
     returnable: owed < balances.ptsi ? owed : balances.ptsi,

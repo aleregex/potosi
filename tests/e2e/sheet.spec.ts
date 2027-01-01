@@ -43,6 +43,7 @@ test("an account with nothing has the same places and forms at zero, one way to 
   await expect(await solidOnes(page)).toHaveCount(1);
   // Sending with no dollars is the same form too, and it cannot go on to a summary.
   await tid(page, "go-send").click();
+  await tid(page, "send-address-way").click();
   await tid(page, "send-test").click();
   await goOn(page, "send");
   await expect(tid(page, "send-amount-hint")).toHaveText("You have $0.00.");
@@ -122,6 +123,7 @@ test("dollars that the account holds are sent to an address, and the debt stays 
   await expect(tid(page, "held")).toHaveText("$1,085.00");
   await expectDollars(page, "$300.00");
   await tid(page, "go-send").click();
+  await tid(page, "send-address-way").click();
   await expect(tid(page, "send-continue")).toHaveAttribute("aria-disabled", "true");
   await tid(page, "send-test").click();
   const to = await tid(page, "send-to").inputValue();
@@ -152,6 +154,7 @@ test("the address to receive at is whole, and one press copies it", async ({ pag
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await goPlace(page, "account");
   await tid(page, "go-receive").click();
+  await tid(page, "receive-address-way").click();
   const address = (await tid(page, "receive-address").textContent())!;
   expect(address).toMatch(/^demo-/);
   await expect(await solidOnes(page)).toHaveCount(1);

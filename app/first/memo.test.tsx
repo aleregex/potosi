@@ -29,6 +29,7 @@ const type = (id: string, value: string) => fireEvent.change(inSheet().getByTest
 /** From Home to the summary of dollars for the shop, with this written for oneself. */
 async function toSummary(memo: string | null, amount = "25") {
   await userEvent.click(await screen.findByTestId("go-send"));
+  await userEvent.click(await screen.findByTestId("send-address-way"));
   await inSheet().findByTestId("send-to");
   type("send-to", SHOP);
   if (memo !== null) type("send-memo", memo);
@@ -42,6 +43,7 @@ describe("the memo of dollars that are sent", () => {
   it("is optional, as long as a text memo of Stellar at most, and says who sees it", async () => {
     show();
     await userEvent.click(await screen.findByTestId("go-send"));
+    await userEvent.click(await screen.findByTestId("send-address-way"));
     const field = await inSheet().findByTestId<HTMLInputElement>("send-memo");
     expect([field.maxLength, field.required, field.value]).toEqual([MEMO_MAX, false, ""]);
     expect(inSheet().getByLabelText("Memo (optional)")).toBe(field);
@@ -124,6 +126,7 @@ describe("the memo of dollars that are sent", () => {
     await inSheet().findByTestId("receipt-memo");
     await userEvent.click(inSheet().getByTestId("back-to-account"));
     await userEvent.click(screen.getByTestId("go-send"));
+    await userEvent.click(await screen.findByTestId("send-address-way"));
     expect((await inSheet().findByTestId<HTMLInputElement>("send-memo")).value).toBe("");
     expect(inSheet().getByTestId<HTMLInputElement>("send-to").value).toBe("");
   });

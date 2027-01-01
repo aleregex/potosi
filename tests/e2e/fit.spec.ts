@@ -86,6 +86,7 @@ test("in every sheet the main button is in view, and nothing moves when a messag
       }
       // Whom to send to is a step of its own, before how much.
       if (id === "send") {
+        await tid(page, "send-address-way").click();
         await tid(page, "send-test").click();
         await expect(tid(page, "send-continue"), where).toBeInViewport({ ratio: 1 });
         await goOn(page, id);

@@ -52,7 +52,19 @@ interface Shown {
   onClose: () => void;
   /** Puts the keyboard back where it was. The browser does it by itself for whatever is still there. */
   giveBackFocus?: () => void;
+  /** What it holds opens windows of its own over the page (Pollar's). Over a modal dialog nothing else of the page can be seen or pressed, so this one is not modal: it holds the rest of the page back by itself. */
+  under?: boolean;
   children: ReactNode;
+}
+
+/** Everything around the sheet inside the page, out of reach until it is given back. Not what hangs from the body, where such windows are. */
+function holdBack(sheet: HTMLElement): () => void {
+  const held: HTMLElement[] = [];
+  for (let here = sheet; here.parentElement !== null && here.parentElement !== document.body; here = here.parentElement) {
+    for (const other of here.parentElement.children) if (other !== here && other instanceof HTMLElement && !other.inert) held.push(other);
+  }
+  for (const other of held) other.inert = true;
+  return () => held.forEach((other) => (other.inert = false));
 }
 
 /**
@@ -62,7 +74,7 @@ interface Shown {
  * It is as tall as its content, up to a limit. Over that the content scrolls, under the
  * button that closes it and over the foot with the main button (SheetFoot in parts.tsx).
  */
-export function Shell({ open, turn, label, testId, onClose, giveBackFocus, children }: Shown) {
+export function Shell({ open, turn, label, testId, onClose, giveBackFocus, under = false, children }: Shown) {
   const { copy } = useCopy();
   const dialog = useRef<HTMLDialogElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -81,14 +93,27 @@ export function Shell({ open, turn, label, testId, onClose, giveBackFocus, child
   useLayoutEffect(() => {
     const element = dialog.current;
     if (!open || element === null) return;
-    element.showModal();
+    if (under) element.show();
+    else element.showModal();
+    const release = under ? holdBack(element) : () => {};
     return () => {
+      release();
       element.close();
       // With nowhere to go back to, the focus would stay in what is on its way out.
       if (element.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
       giveBackFocus?.();
     };
-  }, [open, giveBackFocus]);
+  }, [open, under, giveBackFocus]);
+
+  // The browser does this for a modal one. A window over it closes first.
+  useEffect(() => {
+    if (!open || !under) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented && document.querySelector(".pollar-overlay") === null) onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, under, onClose]);
 
   // What is new is read from its beginning, and a phone's keyboard stays down until the field is touched.
   useEffect(() => {
@@ -101,6 +126,8 @@ export function Shell({ open, turn, label, testId, onClose, giveBackFocus, child
     <dialog
       ref={dialog}
       aria-label={label}
+      aria-modal={under || undefined}
+      data-under={under || undefined}
       data-testid={testId}
       onCancel={(event) => {
         event.preventDefault();

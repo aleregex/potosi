@@ -7,7 +7,7 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { DESK_COLUMNS, Footer, Header, TitlePlaceProvider, useTitlePlace, type Back } from "@/app/ui/frame";
 import { Chevron, Mark, type MarkName } from "@/app/ui/icons";
-import { TestBand } from "@/app/ui/network-bar";
+import { NetworkBand } from "@/app/ui/network-bar";
 import { BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
 import { useGo, useInSheet } from "./sheet";
 import { SheetHead, StepBack } from "./shell";
@@ -64,15 +64,15 @@ function SheetParts({ intro, children, outro, actions, more }: Parts) {
 /** The frame of every page here: the header, what went wrong while reading, and the foot. `bare` leaves out the line under the header, and `outside` keeps the light and the language in it with an account too. */
 export function Page({ children, back, bare = false, outside = false, gap = "gap-4" }: { children: ReactNode; back?: Back; bare?: boolean; outside?: boolean; gap?: string }) {
   const { copy } = useCopy();
-  const { readProblem, mode } = usePotosi();
+  const { readProblem } = usePotosi();
   /** The middle of the header, on a page with a way back: its title goes there. */
   const [titlePlace, setTitlePlace] = useState<HTMLElement | null>(null);
   return (
     <TitlePlaceProvider value={titlePlace}>
-    <TestBand />
+    <NetworkBand />
     <div className="mx-auto w-full max-w-[440px] leading-[1.3] lg:max-w-[1200px]">
       {/* The band above takes one line of the window, and under one of the three places there is room for the bar. */}
-      <div className={`flex ${mode === "mainnet" ? "min-h-[calc(100svh-var(--bar))]" : "min-h-[calc(100svh-2rem-1px-var(--bar))]"} flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
+      <div className={`flex min-h-[calc(100svh-2rem-1px-var(--bar))] flex-col p-5 lg:min-h-0 lg:gap-4 lg:px-10 lg:pb-[clamp(48px,9vh,96px)] ${gap}`}>
         <Header back={back} bare={bare} outside={outside} titlePlace={setTitlePlace} />
         {readProblem === null ? null : (
           <p role="alert" data-testid="first-read-problem" className="border border-edge bg-surface px-3 py-2 text-note">

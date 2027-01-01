@@ -54,7 +54,7 @@ export default defineConfig({
       NEXT_PUBLIC_POTOSI_MODE: LIVE ? "testnet" : "mock",
       // No test can sign in with Google: the run is of the app's own ways in, whatever .env says.
       NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY: "",
-      // And never of /cash, where the money is real.
+      // And never of mainnet, where the money is real.
       NEXT_PUBLIC_POLLAR_MAINNET_PUBLISHABLE_KEY: "",
       ...(LIVE ? { NEXT_PUBLIC_POTOSI_SPONSOR_URL: IN_APP ? "/api/sponsor" : `http://localhost:${SPONSOR_PORT}` } : {}),
       ...(IN_APP ? { POTOSI_SPONSOR_SECRET: process.env.E2E_SPONSOR_SECRET! } : {}),

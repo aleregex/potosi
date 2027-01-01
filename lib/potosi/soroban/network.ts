@@ -1,5 +1,5 @@
 /**
- * Everything that crosses the wire to Stellar testnet: batched contract reads,
+ * Everything that crosses the wire to Stellar, testnet or mainnet: batched contract reads,
  * dry runs, and the send-and-wait of a signed transaction. Every request has a
  * timeout, reads are retried once, and a failure is always a PotosiError.
  */
@@ -8,7 +8,6 @@ import {
   Address,
   Asset,
   Contract,
-  Networks,
   Operation,
   StrKey,
   TransactionBuilder,
@@ -22,10 +21,13 @@ import {
   type Transaction,
 } from "@stellar/stellar-sdk";
 import { PotosiError, isPotosiError } from "../errors";
-import { TESTNET_DEPLOYMENT, TESTNET_URLS, transactionUrl, type Deployment } from "./deployment";
+import { TESTNET, type NetworkInfo } from "../networks";
+import { explorerLinks, type Deployment } from "./deployment";
 import { authErrorOf, failureFromEvents, hostError } from "./codec";
 
 export interface NetworkOptions {
+  /** Testnet when it is not said. */
+  on?: NetworkInfo;
   deployment?: Deployment;
   rpcUrl?: string;
   /** Limit of one request. */
@@ -148,6 +150,7 @@ async function acrossTabs<T>(account: string, work: () => Promise<T>): Promise<T
 }
 
 export class SorobanNetwork {
+  readonly info: NetworkInfo;
   readonly deployment: Deployment;
   readonly pollMs: number;
   readonly timeoutMs: number;
@@ -162,24 +165,31 @@ export class SorobanNetwork {
   private readonly sending = new Set<string>();
 
   constructor(options: NetworkOptions = {}) {
-    this.deployment = options.deployment ?? TESTNET_DEPLOYMENT;
-    this.rpcUrl = options.rpcUrl ?? TESTNET_URLS.rpc;
+    this.info = options.on ?? TESTNET;
+    this.deployment = options.deployment ?? this.info.deployment;
+    this.rpcUrl = options.rpcUrl ?? this.info.rpc;
     this.timeoutMs = options.timeoutMs ?? 15_000;
     this.pollMs = options.pollMs ?? 1_000;
     this.confirmMs = options.confirmMs ?? 120_000;
     this.server = new rpc.Server(this.rpcUrl, { timeout: this.timeoutMs });
   }
 
-  /** One retry, then a clear error. Only for requests that change nothing. */
+  /** Where the public explorer shows a transaction of this network. */
+  transactionUrl(hash: string): string {
+    return explorerLinks(this.deployment.explorer).transaction(hash);
+  }
+
+  /** One retry, then a clear error; on mainnet, whose public nodes now and then refuse a request, three, each after a longer wait. Only for requests that change nothing. */
   async retry<T>(read: () => Promise<T>): Promise<T> {
-    try {
-      return await read();
-    } catch (error) {
-      if (isPotosiError(error) && error.errorName !== "NetworkUnavailable") throw error;
-      await sleep(this.pollMs);
-      return read().catch((second: unknown) => {
-        throw noAnswer(second);
-      });
+    const retries = this.info.name === "mainnet" ? 3 : 1;
+    for (let tried = 0; ; tried += 1) {
+      try {
+        return await read();
+      } catch (error) {
+        if (isPotosiError(error) && error.errorName !== "NetworkUnavailable") throw error;
+        if (tried === retries) throw noAnswer(error);
+        await sleep(this.pollMs * 2 ** tried);
+      }
     }
   }
 
@@ -277,7 +287,7 @@ export class SorobanNetwork {
             constructorArgs: what.args,
           })
         : new Contract(what.contractId).call(what.method, ...what.args);
-    return new TransactionBuilder(source, { fee: INCLUSION_FEE, networkPassphrase: Networks.TESTNET })
+    return new TransactionBuilder(source, { fee: INCLUSION_FEE, networkPassphrase: this.info.passphrase })
       .addOperation(operation)
       .setTimebounds(0, maxTime)
       .build();
@@ -471,7 +481,7 @@ export class SorobanNetwork {
     const { address } = signer;
     const [source, now] = await Promise.all([this.sourceAccount(address), this.ledgerTime()]);
     const maxTime = now + signer.validSecs;
-    const transaction = new TransactionBuilder(source, { fee: INCLUSION_FEE, networkPassphrase: Networks.TESTNET })
+    const transaction = new TransactionBuilder(source, { fee: INCLUSION_FEE, networkPassphrase: this.info.passphrase })
       .addOperation(Operation.changeTrust({ asset: new Asset(code, issuer) }))
       .setTimebounds(0, maxTime)
       .build();
@@ -539,6 +549,6 @@ export class SorobanNetwork {
       // Not in any ledger up to one closed after its validity ended: it can no longer be applied.
       if (Number(result.latestLedgerCloseTime) > maxTime) throw new PotosiError("NetworkUnavailable");
     }
-    throw new PotosiError("Unconfirmed", `Check it at ${transactionUrl(hash)} before trying again.`);
+    throw new PotosiError("Unconfirmed", `Check it at ${this.transactionUrl(hash)} before trying again.`);
   }
 }

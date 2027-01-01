@@ -8,7 +8,7 @@ import { Glyph, Next } from "@/app/ui/icons";
 import { openThere, takeOpening, useRoom } from "@/app/ui/places";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import type { ActivityFeed } from "@/lib/potosi";
+import { capabilitiesOf, type ActivityFeed } from "@/lib/potosi";
 import { AccountSheet, useAccountSheet } from "./account-sheet";
 import { BANNER, BUTTON, BUTTON_SHAPE, OneProblem } from "./action-button";
 import { Info } from "./info";
@@ -71,7 +71,6 @@ const RIGHT = "min-w-0 lg:col-start-2 lg:row-span-3 lg:row-start-1";
  */
 export function PlaceScreen({ path, children }: { path: string; children: (now: AtPlaceNow) => Parts }) {
   useRoom(path);
-  const { mode } = usePotosi();
   const visit = useVisit();
   const { data, failed } = useFollowing(async (client, account) => (account === null ? null : client.activityOf(account)));
   const sheet = useAccountSheet(path);
@@ -94,7 +93,7 @@ export function PlaceScreen({ path, children }: { path: string; children: (now: 
     <HowContext.Provider value={how}>
       <Page>
         <main className={`flex flex-1 flex-col gap-4 lg:grid lg:flex-none lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-y-4 lg:pt-3 ${narrow ? "lg:mx-auto lg:w-full lg:max-w-[960px] lg:gap-x-10" : "lg:gap-x-14"}`}>
-          <div data-testid="first-view" className={`flex flex-col gap-3 lg:contents ${mode === "mainnet" ? "[--band:0px]" : "[--band:33px]"} ${fills ? FIRST_VIEW : ""}`}>
+          <div data-testid="first-view" className={`flex flex-col gap-3 lg:contents [--band:33px] ${fills ? FIRST_VIEW : ""}`}>
             <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
               {updating ? <PriceMessage {...refresh} at="room" /> : null}
               <div className="flex flex-col gap-3 empty:hidden">
@@ -124,6 +123,7 @@ export function PlaceScreen({ path, children }: { path: string; children: (now: 
 /** The shape of a place while the account is read. */
 function Reading() {
   const { copy } = useCopy();
+  const { mode } = usePotosi();
   return (
     <Waiting
       blocks={
@@ -140,7 +140,8 @@ function Reading() {
       }
     >
       <p className="text-small leading-[1.45] text-muted" data-testid="account-about">
-        {copy.account.about}{" "}
+        {copy.account.about}
+        {!capabilitiesOf(mode).tools ? null : <>{" "}
         <Link href="/proof" className={INLINE_LINK}>
           {copy.enter.proof}
         </Link>
@@ -148,7 +149,7 @@ function Reading() {
         <Link href="/accounts" className={INLINE_LINK}>
           {copy.accounts.link}
         </Link>
-        .
+        .</>}
       </p>
     </Waiting>
   );

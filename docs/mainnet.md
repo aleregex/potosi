@@ -62,7 +62,7 @@ The [29 steps](#the-steps): seven to deploy, one for the 2-of-3, three to buy th
 | Price feeds | RedStone's and Reflector's mainnet contracts |
 | PTSI/USDC pool | Soroswap on mainnet, 30 and 30, then a swap of PTSI for exactly 1 USDC. Optional: without the pool there is no swap, and the run needs 30 USDC and 0.26 XLM less |
 | Lending pool | Stays on testnet |
-| The app, passkey accounts, the fee sponsor, the paid API, dollars from Ethereum, the helper | Stay on testnet. The app cannot select mainnet |
+| The app, passkey accounts, the fee sponsor, the paid API, dollars from Ethereum, the helper | Stay on testnet. The app opens on testnet, and [a switch](entry.md#entering-on-mainnet) leads to mainnet where that is turned on |
 
 ## The bond
 

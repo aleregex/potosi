@@ -6,7 +6,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { Chevron } from "@/app/ui/icons";
 import { HOME } from "@/app/ui/places";
 import { fill } from "@/lib/i18n";
-import { bondsFromFaucet, enterTwice, isPotosiError, type EntryProgress } from "@/lib/potosi";
+import { bondsFromFaucet, capabilitiesOf, enterTwice, isPotosiError, type EntryProgress } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import type { Entering } from "./entering-overlay";
 import { Note } from "./parts";
@@ -90,7 +90,7 @@ function OwnEntries({ first, onEntering }: { first: boolean; onEntering: (enteri
   const { copy } = useCopy();
   const { mode, client, wallet, passkey } = usePotosi();
   const t = copy.enter;
-  const why = mode === "mock" ? t.onlyTest : client !== null && passkey === null ? t.noPasskey : null;
+  const why = mode === "mock" ? t.onlyTest : !capabilitiesOf(mode).ownPasskeys ? null : client !== null && passkey === null ? t.noPasskey : null;
 
   /** The buttons stay until the next screen is there, or come back when nobody got in. */
   const entering = (way: "wallet" | "passkey", enter: () => Promise<string>) => async () => {
@@ -127,7 +127,7 @@ function OwnEntries({ first, onEntering }: { first: boolean; onEntering: (enteri
         {t.wallet}
       </ActionButton>
       <Note>{t.walletNote}</Note>
-      <ActionButton
+      {!capabilitiesOf(mode).ownPasskeys ? null : <ActionButton
         testId="enter-passkey"
         look="outlined"
         disabled={passkey === null}
@@ -141,7 +141,7 @@ function OwnEntries({ first, onEntering }: { first: boolean; onEntering: (enteri
         })}
       >
         {t.passkey}
-      </ActionButton>
+      </ActionButton>}
       {why === null ? null : (
         <Note>
           <span data-testid="enter-why">{why}</span>

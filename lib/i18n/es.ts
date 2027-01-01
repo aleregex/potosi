@@ -82,6 +82,49 @@ export const es = {
     /** The person at the end of the header. */
     settings: "Perfil y ajustes",
   },
+  /** The switch between the test network and the real one. */
+  network: {
+    label: "Red",
+    mark: "Mainnet · dinero real",
+    off: "Mainnet está desactivada por ahora",
+    offText: "Por ahora la app funciona solo con dinero de prueba. Lo que tengas en mainnet sigue en tu billetera y en los contratos.",
+    wasOff: "Mainnet se desactivó. Volviste a la red de siempre.",
+    understood: "Entendido",
+    ask: {
+      title: "Vas a usar dinero real",
+      points: [
+        "Es tu propio dinero, y lo que confirmes no se puede deshacer.",
+        "Los contratos no tienen auditoría. Un error puede costarte todo lo que pongas.",
+        "Hay topes: {account} PTSI por cuenta y {total} PTSI entre todos.",
+        "Quien emite el bono puede congelarlo o quitártelo, y sus condiciones excluyen a las personas de Estados Unidos.",
+      ],
+      run: "Cómo funciona en mainnet",
+      security: "Qué puede salir mal",
+      go: "Entiendo, ir a mainnet",
+      stay: "Quedarme aquí",
+    },
+    only: {
+      title: "Esto no está en mainnet",
+      text: "Esta página solo funciona con dinero de prueba.",
+      back: "Cambiar a {network}",
+      home: "Ir al inicio",
+    },
+    caps: {
+      mine: "Tu tope: debes {used} de {cap} PTSI",
+      all: "Entre todos: {used} de {cap} PTSI",
+    },
+    bond: {
+      title: "Consigue USTRY",
+      text: "Aquí el bono es USTRY, que emite Etherfuse. Potosí no lo vende: se compra con USDC en el mercado de Stellar o a quien lo emite, y se envía a tu dirección.",
+      rules: "Sus condiciones excluyen a las personas de Estados Unidos. Quien lo emite puede congelarlo o quitarlo.",
+      trust: "Permitir USTRY en mi cuenta",
+      trustNote: "Sin este permiso nadie puede enviarte USTRY. Puede reservar un poco de tu XLM.",
+      trusted: "Tu cuenta ya puede recibir USTRY.",
+      doing: "Permitiendo USTRY",
+      see: "Ver USTRY en el explorador",
+      move: "Bloquear o desbloquear",
+    },
+  },
   footer: {
     label: "Más de Potosí",
     line: "Dólares contra tus bonos del Tesoro, sin venderlos.",
@@ -1004,7 +1047,6 @@ export const es = {
   /** Who is here, how the app looks, and everything that is not on the main path. */
   settings: {
     title: "Perfil y ajustes",
-    cash: "Bolivianos con dinero real",
     profile: "Perfil",
     dark: "Modo oscuro",
     language: "Idioma",
@@ -1028,13 +1070,11 @@ export const es = {
   },
   /** Bolivianos for USDC and back, with real money: app/cash. */
   cash: {
-    band: "Dinero real, en la red principal de Stellar",
     title: "Bolivianos y dólares",
     lead: "Paga bolivianos con un QR y recibe USDC en Stellar. O envía USDC y recibe bolivianos en una cuenta de un banco de Bolivia.",
     real: {
       title: "Aquí el dinero es de verdad",
       text: "Lo mueve Pollar, que elige con qué empresa se hace cada pago. Se usa tu propia cuenta de Pollar, y Potosí no toca ese dinero.",
-      apart: "Los bonos y el préstamo del resto de la app están en la red de prueba, con dinero de prueba. Lo que tengas aquí no aparece allí.",
     },
     missing: { title: "Esta pantalla no está activada en este sitio", text: "Quien publica la app tiene que darle la clave pública de Pollar para la red principal:" },
     loading: "Cargando Pollar…",
@@ -1044,10 +1084,16 @@ export const es = {
       title: "Pollar no respondió",
       text: "Puede ser la conexión, o que {site} no esté en la lista de sitios permitidos del panel de Pollar.",
     },
-    enter: {
-      text: "Entra con Google, con tu correo, con tu huella o con tu propia billetera. Es una cuenta aparte de la de prueba.",
-      button: "Entrar con dinero real",
+    /** What Receive and Send of the home ask first. */
+    ways: {
+      only: "Disponible en mainnet.",
+      go: "Cambiar a mainnet",
+      receive: { crypto: { name: "Cripto", hint: "Tu dirección y su código QR." }, local: { name: "Moneda local", hint: "Paga un QR en bolivianos desde tu banco y recibe USDC." } },
+      send: { crypto: { name: "A una dirección", hint: "Dólares de Potosí a otra cuenta de Stellar." }, local: { name: "A mi banco", hint: "Envía USDC y recibe bolivianos en tu banco de Bolivia." } },
     },
+    signIn: { text: "Entra primero en mainnet: los bolivianos llegan a esa cuenta y salen de ella.", button: "Entrar" },
+    /** A wallet that was not connected through Pollar. */
+    otherWallet: { text: "Los bolivianos los mueve Pollar, y esta billetera se conectó sin pasar por ahí. Entra por Pollar con Google, con tu huella o con tu misma billetera.", button: "Salir y entrar con Pollar" },
     account: {
       title: "Tu cuenta en la red principal",
       address: "Dirección",
@@ -1056,7 +1102,6 @@ export const es = {
       making: "Pollar está preparando tu cuenta…",
       failed: "Pollar no terminó de crear tu cuenta en la red. No pagues todavía: sal, vuelve a entrar y mira si este aviso sigue.",
       copy: "Copiar la dirección",
-      leave: "Salir de esta cuenta",
     },
     recovery: {
       title: "Antes de pagar, asegura tu cuenta",
@@ -1071,6 +1116,7 @@ export const es = {
       bank: "Los datos del banco van de tu navegador a Pollar. Potosí no los recibe ni los guarda.",
     },
     orders: {
+      home: "Tus órdenes en bolivianos",
       title: "Tus órdenes",
       none: "Todavía no hay ninguna.",
       read: "Actualizar",

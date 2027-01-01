@@ -1,9 +1,14 @@
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SettingsScreen } from "@/app/first/settings-screen";
+import { AccountScreen } from "@/app/first/account-screen";
+import { MockWorld, SCALE, mockBackend, type Backend } from "@/lib/potosi";
+import { COPY } from "@/lib/i18n/load";
+import { MAINNET_COPY } from "@/lib/i18n/mainnet";
+import { withOver } from "@/lib/i18n/over";
 import { renderScreen } from "@/tests/render";
+import { isAskedByPollar } from "@/app/first/agreed";
 import CashPollar from "./cash-pollar";
 import { CashScreen } from "./cash-screen";
 
@@ -20,28 +25,26 @@ const order = {
 };
 
 const fake = vi.hoisted(() => {
-  const client = { listRampOrders: vi.fn(), createRampOrder: vi.fn(), startKyc: vi.fn() };
+  const client = { ready: async () => {}, onConfirmationRequest: vi.fn<(tell: (pending: { reject: () => void }[]) => void) => () => void>(() => () => {}), listRampOrders: vi.fn(), createRampOrder: vi.fn(), startKyc: vi.fn() };
   return {
     client,
     made: vi.fn(),
     widget: vi.fn(),
     pollar: {
       configStatus: "ready", retryConfig: vi.fn(), isAuthenticated: false, wallet: null as { address: string; provisioning?: string } | null,
-      openLoginModal: vi.fn(), logout: vi.fn(), walletBalance: { step: "loaded" }, recoveryLocked: false, openRecoveryModal: vi.fn(), refreshWalletBalance: vi.fn(async () => {}), getClient: () => client,
+      walletBalance: { step: "loaded" }, recoveryLocked: false, openRecoveryModal: vi.fn(), refreshWalletBalance: vi.fn(async () => {}), getClient: () => client,
     },
   };
 });
 
 vi.mock("@pollar/react/styles.css", () => ({}));
-vi.mock("@pollar/core", () => ({ PollarClient: class { constructor(config: unknown) { fake.made(config); } } }));
+vi.mock("@/app/pollar-mainnet-client", () => ({ pollarMainnetClient: (key: string) => { fake.made(key); return fake.client; } }));
 vi.mock("@pollar/react", () => ({
   PollarProvider: ({ children }: { children: ReactNode }) => children,
   usePollar: () => fake.pollar,
   useWalletAvailable: () => "1.665",
   RampWidget: (props: object) => { fake.widget(props); return <div data-testid="widget" />; },
 }));
-vi.mock("@pollar/stellar-wallets-kit-adapter", () => ({ stellarWalletsKitAdapters: ({ network }: { network: string }) => [network] }));
-vi.mock("@creit.tech/stellar-wallets-kit", () => ({ Networks: { PUBLIC: "public", TESTNET: "testnet" } }));
 
 const KEY = "pub_mainnet_example";
 
@@ -55,35 +58,122 @@ beforeEach(() => {
 
 const enter = () => Object.assign(fake.pollar, { isAuthenticated: true, wallet: { address: ADDRESS, provisioning: "READY" } });
 
-describe("the page of real money", () => {
-  it.each([["es", "Dinero real"], ["en", "Real money"], ["pt", "Dinheiro real"]] as const)("says in %s that the money is real, and without a key that it is not set up", (locale, words) => {
-    renderScreen(<CashScreen />, { locale });
-    expect(screen.getByTestId("real-money-band").textContent).toContain(words);
-    expect(screen.getByTestId("cash-real")).toBeTruthy();
-    expect(screen.getByTestId("cash-missing").textContent).toContain("NEXT_PUBLIC_POLLAR_MAINNET_PUBLISHABLE_KEY");
-    // The band of test money would say the opposite.
-    expect(screen.queryByTestId("network-bar")).toBeNull();
+/** Mainnet with the simulated rules: signed in through Pollar, with another wallet, or nobody. */
+function onMainnet(who: "pollar" | "wallet" | null): { backend: Backend; account: string | null } {
+  const backend = {
+    ...mockBackend(new MockWorld()), mode: "mainnet", demo: null,
+    pollar: {
+      load: async () => {}, wallets: async () => [], signIn: async () => ADDRESS, cancel: () => {}, signOut: async () => {},
+      current: () => (who === "pollar" ? { address: ADDRESS, way: "google" } : null), onAsk: () => () => {}, onQuestion: () => () => {}, onEnd: () => () => {},
+    },
+  } as unknown as Backend;
+  return { backend, account: who === null ? null : ADDRESS };
+}
+const turnOn = () => {
+  vi.stubEnv("NEXT_PUBLIC_POTOSI_MAINNET", "on");
+  vi.stubEnv("NEXT_PUBLIC_POLLAR_MAINNET_PUBLISHABLE_KEY", KEY);
+};
+
+describe("receiving and sending from the home", () => {
+  it.each(["send", "receive"] as const)("%s offers an address, and off mainnet shows local currency without letting it be pressed", async (action) => {
+    renderScreen(<AccountScreen />);
+    await userEvent.click(await screen.findByTestId(`go-${action}`));
+    const local = await screen.findByTestId(`${action}-local-way`);
+    expect([local.getAttribute("aria-disabled"), local.textContent]).toEqual(["true", expect.stringContaining("Available on mainnet.")]);
+    await userEvent.click(local);
+    expect(screen.queryByTestId("ways-go-mainnet")).toBeNull();
+    await userEvent.click(screen.getByTestId(`${action}-address-way`));
+    await screen.findByTestId(action === "send" ? "send-to" : "receive-address");
     expect(fake.made).not.toHaveBeenCalled();
   });
 
-  it("is led to from the settings and the foot only where it has its key", async () => {
-    const without = renderScreen(<SettingsScreen />);
-    await screen.findByTestId("settings-advanced");
-    for (const id of ["settings-cash", "footer-cash"]) expect(screen.queryByTestId(id)).toBeNull();
+  it("leads to mainnet where it is turned on", async () => {
+    turnOn();
+    renderScreen(<AccountScreen />);
+    await userEvent.click(await screen.findByTestId("go-receive"));
+    await userEvent.click(await screen.findByTestId("ways-go-mainnet"));
+    expect(await screen.findByTestId("network-go")).toBeTruthy();
+  });
+
+  it.each([["receive", "buy", "QR"], ["send", "sell", "ACH"]] as const)("on mainnet %s opens Pollar on its side with the session of the app, and orders nothing", async (action, direction, rail) => {
+    turnOn();
+    enter();
+    renderScreen(<AccountScreen />, onMainnet("pollar"));
+    await userEvent.click(await screen.findByTestId(`go-${action}`));
+    await userEvent.click(await screen.findByTestId(`${action}-local-way`));
+    await screen.findByTestId("widget");
+    expect(fake.made).toHaveBeenCalledWith(KEY);
+    expect(fake.widget).toHaveBeenLastCalledWith(expect.objectContaining({ inline: true, initial: expect.objectContaining({ direction, country: "BO", fiat: "BOB", rail, asset: "USDC", chain: "STELLAR" }) }));
+    // The side was chosen before.
+    expect(screen.queryByTestId("cash-buy")).toBeNull();
+    // Pollar's windows hang from the body: a modal dialog would cover them.
+    expect(screen.getByTestId("sheet").dataset.under).toBe("true");
+    expect(fake.client.createRampOrder).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.getByTestId<HTMLDialogElement>("sheet").open).toBe(false));
+  });
+
+  it("asks whoever came in with another wallet to enter through Pollar, instead of failing", async () => {
+    turnOn();
+    renderScreen(<AccountScreen />, onMainnet("wallet"));
+    await userEvent.click(await screen.findByTestId("go-receive"));
+    await userEvent.click(await screen.findByTestId("receive-local-way"));
+    expect((await screen.findByTestId("cash-other-wallet")).textContent).toContain("Enter through Pollar");
+    expect(fake.made).not.toHaveBeenCalled();
+  });
+
+  it("counts on the home the USDC of the wallet", async () => {
+    turnOn();
+    const { backend, account } = onMainnet("pollar");
+    const standing = { account: { cap: 0n, used: 0n }, total: { cap: 0n, used: 0n }, room: 0n, trustsBond: false, usdc: 5n * SCALE };
+    const client = backend.client;
+    backend.client = (who) => Object.assign(client(who), { standing: async () => standing });
+    renderScreen(<AccountScreen />, { backend, account });
+    expect((await screen.findByTestId("held")).textContent).toContain("5");
+  });
+
+  it.each(["es", "en", "pt"] as const)("does not say in %s that an address of mainnet is of the test network", (locale) => {
+    const { text, network } = (withOver(COPY[locale], MAINNET_COPY[locale]) as (typeof COPY)["en"]).receive;
+    expect(`${text} ${network}`).not.toMatch(/prueba|test|teste/i);
+  });
+
+  it("shows the last orders on the home, and nothing where there is none", async () => {
+    turnOn();
+    fake.client.listRampOrders.mockResolvedValue({ orders: [order] });
+    const shown = renderScreen(<AccountScreen />, onMainnet("pollar"));
+    expect((await screen.findByTestId("home-orders")).textContent).toContain("order-1");
+    shown.unmount();
+    fake.client.listRampOrders.mockClear().mockResolvedValue({ orders: [] });
+    renderScreen(<AccountScreen />, onMainnet("pollar"));
+    await waitFor(() => expect(fake.client.listRampOrders).toHaveBeenCalled());
+    expect(screen.queryByTestId("home-orders")).toBeNull();
+  });
+});
+
+describe("the page of its own", () => {
+  it("says what is missing: the key, mainnet, or somebody signed in", async () => {
+    const without = renderScreen(<CashScreen />);
+    expect(screen.getByTestId("cash-missing").textContent).toContain("NEXT_PUBLIC_POLLAR_MAINNET_PUBLISHABLE_KEY");
+    expect(screen.queryByTestId("cash-real")).toBeNull();
     without.unmount();
-    vi.stubEnv("NEXT_PUBLIC_POLLAR_MAINNET_PUBLISHABLE_KEY", KEY);
-    renderScreen(<SettingsScreen />);
-    for (const id of ["settings-cash", "footer-cash"]) expect((await screen.findByTestId(id)).getAttribute("href")).toBe("/cash");
+    turnOn();
+    const elsewhere = renderScreen(<CashScreen />);
+    expect(screen.getByTestId("cash-go-mainnet")).toBeTruthy();
+    elsewhere.unmount();
+    renderScreen(<CashScreen />, onMainnet(null));
+    expect(screen.getByTestId("cash-real")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Enter" }).getAttribute("href")).toBe("/login");
   });
 });
 
 describe("Pollar on mainnet", () => {
-  it("opens with the key it is given, on the public network, and enters through Pollar's own window", async () => {
-    renderScreen(<CashPollar apiKey={KEY} />);
-    expect(fake.made).toHaveBeenCalledWith(expect.objectContaining({ apiKey: KEY, walletAdapters: ["public"] }));
-    await userEvent.click(screen.getByTestId("cash-enter"));
-    expect(fake.pollar.openLoginModal).toHaveBeenCalledOnce();
-    expect(screen.queryByTestId("widget")).toBeNull();
+  it("asks for what is done in its window while it is open, and takes nothing unanswered out of it", () => {
+    const reject = vi.fn();
+    fake.client.onConfirmationRequest.mockImplementationOnce((tell) => { tell([{ reject }]); return () => {}; });
+    const { unmount } = renderScreen(<CashPollar apiKey={KEY} />);
+    expect([isAskedByPollar(), reject.mock.calls.length]).toEqual([true, 0]);
+    unmount();
+    expect([isAskedByPollar(), reject.mock.calls.length]).toEqual([false, 1]);
   });
 
   it("names this site where Pollar does not answer, and tries again when asked", async () => {

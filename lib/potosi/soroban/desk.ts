@@ -7,7 +7,7 @@ import type { Address } from "../client";
 import type { Desk, Purchase } from "../desk";
 import { PotosiError } from "../errors";
 import { encodeAddress, encodeAmount, findEvent, readAmount, readBought, readInteger } from "./codec";
-import { transactionUrl, type Deployment } from "./deployment";
+import type { Deployment } from "./deployment";
 import type { SorobanNetwork } from "./network";
 import type { AccountSigner, Signers } from "./signer";
 
@@ -47,7 +47,7 @@ export async function buyAtDesk(network: SorobanNetwork, signers: Signers, signe
     const applied = findEvent(events, desk.contractId, "bought");
     // What the contract reports it did, which may differ from the dry run if the value moved in between.
     const bought = applied === null ? expected! : readBought(applied);
-    return { buyer: user, ...bought, hash, time, simulated: false, explorerUrl: transactionUrl(hash) };
+    return { buyer: user, ...bought, hash, time, simulated: false, explorerUrl: network.transactionUrl(hash) };
   });
 }
 

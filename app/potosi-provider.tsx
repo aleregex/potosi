@@ -5,8 +5,9 @@ import {
   PotosiError,
   isPotosiError,
   mockBackend,
+  capabilitiesOf,
   pollarKey,
-  resolveMode,
+  pollarMainnetKey,
   tabStore,
   type Address,
   type Backend,
@@ -28,7 +29,9 @@ import {
   type PotosiClient,
   type PriceInfo,
   type Receipt,
+  type Standing,
 } from "@/lib/potosi";
+import { useActiveMode } from "./use-network";
 
 export interface AccountSnapshot {
   address: Address;
@@ -39,6 +42,8 @@ export interface AccountSnapshot {
   withdrawable: bigint;
   /** Whether the loan was reported over the close line, and the wait. */
   clock: CloseClock;
+  /** The vault's caps, where they are small enough to meet: on mainnet. */
+  standing?: Standing | null;
 }
 
 /** Everything a screen needs to render, read through PotosiClient in one go. */
@@ -179,15 +184,21 @@ async function readSnapshot(client: PotosiClient, account: Address | null): Prom
     client.history(),
     account === null
       ? null
-      : Promise.all([client.balances(account), client.position(account), client.limit(account), client.withdrawable(account), client.closeClock(account)]).then(
-          ([balances, position, limit, withdrawable, clock]) => ({ address: account, balances, position, limit, withdrawable, clock }),
+      : Promise.all([client.balances(account), client.position(account), client.limit(account), client.withdrawable(account), client.closeClock(account), client.standing(account)]).then(
+          ([balances, position, limit, withdrawable, clock, standing]) => ({ address: account, balances, position, limit, withdrawable, clock, standing }),
         ),
   ]);
   return { price, health, history, account: accountSnapshot };
 }
 
-export function PotosiProvider({ children, world, account: injectedAccount, backend: injectedBackend }: PotosiProviderProps) {
-  const mode = injectedBackend?.mode ?? (world ? "mock" : resolveMode());
+/** Another network is another visit: everything that was read or signed in on the one before goes with it. */
+export function PotosiProvider(props: PotosiProviderProps) {
+  const active = useActiveMode();
+  const mode = props.backend?.mode ?? (props.world ? "mock" : active);
+  return <OnNetwork key={mode} {...props} mode={mode} />;
+}
+
+function OnNetwork({ children, mode, world, account: injectedAccount, backend: injectedBackend }: PotosiProviderProps & { mode: Mode }) {
   const [backend, setBackend] = useState<Backend | null>(
     () => injectedBackend ?? (world ? mockBackend(world) : null),
   );
@@ -208,7 +219,9 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     const start =
       mode === "mock"
         ? Promise.resolve(() => mockBackend(undefined, tabStore()))
-        : import("@/lib/potosi/soroban").then(({ testnetBackend }) => () => {
+        : import("@/lib/potosi/soroban").then(({ testnetBackend, mainnetBackend }) => () => {
+            const real = pollarMainnetKey(mode);
+            if (mode === "mainnet") return mainnetBackend(real === null ? {} : { pollar: () => import("./pollar-mainnet-client").then(({ pollarMainnetClient }) => pollarMainnetClient(real)) });
             const key = pollarKey(mode);
             // Its packages are a download of their own, which waits until somebody signs in with them.
             return testnetBackend(key === null ? {} : { pollar: () => import("./pollar-client").then(({ pollarClient }) => pollarClient(key)) });
@@ -375,7 +388,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
     setEnded(true);
   }), [backend]);
 
-  const testAccount = account !== null && passkey?.active !== true && !pollar?.active && backend?.wallet?.current() !== account;
+  const testAccount = capabilitiesOf(mode).browserKeys && account !== null && passkey?.active !== true && !pollar?.active && backend?.wallet?.current() !== account;
 
   const leave = useCallback(async () => {
     if (passkey?.active) return passkey.signOut();
@@ -407,7 +420,7 @@ export function PotosiProvider({ children, world, account: injectedAccount, back
       wallet,
       pollar,
       ended,
-      withPollar: injectedBackend === undefined ? pollarKey(mode) !== null : injectedBackend.pollar !== null,
+      withPollar: injectedBackend === undefined ? pollarKey(mode) !== null || pollarMainnetKey(mode) !== null : injectedBackend.pollar !== null,
       testAccount,
       leave,
       helperKey: backend?.helperKey ?? null,

@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { usePotosi } from "@/app/potosi-provider";
-import { PENDING_MS, PotosiError, browserStore, clearPending, isPotosiError, keepMemo, landed, memoIn, memoryStore, memosText, parseMemos, readPending, receiptOf, saveMemo, savePending, tabStore, type Activity, type KeyValueStore, type Mode, type Pending } from "@/lib/potosi";
+import { PENDING_MS, PotosiError, browserStore, clearPending, isPotosiError, keepMemo, landed, memoIn, memoryStore, memosText, parseMemos, prefixed, readPending, receiptOf, saveMemo, savePending, tabStore, type Activity, type KeyValueStore, type Mode, type Pending } from "@/lib/potosi";
 import type { Visit } from "./use-statement";
 
 export const LOOK_EVERY_MS = 2_500;
@@ -21,8 +21,8 @@ const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((listener) => listener());
 
 const stores: Partial<Record<Mode, KeyValueStore>> = {};
-/** Where the account is, so are its operations: the simulated one ends with the tab. */
-const storeFor = (mode: Mode): KeyValueStore => (stores[mode] ??= mode === "mock" ? tabStore() : browserStore(memoryStore));
+/** Where the account is, so are its operations: the simulated one ends with the tab, and one address can have some on each network. */
+const storeFor = (mode: Mode): KeyValueStore => (stores[mode] ??= mode === "mock" ? tabStore() : mode === "mainnet" ? prefixed("mainnet.", browserStore(memoryStore)) : browserStore(memoryStore));
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

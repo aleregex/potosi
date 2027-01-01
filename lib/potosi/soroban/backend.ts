@@ -4,10 +4,12 @@ import type { Address } from "../client";
 import type { EntryStep } from "../entry";
 import { PotosiError } from "../errors";
 import { SCALE } from "../units";
-import { PriceSetupReader, SorobanClient } from "./client";
+import { PriceSetupReader } from "./client";
 import { encodeAddress, encodeAmount, readAmount } from "./codec";
 import { TESTNET_URLS, hostedHelper } from "./deployment";
 import { EventHistory } from "./event-history";
+import { horizonAccounts } from "./horizon";
+import { notifyingClients } from "./notifying";
 import { SorobanNetwork, type NetworkOptions, type TransactionSigner } from "./network";
 import { passkeyAccounts } from "./passkey/access";
 import { sponsorUrl } from "./passkey/config";
@@ -52,14 +54,7 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
   const changed = () => listeners.forEach((listener) => listener());
   let entering: Promise<Address> | null = null;
 
-  const get = (url: string) => fetch(url, { signal: AbortSignal.timeout(network.timeoutMs) });
-
-  async function exists(address: Address): Promise<boolean> {
-    const response = await network.retry(() => get(`${horizonUrl}/accounts/${address}`));
-    if (response.status === 404) return false;
-    if (!response.ok) throw new PotosiError("NetworkUnavailable");
-    return true;
-  }
+  const { get, exists, xlm } = horizonAccounts(network, horizonUrl);
 
   /** Friendbot creates the account with test XLM, which pays the fees. */
   async function fund(address: Address, onStep?: (step: EntryStep) => void): Promise<void> {
@@ -127,14 +122,6 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
 
   const wallet = walletAccount({ network, session, prepare: prepareWallet });
 
-  /** The account's test XLM, in stroops. */
-  async function xlm(address: Address): Promise<bigint> {
-    const response = await network.retry(() => get(`${horizonUrl}/accounts/${address}`));
-    const { balances } = (await response.json()) as { balances: Array<{ asset_type: string; balance: string }> };
-    const [whole, decimals = ""] = (balances.find(({ asset_type }) => asset_type === "native")?.balance ?? "0").split(".");
-    return BigInt(whole) * SCALE + BigInt(decimals.padEnd(7, "0"));
-  }
-
   const pollar = options.pollar === undefined ? null : pollarAccounts({ network, session, load: options.pollar, exists, xlm });
   const sessionSigners = sessionKeySigners(network, session);
   const signers: Signers = (address) => sessionSigners(address) ?? pollar?.signers(address) ?? passkeys?.signers(address) ?? wallet.signers(address);
@@ -152,45 +139,9 @@ export function testnetBackend(options: TestnetOptions = {}): Backend {
     }
   }
 
-  /** Tells the app about every change this tab makes. */
-  class NotifyingClient extends SorobanClient {
-    override as(signer: Address) {
-      return new NotifyingClient(network, session, signer, setup, signers, past);
-    }
-    override async submit(...args: Parameters<SorobanClient["submit"]>) {
-      try {
-        return await super.submit(...args);
-      } finally {
-        // Also after a failure: the reason may be that the numbers on screen are old.
-        changed();
-      }
-    }
-    override async lend(...args: Parameters<SorobanClient["lend"]>) {
-      try {
-        return await super.lend(...args);
-      } finally {
-        changed();
-      }
-    }
-    override async buyBonds(...args: Parameters<SorobanClient["buyBonds"]>) {
-      try {
-        return await super.buyBonds(...args);
-      } finally {
-        changed();
-      }
-    }
-    override async takeTestUsdc(...args: Parameters<SorobanClient["takeTestUsdc"]>) {
-      try {
-        return await super.takeTestUsdc(...args);
-      } finally {
-        changed();
-      }
-    }
-  }
-
   return {
     mode: "testnet",
-    client: (account) => new NotifyingClient(network, session, account ?? "", setup, signers, past),
+    client: notifyingClients({ network, session, setup, signers, past, changed }),
     enter: (bonds = FAUCET_BONDS, onStep) => {
       entering ??= enter(bonds, onStep).finally(() => {
         entering = null;
