@@ -271,7 +271,7 @@ What it costs: `settle` has no oracle check. It uses the lowest official value o
 - Accounts that are contracts (`C...`), the vault and passkey accounts included, have no trustline and cannot do this.
 - The issuer can still freeze the vault itself, or take the bonds back from it.
 
-The vault could keep a stored freeze until the admin lifts it, but then every mistaken or short freeze would need the admin. That is a decision to take before anybody but the owner uses a vault on mainnet.
+The vault could keep a stored freeze until the admin lifts it, but then every mistaken or short freeze would need the admin. That was a decision to take before anybody but the owner used a vault on mainnet. A vault is [on mainnet](mainnet-run.md) with this behaviour, with USTRY, a Stellar asset, as its bond; the decision has not changed the contracts, and others may use it at their own risk ([mainnet.md](mainnet.md#the-bond)).
 
 ### S-12
 

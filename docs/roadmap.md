@@ -1,14 +1,14 @@
 # Roadmap: from testnet to dollars against bonds in Latin America
 
-Written on 31 December 2026. Potosí works on Stellar's test network today: the contracts, the app, the attacks against it and the evidence are in this repository ([what is built](verification.md#what-is-built-and-what-checks-it)). This page is what stands between that and a person who takes out real dollars against a real bond.
+Written on 31 December 2026. Potosí works on Stellar's test network: the contracts, the app, the attacks against it and the evidence are in this repository ([what is built](verification.md#what-is-built-and-what-checks-it)). It has also had [a first run on mainnet](mainnet-run.md), with the author's own money. This page is what stands between that and a person who takes out real dollars against a real bond.
 
-**How to read it.** Every step names what opens it, what is done in it, what closes it and how anybody can check that it closed. There are no dates: a step opens when the ones before it close. Where something has not started, the page says so. Nothing here is signed, funded or promised by anybody else.
+**How to read it.** Every step names what opens it, what is done in it, what closes it and how anybody can check that it closed. There are no dates: a step opens when the ones before it close. Where something has not started, the page says so. Part of step 3 and a trial of the ramp of step 4 were done before steps 1 and 2 closed; that closes none of them. Nothing here is signed, funded or promised by anybody else.
 
 ```mermaid
 flowchart LR
   T["0 · Testnet<br/>done"] --> S["1 · Security<br/>outside audit"]
   T --> L["2 · Law and the issuer<br/>who may hold the bond"]
-  S --> M["3 · Mainnet, small<br/>our own money"]
+  S --> M["3 · Mainnet, small<br/>our own money, started"]
   L --> M
   M --> P["4 · Closed pilot<br/>first country, first ramp"]
   P --> O["5 · Open<br/>country by country"]
@@ -19,8 +19,8 @@ flowchart LR
 | [0 · Testnet](#testnet) | — | A whole loan, the attacks and an outside review are recorded | Done |
 | [1 · Security](#security) | Now | An outside audit is published, and no finding is left open without a written decision | Not started: no auditor chosen |
 | [2 · Law and the issuer](#law-and-the-issuer) | Now, beside step 1 | The issuer and a lawyer have answered in writing, and a company exists | Not started: no company, no lawyer engaged |
-| [3 · Mainnet, small](#mainnet-small) | Steps 1 and 2 are closed | One whole loan with our own money is recorded on mainnet, and the money is out again | Planned and rehearsed on testnet |
-| [4 · Closed pilot](#closed-pilot-with-the-first-local-ramp) | Step 3 is closed | Invited holders in one country opened and closed loans, with local money in and out, for a period fixed in advance | Not started |
+| [3 · Mainnet, small](#mainnet-small) | Steps 1 and 2 are closed | One whole loan with our own money is recorded on mainnet, and the money is out again | Started ahead of steps 1 and 2, not closed: [contracts and a first loan](mainnet-run.md), not paid back |
+| [4 · Closed pilot](#closed-pilot-with-the-first-local-ramp) | Step 3 is closed | Invited holders in one country opened and closed loans, with local money in and out, for a period fixed in advance | Not open. Cash in and out in Bolivia [was tried](mainnet-run.md#bolivianos-in-and-out) by the author |
 | [5 · Open](#open-country-by-country) | Step 4 is closed, once per country | — | Not started |
 
 ## The name
@@ -36,7 +36,7 @@ The silver of the Cerro Rico of Potosí, in what is now Bolivia, was struck into
 1. **Where a holder is allowed.** The bond the vault can hold as it is today, USTRY, has an issuer whose terms exclude some people and some countries ([what its papers say](mainnet.md#the-bond)). A country enters only where its residents may hold the bond and where a lawyer of that country has said what the dollars are in its law ([step 2](#law-and-the-issuer)).
 2. **Where local money can go in and out.** A dollar that cannot become pesos, reais or bolivianos in a bank account is of little use to the person above. A country enters only where a regulated service does that ([step 4](#closed-pilot-with-the-first-local-ramp)).
 
-Mexico is the first one to study, for the company and for the first pilot. That is a starting point for the lawyer's work, not a decision.
+Mexico is the first one to study, for the company and for the first pilot. That is a starting point for the lawyer's work, not a decision. The [trial of cash in and out](mainnet-run.md#bolivianos-in-and-out) was made in Bolivia, and does not choose it either: no lawyer has been asked there.
 
 **Why this is the difference.** Lending against tokenized bonds exists ([the market there is](market.md#the-lending-market-that-exists)), for people who already live in dollars on a chain. The step that is missing for a saver in Latin America is the last one: from the bond to money they can spend, and back, without selling the bond. That is why local ramps are part of the product here and not an extra.
 
@@ -61,9 +61,9 @@ Mexico is the first one to study, for the company and for the first pilot. That 
 
 1. **An outside audit** of `contracts/vault`, `contracts/price` and `contracts/ptsi` by a firm that audits Soroban contracts. Its scope is the part where a mistake loses money: how much may be taken out, the rounding, what happens when the price gets old or the sources disagree, the freeze and the clawback of the bond, the delays on what the admin can change, and closing a loan over the line ([what the contracts do not defend against today](security.md#not-defended-and-accepted)).
 2. **Every open finding gets a written decision:** fixed, or accepted with the reason ([the open ones](security.md#open-findings), and those of the [review from outside](review-status.md)).
-3. **The price has two sources today, and only one is independent** ([why that matters](mainnet.md#prices)). A third reading, or a rule for when the two are all there is, is decided before real money depends on it.
+3. **The price has two sources today, and only one is independent** ([why that matters](mainnet.md#prices)). A third reading, or a rule for when the two are all there is, was to be decided before real money depended on it. The author's own does since [the run on mainnet](mainnet-run.md), and it is not decided.
 4. **The build is reproduced on a second system.** Today the vault gives another hash on Linux ([reproducible builds](security.md#reproducible-builds)).
-5. **The keys of the admin** stay with three people, two of whom must sign ([who can do what](security.md#who-can-do-what)), and move to hardware keys for mainnet.
+5. **The keys of the admin** stay with three people, two of whom must sign ([who can do what](security.md#who-can-do-what)), and move to hardware keys for mainnet. Neither is done there: on mainnet one key signs.
 
 **Closes when** the audit report is in this repository with every finding fixed or accepted in writing, no finding that can lose bonds is open, and the hashes are reproduced on two systems.
 
@@ -89,17 +89,28 @@ Mexico is the first one to study, for the company and for the first pilot. That 
 
 ## Mainnet, small
 
-**Opens:** when steps 1 and 2 are closed. **State:** planned, and rehearsed on testnet.
+**Opens:** when steps 1 and 2 are closed. **State:** started before they were, and not closed.
 
 **What is done in it.** One whole loan on mainnet with our own money and nobody else's: buy a little of the real bond, lock it, take out dollars, try the brakes, pay back, and leave with everything ([the steps, their cost and what each one signs](mainnet.md)). The amounts are small on purpose, two of three people sign for the admin, and no script in this repository can send a transaction to mainnet: a person does each step.
 
-**Closes when** that loan is recorded with its transactions, as the testnet one is, and the money is out of the vault again.
+**What exists** ([the run](mainnet-run.md)): the contracts, capped; a first loan from bonds bought with our own USDC; a PTSI/USDC pool with our own liquidity.
+
+| Condition | Met |
+|---|---|
+| Steps 1 and 2 closed before it | No |
+| A loan opened on mainnet and recorded | Yes |
+| Two of three signatures for the admin | No: one key signs |
+| The brakes tried | No |
+| The loan paid back | No |
+| The money out of the vault | No |
+
+**Closes when** one whole loan is recorded with its transactions, as the testnet one is, and the money is out of the vault again.
 
 **What can stop it.** Anything in [what to do if something goes wrong](mainnet.md#if-something-goes-wrong) that does not go as written.
 
 ## Closed pilot, with the first local ramp
 
-**Opens:** when step 3 is closed, in the first country that step 2 allows. **State:** not started. Nothing of the ramps is built.
+**Opens:** when step 3 is closed, in the first country that step 2 allows. **State:** not open. There are no invited holders and no fixed period. The app has cash in and out in Bolivia on mainnet, through Pollar, which operates the ramp and chooses the payment partner; the author works with Pollar. [Three orders](mainnet-run.md#bolivianos-in-and-out) were made with the author's own money, from another account than the loan's. Whether the partner is a regulated service for this has not been checked, and the app does not yet swap PTSI for USDC.
 
 **What is done in it**
 

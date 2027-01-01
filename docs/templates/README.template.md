@@ -4,7 +4,7 @@
 
 **Potosí puts tokenized Treasury bonds to work on Stellar. You deposit your bonds and take out digital dollars (PTSI, our own token) against them, without selling them and without interest. You give the dollars back and withdraw your bonds, which never stopped earning.**
 
-**Where it goes from here.** Testnet today. Then an outside audit, the agreements that a real bond needs, a first small run on mainnet, and local money in and out in Latin America, each step with what opens it and what closes it ([the roadmap](docs/roadmap.md)).
+**It is also on Stellar mainnet, with the author's own money, capped and unaudited:** the contracts that testnet runs, a first loan, and bolivianos in and out through Pollar, which the author works with ([the run, step by step](docs/mainnet-run.md)). **Where it goes from here:** an outside audit, the agreements that a real bond needs, and local money in and out in Latin America ([the roadmap](docs/roadmap.md)).
 
 **https://potosi-lemon.vercel.app** opens an account on testnet, Stellar's test network, in two taps, with no wallet and with test money ([limits today](#limits-today)).{{video}}
 
@@ -78,7 +78,7 @@ The three loans of that day under two rules, on [Break It](docs/break-it.md). Th
 | Is it new for Stellar? | The vault issues its own dollars against bonds that stay the holder's, so no lender has to come first and there is no interest. What can be taken out falls as the price gets old, and a pushed price lends nothing: the loans of [a real attack on a lending pool](docs/february.md) are refused | [What is different here](#what-is-different-here) |
 | Who is it for, and would they use it? | Holders of tokenized Treasury bonds who need dollars and do not want to sell, and wallets that want to offer that with one button. Of the {{accounts-total}} accounts that had used the vault on {{accounts-date}}, {{accounts-not-ours}} are confirmed as somebody else's, and {{testers-named}} ([who](https://potosi-lemon.vercel.app/accounts)) | [Who it is for](#who-it-is-for), [the evidence against us](docs/market.md#the-evidence-against-us) |
 | Would another developer trust the code? | Tests of the app and of the contracts, faults put in the contracts on purpose to see that the tests catch them, a review from outside with its findings open or fixed in public, and a page whose every figure is written from a record | [Check it](#check-it), [security.md](docs/security.md), [JUDGE.md](JUDGE.md) |
-| What comes after testnet? | Security first, the law and the bond's issuer beside it, then real money in small amounts, then people in one country, then the next country. Nothing of it has a date, and each step has a condition | [Where it goes](#where-it-goes) |
+| What comes after testnet? | Security first, the law and the bond's issuer beside it, then people in one country, then the next country. A first run on mainnet with the author's own money was made ahead of them, and closes none ([the run](docs/mainnet-run.md)). Nothing of it has a date, and each step has a condition | [Where it goes](#where-it-goes) |
 
 ## Where it goes
 
@@ -86,17 +86,17 @@ The three loans of that day under two rules, on [Break It](docs/break-it.md). Th
 flowchart LR
   T["Testnet: done"] ==> S["Security: outside audit"]
   T ==> L["Law and issuer: who may hold the bond"]
-  S ==> M["Mainnet, small: our own money"]
+  S ==> M["Mainnet, small: our own money, started"]
   L ==> M
   M ==> P["Closed pilot: first country, first ramp"]
   P ==> O["Open: country by country"]
 ```
 
 - **The order is by what each step needs, not by a calendar**: a step opens when the ones before it close, and every one says how anybody can check that it closed ([the roadmap](docs/roadmap.md)).
-- **Security and the law run side by side, and both come before real money**: an outside audit of the vault and the price contracts, and the answer of the bond's issuer and of a lawyer to who may hold the bond through a contract ([what is asked](docs/roadmap.md#law-and-the-issuer)). Neither has started, and the page says so.
-- **The first real money is ours, in small amounts**, with a cap, two of three signatures and the brakes tried ([the plan of that run](docs/mainnet.md), rehearsed on testnet).
+- **Security and the law run side by side, and both come before a pilot**: an outside audit of the vault and the price contracts, and the answer of the bond's issuer and of a lawyer to who may hold the bond through a contract ([what is asked](docs/roadmap.md#law-and-the-issuer)). Neither has started, and the page says so.
+- **The first real money is ours, in small amounts.** The contracts and a first loan are on mainnet, with a cap ([the run](docs/mainnet-run.md)). Two of three signatures, the brakes and paying back are still to do there ([the plan](docs/mainnet.md)).
 - **It starts in Latin America**: Mexico, Brazil, Argentina, Colombia and Bolivia are the candidates, and the order among them comes from where a holder is allowed and where local money can go in and out ([why there](docs/roadmap.md#where-it-starts-latin-america)).
-- **Local money is the difference for a person**: from a bond to money in a bank account without selling the bond, and back. It is not built ([ramps](docs/roadmap.md#closed-pilot-with-the-first-local-ramp)).
+- **Local money is the difference for a person**: from a bond to money in a bank account without selling the bond, and back. Bolivianos go in and out on mainnet through Pollar; the path from the bond to the bank in one wallet has not been walked ([what exists](docs/mainnet-run.md#bolivianos-in-and-out), [the pilot](docs/roadmap.md#closed-pilot-with-the-first-local-ramp)).
 
 ## What holds PTSI near a dollar
 
@@ -108,8 +108,8 @@ Shown on testnet on {{peg-date}}, in the pool of today: {{peg-steps}} ([the whol
 
 | What | What Potosí has | Where |
 |---|---|---|
-| Put tokenized assets to work | Deposit bonds, take out dollars without selling them, with no interest. Testnet. | [the vault](docs/vault.md) |
-| Price guard | A price contract: the official value plus accrual, and readings from more than one source that must agree. Testnet. | [the price](docs/price.md) |
+| Put tokenized assets to work | Deposit bonds, take out dollars without selling them, with no interest. Testnet, and [a first run on mainnet](docs/mainnet-run.md). | [the vault](docs/vault.md) |
+| Price guard | A price contract: the official value plus accrual, and readings from more than one source that must agree. Testnet, and mainnet. | [the price](docs/price.md) |
 | Paid API, your choice of dollar | An API paid per call in PTSI. Testnet. | `pnpm x402:demo`, [how](docs/x402.md) |
 | Deposit from any chain | USDC brought from Ethereum's test network. One transfer is recorded; the app shows it and does not use it yet. | [how](docs/cctp.md) |
 | No seed phrase, no fees | An account in two taps, a passkey, fees paid for the user. One loan with a real passkey is recorded. | [entry](docs/entry.md) |
@@ -132,11 +132,11 @@ On testnet the contracts and transactions are real. The bond is a test token tha
 
 ## Limits today
 
-- {{reviews-limit}} From our own review {{findings-open}} findings are open, {{findings-levels}} ([in detail](docs/security.md#open-findings)): {{findings-links}}. Testnet has all the open ones but [S-11](docs/security.md#s-11), which needs a Stellar asset as the bond. The main way in depends on Pollar's service, and its packages are a release candidate, pinned to one version. Entering without signing in needs neither ([entry](docs/entry.md#signing-in-through-pollar)).
-- **One account is still the admin** of the price and the vault, and the bond's issuer. It needs two signatures of three, and three different people hold one key each, on their own devices, by the owner's word: the network shows the three keys and not who holds them. No key signs alone, and two of the three together are the admin ([S-18](docs/security.md#s-18), `pnpm admin:signers --check`). Its changes to the price rules wait five days on chain, inside bounds ([S-15](docs/security.md#s-15)), and the price reporter's key can no longer drain the reserve ([S-14](docs/security.md#s-14), [rehearsed](docs/evidence/release-rehearsal.txt)); [the contracts before](docs/release.md) have both faults. The [mainnet plan](docs/mainnet.md#keys) asks for two signatures of three as well.
+- {{reviews-limit}} From our own review {{findings-open}} findings are open, {{findings-levels}} ([in detail](docs/security.md#open-findings)): {{findings-links}}. Testnet has all the open ones but [S-11](docs/security.md#s-11), which needs a Stellar asset as the bond; the bond on mainnet is one. The main way in depends on Pollar's service, and its packages are a release candidate, pinned to one version. Entering without signing in needs neither ([entry](docs/entry.md#signing-in-through-pollar)).
+- **One account is still the admin** of the price and the vault, and the bond's issuer. It needs two signatures of three, and three different people hold one key each, on their own devices, by the owner's word: the network shows the three keys and not who holds them. No key signs alone, and two of the three together are the admin ([S-18](docs/security.md#s-18), `pnpm admin:signers --check`). Its changes to the price rules wait five days on chain, inside bounds ([S-15](docs/security.md#s-15)), and the price reporter's key can no longer drain the reserve ([S-14](docs/security.md#s-14), [rehearsed](docs/evidence/release-rehearsal.txt)); [the contracts before](docs/release.md) have both faults. That is testnet: on mainnet one key still signs alone, though [the plan](docs/mainnet.md#keys) asks for two of three.
 - **New dollars stop without two price readings under {{reading-age}} old.** On the only two feeds of the real bond's price, that would have left dollars available {{freshness-now}} of the time, against {{freshness-before}} with the {{freshness-before-age}} of the contracts before ([the table](docs/freshness.md)). On testnet the official value is copied from USTRY's real one, read from RedStone's feed on Stellar mainnet, whenever that feed stores a newer one, and the market sources are test oracles of ours, refreshed around it (`node scripts/report-nav.ts --check` says whether the value testnet holds is a real one). Only one of the two feeds could contradict a wrong official value ([prices](docs/mainnet.md#prices)).
 - **The issuer can freeze the bonds or take them back**, and no code can prevent it. The loss falls on a frozen holder first, the reserve next and whoever leaves last after that ([freeze.md](docs/freeze.md)).
-- **Use, of loans like this and of ours.** When a public report looked, lenders had put {{terms-supplied}} into the lending market that takes USTRY and {{terms-borrowed}} was borrowed, and on {{market-date}} the lending contracts we checked held {{market-lending}} of USTRY ([the evidence against us](docs/market.md#the-evidence-against-us), and [what Potosí earns](docs/market.md#what-it-earns), which is nothing on a loan that is opened and paid back). Of the {{accounts-total}} accounts on {{accounts-date}}, {{accounts-ours}} are ours, {{accounts-cannot-tell}} cannot be told apart from our own test runs, {{accounts-not-ours}} are confirmed as somebody else's, and {{testers-named}} ([how](docs/simulated.md#testnet)). Selling the bond itself loses more the larger the sale: on {{selling-day}}, {{selling-small-bonds}} USTRY sold at once would have lost {{selling-small-cost}} on Stellar's exchange and {{selling-small-pool-cost}} in the largest swap pool, and {{selling-bonds}} would have lost {{selling-cost}} and {{selling-pool-cost}} ([four days before, the exchange had buyers](docs/market.md#selling-instead)). The only pools that take PTSI are test pools that we filled. The vault also swaps PTSI for bonds, less {{fee-redeem}} and only while it has bonds to give, so turning many PTSI into dollars meets those same losses.
+- **Use, of loans like this and of ours.** When a public report looked, lenders had put {{terms-supplied}} into the lending market that takes USTRY and {{terms-borrowed}} was borrowed, and on {{market-date}} the lending contracts we checked held {{market-lending}} of USTRY ([the evidence against us](docs/market.md#the-evidence-against-us), and [what Potosí earns](docs/market.md#what-it-earns), which is nothing on a loan that is opened and paid back). Of the {{accounts-total}} accounts on {{accounts-date}}, {{accounts-ours}} are ours, {{accounts-cannot-tell}} cannot be told apart from our own test runs, {{accounts-not-ours}} are confirmed as somebody else's, and {{testers-named}} ([how](docs/simulated.md#testnet)). Selling the bond itself loses more the larger the sale: on {{selling-day}}, {{selling-small-bonds}} USTRY sold at once would have lost {{selling-small-cost}} on Stellar's exchange and {{selling-small-pool-cost}} in the largest swap pool, and {{selling-bonds}} would have lost {{selling-cost}} and {{selling-pool-cost}} ([four days before, the exchange had buyers](docs/market.md#selling-instead)). The pools that take PTSI are ours: test pools, and one on mainnet that the author filled. The vault also swaps PTSI for bonds, less {{fee-redeem}} and only while it has bonds to give, so turning many PTSI into dollars meets those same losses.
 
 ## What is not finished
 
@@ -145,7 +145,7 @@ On testnet the contracts and transactions are real. The bond is a test token tha
 - **The client of `lib/potosi` is not on the npm registry yet**: `pnpm client:pack` builds a tarball to install it from ([how](docs/running.md#publishing-the-client-package)).
 - **One dollar for several bonds** needs a new release: a vault holds one bond ([the design](docs/several-bonds.md)).
 - **Who may hold the bond** through a contract is an open question for its issuer and a lawyer ([mainnet.md](docs/mainnet.md#the-bond)).
-- **There is no mainnet deployment**, only [a roadmap](docs/roadmap.md) and [the plan of its first small run](docs/mainnet.md), whose {{mainnet-steps}} steps were rehearsed on testnet.
+- **Mainnet is a first run, not a release.** One key signs, the brakes were not tried, the loan is not paid back, nobody has signed a loan from the app there, and the path with one wallet has not been walked ([what it does not show](docs/mainnet-run.md#what-this-does-not-show)). Of [the plan](docs/mainnet.md#which-steps-were-run), whose {{mainnet-steps}} steps were rehearsed on testnet, only part was run.
 
 More: [the full list](docs/running.md#what-is-not-finished), and [what the contracts do not defend against](docs/security.md#not-defended-and-accepted).
 

@@ -213,7 +213,7 @@ The lying oracle writes to the shared stand-in for the seconds the reads take, a
 | Entry without a seed phrase | Signing in through Pollar, whose passkey is the one the published site offers. Where there is no key of Pollar's, an account of the app's own opened with a passkey, whose network fees our sponsor pays | [Entry](entry.md), `pnpm sponsor` |
 | Dollars from Ethereum | One transfer of test USDC into Stellar with Circle's CCTP. The app does not use it yet | [The transfer](cctp.md#what-is-proven-and-what-is-not), `pnpm cctp status` |
 | A helper with a narrow key | It can add your bonds or pay back for you, and nothing else | [The permission](agent.md), `pnpm keeper --demo` |
-| A plan for mainnet | What a small run would cost, read only. Its <!-- figure:mainnet-steps -->27<!-- /figure --> steps were rehearsed on testnet on <!-- figure:mainnet-rehearsed -->27 December 2026<!-- /figure --> | [The plan](mainnet.md), `pnpm mainnet:plan` |
+| A plan for mainnet | What a small run would cost, read only. Its <!-- figure:mainnet-steps -->29<!-- /figure --> steps were rehearsed on testnet on <!-- figure:mainnet-rehearsed -->1 January 2027<!-- /figure --> | [The plan](mainnet.md), `pnpm mainnet:plan` |
 
 ## What each check covers
 

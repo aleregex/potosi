@@ -1,25 +1,42 @@
 # A small run on mainnet
 
-What it would take to run Potosí once on Stellar mainnet, with about 88 dollars and tight limits, and get the money back. **Nothing of Potosí is on mainnet, and the points below have to be settled first.** This page is the preparation. It is the third step of [the roadmap](roadmap.md#mainnet-small), which says what comes before it and after it.
+**The first part of this run was made on 2027-01-01 (UTC).** The price contract, PTSI and the vault are on mainnet with the Wasm that testnet runs, a first loan of 32 PTSI is open, and a PTSI/USDC pool holds the author's own liquidity. Bolivianos also went in and out through the app. Every transaction is in [the run, step by step](mainnet-run.md) and in [`deployments/mainnet.json`](../deployments/mainnet.json). It is the third step of [the roadmap](roadmap.md#mainnet-small), which is not closed.
 
-No script in this repository sends a transaction to mainnet or takes a mainnet key. `pnpm mainnet:plan` reads mainnet and simulates; `pnpm mainnet:rehearse` does the whole list on testnet. The commands that send are written below for the owner to run by hand.
+- **Unaudited, and capped** at 35 PTSI per account and 60 in total.
+- **The admin signs with one key.** Two of three is not set, and the brakes were not tried on mainnet.
+- **The loan is not paid back,** and nothing has left the vault but the bond of the first trial.
 
-Figures were read on 2027-01-01 (UTC). They move: run `pnpm mainnet:plan` again before spending anything.
+The rest of this page is the plan as it was written before the run, kept for its figures, its commands and its risks. Figures marked as estimates or quotes are those of that moment.
+
+No script in this repository sends a transaction to mainnet or takes a mainnet key. `pnpm mainnet:plan` reads mainnet and simulates; `pnpm mainnet:rehearse` does the whole list on testnet. The commands that send were run by hand with the `stellar` CLI, from keys in the owner's keychain.
 
 ## For the owner
 
-### Do not start until these are settled
+### Which steps were run
+
+| [Steps](#the-steps) | What | On mainnet |
+|---|---|---|
+| 1 to 7 | Upload and deploy | Run |
+| 8 | Two of three signatures | **Not run** |
+| 9 to 17 | Buy the bond, deposit, withdraw once, sell 2, borrow, pay, seed the pool | Run |
+| 18 and 19 | Swap in the pool, redeem | **Not run.** The swap was only quoted |
+| 20 to 23 | The brakes | **Not run** |
+| 24 to 29 | Leave | **Not run** |
+
+### What was open when it was run
+
+The plan said not to start until these were settled. The run was made with them open, with the author's own money.
 
 1. **There are two price feeds, and only one is independent.** [Details](#prices). A run needs both to answer, and a wrong official value has only one feed to contradict it.
 2. **Who may hold the bond.** The issuer's terms exclude US persons, and its services exclude residents of more countries. [Details](#the-bond). Whoever signs has to be allowed, and whether a contract may hold the bond for others is a question for the issuer and a lawyer.
 3. **The contracts are unaudited.**
-4. **The fix for two stolen keys is new.** With the contracts before it, the price admin's key took nearly every bond ([S-15](security.md#s-15)) and the reporter's drained the reserve ([S-14](security.md#s-14)). The current source, which is what this run would deploy, closes both, and testnet runs it only since 2026-12-30 ([release.md](release.md)). Nobody outside the project has reviewed that fix.
+4. **The fix for two stolen keys is new.** With the contracts before it, the price admin's key took nearly every bond ([S-15](security.md#s-15)) and the reporter's drained the reserve ([S-14](security.md#s-14)). The source that was deployed closes both, and testnet runs it only since 2026-12-30 ([release.md](release.md)). Nobody outside the project has reviewed that fix.
 
-The vault that can hold the real bond, which asks it `authorized` ([security.md](security.md#whose-freeze-counts)), is deployed on testnet and was rehearsed with a classic asset as the bond on 2026-12-27. Nothing is on mainnet.
+The vault asks the real bond `authorized` ([security.md](security.md#whose-freeze-counts)). Before mainnet it was rehearsed on testnet with a classic asset as the bond.
 
 ### Money
 
-At 0.1063 USDC per XLM:
+The estimate before the run, at 0.1063 USDC per XLM:
 
 | Account | Send | Of which |
 |---|---:|---|
@@ -28,7 +45,9 @@ At 0.1063 USDC per XLM:
 | reporter | 2 XLM | 0.01 fees, margin, 1.0 reserve |
 | **Total** | **144 XLM + 73 USDC** | **about 88.3 USDC** |
 
-| Comes back | Does not come back |
+What leaving should give back, on the quotes of that day. It is an estimate and not a promise: leaving has not been done.
+
+| Should come back | Does not come back |
 |---|---|
 | About 72.9 of the 73 USDC at the quotes of 2026-12-27, and about 72.6 at [those of 2026-12-31](#the-bond), if the bond's price does not move. The 1 USDC of the swap is among them until it is spent | About 109 XLM of fees (11.6 USDC). 108.54 of them only for uploading the code |
 | 5 XLM of reserves, when the accounts are closed | About 0.008 bonds: the vault's redemption fees, which stay in it |
@@ -38,13 +57,13 @@ If something goes badly wrong inside the vault, the most at risk is the bonds in
 
 The fees are almost all for storing code. That price is at its minimum while the network holds under 2.00 GB of contract state; it held 1.73 GB. Above that it rises, up to ten times at 3 GB.
 
-### Accounts to create
+### Accounts
 
-All new, used for nothing else, and none of them a testnet key.
+All new, used for nothing else, and none of them a testnet key. The two extra signers are not set.
 
 | Account | Holds | What it can do |
 |---|---|---|
-| `main-admin` | 139 XLM | Deploys. Afterwards it is the admin of the price contract, PTSI and the vault, and needs 2 of 3 signatures |
+| `main-admin` | 139 XLM | Deploys. Afterwards it is the admin of the price contract, PTSI and the vault. The plan asks 2 of 3 signatures; today it signs alone |
 | `main-signer-2`, `main-signer-3` | nothing; they are not even opened | Only sign for the admin. Keep them on two other devices |
 | `main-user` | 3 XLM, 73 USDC | Buys the bond and uses the vault |
 | `main-reporter` | 2 XLM | Reports the official value. In the run it also receives a payment |
@@ -55,14 +74,15 @@ The [29 steps](#the-steps): seven to deploy, one for the 2-of-3, three to buy th
 
 ## What runs where
 
-| Piece | In the run |
+| Piece | On mainnet |
 |---|---|
-| Price contract, PTSI, vault | New, on mainnet, from the current source |
+| Price contract, PTSI, vault | Deployed, with the Wasm that testnet runs |
 | The bond | USTRY, bought with USDC |
 | Price feeds | RedStone's and Reflector's mainnet contracts |
-| PTSI/USDC pool | Soroswap on mainnet, 30 and 30, then a swap of PTSI for exactly 1 USDC. Optional: without the pool there is no swap, and the run needs 30 USDC and 0.26 XLM less |
+| PTSI/USDC pool | Soroswap on mainnet, seeded with 30 and 30. The swap of the plan was not sent |
 | Lending pool | Stays on testnet |
-| The app, passkey accounts, the fee sponsor, the paid API, dollars from Ethereum, the helper | Stay on testnet. The app opens on testnet, and [a switch](entry.md#entering-on-mainnet) leads to mainnet where that is turned on |
+| The app | Opens on testnet; [a switch](entry.md#entering-on-mainnet) leads to mainnet where that is turned on. There people enter through Pollar, and [bolivianos](mainnet-run.md#bolivianos-in-and-out) go in and out |
+| The app's own passkey accounts, the fee sponsor, the paid API, dollars from Ethereum, the helper | Stay on testnet |
 
 ## The bond
 
@@ -81,7 +101,9 @@ What the vault does in each case is in [freeze.md](freeze.md). `pnpm mainnet:pla
 
 - The [terms](https://api.etherfuse.com/legal/terms-and-conditions) make a holder declare that they are not a US person, forbid offers and sales in the US or to US persons for a year from issuance, and ask holders to pass that notice on to whoever they transfer to.
 - The [legal questions page](https://etherfuse.com/legal/legal-qa) lists countries whose residents it does not serve, and asks customers who buy from or redeem with the issuer to identify themselves.
-- Buying on an exchange needs no approval by the network. We found nothing in those papers about a contract holding the bond for several people. Ask before anyone but the owner uses the vault.
+- Buying on an exchange needs no approval by the network. We found nothing in those papers about a contract holding the bond for several people, and the issuer has not been asked.
+
+**Others may use the vault, at their own risk** (the owner's decision, 31 December 2026). Anybody who comes in does so with their own money, knowing the cap, that there is no audit, and that the issuer can freeze the bond or claw it back. They cannot be a US person. This does not answer the question above.
 
 **Where to buy.** Quotes for 43 USDC:
 
@@ -139,6 +161,8 @@ One account is the admin of the three contracts, to save fees. Its signers can b
 
 ## If something goes wrong
 
+Where a step says 2 of 3, today one key signs: two of three is not set.
+
 1. **Stop new money: `set_exit_only --on true`**, 2 of 3. It refuses `deposit`, `mint`, `pay` and `sell`. `pause` is the lighter one: it stops only `mint`, `pay` and `sell`. Both were rehearsed.
 2. **Leave**, in this order: take the liquidity out of the pool, gather the PTSI, `repay`, `withdraw`, `redeem` what is left, sell the bonds. None of it needs the admin, and neither brake stops it. `redeem` needs both feeds to agree; the rest does not, once the loan is repaid. If debt remains that no PTSI can repay, `settle` pays it with locked bonds.
 3. **Reporter's key stolen**: call `suspend_reporter()` first, 2 of 3. It stops the stolen key at once. Then `propose_rules` with another reporter, who starts five days later. Until somebody suspends it, the stolen key cannot take bonds ([S-14](security.md#s-14)), but it can stop minting and redemptions by moving the value away from the market.
@@ -146,23 +170,23 @@ One account is the admin of the three contracts, to save fees. Its signers can b
 5. **The issuer freezes the user**: only `repay` works. **Freezes the vault**: bonds cannot leave until it is unfrozen. **Takes bonds**: withdrawals stop until the loss is booked; `sync_freeze` on the frozen holder first, then `write_off_loss` ([freeze.md](freeze.md#what-the-operator-should-do-after-a-clawback)).
 6. **A bug in the vault**: exit-only and leave. The contracts cannot be upgraded.
 
-**Who is told.** In this run the owner is the only user. Before anyone else takes part, they need to know the limits, that there is no audit, that the issuer can freeze and take back, and where a stop will be announced. The [issuer monitor](issuer-monitor.md) watches testnet only: during the run, repeat `pnpm mainnet:plan --check flags` and look at `health` by hand.
+**Who is told.** The contracts are public, and whoever comes in needs to know the limits, that there is no audit, that the issuer can freeze and take back, and where a stop will be announced. No place to announce a stop is set. The [issuer monitor](issuer-monitor.md) watches testnet only: during the run, repeat `pnpm mainnet:plan --check flags` and look at `health` by hand.
 
 ## Risks still open
 
-From [security.md](security.md), said for real money. S-1, S-3, S-5, S-6, S-12, S-14 and S-15 are fixed in the current source, which is what would be deployed.
+From [security.md](security.md), said for real money. S-1, S-3, S-5, S-6, S-12, S-14 and S-15 are fixed in the current source, which is what was deployed.
 
 | Risk | In this run |
 |---|---|
-| No audit | A bug can lose all the bonds in the vault: about 42 USDC |
-| [S-15](security.md#s-15) the price admin's key | Fixed in this source. What it can still do takes effect five days after it is announced, longer than the run. Here it also needs 2 of 3 signatures |
+| No audit | A bug can lose all the bonds in the vault: about 42 USDC of the author's, and whatever others deposit |
+| [S-15](security.md#s-15) the price admin's key | Fixed in this source. What it can still do takes effect five days after it is announced, longer than the run. The plan's 2 of 3 is not set: one key |
 | [S-2](security.md#s-2) old close clock | Cannot matter if the user keeps the debt well under 92%. Here it is about 80% |
 | [S-4](security.md#s-4) one feed stops minting, closing and `redeem` | Permanent here, since there are only two. Repaying, withdrawing and `exit` still work |
 | [S-5](security.md#s-5) silent reporter | Fixed in this source |
 | [S-7](security.md#s-7), [S-8](security.md#s-8) exit-only and freezes against closing | Only with a position over 92% |
-| [S-9](security.md#s-9) one party fills the cap | Likely if somebody finds the contract: 60 PTSI is little. It would only block the run |
+| [S-9](security.md#s-9) one party fills the cap | Likely if somebody finds the contract: 60 PTSI is little. It blocks new dollars for the others |
 | [S-10](security.md#s-10) bad settings accepted | Read every setting back after deploying |
-| [S-11](security.md#s-11) a frozen account can unfreeze itself, and leave a clawback for others to pay | Nothing: the owner is the only user |
+| [S-11](security.md#s-11) a frozen account can unfreeze itself, and leave a clawback for others to pay | Applies: USTRY is a Stellar asset and others may use the vault, so another depositor can be left with the loss |
 | [S-12](security.md#s-12) dust blocks a full repayment | Fixed in this source: more than the debt pays the debt |
 | [S-13](security.md#s-13) dust blocks a full `settle` | Only if debt remains that no PTSI can repay. The settlement goes through, and with fresh data all but a few millionths can leave |
 | [S-14](security.md#s-14) a stolen reporter key | Fixed in this source: it takes no bonds. It can stop minting and redemptions for the rest of the run |
@@ -171,7 +195,7 @@ From [security.md](security.md), said for real money. S-1, S-3, S-5, S-6, S-12, 
 
 ## The steps
 
-Everything below is for the owner, by hand, one line at a time. If a check fails, stop.
+Everything below is for the owner, by hand, one line at a time. If a check fails, stop. [Which steps were run](#which-steps-were-run) says how far this got.
 
 ### Before
 
