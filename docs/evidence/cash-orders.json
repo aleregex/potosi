@@ -7,13 +7,59 @@
       "state": "completed",
       "createdAt": "2027-01-01T02:50:50.896Z",
       "updatedAt": "2027-01-01T02:52:50.924Z",
-      "paid": { "amount": "29", "currency": "BOB", "rail": "QR", "country": "BO" },
-      "received": { "amount": "2.414654", "asset": "USDC", "chain": "STELLAR", "account": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E" },
+      "paid": {
+        "amount": "29",
+        "currency": "BOB",
+        "rail": "QR",
+        "country": "BO"
+      },
+      "received": {
+        "amount": "2.414654",
+        "asset": "USDC",
+        "chain": "STELLAR",
+        "account": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E"
+      },
       "legs": [
-        { "kind": "PROVIDER_ONRAMP", "polygonTx": "0xc6bb26e01167890dddec60394cd7441ac70bfeb1849b51af13f417def874d82a" },
-        { "kind": "BRIDGE", "stellarTx": "bb3109cfbc245abd5edcb2a7cf93485f43c541c206457e7a24c898ff49b2638e", "polygonTxs": ["0xd4d1af025bc4cb6a0700519a3baefa4e1b357b76508d72a5076dd2bc3bc6b37d", "0x9f52e9e3f965afa48089da31000fb09428cf236f3990afb625be71a35f0d6330"] }
+        {
+          "kind": "PROVIDER_ONRAMP",
+          "polygonTx": "0xc6bb26e01167890dddec60394cd7441ac70bfeb1849b51af13f417def874d82a"
+        },
+        {
+          "kind": "BRIDGE",
+          "stellarTx": "bb3109cfbc245abd5edcb2a7cf93485f43c541c206457e7a24c898ff49b2638e",
+          "polygonTxs": [
+            "0xd4d1af025bc4cb6a0700519a3baefa4e1b357b76508d72a5076dd2bc3bc6b37d",
+            "0x9f52e9e3f965afa48089da31000fb09428cf236f3990afb625be71a35f0d6330"
+          ]
+        }
       ],
-      "checked": "The Stellar transaction is successful in ledger 66296086 and credits 2.4146540 USDC to the account, read from Horizon on 2027-01-01."
+      "checked": "The Stellar transaction is successful in ledger 66296086 and credits 2.4146540 USDC to the account, read from Horizon on 2027-01-01.",
+      "bankReceipt": {
+        "file": "cash-in-receipt.png",
+        "bank": "BNB",
+        "kind": "Transferencia interbancaria",
+        "reference": "66545162 Pollar",
+        "date": "2026-12-31",
+        "time": "22:51:12",
+        "amountBs": "29",
+        "payeeShown": "KOYWE VIA MDP API QR",
+        "covered": "the payer's name and account number"
+      }
+    },
+    {
+      "direction": "OFFRAMP",
+      "state": "the owner says the bolivianos reached his bank; the order id and the bank receipt are not recorded yet",
+      "sent": {
+        "amount": "1.0000000",
+        "asset": "USDC",
+        "chain": "STELLAR",
+        "account": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E"
+      },
+      "stellarTxs": [
+        "aa4f28c8ff7a5f9c629439b5801e1ef84766aed422bfd2895ef0b57c500883ab",
+        "097043cdda452ddb527b61fe88a5ec634b42ab52b05c15f80980a86b3ba1714b"
+      ],
+      "checked": "Both are successful; the second debits 1.0000000 USDC from the account, read from Horizon on 2027-01-01."
     }
   ]
 }
