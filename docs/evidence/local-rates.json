@@ -33,6 +33,17 @@
     },
     "limits": "Two sources, which may not measure the same way, so the page rounds the loss and says 'about'. An economist quoted by the article of bolivia_fx gives 19.6% for the year."
   },
+  "argentina": {
+    "what": "How much consumer prices rose in Argentina in the twelve months to November 2026",
+    "value": 31.9,
+    "unit": "percent",
+    "date": "2026-11",
+    "source": "Chequeado, with the figures of INDEC, 15 December 2026",
+    "url": "https://chequeado.com/el-explicador/la-inflacion-de-noviembre-de-2026-fue-del-15-la-mas-baja-de-la-gestion-de-javier-milei/",
+    "readOn": "2027-01-01",
+    "says": "registró en noviembre una variación mensual de 1,5% y una variación interanual de 31,9%",
+    "limits": "It is what prices rose in pesos, and not what the peso lost against the dollar. The same article says that the month's figure, 1.5%, is the lowest under the present government."
+  },
   "brazil": {
     "what": "Average interest of new personal loans in Brazil that are not deducted from the salary (crédito pessoal não consignado), people",
     "value": 120.01,

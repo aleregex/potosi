@@ -17,7 +17,7 @@ const NEED_A_BROWSER = ["/start", "/bonds", "/loan", "/account", "/movements", "
 
 const TEXT = `# Potosí
 
-> Save in US Treasuries, spend in bolivianos, without selling: digital dollars (PTSI) against tokenized Treasury bonds on Stellar, with no interest. The contracts are on mainnet, capped and unaudited, where only small amounts of the author's own money are recorded. The site opens on the test network, where the bonds and the dollars are test tokens and have no value.
+> Save in US Treasuries, spend in your local money, without selling: digital dollars (PTSI) against tokenized Treasury bonds on Stellar, with no interest. The contracts are on mainnet, capped and unaudited, where only small amounts of the author's own money are recorded. The site opens on the test network, where the bonds and the dollars are test tokens and have no value.
 
 Every page exists in Spanish, in English and in Portuguese. \`/es\`, \`/en\` and \`/pt\` before a path name the language, for example [/es/proof](/es/proof) and [/en/proof](/en/proof). The pages under Advanced are in English only.
 

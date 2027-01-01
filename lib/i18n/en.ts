@@ -145,7 +145,7 @@ export const en: Copy = {
       risk: "A tilted balance: the coins weigh more than the certificate",
     },
     closing: { title: "Start with test money.", back: "Go on where you left off." },
-    title: "Save in US Treasuries. Spend in bolivianos. Without selling.",
+    title: "Save in US Treasuries. Spend in your local money. Without selling.",
     lead: "Buy US Treasury bonds, lock them and take dollars out against them, with no interest. Bolivianos come in by QR and go out to your bank, in the same app.",
     begin: "Start",
     start: "Start with a test account",

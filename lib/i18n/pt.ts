@@ -144,7 +144,7 @@ export const pt: Copy = {
       risk: "Uma balança inclinada: as moedas pesam mais que o certificado",
     },
     closing: { title: "Comece com dinheiro de teste.", back: "Continue de onde parou." },
-    title: "Poupe em títulos do Tesouro dos EUA. Gaste em bolivianos. Sem vender.",
+    title: "Poupe em títulos do Tesouro dos EUA. Gaste na sua moeda local. Sem vender.",
     lead: "Compre os títulos, bloqueie-os e saque dólares contra eles, sem juros. Os bolivianos entram por QR e saem para o seu banco, no mesmo app.",
     begin: "Começar",
     start: "Começar com uma conta de teste",

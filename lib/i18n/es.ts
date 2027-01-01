@@ -176,7 +176,7 @@ export const es = {
       risk: "Una balanza inclinada: las monedas pesan más que el certificado",
     },
     closing: { title: "Empieza con dinero de prueba.", back: "Sigue donde lo dejaste." },
-    title: "Ahorra en bonos del Tesoro de EE.\u00a0UU. Gasta en bolivianos. Sin vender.",
+    title: "Ahorra en bonos del Tesoro de EE.\u00a0UU. Gasta en tu moneda local. Sin vender.",
     lead: "Compra los bonos, bloquéalos y saca dólares contra ellos, sin interés. Los bolivianos entran por QR y salen a tu banco, en la misma app.",
     begin: "Empezar",
     start: "Empezar con una cuenta de prueba",
