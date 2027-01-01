@@ -82,11 +82,11 @@ describe("the mainnet run", () => {
     expect(BigInt(PRICE_PARAMS.accrual_rate_per_day)).toBe(DEFAULT_PARAMS.accrualRatePerDay);
   });
 
-  it("caps an account below the total, and both at a few dollars", () => {
+  it("caps an account below the total, and both at tens of dollars", () => {
     const [account, total] = [BigInt(VAULT_CONFIG.account_cap), BigInt(VAULT_CONFIG.total_cap)];
     expect(account).toBeGreaterThan(0n);
     expect(account).toBeLessThanOrEqual(total);
-    expect(total).toBeLessThanOrEqual(15n * ONE);
+    expect(total).toBeLessThanOrEqual(60n * ONE);
   });
 
   it("was rehearsed step by step", () => {

@@ -1,10 +1,10 @@
 # A small run on mainnet
 
-What it would take to run Potosí once on Stellar mainnet, with about 20 dollars and tight limits, and get the money back. **Nothing of Potosí is on mainnet, and the points below have to be settled first.** This page is the preparation. It is the third step of [the roadmap](roadmap.md#mainnet-small), which says what comes before it and after it.
+What it would take to run Potosí once on Stellar mainnet, with about 88 dollars and tight limits, and get the money back. **Nothing of Potosí is on mainnet, and the points below have to be settled first.** This page is the preparation. It is the third step of [the roadmap](roadmap.md#mainnet-small), which says what comes before it and after it.
 
 No script in this repository sends a transaction to mainnet or takes a mainnet key. `pnpm mainnet:plan` reads mainnet and simulates; `pnpm mainnet:rehearse` does the whole list on testnet. The commands that send are written below for the owner to run by hand.
 
-Figures were read on 2026-12-27. They move: run `pnpm mainnet:plan` again before spending anything.
+Figures were read on 2027-01-01 (UTC). They move: run `pnpm mainnet:plan` again before spending anything.
 
 ## For the owner
 
@@ -19,24 +19,24 @@ The vault that can hold the real bond, which asks it `authorized` ([security.md]
 
 ### Money
 
-At 0.1151 USDC per XLM:
+At 0.1063 USDC per XLM:
 
 | Account | Send | Of which |
 |---|---:|---|
-| admin | 121 XLM | 94.98 fees, 23.75 margin, 2.0 reserve |
-| user | 3 XLM and 22 USDC | 0.42 fees, margin, 2.0 reserve; 20 USDC for bonds, 2 for the pool |
+| admin | 139 XLM | 109.01 fees, 27.26 margin, 2.0 reserve |
+| user | 3 XLM and 73 USDC | 0.43 fees, margin, 2.0 reserve; 43 USDC for bonds, 30 for the pool |
 | reporter | 2 XLM | 0.01 fees, margin, 1.0 reserve |
-| **Total** | **126 XLM + 22 USDC** | **about 36.5 USDC** |
+| **Total** | **144 XLM + 73 USDC** | **about 88.3 USDC** |
 
 | Comes back | Does not come back |
 |---|---|
-| About 21.98 of the 22 USDC at the quotes of 2026-12-27, and about 21.8 at [those of 2026-12-31](#the-bond), if the bond's price does not move | About 95 XLM of fees (11.0 USDC). 94.53 of them only for uploading the code |
-| 5 XLM of reserves, when the accounts are closed | About 0.006 bonds: the vault's redemption fees, which stay in it |
+| About 72.9 of the 73 USDC at the quotes of 2026-12-27, and about 72.6 at [those of 2026-12-31](#the-bond), if the bond's price does not move. The 1 USDC of the swap is among them until it is spent | About 109 XLM of fees (11.6 USDC). 108.54 of them only for uploading the code |
+| 5 XLM of reserves, when the accounts are closed | About 0.008 bonds: the vault's redemption fees, which stay in it |
 | The XLM margin that was not used | 0.0001 PTSI, locked in the pool by the exchange |
 
-If something goes badly wrong inside the vault, the most at risk is the bonds in it: 18 of them, about 19.50 USDC.
+If something goes badly wrong inside the vault, the most at risk is the bonds in it: 39 of them, about 42 USDC.
 
-The fees are almost all for storing code. That price is at its minimum while the network holds under 2.00 GB of contract state; it held 1.81 GB. Above that it rises, up to ten times at 3 GB.
+The fees are almost all for storing code. That price is at its minimum while the network holds under 2.00 GB of contract state; it held 1.73 GB. Above that it rises, up to ten times at 3 GB.
 
 ### Accounts to create
 
@@ -44,14 +44,14 @@ All new, used for nothing else, and none of them a testnet key.
 
 | Account | Holds | What it can do |
 |---|---|---|
-| `main-admin` | 121 XLM | Deploys. Afterwards it is the admin of the price contract, PTSI and the vault, and needs 2 of 3 signatures |
+| `main-admin` | 139 XLM | Deploys. Afterwards it is the admin of the price contract, PTSI and the vault, and needs 2 of 3 signatures |
 | `main-signer-2`, `main-signer-3` | nothing; they are not even opened | Only sign for the admin. Keep them on two other devices |
-| `main-user` | 3 XLM, 22 USDC | Buys the bond and uses the vault |
+| `main-user` | 3 XLM, 73 USDC | Buys the bond and uses the vault |
 | `main-reporter` | 2 XLM | Reports the official value. In the run it also receives a payment |
 
 ### What to sign, in order
 
-The [27 steps](#the-steps): seven to deploy, one for the 2-of-3, three to buy the bond, seven to use the vault, three to try the brakes, six to leave. Do them in one sitting, in the 12 hours after a new official value: after that the borrowing limit starts to fall.
+The [29 steps](#the-steps): seven to deploy, one for the 2-of-3, three to buy the bond, eight to use the vault and the pool, four to try the brakes, six to leave. Do them in one sitting, in the 12 hours after a new official value: after that the borrowing limit starts to fall.
 
 ## What runs where
 
@@ -60,7 +60,7 @@ The [27 steps](#the-steps): seven to deploy, one for the 2-of-3, three to buy th
 | Price contract, PTSI, vault | New, on mainnet, from the current source |
 | The bond | USTRY, bought with USDC |
 | Price feeds | RedStone's and Reflector's mainnet contracts |
-| PTSI/USDC pool | Soroswap on mainnet, 2 and 2. Optional: without it the run needs 2 USDC and 0.26 XLM less |
+| PTSI/USDC pool | Soroswap on mainnet, 30 and 30, then a swap of PTSI for exactly 1 USDC. Optional: without the pool there is no swap, and the run needs 30 USDC and 0.26 XLM less |
 | Lending pool | Stays on testnet |
 | The app, passkey accounts, the fee sponsor, the paid API, dollars from Ethereum, the helper | Stay on testnet. The app cannot select mainnet |
 
@@ -83,14 +83,14 @@ What the vault does in each case is in [freeze.md](freeze.md). `pnpm mainnet:pla
 - The [legal questions page](https://etherfuse.com/legal/legal-qa) lists countries whose residents it does not serve, and asks customers who buy from or redeem with the issuer to identify themselves.
 - Buying on an exchange needs no approval by the network. We found nothing in those papers about a contract holding the bond for several people. Ask before anyone but the owner uses the vault.
 
-**Where to buy.** Quotes for 20 USDC:
+**Where to buy.** Quotes for 43 USDC:
 
 | Venue | Bonds | Notes |
 |---|---:|---|
-| Stellar's own exchange | 18.4300503 | One operation, base fee. **The run uses this** |
-| Aquarius pool `CCX2TYR4AQTPPMTZOIMP3YIBHAYLLSTXVP47PAGTL753PCQFSKV32MIA` | 18.4038121 | 0.30% fee; 1,015,012 bonds and 1,099,717 USDC in it, so 20 USDC move its price by about 0.002% |
+| Stellar's own exchange | 39.6054428 | One operation, base fee. **The run uses this** |
+| Aquarius pool `CCX2TYR4AQTPPMTZOIMP3YIBHAYLLSTXVP47PAGTL753PCQFSKV32MIA` | 39.5356029 | 0.30% fee; 1,014,605 bonds and 1,100,159 USDC in it, so 43 USDC move its price by about 0.004% |
 
-Buying and selling back cost about 0.05% between the best offer and the best bid on 2026-12-27. **On 2026-12-31 it was about 0.8%**, with offers to buy near the official value for about 200 bonds in all. That is enough for the 18 of this run, and [not for a large sale](market.md#selling-instead). The same 20 USDC bought 18.3292856 bonds on the exchange that day and 18.3947044 in the pool.
+Buying and selling back cost about 0.05% between the best offer and the best bid on 2026-12-27. **On 2026-12-31 it was about 0.8%**, with offers to buy near the official value for about 200 bonds in all. That is enough for the 39 of this run, and [not for a large sale](market.md#selling-instead).
 
 ## Prices
 
@@ -98,8 +98,8 @@ The price contract needs two readings that agree within 5% of the official value
 
 | Feed | Contract | Read | Notes |
 |---|---|---|---|
-| RedStone | `CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF` | 1.0848960, 4.6 h old | The issuer's official value. Written about every 12 hours; the longest silence seen was 21 hours |
-| Reflector | `CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M` | 1.0834515, 0.1 h old | Trades on Stellar's exchange, every 5 minutes. In USDC, not in dollars |
+| RedStone | `CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF` | 1.0853920, 11.8 h old | The issuer's official value. Written about every 12 hours; the longest silence seen was 21 hours |
+| Reflector | `CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M` | 1.0843186, 0.1 h old | Trades on Stellar's exchange, every 5 minutes. In USDC, not in dollars |
 
 Reflector's two other price contracts do not list USTRY. Nor does Chainlink's list of Stellar mainnet feeds. We found no third contract that does.
 
@@ -114,8 +114,8 @@ What follows from that:
 
 | Setting | Run | Testnet | Can it be changed |
 |---|---:|---:|---|
-| `account_cap`, PTSI per account | 12 | 100,000 | **No.** Only by deploying another vault |
-| `total_cap`, PTSI in total, debt plus sold | 15 | 10,000,000 | **No** |
+| `account_cap`, PTSI per account | 35 | 100,000 | **No.** Only by deploying another vault |
+| `total_cap`, PTSI in total, debt plus sold | 60 | 10,000,000 | **No** |
 | `oracle_max_age_secs` | 46,800 | 7,200 | Yes, `propose_rules` by the price admin, in force five days later |
 | Everything else | as on testnet | | Fees and close rules no; price rules yes |
 
@@ -154,13 +154,13 @@ From [security.md](security.md), said for real money. S-1, S-3, S-5, S-6, S-12, 
 
 | Risk | In this run |
 |---|---|
-| No audit | A bug can lose all the bonds in the vault: about 19.50 USDC |
+| No audit | A bug can lose all the bonds in the vault: about 42 USDC |
 | [S-15](security.md#s-15) the price admin's key | Fixed in this source. What it can still do takes effect five days after it is announced, longer than the run. Here it also needs 2 of 3 signatures |
-| [S-2](security.md#s-2) old close clock | Cannot matter if the user keeps the debt well under 92%. Here it is about 58% |
+| [S-2](security.md#s-2) old close clock | Cannot matter if the user keeps the debt well under 92%. Here it is about 80% |
 | [S-4](security.md#s-4) one feed stops minting, closing and `redeem` | Permanent here, since there are only two. Repaying, withdrawing and `exit` still work |
 | [S-5](security.md#s-5) silent reporter | Fixed in this source |
 | [S-7](security.md#s-7), [S-8](security.md#s-8) exit-only and freezes against closing | Only with a position over 92% |
-| [S-9](security.md#s-9) one party fills the cap | Likely if somebody finds the contract: 15 PTSI is little. It would only block the run |
+| [S-9](security.md#s-9) one party fills the cap | Likely if somebody finds the contract: 60 PTSI is little. It would only block the run |
 | [S-10](security.md#s-10) bad settings accepted | Read every setting back after deploying |
 | [S-11](security.md#s-11) a frozen account can unfreeze itself, and leave a clawback for others to pay | Nothing: the owner is the only user |
 | [S-12](security.md#s-12) dust blocks a full repayment | Fixed in this source: more than the debt pays the debt |
@@ -242,7 +242,7 @@ PTSI=$(stellar contract deploy --wasm-hash $PTSI_HASH --source-account main-admi
 
 VAULT=$(stellar contract deploy --wasm-hash $VAULT_HASH --source-account main-admin "${NET[@]}" -- \
   --admin $ADMIN --bond $BOND --ptsi $PTSI --price $PRICE \
-  --config '{"account_cap":"120000000","total_cap":"150000000","sell_fee_bps":20,"redeem_fee_bps":10,"redeem_from_min_ltv_bps":8000,"close_ltv_bps":9200,"close_bonus_bps":200,"close_delay_secs":86400}')
+  --config '{"account_cap":"350000000","total_cap":"600000000","sell_fee_bps":20,"redeem_fee_bps":10,"redeem_from_min_ltv_bps":8000,"close_ltv_bps":9200,"close_bonus_bps":200,"close_delay_secs":86400}')
 stellar contract invoke --id $VAULT --source-account main-admin "${NET[@]}" --send=no -- config
 stellar contract invoke --id $VAULT --source-account main-admin "${NET[@]}" --send=no -- contracts
 
@@ -273,16 +273,16 @@ Before: `pnpm mainnet:plan` for the price of the moment. `--dest-min` is what th
 
 ```bash
 stellar tx new change-trust --source-account main-user "${NET[@]}" --line $USDC_ASSET
-# now send the 22 USDC to main-user, 1 first
+# now send the 73 USDC to main-user, 1 first
 stellar tx new change-trust --source-account main-user "${NET[@]}" --line $BOND_ASSET
 stellar tx new path-payment-strict-send --source-account main-user "${NET[@]}" \
-  --send-asset $USDC_ASSET --send-amount 200000000 --destination $ME --dest-asset $BOND_ASSET --dest-min 183379000
+  --send-asset $USDC_ASSET --send-amount 430000000 --destination $ME --dest-asset $BOND_ASSET --dest-min 394074000
 stellar contract invoke --id $BOND --source-account main-user "${NET[@]}" --send=no -- balance --id $ME
 ```
 
-After: at least 18.3 bonds. If fewer than 18, lower the second deposit by the difference.
+After: at least 39.4 bonds. If fewer than 39, lower the second deposit by the difference, and see below how little room the borrowing limit leaves.
 
-### 12 to 18. Use the vault
+### 12 to 19. Use the vault
 
 ```bash
 stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- deposit --user $ME --amount 10000000
@@ -300,19 +300,26 @@ stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- de
 Then the rest:
 
 ```bash
-stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- deposit --user $ME --amount 150000000
+stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- deposit --user $ME --amount 360000000
 stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- sell --user $ME --bond_amount 20000000
-stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- mint --user $ME --amount 80000000
+stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- mint --user $ME --amount 300000000
 stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- pay --user $ME --to $REPORTER --amount 20000000
 stellar contract invoke --id $ROUTER --source-account main-user "${NET[@]}" -- add_liquidity --token_a $PTSI --token_b $USDC \
-  --amount_a_desired 20000000 --amount_b_desired 20000000 --amount_a_min 20000000 --amount_b_min 20000000 \
+  --amount_a_desired 300000000 --amount_b_desired 300000000 --amount_a_min 300000000 --amount_b_min 300000000 \
+  --to $ME --deadline $(($(date +%s) + 600))
+stellar contract invoke --id $ROUTER --source-account main-user "${NET[@]}" --send=no -- router_get_amounts_in \
+  --amount_out 10000000 --path "[\"$PTSI\",\"$USDC\"]"   # the first number is the PTSI it takes now
+stellar contract invoke --id $ROUTER --source-account main-user "${NET[@]}" -- swap_tokens_for_exact_tokens \
+  --amount_out 10000000 --amount_in_max <that number plus 0.5%> --path "[\"$PTSI\",\"$USDC\"]" \
   --to $ME --deadline $(($(date +%s) + 600))
 stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- redeem --caller $ME --ptsi_amount 10000000
 ```
 
-After each: `position` and `totals`. At the end `debt` is `100000000` and `collateral` `160000000`.
+After each: `position` and `totals`. At the end `debt` is `320000000` and `collateral` `370000000`. The swap takes about 1.04 PTSI for its 1 USDC: the pool's fee and price move, 3.75% in the rehearsal. The PTSI comes from the sale of step 14.
 
-### 19 to 21. Try the brakes
+With 37 bonds deposited the vault lends about 36 PTSI while the official value is under 12 hours old, and about 32 after that: the 32 of this run then fit with almost nothing to spare, and a lower price refuses `pay`. Do these within the 12 hours.
+
+### 20 to 23. Try the brakes
 
 The admin needs two signatures, so the transaction is built, simulated, signed twice and sent. It is valid only until the admin sends another.
 
@@ -326,47 +333,47 @@ stellar tx send "${NET[@]}" < twice.xdr
 stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" --send=no -- paused
 ```
 
-The same with `unpause`, and then with `set_exit_only --on true`. After: `paused` answers `true`, then `false`; `exit_only` answers `true`, and a `deposit` with `--send=no` fails with error 308.
+The same with `unpause`, then with `set_exit_only --on true`, and then with `set_exit_only --on false`, which leaves the vault open for others. After: `paused` answers `true`, then `false`; `exit_only` answers `true`, and a `deposit` with `--send=no` fails with error 308; after the last one it answers `false`.
 
-### 22 to 27. Leave
+### 24 to 29. Leave
 
 ```bash
 PAIR=$(stellar contract invoke --id $ROUTER --source-account main-user "${NET[@]}" --send=no -- router_pair_for --token_a $PTSI --token_b $USDC | tr -d '"')
 stellar contract invoke --id $PAIR --source-account main-user "${NET[@]}" --send=no -- balance --id $ME
 stellar contract invoke --id $ROUTER --source-account main-user "${NET[@]}" -- remove_liquidity --token_a $PTSI --token_b $USDC \
-  --liquidity <that balance> --amount_a_min 19800000 --amount_b_min 19800000 --to $ME --deadline $(($(date +%s) + 600))
+  --liquidity <that balance> --amount_a_min 297000000 --amount_b_min 287100000 --to $ME --deadline $(($(date +%s) + 600))
 stellar contract invoke --id $PTSI --source-account main-reporter "${NET[@]}" -- transfer --from $REPORTER --to $ME --amount 20000000
-stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- repay --user $ME --amount 100000000
-stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- withdraw --user $ME --amount 160000000
+stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- repay --user $ME --amount 320000000
+stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- withdraw --user $ME --amount 370000000
 stellar contract invoke --id $PTSI --source-account main-user "${NET[@]}" --send=no -- balance --account $ME
 stellar contract invoke --id $VAULT --source-account main-user "${NET[@]}" -- redeem --caller $ME --ptsi_amount <that balance>
 stellar contract invoke --id $BOND --source-account main-user "${NET[@]}" --send=no -- balance --id $ME
 stellar tx new path-payment-strict-send --source-account main-user "${NET[@]}" \
-  --send-asset $BOND_ASSET --send-amount <that balance> --destination $ME --dest-asset $USDC_ASSET --dest-min 198000000
+  --send-asset $BOND_ASSET --send-amount <that balance> --destination $ME --dest-asset $USDC_ASSET --dest-min 425700000
 ```
 
-If somebody traded in the pool, its two amounts changed: lower the minimums, and buy back the PTSI that is missing before `repay`. After: `totals` shows `debt` and `collateral` at `0`, and the user holds about 21.98 USDC.
+The pool holds about 1.04 PTSI more and 1 USDC less than it was given, from the swap: that PTSI comes back with the liquidity and repays the debt. If somebody else traded in the pool, its two amounts changed too: lower the minimums, and buy back the PTSI that is missing before `repay`. After: `totals` shows `debt` and `collateral` at `0`, and the user holds about 72.9 USDC, less whatever was spent of the swap's 1.
 
 **Closing the accounts.** Send the USDC out, then remove both trustlines with `change-trust ... --limit 0`, and give the remaining XLM back with `stellar tx new account-merge --source-account main-user "${NET[@]}" --account <your wallet>`. The same for the reporter. **Leave the admin for last**, when nobody has anything in the vault: without it nobody can pause or book a loss. An exchange address that needs a memo is not a place to merge into.
 
 ## The rehearsal
 
-`pnpm mainnet:rehearse` does the same list on testnet with throwaway accounts, contracts of its own and the limits above. It refuses to run if the network is not testnet. The last recorded run is [mainnet-rehearsal.txt](evidence/mainnet-rehearsal.txt), of 2026-12-27.
+`pnpm mainnet:rehearse` does the same list on testnet with throwaway accounts, contracts of its own and the limits above. It refuses to run if the network is not testnet. The last recorded run is [mainnet-rehearsal.txt](evidence/mainnet-rehearsal.txt), of 2027-01-01 (UTC).
 
-It showed: every step of the list with a classic asset as the bond, from the first deposit to the last sale; one signature refused where two are needed; both caps; minting refused while paused and deposits in exit-only; every way out working in exit-only; and 18.4239620 of 18.4300503 bonds back.
+It showed: every step of the list with a classic asset as the bond, from the first deposit to the last sale; one signature refused where two are needed; both caps, each refused to a position of the test token's issuer made for that and taken back; 1 USDC out of the pool for 1.0375957 PTSI; minting refused while paused and deposits in exit-only; exit-only ended again; every way out afterwards; and 39.5973014 of 39.6054428 bonds back.
 
 It did not show:
 
 - **The real feeds, exchange offers and pool.** The feeds were stand-ins with mainnet's values and times. The issuer of the test tokens made the offers.
 - **A second `report_nav`**, which has to wait an hour, a silent feed, and a freeze during the run.
-- **The extra withdrawal and deposit of 1 bond** recommended in steps 12 to 18, and closing the accounts. Those should cost under 0.1 XLM, an estimate; the margin covers it.
+- **The extra withdrawal and deposit of 1 bond** recommended in steps 12 to 19, and closing the accounts. Those should cost under 0.1 XLM, an estimate; the margin covers it.
 
 ## What was simulated and what was estimated
 
 | Figure | How |
 |---|---|
-| The three uploads, 94.53 XLM | Simulated on mainnet with the Wasm of the rehearsal |
-| Every other contract call, 0.87 XLM | Estimated. They cannot be simulated where the contracts do not exist. It is testnet's real fee with the storage part recalculated: mainnet keeps new entries for 120 days, testnet for 7 |
+| The three uploads, 108.54 XLM | Simulated on mainnet with the Wasm of the rehearsal |
+| Every other contract call, 0.89 XLM | Estimated. They cannot be simulated where the contracts do not exist. It is testnet's real fee with the storage part recalculated: mainnet keeps new entries for 120 days, testnet for 7 |
 | Classic operations | The network's base fee, 100 stroops each |
 | Margin | 25% of the fees, for changes between now and then |
-| Bonds for 20 USDC, price of XLM | Quotes from Horizon at that moment |
+| Bonds for 43 USDC, price of XLM | Quotes from Horizon at that moment |

@@ -1,15 +1,15 @@
-Rehearsal of the mainnet run on Stellar testnet, 2026-12-27T04:20:06.515Z
-caps: 12.0000000 PTSI per account, 15.0000000 in total
+Rehearsal of the mainnet run on Stellar testnet, 2027-01-01T00:19:55.399Z
+caps: 35.0000000 PTSI per account, 60.0000000 in total
 
 PREPARATION (not part of the list)
-   issuer   GD5UCEXWXRHGHUWWEUV7SE77NGRPEFXDOKXIPCXDOIJYTIQOVGSBJUWZ
-   admin    GD42GWSMF3PRPXZMTXCDMFVX4IQJWGHOWBHEAIOW5TD4SAFQD5VG6AUS
-   signer-2 GDP7JLG57A4GD4CMWGZ7HUDMVNQM7F6KS4LQK36OXTAX7AV2KNCFFVIF
-   signer-3 GCTENN54HQOOKNJ4HK2RZJCIT3N7XM56D5JSSYUOV4THLDW4RWUQI53I
-   user     GAVFRVUX34HWYNXQVK6UU7UAJUMY6H2773PWXQ5P2REKXV5SX5DCZC6T
-   reporter GCT6UOXKZMPQ5ZLX75AWWAWZ3LFJLMG2JNYARDHXOCY626E2T4BMQ45W
-   RedStone stand-in CBLPYLIHZVOYMFVBVZZYACYW3KJAPDBSFGBLYW2ZPONWQ7A3YQRU4RZJ: 1.0848960, 4.6 h old, as on mainnet
-   Reflector stand-in CD2ESHXE3GI6AYMEY75MXMKCI2HTAUGMXC33SXLZNZC7SK3YHC5BAXF2: 1.0834515, 0.0 h old, as on mainnet
+   issuer   GAWDDYGN7QJBF7UYCLHQSIVDP564PHPGNHTGIVPBO6DIEUUWGKSVVGA5
+   admin    GCUZV75WB37PCSJU2WJPPU4RO476ABVHF75WJTCKJICMP7EBY3E2XAYJ
+   signer-2 GACLAZXVOT3CMVYTM72PTWKHKQ3VLEXD32TG2IO7I7KFN4LYGWWZAYUD
+   signer-3 GD3L6LU6PGLWATCT52AOTWOJUVUTGSQMFHPADCWDZUTMMH52BVOPT62T
+   user     GAT42RJQ3QBUSLSYVV32FM7KXFGIBLCU4CIXXWNPFPY5575G23QUZDMM
+   reporter GC3Q36O2ETZU2OHL3UX32RJJ2ZLUFBPOPTYFD3MUXYMNUXICDHWLOUGT
+   RedStone stand-in CDW2POJRQIJ2RA6ZHCEUYPA5K6UGY554ZQB4LRNFBPB6HNBBT7YEIILX: 1.0853920, 11.7 h old, as on mainnet
+   Reflector stand-in CAQH7CGGJALWZ2FELUXU2D3UJSYTAL455LD7NG7MQS3JM6MYICH6QEQX: 1.0843186, 0.0 h old, as on mainnet
 
 THE LIST
 
@@ -23,89 +23,96 @@ THE LIST
    already on testnet, so nothing was sent. The plan simulates this step on mainnet
 
 4. deploy the price contract with its first official value (admin)
-   tx a0e4d9728389d31095818247f6558caab896e6ccdb422387d5f9aa864f164454, fee 122382 stroops
-   price CBBQI4UGBKCYJXBDEX73LLKGUKPT7RHQN5DPLDSVHFI7ZFSQ3PAF2D5U: mint price 1.0834515, limit 9000 bps
+   tx a118f9e48841d928d6f2d3e026b3d0d57f4fb2414fe17c58479d0f483a4fa96c, fee 320510 stroops
+   price CBTMVI7VVVVPNZK7ZCZAZ5HVKMLMHIP4D7B4YJA5CRGTVUTOJPOMERZK: mint price 1.0843186, limit 9000 bps
 
 5. deploy PTSI (admin)
-   tx 596ccbc34ff771c67e8fcfcf5ad60a599e1fdd6be0cc2ec45f33a19919f3444d, fee 34629 stroops
+   tx 6fcd2c8efad5f9c3334e72b175ea406881385152652147263e0a0aa943f57ddc, fee 78164 stroops
 
 6. deploy the vault with both caps (admin)
-   tx 24aa0912f498b2805178525ef126a17c70ac893417c24b304835dc9f4b8ec1e8, fee 113535 stroops
+   tx ac3b70bf281c02a5b475974f7096a36ad13f8bdfae29913733d1ddc31fba0a62, fee 269983 stroops
 
 7. name the vault in PTSI, once and for good (admin)
-   tx ed921bc35f741d6909cfa91557d732a603e245535ba56b5186a716b3da26e99b, fee 130502 stroops
+   tx 7023204558f48c3ef8cc1131d3527d93986408266f152f27a69a26d9e80fbf3e, fee 315283 stroops
 
 8. add two signers and ask for 2 of 3 (admin)
-   tx 3aeeca86ae3bc8753427bf07a97c3ce8c4ef19745ee488b8039965ab05275147, fee 200 stroops
+   tx 5af16e3b08e6ff508841f207e578dca8213471ccf2472ebc798e8ce825f91dec, fee 200 stroops
 
 9. open the USDC trustline (then send the USDC) (user)
-   tx 7a367c65997a503d9479e6d10d1b299cdad2c1ea468de03c5f36bff318c3dec4, fee 100 stroops
+   tx 76b7e92dd5a1583686e008aed2d1960917f8a74a2ab4d0633a18826613f8e266, fee 100 stroops
 
 10. open the bond's trustline (user)
-   tx 7af0102278ce131fea5ef432a8cf3047c069aaf5d5e90b4ea347212890ddcc37, fee 100 stroops
+   tx 56565cbd0e2f33a2c1acc1fd30805f9f38b45def5eeb45ad493d825cc0d8905c, fee 100 stroops
 
-11. buy the bond with 20 USDC on the exchange (user)
-   tx 84ac4a65766369385b7539eb382cfba31c89b157a4f6a360ccfc422795c89718, fee 100 stroops
-   bought 18.4300503 bonds
+11. buy the bond with 43 USDC on the exchange (user)
+   tx e28abf666fd5b9f92d918bb7857e7b42e01c796143ced4a16bf9735fd966039c, fee 100 stroops
+   bought 39.6054428 bonds
 
 12. deposit 1 bond, the smallest first operation (user)
-   tx 18a589bbe834a61b02217182cc64ebbf47a03828c4b6a9f75e158db25a618742, fee 555268 stroops
-   refused: selling 14 bonds, over the total cap -> Error(Contract, #302), simulated
+   tx f4649e860e9d20dd0084aea03c89fa49bd4463c096746fbea417768c56b8cedc, fee 1349563 stroops
 
-13. deposit 15 bonds (user)
-   tx 8f781e3daef83e507e70ccd512a819a579ffe5c6b92e62ea82cf88668d4227a8, fee 11330 stroops
+13. deposit 36 bonds (user)
+   tx eab8b92bbbb5bd051e2e3d51fdf431fa8fd66e27267f51dce19a23bd4b508db8, fee 11336 stroops
 
 14. sell 2 bonds to the vault: the reserve that redeeming needs (user)
-   tx 0c53b983990d583a71f5675f0c8c64067e4074cc3a529222ee2fe22a73717248, fee 42622 stroops
+   tx 5173b732b6e7c4779f664d78add56bfa5e0ccff9e5691c927026287f653d558a, fee 79136 stroops
 
-15. mint 8 PTSI (user)
-   tx 0065bf31c152c536d3120e8537485454ada020eb2adbdb1f5944fe43eb024d32, fee 97277 stroops
+15. mint 30 PTSI (user)
+   tx 1e9e3f452c4130955144ec236032ab0e73b3d23c7a7fe25aca316778f8e04d7e, fee 217775 stroops
 
 16. pay 2 PTSI to the reporter's account (user)
-   tx 1ad66c224b02871dc2e3c4324367b7d178aed76268abb9e72d0b1679f0469adb, fee 28898 stroops
+   tx d6535293b767a7bae229dee8cb365bcfa5d1bad46871a62928c78a2b0bb22aa8, fee 50132 stroops
    refused: minting past the cap per account -> Error(Contract, #301), simulated
+   refused: minting past the total cap -> Error(Contract, #302), simulated
 
-17. create the PTSI/USDC pool with 2 and 2 (user)
-   tx 9719d8d6b3e48667233288f618cc569af300608033d1ef7f9d16ba66a6d395c3, fee 1205587 stroops
-   pool CAJO4AQMPRQOHM7VKVKZ44HAKYZOLNZEHFUL3QEHRWAPH6MYVNWMRRKU
+17. create the PTSI/USDC pool with 30 and 30 (user)
+   tx 4906bdb832df9d4f9338485bcfa77f7062879e9f0d4f46df0e758b52d1b2ff36, fee 2932420 stroops
+   pool CBB55IPCVY2B7LEHEC2STXSZZQYRCVF2AXBQVJPU6ALSPWKH456T326L
 
-18. redeem 1 PTSI for bonds (user)
-   tx b2a2676037207e043356369a44806d7fcfb436004b6a5409e244ee3e3dbf7b6b, fee 13555 stroops
+18. swap PTSI in the pool for exactly 1 USDC (user)
+   tx 6db186085b623d92acc5bb14a1f844e353c6f7a2344bf7dfa1f7eaf14f8fb092, fee 15934 stroops
+   1.0375957 PTSI for 1.0000000 USDC: 3.75% over one for one, the pool's fee and price move
 
-19. pause issuance, signed by 2 of 3 (admin)
+19. redeem 1 PTSI for bonds (user)
+   tx a2d48673ec28b29bd5a4f9173f1186a0a84a1405d9f5bd11c8376ae411f5da9e, fee 14395 stroops
+
+20. pause issuance, signed by 2 of 3 (admin)
    refused: the same transaction with one signature -> bad auth
-   tx d7b26c5c96afeaf4496e45d10bc19c95adfde787a54b94751e429e7f62f5687a, fee 3890 stroops
+   tx 9d6b0fcf9b356d3ab1d1be35ae7ead1218ed739c4bd6689a0b27838faba757c4, fee 3894 stroops
    refused: minting while paused -> Error(Contract, #300), simulated
 
-20. resume issuance, signed by 2 of 3 (admin)
-   tx b2c5af4ac214ffd8904522407eb084c5fd3797c767d056dac5ac2b70127be38d, fee 3890 stroops
+21. resume issuance, signed by 2 of 3 (admin)
+   tx 57a0a3bcbf27535a571515f30763d9c17f817c44a72056ce16506b3f40a884ae, fee 3894 stroops
 
-21. exit-only from here on, signed by 2 of 3 (admin)
-   tx 4a2f337dbea2c23bce0a83737b68aca64e4289d9d9db451a0220baf31f36e44a, fee 4012 stroops
+22. exit-only, signed by 2 of 3 (admin)
+   tx bac66f6eddd1693811d3c3affe9e78735b1f39b705d7922b3774f02b58e52eb9, fee 4016 stroops
    refused: depositing in exit-only -> Error(Contract, #308), simulated
 
-22. take the liquidity back (user)
-   tx 019554cf0d4d981ebb55b17f2eec27c21fc12a271fcdbeb797b4e408b017c658, fee 21251 stroops
+23. end exit-only, so others can use the vault, signed by 2 of 3 (admin)
+   tx 8bf87fd23b67cf8b28b7a1a92c975916ebf57b5c4e85af3c612cdd7e7917ba69, fee 4016 stroops
 
-23. send the 2 PTSI back (reporter)
-   tx 8062600626056da5b84880c851f494210f25bde21e484d28304a6ec966af344c, fee 54370 stroops
+24. take the liquidity back, with the PTSI the swap paid into the pool (user)
+   tx c8d955f2bc6bea0b610f64c1366e12e6080b76176fbff7d6c332af20d6b05fe8, fee 21254 stroops
 
-24. repay the 10 PTSI owed (user)
-   tx 3e1ddb33de9ac761784bfaa5bb37cc9ed7415e64f14b5b7b330c1573aceaf502, fee 10158 stroops
+25. send the 2 PTSI back (reporter)
+   tx 9e44b765be589ae214513d682e16dea2ade55bd992fe72c9921c9c8a1479d574, fee 124014 stroops
 
-25. withdraw the 16 bonds (user)
-   tx a066f127a710f7be5ad6b01d12ded3c45881ac689bc2ba82fd58c3ce1fd4c1c0, fee 10969 stroops
+26. repay the 32 PTSI owed (user)
+   tx ab4121ac1dbcdf66574a02cb66839e3f88b10ffb4ba63f921739f62aeb110159, fee 10174 stroops
 
-26. redeem the PTSI left (user)
-   tx 736c39e14ea3339e78a3d504e476e899c9cc75c89fe7633c8de6459535513729, fee 13555 stroops
+27. withdraw the 37 bonds (user)
+   tx 9d3a415bdfd83dee43e2d401087772a8adaf1d97fbb013adc1ba3a12f462d93a, fee 10975 stroops
 
-27. sell the bonds back for USDC (user)
-   tx c9069c78a0e523d040a8aa202cdc12c642c4b68473beef8030637769725e02d6, fee 100 stroops
+28. redeem the PTSI left (user)
+   tx 2ebfb6a1ce0be6aa378a0571a775c07a5f174df1035814502e11e63b3b74ffe9, fee 14395 stroops
+
+29. sell the bonds back for USDC (user)
+   tx 8f53f876de1afe270511d8a6f255ff8900ef478bd1250ca0316188786c4431af, fee 100 stroops
 
 WHAT IS LEFT
-   bonds back 18.4239620 of 18.4300503; 0.0060883 stay in the vault as fees
-   USDC back 21.9732996 of 22.0000000
-   PTSI in existence 0.0001000, locked in the pool for good
-   vault {"collateral":"0","debt":"0","reserve":"60883","sold":"1000","surplus":"0"}
+   bonds back 39.5973014 of 39.6054428; 0.0081414 stay in the vault as fees
+   USDC back 72.9480729 of 73.0000000
+   PTSI in existence 0.0001035, locked in the pool for good
+   vault {"collateral":"0","debt":"0","reserve":"81414","sold":"1035","surplus":"0"}
 
 Every step gave the expected result, with a classic asset like USTRY as the bond.

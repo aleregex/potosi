@@ -31,8 +31,8 @@ export const PRICE_PARAMS = {
 
 /** The vault's configuration. The caps are fixed at deployment. */
 export const VAULT_CONFIG = {
-  account_cap: `${12n * ONE}`,
-  total_cap: `${15n * ONE}`,
+  account_cap: `${35n * ONE}`,
+  total_cap: `${60n * ONE}`,
   sell_fee_bps: 20,
   redeem_fee_bps: 10,
   redeem_from_min_ltv_bps: 8000,
@@ -43,16 +43,21 @@ export const VAULT_CONFIG = {
 
 /** Amounts of the run, with 7 decimals. */
 export const AMOUNTS = {
-  spendUsdc: 20n * ONE,
+  spendUsdc: 43n * ONE,
   firstDeposit: ONE,
-  secondDeposit: 15n * ONE,
+  secondDeposit: 36n * ONE,
   sellBonds: 2n * ONE,
-  mint: 8n * ONE,
+  mint: 30n * ONE,
   pay: 2n * ONE,
-  poolPtsi: 2n * ONE,
-  poolUsdc: 2n * ONE,
+  poolPtsi: 30n * ONE,
+  poolUsdc: 30n * ONE,
+  /** What the swap takes out of the pool, exactly: it later pays a QR off chain. */
+  swapUsdc: ONE,
   redeem: ONE,
 };
+
+/** An amount in the words of a step. Every amount of the run is whole. */
+const units = (amount: bigint) => `${amount / ONE}`;
 
 export type Role = "admin" | "user" | "reporter";
 
@@ -89,21 +94,23 @@ export const STEPS: Step[] = [
   { id: "multisig", signer: "admin", kind: "classic", operations: 2, does: "add two signers and ask for 2 of 3" },
   { id: "trust-usdc", signer: "user", kind: "classic", operations: 1, does: "open the USDC trustline (then send the USDC)" },
   { id: "trust-bond", signer: "user", kind: "classic", operations: 1, does: "open the bond's trustline" },
-  { id: "buy-bond", signer: "user", kind: "classic", operations: 1, does: "buy the bond with 20 USDC on the exchange" },
-  { id: "deposit-first", signer: "user", kind: "contract", does: "deposit 1 bond, the smallest first operation" },
-  { id: "deposit", signer: "user", kind: "contract", does: "deposit 15 bonds" },
-  { id: "sell", signer: "user", kind: "contract", does: "sell 2 bonds to the vault: the reserve that redeeming needs" },
-  { id: "mint", signer: "user", kind: "contract", does: "mint 8 PTSI" },
-  { id: "pay", signer: "user", kind: "contract", does: "pay 2 PTSI to the reporter's account" },
-  { id: "seed-pool", signer: "user", kind: "contract", does: "create the PTSI/USDC pool with 2 and 2" },
-  { id: "redeem", signer: "user", kind: "contract", does: "redeem 1 PTSI for bonds" },
+  { id: "buy-bond", signer: "user", kind: "classic", operations: 1, does: `buy the bond with ${units(AMOUNTS.spendUsdc)} USDC on the exchange` },
+  { id: "deposit-first", signer: "user", kind: "contract", does: `deposit ${units(AMOUNTS.firstDeposit)} bond, the smallest first operation` },
+  { id: "deposit", signer: "user", kind: "contract", does: `deposit ${units(AMOUNTS.secondDeposit)} bonds` },
+  { id: "sell", signer: "user", kind: "contract", does: `sell ${units(AMOUNTS.sellBonds)} bonds to the vault: the reserve that redeeming needs` },
+  { id: "mint", signer: "user", kind: "contract", does: `mint ${units(AMOUNTS.mint)} PTSI` },
+  { id: "pay", signer: "user", kind: "contract", does: `pay ${units(AMOUNTS.pay)} PTSI to the reporter's account` },
+  { id: "seed-pool", signer: "user", kind: "contract", does: `create the PTSI/USDC pool with ${units(AMOUNTS.poolPtsi)} and ${units(AMOUNTS.poolUsdc)}` },
+  { id: "swap", signer: "user", kind: "contract", does: `swap PTSI in the pool for exactly ${units(AMOUNTS.swapUsdc)} USDC` },
+  { id: "redeem", signer: "user", kind: "contract", does: `redeem ${units(AMOUNTS.redeem)} PTSI for bonds` },
   { id: "pause", signer: "admin", kind: "contract", does: "pause issuance, signed by 2 of 3" },
   { id: "unpause", signer: "admin", kind: "contract", does: "resume issuance, signed by 2 of 3" },
-  { id: "exit-only", signer: "admin", kind: "contract", does: "exit-only from here on, signed by 2 of 3" },
-  { id: "empty-pool", signer: "user", kind: "contract", does: "take the liquidity back" },
-  { id: "return-ptsi", signer: "reporter", kind: "contract", does: "send the 2 PTSI back" },
-  { id: "repay", signer: "user", kind: "contract", does: "repay the 10 PTSI owed" },
-  { id: "withdraw", signer: "user", kind: "contract", does: "withdraw the 16 bonds" },
+  { id: "exit-only", signer: "admin", kind: "contract", does: "exit-only, signed by 2 of 3" },
+  { id: "exit-only-off", signer: "admin", kind: "contract", does: "end exit-only, so others can use the vault, signed by 2 of 3" },
+  { id: "empty-pool", signer: "user", kind: "contract", does: "take the liquidity back, with the PTSI the swap paid into the pool" },
+  { id: "return-ptsi", signer: "reporter", kind: "contract", does: `send the ${units(AMOUNTS.pay)} PTSI back` },
+  { id: "repay", signer: "user", kind: "contract", does: `repay the ${units(AMOUNTS.mint + AMOUNTS.pay)} PTSI owed` },
+  { id: "withdraw", signer: "user", kind: "contract", does: `withdraw the ${units(AMOUNTS.firstDeposit + AMOUNTS.secondDeposit)} bonds` },
   { id: "redeem-rest", signer: "user", kind: "contract", does: "redeem the PTSI left" },
   { id: "sell-back", signer: "user", kind: "classic", operations: 1, does: "sell the bonds back for USDC" },
 ];

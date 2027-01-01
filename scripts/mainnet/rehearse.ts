@@ -272,12 +272,23 @@ async function run(oneKey: boolean): Promise<Rehearsal> {
   const mineAt = (name: string, amount: bigint) => [name, "--user", me, "--amount", `${amount}`];
   const debt = () => BigInt((view(vault, "position", "--user", me) as { debt: string }).debt);
   await invoke("deposit-first", vault, "user", mineAt("deposit", AMOUNTS.firstDeposit));
-  refused("selling 14 bonds, over the total cap", 302, vault, "user", ["sell", "--user", me, "--bond_amount", `${14n * ONE}`]);
   await invoke("deposit", vault, "user", mineAt("deposit", AMOUNTS.secondDeposit));
   await invoke("sell", vault, "user", ["sell", "--user", me, "--bond_amount", `${AMOUNTS.sellBonds}`]);
   await invoke("mint", vault, "user", mineAt("mint", AMOUNTS.mint));
   await invoke("pay", vault, "user", ["pay", "--user", me, "--to", reporter, "--amount", `${AMOUNTS.pay}`]);
-  refused("minting past the cap per account", 301, vault, "user", mineAt("mint", 12n * ONE - debt() + 1n));
+  // The caps, with a position big enough that the borrowing limit cannot refuse
+  // first: the issuer's, who has any number of bonds. Not part of the list, and
+  // taken back at once.
+  const theirs = (name: string, amount: bigint) => [name, "--user", issuer, "--amount", `${amount}`];
+  const totalCap = BigInt(VAULT_CONFIG.total_cap);
+  const issued = () => {
+    const { debt: owed, sold } = view(vault, "totals") as Record<string, string>;
+    return BigInt(owed) + BigInt(sold);
+  };
+  must(invocation(vault, "issuer", theirs("deposit", totalCap)));
+  refused("minting past the cap per account", 301, vault, "issuer", theirs("mint", BigInt(VAULT_CONFIG.account_cap) + 1n));
+  refused("minting past the total cap", 302, vault, "issuer", theirs("mint", totalCap - issued() + 1n));
+  must(invocation(vault, "issuer", theirs("withdraw", totalCap)));
 
   const pair = ["--token_a", ptsi, "--token_b", usdcId];
   const deadline = () => ["--to", me, "--deadline", `${Math.floor(Date.now() / 1000) + 600}`];
@@ -287,6 +298,21 @@ async function run(oneKey: boolean): Promise<Rehearsal> {
   ]);
   const pool = view(ROUTER, "router_pair_for", ...pair) as string;
   say(`   pool ${pool}`);
+
+  const held = (account: string) => BigInt(view(ptsi, "balance", "--account", account) as string);
+  const dollars = () => BigInt(view(usdcId, "balance", "--id", me) as string);
+  const path = JSON.stringify([ptsi, usdcId]);
+  const quoteIn = view(ROUTER, "router_get_amounts_in", "--amount_out", `${AMOUNTS.swapUsdc}`, "--path", path) as string[];
+  const [ptsiBefore, usdcBefore] = [held(me), dollars()];
+  await invoke("swap", ROUTER, "user", [
+    ...["swap_tokens_for_exact_tokens", "--amount_out", `${AMOUNTS.swapUsdc}`],
+    ...["--amount_in_max", `${(BigInt(quoteIn[0]) * 1005n) / 1000n}`, "--path", path, ...deadline()],
+  ]);
+  const swapCost = ptsiBefore - held(me);
+  check(dollars() - usdcBefore === AMOUNTS.swapUsdc, "the swap did not pay exactly what was asked");
+  const overPar = ((swapCost - AMOUNTS.swapUsdc) * 10_000n) / AMOUNTS.swapUsdc;
+  say(`   ${show(swapCost)} PTSI for ${show(AMOUNTS.swapUsdc)} USDC: ${overPar / 100n}.${String(overPar % 100n).padStart(2, "0")}% over one for one, the pool's fee and price move`);
+
   await invoke("redeem", vault, "user", ["redeem", "--caller", me, "--ptsi_amount", `${AMOUNTS.redeem}`]);
 
   await signedByTwo("pause", vault, ["pause"]);
@@ -294,11 +320,13 @@ async function run(oneKey: boolean): Promise<Rehearsal> {
   await signedByTwo("unpause", vault, ["unpause"]);
   await signedByTwo("exit-only", vault, ["set_exit_only", "--on", "true"]);
   refused("depositing in exit-only", 308, vault, "user", mineAt("deposit", ONE / 10n));
+  await signedByTwo("exit-only-off", vault, ["set_exit_only", "--on", "false"]);
+  check(view(vault, "exit_only") === false, "the vault stayed in exit-only");
 
   const shares = BigInt(view(pool, "balance", "--id", me) as string);
   await invoke("empty-pool", ROUTER, "user", [
     ...["remove_liquidity", ...pair, "--liquidity", `${shares}`],
-    ...["--amount_a_min", `${(AMOUNTS.poolPtsi * 99n) / 100n}`, "--amount_b_min", `${(AMOUNTS.poolUsdc * 99n) / 100n}`, ...deadline()],
+    ...["--amount_a_min", `${(AMOUNTS.poolPtsi * 99n) / 100n}`, "--amount_b_min", `${((AMOUNTS.poolUsdc - AMOUNTS.swapUsdc) * 99n) / 100n}`, ...deadline()],
   ]);
   const back = ["transfer", "--from", reporter, "--to", me, "--amount", `${AMOUNTS.pay}`];
   // With one key the reporter is the 2-of-3 account, so one signature is not enough.
@@ -306,7 +334,7 @@ async function run(oneKey: boolean): Promise<Rehearsal> {
   else await invoke("return-ptsi", ptsi, "reporter", back);
   await invoke("repay", vault, "user", mineAt("repay", debt()));
   await invoke("withdraw", vault, "user", mineAt("withdraw", AMOUNTS.firstDeposit + AMOUNTS.secondDeposit));
-  const rest = BigInt(view(ptsi, "balance", "--account", me) as string);
+  const rest = held(me);
   await invoke("redeem-rest", vault, "user", ["redeem", "--caller", me, "--ptsi_amount", `${rest}`]);
 
   must([
@@ -321,12 +349,12 @@ async function run(oneKey: boolean): Promise<Rehearsal> {
   const supply = BigInt(view(ptsi, "total_supply") as string);
   say("\nWHAT IS LEFT");
   say(`   bonds back ${show(kept)} of ${show(bought)}; ${show(bought - kept)} stay in the vault as fees`);
-  say(`   USDC back ${show(BigInt(view(usdcId, "balance", "--id", me) as string))} of ${show(budget)}`);
+  say(`   USDC back ${show(dollars())} of ${show(budget)}`);
   say(`   PTSI in existence ${show(supply)}, locked in the pool for good`);
   say(`   vault ${JSON.stringify(totals)}`);
   check(totals.debt === "0" && totals.collateral === "0", "the vault is not empty");
   check(supply + BigInt(totals.surplus) === BigInt(totals.sold), "supply + surplus == debt + sold");
-  check(view(vault, "exit_only") === true, "the vault did not end in exit-only");
+  check(view(vault, "exit_only") === false, "the vault did not end open");
   say("\nEvery step gave the expected result, with a classic asset like USTRY as the bond.");
   return {
     ranAt,
