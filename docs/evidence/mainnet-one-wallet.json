@@ -49,6 +49,16 @@
       "what": "sent 0.6 USDC towards a bank account; the USDC left the wallet, and the owner reports that the payout in bolivianos failed because the provider was down at the turn of the year. Not completed",
       "at": "2027-01-01T03:44:31Z",
       "tx": "33ddab175d641c5b011ceaf652df4713d5f355bda5361c946006c3a9e4e2c3f1"
+    },
+    {
+      "what": "sent 1 USDC to a bank account: 11.94 bolivianos, order completed. Made after the loan, from the wallet that held the loan's 0.6247911 USDC beside USDC bought with bolivianos",
+      "at": "2027-01-01T04:40:31Z",
+      "tx": "65ed5c48f68a2e5f0082caa55e93b48fdd7f831919cc1bbfc62ca37eb14559d5",
+      "order": "cmyci7q5j03te0ilhdclkvcmz",
+      "polygon": [
+        "0x8521c729b7151a53109ce0339720cb91b9cabcc476d8a9f6db6fd8e5fe0ca85d",
+        "0xcf2039af6c440458a972ce2754e7e5a5e515f322d27cd4918623b0b89df50cdb"
+      ]
     }
   ],
   "after": {
@@ -57,7 +67,7 @@
       "debt": "6400000"
     },
     "wallet": {
-      "USDC": "4.6027421",
+      "USDC": "3.6027421",
       "USTRY": "0.0000000",
       "PTSI": "0"
     },
@@ -74,5 +84,5 @@
     }
   },
   "conversionCost": "0.64 PTSI gave 0.6247911 USDC: 2.38% under one for one, in a pool of 30 and 30",
-  "notYet": "USDC that came from the loan has not reached a bank: the order of 03:44 did not complete. The completed cash-out (order cmycejfhd03eg0ir43dra2wti) was made before the loan."
+  "notYet": "The 0.6 USDC of the order of 03:44, which failed, have not come back to the wallet. That the bolivianos arrived in the bank is the owner's word. Paying back, unlocking and selling the bond have not been signed from the app."
 }

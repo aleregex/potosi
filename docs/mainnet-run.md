@@ -88,14 +88,15 @@ On 2027-01-01 (UTC) the owner used one wallet, [`GCT7…IM5E`](https://stellar.e
 | 03:38:01 | Borrow 0.64 PTSI against it, without selling the bond | [`cf2f3a8d…`](https://stellar.expert/explorer/public/tx/cf2f3a8d43c20ed09a816ffd19fdf0d584cdf969296db03315d44ca02add2a03) |
 | 03:38:21 | Swap the 0.64 PTSI for 0.6247911 USDC in the Soroswap pool | [`4c64faa8…`](https://stellar.expert/explorer/public/tx/4c64faa829e2e4221baf662e4ee225c9c8f82d5e47d3cc26917fc459a4180daa) |
 | 03:44:31 | Send 0.6 USDC towards a bank account. **Not completed**: the USDC left the wallet, and the payout in bolivianos did not arrive | [`33ddab17…`](https://stellar.expert/explorer/public/tx/33ddab175d641c5b011ceaf652df4713d5f355bda5361c946006c3a9e4e2c3f1) |
+| 04:40:31 | Send 1 USDC to a bank account: it became 11.94 BOB, order `cmyci7q5j03te0ilhdclkvcmz`, completed. **After the loan** | [`65ed5c48…`](https://stellar.expert/explorer/public/tx/65ed5c48f68a2e5f0082caa55e93b48fdd7f831919cc1bbfc62ca37eb14559d5) |
 
 After it the position held 0.9210381 USTRY and owed 0.64 PTSI: this loan is open too. The swap gave 2.38% under one for one, in a pool of about 30 and 30 that is the author's.
 
-The last step is the one that failed. The owner reports that the payout failed because the provider was down at the turn of the year. So **dollars from the loan have not reached a bank**. The cash-out that completed was made before the loan.
+The order of 03:44 failed: the owner reports that the provider was down at the turn of the year, and the 0.6 USDC that left the wallet have not come back. The order of 04:40 completed, from the wallet that held the 0.6247911 USDC of the loan beside USDC bought with bolivianos. So **a cash-out made after the loan reached the bank's side of the order**: the order says completed, and that the bolivianos arrived is the owner's word.
 
 ## What this does not show
 
-- **Dollars from a loan in a bank.** [The path with one wallet](#the-path-with-one-wallet) stops short of it: the cash-out after the loan did not complete.
+- **A bank's own record.** That the bolivianos of [the path with one wallet](#the-path-with-one-wallet) arrived is the order's state and the owner's word. The 0.6 USDC of the order that failed have not come back.
 - **The way back, from the app.** Paying back, unlocking and selling USTRY have not been signed there.
 - **The way out of a loan.** Neither loan is paid back, their bonds are still locked, and nothing was redeemed.
 - **Two of three signatures and the brakes** (`pause`, exit-only): rehearsed [on testnet](evidence/mainnet-rehearsal.txt) only.

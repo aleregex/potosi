@@ -110,7 +110,7 @@ Mexico is the first one to study, for the company and for the first pilot. That 
 
 ## Closed pilot, with the first local ramp
 
-**Opens:** when step 3 is closed, in the first country that step 2 allows. **State:** not open. There are no invited holders and no fixed period. The app has cash in and out in Bolivia on mainnet, through Pollar, which operates the ramp and chooses the payment partner; the author works with Pollar. [Three orders](mainnet-run.md#bolivianos-in-and-out) were made with the author's own money, from another account than the first loan's. That account then [took a small loan and swapped it](mainnet-run.md#the-path-with-one-wallet); the cash-out after it did not complete. Whether the partner is a regulated service for this has not been checked.
+**Opens:** when step 3 is closed, in the first country that step 2 allows. **State:** not open. There are no invited holders and no fixed period. The app has cash in and out in Bolivia on mainnet, through Pollar, which operates the ramp and chooses the payment partner; the author works with Pollar. [Three orders](mainnet-run.md#bolivianos-in-and-out) were made with the author's own money, from another account than the first loan's. That account then [took a small loan and swapped it](mainnet-run.md#the-path-with-one-wallet); one cash-out after it failed and the next one completed. Whether the partner is a regulated service for this has not been checked.
 
 **What is done in it**
 

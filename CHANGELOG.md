@@ -17,7 +17,7 @@ The first deployment on Stellar mainnet, with the author's own money, capped and
 - Bolivianos in and out through Pollar, from the app.
 - The app has a Testnet | Mainnet switch, live on the published site. On mainnet people sign in through Pollar.
 - The app buys USTRY on Stellar's exchange and swaps PTSI and USDC in the pool.
-- One wallet walked from bolivianos to a loan swapped for USDC. A cash-out to a bank after that did not complete.
+- One wallet walked from bolivianos to a loan swapped for USDC. One cash-out to a bank after that failed; the next one completed.
 
 Still open:
 

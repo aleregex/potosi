@@ -1,133 +1,166 @@
 {
-  "note": "Orders made by the owner from the app's own screen on mainnet, with his own money. Pollar operates the ramp and chooses the payment partner. No bank or personal details are recorded here.",
-  "orders": [
+ "note": "Orders made by the owner from the app's own screen on mainnet, with his own money. Pollar operates the ramp and chooses the payment partner. No bank or personal details are recorded here.",
+ "orders": [
+  {
+   "id": "cmycebezg03kp0ilh4blkyf86",
+   "direction": "ONRAMP",
+   "state": "completed",
+   "createdAt": "2027-01-01T02:50:50.896Z",
+   "updatedAt": "2027-01-01T02:52:50.924Z",
+   "paid": {
+    "amount": "29",
+    "currency": "BOB",
+    "rail": "QR",
+    "country": "BO"
+   },
+   "received": {
+    "amount": "2.414654",
+    "asset": "USDC",
+    "chain": "STELLAR",
+    "account": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E"
+   },
+   "legs": [
     {
-      "id": "cmycebezg03kp0ilh4blkyf86",
-      "direction": "ONRAMP",
-      "state": "completed",
-      "createdAt": "2027-01-01T02:50:50.896Z",
-      "updatedAt": "2027-01-01T02:52:50.924Z",
-      "paid": {
-        "amount": "29",
-        "currency": "BOB",
-        "rail": "QR",
-        "country": "BO"
-      },
-      "received": {
-        "amount": "2.414654",
-        "asset": "USDC",
-        "chain": "STELLAR",
-        "account": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E"
-      },
-      "legs": [
-        {
-          "kind": "PROVIDER_ONRAMP",
-          "polygonTx": "0xc6bb26e01167890dddec60394cd7441ac70bfeb1849b51af13f417def874d82a"
-        },
-        {
-          "kind": "BRIDGE",
-          "stellarTx": "bb3109cfbc245abd5edcb2a7cf93485f43c541c206457e7a24c898ff49b2638e",
-          "polygonTxs": [
-            "0xd4d1af025bc4cb6a0700519a3baefa4e1b357b76508d72a5076dd2bc3bc6b37d",
-            "0x9f52e9e3f965afa48089da31000fb09428cf236f3990afb625be71a35f0d6330"
-          ]
-        }
-      ],
-      "checked": "The Stellar transaction is successful in ledger 66296086 and credits 2.4146540 USDC to the account, read from Horizon on 2027-01-01.",
-      "bankReceipt": {
-        "file": "cash-in-receipt.png",
-        "bank": "BNB",
-        "kind": "Transferencia interbancaria",
-        "reference": "66545162 Pollar",
-        "date": "2026-12-31",
-        "time": "22:51:12",
-        "amountBs": "29",
-        "payeeShown": "KOYWE VIA MDP API QR",
-        "covered": "the payer's name and account number"
-      }
+     "kind": "PROVIDER_ONRAMP",
+     "polygonTx": "0xc6bb26e01167890dddec60394cd7441ac70bfeb1849b51af13f417def874d82a"
     },
     {
-      "id": "cmycejfhd03eg0ir43dra2wti",
-      "direction": "OFFRAMP",
-      "state": "completed",
-      "createdAt": "2027-01-01T02:57:04Z",
-      "sent": {
-        "amount": "1",
-        "asset": "USDC",
-        "chain": "STELLAR",
-        "account": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E"
-      },
-      "received": {
-        "amount": "11.95",
-        "currency": "BOB",
-        "rail": "ACH",
-        "country": "BO",
-        "where": "the owner's bank account; he says it arrived, and no bank receipt is recorded yet"
-      },
-      "legs": [
-        {
-          "kind": "BRIDGE",
-          "stellarTxs": [
-            "aa4f28c8ff7a5f9c629439b5801e1ef84766aed422bfd2895ef0b57c500883ab",
-            "097043cdda452ddb527b61fe88a5ec634b42ab52b05c15f80980a86b3ba1714b"
-          ],
-          "polygonTx": "0x934aed68e6dcad8bf555908379a9c7b0e68362e1803d8ce7d0e46aeb85b25a88"
-        },
-        {
-          "kind": "PROVIDER_OFFRAMP",
-          "polygonTx": "0x6857122254163c84fc4d0b72b0954a70188e20b2b93ce6f1f03f7bdc5db0797a"
-        }
-      ],
-      "checked": "Both Stellar transactions are successful; the second debits 1.0000000 USDC from the account, read from Horizon on 2027-01-01. The order is as the app showed it on mainnet."
-    },
-    {
-      "id": "cmycf4hfd03fu0ir4gpvxo7ss",
-      "direction": "ONRAMP",
-      "state": "completed",
-      "createdAt": "2027-01-01T03:13:27.086Z",
-      "updatedAt": "2027-01-01T03:15:05.703Z",
-      "paid": {
-        "amount": "50",
-        "currency": "BOB",
-        "rail": "QR",
-        "country": "BO"
-      },
-      "received": {
-        "amount": "4.163197",
-        "asset": "USDC",
-        "chain": "STELLAR",
-        "account": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E"
-      },
-      "legs": [
-        {
-          "kind": "PROVIDER_ONRAMP",
-          "polygonTx": "0xbe7bd60fdc371c260b1d1418c14ab9ef2221d0fb73218b562e48595743313e9d"
-        },
-        {
-          "kind": "BRIDGE",
-          "stellarTx": "a9861821fcf598662311868b7d00d285196f249561b499061fc94f2d44976920",
-          "polygonTxs": [
-            "0x939806fb118a54cd16774bdf7b99ea26009fb00eac9a7bb7255d072940e533dc"
-          ]
-        }
-      ],
-      "bankReceipt": {
-        "file": "cash-in-receipt-2.png",
-        "bank": "BNB",
-        "kind": "Transferencia interbancaria",
-        "reference": "66546192 Pollar",
-        "date": "2026-12-31",
-        "time": "23:13:48",
-        "amountBs": "50",
-        "payeeShown": "KOYWE VIA MDP API QR",
-        "covered": "the payer's name and account number"
-      },
-      "checked": "The Stellar transaction is successful in ledger 66296353 (2027-01-01T03:15:01Z) and credits 4.1631970 USDC to the account, read from Horizon. Made from Receive > Local currency on the home, on mainnet."
+     "kind": "BRIDGE",
+     "stellarTx": "bb3109cfbc245abd5edcb2a7cf93485f43c541c206457e7a24c898ff49b2638e",
+     "polygonTxs": [
+      "0xd4d1af025bc4cb6a0700519a3baefa4e1b357b76508d72a5076dd2bc3bc6b37d",
+      "0x9f52e9e3f965afa48089da31000fb09428cf236f3990afb625be71a35f0d6330"
+     ]
     }
-  ],
-  "rates": {
-    "in": "29 BOB for 2.414654 USDC: 12.01 BOB per USDC",
-    "out": "1 USDC for 11.95 BOB",
-    "pollarFee": "0.35 USD per order, paid from the app's credits"
+   ],
+   "checked": "The Stellar transaction is successful in ledger 66296086 and credits 2.4146540 USDC to the account, read from Horizon on 2027-01-01.",
+   "bankReceipt": {
+    "file": "cash-in-receipt.png",
+    "bank": "BNB",
+    "kind": "Transferencia interbancaria",
+    "reference": "66545162 Pollar",
+    "date": "2026-12-31",
+    "time": "22:51:12",
+    "amountBs": "29",
+    "payeeShown": "KOYWE VIA MDP API QR",
+    "covered": "the payer's name and account number"
+   }
+  },
+  {
+   "id": "cmycejfhd03eg0ir43dra2wti",
+   "direction": "OFFRAMP",
+   "state": "completed",
+   "createdAt": "2027-01-01T02:57:04Z",
+   "sent": {
+    "amount": "1",
+    "asset": "USDC",
+    "chain": "STELLAR",
+    "account": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E"
+   },
+   "received": {
+    "amount": "11.95",
+    "currency": "BOB",
+    "rail": "ACH",
+    "country": "BO",
+    "where": "the owner's bank account; he says it arrived, and no bank receipt is recorded yet"
+   },
+   "legs": [
+    {
+     "kind": "BRIDGE",
+     "stellarTxs": [
+      "aa4f28c8ff7a5f9c629439b5801e1ef84766aed422bfd2895ef0b57c500883ab",
+      "097043cdda452ddb527b61fe88a5ec634b42ab52b05c15f80980a86b3ba1714b"
+     ],
+     "polygonTx": "0x934aed68e6dcad8bf555908379a9c7b0e68362e1803d8ce7d0e46aeb85b25a88"
+    },
+    {
+     "kind": "PROVIDER_OFFRAMP",
+     "polygonTx": "0x6857122254163c84fc4d0b72b0954a70188e20b2b93ce6f1f03f7bdc5db0797a"
+    }
+   ],
+   "checked": "Both Stellar transactions are successful; the second debits 1.0000000 USDC from the account, read from Horizon on 2027-01-01. The order is as the app showed it on mainnet."
+  },
+  {
+   "id": "cmycf4hfd03fu0ir4gpvxo7ss",
+   "direction": "ONRAMP",
+   "state": "completed",
+   "createdAt": "2027-01-01T03:13:27.086Z",
+   "updatedAt": "2027-01-01T03:15:05.703Z",
+   "paid": {
+    "amount": "50",
+    "currency": "BOB",
+    "rail": "QR",
+    "country": "BO"
+   },
+   "received": {
+    "amount": "4.163197",
+    "asset": "USDC",
+    "chain": "STELLAR",
+    "account": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E"
+   },
+   "legs": [
+    {
+     "kind": "PROVIDER_ONRAMP",
+     "polygonTx": "0xbe7bd60fdc371c260b1d1418c14ab9ef2221d0fb73218b562e48595743313e9d"
+    },
+    {
+     "kind": "BRIDGE",
+     "stellarTx": "a9861821fcf598662311868b7d00d285196f249561b499061fc94f2d44976920",
+     "polygonTxs": [
+      "0x939806fb118a54cd16774bdf7b99ea26009fb00eac9a7bb7255d072940e533dc"
+     ]
+    }
+   ],
+   "bankReceipt": {
+    "file": "cash-in-receipt-2.png",
+    "bank": "BNB",
+    "kind": "Transferencia interbancaria",
+    "reference": "66546192 Pollar",
+    "date": "2026-12-31",
+    "time": "23:13:48",
+    "amountBs": "50",
+    "payeeShown": "KOYWE VIA MDP API QR",
+    "covered": "the payer's name and account number"
+   },
+   "checked": "The Stellar transaction is successful in ledger 66296353 (2027-01-01T03:15:01Z) and credits 4.1631970 USDC to the account, read from Horizon. Made from Receive > Local currency on the home, on mainnet."
+  },
+  {
+   "id": "cmyci7q5j03te0ilhdclkvcmz",
+   "direction": "OFFRAMP",
+   "state": "completed",
+   "createdAt": "2027-01-01T04:39:57.213Z",
+   "updatedAt": "2027-01-01T04:41:34.290Z",
+   "paid": {
+    "amount": "1",
+    "asset": "USDC",
+    "chain": "STELLAR",
+    "account": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E"
+   },
+   "received": {
+    "amount": "11.94",
+    "currency": "BOB",
+    "rail": "ACH",
+    "country": "BO"
+   },
+   "legs": [
+    {
+     "kind": "BRIDGE",
+     "stellarTx": "65ed5c48f68a2e5f0082caa55e93b48fdd7f831919cc1bbfc62ca37eb14559d5",
+     "polygonTxs": [
+      "0x8521c729b7151a53109ce0339720cb91b9cabcc476d8a9f6db6fd8e5fe0ca85d"
+     ]
+    },
+    {
+     "kind": "PROVIDER_OFFRAMP",
+     "polygonTx": "0xcf2039af6c440458a972ce2754e7e5a5e515f322d27cd4918623b0b89df50cdb"
+    }
+   ],
+   "checked": "The Stellar transaction is successful and takes 1.0000000 USDC from the account, read from Horizon on 2027-01-01. The order's text was pasted by the owner. That the bolivianos arrived is the owner's word: no bank receipt."
   }
+ ],
+ "rates": {
+  "in": "29 BOB for 2.414654 USDC: 12.01 BOB per USDC",
+  "out": "1 USDC for 11.95 BOB",
+  "pollarFee": "0.35 USD per order, paid from the app's credits"
+ }
 }
