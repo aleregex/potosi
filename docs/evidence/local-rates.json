@@ -1,0 +1,76 @@
+{
+  "note": "What saving and borrowing cost outside Potosí, for the second paragraph of README.md. Each source was opened and read on readOn. Written by hand; the figures of the page are worked out in scripts/lib/local-rates.ts.",
+  "bolivia_fx": {
+    "what": "How much the boliviano lost against the dollar in 2026, at the official exchange rate",
+    "value": 41.53,
+    "unit": "percent",
+    "from": "2026-01-01",
+    "to": "2026-11-24",
+    "source": "Bloomberg Línea, with Bloomberg's data",
+    "url": "https://www.bloomberglinea.com/mercados/moneda-boliviana-es-la-mas-depreciada-del-mundo-frente-al-dolar-en-2026-y-estas-son-las-razones/",
+    "readOn": "2027-01-01",
+    "says": "El boliviano se ha desplomado un 41,53% en lo corrido del año hasta este martes 24 de noviembre a las 10:00 ET.",
+    "limits": "It starts from the official rate that was fixed until June 2026, near 6.9 bolivianos, when people already paid more on the street: the street's own loss is in bolivia_street. The same article says that the loss of trust in the boliviano 'incentiva la dolarización de ahorros y operaciones'."
+  },
+  "bolivia_street": {
+    "what": "Bolivianos for one dollar outside the official rate, at the end of 2025 and of 2026",
+    "unit": "bolivianos per dollar",
+    "start": {
+      "value": 9.6,
+      "date": "2025-12-31",
+      "source": "Los Tiempos",
+      "url": "https://www.lostiempos.com/node/663431",
+      "readOn": "2027-01-01",
+      "says": "el dólar paralelo se situó alrededor de 9,60 bolivianos"
+    },
+    "end": {
+      "value": 11.96,
+      "date": "2026-12-31",
+      "source": "dolarbolivia.net",
+      "url": "https://dolarbolivia.net/historico/",
+      "readOn": "2027-01-01",
+      "says": "31/12/26: 11,99 to buy and 11,96 to sell, the price of USDT in bolivianos on Binance P2P"
+    },
+    "limits": "Two sources, which may not measure the same way, so the page rounds the loss and says 'about'. An economist quoted by the article of bolivia_fx gives 19.6% for the year."
+  },
+  "brazil": {
+    "what": "Average interest of new personal loans in Brazil that are not deducted from the salary (crédito pessoal não consignado), people",
+    "value": 120.01,
+    "unit": "percent a year",
+    "date": "2026-11",
+    "source": "Banco Central do Brasil, series SGS 20742",
+    "url": "https://dadosabertos.bcb.gov.br/dataset/20742-taxa-media-de-juros-das-operacoes-de-credito-com-recursos-livres---pessoas-fisicas---credito-",
+    "data": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.20742/dados?formato=json&dataInicial=01/11/2026&dataFinal=01/11/2026",
+    "readOn": "2027-01-01",
+    "says": "{\"data\":\"01/11/2026\",\"valor\":\"120.01\"}"
+  },
+  "stablecoins": {
+    "what": "USDC pays nothing to whoever holds it",
+    "source": "Circle, USDC Terms, last updated 15 October 2026",
+    "url": "https://www.circle.com/legal/usdc-terms",
+    "readOn": "2027-01-01",
+    "says": "USDC does not itself generate any interest or return for holders of USDC.",
+    "limits": "USDC only. Tether's terms were read the same day and we found no sentence in them about interest to holders, so nothing is said of USDT."
+  },
+  "pay_later": {
+    "what": "Binance Pay Later: credit in USDC against bitcoin, ether or BNB, in Argentina and Mexico at its start",
+    "initialLtvPercent": 50,
+    "overduePercentPerDay": 0.1,
+    "date": "2026-11-16",
+    "source": "Binance",
+    "url": "https://www.binance.com/en/support/faq/detail/2c9cddf8e54e4d9fb9417f601f9d5e95",
+    "alsoRead": [
+      "https://www.binance.com/en-AE/support/announcement/detail/5f041987d1ca4252a3c59ad27eff3e28",
+      "https://www.binance.com/en/support/faq/detail/ab23120aab964d7e94ff23019e05db8f"
+    ],
+    "readOn": "2027-01-01",
+    "says": "0.1% per day, compounding daily",
+    "limits": "No interest until the due date, the first of the next month, and one day of grace after it. At most 1,000 USDC each, 'subject to eligibility and availability'. The pages read do not say who lends the USDC."
+  },
+  "ustry_yield": {
+    "what": "What USTRY earned in a year's terms: the growth of its official value between the two records below, times 365 over the days between them, without compounding",
+    "from": "docs/evidence/february-2026.json, the fact official-value",
+    "to": "docs/evidence/market-selling.json, official at readAt",
+    "limits": "No value is typed here: scripts/lib/local-rates.ts works it out. It is the past and not a promise."
+  }
+}

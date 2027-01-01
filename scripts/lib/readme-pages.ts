@@ -24,6 +24,8 @@ import { COVERAGE_FILE, type CoverageRecord } from "./coverage.ts";
 import { firstScreenFigures, videoLink, type ContractsTime, type JudgeRun, type Loan, type ThirdParty, type Video } from "./first-screen.ts";
 import { attacksInSource, siteFigures, type SiteRecord } from "./live-site.ts";
 import { findingFigures } from "./findings.ts";
+import { LOCAL_RATES, localRateFigures, type LocalRates } from "./local-rates.ts";
+import { MAINNET_PATH, mainnetPathFigures, type PathStep } from "./mainnet-path.ts";
 import { MUTATION_FILE, type MutationRecord } from "./mutation.ts";
 import { PEG_RUN, pegRunFigures } from "./peg-run.ts";
 import { filesIn } from "./paths.ts";
@@ -137,6 +139,7 @@ export function collect(): Record<string, string> {
   };
   const fact = (id: string) => february.facts.find((one) => one.id === id)!;
   const wholeDollars = (units: string) => `$${grouped(Number(BigInt(units) / 10_000_000n))}`;
+  const selling = JSON.parse(read("docs/evidence/market-selling.json")) as SellingRecord;
   const accrual = accrualFigures(analyse(readHistory(read("docs/evidence/accrual-history.json")).points));
   const counts = JSON.parse(read(COUNTS)) as Counts;
   // Rounded up, because the page says "at most".
@@ -174,7 +177,9 @@ export function collect(): Record<string, string> {
     contracts: contractTable(),
     video: videoLink(JSON.parse(read(VIDEO)) as Video),
     ...marketFiguresText(assets, quotes, terms),
-    ...sellingFigures(JSON.parse(read("docs/evidence/market-selling.json")) as SellingRecord),
+    ...sellingFigures(selling),
+    ...localRateFigures(JSON.parse(read(LOCAL_RATES)) as LocalRates, { value: fact("official-value").value, at: fact("official-value").at! }, { value: selling.official, at: selling.readAt }),
+    ...mainnetPathFigures(JSON.parse(read(MAINNET_PATH)) as { steps: PathStep[] }),
     ...roundTripFigures(JSON.parse(read(ROUND_TRIPS_FILE)) as SavedRecord),
     ...pegRunFigures(read(PEG_RUN)),
     ...findingFigures(read("docs/security.md")),
