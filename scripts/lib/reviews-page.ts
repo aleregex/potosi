@@ -71,18 +71,28 @@ const securityTable = ({ source, findings }: Review, repository: string) =>
 
 const isFixed = ({ state, confirmed }: ReviewFinding) => state === "fixed" || confirmed?.was === "fixed";
 
+/**
+ * The states as a page tells them. A finding that was fixed with a commit and that its reviewer then confirmed
+ * has "confirmed by the reviewer" as its state: it is counted as fixed too, or the page would say that nothing was fixed.
+ */
+function statesForPage(findings: Review["findings"]): string {
+  const alsoFixed = findings.filter((one) => one.state === CONFIRMED && Boolean(one.commit)).length;
+  const text = countStates(findings, { [CONFIRMED]: "confirmed by them" });
+  return alsoFixed === 0 ? text : text.replace(/: (\d+) fixed,/, (_, fixed: string) => `: ${Number(fixed) + alsoFixed} fixed,`);
+}
+
 function limitOf(review: Review, at: number, repository: string): string {
   const { name, source, relation, paid, commits, read, ran, readInShort, time, findings } = review;
   const sentence = (text: string) => inline(text).replace(/\.$/, "");
   const what = readInShort === undefined ? `What they ${read ? "read" : "ran"}, in their words: ${sentence(read || ran)}` : `What they read: ${sentence(readInShort)}`;
   const at7 = list(commits.map((commit) => commitLink(repository, commit)));
-  const states = countStates(findings, { [CONFIRMED]: "confirmed by them" });
+  const states = statesForPage(findings);
   return `[${inline(name)}](${source}) (${sentence(relation)}; ${paid ? "paid" : "not paid"}) looked at it from outside, at ${at7}. ${what}. Time, in their words: ${sentence(time)}. ${states} ([each one](docs/review-status.md#${anchor(heading(review, at))})).`;
 }
 
 /** One review beside the count of who used it: who, how many findings and their states, and no more than the record says. */
 const useOf = (review: Review, at: number) =>
-  `[${inline(review.name)}](${review.source}), ${countStates(review.findings, { [CONFIRMED]: "confirmed by them" })} ([each one](docs/review-status.md#${anchor(heading(review, at))}))`;
+  `[${inline(review.name)}](${review.source}), ${statesForPage(review.findings)} ([each one](docs/review-status.md#${anchor(heading(review, at))}))`;
 
 const block = (text: string) => (text === "" ? "" : `\n\n${text}\n\n`);
 
