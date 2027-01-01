@@ -119,7 +119,8 @@ for (const locale of ["es", "en"] as const) {
     for (const said of testers.length === 0 ? [t.noTesters] : testers.flatMap(({ name, account }) => [name, account])) expect(text).toContain(said);
     if (testers.length > 0) expect(text).not.toContain(t.noTesters);
     // The two records, and for each tester the issue where they agreed and their account on the explorer.
-    const ofTesters = testers.flatMap(({ agreedIn, account }) => [agreedIn, `https://stellar.expert/explorer/testnet/${account.startsWith("C") ? "contract" : "account"}/${account}`]);
+    // Where somebody agreed is a link only when it is an address: an agreement told to the author is plain text.
+    const ofTesters = testers.flatMap(({ agreedIn, account }) => [...(agreedIn.startsWith("https://") ? [agreedIn] : []), `https://stellar.expert/explorer/testnet/${account.startsWith("C") ? "contract" : "account"}/${account}`]);
     expect([...links].sort()).toEqual([...["our-accounts.json", "accounts.json"].map((name) => `https://github.com/aleregex/potosi/blob/main/docs/evidence/${name}`), ...ofTesters].sort());
 
     if (LIVE) {
