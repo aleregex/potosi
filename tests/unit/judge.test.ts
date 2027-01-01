@@ -167,12 +167,14 @@ describe("without a network", () => {
     const part = strangers.find((account) => !madeACompleteLoan(of(account)))!;
     const [setAside, gotDollars, gaveBack] = loanOf(of(whole)).map(({ hash }) => hash);
     // Whoever is named already stays named: the fixture is one more.
-    const already = json("docs/evidence/testers.json") as { account: string }[];
+    const already = json("docs/evidence/testers.json") as { account: string; date: string }[];
+    // The file is kept in order of date, and of account within a day.
+    const inOrder = <T extends { account: string; date: string }>(list: T[]) => list.sort((a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.account < b.account ? -1 : 1));
     const named = async (account: string) => {
       const totals = countAccounts(record.events, oursOf(json("docs/evidence/our-accounts.json"), record.decided), new Set([...already.map((one) => one.account), account]), record.recordedAt);
       writeFileSync(join(root, "docs/evidence/accounts.json"), JSON.stringify({ ...record, totals }));
       const fixture = { name: "A fixture", date: "2027-01-01", account, agreedToBeNamed: true, agreedIn: "a test", relation: "not stated", transactions: { setAside, gotDollars, gaveBack } };
-      writeFileSync(join(root, "docs/evidence/testers.json"), JSON.stringify([...already, fixture]));
+      writeFileSync(join(root, "docs/evidence/testers.json"), JSON.stringify(inOrder([...already, fixture])));
       return judge(root, ["--json"], { guard: true });
     };
     const good = await named(whole);

@@ -50,5 +50,19 @@
       "gotDollars": "436bb386ff2e69be563cd0b9b9716f21a29d0773bc280418fdc47e6bceb9beaa",
       "gaveBack": "76c156f439a1d1bdec62ee37a632188af048a0c96fdc3e80a003d2b0429d7ab3"
     }
+  },
+  {
+    "name": "raptor0929",
+    "said": "Agreed to be named, by the author's word: it is not written in issue 7",
+    "date": "2027-01-01",
+    "account": "GCLXP3MA65ZYXUSI5O6WHBHHHUQRLMUFSEN7BBDUXXK7RZDYXL2XSEPE",
+    "agreedToBeNamed": true,
+    "agreedIn": "told to the author directly",
+    "relation": "somebody the author knows, by the author's own word",
+    "transactions": {
+      "setAside": "731cdbf270b79ab07e2104600989dae3237f37c7610e459c81e9554603a36ab8",
+      "gotDollars": "bbf7a855de0948ad423940c83ab0f7b891f922f7414e5d8ae2dc4fccfbb3f458",
+      "gaveBack": "b92ee80461b867f2e6aaa40da3af3b181277db8d87835e7e2841a4a650c1ca06"
+    }
   }
 ]
