@@ -1,0 +1,46 @@
+{
+  "network": "mainnet",
+  "deployedAt": "2027-01-01T01:01:56Z",
+  "note": "Own money, capped, unaudited. The same Wasm as testnet (deployments/wasm). The admin still signs alone: 2 of 3 is the next step.",
+  "accounts": {
+    "admin": "GBLTKIXPV7E6HTLBMSYN4DNQ7OGWE6WURJVU7LGEAKG7YPJ7GOXJ7FVC",
+    "user": "GC4SHO6DK7J6NZQKGLBEBBNVJ2U2NQK5QGDHXCOLLJDU7YETMECFC7LH",
+    "reporter": "GCKGJITYYJZGEI5SEPXPVXSVYGXRGULB2CVFUTLYD2QXENO4INTPRTTO"
+  },
+  "bond": {
+    "asset": "USTRY:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+    "contractId": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR"
+  },
+  "oracles": {
+    "RedStone": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF",
+    "Reflector": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M"
+  },
+  "price": {
+    "contractId": "CCE2ORYIHD7AIEDPPN6QNB64VQ56UL2NM3IHA7B3PCYFYWWV3IHYPTUW",
+    "wasmSha256": "9a05454f6da22c7fc356b1759584385ea493f56f5606a56bb9bec584a5b7a0ec",
+    "uploadTx": "26519eae57f4f5d09f0ab1aa2ce17e63a4a1349f5f6e45ec18ec5ad4a224f361",
+    "deployTx": "555a62c64792980634464cb5573cf9a1083c0ec2bb198cb79629b9acafe99316",
+    "firstOfficialValue": { "nav": "10854470", "timestamp": 1798763900 },
+    "params": { "ltv_fresh_bps": 9000, "ltv_aged_bps": 8000, "fresh_secs": 43200, "aged_secs": 259200, "pause_secs": 345600, "max_deviation_bps": 50, "accrual_rate_per_day": "800", "accrual_cap_secs": 604800, "oracle_max_age_secs": 46800, "oracle_range_bps": 500, "min_oracles": 2, "max_nav_jump_bps": 100, "min_report_gap_secs": 3600 }
+  },
+  "ptsi": {
+    "contractId": "CBLMAGUP2IHRVUYLMB6KNFFFO2RKSHDPCDDC32AEJJI7EBR4Y3UVIUZI",
+    "wasmSha256": "0233fab84dd40c9033bc36044839109a1b8972ae8e64c3336e78f3d7b9b77c72",
+    "uploadTx": "3fb6128c6d5957107f2752f85261734fd796a3ca6e97856e939454fc5d69e235",
+    "deployTx": "bf94df5928917acda5d0de3669f760762f454e96a745ce4d913648650542c55e",
+    "setVaultTx": "33202fc89794328076e4b191c5441b7379e180b2051c33158320928c7ff61752"
+  },
+  "vault": {
+    "contractId": "CB6NWHR472WV4NL74Y75RQVRUNFER6VALFGCYXWQTGVXAEWT2V4LTPWK",
+    "wasmSha256": "57aacd47b99acf2fbd697d75880bcaeb59103e3dd962af85e9fe6b1896af3137",
+    "uploadTx": "ba3cbe9c188e6f155ea6e6c116bd7f19a03a9fab19b755fd76b92ea8e2c77062",
+    "deployTx": "61bfb70b22f4f15da6725c90d0cf49aab77bccc6af057d56e57026e20ebb97be",
+    "config": { "account_cap": "350000000", "total_cap": "600000000", "sell_fee_bps": 20, "redeem_fee_bps": 10, "redeem_from_min_ltv_bps": 8000, "close_ltv_bps": 9200, "close_bonus_bps": 200, "close_delay_secs": 86400 }
+  },
+  "otherTransactions": {
+    "openUser": "989ecb4feb24beb10158b8084557b7e7329b121c64275b4df65d5149e662ab42",
+    "openReporter": "26c699f0e39627e46473e6aeb56f86352203d9af18c1a3940b2f094275fec473",
+    "trustUsdc": "18c0f9bea76d78f70cb273857c65af535d7b5c78d7570f04ee287daf17b61ee0",
+    "trustBond": "bfc1a22bfe3cf92957c4e9a659582b8c7bf0a9a37f2e12a9d6e62f1186a99372"
+  }
+}
