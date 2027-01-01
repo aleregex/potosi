@@ -1,26 +1,26 @@
 /** The way through with one wallet on mainnet, from bolivianos to bolivianos: which step comes now. */
-import type { Standing } from "./client";
+import type { Balances, PriceInfo, Standing } from "./client";
 import type { ErrorName } from "./errors";
-import type { Statement } from "./statement";
+import { worthOf, type Statement } from "./statement";
 import { SCALE } from "./units";
 
 /** `receive`: there is nothing to go on with. `bank`: what came out of it can leave. */
-export type PathStep = "receive" | "buy" | "deposit" | "borrow" | "convert" | "bank";
+export type PathStep = "receive" | "buy" | "borrow" | "convert" | "bank";
 
 const CENT = SCALE / 100n;
 
 /**
  * The step furthest along that the account is ready for. Dollars of Potosí are
  * turned into USDC before anything else, and USDC that is left once the bonds
- * are at work, or that came out of a loan, goes to a bank. Under a cent nothing
- * is a step.
+ * are at work, or that came out of a loan, goes to a bank. Bonds that are
+ * not locked yet are no step of their own: borrowing locks them. Under a cent
+ * nothing is a step.
  */
-export function pathStep({ bonds, value, keptValue, wallet, owed, available }: Pick<Statement, "bonds" | "value" | "keptValue" | "wallet" | "owed" | "available">, ptsi: bigint, usdc: bigint): PathStep | null {
+export function pathStep({ bonds, value, owed, available }: Pick<Statement, "bonds" | "value" | "owed" | "available">, ptsi: bigint, usdc: bigint): PathStep | null {
   if (ptsi >= CENT) return "convert";
   // What is left over after a sale is not "having bonds".
   if (bonds === 0n || value < CENT) return usdc >= CENT ? "buy" : "receive";
   if (owed >= CENT && usdc >= CENT) return "bank";
-  if (wallet > 0n && value - keptValue >= CENT && available >= CENT) return "deposit";
   if (available >= CENT) return "borrow";
   return usdc >= CENT ? "bank" : null;
 }
@@ -36,3 +36,6 @@ export function capRefusal(standing: Standing | null | undefined, amount: bigint
 
 /** What the vault can still hand out, to everybody together. */
 export const leftForAll = ({ total: { cap, used } }: Standing): bigint => (cap > used ? cap - used : 0n);
+
+/** What the wallet holds of Potosí, in dollars: the bonds that are not locked, at their official value, and PTSI. Its USDC is told apart. */
+export const walletWorth = ({ bond, ptsi }: Balances, price: PriceInfo): bigint => worthOf(bond, price) + ptsi;

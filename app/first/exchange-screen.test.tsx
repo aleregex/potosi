@@ -85,10 +85,11 @@ describe("the way through on mainnet", () => {
     expect((await screen.findByTestId("exchange-way")).textContent).toBe("Unlock bonds");
   });
 
-  it("goes from locking to borrowing, and from dollars to USDC, each with its own button", async () => {
+  it("borrows with the bonds locked or not, and goes from dollars to USDC, each with its own button", async () => {
     const world = rich(10);
     const held = renderScreen(<AccountScreen />, { backend: mainnet(world, standing()) });
-    await waitFor(() => expect(text("home-earn-text")).toMatch(/Lock$/));
+    await waitFor(() => expect(screen.getByTestId("home-borrow").dataset.next).toBe("true"));
+    expect(screen.getByTestId("home-earn").dataset.next).toBeUndefined();
     held.unmount();
     world.execute(TEST_ACCOUNT, { kind: "deposit", user: TEST_ACCOUNT, amount: units(10) });
     const locked = renderScreen(<AccountScreen />, { backend: mainnet(world, standing()) });
@@ -103,6 +104,48 @@ describe("the way through on mainnet", () => {
     world.execute(TEST_ACCOUNT, { kind: "send", user: TEST_ACCOUNT, to: "somebody", amount: units(1) });
     renderScreen(<AccountScreen />, { backend: mainnet(world, standing({ usdc: 9_600_000n })) });
     expect((await screen.findByTestId("home-bank")).textContent).toContain("0.96 USDC ready");
+  });
+
+  it("goes from a purchase to dollars in one flow of two approvals, and counts the bonds in the wallet", async () => {
+    const world = rich();
+    const own = standing({ usdc: 2n * SCALE });
+    const backend = mainnet(world, own);
+    exchange.mockImplementationOnce(async () => {
+      world.faucet(TEST_ACCOUNT, SCALE);
+      own.usdc = SCALE;
+      return { kind: "buy_bond", user: TEST_ACCOUNT, gave: SCALE, got: SCALE, hash: "bought", time: 1, simulated: false, explorerUrl: null };
+    });
+    // The list tells the purchase as the network does, and then the loan.
+    const make = backend.client;
+    backend.client = (who) => {
+      const client = make(who);
+      const read = client.activityOf.bind(client);
+      return Object.assign(client, {
+        activityOf: async (account: string) => {
+          const feed = await read(account);
+          return { ...feed, items: feed.items.map((item) => (item.kind === "faucet" ? { ...item, kind: "buy" as const, hash: "bought", other: SCALE } : item)) };
+        },
+      });
+    };
+    renderScreen(<BondsScreen />, { backend });
+    await userEvent.click(await screen.findByTestId("buy-bonds"));
+    await waitFor(() => expect(screen.getByTestId("exchange-continue").getAttribute("aria-disabled")).toBeNull());
+    await goOn("exchange");
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await userEvent.click(screen.getByTestId("exchange-submit"));
+    const onward = await screen.findByTestId("receipt-onward");
+    expect([onward.textContent, screen.queryByTestId("receipt-next")]).toEqual(["Borrow dollars", null]);
+    expect([text("receipt-dollars"), text("receipt-usdc")]).toEqual([expect.stringContaining("$1.08"), expect.stringContaining("1 USDC")]);
+    await userEvent.click(onward);
+    const field = await screen.findByTestId("get-amount");
+    await userEvent.clear(field);
+    await userEvent.type(field, "0.5");
+    await goOn("get");
+    expect([text("get-twice"), screen.getByTestId("steps-ahead").children.length]).toEqual([expect.stringContaining("two approvals"), 2]);
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await userEvent.click(screen.getByTestId("get-submit"));
+    await waitFor(() => expect(world.position(TEST_ACCOUNT)).toMatchObject({ collateral: SCALE, debt: SCALE / 2n }));
+    expect((await screen.findByTestId("receipt-onward")).textContent).toBe("Convert to USDC");
   });
 
   it("leads from sending to a bank to the conversion while there are dollars of Potosí", async () => {

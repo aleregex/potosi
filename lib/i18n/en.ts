@@ -817,13 +817,14 @@ export const en: Copy = {
     moves: "The price moves. If you would receive {share} less than what you see, nothing moves.",
     moved: "The price changed and you would now receive less than the least you saw. Nothing was traded.",
     trust: "It takes two signatures: the first allows {asset} in your account and sets aside 0.5 XLM of yours.",
+    locks: "It takes two approvals: the first locks your bonds and the second gives you the dollars.",
     none: { USDC: "You have no USDC yet.", BOND: "You have no bonds to sell yet.", PTSI: "You have no Potosí dollars yet." },
     locked: "Your bonds are locked. Unlock them to be able to sell them.",
     ways: { usdc: "Receive USDC", unlock: "Unlock bonds", buy: "Buy bonds", borrow: "Borrow" },
     elsewhere: "I already have USTRY in another wallet",
     way: "Change your Potosí dollars, to send them to your bank.",
     bank: { text: "You have {amount} in Potosí dollars. A bank is paid from USDC: convert them first." },
-    home: { lock: "Bonds {value} · Lock", convert: "{amount} ready · Convert", bank: "Send to my bank", ready: "{usdc} ready · Send" },
+    home: { borrow: "Borrow dollars", convert: "{amount} ready · Convert", bank: "Send to my bank", ready: "{usdc} ready · Send" },
   },
   progress: {
     doing: {

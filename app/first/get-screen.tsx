@@ -1,8 +1,9 @@
 "use client";
 
 import { useCopy } from "@/app/copy";
+import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
-import { COST_OF_DOLLARS, accountAfter, capRefusal, formatShare, getDollars, limitUse, proposedAmount, statementOf, type Missing } from "@/lib/potosi";
+import { COST_OF_DOLLARS, accountAfter, capRefusal, capabilitiesOf, formatShare, getDollars, limitUse, proposedAmount, statementOf, type Missing } from "@/lib/potosi";
 import { AmountField, useAmount } from "./amount-field";
 import { CENT, useCloseDelay, useFigures } from "./figures";
 import { Instead, useHandOver, whyNot } from "./instead";
@@ -42,6 +43,7 @@ export function GetScreen() {
 export function GetPaper({ visit, hold, lacks = null, bare = false }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; lacks?: Missing | null; bare?: boolean }) {
   const { copy, locale } = useCopy();
   const { money, typed, shortMoney, bonds } = useFigures();
+  const { mode } = usePotosi();
   const { client, account, statement, price } = visit;
   const send = useSend(visit);
   const t = copy.get;
@@ -55,6 +57,8 @@ export function GetPaper({ visit, hold, lacks = null, bare = false }: { visit: V
   const { amount } = input;
   // The bonds in the wallet stay there when the deposited ones are enough.
   const depositing = statement.wallet > 0n && (amount === 0n ? 1n : amount) > statement.ready;
+  // With real money it is said that two things are signed, whoever signs them.
+  const twice = depositing && capabilitiesOf(mode).ptsiExchange;
   const steps: StepName[] = depositing ? ["deposit", "mint"] : ["mint"];
   const after = statementOf(accountAfter(depositing ? accountAfter(account, "deposit", statement.wallet) : account, "mint", amount), price);
   const use = (what: typeof after) => limitUse(what, { maxDebt: what.owed + what.ready });
@@ -115,12 +119,21 @@ export function GetPaper({ visit, hold, lacks = null, bare = false }: { visit: V
       }
       // What puts the bonds at stake comes first.
       note={
-        near ? (
-          <span className="text-ink" data-testid="get-near">
-            {fill(t.near, { fall: share(fall), delay })}
-          </span>
-        ) : state === "calm" ? (
-          <span data-testid="get-distance">{fill(t.distance, { fall: share(fall) })}</span>
+        twice || near || state === "calm" ? (
+          <>
+            {twice ? (
+              <span className="mb-2 block text-ink" data-testid="get-twice">
+                {copy.exchange.locks}
+              </span>
+            ) : null}
+            {near ? (
+              <span className="text-ink" data-testid="get-near">
+                {fill(t.near, { fall: share(fall), delay })}
+              </span>
+            ) : state === "calm" ? (
+              <span data-testid="get-distance">{fill(t.distance, { fall: share(fall) })}</span>
+            ) : null}
+          </>
         ) : null
       }
       notice={<PriceNotice at="form" />}
