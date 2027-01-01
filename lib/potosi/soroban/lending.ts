@@ -24,7 +24,6 @@ import {
 import { SCALE } from "../units";
 import {
   encodeAddress,
-  encodeAmount,
   encodeAsset,
   hostError,
   readAmount,

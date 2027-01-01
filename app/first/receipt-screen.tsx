@@ -7,9 +7,9 @@ import { Glyph } from "@/app/ui/icons";
 import { HOME, useCameFrom } from "@/app/ui/places";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { addressEnds, formatWhen } from "@/lib/potosi";
+import { addressEnds, capabilitiesOf, formatWhen } from "@/lib/potosi";
 import { NETWORK_ACCOUNT } from "@/lib/potosi/accounts";
-import { useFigures } from "./figures";
+import { CENT, useFigures } from "./figures";
 import { WITH_RECEIPT, hasReceipt } from "./operations";
 import { ButtonLink, Document, BigFigure, Ending, Fold, Folds, Lead, Line, Rows, Screen, Stamp, Title, Waiting } from "./parts";
 import { useInSheet } from "./sheet";
@@ -32,6 +32,9 @@ const SHOWN = {
   repay: { inBonds: false, toWallet: false, did: "returned" },
   withdraw: { inBonds: true, toWallet: true, did: "withdrawn" },
   redeem: { inBonds: false, toWallet: true, did: "swapped" },
+  sell_usdc: { inBonds: true, toWallet: false, did: "sold" },
+  to_usdc: { inBonds: false, toWallet: false, did: "swapped" },
+  to_ptsi: { inBonds: false, toWallet: false, did: "swapped" },
 } as const satisfies Record<(typeof WITH_RECEIPT)[number], object>;
 
 /** Screen 3: proof of one operation, found again by its transaction. */
@@ -76,9 +79,9 @@ export function Receipt({ hash }: { hash: string }) {
     );
   }
   const { inBonds, toWallet, did } = SHOWN[operation.kind];
-  const amount = (inBonds ? shortBonds : shortMoney)(operation.amount);
+  const amount = (inBonds ? shortBonds : operation.kind === "to_ptsi" ? shortUsdc : shortMoney)(operation.amount);
   /** Every digit of it, for whoever points at the figure. */
-  const whole = (inBonds ? exactBonds : exactMoney)(operation.amount);
+  const whole = (inBonds ? exactBonds : operation.kind === "to_ptsi" ? usdc : exactMoney)(operation.amount);
   // Of what is true of the account now, a receipt says only what its own operation did.
   const isLast = operations.data!.items[0] === operation;
   const settled = operation.kind === "repay" && isLast && statement.owed === 0n;
@@ -89,6 +92,17 @@ export function Receipt({ hash }: { hash: string }) {
   const deposited = operation.kind === "buy" && next?.kind === "deposit" && next.amount === operation.amount;
   // Of the account now, a receipt in the sheet says something only right after its operation.
   const recent = isLast || (deposited && operations.data!.items[1] === operation);
+  // The way through on mainnet goes on from here: what was borrowed becomes USDC, and USDC goes to a bank.
+  const onward =
+    !inSheet || !isLast || !capabilitiesOf(mode).ptsiExchange
+      ? null
+      : operation.kind === "deposit" && statement.available >= CENT
+        ? { href: "/get", text: copy.money.borrow.title }
+        : operation.kind === "mint" && visit.account.balances.ptsi >= CENT
+          ? { href: "/convert", text: copy.exchange.to_usdc.title }
+          : operation.kind === "to_usdc"
+            ? { href: "/send/local", text: copy.exchange.home.bank }
+            : null;
   const { party } = operation;
   const paid =
     party !== undefined
@@ -97,6 +111,10 @@ export function Receipt({ hash }: { hash: string }) {
       ? null
       : operation.kind === "buy"
         ? { label: t.paid, value: shortUsdc(operation.other), testId: "receipt-paid", whole: usdc(operation.other) }
+        : operation.kind === "sell_usdc" || operation.kind === "to_usdc"
+          ? { label: t.arrived, value: shortUsdc(operation.other), testId: "receipt-got", whole: usdc(operation.other) }
+        : operation.kind === "to_ptsi"
+          ? { label: t.arrived, value: shortMoney(operation.other), testId: "receipt-got", whole: exactMoney(operation.other) }
         : operation.kind === "sell"
           ? { label: t.got, value: money(operation.other), testId: "receipt-got" }
           : operation.kind === "redeem"
@@ -110,6 +128,7 @@ export function Receipt({ hash }: { hash: string }) {
   const now = [
     ...(statement.kept > 0n || inBonds ? [kept] : []),
     dollars,
+    ...(visit.account.standing && visit.account.standing.usdc > 0n ? [{ label: copy.money.parts.usdc, value: shortUsdc(visit.account.standing.usdc), testId: "receipt-usdc" }] : []),
     ...(statement.owed > 0n || operation.kind === "repay" || operation.kind === "pay" ? [owed] : []),
   ];
   const memo = memoOf(operation);
@@ -144,12 +163,17 @@ export function Receipt({ hash }: { hash: string }) {
               {t.next}
             </ButtonLink>
           ) : null}
+          {onward === null ? null : (
+            <ButtonLink href={onward.href} look="primary" testId="receipt-onward">
+              {onward.text}
+            </ButtonLink>
+          )}
           {settled && statement.kept > 0n ? (
             <ButtonLink href="/withdraw" look="primary" testId="receipt-withdraw">
               {t.withdraw}
             </ButtonLink>
           ) : null}
-          {back(inSheet || waiting || (settled && statement.kept > 0n) ? "outlined" : "primary")}
+          {back(inSheet || waiting || onward !== null || (settled && statement.kept > 0n) ? "outlined" : "primary")}
           {allBack && statement.bonds > 0n ? (
             <>
               {/* The end of the way through: borrowed, given back and the bonds free again. */}

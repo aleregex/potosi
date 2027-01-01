@@ -2,7 +2,7 @@
 
 import { useCopy } from "@/app/copy";
 import { fill } from "@/lib/i18n";
-import { COST_OF_DOLLARS, accountAfter, formatShare, getDollars, limitUse, proposedAmount, statementOf, type Missing } from "@/lib/potosi";
+import { COST_OF_DOLLARS, accountAfter, capRefusal, formatShare, getDollars, limitUse, proposedAmount, statementOf, type Missing } from "@/lib/potosi";
 import { AmountField, useAmount } from "./amount-field";
 import { CENT, useCloseDelay, useFigures } from "./figures";
 import { Instead, useHandOver, whyNot } from "./instead";
@@ -47,8 +47,10 @@ export function GetPaper({ visit, hold, lacks = null, bare = false }: { visit: V
   const t = copy.get;
   const delay = useCloseDelay();
   const off = lacks !== null;
-  const why = whyNot(copy.instead, "get", lacks, statement, money);
   const most = off ? 0n : (statement.available / CENT) * CENT;
+  // Where a cap of the vault, and not the bonds, is what stops it, the refusal is the contract's own.
+  const capped = capRefusal(account.standing, most + CENT);
+  const why = off && capped !== null ? copy.errors[capped] : whyNot(copy.instead, "get", lacks, statement, money);
   const input = useAmount(off ? null : proposedAmount(most), most, CENT);
   const { amount } = input;
   // The bonds in the wallet stay there when the deposited ones are enough.
@@ -79,7 +81,7 @@ export function GetPaper({ visit, hold, lacks = null, bare = false }: { visit: V
               unit="dollars"
               input={input}
               hint={why ?? fill(t.upTo, { amount: money(most) })}
-              above={why ?? fill(t.above, { amount: money(most) })}
+              above={why ?? (capped === null ? fill(t.above, { amount: money(most) }) : copy.errors[capped])}
               below={fill(t.below, { amount: money(CENT) })}
               // The bar is the limit: what is owed already takes its part of it.
               track={{ before: statement.owed === 0n ? 0 : limitUse(statement, { maxDebt: statement.owed + statement.available }).percent, near }}

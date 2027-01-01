@@ -2,9 +2,11 @@
 
 import { useRef } from "react";
 import { useCopy } from "@/app/copy";
+import { usePotosi } from "@/app/potosi-provider";
 import { fill } from "@/lib/i18n";
-import { LIVE_PARAMS, formatShare, isPotosiError, missingToSell, mostToSell, saleOf, sellBonds, type NoSale } from "@/lib/potosi";
+import { LIVE_PARAMS, capabilitiesOf, formatShare, isPotosiError, missingToSell, mostToSell, saleOf, sellBonds, type NoSale } from "@/lib/potosi";
 import { AmountField, useAmount } from "./amount-field";
+import { ExchangeScreen } from "./exchange-screen";
 import { useFigures } from "./figures";
 import { OperationSteps, useHeld } from "./operation-steps";
 import { Line, Waiting } from "./parts";
@@ -15,8 +17,12 @@ import { useVisit, type Visit } from "./use-statement";
 
 export const missingSale = ({ account, statement, price }: Visit): NoSale | null => missingToSell(statement, account.position.state, price, account.withdrawable);
 
-/** Bonds back into dollars, from the account. What is deposited is withdrawn on the way. */
+/** Bonds back into dollars, from the account. What is deposited is withdrawn on the way. On mainnet the vault does not buy them: those in the wallet are sold for USDC. */
 export function SellSheet() {
+  return capabilitiesOf(usePotosi().mode).sales ? <VaultSale /> : <ExchangeScreen kind="sell_bond" />;
+}
+
+function VaultSale() {
   const { shown, sending, hold } = useHeld(useVisit());
   if (shown === null) return <Waiting />;
   const lacks = sending ? null : missingSale(shown);

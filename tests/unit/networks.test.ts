@@ -22,8 +22,12 @@ describe("the description of each network", () => {
   });
 
   it("offers on mainnet nothing that is about test money or a key of this browser", () => {
-    expect(Object.values(capabilitiesOf("mainnet")).filter(Boolean)).toEqual([]);
-    for (const mode of ["mock", "testnet"] as const) expect(Object.values(capabilitiesOf(mode)).every(Boolean)).toBe(true);
+    // What it has and the others do not are the two swaps, which take real markets.
+    const swaps = ["bondExchange", "ptsiExchange"];
+    const offered = (mode: "mock" | "testnet" | "mainnet") => Object.entries(capabilitiesOf(mode)).flatMap(([name, on]) => (on ? [name] : []));
+    expect(offered("mainnet")).toEqual(swaps);
+    for (const mode of ["mock", "testnet"] as const) expect(offered(mode)).toEqual(Object.keys(capabilitiesOf(mode)).filter((name) => !swaps.includes(name)));
+    for (const kind of ["buy_bond", "sell_bond", "to_usdc", "to_ptsi"] as const) expect([allowedOn("mainnet", kind)]).toEqual([true]);
     expect(["deposit", "mint", "repay", "withdraw", "send"].every((kind) => allowedOn("mainnet", kind as "deposit"))).toBe(true);
     for (const kind of ["sell", "redeem", "exit", "liquidate"]) expect(allowedOn("mainnet", kind as "sell")).toBe(false);
   });
@@ -123,7 +127,7 @@ describe("the caps of the vault", () => {
     const client = new MockClient(world, "me");
     const [balances, position, price] = [await client.balances("me"), await client.position("me"), await client.price()];
     const free = statementOf({ balances, position }, price);
-    const standing = { account: { cap: 35n * SCALE, used: 0n }, total: { cap: 60n * SCALE, used: 50n * SCALE }, room: 10n * SCALE, trustsBond: true, usdc: 0n };
+    const standing = { account: { cap: 35n * SCALE, used: 0n }, total: { cap: 60n * SCALE, used: 50n * SCALE }, room: 10n * SCALE, trustsBond: true, trustsUsdc: true, usdc: 0n };
     const capped = statementOf({ balances, position, standing }, price);
     expect(free.available).toBeGreaterThan(10n * SCALE);
     expect(capped.available).toBe(10n * SCALE);

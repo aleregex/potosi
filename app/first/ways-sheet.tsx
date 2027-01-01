@@ -5,8 +5,10 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { Glyph } from "@/app/ui/icons";
 import { goToMainnet } from "@/app/ui/network-switch";
-import { mainnetOn } from "@/lib/potosi";
+import { fill } from "@/lib/i18n";
+import { capabilitiesOf, mainnetOn } from "@/lib/potosi";
 import { BUTTON, BUTTON_SHAPE } from "./button-look";
+import { CENT, useFigures } from "./figures";
 import { Choice } from "./how-sheet";
 import { ButtonLink, Lead, Screen, Title } from "./parts";
 import { useGo } from "./sheet";
@@ -43,6 +45,13 @@ export function WaysSheet({ action }: { action: Way }) {
               </button>
             )}
           </div>
+          {action === "send" && capabilitiesOf(mode).ptsiExchange ? (
+            <div className="border border-edge">
+              <ButtonLink href="/convert" look="row" testId="send-convert-way">
+                <Choice icon="get" name={copy.exchange.to_usdc.title} hint={copy.exchange.way} />
+              </ButtonLink>
+            </div>
+          ) : null}
           {!real && mainnetOn() ? (
             <button type="button" data-testid="ways-go-mainnet" onClick={goToMainnet} className={`${BUTTON_SHAPE} ${BUTTON.plain}`}>
               {t.go}
@@ -63,7 +72,26 @@ export function LocalSheet({ action }: { action: Way }) {
     <div className="flex flex-col gap-6">
       <Title onBack={() => go(`/${action}`)}>{t.ways[action].local.name}</Title>
       <Lead>{t.ways[action].local.hint}</Lead>
+      {action === "send" ? <BankTakesUsdc /> : null}
       <LocalMoney only={SIDE[action]} />
+    </div>
+  );
+}
+
+/** A bank is paid from USDC: whoever holds dollars of Potosí is told the step that is missing, over the window of Pollar. */
+function BankTakesUsdc() {
+  const { copy } = useCopy();
+  const { mode, snapshot } = usePotosi();
+  const { money } = useFigures();
+  const ptsi = snapshot?.account?.balances.ptsi ?? 0n;
+  if (!capabilitiesOf(mode).ptsiExchange || ptsi < CENT) return null;
+  const t = copy.exchange.bank;
+  return (
+    <div data-testid="bank-takes-usdc" className="flex flex-col gap-3 border border-edge bg-surface p-3">
+      <p className="text-small leading-[1.45]">{fill(t.text, { amount: money(ptsi) })}</p>
+      <ButtonLink href="/convert" look="primary" testId="bank-convert">
+        {copy.exchange.to_usdc.title}
+      </ButtonLink>
     </div>
   );
 }

@@ -6,7 +6,9 @@ import type { Copy } from "@/lib/i18n";
 import { AdjustSheet } from "./adjust-sheet";
 import { BuyScreen } from "./buy-screen";
 import { ExitSheet } from "./exit-sheet";
+import { ConvertSheet } from "./exchange-screen";
 import { GetScreen } from "./get-screen";
+import { GetUstry } from "./get-ustry";
 import { GiveBackScreen } from "./give-back-screen";
 import { HaveSheet } from "./have-sheet";
 import { HelperSheet } from "./helper-sheet";
@@ -28,6 +30,8 @@ const SHOWN: Record<string, { name: keyof Copy["meta"]; body: ReactNode }> = {
   "/get": { name: "get", body: <GetScreen /> },
   "/give-back": { name: "giveBack", body: <GiveBackScreen /> },
   "/sell": { name: "sell", body: <SellSheet /> },
+  "/convert": { name: "convert", body: <ConvertSheet /> },
+  "/ustry": { name: "buy", body: <GetUstry /> },
   "/exit": { name: "exit", body: <ExitSheet /> },
   "/adjust": { name: "adjust", body: <AdjustSheet /> },
   "/helper": { name: "helper", body: <HelperSheet /> },

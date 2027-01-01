@@ -5,6 +5,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { Glyph, Next } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
 import { bondsFromFaucet, capabilitiesOf, formatYearlyRate } from "@/lib/potosi";
+import { BUTTON, BUTTON_SHAPE } from "./button-look";
 import { useEarning } from "./earning";
 import { CENT, useFigures } from "./figures";
 import { GrowthChart } from "./growth-chart";
@@ -25,7 +26,7 @@ export function BondsScreen() {
         document: <Growth now={now} />,
         fills: true,
         buttons: <Trade now={now} />,
-        quiet: now.visit.statement.bonds === 0n && !sells ? <Whence now={now} /> : undefined,
+        quiet: now.visit.statement.bonds === 0n ? (sells ? undefined : <Whence now={now} />) : capabilitiesOf(mode).bondExchange ? <Adjust now={now} /> : undefined,
         narrow: true,
       })}
     </PlaceScreen>
@@ -88,24 +89,29 @@ function Trade({ now: { visit, sheet } }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
   const { mode } = usePotosi();
   const { lacks } = copy.account;
-  const noSale = missingSale(visit);
+  // On the exchange it is sold at its price, and not at the one that the vault would need.
+  const noSale = capabilitiesOf(mode).bondExchange ? (visit.statement.bonds === 0n ? "bonds" : null) : missingSale(visit);
   return (
     <>
       <PlaceButton sheet={sheet} path="/buy" testId="buy-bonds" main lacks={missingOf(visit).deposit === "stopped" ? lacks.later : null}>
         <Glyph name="buy" />
         {copy.bonds.buyShort}
       </PlaceButton>
-      {!capabilitiesOf(mode).sales ? (
-        // Locking is a step of borrowing, but whoever owes nothing must also find the way to take the bonds out.
-        <PlaceButton sheet={sheet} path="/adjust" testId="go-adjust">
-          <Glyph name="deposit" />
-          {copy.network.bond.move}
-        </PlaceButton>
-      ) : <PlaceButton sheet={sheet} path="/sell" testId="go-sell" lacks={noSale === null ? null : noSale === "bonds" ? lacks.bonds : lacks.later}>
+      <PlaceButton sheet={sheet} path="/sell" testId="go-sell" lacks={noSale === null ? null : noSale === "bonds" ? lacks.bonds : lacks.later}>
         <Glyph name="sell" />
         {copy.bonds.sellShort}
-      </PlaceButton>}
+      </PlaceButton>
     </>
+  );
+}
+
+/** Locking is a step of borrowing, but whoever owes nothing must also find the way to take the bonds out. */
+function Adjust({ now: { sheet } }: { now: AtPlaceNow }) {
+  const { copy } = useCopy();
+  return (
+    <button type="button" data-testid="go-adjust" aria-haspopup="dialog" onClick={(event) => sheet.show("/adjust", event.currentTarget)} className={`${BUTTON_SHAPE} ${BUTTON.quiet}`}>
+      {copy.network.bond.move}
+    </button>
   );
 }
 

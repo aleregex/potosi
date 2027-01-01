@@ -14,7 +14,7 @@ import { StatusLine } from "./status-line";
 export const STILL_WORKING_MS = 15_000;
 
 /** The operations that one press can send. */
-export type StepName = "buy" | "deposit" | "withdraw" | "sell" | "mint" | "network" | "name" | "allow" | "revoke" | "takeBack";
+export type StepName = "buy" | "deposit" | "withdraw" | "sell" | "mint" | "network" | "name" | "allow" | "revoke" | "takeBack" | "allowAsset" | "swap";
 
 /** What a press does, in the words of its screen of progress. */
 export interface Doing {

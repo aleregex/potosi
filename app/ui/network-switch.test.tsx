@@ -151,6 +151,5 @@ describe("what mainnet does not have", () => {
     };
     await seen(<SettingsScreen />, "settings-profile", ["settings-proof", "settings-accounts", "settings-break-it", "settings-advanced"]);
     await seen(<LoanScreen />, "go-give-back", ["row-helper"]);
-    await seen(<BondsScreen />, "buy-bonds", ["go-sell"]);
   });
 });

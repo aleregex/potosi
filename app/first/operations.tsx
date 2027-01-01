@@ -7,12 +7,12 @@ import { SCALE, addressEnds, formatCount, formatMoney, formatWhen, type Activity
 import { Block } from "./parts";
 import { useMemoOf } from "./use-send";
 
-const NAMED = ["faucet", "buy", "deposit", "mint", "repay", "withdraw", "pay", "send", "receive", "sell", "redeem"] as const;
+const NAMED = ["faucet", "buy", "deposit", "mint", "repay", "withdraw", "pay", "send", "receive", "sell", "redeem", "sell_usdc", "to_usdc", "to_ptsi"] as const;
 type Named = (typeof NAMED)[number];
-const IN_BONDS: readonly string[] = ["faucet", "buy", "deposit", "withdraw", "sell"];
+const IN_BONDS: readonly string[] = ["faucet", "buy", "deposit", "withdraw", "sell", "sell_usdc"];
 
 /** The ones the receipt can show. */
-export const WITH_RECEIPT = ["faucet", "buy", "deposit", "mint", "pay", "send", "receive", "repay", "withdraw", "sell", "redeem"] as const;
+export const WITH_RECEIPT = ["faucet", "buy", "deposit", "mint", "pay", "send", "receive", "repay", "withdraw", "sell", "redeem", "sell_usdc", "to_usdc", "to_ptsi"] as const;
 export const hasReceipt = (kind: string): kind is (typeof WITH_RECEIPT)[number] => (WITH_RECEIPT as readonly string[]).includes(kind);
 
 const isNamed = (kind: string): kind is Named => (NAMED as readonly string[]).includes(kind);
@@ -26,7 +26,7 @@ function operationAmount({ kind, amount }: Activity, words: Copy["operations"], 
   return IN_BONDS.includes(kind) ? fill(amount === SCALE ? words.bond : words.bonds, { count: formatCount(amount, locale) }) : formatMoney(amount, locale);
 }
 
-const ICON: Record<Named, IconName> = { faucet: "bonds", buy: "buy", deposit: "deposit", mint: "get", repay: "giveBack", withdraw: "withdraw", pay: "send", send: "send", receive: "receive", sell: "sell", redeem: "giveBack" };
+const ICON: Record<Named, IconName> = { faucet: "bonds", buy: "buy", deposit: "deposit", mint: "get", repay: "giveBack", withdraw: "withdraw", pay: "send", send: "send", receive: "receive", sell: "sell", redeem: "giveBack", sell_usdc: "sell", to_usdc: "dollars", to_ptsi: "dollars" };
 
 /** Who the dollars went to, or came from. null for what has nobody else in it. */
 function withWhom({ kind, party }: Activity, words: Copy["operations"]): string | null {

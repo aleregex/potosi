@@ -10,12 +10,12 @@ import { saveMemo } from "./memos";
 import { pack, unpack } from "./mock/persist";
 import type { KeyValueStore } from "./storage";
 
-export type PendingKind = "deposit" | "mint" | "repay" | "withdraw" | "buy" | "sell" | "exit" | ExchangeKind;
+export type PendingKind = "deposit" | "mint" | "repay" | "withdraw" | "buy" | "sell" | "exit";
 
 export interface Pending {
   account: Address;
   /** "send" moves dollars that the account holds to somebody else. */
-  kind: PendingKind | "send";
+  kind: PendingKind | ExchangeKind | "send";
   /** What is given, for a swap, and the USDC to pay, for a purchase. */
   amount: bigint;
   /** What was deposited, for bonds, owed, for dollars, in the wallet, for USDC and for the dollars of an exit or sent, or all the bonds, for a sale, before it was sent. */
