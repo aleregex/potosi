@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/aleregex/potosi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aleregex/potosi/actions/workflows/ci.yml) [![Attack run](https://github.com/aleregex/potosi/actions/workflows/attack-run.yml/badge.svg)](https://github.com/aleregex/potosi/actions/workflows/attack-run.yml) [![Price reporter](https://github.com/aleregex/potosi/actions/workflows/reporter.yml/badge.svg)](https://github.com/aleregex/potosi/actions/workflows/reporter.yml) [![Helper](https://github.com/aleregex/potosi/actions/workflows/helper.yml/badge.svg)](https://github.com/aleregex/potosi/actions/workflows/helper.yml) [![Licence: Apache](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 
-**Potosí puts tokenized Treasury bonds to work on Stellar. You deposit your bonds and take out digital dollars (PTSI, our own token) against them, without selling them and without interest. You give the dollars back and withdraw your bonds, which never stopped earning.**
+**Save in US Treasuries. Spend in bolivianos. Without selling.** **Potosí puts tokenized Treasury bonds to work on Stellar:** you lock a bond and take out dollars (PTSI, our own token) against it, with no interest, and the bond keeps earning. **On mainnet, with real money, one wallet has walked the whole path from the app:** [bolivianos paid by QR](https://stellar.expert/explorer/public/tx/bb3109cfbc245abd5edcb2a7cf93485f43c541c206457e7a24c898ff49b2638e), [a US Treasury bond bought](https://stellar.expert/explorer/public/tx/36c36dcfeb530b527ce121b3ef84ea56a8a1de356aebbeaa1310d2beb48ed530) and [locked](https://stellar.expert/explorer/public/tx/d9370c1c3e880097023369db9a5fcc685db75e4123a5fcddffe369bb5fb98439), [dollars taken out against it](https://stellar.expert/explorer/public/tx/cf2f3a8d43c20ed09a816ffd19fdf0d584cdf969296db03315d44ca02add2a03), and [bolivianos in a bank account](https://stellar.expert/explorer/public/tx/65ed5c48f68a2e5f0082caa55e93b48fdd7f831919cc1bbfc62ca37eb14559d5), on 1 January 2027 (UTC). The author's own money, in small amounts, capped and unaudited ([every step](docs/mainnet-run.md#the-path-with-one-wallet), [limits today](#limits-today)).
 
-**It is made for local money in Latin America, and it is on Stellar mainnet, with the author's own money, capped and unaudited:** the contracts that testnet runs, and one wallet that went from bolivianos paid by QR to a bond, to a loan without selling it, and to bolivianos in a bank, through Pollar, which the author works with ([the run, step by step](docs/mainnet-run.md)). **Where it goes from here:** an outside audit, the agreements that a real bond needs, and more countries than Bolivia ([the roadmap](docs/roadmap.md)).
+**Why it matters.** From January to 24 November 2026 the boliviano lost 41.5% of its official value against the dollar, and about 20% on the street over the whole year, which pushes people there to save in dollars. Dollars ready to spend, such as USDC, earn nothing by themselves, and cash without selling them can mean a personal loan, at 120% a year on average in Brazil ([sources](docs/evidence/local-rates.json)). **What is new.** Each piece exists apart: dollars issued against a tokenized Treasury on Stellar, for institutions, and loans against bitcoin in Latin America, for up to half its value and with interest once the month's due date passes ([what already exists](docs/market.md#what-already-exists)). Potosí joins them for a person with one dollar: the collateral is a Treasury bond, so up to 90% of its value comes out, with no interest, and local money goes in and out of the same app ([the roadmap](docs/roadmap.md)).
 
 **https://potosi-lemon.vercel.app** opens an account on testnet, Stellar's test network, in two taps, with no wallet and with test money ([limits today](#limits-today)).
 
@@ -18,12 +18,12 @@ The simulated app on a desktop, one picture per step. Below, the same app on a p
 
 ## Who it is for
 
-- **Somebody who holds tokenized Treasury bonds and needs dollars without selling them** ([how it works](docs/vault.md#how-it-works), [the alternatives](docs/market.md#what-a-holder-who-needs-dollars-can-do)).
+- **Somebody who saves in dollars and pays in local money, or who already holds tokenized Treasury bonds,** and needs cash without selling them ([how it works](docs/vault.md#how-it-works), [the alternatives](docs/market.md#what-a-holder-who-needs-dollars-can-do)).
 - **A wallet or app developer who wants to offer that**, with [one button](examples/spend-without-selling.tsx) and the client of [`lib/potosi`](lib/potosi) ([the wallet's side](docs/market.md#who-adopts-it)).
 
 **What Potosí earns.** No interest: 0.20% when somebody sells bonds to the vault for PTSI and 0.10% when somebody exchanges PTSI for bonds, which is nothing on a loan that is opened and paid back ([what it earns](docs/market.md#what-it-earns)).
 
-**Why somebody would use it.** A holder who wants dollars today finds a lender and pays interest, or sells the bonds. Here no lender has to come first and there is no interest ([the alternatives](docs/market.md#what-a-holder-who-needs-dollars-can-do), [what that leaves open](#limits-today)).
+**Why somebody would use it.** Savings in a Treasury bond earn about 3% a year where USDC by itself earns nothing ([both sources](docs/evidence/local-rates.json)), and taking cash out against them costs no interest. On mainnet, from the app, buying a bond with one dollar, locking it, taking dollars out and swapping them took 110 seconds ([the path](docs/mainnet-run.md#the-path-with-one-wallet)). Otherwise a person who wants dollars today finds a lender and pays interest, or sells the bonds ([the alternatives](docs/market.md#what-a-holder-who-needs-dollars-can-do), [what that leaves open](#limits-today)).
 
 Outside use so far, on testnet: of the 44 accounts that had used the vault on 31 December 2026, 4 are confirmed as somebody else's, and 4 testers are named ([how they are counted](docs/simulated.md#testnet)). One review from outside is recorded: [dexalien](https://github.com/aleregex/potosi/issues/1), 10 findings: 0 fixed, 10 confirmed by them, 0 accepted, 0 open ([each one](docs/review-status.md#r1-dexalien)).
 
@@ -54,31 +54,46 @@ pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 
 ## What is different here
 
-- **No lender and no interest.** The other ways to get dollars out of a tokenized bond on Stellar need somebody else's dollars first: a buyer's, the issuer's or a lender's. Potosí issues its own, PTSI, against bonds you keep ([the two compared](docs/market.md#the-lending-market-that-exists)).
+- **The whole path in one app, with no lender and no interest.** Local money in, a Treasury bond, dollars against it and local money out: one wallet walked it on mainnet ([the path](docs/mainnet-run.md#the-path-with-one-wallet)). A sale needs a buyer's dollars and a lending pool needs lenders'; Potosí issues its own, PTSI, against bonds you keep ([the two compared](docs/market.md#the-lending-market-that-exists)). On Stellar, USST also issues dollars against a tokenized Treasury, for institutions ([what already exists](docs/market.md#what-already-exists)).
 - **The share you can take out falls as the price gets old**, from 90% of the bonds' value to 80%, and after 96 hours no new dollars are issued ([the rule](docs/vault.md#when-the-price-gets-old)).
 - **A pushed price lends nothing.** On 22 February 2026 one small trade moved the market price of USTRY, a tokenized Treasury bond, from $1.06 to $106.74, and a lending pool on Stellar lent $10,871,337 against $162,034 of bonds. Our contracts, given the same bonds, price and requests, refuse all three loans ([the replay](docs/february.md), [its limits](docs/february.md#what-it-does-not-show), `pnpm february --offline`).
 - **The rule between two official values was tried on a real bond.** Replayed over 643 values of USTRY, the small amount we add each day left the price at most 1.82 basis points too high, and 2.26 after any silence in those months. That amount was chosen on that same history ([method and limits](docs/accrual.md)).
 
-| | Potosí | Selling the bond | Borrowing in a lending pool |
-|---|---|---|---|
-| [Whose dollars](docs/market.md#the-lending-market-that-exists) | The vault's own: PTSI, issued against your bonds | A buyer's | Lenders' |
-| [Interest](docs/vault.md#how-it-works) | None | None: the bond is sold | Yes |
-| [When no dollars are waiting](docs/market.md#selling-instead) | The loan is made all the same. PTSI becomes other dollars only where somebody buys it ([limits today](#limits-today)) | No sale, or a lower price the larger it is | No loan |
-| [Your bonds](docs/market.md#what-a-holder-who-needs-dollars-can-do) | Stay yours and keep earning | Sold | Stay yours |
+| | Potosí | Selling the bond | Borrowing in a lending pool | [A loan against bitcoin at an exchange](docs/market.md#what-already-exists) |
+|---|---|---|---|---|
+| [Whose dollars](docs/market.md#the-lending-market-that-exists) | The vault's own: PTSI, issued against your bonds | A buyer's | Lenders' | Borrowed USDC: Binance does not say whose |
+| [Interest](docs/vault.md#how-it-works) | None | None: the bond is sold | Yes | None until the first of the next month; when overdue, 0.1% a day at Binance |
+| [When no dollars are waiting](docs/market.md#selling-instead) | The loan is made all the same. PTSI becomes other dollars only where somebody buys it ([limits today](#limits-today)) | No sale, or a lower price the larger it is | No loan | Subject to availability, as Binance puts it |
+| [Your bonds](docs/market.md#what-a-holder-who-needs-dollars-can-do) | Stay yours and keep earning | Sold | Stay yours | Bitcoin, not bonds: up to half its value comes out |
 
 ![Table of three loans: a lender that believes the market price grants all three, and Potosí refuses all three](docs/img/desktop-february.png)
 
 The three loans of that day under two rules, on [Break It](docs/break-it.md). The lender in the picture is a model that believes the pushed price.
 
+## The path, on mainnet
+
+One wallet, from the app, signed in through Pollar, with the author's own money, on 1 January 2027 (UTC). Each row is a transaction anybody can open ([the record](docs/evidence/mainnet-one-wallet.json)).
+
+| Time (UTC) | Step | Transaction |
+|---|---|---|
+| 02:52:46 | 29 bolivianos paid by QR became 2.414654 USDC | [`bb3109cf…`](https://stellar.expert/explorer/public/tx/bb3109cfbc245abd5edcb2a7cf93485f43c541c206457e7a24c898ff49b2638e) |
+| 03:36:31 | Bought 0.9210381 USTRY for 1 USDC on Stellar's exchange | [`36c36dcf…`](https://stellar.expert/explorer/public/tx/36c36dcfeb530b527ce121b3ef84ea56a8a1de356aebbeaa1310d2beb48ed530) |
+| 03:37:41 | Locked 0.9210381 USTRY in the vault (deposit) | [`d9370c1c…`](https://stellar.expert/explorer/public/tx/d9370c1c3e880097023369db9a5fcc685db75e4123a5fcddffe369bb5fb98439) |
+| 03:38:01 | Borrowed 0.64 PTSI against it, without selling the bond (mint) | [`cf2f3a8d…`](https://stellar.expert/explorer/public/tx/cf2f3a8d43c20ed09a816ffd19fdf0d584cdf969296db03315d44ca02add2a03) |
+| 03:38:21 | Swapped 0.64 PTSI for 0.6247911 USDC in the Soroswap pool | [`4c64faa8…`](https://stellar.expert/explorer/public/tx/4c64faa829e2e4221baf662e4ee225c9c8f82d5e47d3cc26917fc459a4180daa) |
+| 04:40:31 | Sent 1 USDC to a bank account: 11.94 bolivianos, order completed. Made after the loan, from the wallet that held the loan's 0.6247911 USDC beside USDC bought with bolivianos | [`65ed5c48…`](https://stellar.expert/explorer/public/tx/65ed5c48f68a2e5f0082caa55e93b48fdd7f831919cc1bbfc62ca37eb14559d5) |
+
+From buying the bond to holding the dollars taken out against it: 110 seconds. The swap gave 2.38% less than one for one. The bond is still locked and still the owner's. [One order in between](https://stellar.expert/explorer/public/tx/33ddab175d641c5b011ceaf652df4713d5f355bda5361c946006c3a9e4e2c3f1) did not complete, and its 0.6 USDC have not come back; that the bolivianos arrived in the bank is the order's state and the owner's word ([what this does not show](docs/mainnet-run.md#what-this-does-not-show)). Local money goes through [Pollar](https://docs.pollar.xyz/), which the author works with.
+
 ## In short
 
 | The question | The short answer | Where to check |
 |---|---|---|
-| Does it build, run and do what this page says? | A whole loan runs on testnet from two taps, and the transactions of the last one are on [`/proof`](https://potosi-lemon.vercel.app/proof). A [scheduled run](https://github.com/aleregex/potosi/actions/workflows/attack-run.yml) attacks the testnet vault with real transactions | [Try it](#try-it), [what works on testnet today](#what-works-on-testnet-today), [the contracts](#contracts-on-testnet) |
-| Is it new for Stellar? | The vault issues its own dollars against bonds that stay the holder's, so no lender has to come first and there is no interest. What can be taken out falls as the price gets old, and a pushed price lends nothing: the loans of [a real attack on a lending pool](docs/february.md) are refused | [What is different here](#what-is-different-here) |
-| Who is it for, and would they use it? | Holders of tokenized Treasury bonds who need dollars and do not want to sell, and wallets that want to offer that with one button. Of the 44 accounts that had used the vault on 31 December 2026, 4 are confirmed as somebody else's, and 4 testers are named ([who](https://potosi-lemon.vercel.app/accounts)) | [Who it is for](#who-it-is-for), [the evidence against us](docs/market.md#the-evidence-against-us) |
+| Does it build, run and do what this page says? | On mainnet one wallet went from bolivianos to a Treasury bond, to dollars against it and to bolivianos in a bank, from the app, with the author's own money ([the path](#the-path-on-mainnet)). A whole loan runs on testnet from two taps, and the transactions of the last one are on [`/proof`](https://potosi-lemon.vercel.app/proof). A [scheduled run](https://github.com/aleregex/potosi/actions/workflows/attack-run.yml) attacks the testnet vault with real transactions | [Try it](#try-it), [what works on testnet today](#what-works-on-testnet-today), [the contracts](#contracts-on-testnet) |
+| Is it new for Stellar? | Each piece exists apart: USST issues dollars against a tokenized Treasury on Stellar, for institutions, and exchanges in Latin America lend against bitcoin. New here is the path for a person, in one app: a Treasury bond as the collateral, dollars against it with no lender and no interest, and local money at both ends. The vault issues its own dollars against bonds that stay the holder's, so no lender has to come first and there is no interest. What can be taken out falls as the price gets old, and a pushed price lends nothing: the loans of [a real attack on a lending pool](docs/february.md) are refused | [What is different here](#what-is-different-here), [what already exists](docs/market.md#what-already-exists) |
+| Who is it for, and would they use it? | People who save in dollars and pay in local money, holders of tokenized Treasury bonds, and wallets that want to offer that with one button. On mainnet only the author has used it. On testnet, of the 44 accounts that had used the vault on 31 December 2026, 4 are confirmed as somebody else's, and 4 testers are named ([who](https://potosi-lemon.vercel.app/accounts)) | [Who it is for](#who-it-is-for), [the evidence against us](docs/market.md#the-evidence-against-us) |
 | Would another developer trust the code? | Tests of the app and of the contracts, faults put in the contracts on purpose to see that the tests catch them, a review from outside with its findings open or fixed in public, and a page whose every figure is written from a record | [Check it](#check-it), [security.md](docs/security.md), [JUDGE.md](JUDGE.md) |
-| What comes after testnet? | Security first, the law and the bond's issuer beside it, then people in one country, then the next country. A first run on mainnet with the author's own money was made ahead of them, and closes none ([the run](docs/mainnet-run.md)). Nothing of it has a date, and each step has a condition | [Where it goes](#where-it-goes) |
+| What comes after this first run on mainnet? | Security first, the law and the bond's issuer beside it, then people in one country, then the next country. A first run on mainnet with the author's own money was made ahead of them, and closes none ([the run](docs/mainnet-run.md)). Nothing of it has a date, and each step has a condition | [Where it goes](#where-it-goes) |
 
 ## Where it goes
 
