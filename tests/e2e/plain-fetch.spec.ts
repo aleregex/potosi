@@ -46,7 +46,7 @@ for (const locale of ["es", "en"] as const) {
     const { sellFeeBps, redeemFeeBps, redeemFromMinLtvBps, closeLtvBps } = LIVE_PARAMS;
     const figures = { sell: share(sellFeeBps), line: share(closeLtvBps), delay: COPY[locale].common.wholeDays.one };
     const full = Object.entries(t.questions).flatMap(([id, answer]) => [answer.text, ...("also" in answer ? answer.also : [])].map((words) => fill(words, { ...figures, swap: share(id === "risk" ? redeemFromMinLtvBps : redeemFeeBps) })));
-    for (const said of [t.title, t.lead, ...Object.values(t.questions).map(({ title }) => title), ...full, t.begin, t.proof]) expect(text).toContain(said);
+    for (const said of [t.title, t.lead, ...Object.values(t.questions).map(({ title }) => title), ...full, t.begin, t.proof]) expect(text).toContain(said.replace(/\s/g, " "));
     // What was done with real money, each step with its transaction, and what it does not show.
     const run = COPY[locale].run;
     for (const said of [run.title, run.limits, run.steps.cashIn.name, run.steps.buy.name, run.steps.lock.name, run.steps.mint.name, run.steps.cashOut.name]) expect(text).toContain(said);

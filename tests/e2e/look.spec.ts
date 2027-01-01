@@ -412,6 +412,17 @@ test("the first view is the window's: whole, with nothing of the next section, a
   expect((await end.boundingBox())!.y).toBeGreaterThan((await tid(page, "question-risk").boundingBox())!.y);
 });
 
+test("the first view holds its words and its button in every language", async ({ page, isMobile }) => {
+  for (const language of ["es", "en", "pt"]) {
+    for (const [width, height] of isMobile ? [[375, 740], [360, 740]] : [[1280, 720], [1290, 670]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/${language}`);
+      for (const seen of [page.getByRole("heading", { level: 1 }), tid(page, "hero-picture"), tid(page, "enter-start"), tid(page, "enter-mainnet")]) await expect(seen, `${language} ${width}`).toBeInViewport({ ratio: 1 });
+      expect(await fits(page), `${language} ${width}`).toBe(true);
+    }
+  }
+});
+
 test("the run on mainnet is told in five steps, one under another on a phone and side by side on a desk, and the first view leads to it", async ({ page, isMobile }) => {
   await page.goto("/");
   await tid(page, "enter-mainnet").click();
