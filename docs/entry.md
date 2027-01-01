@@ -43,6 +43,14 @@ Calls made at `localhost`, which are no loan and do not count as one. On 30 Dece
 
 Not seen yet: the visitor's own wallet through Pollar, and a trustline set through it. No automated test signs in through Pollar, because Google's page wants a person: a stand-in answers in its place in `tests/unit/pollar-signer.test.ts` and `app/first/login-screen.test.tsx`.
 
+## Entering on mainnet
+
+With `NEXT_PUBLIC_POTOSI_MAINNET=on` every page has a switch between the app's own network and mainnet, and this browser remembers the choice. With any other value the switch stays, says that mainnet is turned off, and nothing of mainnet can be reached. Before the first time it says what is at stake.
+
+`/login` there offers Google, the visitor's own wallet and a passkey, all through Pollar, with the publishable key of a mainnet app in `NEXT_PUBLIC_POLLAR_MAINNET_PUBLISHABLE_KEY` (`app/pollar-mainnet-client.ts`). Keys that do not start with `pub_mainnet_` are ignored. Without one the only way in is a wallet extension. There is no test account, no passkey account of the app's own, no sponsor and no faucet.
+
+What works there is the loan: lock USTRY, borrow PTSI, pay back, unlock, and send PTSI. Everything else says that it is not on mainnet (`capabilitiesOf` in `lib/potosi/networks.ts`), and the client refuses any other operation before it asks the network. USTRY is bought elsewhere. **No operation has been signed on mainnet from this app yet**: reading and simulating were tried against the real contracts, signing through Pollar was not.
+
 ## The app's own passkey accounts
 
 On testnet, a visitor can create a Potosí account with a passkey (fingerprint, face or screen lock, no seed phrase) and sign the vault operations with it. A small sponsor service pays the network fee.

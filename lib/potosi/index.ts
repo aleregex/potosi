@@ -32,7 +32,7 @@ export * from "./selling";
 export * from "./exiting";
 export * from "./counter";
 export * from "./refusal-store";
-export { browserStore, memoryStore, tabStore, type KeyValueStore } from "./storage";
+export { browserStore, memoryStore, prefixed, tabStore, type KeyValueStore } from "./storage";
 export { MockClient } from "./mock/client";
 export {
   MockWorld,

@@ -4,7 +4,7 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { Glyph, Next } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
-import { bondsFromFaucet, formatYearlyRate } from "@/lib/potosi";
+import { bondsFromFaucet, capabilitiesOf, formatYearlyRate } from "@/lib/potosi";
 import { useEarning } from "./earning";
 import { CENT, useFigures } from "./figures";
 import { GrowthChart } from "./growth-chart";
@@ -86,6 +86,7 @@ function Growth({ now: { visit } }: { now: AtPlaceNow }) {
 /** Buying, which is what most people come for and so in copper, and selling. */
 function Trade({ now: { visit, sheet } }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
+  const { mode } = usePotosi();
   const { lacks } = copy.account;
   const noSale = missingSale(visit);
   return (
@@ -94,10 +95,16 @@ function Trade({ now: { visit, sheet } }: { now: AtPlaceNow }) {
         <Glyph name="buy" />
         {copy.bonds.buyShort}
       </PlaceButton>
-      <PlaceButton sheet={sheet} path="/sell" testId="go-sell" lacks={noSale === null ? null : noSale === "bonds" ? lacks.bonds : lacks.later}>
+      {!capabilitiesOf(mode).sales ? (
+        // Locking is a step of borrowing, but whoever owes nothing must also find the way to take the bonds out.
+        <PlaceButton sheet={sheet} path="/adjust" testId="go-adjust">
+          <Glyph name="deposit" />
+          {copy.network.bond.move}
+        </PlaceButton>
+      ) : <PlaceButton sheet={sheet} path="/sell" testId="go-sell" lacks={noSale === null ? null : noSale === "bonds" ? lacks.bonds : lacks.later}>
         <Glyph name="sell" />
         {copy.bonds.sellShort}
-      </PlaceButton>
+      </PlaceButton>}
     </>
   );
 }

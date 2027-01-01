@@ -53,7 +53,7 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
         </section>
         <Steps />
         <div className={styles.sections}>
-          <Questions read={price} />
+          <Questions read={mode === "mainnet" ? null : price} />
           <Closing />
         </div>
       </main>

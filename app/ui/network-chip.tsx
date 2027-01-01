@@ -1,4 +1,5 @@
-import { MODE_LABEL, MODE_NOTE, resolveMode } from "@/lib/potosi";
+import { usePotosi } from "@/app/potosi-provider";
+import { MODE_LABEL, MODE_NOTE } from "@/lib/potosi";
 
 /** The page footer holds the sentence that explains the chip, under this id. */
 export const NETWORK_NOTE_ID = "network-note";
@@ -7,7 +8,7 @@ const DOT = { mock: "bg-silver", testnet: "bg-ink", mainnet: "bg-danger" } as co
 
 /** Always visible: says which world the numbers on the page belong to. */
 export function NetworkChip() {
-  const mode = resolveMode();
+  const { mode } = usePotosi();
   return (
     <span
       data-testid="mode-strip"

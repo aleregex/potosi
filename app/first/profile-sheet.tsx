@@ -5,8 +5,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { Leave } from "@/app/ui/frame";
 import { Glyph } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
-import { addressEnds } from "@/lib/potosi";
-import { TESTNET_DEPLOYMENT, contractUrl } from "@/lib/potosi/soroban/deployment";
+import { addressEnds, explorerLinks, networkOf } from "@/lib/potosi";
 import { BUTTON, BUTTON_SHAPE } from "./action-button";
 import { Rows, Screen, Title } from "./parts";
 import { useCopied } from "./use-copied";
@@ -67,7 +66,7 @@ function Address({ address }: { address: string }) {
 const LINK = "inline-flex min-h-11 w-fit items-center underline underline-offset-2 hover:text-positive";
 
 /** The contract of the dollars, whole, to copy or to look up. */
-function Contract({ id }: { id: string }) {
+function Contract({ id, url }: { id: string; url: string }) {
   const { copy } = useCopy();
   const { state, copyIt, whole } = useCopied<HTMLParagraphElement>(id);
   const t = copy.money;
@@ -80,7 +79,7 @@ function Contract({ id }: { id: string }) {
         <span aria-live="polite">{state === "copied" ? t.contractCopied : t.copyContract}</span>
       </button>
       {state === "byHand" ? <p role="status">{t.contractByHand}</p> : null}
-      <a href={contractUrl(id)} target="_blank" rel="noopener noreferrer" data-testid="ptsi-explorer" className={LINK}>
+      <a href={url} target="_blank" rel="noopener noreferrer" data-testid="ptsi-explorer" className={LINK}>
         {t.explorer}
       </a>
     </div>
@@ -92,22 +91,26 @@ function Tokens() {
   const { copy } = useCopy();
   const { mode } = usePotosi();
   const t = copy.money;
-  const { ptsi, bond, desk } = TESTNET_DEPLOYMENT;
+  const { deployment, explorer } = networkOf(mode);
+  const { ptsi, bond, desk } = deployment;
+  const { contract: contractUrl } = explorerLinks(explorer);
+  const real = mode !== "mock";
   const tokens = [
     { key: "ptsi", name: t.ticker, what: t.dollars, id: ptsi },
     { key: "tbond", name: t.bondName, what: t.bond, id: bond },
-    { key: "tusdc", name: t.usdcName, what: t.usdc, id: desk?.usdc },
+    // Nothing here is paid with USDC on mainnet.
+    ...(mode === "mainnet" ? [] : [{ key: "tusdc", name: t.usdcName, what: t.usdc, id: desk?.usdc }]),
   ];
   return (
     <section data-testid="tokens" className="flex flex-col gap-2 text-small leading-[1.45]">
-      <h3 className="text-small font-semibold text-muted">{t.tokensTitle}</h3>
+      {mode === "mainnet" ? null : <h3 className="text-small font-semibold text-muted">{t.tokensTitle}</h3>}
       <Rows as="ul">
         {tokens.map(({ key, name, what, id }) => (
           <li key={key} data-testid={`token-${key}`} className="flex min-h-11 items-center justify-between gap-3 !py-1 text-small leading-[1.45]">
             <p>
               <strong className="font-semibold">{name}</strong> <span className="text-muted">{what}</span>
             </p>
-            {mode === "testnet" && id !== undefined ? (
+            {real && id !== undefined ? (
               <a href={contractUrl(id)} target="_blank" rel="noopener noreferrer" aria-label={`${name} ${id}`} title={id} className={`code shrink-0 ${LINK}`}>
                 {addressEnds(id)}
               </a>
@@ -116,9 +119,9 @@ function Tokens() {
         ))}
       </Rows>
       <p data-testid="tokens-about" className="pt-2 text-muted">
-        {t.about} <strong className="font-semibold">{t.ticker}</strong>. {mode === "testnet" ? t.aboutContract : mode === "mock" ? t.aboutSimulated : null}
+        {t.about} <strong className="font-semibold">{t.ticker}</strong>. {real ? t.aboutContract : t.aboutSimulated}
       </p>
-      {mode === "testnet" ? <Contract id={ptsi} /> : null}
+      {real ? <Contract id={ptsi} url={contractUrl(ptsi)} /> : null}
     </section>
   );
 }

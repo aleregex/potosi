@@ -45,6 +45,8 @@ const CAPABILITIES: Record<Mode, Capabilities> = {
   mainnet: { testMoney: false, browserKeys: false, ownPasskeys: false, priceRefresh: false, tools: false, sales: false },
 };
 
+export { MAINNET_CAPS, explorerLinks } from "./soroban/deployment";
+
 export const capabilitiesOf = (mode: Mode): Capabilities => CAPABILITIES[mode];
 
 /** What can be signed on mainnet from here. Anything else is refused before the network is asked. */

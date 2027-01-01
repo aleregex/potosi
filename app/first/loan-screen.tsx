@@ -3,11 +3,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useCopy } from "@/app/copy";
+import { usePotosi } from "@/app/potosi-provider";
 import { Glyph, Next } from "@/app/ui/icons";
 import { fill } from "@/lib/i18n";
-import { formatShare, limitUse, percentOf } from "@/lib/potosi";
+import { capabilitiesOf, formatShare, limitUse, percentOf } from "@/lib/potosi";
 import { BUTTON, BUTTON_SHAPE } from "./action-button";
 import { useFigures } from "./figures";
+import { CapLines } from "./get-ustry";
 import { HelperRow } from "./helper-row";
 import { useHelper } from "./use-helper";
 import { Meter, useLimit } from "./limit-bar";
@@ -17,6 +19,7 @@ import { PlaceButton, PlaceFigure, PlaceRow, PlaceScreen, PlaceWords, type AtPla
 /** Loan: how much can be borrowed while nothing is owed, and with a debt how much that is, giving it back, and the bonds behind it. */
 export function LoanScreen() {
   const { copy } = useCopy();
+  const { tools } = capabilitiesOf(usePotosi().mode);
   return (
     <PlaceScreen path="/loan">
       {(now) => {
@@ -32,13 +35,14 @@ export function LoanScreen() {
             <>
               <Quiet now={now} />
               {/* A helper that is on can be turned off also while nothing is owed. */}
-              {owes ? null : <HelperRow now={now} onlyOn />}
+              {owes || !tools ? null : <HelperRow now={now} onlyOn />}
+              <CapLines />
             </>
           ),
           after: owes ? (
             <div className="flex flex-col gap-6">
               <Backing now={now} />
-              <HelperRow now={now} />
+              {tools ? <HelperRow now={now} /> : null}
             </div>
           ) : undefined,
           how: { path: "/how", testId: "loan-how", text: copy.loan.how },
@@ -218,11 +222,12 @@ function Both({ now }: { now: AtPlaceNow }) {
 /** The way out, only while the prices fail. */
 function Quiet({ now: { visit, sheet, updating } }: { now: AtPlaceNow }) {
   const { copy } = useCopy();
+  const { mode } = usePotosi();
   const { price } = visit;
   const t = copy.loan;
   return (
     <>
-      {price.mintPrice === null && !updating ? (
+      {price.mintPrice === null && !updating && capabilitiesOf(mode).sales ? (
         // The last resort stands apart: a dashed box, with no colour of alarm.
         <button type="button" data-testid="go-exit" aria-haspopup="dialog" onClick={(event) => sheet.show("/exit", event.currentTarget)} className="flex min-h-[60px] items-center gap-3 border border-dashed border-edge bg-surface px-3.5 py-2 text-left text-body font-medium leading-[1.3] hover:bg-desk">
           <Glyph name="exit" />

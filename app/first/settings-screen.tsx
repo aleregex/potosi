@@ -10,6 +10,7 @@ import { Glyph, type IconName } from "@/app/ui/icons";
 import { SETTINGS, useRoom } from "@/app/ui/places";
 import { useTheme } from "@/app/ui/theme";
 import { LOCALE_NAME } from "@/lib/i18n";
+import { capabilitiesOf } from "@/lib/potosi";
 import { HowSheet } from "./how-sheet";
 import { Page, Screen, Title } from "./parts";
 import { ProfileSheet } from "./profile-sheet";
@@ -23,7 +24,7 @@ const LIST = "divide-y divide-line border border-edge bg-surface";
 export function SettingsScreen() {
   useRoom(SETTINGS);
   const { copy, locale } = useCopy();
-  const { client, account, ended } = usePotosi();
+  const { client, account, ended, mode } = usePotosi();
   const { now, turn } = useTheme();
   const sheet = useSheet(shows, SETTINGS);
   const t = copy.settings;
@@ -73,7 +74,7 @@ export function SettingsScreen() {
             </button>
             <Row href="/about" icon="read" name={copy.meta.about} testId="settings-about" />
           </div>
-          <section className="flex flex-col gap-2">
+          {!capabilitiesOf(mode).tools ? null : <section className="flex flex-col gap-2">
             <h2 className="text-small font-semibold text-muted">{t.check}</h2>
             <div className={LIST}>
               <Row href="/proof" icon="proof" name={t.proof} testId="settings-proof" />
@@ -81,7 +82,7 @@ export function SettingsScreen() {
               <Row href="/break-it" icon="breakIt" name={t.breakIt} testId="settings-break-it" />
               <Row href="/advanced" icon="tools" name={t.advanced} testId="settings-advanced" />
             </div>
-          </section>
+          </section>}
           {account === null ? null : (
             <div className={LIST}>
               <Leave row />

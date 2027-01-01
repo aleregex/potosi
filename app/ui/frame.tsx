@@ -6,7 +6,7 @@ import { Suspense, createContext, useContext, useEffect, useRef, useState, type 
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { LANG_COOKIE, LOCALES, LOCALE_NAME, isLocale, type Locale } from "@/lib/i18n";
-import type { AccountAction } from "@/lib/potosi";
+import { capabilitiesOf, type AccountAction } from "@/lib/potosi";
 import { Logo } from "./logo";
 import { Chevron, Glyph, Next } from "./icons";
 import { useInside } from "./inside";
@@ -298,7 +298,8 @@ export function Leave({ row = false }: { row?: boolean }) {
 /** The foot of the pages for everybody: the brand on a ground of ink, what Potosí does in one line, and everything that is not on the main path. */
 export function Footer({ children, width = "max-w-[1200px] lg:px-10" }: { children?: ReactNode; width?: string }) {
   const { copy } = useCopy();
-  const { account } = usePotosi();
+  const { account, mode } = usePotosi();
+  const { tools } = capabilitiesOf(mode);
   const { foot } = useAround();
   // The room for the bar of places, which floats over the end of the page. Zero where there is none.
   const room = <div aria-hidden="true" className="h-(--bar)" />;
@@ -317,7 +318,7 @@ export function Footer({ children, width = "max-w-[1200px] lg:px-10" }: { childr
           <div className="mt-6 border-t border-line pt-2 text-note text-muted">
             <nav aria-label={copy.footer.label}>
               <ul className="flex flex-wrap gap-x-6">
-                <li>
+                {tools ? (<><li>
                   <Link href="/advanced" className={LINK} data-testid="footer-advanced">
                     {copy.footer.advanced}
                   </Link>
@@ -326,7 +327,7 @@ export function Footer({ children, width = "max-w-[1200px] lg:px-10" }: { childr
                   <Link href="/break-it" className={LINK} data-testid="footer-break-it">
                     {copy.footer.breakIt}
                   </Link>
-                </li>
+                </li></>) : null}
                 <li>
                   <Link href="/about" className={LINK} data-testid="footer-about">
                     {copy.footer.about}

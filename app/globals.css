@@ -55,6 +55,11 @@
   --metal-mid: #aab4ba;
 }
 
+/* A page comes written for the app's own network. Until its scripts run, one that was left on mainnet says nothing about test money (lib/potosi/network-choice.ts). */
+[data-network="mainnet"] :is([data-testid="network-bar"], [data-testid="enter-note"]) {
+  visibility: hidden;
+}
+
 @theme inline {
   --color-desk: var(--desk);
   --color-surface: var(--surface);

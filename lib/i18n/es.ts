@@ -81,6 +81,49 @@ export const es = {
     /** The person at the end of the header. */
     settings: "Perfil y ajustes",
   },
+  /** The switch between the test network and the real one. */
+  network: {
+    label: "Red",
+    mark: "Mainnet · dinero real",
+    off: "Mainnet está desactivada por ahora",
+    offText: "Por ahora la app funciona solo con dinero de prueba. Lo que tengas en mainnet sigue en tu billetera y en los contratos.",
+    wasOff: "Mainnet se desactivó. Volviste a la red de siempre.",
+    understood: "Entendido",
+    ask: {
+      title: "Vas a usar dinero real",
+      points: [
+        "Es tu propio dinero, y lo que confirmes no se puede deshacer.",
+        "Los contratos no tienen auditoría. Un error puede costarte todo lo que pongas.",
+        "Hay topes: {account} PTSI por cuenta y {total} PTSI entre todos.",
+        "Quien emite el bono puede congelarlo o quitártelo, y sus condiciones excluyen a las personas de Estados Unidos.",
+      ],
+      run: "Cómo funciona en mainnet",
+      security: "Qué puede salir mal",
+      go: "Entiendo, ir a mainnet",
+      stay: "Quedarme aquí",
+    },
+    only: {
+      title: "Esto no está en mainnet",
+      text: "Esta página solo funciona con dinero de prueba.",
+      back: "Cambiar a {network}",
+      home: "Ir al inicio",
+    },
+    caps: {
+      mine: "Tu tope: debes {used} de {cap} PTSI",
+      all: "Entre todos: {used} de {cap} PTSI",
+    },
+    bond: {
+      title: "Consigue USTRY",
+      text: "Aquí el bono es USTRY, que emite Etherfuse. Potosí no lo vende: se compra con USDC en el mercado de Stellar o a quien lo emite, y se envía a tu dirección.",
+      rules: "Sus condiciones excluyen a las personas de Estados Unidos. Quien lo emite puede congelarlo o quitarlo.",
+      trust: "Permitir USTRY en mi cuenta",
+      trustNote: "Sin este permiso nadie puede enviarte USTRY. Puede reservar un poco de tu XLM.",
+      trusted: "Tu cuenta ya puede recibir USTRY.",
+      doing: "Permitiendo USTRY",
+      see: "Ver USTRY en el explorador",
+      move: "Bloquear o desbloquear",
+    },
+  },
   footer: {
     label: "Más de Potosí",
     line: "Dólares contra tus bonos del Tesoro, sin venderlos.",

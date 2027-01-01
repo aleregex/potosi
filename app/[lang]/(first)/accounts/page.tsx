@@ -3,6 +3,7 @@ import { AccountsPage } from "@/app/first/accounts-page";
 import { connection } from "next/server";
 import { isLocale } from "@/lib/i18n";
 import { COPY, pageTitle } from "@/lib/i18n/load";
+import { TestnetOnly } from "@/app/ui/testnet-only";
 
 export const generateMetadata = pageTitle("accounts");
 
@@ -17,5 +18,5 @@ export default async function Page({ params }: PageProps<"/[lang]/accounts">) {
   if (!isLocale(lang)) return null;
   // Not built ahead: the host may serve a page made ahead long after its cache life, to whoever comes first.
   await connection();
-  return <AccountsPage copy={COPY[lang]} locale={lang} shown={await cachedAccounts()} />;
+  return <TestnetOnly><AccountsPage copy={COPY[lang]} locale={lang} shown={await cachedAccounts()} /></TestnetOnly>;
 }

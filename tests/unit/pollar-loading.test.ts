@@ -63,10 +63,13 @@ describe("the code of Pollar", () => {
     // One file has it, and it is asked for when somebody goes to enter or is in through it.
     expect(files).not.toContain("app/pollar-client.ts");
     expect(waiting).toContain("app/pollar-client.ts");
+    // The same for mainnet, which shares its code.
+    expect(files).not.toContain("app/pollar-mainnet-client.ts");
+    expect(waiting).toContain("app/pollar-mainnet-client.ts");
   });
 
   it("is not in what loads later for other reasons either", () => {
-    const later = graph(pages).waiting.filter((path) => path !== "app/pollar-client.ts" && existsSync(join(ROOT, path)));
+    const later = graph(pages).waiting.filter((path) => !["app/pollar-client.ts", "app/pollar-mainnet-client.ts"].includes(path) && existsSync(join(ROOT, path)));
     expect(graph(later).packages.filter((name) => POLLAR.test(name))).toEqual([]);
     expect(graph(["app/pollar-client.ts"]).packages.filter((name) => POLLAR.test(name))).not.toEqual([]);
   });

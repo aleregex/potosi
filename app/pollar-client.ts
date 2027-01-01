@@ -31,17 +31,20 @@ export const openGoogle: NonNullable<PollarClientConfig["openAuthUrl"]> = async 
   }
 };
 
-/** `apiKey` is the publishable key of a test app: lib/potosi/entry.ts lets no other through, and the network is the key's. */
-export function pollarClient(apiKey: string): PollarSdk {
+/** The network is the key's: `network` is for the visitor's own wallets, which have to sign for the same one. */
+export function makePollarClient(apiKey: string, network: Networks): PollarClient {
   return new PollarClient({
     apiKey,
     // Asks nothing by itself: the dashboard decides, as the stricter of the two wins. What it asks is shown by app/ui/pollar-question.tsx.
     confirmation: "auto",
     // They sign in the visitor's extension. "Not installed" is not worth a line in the console.
-    walletAdapters: stellarWalletsKitAdapters({ network: Networks.TESTNET, logLevel: "warn" }),
+    walletAdapters: stellarWalletsKitAdapters({ network, logLevel: "warn" }),
     logLevel: "warn",
     openAuthUrl: openGoogle,
     passkey: browserPasskeyCeremony,
     recoveryPasskey: browserRecoveryPasskey,
   });
 }
+
+/** `apiKey` is the publishable key of a test app: lib/potosi/entry.ts lets no other through. */
+export const pollarClient = (apiKey: string): PollarSdk => makePollarClient(apiKey, Networks.TESTNET);

@@ -575,8 +575,8 @@ describe("without bonds", () => {
     renderScreen(<BondsScreen />, { backend: { ...mockBackend(world), mode: "mainnet", demo: null }, account: NEW, locale });
     expect(await text("where-bonds-come-from")).toBe(t.buy);
     expect(title()).toBe(t.title);
-    // The place is the same everywhere: only the test bonds are not there.
-    expect(within(screen.getByTestId("main-buttons")).getAllByRole("button").map(({ dataset }) => dataset.testid)).toEqual(["buy-bonds", "go-sell"]);
+    // No test bonds, and nothing is sold on mainnet: the second button moves the bonds.
+    expect(within(screen.getByTestId("main-buttons")).getAllByRole("button").map(({ dataset }) => dataset.testid)).toEqual(["buy-bonds", "go-adjust"]);
     expect(screen.queryByTestId("get-bonds")).toBeNull();
     expect(router.replace).not.toHaveBeenCalled();
     expect(screen.getByRole("main").textContent).not.toMatch(/prueba|test/i);

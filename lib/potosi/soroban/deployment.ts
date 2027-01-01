@@ -116,6 +116,9 @@ export const MAINNET_DEPLOYMENT: Deployment = {
   swapUsdc: mainnet.markets.usdc,
 };
 
+/** The most PTSI that the vault on mainnet lets one account owe, and issues in all. No key can change them. */
+export const MAINNET_CAPS = { account: BigInt(mainnet.vault.config.account_cap), total: BigInt(mainnet.vault.config.total_cap) };
+
 /** The pages of a public explorer. */
 export const explorerLinks = (explorer: string) => ({
   transaction: (hash: string) => `${explorer}/tx/${hash}`,

@@ -6,9 +6,9 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { Header } from "@/app/ui/frame";
 import { GoogleLetter, Glyph, Mark } from "@/app/ui/icons";
-import { TestBand } from "@/app/ui/network-bar";
+import { NetworkBand } from "@/app/ui/network-bar";
 import { HOME } from "@/app/ui/places";
-import { isPotosiError, type PollarSignIn, type PollarStep, type PollarWallet } from "@/lib/potosi";
+import { capabilitiesOf, isPotosiError, type PollarSignIn, type PollarStep, type PollarWallet } from "@/lib/potosi";
 import { OneProblem } from "./action-button";
 import { AppWays, TestEntry } from "./app-ways";
 import { BUTTON, BUTTON_SHAPE, failureText } from "./button-look";
@@ -27,7 +27,7 @@ import { CENTERED, HEADLINE } from "./progress";
  */
 export function LoginScreen() {
   const { copy } = useCopy();
-  const { mode, client, account, withPollar } = usePotosi();
+  const { client, account, withPollar } = usePotosi();
   const router = useRouter();
   // Entering makes the account before its screen is there, and this one stays until then.
   const [entering, setEntering] = useState<Entering | null>(null);
@@ -41,8 +41,8 @@ export function LoginScreen() {
   return (
     <>
       <div inert={over !== null} data-testid="login-page">
-        <TestBand />
-        <div className={`flex flex-col leading-[1.3] ${mode === "mainnet" ? "min-h-svh" : "min-h-[calc(100svh-2rem-1px)]"} lg:grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]`}>
+        <NetworkBand />
+        <div className={`flex flex-col leading-[1.3] min-h-[calc(100svh-2rem-1px)] lg:grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]`}>
           <div className="flex flex-1 flex-col px-5 pb-6 pt-5 lg:order-2 lg:px-10 lg:pb-10">
             <Header outside />
             <div className="mx-auto w-full max-w-[270px] py-1 min-[390px]:max-w-[300px] lg:hidden [@media(max-height:780px)]:max-w-[240px] [@media(max-height:680px)]:max-w-[180px]">
@@ -190,6 +190,7 @@ const Way = ({ look, testId, onClick, disabled = false, children }: { look: keyo
 
 function Choices({ ready, enter, show, onEntering }: { ready: boolean; enter: (what: PollarSignIn) => void; show: (name: "wallets" | "passkeys") => void; onEntering: (entering: Entering | null) => void }) {
   const { copy } = useCopy();
+  const { mode } = usePotosi();
   const t = copy.login;
   return (
     <>
@@ -212,9 +213,11 @@ function Choices({ ready, enter, show, onEntering }: { ready: boolean; enter: (w
         </Way>
         <Note className="lg:!text-center">{t.apart}</Note>
       </div>
-      <div className="flex flex-col border-t border-line pt-2">
-        <TestEntry quiet onEntering={onEntering} />
-      </div>
+      {capabilitiesOf(mode).browserKeys ? (
+        <div className="flex flex-col border-t border-line pt-2">
+          <TestEntry quiet onEntering={onEntering} />
+        </div>
+      ) : null}
       <Where />
     </>
   );

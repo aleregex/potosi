@@ -53,12 +53,20 @@ export function chooseMainnet(mainnet: boolean): void {
 export const agreedToMainnet = (): boolean => read(AGREED_KEY) === "yes";
 export const agreeToMainnet = (): void => write(AGREED_KEY, "yes");
 
-/** Whether this browser was left on mainnet and mainnet is off now. */
-export const leftOnMainnet = (): boolean => !mainnetOn() && read(NETWORK_KEY) === "mainnet";
+let left: boolean | undefined;
 
-/** It was told once: this browser is on the app's own network from now on. */
-export function forgetMainnet(): void {
-  write(NETWORK_KEY, null);
+/** Whether this browser was left on mainnet and mainnet is off now. It is said in one visit: the choice is forgotten as soon as it is read. */
+export function leftOnMainnet(): boolean {
+  if (left === undefined) {
+    left = !mainnetOn() && read(NETWORK_KEY) === "mainnet";
+    if (left) write(NETWORK_KEY, null);
+  }
+  return left;
+}
+
+/** The visitor has read it. */
+export function tellMainnetIsOff(): void {
+  left = false;
   changed();
 }
 
@@ -70,6 +78,7 @@ export function subscribeNetwork(listener: () => void): () => void {
 /** For tests: as if the page was loaded again. */
 export function reloadChoice(): void {
   chosen = undefined;
+  left = undefined;
   changed();
 }
 
