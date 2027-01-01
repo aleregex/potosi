@@ -568,6 +568,7 @@ What an entry does not show:
 agrees. Each entry has the name, the account, where the person agreed, the date,
 their relation to the author as stated ("not stated" when nobody said), and the
 transactions that set bonds aside, got dollars and gave them all back.
+The relation of the first four was added later, by the author's own word: nothing checks it.
 `pnpm testers:add` writes it ([how](running.md#adding-a-tester)) and refuses an
 account that is ours or whose loan is not complete, bonds taken back included.
 

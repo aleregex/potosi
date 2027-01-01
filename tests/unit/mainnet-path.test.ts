@@ -14,6 +14,12 @@ describe("the path of one wallet on mainnet", () => {
     expect(figures).toMatchObject({ "path-date": "1 January 2027 (UTC)", "path-seconds": "110", "path-swap-cost": "2.38%", "path-failed": "0.6 USDC" });
   });
 
+  it("gives what was borrowed, the hours until it was paid back, and what selling and buying back the same PTSI cost", () => {
+    expect(figures).toMatchObject({ "path-borrowed": "0.64", "path-hours": "12", "path-round-trip": "0.8%" });
+    const repaid = steps.find(({ what }) => what.startsWith("paid back"))!;
+    expect(repaid.what).toContain(` ${figures["path-borrowed"]} PTSI`);
+  });
+
   it("links the cash-in by QR, the steps of the loan and the cash-out that completed, not the one that failed", () => {
     const completed = steps.find(({ order }) => order === "cmyci7q5j03te0ilhdclkvcmz")!;
     expect(figures["path-link-in"]).toBe(url(steps[0].tx));

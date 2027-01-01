@@ -93,7 +93,7 @@ On 2027-01-01 (UTC) the owner used one wallet, [`GCT7…IM5E`](https://stellar.e
 | 15:46:40 | Pay back the 0.64 PTSI, all of the debt | [`681885a8…`](https://stellar.expert/explorer/public/tx/681885a838fbbe29a088a43e8ed0f25090dd95a364954969bd52dc32bc029e55) |
 | 15:47:10 | Unlock the 0.9210381 USTRY: back in the wallet, never sold | [`b332a27a…`](https://stellar.expert/explorer/public/tx/b332a27a768ea74678371cf8cbf59bf93faa373e9211f34f20baae223c4804b4) |
 
-**This loan is closed:** the position holds nothing and owes nothing. The wallet has the 0.9210381 USTRY again, and 0.0710557 PTSI left over from the last swap. The first swap gave 2.38% under one for one, in a pool of about 30 and 30 that is the author's.
+**This loan is closed:** the position holds nothing and owes nothing. The wallet has the 0.9210381 USTRY again, and 0.0710557 PTSI left over from the last swap. The first swap gave 2.38% under one for one, in a pool of about 30 and 30 that is the author's. Selling 0.64 PTSI and buying them back at the rates of the two swaps cost about 0.8%.
 
 The order of 03:44 failed: the owner reports that the provider was down at the turn of the year, and the 0.6 USDC that left the wallet have not come back. The order of 04:40 completed, from the wallet that held the 0.6247911 USDC of the loan beside USDC bought with bolivianos. So **a cash-out made after the loan reached the bank's side of the order**: the order says completed, and that the bolivianos arrived is the owner's word.
 
