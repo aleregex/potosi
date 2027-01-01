@@ -1,7 +1,8 @@
 // @vitest-environment node
 import type { RampOrder, RampRoute } from "@pollar/core";
 import { describe, expect, it } from "vitest";
-import { USDC, bolivianRoutes, cashKey, legFacts, orderText } from "@/lib/cash";
+import { USDC, appPaysFees, bolivianRoutes, cashKey, legFacts, localAmount, movable, orderText, plainAmount } from "@/lib/cash";
+import { SCALE } from "@/lib/potosi";
 
 const STELLAR_HASH = "ab".repeat(32);
 const POLYGON_HASH = `0x${"cd".repeat(32)}`;
@@ -76,5 +77,20 @@ describe("an order", () => {
     const text = orderText({ ...order, payee: { bankAccount: "1234567890" } } as RampOrder);
     for (const part of ["order-1", "ONRAMP completed", "20 BOB -> 1.69 USDC", "(planned)", STELLAR_HASH, POLYGON_HASH]) expect(text).toContain(part);
     expect(text).not.toContain("1234567890");
+  });
+});
+
+describe("an amount on its way to Pollar and back", () => {
+  it("is an exact decimal, without what Polygon cannot move", () => {
+    expect([50n * SCALE, 6_000_000n, movable(52_027_421n)].map(plainAmount)).toEqual(["50", "0.6", "5.202742"]);
+  });
+
+  it("is written with every digit in the page's language", () => {
+    expect([localAmount("4.163197", "es"), localAmount("4.163197", "en"), localAmount("50.00", "es"), localAmount("?", "es")]).toEqual(["4,163197", "4.163197", "50", "?"]);
+  });
+
+  it("is free only where every cost is the app's, and there is one", () => {
+    const quote = (...payers: string[]) => ({ legs: [{ providerFees: payers.map((payer) => ({ payer })), fees: [] }] }) as unknown as Parameters<typeof appPaysFees>[0];
+    expect([quote("APPLICATION"), quote("APPLICATION", "END_USER"), quote()].map(appPaysFees)).toEqual([true, false, false]);
   });
 });

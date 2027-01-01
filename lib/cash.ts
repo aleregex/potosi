@@ -1,5 +1,6 @@
 /** What the app decides by itself about bolivianos: the key, its one corridor, and how an order is told. Pollar does the rest. */
-import type { RampDirection, RampOrder, RampRoute } from "@pollar/core";
+import type { RampDirection, RampOrder, RampQuote, RampRoute } from "@pollar/core";
+import { SCALE } from "@/lib/potosi/units";
 
 /** What every publishable key of a Pollar app on mainnet starts with. */
 const MAINNET_KEY = "pub_mainnet_";
@@ -59,6 +60,38 @@ export function legFacts(leg: Leg): { paid: string; received: string; settled: b
     hashes: [...hashes].map((hash) => ({ hash, ...whereIs(hash) })),
   };
 }
+
+/** The most decimals of USDC on Polygon, where every order passes: one more could not be moved. */
+const MOVED = 10n;
+/** Of a balance, what an order can take. Under a millionth of a dollar stays. */
+export const movable = (usdc: bigint): bigint => usdc - (usdc % MOVED);
+
+/** An amount as Pollar takes it, an exact decimal: "50", "0.6". */
+export function plainAmount(amount: bigint): string {
+  const fraction = (amount % SCALE).toString().padStart(7, "0").replace(/0+$/, "");
+  return `${amount / SCALE}${fraction === "" ? "" : `.${fraction}`}`;
+}
+
+/** Pollar's amount as the page's language writes it, with every digit. What is not a plain decimal is left as it came. */
+export function localAmount(amount: string, locale: string): string {
+  const [, whole, fraction] = /^(\d+)(?:\.(\d+))?$/.exec(amount) ?? [];
+  if (whole === undefined) return amount;
+  const grouped = BigInt(whole).toLocaleString(locale);
+  return fraction === undefined || /^0*$/.test(fraction) ? grouped : `${grouped}${locale === "en" ? "." : ","}${fraction}`;
+}
+
+/** Whether every cost that the quote names is the app's and none the visitor's. With no cost named there is nothing to say. */
+export function appPaysFees(quote: Pick<RampQuote, "legs">): boolean {
+  const payers = quote.legs.flatMap(({ providerFees, fees }) => [...(providerFees ?? []), ...(fees ?? [])]).map((fee) => (typeof fee === "object" && fee !== null && "payer" in fee ? fee.payer : null));
+  return payers.length > 0 && payers.every((payer) => payer === "APPLICATION");
+}
+
+const ENDED: readonly RampOrder["state"][] = ["completed", "failed", "refunded"];
+/** Whether there is still something to do or to wait for. */
+export const isOpen = ({ state }: Pick<RampOrder, "state">): boolean => !ENDED.includes(state);
+
+/** Where an order is followed from the home: in the sheet of its side. */
+export const orderPath = ({ id, direction }: Pick<RampOrder, "id" | "direction">): string => `/${direction === "ONRAMP" ? "receive" : "send"}/local/${encodeURIComponent(id)}`;
 
 /** An amount for one line: two decimals, cut and not rounded. Under a cent, all of it. */
 const brief = (amount: string): string => (Number(amount) < 0.01 ? amount : amount.replace(/(\.\d\d)\d+$/, "$1"));
