@@ -66,8 +66,9 @@ export class EventHistory {
     let log = this.accounts.get(account);
     if (log === undefined) {
       const { vault, bond, ptsi, desk } = network.deployment;
-      const contracts = desk === null ? [vault, bond] : [vault, bond, desk.contractId];
-      log = new EventLog(network, (start, end) => network.contractEvents(contracts, start, end, account, ptsi), (event) => (String(event.contractId) === ptsi ? decodeTransfer : decodeEvent)(event));
+      // A bond that is a classic asset has no faucet: what its own contract says is not about this app.
+      const contracts = network.deployment.classicBond !== null ? [vault] : desk === null ? [vault, bond] : [vault, bond, desk.contractId];
+      log = new EventLog(network, (start, end) => network.contractEvents(contracts, start, end, account, ptsi), (event) => (String(event.contractId) === ptsi ? decodeTransfer : decodeEvent)(event, network.deployment.explorer));
       this.accounts.set(account, log);
     }
     return log.read();

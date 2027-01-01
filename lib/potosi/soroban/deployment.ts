@@ -1,4 +1,5 @@
-/** The deployed contracts, read from `deployments/testnet.json` at build time. */
+/** The deployed contracts, read from `deployments/testnet.json` and `deployments/mainnet.json` at build time. */
+import mainnet from "../../../deployments/mainnet.json";
 import deployment from "../../../deployments/testnet.json";
 import { isNetworkAddress } from "../address.ts";
 import { isNextRelease } from "../release.ts";
@@ -10,6 +11,10 @@ export interface OracleInfo {
 }
 
 export interface Deployment {
+  /** The public explorer of its network. */
+  explorer: string;
+  /** The bond as a classic asset, `CODE:ISSUER`, which an account needs a trustline for. null for a bond that is a contract of ours. */
+  classicBond: string | null;
   bond: string;
   price: string;
   ptsi: string;
@@ -73,7 +78,11 @@ export function recordedHelper(from: object): string | null {
 /** The project's helper, which a scheduled job runs: `helper.address` of `deployments/testnet.json`. null while there is none. */
 export const hostedHelper = () => recordedHelper(deployment);
 
+const EXPLORER = "https://stellar.expert/explorer/testnet";
+
 export const TESTNET_DEPLOYMENT: Deployment = {
+  explorer: EXPLORER,
+  classicBond: null,
   bond: deployment.bond.contractId,
   price: deployment.price.contractId,
   ptsi: deployment.ptsi.contractId,
@@ -88,17 +97,49 @@ export const TESTNET_DEPLOYMENT: Deployment = {
   swapUsdc: deployment.markets.soroswap.usdc,
 };
 
-const EXPLORER = "https://stellar.expert/explorer/testnet";
+/** The contracts on mainnet: real money, small caps and no audit (docs/mainnet.md). Nothing there is a stand-in, so there is no desk and no lending pool. */
+export const MAINNET_DEPLOYMENT: Deployment = {
+  explorer: "https://stellar.expert/explorer/public",
+  classicBond: mainnet.bond.asset,
+  bond: mainnet.bond.contractId,
+  price: mainnet.price.contractId,
+  ptsi: mainnet.ptsi.contractId,
+  vault: mainnet.vault.contractId,
+  // The same code as testnet's, which its hashes say.
+  marketPrices: isNextRelease(deployment) && mainnet.price.wasmSha256 === deployment.price.wasmSha256 && mainnet.vault.wasmSha256 === deployment.vault.wasmSha256,
+  oracles: Object.entries(mainnet.oracles).map(([name, contractId]) => ({ contractId, name })),
+  payee: mainnet.accounts.admin,
+  market: { pair: mainnet.markets.ptsiUsdcPair, usdc: mainnet.markets.usdc },
+  lending: null,
+  desk: null,
+  swapRouter: mainnet.markets.soroswapRouter,
+  swapUsdc: mainnet.markets.usdc,
+};
 
-export const transactionUrl = (hash: string) => `${EXPLORER}/tx/${hash}`;
+/** The pages of a public explorer. */
+export const explorerLinks = (explorer: string) => ({
+  transaction: (hash: string) => `${explorer}/tx/${hash}`,
+  contract: (contractId: string) => `${explorer}/contract/${contractId}`,
+  account: (address: string) => `${explorer}/account/${address}`,
+  /** `asset` is `CODE:ISSUER`. */
+  asset: (asset: string) => `${explorer}/asset/${asset.replace(":", "-")}`,
+});
+
+/** The same on testnet, for the pages that are only about it. */
+const { transaction: transactionUrl, contract: contractUrl, account: accountUrl } = explorerLinks(EXPLORER);
+export { transactionUrl, contractUrl, accountUrl };
 /** The same transaction as data: the explorer's page is empty until its scripts run. */
 export const transactionJsonUrl = (hash: string) => `${TESTNET_URLS.horizon}/transactions/${hash}`;
-export const contractUrl = (contractId: string) => `${EXPLORER}/contract/${contractId}`;
-export const accountUrl = (address: string) => `${EXPLORER}/account/${address}`;
 
 /** Public testnet services (https://developers.stellar.org/docs/networks). Each can be overridden at build time. */
 export const TESTNET_URLS = {
   rpc: process.env.NEXT_PUBLIC_POTOSI_RPC_URL || "https://soroban-testnet.stellar.org",
   horizon: process.env.NEXT_PUBLIC_POTOSI_HORIZON_URL || "https://horizon-testnet.stellar.org",
   friendbot: process.env.NEXT_PUBLIC_POTOSI_FRIENDBOT_URL || "https://friendbot.stellar.org",
+};
+
+/** Public mainnet services. Each can be overridden at build time. */
+export const MAINNET_URLS = {
+  rpc: process.env.NEXT_PUBLIC_POTOSI_MAINNET_RPC_URL || "https://mainnet.sorobanrpc.com",
+  horizon: process.env.NEXT_PUBLIC_POTOSI_MAINNET_HORIZON_URL || "https://horizon.stellar.org",
 };

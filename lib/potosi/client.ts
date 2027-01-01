@@ -9,7 +9,7 @@ import type { ActivityFeed, Usage } from "./activity";
 import type { Bridge } from "./bridge";
 import type { Desk, Purchase } from "./desk";
 import type { Lending, LendingAction, LendingChange, LendingReceipt } from "./lending";
-import type { ErrorName } from "./errors";
+import { PotosiError, type ErrorName } from "./errors";
 import type { ExitTerms } from "./exiting";
 import type { OracleReading } from "./pricing";
 
@@ -207,6 +207,22 @@ export interface Receipt {
   explorerUrl: string | null;
 }
 
+/** PTSI against a cap. */
+export interface Used {
+  cap: bigint;
+  used: bigint;
+}
+
+export interface Standing {
+  account: Used;
+  /** Every debt, and the PTSI that the vault paid for bonds. */
+  total: Used;
+  /** The most PTSI that both caps still leave to this account, whatever its bonds allow. */
+  room: bigint;
+  /** Whether the account can hold the bond, which is a classic asset there. */
+  trustsBond: boolean;
+}
+
 export interface PotosiClient {
   readonly mode: Mode;
   /** The key that signs. A call only passes authorization for this address. */
@@ -250,6 +266,10 @@ export interface PotosiClient {
   /** Whether somebody reported the loan of `user` over the close line, and the wait that the vault has. */
   closeClock(user: Address): Promise<CloseClock>;
   balances(address: Address): Promise<Balances>;
+  /** The vault's caps and how much of them is used, where they are small enough to meet: on mainnet. null anywhere else. */
+  standing(user: Address): Promise<Standing | null>;
+  /** Lets this client's account hold the bond, where that needs a trustline: on mainnet. */
+  trustBond(): Promise<void>;
   price(): Promise<PriceInfo>;
   limit(user: Address): Promise<Limit>;
   /** The most bonds `user` can take back to the wallet right now: all of them without a debt, else those the debt does not need. */
@@ -320,6 +340,14 @@ export abstract class BaseClient implements PotosiClient {
   abstract buyBonds(user: Address, usdc: bigint, minBonds: bigint): Promise<Purchase>;
   abstract takeTestUsdc(user: Address, amount: bigint): Promise<void>;
   abstract bridge(user: Address | null): Promise<Bridge>;
+
+  async standing(user: Address): Promise<Standing | null> {
+    void user;
+    return null;
+  }
+  async trustBond(): Promise<void> {
+    throw new PotosiError("NotAvailable");
+  }
 
   deposit(user: Address, amount: bigint) {
     return this.submit({ kind: "deposit", user, amount });

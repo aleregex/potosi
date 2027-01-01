@@ -5,6 +5,8 @@ export * from "./bridge";
 export * from "./client";
 export * from "./close-line";
 export * from "./config";
+export * from "./networks";
+export * from "./network-choice";
 export * from "./describe";
 export * from "./desk";
 export * from "./entry";

@@ -8,11 +8,10 @@
  * the way to load them (app/pollar-client.ts), so that they are downloaded only
  * where somebody signs in, and the published client does not need them.
  */
-import { FeeBumpTransaction, Networks, TransactionBuilder, type Transaction } from "@stellar/stellar-sdk";
+import { FeeBumpTransaction, TransactionBuilder, type Transaction } from "@stellar/stellar-sdk";
 import type { PollarAccess, PollarQuestion, PollarSession, PollarSignIn, PollarStep, PollarWallet, PollarWay } from "../backend";
 import type { Address } from "../client";
 import { PotosiError, isPotosiError, type ErrorName } from "../errors";
-import { transactionUrl } from "./deployment";
 import { sleep, type SorobanNetwork, type TransactionSigner } from "./network";
 import type { Signers } from "./signer";
 import type { SessionStore } from "./store";
@@ -58,7 +57,7 @@ export interface PollarOptions {
   network: SorobanNetwork;
   session: SessionStore;
   load: () => Promise<PollarSdk>;
-  /** Whether the account is on testnet. */
+  /** Whether the account is on the network. */
   exists(address: Address): Promise<boolean>;
   /** The account's own XLM, in stroops. */
   xlm(address: Address): Promise<bigint>;
@@ -147,9 +146,9 @@ function signInError({ previousStep, errorCode, code }: AuthNow): PotosiError {
 const hex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 
 /** Whether the signed envelope holds the transaction that was asked for, inside a fee bump or not. */
-function signsTheSame(asked: Transaction, signedXdr: string): boolean {
+function signsTheSame(asked: Transaction, signedXdr: string, passphrase: string): boolean {
   try {
-    const signed = TransactionBuilder.fromXdr(signedXdr, Networks.TESTNET);
+    const signed = TransactionBuilder.fromXdr(signedXdr, passphrase);
     return hex((signed instanceof FeeBumpTransaction ? signed.innerTransaction : signed).hash()) === hex(asked.hash());
   } catch {
     return false;
@@ -246,7 +245,7 @@ export function pollarAccounts({
           // A wallet of the visitor's says no without a code.
           throw await because(address, pollarError(outcome, way === "wallet" ? "WalletDeclined" : "SignInUnavailable"));
         }
-        if (!signsTheSame(transaction, outcome.signedXdr)) throw new PotosiError("SignInRefused", "What came back signed was not what was asked.");
+        if (!signsTheSame(transaction, outcome.signedXdr, network.info.passphrase)) throw new PotosiError("SignInRefused", "What came back signed was not what was asked.");
         // Never paid for with money from somewhere else without saying so: the visitor would not know who paid.
         if (outcome.sponsored === false && !(await canPay(address, transaction))) throw new PotosiError("FeeNotCovered");
         signed.set(transaction, { xdr: outcome.signedXdr, token: outcome.submissionToken });
@@ -260,7 +259,7 @@ export function pollarAccounts({
         if (sent.status === "cosign_pending") throw new PotosiError("SignInRefused");
         const code = codeOf(sent);
         // No clear answer does not mean that it was not sent.
-        if (sent.status !== "error" || code === undefined || UNKNOWN_END.includes(code)) throw new PotosiError("Unconfirmed", `Check it at ${transactionUrl(hex(transaction.hash()))} before trying again.`);
+        if (sent.status !== "error" || code === undefined || UNKNOWN_END.includes(code)) throw new PotosiError("Unconfirmed", `Check it at ${network.transactionUrl(hex(transaction.hash()))} before trying again.`);
         throw await because(address, pollarError(sent));
       },
     };
@@ -312,7 +311,7 @@ export function pollarAccounts({
     });
   }
 
-  /** Waits until the account can be used: its wallet made, and on testnet. */
+  /** Waits until the account can be used: its wallet made, and on the network. */
   async function prepared(sdk: PollarSdk, onStep: (step: PollarStep) => void): Promise<Address> {
     onStep("creating");
     if (sdk.getWallet() === null) await sdk.createWallet();
