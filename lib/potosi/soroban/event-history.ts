@@ -4,7 +4,7 @@
  */
 import type { Activity } from "../activity";
 import type { OfficialValue } from "../client";
-import { decodeEvent, decodeReport, decodeTransfer, ledgerChunks } from "./events";
+import { decodeEvent, decodeMove, decodeReport, decodeTransfer, joinMoves, ledgerChunks, type TokenMove } from "./events";
 import type { ContractEvents, SorobanNetwork } from "./network";
 
 /** Ledgers read again, because the nodes of the public RPC are not all at the same one. */
@@ -56,22 +56,41 @@ class EventLog<T> {
 
 export class EventHistory {
   private readonly accounts = new Map<string, EventLog<Activity>>();
+  private readonly traders = new Map<string, EventLog<Activity | TokenMove>>();
   private values: EventLog<OfficialValue> | null = null;
 
   constructor(private readonly network: SorobanNetwork) {}
 
   /** What the vault did for one account, the test bonds it was given or bought, and the dollars it sent and received. */
-  account(account: string): Promise<PastEvents<Activity>> {
+  async account(account: string): Promise<PastEvents<Activity>> {
     const { network } = this;
+    if (network.deployment.classicBond !== null) return this.trader(account);
     let log = this.accounts.get(account);
     if (log === undefined) {
       const { vault, bond, ptsi, desk } = network.deployment;
-      // A bond that is a classic asset has no faucet: what its own contract says is not about this app.
-      const contracts = network.deployment.classicBond !== null ? [vault] : desk === null ? [vault, bond] : [vault, bond, desk.contractId];
+      const contracts = desk === null ? [vault, bond] : [vault, bond, desk.contractId];
       log = new EventLog(network, (start, end) => network.contractEvents(contracts, start, end, account, ptsi), (event) => (String(event.contractId) === ptsi ? decodeTransfer : decodeEvent)(event, network.deployment.explorer));
       this.accounts.set(account, log);
     }
     return log.read();
+  }
+
+  /**
+   * The same where the bond is a classic asset: it has no faucet, and it is
+   * bought and sold with no event of ours. What the tokens say of each
+   * transaction is put together into the swap that it was.
+   */
+  private async trader(account: string): Promise<PastEvents<Activity>> {
+    const { network } = this;
+    const { deployment } = network;
+    const { vault, bond, ptsi, swapUsdc } = deployment;
+    let log = this.traders.get(account);
+    if (log === undefined) {
+      log = new EventLog(network, (start, end) => network.contractEvents(vault, start, end, account, [ptsi, bond, swapUsdc]), (event) => (String(event.contractId) === vault ? decodeEvent(event, deployment.explorer) : decodeMove(event, account, deployment)));
+      this.traders.set(account, log);
+    }
+    const past = await log.read();
+    return { ...past, items: joinMoves(past.items) };
   }
 
   /** The official values the price contract was given. */

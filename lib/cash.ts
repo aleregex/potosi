@@ -29,16 +29,21 @@ export function bolivianRoutes(direction: RampDirection, routes: readonly RampRo
 
 export interface ChainHash {
   hash: string;
+  /** The network it is of. null where its form does not say. */
+  chain: "Stellar" | "Polygon" | null;
   /** null where the hash is of a network that this screen has no explorer for. */
   url: string | null;
 }
 
 /** A hash says by its form which network it is of. */
-function explorerOf(hash: string): string | null {
-  if (/^[0-9a-f]{64}$/i.test(hash)) return `https://stellar.expert/explorer/public/tx/${hash}`;
-  if (/^0x[0-9a-f]{64}$/i.test(hash)) return `https://polygonscan.com/tx/${hash}`;
-  return null;
+function whereIs(hash: string): Pick<ChainHash, "chain" | "url"> {
+  if (/^[0-9a-f]{64}$/i.test(hash)) return { chain: "Stellar", url: `https://stellar.expert/explorer/public/tx/${hash}` };
+  if (/^0x[0-9a-f]{64}$/i.test(hash)) return { chain: "Polygon", url: `https://polygonscan.com/tx/${hash}` };
+  return { chain: null, url: null };
 }
+
+/** The first eight and the last six of a hash, to tell it apart from others. */
+export const hashEnds = (hash: string): string => (hash.length <= 18 ? hash : `${hash.slice(0, hash.startsWith("0x") ? 10 : 8)}…${hash.slice(-6)}`);
 
 type Leg = RampOrder["legs"][number];
 
@@ -51,8 +56,19 @@ export function legFacts(leg: Leg): { paid: string; received: string; settled: b
     paid: `${leg.amountInActual ?? leg.amountInPlanned} ${sideOf(leg.from)}`,
     received: `${leg.amountOutActual ?? leg.amountOutPlanned} ${sideOf(leg.to)}`,
     settled: leg.amountInActual !== null && leg.amountOutActual !== null,
-    hashes: [...hashes].map((hash) => ({ hash, url: explorerOf(hash) })),
+    hashes: [...hashes].map((hash) => ({ hash, ...whereIs(hash) })),
   };
+}
+
+/** An amount for one line: two decimals, cut and not rounded. Under a cent, all of it. */
+const brief = (amount: string): string => (Number(amount) < 0.01 ? amount : amount.replace(/(\.\d\d)\d+$/, "$1"));
+
+/** The whole of an order in two short amounts: what is paid first and what arrives last. */
+export function orderEnds({ legs }: RampOrder): { paid: string; received: string } | null {
+  const [first, last] = [legs[0], legs.at(-1)];
+  if (first === undefined || last === undefined) return null;
+  const unit = (side: Leg["from"]) => (side.kind === "fiat" ? side.currency : side.code);
+  return { paid: `${brief(first.amountInActual ?? first.amountInPlanned)} ${unit(first.from)}`, received: `${brief(last.amountOutActual ?? last.amountOutPlanned)} ${unit(last.to)}` };
 }
 
 /** An order as text to keep: its number, its state, its amounts and its transactions. Nothing about who is paid. */

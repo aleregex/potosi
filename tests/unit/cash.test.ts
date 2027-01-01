@@ -66,10 +66,10 @@ describe("an order", () => {
 
   it("links each transaction once, to the explorer of its network", () => {
     expect(legFacts(order.legs[1]).hashes).toEqual([
-      { hash: STELLAR_HASH, url: `https://stellar.expert/explorer/public/tx/${STELLAR_HASH}` },
-      { hash: POLYGON_HASH, url: `https://polygonscan.com/tx/${POLYGON_HASH}` },
+      { hash: STELLAR_HASH, chain: "Stellar", url: `https://stellar.expert/explorer/public/tx/${STELLAR_HASH}` },
+      { hash: POLYGON_HASH, chain: "Polygon", url: `https://polygonscan.com/tx/${POLYGON_HASH}` },
     ]);
-    expect(legFacts({ ...order.legs[0], onchainTxHash: "javascript:alert(1)" }).hashes).toEqual([{ hash: "javascript:alert(1)", url: null }]);
+    expect(legFacts({ ...order.legs[0], onchainTxHash: "javascript:alert(1)" }).hashes).toEqual([{ hash: "javascript:alert(1)", chain: null, url: null }]);
   });
 
   it("is copied with its number, state, amounts and transactions, and nothing else it may carry", () => {

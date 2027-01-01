@@ -36,6 +36,8 @@ export interface Deployment {
   /** Soroswap's router and the test USDC of its swap pool. */
   swapRouter: string;
   swapUsdc: string;
+  /** The same USDC as a classic asset, `CODE:ISSUER`, where people bring and take their own. null for a test one. */
+  classicUsdc: string | null;
 }
 
 /** The network of these contracts, as wallets write it: "Testnet". */
@@ -95,6 +97,7 @@ export const TESTNET_DEPLOYMENT: Deployment = {
   desk: recordedDesk(deployment),
   swapRouter: deployment.markets.soroswap.router,
   swapUsdc: deployment.markets.soroswap.usdc,
+  classicUsdc: null,
 };
 
 /** The contracts on mainnet: real money, small caps and no audit (docs/mainnet.md). Nothing there is a stand-in, so there is no desk and no lending pool. */
@@ -114,6 +117,8 @@ export const MAINNET_DEPLOYMENT: Deployment = {
   desk: null,
   swapRouter: mainnet.markets.soroswapRouter,
   swapUsdc: mainnet.markets.usdc,
+  // Circle's, whose contract is the one on record: a test works the address out.
+  classicUsdc: "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
 };
 
 /** The most PTSI that the vault on mainnet lets one account owe, and issues in all. No key can change them. */

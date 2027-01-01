@@ -1,7 +1,7 @@
 /** What Horizon knows of an account: whether it exists, and the XLM it holds. */
 import type { Address } from "../client";
 import { PotosiError } from "../errors";
-import { SCALE } from "../units";
+import { parseAmount } from "../units";
 import type { SorobanNetwork } from "./network";
 
 export function horizonAccounts(network: SorobanNetwork, horizonUrl: string) {
@@ -19,8 +19,7 @@ export function horizonAccounts(network: SorobanNetwork, horizonUrl: string) {
     async xlm(address: Address): Promise<bigint> {
       const response = await account(address);
       const { balances } = (await response.json()) as { balances: Array<{ asset_type: string; balance: string }> };
-      const [whole, decimals = ""] = (balances.find(({ asset_type }) => asset_type === "native")?.balance ?? "0").split(".");
-      return BigInt(whole) * SCALE + BigInt(decimals.padEnd(7, "0"));
+      return parseAmount(balances.find(({ asset_type }) => asset_type === "native")?.balance ?? "0") ?? 0n;
     },
   };
 }

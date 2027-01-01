@@ -24,7 +24,6 @@ import {
 import { SCALE } from "../units";
 import {
   encodeAddress,
-  encodeAmount,
   encodeAsset,
   hostError,
   readAmount,
@@ -35,14 +34,13 @@ import {
   readPoolReserve,
 } from "./codec";
 import type { Invocation, SorobanNetwork } from "./network";
+import { quoteSwap, swapCall } from "./router";
 import type { Signers } from "./signer";
 
 /** The pool's error numbers are four digits; a token's are small. */
 const FIRST_POOL_ERROR = 1000;
 /** A Stellar asset contract's refusal of an account that cannot hold the asset yet. */
 const NO_TRUSTLINE = 13;
-/** How long a swap stays valid. */
-const SWAP_SECS = 300;
 
 /** A token balance, or null when the token refuses to answer for this account. */
 export async function balanceOrNull(network: SorobanNetwork, token: string, account: Address): Promise<bigint | null> {
@@ -121,7 +119,7 @@ interface Prepared {
 
 /** Works out the call of an action and asks the pool whether it would accept it. Sends nothing. */
 export async function prepareLending(network: SorobanNetwork, signer: Address, action: LendingAction): Promise<Prepared> {
-  const { lending, ptsi, swapRouter } = network.deployment;
+  const { lending, ptsi } = network.deployment;
   const { kind, user, amount } = action;
   if (signer !== user) throw new PotosiError("NotAuthorized");
   if (lending === null) throw new PotosiError("NotAvailable");
@@ -134,23 +132,10 @@ export async function prepareLending(network: SorobanNetwork, signer: Address, a
   let invocation: Invocation;
   let received = 0n;
   if (kind === "interest") {
-    const path = nativeToScVal([Asset.native().contractId(network.info.passphrase), usdc], { type: ["address", "address"] });
-    const quoted = await network.view(swapRouter, "router_get_amounts_out", [encodeAmount(amount), path]);
-    if (!Array.isArray(quoted)) throw new PotosiError("NetworkUnavailable");
-    received = readAmount(quoted[1]);
-    const deadline = (await network.ledgerTime()) + SWAP_SECS;
-    invocation = {
-      contractId: swapRouter,
-      method: "swap_exact_tokens_for_tokens",
-      args: [
-        encodeAmount(amount),
-        // At least 95% of the quote, as blend:demo asks.
-        encodeAmount((received * 95n) / 100n),
-        path,
-        encodeAddress(user),
-        nativeToScVal(BigInt(deadline), { type: "u64" }),
-      ],
-    };
+    const swap = { from: Asset.native().contractId(network.info.passphrase), to: usdc, amount };
+    received = await quoteSwap(network, swap);
+    // At least 95% of the quote, as blend:demo asks.
+    invocation = await swapCall(network, { ...swap, least: (received * 95n) / 100n, user });
   } else {
     const type = { supply: REQUEST.supplyCollateral, borrow: REQUEST.borrow, repay: REQUEST.repay, withdraw: REQUEST.withdrawCollateral }[kind];
     const asset = kind === "supply" || kind === "withdraw" ? ptsi : usdc;

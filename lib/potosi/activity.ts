@@ -18,6 +18,9 @@ export type ActivityKind =
   | "settle"
   | "withdraw"
   | "sell"
+  | "sell_usdc"
+  | "to_usdc"
+  | "to_ptsi"
   | "redeem"
   | "redeem_from"
   | "close"
@@ -49,7 +52,7 @@ export interface Activity {
   account: Address | null;
   /** The main amount: bonds or dollars, whichever `kind` moves. */
   amount: bigint | null;
-  /** The other side of an exchange: dollars for a sale, bonds for a swap or a close, USDC for bonds bought at the desk. */
+  /** The other side of an exchange: dollars for a sale, bonds for a swap or a close, USDC for bonds bought or sold for it. */
   other: bigint | null;
   /** The other account whose bonds it moved, and by how many: the loan a swap took them from, or whoever closed a loan. */
   counterpart?: { account: Address; bonds: bigint };
@@ -75,6 +78,7 @@ export function bondsMovedFor({ kind, account, amount, other, counterpart }: Act
     case "buy":
       return aside + (amount ?? 0n);
     case "sell":
+    case "sell_usdc":
     case "loss_booked":
       return aside - (amount ?? 0n);
     case "redeem":
@@ -195,6 +199,12 @@ export function activityText({ kind, amount, other, on }: Activity): string {
       return `Took out ${a} bonds`;
     case "sell":
       return `Sold ${a} bonds for ${b} dollars`;
+    case "sell_usdc":
+      return `Sold ${a} bonds for ${b} USDC`;
+    case "to_usdc":
+      return `Changed ${a} dollars into ${b} USDC`;
+    case "to_ptsi":
+      return `Changed ${a} USDC into ${b} dollars`;
     case "redeem":
       return `Swapped ${a} dollars for ${b} bonds`;
     case "redeem_from":

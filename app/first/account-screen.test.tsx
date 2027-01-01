@@ -99,7 +99,8 @@ describe("Home", () => {
   it("offers no test bonds where there is no faucet", async () => {
     renderScreen(<AccountScreen />, { backend: { ...mockBackend(worldWith("nothing")), mode: "mainnet", demo: null } });
     await screen.findByTestId("held");
-    expect(accents()).toEqual([]);
+    // On mainnet it starts with money of one's own.
+    expect(accents()).toEqual(["go-receive"]);
     expect(screen.getByTestId("home-earn-link")).toBeTruthy();
   });
 

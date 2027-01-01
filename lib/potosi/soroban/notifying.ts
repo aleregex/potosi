@@ -36,6 +36,9 @@ export function notifyingClients({ network, session, setup, signers, past, chang
     override takeTestUsdc(...args: Parameters<SorobanClient["takeTestUsdc"]>) {
       return telling(super.takeTestUsdc(...args));
     }
+    override exchange(...args: Parameters<SorobanClient["exchange"]>) {
+      return telling(super.exchange(...args));
+    }
     override trustBond() {
       return telling(super.trustBond());
     }

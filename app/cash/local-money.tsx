@@ -12,7 +12,7 @@ import { goToMainnet } from "@/app/ui/network-switch";
 import { Notice } from "@/app/ui/primitives";
 import { cashKey } from "@/lib/cash";
 import { mainnetOn } from "@/lib/potosi";
-import { Order, useOrders } from "./orders";
+import { OrderLine, useOrders } from "./orders";
 
 function Loading() {
   return <p role="status" className="text-small text-muted">{useCopy().copy.cash.loading}</p>;
@@ -98,9 +98,11 @@ function LastOrders({ apiKey }: { apiKey: string }) {
     <section data-testid="home-orders" className="flex flex-col gap-2">
       <h2 className="text-lead font-semibold">{t.home}</h2>
       {failed ? <p className="text-small text-muted">{t.unread}</p> : null}
-      <ul className="flex flex-col gap-3">
-        {orders?.slice(0, LAST).map((order) => <Order key={order.id} order={order} />)}
-      </ul>
+      {orders === null || orders.length === 0 ? null : (
+        <ul className="border border-edge bg-surface">
+          {orders.slice(0, LAST).map((order) => <OrderLine key={order.id} order={order} />)}
+        </ul>
+      )}
     </section>
   );
 }

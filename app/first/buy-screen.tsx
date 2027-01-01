@@ -9,8 +9,8 @@ import { fill } from "@/lib/i18n";
 import { TEST_USDC, bondsFor, bondsFromFaucet, capabilitiesOf, formatWhole, isPotosiError, leastBonds, mostToSpend, moveBonds, type Desk } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { AmountField, useAmount } from "./amount-field";
+import { BuyBondScreen } from "./exchange-screen";
 import { useFigures } from "./figures";
-import { GetUstry } from "./get-ustry";
 import { useHandOver } from "./instead";
 import { OperationSteps, useHeld } from "./operation-steps";
 import { ButtonLink, Lead, Line, Screen, Title, Waiting } from "./parts";
@@ -25,9 +25,9 @@ type OpenDesk = Extract<Desk, { available: true }>;
 type BuyVisit = Visit & { desk: OpenDesk };
 type Hold = ReturnType<typeof useHeld>["hold"];
 
-/** Where bonds come from: on mainnet they are bought elsewhere. */
+/** Where bonds come from: on mainnet they are bought on Stellar's own exchange. */
 export function BuyScreen() {
-  return capabilitiesOf(usePotosi().mode).testMoney ? <DeskScreen /> : <GetUstry />;
+  return capabilitiesOf(usePotosi().mode).bondExchange ? <BuyBondScreen /> : <DeskScreen />;
 }
 
 /** Test bonds for test USDC, from the desk that stands in for the issuer's. Where there is no desk nothing is said of it: the visit goes to the bonds. */

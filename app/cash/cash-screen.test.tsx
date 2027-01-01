@@ -125,7 +125,7 @@ describe("receiving and sending from the home", () => {
   it("counts on the home the USDC of the wallet", async () => {
     turnOn();
     const { backend, account } = onMainnet("pollar");
-    const standing = { account: { cap: 0n, used: 0n }, total: { cap: 0n, used: 0n }, room: 0n, trustsBond: false, usdc: 5n * SCALE };
+    const standing = { account: { cap: 0n, used: 0n }, total: { cap: 0n, used: 0n }, room: 0n, trustsBond: false, trustsUsdc: true, usdc: 5n * SCALE };
     const client = backend.client;
     backend.client = (who) => Object.assign(client(who), { standing: async () => standing });
     renderScreen(<AccountScreen />, { backend, account });
@@ -142,6 +142,11 @@ describe("receiving and sending from the home", () => {
     fake.client.listRampOrders.mockResolvedValue({ orders: [order] });
     const shown = renderScreen(<AccountScreen />, onMainnet("pollar"));
     expect((await screen.findByTestId("home-orders")).textContent).toContain("order-1");
+    // One line, closed: the number and the transactions are inside.
+    expect(screen.getByTestId("cash-order-amounts").textContent).toBe("20 BOB → 1.66 USDC");
+    expect(screen.getByTestId("cash-order").querySelector("details")?.open).toBe(false);
+    const link = screen.getByTestId("cash-order-hashes").querySelector("a")!;
+    expect([link.textContent, link.title]).toEqual(["Stellarabababab…ababab↗", HASH]);
     shown.unmount();
     fake.client.listRampOrders.mockClear().mockResolvedValue({ orders: [] });
     renderScreen(<AccountScreen />, onMainnet("pollar"));
@@ -218,7 +223,7 @@ describe("Pollar on mainnet", () => {
     renderScreen(<CashPollar apiKey={KEY} />);
     const shown = await screen.findByTestId("cash-order");
     for (const part of ["order-1", "Waiting for the payment", "20 BOB → 1.665 USDC (STELLAR) (planned)"]) expect(shown.textContent).toContain(part);
-    expect(screen.getByRole("link", { name: HASH }).getAttribute("href")).toBe(`https://stellar.expert/explorer/public/tx/${HASH}`);
+    expect(screen.getByRole("link", { name: `Stellar ${HASH}` }).getAttribute("href")).toBe(`https://stellar.expert/explorer/public/tx/${HASH}`);
     expect(JSON.stringify({ ...window.localStorage })).not.toContain("order-1");
   });
 

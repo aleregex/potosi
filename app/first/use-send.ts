@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { usePotosi } from "@/app/potosi-provider";
-import { PENDING_MS, PotosiError, browserStore, clearPending, isPotosiError, keepMemo, landed, memoIn, memoryStore, memosText, parseMemos, prefixed, readPending, receiptOf, saveMemo, savePending, tabStore, type Activity, type KeyValueStore, type Mode, type Pending } from "@/lib/potosi";
+import { PENDING_MS, PotosiError, browserStore, clearPending, isPotosiError, keepMemo, landed, memoIn, memoryStore, memosText, parseMemos, prefixed, readPending, receiptOf, saveMemo, savePending, tabStore, type Activity, type ExchangeKind, type KeyValueStore, type Mode, type Pending } from "@/lib/potosi";
 import type { Visit } from "./use-statement";
 
 export const LOOK_EVERY_MS = 2_500;
@@ -76,8 +76,8 @@ export function useForget(): () => void {
   };
 }
 
-/** What is sent. A purchase says what USDC there was before it, which the statement does not have. */
-type Sent = { kind: Exclude<Pending["kind"], "buy" | "send">; amount: bigint } | { kind: "buy"; amount: bigint; before: bigint } | { kind: "send"; amount: bigint; to: string; memo: string };
+/** What is sent. A purchase and a swap say what there was before them of what they give, which the statement does not have. */
+type Sent = { kind: Exclude<Pending["kind"], "buy" | "send" | ExchangeKind>; amount: bigint } | { kind: "buy" | ExchangeKind; amount: bigint; before: bigint } | { kind: "send"; amount: bigint; to: string; memo: string };
 
 /**
  * Sends one operation of the account and returns the address of its receipt.
@@ -117,7 +117,7 @@ export function useSend({ client, account, statement }: Visit): (what: Sent, act
         return receiptOf(client, earlier);
       }
     }
-    const before = what.kind === "buy" ? what.before : kind === "deposit" || kind === "withdraw" ? statement.kept : kind === "sell" ? statement.bonds : kind === "exit" || kind === "send" ? account.balances.ptsi : statement.owed;
+    const before = "before" in what ? what.before : kind === "deposit" || kind === "withdraw" ? statement.kept : kind === "sell" ? statement.bonds : kind === "exit" || kind === "send" ? account.balances.ptsi : statement.owed;
     const write = () => {
       live = Date.now();
       savePending(store, { account: account.address, kind, amount, before, sentAt: live, ...(what.kind === "send" ? { to: what.to, memo: what.memo } : {}) });

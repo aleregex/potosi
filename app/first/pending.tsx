@@ -6,7 +6,7 @@ import { usePotosi } from "@/app/potosi-provider";
 import { Cross, Striking } from "@/app/ui/icons";
 import { useCameFrom } from "@/app/ui/places";
 import { fill } from "@/lib/i18n";
-import { landed, receiptOf, type Pending } from "@/lib/potosi";
+import { EXCHANGES, isExchange, landed, receiptOf, type Pending } from "@/lib/potosi";
 import { ActionButton } from "./action-button";
 import { useFigures } from "./figures";
 import { ButtonLink, Screen, Title } from "./parts";
@@ -56,11 +56,14 @@ function useWatch(pending: Pending | null, { client }: Visit, found: (receipt: s
   return pending !== null && goneAt === pending.sentAt ? "gone" : "waiting";
 }
 
+const GIVEN = { USDC: "usdc", BOND: "bonds", PTSI: "dollars" } as const;
+
 /** What the operation was, in the words of its own button. */
 function useName(): (pending: Pending) => string {
   const { copy } = useCopy();
   const { typed } = useFigures();
   return ({ kind, amount }) => {
+    if (isExchange(kind)) return fill(copy.exchange[kind].submit, { amount: typed[GIVEN[EXCHANGES[kind].gives]](amount) });
     if (kind === "deposit" || kind === "withdraw") return fill(copy.move[kind].submit, { bonds: typed.bonds(amount) });
     if (kind === "sell") return fill(copy.sell.submit, { bonds: typed.bonds(amount) });
     if (kind === "send") return fill(copy.send.submit, { amount: typed.dollars(amount) });
@@ -118,7 +121,7 @@ function OnItsWay({ pending, visit, stay }: { pending: Pending; visit: Visit; st
 }
 
 /** Where each kind of operation is sent from: its screen says how it goes while nobody knows. */
-const PATH: Record<Pending["kind"], string> = { deposit: "/deposit", withdraw: "/withdraw", mint: "/get", repay: "/give-back", buy: "/buy", sell: "/sell", exit: "/exit", send: "/send/address" };
+const PATH: Record<Pending["kind"], string> = { deposit: "/deposit", withdraw: "/withdraw", mint: "/get", repay: "/give-back", buy: "/buy", sell: "/sell", exit: "/exit", send: "/send/address", buy_bond: "/buy", sell_bond: "/sell", to_usdc: "/convert", to_ptsi: "/convert" };
 
 /** The same in one thin line, on the account. A press opens it. Once it is found the figures say it. */
 export function PendingLine({ visit, open }: { visit: Visit; open: (path: string, from: HTMLElement) => void }) {

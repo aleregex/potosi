@@ -1,7 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CopyProvider } from "@/app/copy";
-import { BondsScreen } from "@/app/first/bonds-screen";
 import { LoanScreen } from "@/app/first/loan-screen";
 import { SettingsScreen } from "@/app/first/settings-screen";
 import { usePotosi } from "@/app/potosi-provider";
@@ -151,6 +150,5 @@ describe("what mainnet does not have", () => {
     };
     await seen(<SettingsScreen />, "settings-profile", ["settings-proof", "settings-accounts", "settings-break-it", "settings-advanced"]);
     await seen(<LoanScreen />, "go-give-back", ["row-helper"]);
-    await seen(<BondsScreen />, "buy-bonds", ["go-sell"]);
   });
 });

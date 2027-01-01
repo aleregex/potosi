@@ -435,6 +435,22 @@ export function failureFromEvents(events: SorobanEvent[]): PotosiError {
   return found ?? new PotosiError("TransactionRejected");
 }
 
+/** Why a payment through Stellar's exchange failed, by the name its result has. */
+const PATH_PAYMENT: Record<string, ErrorName> = {
+  under_destmin: "BelowMinimum",
+  too_few_offers: "NoOffers",
+  offer_cross_self: "NoOffers",
+  underfunded: "InsufficientBalance",
+  not_authorized: "AccountFrozen",
+  src_not_authorized: "AccountFrozen",
+};
+
+/** The reason in the result of a failed classic transaction, inside a fee bump or not. null when it is not one of those, and then the events say. */
+export function classicFailure(result: xdr.TransactionResult | undefined): PotosiError | null {
+  const [, why] = (JSON.stringify(result) ?? "").match(/"path_payment_strict_send":"(\w+)"/) ?? [];
+  return why !== undefined && Object.hasOwn(PATH_PAYMENT, why) ? new PotosiError(PATH_PAYMENT[why]) : null;
+}
+
 /** The network's own authorization error in the diagnostics of a failed transaction, as it is usually written. */
 export function authErrorOf(events: SorobanEvent[]): string | null {
   for (const { topics } of events) {

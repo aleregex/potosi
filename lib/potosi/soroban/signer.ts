@@ -2,7 +2,7 @@
  * How an account signs a call and gets it applied. Two kinds exist: the test
  * key kept in this browser (here), and a passkey smart account (./passkey).
  */
-import type { SorobanEvent } from "@stellar/stellar-sdk";
+import type { SorobanEvent, xdr } from "@stellar/stellar-sdk";
 import type { Address } from "../client";
 import type { Confirmed, Invocation, SorobanNetwork } from "./network";
 import type { SessionStore } from "./store";
@@ -18,6 +18,8 @@ export interface AccountSigner {
   send(invocation: Invocation, beforeSending?: (events: SorobanEvent[]) => void): Promise<Confirmed>;
   /** Lets the account hold a classic asset, `CODE:ISSUER`. Absent for contract accounts, which need nothing. */
   trust?(asset: string): Promise<Confirmed>;
+  /** Signs and sends classic operations of the account, such as a payment through Stellar's exchange. Absent for contract accounts. */
+  classic?(operations: xdr.Operation[]): Promise<Confirmed>;
 }
 
 /** The signer of an address, or null when nothing here can sign for it. */
@@ -33,6 +35,7 @@ export function sessionKeySigners(network: SorobanNetwork, session: SessionStore
       dryRun: (invocation) => network.dryRun(address, invocation),
       send: (invocation, beforeSending) => network.invoke(keypair, invocation, beforeSending),
       trust: (asset) => network.trust(keypair, asset),
+      classic: (operations) => network.classic(keypair, operations),
     };
   };
 }

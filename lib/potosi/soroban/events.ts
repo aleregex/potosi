@@ -6,8 +6,9 @@
 import { scValToNative, type rpc } from "@stellar/stellar-sdk";
 import type { Activity, ActivityKind } from "../activity";
 import type { OfficialValue } from "../client";
+import { activityOfExchange, exchangeOf, type Moved } from "../exchange";
 import { readTransferred } from "./codec";
-import { explorerLinks, TESTNET_DEPLOYMENT } from "./deployment";
+import { explorerLinks, TESTNET_DEPLOYMENT, type Deployment } from "./deployment";
 
 /** How many ledgers one request is asked to cover. The public RPC looks through no more than this. */
 export const LEDGERS_PER_REQUEST = 10_000;
@@ -71,6 +72,43 @@ const SHAPES: Record<string, Shape> = {
 };
 
 type EventReply = Pick<rpc.Api.EventResponse, "id" | "topic" | "value" | "ledgerClosedAt" | "txHash">;
+
+/** One token that an account gave or got. By itself it says nothing yet: a swap is at least two of them. */
+export interface TokenMove extends Moved {
+  /** What it is when nothing else of its transaction explains it: dollars sent or received. null for the other tokens, which this app does not list. */
+  alone: Activity | null;
+  id: string;
+  hash: string;
+  account: string;
+  time: number;
+  explorerUrl: string;
+}
+
+export function decodeMove(event: EventReply & Pick<rpc.Api.EventResponse, "contractId">, account: string, { bond, ptsi, swapUsdc, explorer }: Pick<Deployment, "bond" | "ptsi" | "swapUsdc" | "explorer">): TokenMove | null {
+  const sent = decodeTransfer(event, explorer);
+  const contract = String(event.contractId);
+  const token = contract === ptsi ? "PTSI" : contract === bond ? "BOND" : contract === swapUsdc ? "USDC" : null;
+  if (sent === null || sent.amount === null || token === null) return null;
+  const delta = (sent.party === account ? sent.amount : 0n) - (sent.account === account ? sent.amount : 0n);
+  return { token, delta, alone: token === "PTSI" ? sent : null, id: sent.id, hash: sent.hash, account, time: sent.time, explorerUrl: sent.explorerUrl! };
+}
+
+/** The list with each swap as one thing. What the vault says of a transaction is the whole of it, so the tokens that moved in it are left out. */
+export function joinMoves(items: readonly (Activity | TokenMove)[]): Activity[] {
+  const isMove = (item: Activity | TokenMove): item is TokenMove => "delta" in item;
+  const ofVault = new Set(items.flatMap((item) => (isMove(item) ? [] : [item.hash])));
+  const together = new Map<string, TokenMove[]>();
+  for (const item of items) if (isMove(item) && !ofVault.has(item.hash)) together.set(item.hash, [...(together.get(item.hash) ?? []), item]);
+  return items.flatMap((item) => {
+    if (!isMove(item)) return [item];
+    const moves = together.get(item.hash);
+    if (moves === undefined) return [];
+    const swap = exchangeOf(moves);
+    if (swap === null) return item.alone === null ? [] : [item.alone];
+    // Once, in the place of its first movement.
+    return moves[0] === item ? [{ ...activityOfExchange({ ...swap, user: item.account, hash: item.hash, time: item.time, simulated: false, explorerUrl: item.explorerUrl }), id: item.id }] : [];
+  });
+}
 
 /** Dollars sent from one account to another: the `transfer` event of PTSI, by SEP-41. */
 export function decodeTransfer({ id, topic, value, ledgerClosedAt, txHash }: EventReply, explorer = TESTNET_DEPLOYMENT.explorer): Activity | null {
