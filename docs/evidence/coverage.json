@@ -492,8 +492,8 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2027-01-01T04:15:53.741Z",
-    "seconds": 91,
+    "date": "2027-01-01T04:58:04.741Z",
+    "seconds": 89,
     "totals": {
       "lines": {
         "total": 4000,
@@ -3224,7 +3224,7 @@
       "tests/unit/first-screens-copy.test.ts": "d7a6da03d958befe7963300940c8f8f44670812b3f68e896c5f0401428ab74d3",
       "tests/unit/freshness.test.ts": "f7cde292f6526698c0263905bfbae8f0fa1d42fbe5342894f9daf14bacac4a0b",
       "tests/unit/have.test.ts": "34563085cf3453198b548406726862637ae4d7689f03e1676dee4bf72bbf863a",
-      "tests/unit/helper.test.ts": "d31e22ef8d234f34668954741b1b93a398745a5260fddb68dccc935ff99967ea",
+      "tests/unit/helper.test.ts": "125b131f7d0a2c3a6504432a7b8641c5f4a941aed9b53fec67fbb0cefde4e899",
       "tests/unit/issuer-rules.test.ts": "255da2a20908dd43b394413d01f99af408f21bc81fbf7053341eaa82443d8c67",
       "tests/unit/judge-net.test.ts": "c6fc73acfa412c7ad6de1a2b2b8fd2f63853185cb249df3d71dc0855a692d7c8",
       "tests/unit/judge-now.test.ts": "e49e0648679ed41c695371d4c46a00e3656ff65a686881411975e96fe288f12f",
@@ -3418,7 +3418,7 @@
       "tests/unit/first-screens-copy.test.ts": 95,
       "tests/unit/freshness.test.ts": 9,
       "tests/unit/have.test.ts": 10,
-      "tests/unit/helper.test.ts": 19,
+      "tests/unit/helper.test.ts": 20,
       "tests/unit/issuer-rules.test.ts": 34,
       "tests/unit/judge-net.test.ts": 15,
       "tests/unit/judge-now.test.ts": 9,
