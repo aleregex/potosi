@@ -2,7 +2,7 @@
 
 Tokenized US Treasury bonds in three rings: one bond, one network, every network. We measured the first two. The third is a figure from one public page. Every number between markers on this page is written by `pnpm readme:figures` from a file in [`evidence/`](evidence), and `pnpm market:assets` reads those of the rings again: rings 1 and 2 from Stellar mainnet, with some prices from public pages, and ring 3 from its page. Mainnet is only read: no key, nothing signed, nothing sent.
 
-Potosí runs on testnet, over a test bond. None of the companies named here takes part in it, and none of these bonds is in it.
+Potosí runs on testnet over a test bond, and on mainnet over USTRY, in small amounts bought with the author's own money on Stellar's exchange ([the run](mainnet-run.md)). None of the companies named here takes part in it, and no other of these bonds is in it.
 
 | Ring | Dollars | Read on |
 |---|---:|---|
