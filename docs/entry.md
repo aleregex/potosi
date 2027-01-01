@@ -6,7 +6,7 @@ On testnet a visitor signs in [through Pollar](#signing-in-through-pollar) where
 
 ## Signing in through Pollar
 
-[Pollar](https://docs.pollar.xyz/) is a wallet service for Stellar, by the author of this repository. With `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY` set to the publishable key of a test app, `/login` offers Google, the visitor's own wallet and a passkey ([the buttons](app.md#the-ways-in)). The app then shows Pollar's passkey and not its own, whose code, tests and sponsor stay as they are and work in a run without the key. Keys that do not start with `pub_testnet_` are ignored, and no secret key of Pollar is used anywhere.
+[Pollar](https://docs.pollar.xyz/) is an outside service that the app uses for wallets, identity checks and local ramps, as another app would use Privy. It was chosen because it is native to Stellar and has ramps in local money. The author works with Pollar. With `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY` set to the publishable key of a test app, `/login` offers Google, the visitor's own wallet and a passkey ([the buttons](app.md#the-ways-in)). The app then shows Pollar's passkey and not its own, whose code, tests and sponsor stay as they are and work in a run without the key. Keys that do not start with `pub_testnet_` are ignored, and no secret key of Pollar is used anywhere.
 
 **Who holds the key.** With Google and with a passkey the wallet is made and kept by Pollar's service, on the test network: it is not in the visitor's hands. A passkey approves each signature, which Pollar then makes. With the visitor's own wallet the key never leaves it. The profile says which it is.
 
