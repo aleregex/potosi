@@ -3,7 +3,6 @@ import { ProofPage } from "@/app/first/proof-page";
 import { connection } from "next/server";
 import { isLocale } from "@/lib/i18n";
 import { COPY, pageTitle } from "@/lib/i18n/load";
-import { TestnetOnly } from "@/app/ui/testnet-only";
 
 export const generateMetadata = pageTitle("proof");
 
@@ -16,7 +15,8 @@ export const instant = false;
 export default async function Page({ params }: PageProps<"/[lang]/proof">) {
   const { lang } = await params;
   if (!isLocale(lang)) return null;
+  // Shown on mainnet too: it says of each part which network it is from, and nothing in it is pressed.
   // Not built ahead: the host may serve a page made ahead long after its cache life, to whoever comes first.
   await connection();
-  return <TestnetOnly><ProofPage copy={COPY[lang]} locale={lang} shown={await cachedLoan()} refused={refusedAttempt()} overLimit={overLimitAttempt()} /></TestnetOnly>;
+  return <ProofPage copy={COPY[lang]} locale={lang} shown={await cachedLoan()} refused={refusedAttempt()} overLimit={overLimitAttempt()} />;
 }

@@ -8,7 +8,8 @@ import { OneProblem } from "./action-button";
 import { HeroPicture } from "./hero-picture";
 import { Closing, Questions } from "./landing";
 import styles from "./landing.module.css";
-import { ButtonLink, Page } from "./parts";
+import { MAINNET_ID, MainnetBand } from "./mainnet-band";
+import { ButtonLink, INLINE_LINK, Page } from "./parts";
 import { PriceNotice } from "./price-refresh";
 import { Steps } from "./steps";
 
@@ -16,7 +17,7 @@ import { Steps } from "./steps";
  * Screen 0: what this is, and one button, which leads to the ways in (login-screen.tsx).
  * `price` is what the server read, for the rate of the bonds until the browser
  * has its own. The first view fills the window. Under it, in the order in which
- * one asks: how it works, who pays the yield, what it costs and what can go
+ * one asks: what was done with real money, how it works, who pays the yield, what it costs and what can go
  * wrong, and the same button again.
  */
 export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
@@ -46,11 +47,15 @@ export function EnterScreen({ price = null }: { price?: PriceInfo | null }) {
                 </ButtonLink>
               )}
               <p className="text-center text-note leading-[1.4] text-muted lg:text-left" data-testid="enter-note">
-                {mode === "mock" ? t.simulated : t.network}
+                {mode === "mainnet" ? t.network : t.trial[mode]}
               </p>
+              <a href={`#${MAINNET_ID}`} data-testid="enter-mainnet" className={`inline-flex min-h-11 items-center justify-center text-small font-medium lg:justify-start ${INLINE_LINK}`}>
+                {t.seen}
+              </a>
             </OneProblem>
           </div>
         </section>
+        <MainnetBand />
         <Steps />
         <div className={styles.sections}>
           <Questions read={mode === "mainnet" ? null : price} />

@@ -3,8 +3,8 @@ import { repository } from "@/package.json";
 
 /** Each one is requested, and its text checked, by tests/e2e/plain-fetch.spec.ts. */
 const PAGES: ReadonlyArray<[path: string, holds: string]> = [
-  ["/", "What Potosí is, how it works, what the bonds earn, what it costs and what can go wrong."],
-  ["/proof", "The last complete loan on Stellar testnet with a link to each transaction, two refused attempts that the network stored as failed, the contracts and the repository."],
+  ["/", "What Potosí is, the path that one wallet walked on Stellar mainnet with a link to each transaction, how it works, what the bonds earn, what it costs and what can go wrong."],
+  ["/proof", "The run on Stellar mainnet with real money, each step with its transaction, its contracts and what it does not show; then the last complete loan on Stellar testnet with a link to each transaction, two refused attempts that the network stored as failed, the contracts and the repository."],
   ["/accounts", "How many accounts used the contract, which are the project's own, which cannot be told apart, and what was counted."],
   ["/break-it", "Six attacks. The HTML has the last recorded run with its date and transactions; running them again needs a browser."],
   ["/how-it-works", "The idea in three steps, and the size of the market with its date and source."],
@@ -17,7 +17,7 @@ const NEED_A_BROWSER = ["/start", "/bonds", "/loan", "/account", "/movements", "
 
 const TEXT = `# Potosí
 
-> Digital dollars (PTSI) against tokenized Treasury bonds, on the Stellar test network. The bonds and the dollars are test tokens and have no value.
+> Save in US Treasuries, spend in bolivianos, without selling: digital dollars (PTSI) against tokenized Treasury bonds on Stellar, with no interest. The contracts are on mainnet, capped and unaudited, where only small amounts of the author's own money are recorded. The site opens on the test network, where the bonds and the dollars are test tokens and have no value.
 
 Every page exists in Spanish, in English and in Portuguese. \`/es\`, \`/en\` and \`/pt\` before a path name the language, for example [/es/proof](/es/proof) and [/en/proof](/en/proof). The pages under Advanced are in English only.
 

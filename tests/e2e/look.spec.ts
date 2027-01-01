@@ -339,7 +339,7 @@ test("the keyboard can skip the drawings of how it works to their end", async ({
   await page.goto("/");
   await expect(tid(page, "how-track")).toHaveAttribute("data-moving", "");
   const skip = page.getByRole("button", { name: t.enter.skip });
-  await tid(page, "enter-start").focus();
+  await tid(page, "mainnet-proof").focus();
   await page.keyboard.press("Tab");
   await expect(skip).toBeFocused();
   await page.keyboard.press("Enter");
@@ -401,8 +401,8 @@ test("the first view is the window's: whole, with nothing of the next section, a
   for (const [width, height] of isMobile ? [[390, 844], [360, 740]] : [[1440, 900], [1280, 720], [1290, 670], [1512, 982], [1024, 768], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    for (const seen of [page.getByRole("heading", { level: 1 }), tid(page, "hero-picture"), tid(page, "enter-start"), tid(page, "enter-note")]) await expect(seen, `${width}`).toBeInViewport({ ratio: 1 });
-    expect((await tid(page, "how-strip").boundingBox())!.y, `${width}`).toBeGreaterThanOrEqual(height - 1);
+    for (const seen of [page.getByRole("heading", { level: 1 }), tid(page, "hero-picture"), tid(page, "enter-start"), tid(page, "enter-note"), tid(page, "enter-mainnet")]) await expect(seen, `${width}`).toBeInViewport({ ratio: 1 });
+    expect((await tid(page, "mainnet-band").boundingBox())!.y, `${width}`).toBeGreaterThanOrEqual(height - 1);
     // On a desk the picture is the larger half.
     if (!isMobile) expect((await tid(page, "hero-picture").boundingBox())!.width / width).toBeGreaterThan(0.4);
   }
@@ -410,6 +410,20 @@ test("the first view is the window's: whole, with nothing of the next section, a
   await end.scrollIntoViewIfNeeded();
   await expect(end).toHaveAttribute("href", /\/login$/);
   expect((await end.boundingBox())!.y).toBeGreaterThan((await tid(page, "question-risk").boundingBox())!.y);
+});
+
+test("the run on mainnet is told in five steps, one under another on a phone and side by side on a desk, and the first view leads to it", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await tid(page, "enter-mainnet").click();
+  await expect(page.locator("#mainnet-title")).toBeInViewport({ ratio: 1 });
+  const boxes = await tid(page, "mainnet-step").evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })));
+  expect(boxes).toHaveLength(5);
+  for (const [index, next] of boxes.slice(1).entries()) {
+    if (isMobile) expect(boxes[index].bottom).toBeLessThanOrEqual(next.top + 1);
+    else expect(boxes[index].right).toBeLessThanOrEqual(next.left + 1);
+  }
+  // Mainnet is off in these runs: the record is there, and no way in.
+  await expect(tid(page, "mainnet-enter")).toHaveCount(0);
 });
 
 test("every section of the first screen begins at the same left edge", async ({ page, isMobile }) => {
@@ -423,6 +437,7 @@ test("every section of the first screen begins at the same left edge", async ({ 
     const parts: Record<string, Locator> = {
       headline: page.getByRole("heading", { level: 1 }),
       start: tid(page, "enter-start"),
+      mainnet: page.locator("#mainnet-title"),
       how: page.locator("#how-title"),
       "step 1": step(1).getByRole("heading", { level: 3 }),
       "step 3": step(3).getByRole("heading", { level: 3 }),
@@ -486,10 +501,10 @@ test("scrolling the first screen never puts its sections over the words and butt
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto("/");
   const bottom = (id: string) => tid(page, id).evaluate((element) => element.getBoundingClientRect().bottom);
-  const top = () => tid(page, "how-strip").evaluate((element) => element.getBoundingClientRect().top);
+  const top = () => tid(page, "mainnet-band").evaluate((element) => element.getBoundingClientRect().top);
   for (const down of [0, 300, 600, 900]) {
     await page.evaluate((y) => window.scrollTo(0, y), down);
-    expect(await bottom("enter-note")).toBeLessThanOrEqual(await top());
+    expect(await bottom("enter-mainnet")).toBeLessThanOrEqual(await top());
     expect(await bottom("hero-picture")).toBeLessThanOrEqual(await top());
   }
 });

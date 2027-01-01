@@ -4,7 +4,7 @@ import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
 import { HOME } from "@/app/ui/places";
 import { fill } from "@/lib/i18n";
-import { LIVE_PARAMS, capabilitiesOf, formatShare, formatYearlyRate, type PriceInfo } from "@/lib/potosi";
+import { LIVE_PARAMS, formatShare, formatYearlyRate, type PriceInfo } from "@/lib/potosi";
 import { useCloseDelay } from "./figures";
 import { SilverCoin } from "./hero-picture";
 import styles from "./landing.module.css";
@@ -76,7 +76,7 @@ export function Questions({ read }: { read: PriceInfo | null }) {
 /** The end of the page: the same one action as at its top, beside the coin of the first view. */
 export function Closing() {
   const { copy } = useCopy();
-  const { account, mode } = usePotosi();
+  const { account } = usePotosi();
   const t = copy.enter;
   const entered = account !== null;
   return (
@@ -87,12 +87,9 @@ export function Closing() {
           <ButtonLink href={entered ? HOME : "/login"} look="primary" testId="enter-end-start">
             {entered ? t.resume : t.begin}
           </ButtonLink>
-          {/* It is a loan of the test network. */}
-          {capabilitiesOf(mode).tools ? (
-            <ButtonLink href="/proof" look="outlined" testId="enter-proof">
-              {t.proof}
-            </ButtonLink>
-          ) : null}
+          <ButtonLink href="/proof" look="outlined" testId="enter-proof">
+            {t.proof}
+          </ButtonLink>
         </div>
       </div>
       <SilverCoin className="w-40 lg:w-[280px]" />

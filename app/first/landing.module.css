@@ -19,7 +19,7 @@
 
 /* From one edge of the phone to the other: the land has no frame. As tall as the window lets it. */
 .picture {
-  width: min(100% + 40px, max(200px, (100svh - var(--above) - 330px) * 4 / 3));
+  width: min(100% + 40px, max(170px, (100svh - var(--above) - 440px) * 4 / 3));
   flex-shrink: 0;
   align-self: center;
 }
@@ -42,6 +42,12 @@
   flex-direction: column;
   gap: 88px;
   padding-block: 24px 40px;
+}
+
+/* What was done on mainnet, between the first view and how it works. */
+.band {
+  padding-block: 40px 56px;
+  scroll-margin-top: 16px;
 }
 
 /* The drawing has a tenth of nothing at each side: it fills its column, and begins where the page does. */
@@ -96,6 +102,10 @@
   .statement {
     font-size: clamp(40px, 4vw, 52px);
     line-height: 1.08;
+  }
+
+  .band {
+    padding-block: 48px 88px;
   }
 
   .sections {

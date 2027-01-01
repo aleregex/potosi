@@ -5,9 +5,10 @@ import lastLoan from "@/docs/evidence/last-loan.json";
 import { COPY } from "@/lib/i18n/load";
 import { PotosiError } from "@/lib/potosi";
 import { loanFrom, type Loan } from "@/lib/potosi/loan";
-import { TESTNET_DEPLOYMENT, contractUrl, transactionJsonUrl, transactionUrl } from "@/lib/potosi/soroban/deployment";
+import { MAINNET_DEPLOYMENT, TESTNET_DEPLOYMENT, contractUrl, transactionJsonUrl, transactionUrl } from "@/lib/potosi/soroban/deployment";
 import { renderScreen } from "@/tests/render";
 import judgeLoan from "@/docs/evidence/judge-loan.json";
+import mainnetRun from "@/docs/evidence/mainnet-one-wallet.json";
 import { loanToShow, overLimitAttempt, refusedAttempt, type Shown } from "./proof";
 import { ProofPage } from "./proof-page";
 
@@ -91,6 +92,26 @@ describe.each(["es", "en"] as const)("the page in %s", (locale) => {
       ...[vault, ptsi, price, bond].map(contractUrl),
       "https://github.com/aleregex/potosi",
     ]);
+  });
+
+  it("has the run on mainnet from its record: every step, the transfer that failed, the contracts and what it does not show", () => {
+    show({ loan: LIVE, recorded: null, time: NOW });
+    const run = COPY[locale].run;
+    const steps = screen.getAllByTestId("proof-mainnet-step");
+    expect(steps.map((step) => step.dataset.stepName)).toEqual(["cashIn", "buy", "lock", "mint", "swap", "failed", "cashOut"]);
+    for (const step of steps) {
+      const [page, data] = within(step).getAllByRole("link").map((link) => link.getAttribute("href")!);
+      const hash = page.replace("https://stellar.expert/explorer/public/tx/", "");
+      expect(mainnetRun.steps.map(({ tx }) => tx)).toContain(hash);
+      expect(data).toBe(`https://horizon.stellar.org/transactions/${hash}`);
+      expect(step.textContent).not.toMatch(/\{|\}/);
+    }
+    const number = (text: string) => (locale === "es" ? text.replace(".", ",") : text);
+    expect(steps[0].textContent).toContain(number("2.414654"));
+    expect(steps[5].textContent).toContain(run.failedStep);
+    expect(screen.getByTestId("proof-mainnet-limits").textContent).toContain(run.open);
+    const { vault, ptsi, price, bond } = MAINNET_DEPLOYMENT;
+    expect(within(screen.getByTestId("proof-mainnet-contracts")).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([vault, ptsi, price, bond].map((id) => `https://stellar.expert/explorer/public/contract/${id}`));
   });
 
   it.each(["simulated", "unread", "none"] as const)("marks a recorded loan and dates it: %s", (recorded) => {

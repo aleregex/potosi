@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { fill, type Copy, type Locale } from "@/lib/i18n";
 import { formatCount, formatMoment, formatMoney } from "@/lib/potosi/present";
-import { TESTNET_DEPLOYMENT, accountUrl, contractUrl, transactionJsonUrl, transactionUrl } from "@/lib/potosi/soroban/deployment";
+import { MAINNET_DEPLOYMENT, MAINNET_URLS, TESTNET_DEPLOYMENT, accountUrl, contractUrl, transactionJsonUrl, transactionUrl } from "@/lib/potosi/soroban/deployment";
 import { repository } from "@/package.json";
+import { FAILED, MAINNET_LINKS, MAINNET_RUN_DOC, MAINNET_WALLET, WALKED, figuresOf, walkedAt, walkedOn } from "./mainnet-run";
 import { ButtonLink, Caps, Document, Hairline, Screen, Title } from "./parts";
 import type { Shown } from "./proof";
 
@@ -23,21 +24,76 @@ function Reference({ href, children, testId }: { href: string; children: string;
 }
 
 /** A transaction in full, with its page in the explorer and the same as data. */
-function Transaction({ hash, json, testId }: { hash: string; json: string; testId?: string }) {
+function Transaction({ hash, json, testId, mainnet = false }: { hash: string; json: string; testId?: string; mainnet?: boolean }) {
   return (
     <p>
-      <Reference href={transactionUrl(hash)} testId={testId}>
+      <Reference href={(mainnet ? MAINNET_LINKS.transaction : transactionUrl)(hash)} testId={testId}>
         {hash}
       </Reference>{" "}
-      <a href={transactionJsonUrl(hash)} target="_blank" rel="noreferrer" className={`whitespace-nowrap text-note text-muted ${LINK}`}>
+      <a href={mainnet ? `${MAINNET_URLS.horizon}/transactions/${hash}` : transactionJsonUrl(hash)} target="_blank" rel="noreferrer" className={`whitespace-nowrap text-note text-muted ${LINK}`}>
         {json}
       </a>
     </p>
   );
 }
 
+/** The path of one wallet with real money, from its record: each step, the transfer that failed, the contracts, and what it does not show. */
+function MainnetRun({ copy, locale }: { copy: Copy; locale: Locale }) {
+  const t = copy.run;
+  const figures = figuresOf(locale);
+  const steps = [
+    ...WALKED.map(({ name, at, tx }) => ({ id: name as string, at, tx, name: t.steps[name].name, text: fill(t.steps[name].text, { ...figures[name], swapped: figures.swap.got }) })),
+    { id: "failed", at: FAILED.at, tx: FAILED.tx, name: t.failedStep, text: fill(t.failedText, { amount: figures.failed }) },
+  ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  return (
+    <>
+      <Document testId="proof-mainnet">
+        <div className="flex justify-between gap-3">
+          <Caps as="h2">{t.title}</Caps>
+          <span className="caps whitespace-nowrap !text-danger">{t.mark}</span>
+        </div>
+        <p className="text-note leading-[1.4] text-muted">{fill(t.when, { day: walkedOn(locale) })}</p>
+        <ol className="mt-1 flex flex-col">
+          {steps.map(({ id, at, tx, name, text }) => (
+            <li key={tx} data-testid="proof-mainnet-step" data-step-name={id} className="border-t border-line py-2">
+              <p className={`text-body font-medium ${id === "failed" ? "text-danger" : ""}`}>{name}</p>
+              <p className="text-small leading-[1.4]">{text}</p>
+              <p className="text-note text-muted">{formatMoment(walkedAt({ at }), locale)}</p>
+              <Transaction hash={tx} json={copy.proof.json} mainnet />
+            </li>
+          ))}
+        </ol>
+        <Hairline className="mb-1" />
+        <p className="text-note text-muted">{t.wallet}</p>
+        <Reference href={MAINNET_LINKS.account(MAINNET_WALLET)}>{MAINNET_WALLET}</Reference>
+        <Hairline />
+        <Caps as="h2">{t.notShown}</Caps>
+        <p className="text-small leading-[1.45]" data-testid="proof-mainnet-limits">
+          {t.limits} {fill(t.failed, { amount: figures.failed })} {t.open}
+        </p>
+        <a href={MAINNET_RUN_DOC} target="_blank" rel="noreferrer" data-testid="proof-mainnet-doc" className={`w-fit text-small ${LINK}`}>
+          {t.full}
+        </a>
+      </Document>
+      <Document testId="proof-mainnet-contracts">
+        <Caps as="h2">{t.contracts}</Caps>
+        <dl className="flex flex-col gap-2">
+          {CONTRACTS.map((name) => (
+            <div key={name}>
+              <dt className="text-small">{name === "bond" ? t.bond : copy.proof.contract[name]}</dt>
+              <dd>
+                <Reference href={MAINNET_LINKS.contract(MAINNET_DEPLOYMENT[name])}>{MAINNET_DEPLOYMENT[name]}</Reference>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Document>
+    </>
+  );
+}
+
 /**
- * One whole loan, one refused attempt and where to check them, as text that is
+ * The run on mainnet, one whole loan on testnet, one refused attempt and where to check them, as text that is
  * in the page before any script runs.
  */
 export function ProofPage({ copy, locale, shown, refused, overLimit }: { copy: Copy; locale: Locale; shown: Shown; refused: Attempt; overLimit: Attempt }) {
@@ -67,6 +123,8 @@ export function ProofPage({ copy, locale, shown, refused, overLimit }: { copy: C
         </ButtonLink>
       }
     >
+      <MainnetRun copy={copy} locale={locale} />
+
       <Document testId="proof-loan">
         <div className="flex justify-between gap-3">
           <Caps as="h2">{t.loan}</Caps>
