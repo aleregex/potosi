@@ -71,7 +71,7 @@ export function offersFor(action: AccountAction, lacks: Missing, { owed, kept, r
  */
 export function Instead({ action, lacks, visit }: { action: AccountAction; lacks: Missing; visit: Visit }) {
   const { copy, locale } = useCopy();
-  const { settle } = usePotosi();
+  const { settle, mode } = usePotosi();
   const room = useCameFrom();
   const { account, statement } = visit;
   const operations = useFollowing(async (reader, address) => (address === null ? null : reader.activityOf(address)));
@@ -126,6 +126,11 @@ export function Instead({ action, lacks, visit }: { action: AccountAction; lacks
           <p className="code break-all" data-testid="wallet-address">
             {account.address}
           </p>
+          {mode === "mainnet" ? (
+            <ButtonLink href="/convert" look="outlined" testId="instead-convert">
+              {copy.exchange.to_ptsi.flip}
+            </ButtonLink>
+          ) : null}
         </Document>
       ) : null}
     </Screen>
