@@ -1,0 +1,22 @@
+{
+  "note": "The whole path with one wallet on mainnet, made by the owner from the app, signed in through Pollar, with his own money. Read from Horizon and from the contracts on 2027-01-01.",
+  "account": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E",
+  "steps": [
+    { "what": "29 bolivianos paid by QR became 2.414654 USDC", "at": "2027-01-01T02:52:46Z", "tx": "bb3109cfbc245abd5edcb2a7cf93485f43c541c206457e7a24c898ff49b2638e", "order": "cmycebezg03kp0ilh4blkyf86" },
+    { "what": "1 USDC became 11.95 bolivianos in a bank account", "at": "2027-01-01T02:58:06Z", "tx": "097043cdda452ddb527b61fe88a5ec634b42ab52b05c15f80980a86b3ba1714b", "order": "cmycejfhd03eg0ir43dra2wti" },
+    { "what": "50 bolivianos paid by QR became 4.163197 USDC", "at": "2027-01-01T03:15:01Z", "tx": "a9861821fcf598662311868b7d00d285196f249561b499061fc94f2d44976920", "order": "cmycf4hfd03fu0ir4gpvxo7ss" },
+    { "what": "opened the USTRY trustline", "at": "2027-01-01T03:36:16Z", "tx": "1f53b047aaf4c6299790aa367eb3deb6008f77fc7cc5c9783b9c7dbeb4a4a68a" },
+    { "what": "bought 0.9210381 USTRY for 1 USDC on Stellar's exchange", "at": "2027-01-01T03:36:31Z", "tx": "36c36dcfeb530b527ce121b3ef84ea56a8a1de356aebbeaa1310d2beb48ed530" },
+    { "what": "locked 0.9210381 USTRY in the vault (deposit)", "at": "2027-01-01T03:37:41Z", "tx": "d9370c1c3e880097023369db9a5fcc685db75e4123a5fcddffe369bb5fb98439" },
+    { "what": "borrowed 0.64 PTSI against it, without selling the bond (mint)", "at": "2027-01-01T03:38:01Z", "tx": "cf2f3a8d43c20ed09a816ffd19fdf0d584cdf969296db03315d44ca02add2a03" },
+    { "what": "swapped 0.64 PTSI for 0.6247911 USDC in the Soroswap pool", "at": "2027-01-01T03:38:21Z", "tx": "4c64faa829e2e4221baf662e4ee225c9c8f82d5e47d3cc26917fc459a4180daa" }
+  ],
+  "after": {
+    "position": { "collateral": "9210381", "debt": "6400000" },
+    "wallet": { "USDC": "5.2027421", "USTRY": "0.0000000", "PTSI": "0" },
+    "vaultTotals": { "collateral": "379210381", "debt": "326400000", "reserve": "20000000", "sold": "21643280", "surplus": "0" },
+    "pool": { "ptsi": "306400000", "usdc": "293752089" }
+  },
+  "conversionCost": "0.64 PTSI gave 0.6247911 USDC: 2.38% under one for one, in a pool of 30 and 30",
+  "notYet": "The USDC that came from the loan has not been sent to a bank in a separate order: the cash-out above was made before the loan."
+}
