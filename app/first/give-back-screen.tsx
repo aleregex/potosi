@@ -9,7 +9,8 @@ import { CENT, useFigures } from "./figures";
 import { Instead, useHandOver, whyNot } from "./instead";
 import { missingOf } from "./missing";
 import { OperationSteps, useHeld } from "./operation-steps";
-import { Line, Waiting } from "./parts";
+import { ButtonLink, Line, Waiting } from "./parts";
+import { usePotosi } from "@/app/potosi-provider";
 import { PendingGate } from "./pending";
 import { useInSheet } from "./sheet";
 import { useSend } from "./use-send";
@@ -32,6 +33,7 @@ export function GiveBackScreen() {
 function GiveBackForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<typeof useHeld>["hold"]; lacks: Missing | null }) {
   const { copy } = useCopy();
   const { money, typed, shortMoney, bonds } = useFigures();
+  const { mode } = usePotosi();
   const { client, account, statement, price } = visit;
   const send = useSend(visit);
   const t = copy.giveBack;
@@ -71,7 +73,17 @@ function GiveBackForm({ visit, hold, lacks }: { visit: Visit; hold: ReturnType<t
               above={why ?? fill(short ? t.aboveHeld : t.above, { amount: money(most) })}
             />
           ),
-          result: left,
+          result:
+            mode === "mainnet" && account.balances.ptsi < statement.owed ? (
+              <div className="flex flex-col gap-3">
+                {left}
+                <ButtonLink href="/convert" look="outlined" testId="give-back-convert">
+                  {copy.exchange.to_ptsi.flip}
+                </ButtonLink>
+              </div>
+            ) : (
+              left
+            ),
           ready: !off && amount > 0n,
           cannot: off ? undefined : input.fault === "above" ? copy.amount.less : t.submitEmpty,
         },

@@ -240,11 +240,17 @@ export function BuyBondScreen() {
 
 /** PTSI into USDC, which is what a bank takes, and back. */
 export function ConvertSheet() {
-  const t = useCopy().copy.exchange;
   const { mode } = usePotosi();
-  const [kind, setKind] = useState<"to_usdc" | "to_ptsi">("to_usdc");
+  const visit = useVisit();
+  if (mode !== "mainnet" || visit === null) return <Waiting />;
+  // With no dollars of Potosí there is nothing to change into USDC: somebody who owes comes for the other way.
+  return <Convert start={visit.account.balances.ptsi === 0n ? "to_ptsi" : "to_usdc"} />;
+}
+
+function Convert({ start }: { start: "to_usdc" | "to_ptsi" }) {
+  const t = useCopy().copy.exchange;
+  const [kind, setKind] = useState<"to_usdc" | "to_ptsi">(start);
   const other = kind === "to_usdc" ? "to_ptsi" : "to_usdc";
-  if (mode !== "mainnet") return <Waiting />;
   return (
     <ExchangeScreen
       kind={kind}
