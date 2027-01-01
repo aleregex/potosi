@@ -34,8 +34,10 @@ const DeskContext = createContext<AtDesk | null>(null);
 function wholeOf({ account, price }: Snapshot, desk: Desk | null): Whole | null {
   if (account === null) return null;
   const statement = statementOf(account, price);
-  const usdc = usdcOf(desk);
-  return { statement, dollars: account.balances.ptsi, usdc, counted: desk?.available === true, have: haveWithUsdc(statement, usdc) };
+  // On mainnet it is Circle's, which the wallet holds with no desk.
+  const real = account.standing?.usdc;
+  const usdc = real ?? usdcOf(desk);
+  return { statement, dollars: account.balances.ptsi, usdc, counted: real !== undefined || desk?.available === true, have: haveWithUsdc(statement, usdc) };
 }
 
 /**

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useCopy } from "@/app/copy";
-import { wasAgreed } from "@/app/first/agreed";
+import { isAskedByPollar, wasAgreed } from "@/app/first/agreed";
 import { BUTTON, BUTTON_SHAPE } from "@/app/first/button-look";
 import { Shell, SheetHead } from "@/app/first/shell";
 import { usePotosi } from "@/app/potosi-provider";
@@ -23,6 +23,7 @@ export function PollarQuestion() {
   useEffect(
     () =>
       onQuestion?.((asked) => {
+        if (isAskedByPollar()) return setQuestion(null);
         const agreed = asked !== null && wasAgreed();
         setQuestion(agreed ? null : asked);
         if (agreed) asked.yes();

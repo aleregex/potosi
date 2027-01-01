@@ -112,11 +112,11 @@ export function useSheet(shows: (path: string) => boolean, home: string): SheetS
 }
 
 /** The sheet itself. While a button of it sends something, that operation is all it shows; the form waits under it with what was typed, out of reach. */
-export function Sheet({ state, label, children }: { state: SheetState; label: string; children: ReactNode }) {
+export function Sheet({ state, label, under, children }: { state: SheetState; label: string; under?: boolean; children: ReactNode }) {
   const { view, open, close, inside, progress, giveBackFocus } = state;
   const { run, clear } = progress;
   return (
-    <Shell open={open} turn={view?.turn} label={run?.doing.title ?? label} testId="sheet" onClose={close} giveBackFocus={giveBackFocus}>
+    <Shell open={open} turn={view?.turn} label={run?.doing.title ?? label} testId="sheet" under={under} onClose={close} giveBackFocus={giveBackFocus}>
       {view === null ? null : (
         <SheetContext.Provider value={inside}>
           <ProgressContext.Provider value={progress}>

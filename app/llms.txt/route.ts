@@ -29,6 +29,8 @@ ${PAGES.map(([path, holds]) => `- [${path}](${path}): ${holds}`).join("\n")}
 
 They show the visitor's own account or run in the page: ${NEED_A_BROWSER.join(", ")}.
 
+[/cash](/cash) also needs one. Where the site has mainnet turned on, it exchanges bolivianos and USDC on Stellar mainnet through Pollar, with real money. The home opens the same from Receive and Send.
+
 ## Code
 
 - [Repository](${repository})

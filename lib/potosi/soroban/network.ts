@@ -179,16 +179,17 @@ export class SorobanNetwork {
     return explorerLinks(this.deployment.explorer).transaction(hash);
   }
 
-  /** One retry, then a clear error. Only for requests that change nothing. */
+  /** One retry, then a clear error; on mainnet, whose public nodes now and then refuse a request, three, each after a longer wait. Only for requests that change nothing. */
   async retry<T>(read: () => Promise<T>): Promise<T> {
-    try {
-      return await read();
-    } catch (error) {
-      if (isPotosiError(error) && error.errorName !== "NetworkUnavailable") throw error;
-      await sleep(this.pollMs);
-      return read().catch((second: unknown) => {
-        throw noAnswer(second);
-      });
+    const retries = this.info.name === "mainnet" ? 3 : 1;
+    for (let tried = 0; ; tried += 1) {
+      try {
+        return await read();
+      } catch (error) {
+        if (isPotosiError(error) && error.errorName !== "NetworkUnavailable") throw error;
+        if (tried === retries) throw noAnswer(error);
+        await sleep(this.pollMs * 2 ** tried);
+      }
     }
   }
 

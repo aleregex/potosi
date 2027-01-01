@@ -26,8 +26,10 @@ const es: CopyOver = {
   login: { passkeys: { note: "Crear una abre una cuenta nueva, aparte de la de Google o de tu billetera." } },
   account: { trial: { buyTitle: "De dónde salen los bonos." } },
   adjust: { text: "Los bonos bloqueados respaldan lo que pides." },
+  receive: { text: "Comparte esta dirección: los dólares de Potosí que le envíen llegan a tu cuenta. Para recibir USDC o USTRY, tu cuenta tiene que aceptarlos antes.", network: "Solo sirve en la red principal de Stellar." },
   money: {
     ...TOKENS,
+    parts: { usdcNote: "Cada USDC se cuenta como un dólar." },
     bond: "el bono del Tesoro que emite Etherfuse",
     usdc: "el dólar de Circle",
     custody: { google: "Pollar guarda la llave de esta cuenta.", passkey: "Pollar guarda la llave de esta cuenta y firma cuando confirmas con tu huella o tu rostro." },
@@ -60,8 +62,10 @@ const en: CopyOver = {
   login: { passkeys: { note: "Creating one opens a new account, apart from the one of Google or of your wallet." } },
   account: { trial: { buyTitle: "Where bonds come from." } },
   adjust: { text: "Locked bonds back what you borrow." },
+  receive: { text: "Share this address: Potosí dollars sent to it arrive in your account. To receive USDC or USTRY, your account has to accept them first.", network: "It only works on Stellar's main network." },
   money: {
     ...TOKENS,
+    parts: { usdcNote: "Each USDC is counted as one dollar." },
     bond: "the Treasury bond that Etherfuse issues",
     usdc: "Circle's dollar",
     custody: { google: "Pollar holds the key of this account.", passkey: "Pollar holds the key of this account, and signs when you confirm with your fingerprint or face." },
@@ -94,8 +98,10 @@ const pt: CopyOver = {
   login: { passkeys: { note: "Criar uma abre uma conta nova, separada da do Google ou da sua carteira." } },
   account: { trial: { buyTitle: "De onde vêm os títulos." } },
   adjust: { text: "Os títulos bloqueados garantem o que você pede." },
+  receive: { text: "Compartilhe este endereço: os dólares do Potosí enviados a ele chegam à sua conta. Para receber USDC ou USTRY, sua conta precisa aceitá-los antes.", network: "Só funciona na rede principal da Stellar." },
   money: {
     ...TOKENS,
+    parts: { usdcNote: "Cada USDC conta como um dólar." },
     bond: "o título do Tesouro que a Etherfuse emite",
     usdc: "o dólar da Circle",
     custody: { google: "A Pollar guarda a chave desta conta.", passkey: "A Pollar guarda a chave desta conta e assina quando você confirma com sua digital ou seu rosto." },

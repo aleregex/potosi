@@ -45,13 +45,15 @@ interface Operation {
   explain?: (error: unknown, text: string) => string;
   /** Inside a screen that has a title of its own. */
   bare?: boolean;
+  /** Where the first step goes back to, when something was asked before it. */
+  onBack?: () => void;
 }
 
 /**
  * Every form of the app, one step at a time in one place: what is asked, and then
  * what will happen with the one button that sends it. Continue sends nothing.
  */
-export function OperationSteps({ name, faucet, questions, main, summary, note, notice, doing, action, explain, bare = false }: Operation) {
+export function OperationSteps({ name, faucet, questions, main, summary, note, notice, doing, action, explain, bare = false, onBack }: Operation) {
   const { copy } = useCopy();
   // `moved`: a press led to this step, and not the screen coming back.
   const [{ at, moved }, setStep] = useState({ at: 0, moved: false });
@@ -64,7 +66,7 @@ export function OperationSteps({ name, faucet, questions, main, summary, note, n
   }, [at, moved]);
   const go = (to: number) => setStep({ at: to, moved: true });
 
-  const back = at === 0 ? undefined : () => go(at - 1);
+  const back = at === 0 ? onBack : () => go(at - 1);
   const question = questions[at] as Question | undefined;
   const last = question === undefined;
   const t = copy.steps;

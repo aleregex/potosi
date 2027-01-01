@@ -10,6 +10,7 @@ import { CENT, useFigures } from "./figures";
 import { OperationSteps, useHeld } from "./operation-steps";
 import { Line, Waiting } from "./parts";
 import { PendingGate } from "./pending";
+import { useGo } from "./sheet";
 import { useSend } from "./use-send";
 import { useVisit, type Visit } from "./use-statement";
 
@@ -30,6 +31,7 @@ function SendForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHe
   const figures = useFigures();
   const { money, shortMoney } = figures;
   const { client, account, statement } = visit;
+  const leaveTo = useGo();
   const send = useSend(visit);
   const t = copy.send;
   const most = (account.balances.ptsi / CENT) * CENT;
@@ -61,6 +63,7 @@ function SendForm({ visit, hold }: { visit: Visit; hold: ReturnType<typeof useHe
   return (
     <OperationSteps
       name="send"
+      onBack={() => leaveTo("/send")}
       questions={[
         {
           title: t.title,

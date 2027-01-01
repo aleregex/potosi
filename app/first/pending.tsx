@@ -118,7 +118,7 @@ function OnItsWay({ pending, visit, stay }: { pending: Pending; visit: Visit; st
 }
 
 /** Where each kind of operation is sent from: its screen says how it goes while nobody knows. */
-const PATH: Record<Pending["kind"], string> = { deposit: "/deposit", withdraw: "/withdraw", mint: "/get", repay: "/give-back", buy: "/buy", sell: "/sell", exit: "/exit", send: "/send" };
+const PATH: Record<Pending["kind"], string> = { deposit: "/deposit", withdraw: "/withdraw", mint: "/get", repay: "/give-back", buy: "/buy", sell: "/sell", exit: "/exit", send: "/send/address" };
 
 /** The same in one thin line, on the account. A press opens it. Once it is found the figures say it. */
 export function PendingLine({ visit, open }: { visit: Visit; open: (path: string, from: HTMLElement) => void }) {

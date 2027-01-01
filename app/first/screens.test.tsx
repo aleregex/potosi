@@ -556,6 +556,7 @@ describe("without bonds", () => {
     // A screen reader is told why before the press.
     expect(document.getElementById(send.getAttribute("aria-describedby")!)!.textContent).toBe(TEXTS[locale].account.lacks.dollars);
     fireEvent.click(send);
+    fireEvent.click(await screen.findByTestId("send-address-way"));
     // The form is the one of an account with dollars: no other screen in its place, and no slab over it.
     fireEvent.change(await screen.findByTestId("send-to"), { target: { value: "somebody" } });
     for (const id of ["first-text", "first-go-loan", "instead-send"]) expect(screen.queryByTestId(id)).toBeNull();
@@ -567,6 +568,7 @@ describe("without bonds", () => {
     expect(screen.queryByTestId("send-submit")).toBeNull();
     fireEvent.click(screen.getByTestId("sheet-close"));
     fireEvent.click(screen.getByTestId("go-receive"));
+    fireEvent.click(await screen.findByTestId("receive-address-way"));
     expect(await text("receive-address")).toBe(NEW);
   });
 

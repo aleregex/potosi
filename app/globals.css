@@ -359,6 +359,11 @@ dialog.sheet {
     transition-duration: 200ms;
   }
 
+  /* One that is not modal has no ground of its own. */
+  &[open][data-under] {
+    box-shadow: 0 0 0 200vmax rgb(10 11 10 / 60%);
+  }
+
   @media (min-width: 40rem) {
     --away: scale(0.97);
     --unseen: 0;

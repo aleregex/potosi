@@ -56,6 +56,20 @@ describe("the backend of mainnet", () => {
   });
 });
 
+describe("a read that fails", () => {
+  const network = (info: typeof MAINNET) => new SorobanNetwork({ on: info, pollMs: 1 });
+
+  it("is asked again three times on mainnet and once on testnet, and then there is one clear error", async () => {
+    for (const [info, times] of [[MAINNET, 4], [TESTNET, 2]] as const) {
+      const read = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+      await expect(network(info).retry(read)).rejects.toMatchObject({ errorName: "NetworkUnavailable" });
+      expect(read).toHaveBeenCalledTimes(times);
+    }
+    const late = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValue("there");
+    expect(await network(MAINNET).retry(late)).toBe("there");
+  });
+});
+
 describe("a wallet extension on mainnet", () => {
   const key = Keypair.random();
   const setup = (networks: string[]) => {
@@ -109,7 +123,7 @@ describe("the caps of the vault", () => {
     const client = new MockClient(world, "me");
     const [balances, position, price] = [await client.balances("me"), await client.position("me"), await client.price()];
     const free = statementOf({ balances, position }, price);
-    const standing = { account: { cap: 35n * SCALE, used: 0n }, total: { cap: 60n * SCALE, used: 50n * SCALE }, room: 10n * SCALE, trustsBond: true };
+    const standing = { account: { cap: 35n * SCALE, used: 0n }, total: { cap: 60n * SCALE, used: 50n * SCALE }, room: 10n * SCALE, trustsBond: true, usdc: 0n };
     const capped = statementOf({ balances, position, standing }, price);
     expect(free.available).toBeGreaterThan(10n * SCALE);
     expect(capped.available).toBe(10n * SCALE);

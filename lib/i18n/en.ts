@@ -4,6 +4,7 @@ import { ISSUE } from "./issue.ts";
 /** The same texts as es.ts, in English. */
 export const en: Copy = {
   meta: {
+    cash: "Bolivianos and dollars",
     helper: "Auto-protect",
     description: "Your Treasury bonds earn. Take out dollars without selling them. A demo on the Stellar test network.",
     login: "Enter",
@@ -997,6 +998,86 @@ export const en: Copy = {
     filter: "Show",
     all: "All",
     kinds: { buy: "Bought", sell: "Sold", mint: "Borrowed", repay: "Paid back", deposit: "Locked", withdraw: "Unlocked", send: "Sent", receive: "Received" },
+  },
+  /** Bolivianos for USDC and back, with real money: app/cash. */
+  cash: {
+    title: "Bolivianos and dollars",
+    lead: "Pay bolivianos with a QR and receive USDC on Stellar. Or send USDC and receive bolivianos in an account at a Bolivian bank.",
+    real: {
+      title: "The money here is real",
+      text: "Pollar moves it, and chooses the company that makes each payment. It uses your own Pollar account, and Potosí does not touch that money.",
+    },
+    missing: { title: "This screen is not turned on at this site", text: "Whoever publishes the app has to give it Pollar's publishable key for the main network:" },
+    loading: "Loading Pollar…",
+    again: "Try again",
+    copied: "Copied",
+    unanswered: {
+      title: "Pollar did not answer",
+      text: "It may be the connection, or that {site} is not in the list of allowed sites in Pollar's dashboard.",
+    },
+    /** What Receive and Send of the home ask first. */
+    ways: {
+      only: "Available on mainnet.",
+      go: "Switch to mainnet",
+      receive: { crypto: { name: "Crypto", hint: "Your address and its QR code." }, local: { name: "Local currency", hint: "Pay a QR in bolivianos from your bank and receive USDC." } },
+      send: { crypto: { name: "To an address", hint: "Potosí dollars to another Stellar account." }, local: { name: "To my bank", hint: "Send USDC and receive bolivianos in your bank in Bolivia." } },
+    },
+    signIn: { text: "Enter on mainnet first: bolivianos arrive in that account and leave from it.", button: "Enter" },
+    /** A wallet that was not connected through Pollar. */
+    otherWallet: { text: "Pollar moves the bolivianos, and this wallet was connected without going through it. Enter through Pollar with Google, your fingerprint or the same wallet.", button: "Leave and enter with Pollar" },
+    account: {
+      title: "Your account on the main network",
+      address: "Address",
+      balance: "Available",
+      unread: "Could not be read",
+      making: "Pollar is preparing your account…",
+      failed: "Pollar did not finish creating your account on the network. Do not pay yet: leave, enter again and see whether this is still here.",
+      copy: "Copy the address",
+    },
+    recovery: {
+      title: "Before you pay, secure your account",
+      text: "Pollar asks for a way to recover the account if you lose this device. Without one the account signs nothing.",
+      button: "Choose how to recover it",
+    },
+    move: {
+      title: "Move money",
+      buy: "Pay with a QR",
+      sell: "Receive in my bank",
+      text: "The amounts and the costs are what Pollar answers at that moment. An order that has started is not lost if you change sides: the window lets you take it up again.",
+      bank: "The bank details go from your browser to Pollar. Potosí does not receive or keep them.",
+    },
+    orders: {
+      home: "Your orders in bolivianos",
+      title: "Your orders",
+      none: "There are none yet.",
+      read: "Refresh",
+      unread: "The orders could not be read. Trying again in a few seconds.",
+      id: "Number",
+      date: "Created",
+      failure: "Reason",
+      planned: "planned",
+      copy: "Copy the order",
+      direction: { ONRAMP: "From bolivianos to USDC", OFFRAMP: "From USDC to bolivianos" },
+      state: {
+        created: "Created",
+        awaiting_payment: "Waiting for the payment",
+        processing: "In progress",
+        settling_onchain: "Reaching the network",
+        completed: "Complete",
+        failed: "Failed",
+        refunded: "Refunded",
+      },
+      leg: { PROVIDER_ONRAMP: "Payment in bolivianos", PROVIDER_OFFRAMP: "Transfer to the bank", SWAP: "Exchange", BRIDGE: "Move between networks" },
+      status: {
+        PENDING: "pending",
+        ACTIVE: "in progress",
+        AWAITING_ACTION: "waiting for you",
+        COMPLETED: "complete",
+        HELD: "on hold",
+        FAILED: "failed",
+        CANCELLED: "cancelled",
+      },
+    },
   },
   advanced: {
     title: "Advanced",

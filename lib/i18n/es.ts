@@ -27,6 +27,7 @@
  */
 export const es = {
   meta: {
+    cash: "Bolivianos y dólares",
     helper: "Protección automática",
     description: "Tus bonos del Tesoro rinden. Saca dólares sin venderlos. Demo en la red de prueba de Stellar.",
     login: "Entrar",
@@ -1066,6 +1067,86 @@ export const es = {
     filter: "Mostrar",
     all: "Todo",
     kinds: { buy: "Compras", sell: "Ventas", mint: "Préstamos", repay: "Devoluciones", deposit: "Bloqueos", withdraw: "Desbloqueos", send: "Envíos", receive: "Recibidos" },
+  },
+  /** Bolivianos for USDC and back, with real money: app/cash. */
+  cash: {
+    title: "Bolivianos y dólares",
+    lead: "Paga bolivianos con un QR y recibe USDC en Stellar. O envía USDC y recibe bolivianos en una cuenta de un banco de Bolivia.",
+    real: {
+      title: "Aquí el dinero es de verdad",
+      text: "Lo mueve Pollar, que elige con qué empresa se hace cada pago. Se usa tu propia cuenta de Pollar, y Potosí no toca ese dinero.",
+    },
+    missing: { title: "Esta pantalla no está activada en este sitio", text: "Quien publica la app tiene que darle la clave pública de Pollar para la red principal:" },
+    loading: "Cargando Pollar…",
+    again: "Intentar de nuevo",
+    copied: "Copiado",
+    unanswered: {
+      title: "Pollar no respondió",
+      text: "Puede ser la conexión, o que {site} no esté en la lista de sitios permitidos del panel de Pollar.",
+    },
+    /** What Receive and Send of the home ask first. */
+    ways: {
+      only: "Disponible en mainnet.",
+      go: "Cambiar a mainnet",
+      receive: { crypto: { name: "Cripto", hint: "Tu dirección y su código QR." }, local: { name: "Moneda local", hint: "Paga un QR en bolivianos desde tu banco y recibe USDC." } },
+      send: { crypto: { name: "A una dirección", hint: "Dólares de Potosí a otra cuenta de Stellar." }, local: { name: "A mi banco", hint: "Envía USDC y recibe bolivianos en tu banco de Bolivia." } },
+    },
+    signIn: { text: "Entra primero en mainnet: los bolivianos llegan a esa cuenta y salen de ella.", button: "Entrar" },
+    /** A wallet that was not connected through Pollar. */
+    otherWallet: { text: "Los bolivianos los mueve Pollar, y esta billetera se conectó sin pasar por ahí. Entra por Pollar con Google, con tu huella o con tu misma billetera.", button: "Salir y entrar con Pollar" },
+    account: {
+      title: "Tu cuenta en la red principal",
+      address: "Dirección",
+      balance: "Disponible",
+      unread: "No se pudo leer",
+      making: "Pollar está preparando tu cuenta…",
+      failed: "Pollar no terminó de crear tu cuenta en la red. No pagues todavía: sal, vuelve a entrar y mira si este aviso sigue.",
+      copy: "Copiar la dirección",
+    },
+    recovery: {
+      title: "Antes de pagar, asegura tu cuenta",
+      text: "Pollar pide una forma de recuperar la cuenta si pierdes este dispositivo. Sin ella la cuenta no firma nada.",
+      button: "Elegir cómo recuperarla",
+    },
+    move: {
+      title: "Mover dinero",
+      buy: "Pagar con QR",
+      sell: "Recibir en mi banco",
+      text: "Los montos y los costos son los que responde Pollar en ese momento. Una orden que ya empezó no se pierde si cambias de lado: la ventana te deja retomarla.",
+      bank: "Los datos del banco van de tu navegador a Pollar. Potosí no los recibe ni los guarda.",
+    },
+    orders: {
+      home: "Tus órdenes en bolivianos",
+      title: "Tus órdenes",
+      none: "Todavía no hay ninguna.",
+      read: "Actualizar",
+      unread: "No se pudieron leer las órdenes. Se intenta otra vez en unos segundos.",
+      id: "Número",
+      date: "Creada",
+      failure: "Motivo",
+      planned: "previsto",
+      copy: "Copiar la orden",
+      direction: { ONRAMP: "De bolivianos a USDC", OFFRAMP: "De USDC a bolivianos" },
+      state: {
+        created: "Creada",
+        awaiting_payment: "Espera el pago",
+        processing: "En proceso",
+        settling_onchain: "Llegando a la red",
+        completed: "Completa",
+        failed: "Falló",
+        refunded: "Devuelta",
+      },
+      leg: { PROVIDER_ONRAMP: "Pago en bolivianos", PROVIDER_OFFRAMP: "Envío al banco", SWAP: "Cambio", BRIDGE: "Paso entre redes" },
+      status: {
+        PENDING: "pendiente",
+        ACTIVE: "en curso",
+        AWAITING_ACTION: "te espera",
+        COMPLETED: "completo",
+        HELD: "detenido",
+        FAILED: "falló",
+        CANCELLED: "cancelado",
+      },
+    },
   },
   advanced: {
     title: "Avanzado",

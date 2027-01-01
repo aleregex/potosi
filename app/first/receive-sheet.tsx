@@ -7,6 +7,7 @@ import { Glyph } from "@/app/ui/icons";
 import { QrCode } from "@/app/ui/qr-code";
 import { BUTTON, BUTTON_SHAPE } from "./action-button";
 import { Lead, Screen, Title, Waiting } from "./parts";
+import { useGo } from "./sheet";
 import { useCopied } from "./use-copied";
 
 const never = () => () => {};
@@ -23,13 +24,14 @@ function Address({ address }: { address: string }) {
   const { state, copyIt, whole } = useCopied<HTMLParagraphElement>(address);
   // Phones have it, and most desks do not.
   const shares = useSyncExternalStore(never, () => typeof navigator.share === "function", () => false);
+  const go = useGo();
   const t = copy.receive;
   const code = mode === "mock" ? t.qrSimulated : t.qr;
   return (
     <Screen
       intro={
         <>
-          <Title>{t.title}</Title>
+          <Title onBack={() => go("/receive")}>{t.title}</Title>
           <Lead>{t.text}</Lead>
         </>
       }
@@ -67,11 +69,9 @@ function Address({ address }: { address: string }) {
         <p ref={whole} data-testid="receive-address" className="code select-text break-all border border-edge bg-field p-3 text-center text-body leading-[1.5]">
           {address}
         </p>
-        {mode === "mainnet" ? null : (
-          <p className="text-center text-small text-muted" data-testid="receive-network">
-            {mode === "mock" ? t.simulated : t.network}
-          </p>
-        )}
+        <p className="text-center text-small text-muted" data-testid="receive-network">
+          {mode === "mock" ? t.simulated : t.network}
+        </p>
       </div>
     </Screen>
   );

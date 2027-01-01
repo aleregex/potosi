@@ -26,6 +26,13 @@ describe("the built app's secret check", () => {
     expect(result.stderr + result.stdout).not.toContain(secret);
   });
 
+  it("fails on a secret key of Pollar, and passes on its publishable ones", () => {
+    writeFileSync(join(directory, "chunk.js"), `"pub_mainnet_${"a1".repeat(16)}"`);
+    expect(run().status).toBe(0);
+    writeFileSync(join(directory, "chunk.js"), `"sec_mainnet_${"a1".repeat(16)}"`);
+    expect(run().status).toBe(1);
+  });
+
   it("passes on public keys and contract addresses", () => {
     writeFileSync(join(directory, "chunk.js"), `"G${"A".repeat(55)}" "C${"S".repeat(55)}" "M${"A".repeat(12)}S${"A".repeat(56)}"`);
     expect(run().status).toBe(0);

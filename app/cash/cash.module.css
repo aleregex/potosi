@@ -1,0 +1,19 @@
+/* Pollar's own windows, with the app's corners, letter and copper. Their ground stays white, so that a payment code can be scanned. */
+/* Most of its windows hang from the body, outside of this page. */
+body:has(.pollar) {
+  /* Over the sheet that holds them. */
+  --pollar-brand-overlay-z-index: 60;
+}
+
+body:has(.pollar) :global(.pollar-modal-card) {
+  --pollar-font-family: var(--font-sans);
+  --pollar-brand-accent: #a04e2c !important;
+  --pollar-brand-btn-primary-fg: #ffffff !important;
+  --pollar-brand-modal-border-radius: 0px !important;
+  --pollar-brand-buttons-border-radius: 0px !important;
+}
+
+/* Which way the money goes is chosen with the two buttons above the window. */
+.pollar :global(.pollar-inline-frame .pollar-swap-reverse) {
+  display: none;
+}

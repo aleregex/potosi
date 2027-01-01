@@ -98,12 +98,11 @@ function Tokens() {
   const tokens = [
     { key: "ptsi", name: t.ticker, what: t.dollars, id: ptsi },
     { key: "tbond", name: t.bondName, what: t.bond, id: bond },
-    // Nothing here is paid with USDC on mainnet.
-    ...(mode === "mainnet" ? [] : [{ key: "tusdc", name: t.usdcName, what: t.usdc, id: desk?.usdc }]),
+    { key: "tusdc", name: t.usdcName, what: t.usdc, id: mode === "mainnet" ? deployment.swapUsdc : desk?.usdc },
   ];
   return (
     <section data-testid="tokens" className="flex flex-col gap-2 text-small leading-[1.45]">
-      {mode === "mainnet" ? null : <h3 className="text-small font-semibold text-muted">{t.tokensTitle}</h3>}
+      <h3 className="text-small font-semibold text-muted">{t.tokensTitle}</h3>
       <Rows as="ul">
         {tokens.map(({ key, name, what, id }) => (
           <li key={key} data-testid={`token-${key}`} className="flex min-h-11 items-center justify-between gap-3 !py-1 text-small leading-[1.45]">

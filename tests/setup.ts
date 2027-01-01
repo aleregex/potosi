@@ -30,6 +30,9 @@ if (typeof window !== "undefined") {
     this.open = true;
     this.addEventListener("keydown", onEscape);
   };
+  prototype.show = function () {
+    this.open = true;
+  };
   prototype.close = function () {
     if (!this.open) return;
     this.open = false;

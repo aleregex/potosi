@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useCopy } from "@/app/copy";
 import { BUTTON, BUTTON_SHAPE } from "@/app/first/button-look";
 import { Shell, SheetHead } from "@/app/first/shell";
@@ -11,6 +11,15 @@ import { repository } from "@/package.json";
 
 const SIDE = "relative flex h-8 items-center px-2.5 text-note font-medium after:absolute after:-inset-y-1.5 after:inset-x-0";
 const PLAIN = "inline-flex min-h-11 items-center text-small font-medium underline underline-offset-2 hover:text-positive";
+
+/** Opens the warning in the switch that is on screen. */
+let ask: (() => void) | null = null;
+
+/** The way to mainnet from anywhere else in a page: the same as a press on the switch. */
+export function goToMainnet(): void {
+  if (mainnetOn() && agreedToMainnet()) chooseMainnet(true);
+  else ask?.();
+}
 
 /**
  * The app's own network and mainnet, side by side in the line at the top of
@@ -26,10 +35,15 @@ export function NetworkSwitch() {
   const t = copy.network;
   const home = copy.header.network[resolveMode()];
   const press = () => {
-    if (real) return;
-    if (on && agreedToMainnet()) chooseMainnet(true);
-    else setOpen(true);
+    if (!real) goToMainnet();
   };
+  useEffect(() => {
+    const mine = () => setOpen(true);
+    ask = mine;
+    return () => {
+      if (ask === mine) ask = null;
+    };
+  }, []);
   const look = (here: boolean) => `${SIDE} ${here ? "bg-ink text-paper" : "bg-surface text-ink hover:bg-desk"}`;
   return (
     <>

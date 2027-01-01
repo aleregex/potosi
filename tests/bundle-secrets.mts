@@ -1,5 +1,5 @@
 /**
- * Fails if the built app contains something shaped like a Stellar secret key.
+ * Fails if the built app contains something shaped like a secret key of Stellar or of Pollar.
  * `pnpm build` runs it on `.next`. Only file names are printed, never the text.
  */
 import { readFileSync, readdirSync } from "node:fs";
@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 
 /** Bounded, as in scripts/secret-scan.sh: a longer key, such as an `M…` address, can contain the pattern. */
 const SECRET_KEY = /(^|[^A-Z0-9])S[A-Z2-7]{55}($|[^A-Z0-9])/;
+/** A secret key of Pollar's. Only its publishable ones, `pub_…`, are for the browser. */
+const POLLAR_SECRET = /sec_(mainnet|testnet)_[A-Za-z0-9]{16}/;
 /** Build caches and the dev server's output: none of it is served. */
 const SKIPPED = new Set(["cache", "dev"]);
 
@@ -24,7 +26,8 @@ export function filesWithSecrets(directory: string): { scanned: number; found: s
       found.push(...inside.found);
     } else if (entry.isFile()) {
       scanned += 1;
-      if (SECRET_KEY.test(readFileSync(path, "latin1"))) found.push(path);
+      const text = readFileSync(path, "latin1");
+      if (SECRET_KEY.test(text) || POLLAR_SECRET.test(text)) found.push(path);
     }
   }
   return { scanned, found };

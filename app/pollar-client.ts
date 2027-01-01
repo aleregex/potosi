@@ -1,6 +1,6 @@
 /**
- * Pollar's client for the browser. Only this module and the development check
- * import its packages, and it is itself imported only when somebody opens the
+ * Pollar's client for the browser. Only this module, app/pollar-mainnet-client.ts,
+ * app/cash/cash-pollar.tsx and the development check import its packages, and it is itself imported only when somebody opens the
  * page to sign in or comes back signed in through Pollar.
  */
 import { Networks } from "@creit.tech/stellar-wallets-kit";
@@ -32,8 +32,8 @@ export const openGoogle: NonNullable<PollarClientConfig["openAuthUrl"]> = async 
 };
 
 /** The network is the key's: `network` is for the visitor's own wallets, which have to sign for the same one. */
-export function makePollarClient(apiKey: string, network: Networks): PollarClient {
-  return new PollarClient({
+export function makePollarClient(apiKey: string, network: Networks, Client: typeof PollarClient = PollarClient): PollarClient {
+  return new Client({
     apiKey,
     // Asks nothing by itself: the dashboard decides, as the stricter of the two wins. What it asks is shown by app/ui/pollar-question.tsx.
     confirmation: "auto",

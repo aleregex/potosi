@@ -182,17 +182,18 @@ export class SorobanClient extends BaseClient {
   /** Asked only on mainnet, where the caps are small enough to meet: the vault counts a debt against both, and what it sold against the second. */
   override async standing(user: Address): Promise<Standing | null> {
     if (this.mode !== "mainnet") return null;
-    const [position, totals, config, held] = await Promise.all([
+    const [position, totals, config, held, usdc] = await Promise.all([
       this.position(user),
       this.vault("totals").then(readTotals),
       this.vault("config").then(readCaps),
       balanceOrNull(this.network, this.network.deployment.bond, user),
+      balanceOrNull(this.network, this.network.deployment.swapUsdc, user),
     ]);
     const left = (cap: bigint, used: bigint) => (cap > used ? cap - used : 0n);
     const account = { cap: config.account, used: position.debt };
     const total = { cap: config.total, used: totals.debt + totals.sold };
     const [mine, all] = [left(account.cap, account.used), left(total.cap, total.used)];
-    return { account, total, room: mine < all ? mine : all, trustsBond: held !== null };
+    return { account, total, room: mine < all ? mine : all, trustsBond: held !== null, usdc: usdc ?? 0n };
   }
 
   /** Opens the trustline that a classic bond needs before anybody can send it to the account. */

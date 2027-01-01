@@ -66,6 +66,8 @@ const ADJUST = ["go-deposit", "go-withdraw"];
 const open = async (id: string) => {
   if (ADJUST.includes(id) && !sheet().open && screen.queryByTestId(id) === null) await userEvent.click(screen.getByTestId("go-adjust"));
   await userEvent.click(await screen.findByTestId(id));
+  // Receive and Send first ask which way: here it is an address of Stellar.
+  if (id === "go-send" || id === "go-receive") await userEvent.click(await screen.findByTestId(`${id.slice(3)}-address-way`));
 };
 const escape = () => fireEvent.keyDown(document.activeElement!, { key: "Escape" });
 
@@ -896,6 +898,7 @@ describe("the sheet of the three places", () => {
     const user = userEvent.setup();
     await show("account");
     await user.click(screen.getByTestId("go-receive"));
+    await user.click(await screen.findByTestId("receive-address-way"));
     expect(await text("receive-address")).toBe(ME);
     await user.click(inSheet().getByTestId("receive-copy"));
     await waitFor(async () => expect(await text("receive-copy")).toBe("Copiada"));
@@ -907,6 +910,7 @@ describe("the sheet of the three places", () => {
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("refused"));
     await show("account");
     await user.click(screen.getByTestId("go-receive"));
+    await user.click(await screen.findByTestId("receive-address-way"));
     await user.click(await inSheet().findByTestId("receive-copy"));
     await waitFor(() => expect(inSheet().getByRole("status").textContent).toBe("No se pudo copiar. Selecciona la dirección y cópiala."));
     expect(window.getSelection()!.toString()).toBe(ME);

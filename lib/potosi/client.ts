@@ -221,6 +221,8 @@ export interface Standing {
   room: bigint;
   /** Whether the account can hold the bond, which is a classic asset there. */
   trustsBond: boolean;
+  /** Circle's USDC in the wallet. */
+  usdc: bigint;
 }
 
 export interface PotosiClient {
