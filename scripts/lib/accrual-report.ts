@@ -129,7 +129,7 @@ ${a.whatIf
 
 ## Sources
 
-Everything was read from Stellar mainnet without a key and without sending a transaction. Potosí itself runs on testnet only.
+Everything was read from Stellar mainnet without a key and without sending a transaction. Potosí's own contracts on mainnet are [another matter](mainnet-run.md).
 
 | Source | What it gives | Limit |
 |---|---|---|

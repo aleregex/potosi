@@ -1,12 +1,29 @@
 # Changelog
 
-The contracts of Potosí deployed on Stellar testnet, newest first. Everything here is on testnet; nothing is on mainnet.
+The contracts of Potosí deployed on Stellar testnet, newest first. The blocks below, and the notes under this paragraph, are about testnet; mainnet has one entry of its own, first.
 
 - One block for each set of contracts that `deployments/testnet.json` has named. The date is the day the record was committed, not the day of the transactions.
 - **Source** is the commit whose code was built again, on 2026-12-30 (testnet-10 on 2026-12-31), and gave the recorded Wasm hashes of the contracts marked new. The commit each was built from on the day was not recorded.
 - **Findings** are those of [docs/security.md](docs/security.md#open-findings), by number. "Also fixed" are the problems without a number [there](docs/security.md#found-and-fixed).
 - A **stand-in** is a contract of ours in the place of somebody else's ([docs/simulated.md](docs/simulated.md#testnet)). The pools run the code of Soroswap and Blend, and their Wasm hash was not recorded. Other contracts of those two are not listed, nor are those of rehearsals.
 - Full hashes, and the commit that first recorded each id: [the list the test reads](tests/unit/testnet-deployments.fixture.json).
+
+### mainnet (2027-01-01)
+
+The first deployment on Stellar mainnet, with the author's own money, capped and **unaudited**. It runs the Wasm that testnet runs. Addresses and transactions: [the run, step by step](docs/mainnet-run.md) and [`deployments/mainnet.json`](deployments/mainnet.json).
+
+- Price, PTSI and vault deployed, with caps of 35 PTSI per account and 60 in total. The bond is Etherfuse's USTRY, and the price feeds are RedStone's and Reflector's.
+- A first loan of 32 PTSI, and a PTSI/USDC pool on Soroswap with the author's own liquidity.
+- Bolivianos in and out through Pollar, from the app.
+- The app has a Testnet | Mainnet switch, live on the published site. On mainnet people sign in through Pollar.
+- The app buys USTRY on Stellar's exchange and swaps PTSI and USDC in the pool.
+- One wallet walked from bolivianos to a loan swapped for USDC. A cash-out to a bank after that did not complete.
+
+Still open:
+
+- Paying back, unlocking and selling USTRY have not been signed from the app.
+- The admin signs with one key, and the brakes were not tried.
+- No audit.
 
 ## testnet-10 (2026-12-31)
 

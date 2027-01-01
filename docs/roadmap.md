@@ -93,7 +93,7 @@ Mexico is the first one to study, for the company and for the first pilot. That 
 
 **What is done in it.** One whole loan on mainnet with our own money and nobody else's: buy a little of the real bond, lock it, take out dollars, try the brakes, pay back, and leave with everything ([the steps, their cost and what each one signs](mainnet.md)). The amounts are small on purpose, two of three people sign for the admin, and no script in this repository can send a transaction to mainnet: a person does each step.
 
-**What exists** ([the run](mainnet-run.md)): the contracts, capped; a first loan from bonds bought with our own USDC; a PTSI/USDC pool with our own liquidity.
+**What exists** ([the run](mainnet-run.md)): the contracts, capped; a first loan from bonds bought with our own USDC; a PTSI/USDC pool with our own liquidity; and [one wallet's path from the app](mainnet-run.md#the-path-with-one-wallet), from bolivianos to a small loan swapped for USDC.
 
 | Condition | Met |
 |---|---|
@@ -110,7 +110,7 @@ Mexico is the first one to study, for the company and for the first pilot. That 
 
 ## Closed pilot, with the first local ramp
 
-**Opens:** when step 3 is closed, in the first country that step 2 allows. **State:** not open. There are no invited holders and no fixed period. The app has cash in and out in Bolivia on mainnet, through Pollar, which operates the ramp and chooses the payment partner; the author works with Pollar. [Three orders](mainnet-run.md#bolivianos-in-and-out) were made with the author's own money, from another account than the loan's. Whether the partner is a regulated service for this has not been checked, and the app does not yet swap PTSI for USDC.
+**Opens:** when step 3 is closed, in the first country that step 2 allows. **State:** not open. There are no invited holders and no fixed period. The app has cash in and out in Bolivia on mainnet, through Pollar, which operates the ramp and chooses the payment partner; the author works with Pollar. [Three orders](mainnet-run.md#bolivianos-in-and-out) were made with the author's own money, from another account than the first loan's. That account then [took a small loan and swapped it](mainnet-run.md#the-path-with-one-wallet); the cash-out after it did not complete. Whether the partner is a regulated service for this has not been checked.
 
 **What is done in it**
 

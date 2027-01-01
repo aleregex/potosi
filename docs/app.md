@@ -7,7 +7,7 @@ The web app never talks to a contract directly. Every screen goes through one in
 | Simulated | `mock` (default) | `MockClient` over `MockWorld`, in memory and kept for the tab | Working |
 | Testnet | `testnet` | `SorobanClient` over the deployed contracts, with real transactions | Working |
 
-Mainnet cannot be selected: any other value means mock, and `mainnet` also prints a warning.
+Mainnet is not a value of this setting: any other value means mock, and `mainnet` also prints a warning. It is the other side of [a switch in the app](entry.md#entering-on-mainnet), there with `NEXT_PUBLIC_POTOSI_MAINNET=on`.
 
 ## The fifteen screens
 

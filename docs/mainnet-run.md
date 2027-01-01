@@ -1,8 +1,8 @@
 # The run on mainnet, step by step
 
-Potosí's contracts are on Stellar mainnet. On 2027-01-01 (UTC) the author deployed them, opened a first loan with their own money, and moved bolivianos in and out through the app. The vault is capped and the contracts are **unaudited**. **The admin still signs with one key:** two of three is not set, and the brakes were not tried on mainnet.
+Potosí's contracts are on Stellar mainnet. On 2027-01-01 (UTC) the author deployed them, opened a first loan with their own money, and moved bolivianos in and out through the app. Later one wallet walked [from bolivianos to a loan](#the-path-with-one-wallet) from the app. The vault is capped and the contracts are **unaudited**. **The admin still signs with one key:** two of three is not set, and the brakes were not tried on mainnet.
 
-The records are [`deployments/mainnet.json`](../deployments/mainnet.json) and [`evidence/cash-orders.json`](evidence/cash-orders.json). The links below go to a public explorer, so each transaction can be read without this repository.
+The records are [`deployments/mainnet.json`](../deployments/mainnet.json), [`evidence/cash-orders.json`](evidence/cash-orders.json) and [`evidence/mainnet-one-wallet.json`](evidence/mainnet-one-wallet.json). The links below go to a public explorer, so each transaction can be read without this repository.
 
 ## The contracts
 
@@ -57,7 +57,7 @@ After the run the position held 37 bonds and owed 32 PTSI, and the loan is open.
 
 ## Bolivianos in and out
 
-The orders were made from the app's own screen on mainnet. Pollar operates the ramp and chooses the company that makes each payment; **the author works with Pollar**. The receipts name KOYWE as the payee. Pollar's fee is 0.35 USD per order, which the app pays from its credits. These orders belong to [`GCT7…IM5E`](https://stellar.expert/explorer/public/account/GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E), **not the account of the loan**: both are accounts of the same person.
+The orders were made from the app's own screen on mainnet. Pollar operates the ramp and chooses the company that makes each payment; **the author works with Pollar**. The receipts name KOYWE as the payee. Pollar's fee is 0.35 USD per order, which the app pays from its credits. These orders belong to [`GCT7…IM5E`](https://stellar.expert/explorer/public/account/GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E), **not the account of the first loan**: both are accounts of the same person. The same wallet then walked [the path below](#the-path-with-one-wallet).
 
 | Order | In | Out | How long | Stellar | Polygon |
 |---|---|---|---|---|---|
@@ -73,11 +73,31 @@ The bank's receipts of the two cash-ins, with the payer's name and account numbe
 |---|---|
 | ![Bank receipt of 29 bolivianos to KOYWE, payer covered](evidence/cash-in-receipt.png) | ![Bank receipt of 50 bolivianos to KOYWE, payer covered](evidence/cash-in-receipt-2.png) |
 
+## The path with one wallet
+
+On 2027-01-01 (UTC) the owner used one wallet, [`GCT7…IM5E`](https://stellar.expert/explorer/public/account/GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E), from the app on mainnet, signed in through Pollar, with their own money. It is the wallet of the cash orders above. The record is [`evidence/mainnet-one-wallet.json`](evidence/mainnet-one-wallet.json).
+
+| Time (UTC) | Step | Transaction |
+|---|---|---|
+| 02:52:46 | 29 BOB by QR became 2.414654 USDC | [`bb3109cf…`](https://stellar.expert/explorer/public/tx/bb3109cfbc245abd5edcb2a7cf93485f43c541c206457e7a24c898ff49b2638e) |
+| 02:58:06 | 1 USDC became 11.95 BOB to a bank account: **before the loan** | [`097043cd…`](https://stellar.expert/explorer/public/tx/097043cdda452ddb527b61fe88a5ec634b42ab52b05c15f80980a86b3ba1714b) |
+| 03:15:01 | 50 BOB by QR became 4.163197 USDC | [`a9861821…`](https://stellar.expert/explorer/public/tx/a9861821fcf598662311868b7d00d285196f249561b499061fc94f2d44976920) |
+| 03:36:16 | Open the USTRY trustline | [`1f53b047…`](https://stellar.expert/explorer/public/tx/1f53b047aaf4c6299790aa367eb3deb6008f77fc7cc5c9783b9c7dbeb4a4a68a) |
+| 03:36:31 | Buy 0.9210381 USTRY for 1 USDC on Stellar's exchange | [`36c36dcf…`](https://stellar.expert/explorer/public/tx/36c36dcfeb530b527ce121b3ef84ea56a8a1de356aebbeaa1310d2beb48ed530) |
+| 03:37:41 | Lock the 0.9210381 USTRY in the vault | [`d9370c1c…`](https://stellar.expert/explorer/public/tx/d9370c1c3e880097023369db9a5fcc685db75e4123a5fcddffe369bb5fb98439) |
+| 03:38:01 | Borrow 0.64 PTSI against it, without selling the bond | [`cf2f3a8d…`](https://stellar.expert/explorer/public/tx/cf2f3a8d43c20ed09a816ffd19fdf0d584cdf969296db03315d44ca02add2a03) |
+| 03:38:21 | Swap the 0.64 PTSI for 0.6247911 USDC in the Soroswap pool | [`4c64faa8…`](https://stellar.expert/explorer/public/tx/4c64faa829e2e4221baf662e4ee225c9c8f82d5e47d3cc26917fc459a4180daa) |
+| 03:44:31 | Send 0.6 USDC towards a bank account. **Not completed**: the USDC left the wallet, and the payout in bolivianos did not arrive | [`33ddab17…`](https://stellar.expert/explorer/public/tx/33ddab175d641c5b011ceaf652df4713d5f355bda5361c946006c3a9e4e2c3f1) |
+
+After it the position held 0.9210381 USTRY and owed 0.64 PTSI: this loan is open too. The swap gave 2.38% under one for one, in a pool of about 30 and 30 that is the author's.
+
+The last step is the one that failed. The owner reports that the payout failed because the provider was down at the turn of the year. So **dollars from the loan have not reached a bank**. The cash-out that completed was made before the loan.
+
 ## What this does not show
 
-- **The whole path with one wallet.** Bolivianos in, bond, lock, borrow, swap and bank has not been walked. The loan and the cash orders are from two accounts.
-- **A loan signed from the app.** Lock, borrow, pay back, unlock and send are on mainnet in the app and were simulated against it; nobody has signed them there. The loan above was sent with the `stellar` CLI. Buying USTRY and swapping PTSI for USDC are not done in the app.
-- **The way out of a loan.** It is not paid back, the 37 bonds are still locked, and nothing was redeemed.
+- **Dollars from a loan in a bank.** [The path with one wallet](#the-path-with-one-wallet) stops short of it: the cash-out after the loan did not complete.
+- **The way back, from the app.** Paying back, unlocking and selling USTRY have not been signed there.
+- **The way out of a loan.** Neither loan is paid back, their bonds are still locked, and nothing was redeemed.
 - **Two of three signatures and the brakes** (`pause`, exit-only): rehearsed [on testnet](evidence/mainnet-rehearsal.txt) only.
 - **An audit.** There is none.
 - **Safety from the issuer.** It can freeze USTRY and claw it back, and its terms exclude US persons ([what its papers say](mainnet.md#the-bond)).

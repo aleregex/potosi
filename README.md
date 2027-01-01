@@ -96,7 +96,7 @@ flowchart LR
 - **Security and the law run side by side, and both come before a pilot**: an outside audit of the vault and the price contracts, and the answer of the bond's issuer and of a lawyer to who may hold the bond through a contract ([what is asked](docs/roadmap.md#law-and-the-issuer)). Neither has started, and the page says so.
 - **The first real money is ours, in small amounts.** The contracts and a first loan are on mainnet, with a cap ([the run](docs/mainnet-run.md)). Two of three signatures, the brakes and paying back are still to do there ([the plan](docs/mainnet.md)).
 - **It starts in Latin America**: Mexico, Brazil, Argentina, Colombia and Bolivia are the candidates, and the order among them comes from where a holder is allowed and where local money can go in and out ([why there](docs/roadmap.md#where-it-starts-latin-america)).
-- **Local money is the difference for a person**: from a bond to money in a bank account without selling the bond, and back. Bolivianos go in and out on mainnet through Pollar; the path from the bond to the bank in one wallet has not been walked ([what exists](docs/mainnet-run.md#bolivianos-in-and-out), [the pilot](docs/roadmap.md#closed-pilot-with-the-first-local-ramp)).
+- **Local money is the difference for a person**: from a bond to money in a bank account without selling the bond, and back. Bolivianos go in and out on mainnet through Pollar; one wallet has gone from bond to USDC, and dollars from a loan have not reached a bank ([what exists](docs/mainnet-run.md#bolivianos-in-and-out), [the pilot](docs/roadmap.md#closed-pilot-with-the-first-local-ramp)).
 
 ## What holds PTSI near a dollar
 
@@ -158,7 +158,7 @@ The ones before these, and what changed: [every deployment](CHANGELOG.md).
 - **The client of `lib/potosi` is not on the npm registry yet**: `pnpm client:pack` builds a tarball to install it from ([how](docs/running.md#publishing-the-client-package)).
 - **One dollar for several bonds** needs a new release: a vault holds one bond ([the design](docs/several-bonds.md)).
 - **Who may hold the bond** through a contract is an open question for its issuer and a lawyer ([mainnet.md](docs/mainnet.md#the-bond)).
-- **Mainnet is a first run, not a release.** One key signs, the brakes were not tried, the loan is not paid back, nobody has signed a loan from the app there, and the path with one wallet has not been walked ([what it does not show](docs/mainnet-run.md#what-this-does-not-show)). Of [the plan](docs/mainnet.md#which-steps-were-run), whose 29 steps were rehearsed on testnet, only part was run.
+- **Mainnet is a first run, not a release.** One key signs, the brakes were not tried, no loan is paid back, paying back and unlocking have not been signed from the app there, and dollars from a loan have not reached a bank ([what it does not show](docs/mainnet-run.md#what-this-does-not-show)). Of [the plan](docs/mainnet.md#which-steps-were-run), whose 29 steps were rehearsed on testnet, only part was run.
 
 More: [the full list](docs/running.md#what-is-not-finished), and [what the contracts do not defend against](docs/security.md#not-defended-and-accepted).
 

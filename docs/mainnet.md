@@ -1,10 +1,10 @@
 # A small run on mainnet
 
-**The first part of this run was made on 2027-01-01 (UTC).** The price contract, PTSI and the vault are on mainnet with the Wasm that testnet runs, a first loan of 32 PTSI is open, and a PTSI/USDC pool holds the author's own liquidity. Bolivianos also went in and out through the app. Every transaction is in [the run, step by step](mainnet-run.md) and in [`deployments/mainnet.json`](../deployments/mainnet.json). It is the third step of [the roadmap](roadmap.md#mainnet-small), which is not closed.
+**The first part of this run was made on 2027-01-01 (UTC).** The price contract, PTSI and the vault are on mainnet with the Wasm that testnet runs, a first loan of 32 PTSI is open, and a PTSI/USDC pool holds the author's own liquidity. Bolivianos also went in and out through the app, and later [one wallet took a small second loan from the app](mainnet-run.md#the-path-with-one-wallet). Every transaction is in [the run, step by step](mainnet-run.md) and in [`deployments/mainnet.json`](../deployments/mainnet.json). It is the third step of [the roadmap](roadmap.md#mainnet-small), which is not closed.
 
 - **Unaudited, and capped** at 35 PTSI per account and 60 in total.
 - **The admin signs with one key.** Two of three is not set, and the brakes were not tried on mainnet.
-- **The loan is not paid back,** and nothing has left the vault but the bond of the first trial.
+- **Neither loan is paid back,** and no bond has left the vault but the one of the first trial.
 
 The rest of this page is the plan as it was written before the run, kept for its figures, its commands and its risks. Figures marked as estimates or quotes are those of that moment.
 
@@ -19,7 +19,7 @@ No script in this repository sends a transaction to mainnet or takes a mainnet k
 | 1 to 7 | Upload and deploy | Run |
 | 8 | Two of three signatures | **Not run** |
 | 9 to 17 | Buy the bond, deposit, withdraw once, sell 2, borrow, pay, seed the pool | Run |
-| 18 and 19 | Swap in the pool, redeem | **Not run.** The swap was only quoted |
+| 18 and 19 | Swap in the pool, redeem | **Not run.** The plan's swap was only quoted; a [swap of PTSI for USDC](mainnet-run.md#the-path-with-one-wallet) was sent later from the app |
 | 20 to 23 | The brakes | **Not run** |
 | 24 to 29 | Leave | **Not run** |
 
@@ -79,7 +79,7 @@ The [29 steps](#the-steps): seven to deploy, one for the 2-of-3, three to buy th
 | Price contract, PTSI, vault | Deployed, with the Wasm that testnet runs |
 | The bond | USTRY, bought with USDC |
 | Price feeds | RedStone's and Reflector's mainnet contracts |
-| PTSI/USDC pool | Soroswap on mainnet, seeded with 30 and 30. The swap of the plan was not sent |
+| PTSI/USDC pool | Soroswap on mainnet, seeded with 30 and 30. The swap of the plan was not sent; the app sent [another](mainnet-run.md#the-path-with-one-wallet) |
 | Lending pool | Stays on testnet |
 | The app | Opens on testnet; [a switch](entry.md#entering-on-mainnet) leads to mainnet where that is turned on. There people enter through Pollar, and [bolivianos](mainnet-run.md#bolivianos-in-and-out) go in and out |
 | The app's own passkey accounts, the fee sponsor, the paid API, dollars from Ethereum, the helper | Stay on testnet |

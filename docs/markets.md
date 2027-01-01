@@ -5,7 +5,7 @@ PTSI has two markets on Stellar testnet, both on third-party contracts that we u
 - a swap pool, PTSI/USDC, on [Soroswap](https://soroswap.finance);
 - a lending pool, PTSI and USDC, on [Blend](https://www.blend.capital) v2 ([below](#lending-on-blend)). The lending pool itself is created by Blend's factory for us.
 
-**Testnet only.** Each market has its own test USDC: Soroswap's in the swap pool, Blend's in the lending pool. Neither is Circle's USDC and neither has a value. Every swap price here is PTSI in Soroswap's token, taken to be worth 1.
+**This page is about testnet.** The pool on mainnet is in [the run on mainnet](mainnet-run.md). Each market has its own test USDC: Soroswap's in the swap pool, Blend's in the lending pool. Neither is Circle's USDC and neither has a value. Every swap price here is PTSI in Soroswap's token, taken to be worth 1.
 
 ## Run it
 

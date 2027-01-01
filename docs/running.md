@@ -4,7 +4,7 @@ The manual: requirements, modes, settings, every command, what is deployed and w
 
 Potosí issues a digital dollar (symbol `PTSI`) against tokenized Treasury bonds on Stellar. Someone who holds a tokenized bond deposits it in a vault, gets PTSI for up to 90% of its value and spends it at any hour, while the bond keeps earning. Paying the PTSI back frees the bond, to be withdrawn.
 
-Everything here runs on Stellar **testnet** or in a simulation. No script sends anything to mainnet, which is only read, and no token has value.
+Everything here runs on Stellar **testnet** or in a simulation. No script sends anything to mainnet, which the scripts only read, and no token on testnet or in the simulation has value. The app can also [be switched to mainnet](entry.md#entering-on-mainnet), with real money, where that is turned on.
 
 Published app: https://potosi-lemon.vercel.app
 
@@ -69,7 +69,7 @@ The app in simulated mode and the app on testnet in a browser need only the firs
 | Simulated | `mock` (default) | Nothing leaves the browser. Days can be jumped (Friday to Monday) to see the weekend rules |
 | Testnet | `testnet` | Real transactions against the contracts below. The browser creates a test account and asks Friendbot for test tokens; no wallet needed. Each step waits a few seconds for the network |
 
-Mainnet cannot be selected.
+Mainnet is not a mode: with `NEXT_PUBLIC_POTOSI_MAINNET=on`, a [switch in the app](entry.md#entering-on-mainnet) leads there.
 
 ## Settings and keys: one file
 
@@ -659,7 +659,7 @@ No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `
 | Lending market | A Blend v2 pool with [assumed prices](markets.md#the-assumed-prices). The Lending screen uses it |
 | USDC from Ethereum | One real transfer over CCTP from Sepolia, command line only. That USDC is not used by anything else here yet |
 | Closing an account over the 92% line | Exercised on testnet on separate contracts, with a 60 s delay instead of 24 h ([security.md](security.md#shown-on-testnet)). Never on the shared vault. The app shows it [simulated, on Break It](break-it.md#closing-a-loan-over-the-line) |
-| Mainnet | Nothing, and the app cannot select it. [What a small run would take](mainnet.md), and what blocks it today |
+| Mainnet | Contracts deployed, capped and unaudited, and [a first run](mainnet-run.md) with the author's own money. The app switches to it on the published site. One key is the admin, and paying back, unlocking and selling USTRY have not been signed from the app |
 
 Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded outputs of the testnet proofs are in [`docs/evidence/`](evidence).
 
