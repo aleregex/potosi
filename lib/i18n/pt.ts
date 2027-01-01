@@ -266,6 +266,9 @@ export const pt: Copy = {
       mint: { name: "Saque de dólares", text: "{given} dólares, sem juros e sem vender. Foram trocados por {swapped} USDC." },
       swap: { name: "Troca dos dólares", text: "{given} PTSI viraram {got} USDC." },
       cashOut: { name: "Saem bolivianos para o banco", text: "{given} USDC virou {got} bolivianos, por transferência bancária." },
+      buyBack: { name: "Recompra dos dólares", text: "{given} USDC viraram {got} PTSI, para devolver o empréstimo." },
+      repay: { name: "O empréstimo é devolvido", text: "{given} PTSI, tudo o que se devia." },
+      unlock: { name: "O título é desbloqueado", text: "{given} USTRY de volta na carteira. Nunca foram vendidos." },
     },
     see: "Transação",
     limits: "Foi dinheiro do próprio autor, em valores pequenos, e naquele dia só o autor tinha usado o app ali. O que se pode sacar tem limites, uma única chave administra os contratos e eles não têm auditoria: você pode perder o que colocar.",
@@ -280,7 +283,7 @@ export const pt: Copy = {
     contracts: "Os contratos na rede principal",
     bond: "O título, USTRY, que a Etherfuse emite",
     notShown: "O que isto não mostra",
-    open: "Quando isto foi registrado o empréstimo continuava aberto: devolvê-lo, desbloquear o título e vendê-lo não tinham sido assinados pelo app.",
+    open: "Este empréstimo está devolvido e seu título, desbloqueado. Quando isto foi registrado, vender o título não tinha sido assinado pelo app, e o primeiro empréstimo, da outra conta do autor, continuava aberto.",
   },
   proof: {
     title: "Confira você mesmo.",

@@ -423,14 +423,14 @@ test("the first view holds its words and its button in every language", async ({
   }
 });
 
-test("the run on mainnet is told in five steps, one under another on a phone and side by side on a desk, and the first view leads to it", async ({ page, isMobile }) => {
+test("the run on mainnet is told in eight steps, one under another on a phone and in two rows of four on a desk, and the first view leads to it", async ({ page, isMobile }) => {
   await page.goto("/");
   await tid(page, "enter-mainnet").click();
   await expect(page.locator("#mainnet-title")).toBeInViewport({ ratio: 1 });
   const boxes = await tid(page, "mainnet-step").evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })));
-  expect(boxes).toHaveLength(5);
+  expect(boxes).toHaveLength(8);
   for (const [index, next] of boxes.slice(1).entries()) {
-    if (isMobile) expect(boxes[index].bottom).toBeLessThanOrEqual(next.top + 1);
+    if (isMobile || index === 3) expect(boxes[index].bottom).toBeLessThanOrEqual(next.top + 1);
     else expect(boxes[index].right).toBeLessThanOrEqual(next.left + 1);
   }
   // Mainnet is off in these runs: the record is there, and no way in.

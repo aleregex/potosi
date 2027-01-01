@@ -15,7 +15,7 @@ const turn = (value: string) => vi.stubEnv("NEXT_PUBLIC_POTOSI_MAINNET", value);
 
 it("has every step on the one day that the page gives", () => {
   expect(new Set(WALKED.map(({ at }) => at.slice(0, 10))).size).toBe(1);
-  expect(TOLD.map(({ name }) => name)).toEqual(["cashIn", "buy", "lock", "mint", "cashOut"]);
+  expect(TOLD.map(({ name }) => name)).toEqual(["cashIn", "buy", "lock", "mint", "cashOut", "buyBack", "repay", "unlock"]);
 });
 
 describe.each(["es", "en", "pt"] as const)("the run on mainnet on the first screen in %s", (locale) => {
@@ -31,7 +31,7 @@ describe.each(["es", "en", "pt"] as const)("the run on mainnet on the first scre
     expect(band.textContent).not.toMatch(/\{|\}/);
     expect(band.textContent).toContain("2027");
     // The figures are the record's, as the language writes them.
-    for (const amount of ["29", "2.414654", "0.9210381", "0.64", "0.6247911", "11.94"]) expect(band.textContent).toContain(locale === "en" ? amount : amount.replace(".", ","));
+    for (const amount of ["29", "2.414654", "0.9210381", "0.64", "0.6247911", "11.94", "0.7110557"]) expect(band.textContent).toContain(locale === "en" ? amount : amount.replace(".", ","));
     expect(screen.getByTestId("mainnet-limits").textContent).toContain(t.limits);
     expect(screen.getByTestId("mainnet-doc").getAttribute("href")).toBe("https://github.com/aleregex/potosi/blob/main/docs/mainnet-run.md");
     expect(screen.getByTestId("enter-mainnet").getAttribute("href")).toBe(`#${band.id}`);

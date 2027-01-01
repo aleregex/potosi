@@ -659,7 +659,7 @@ No secret belongs in a `NEXT_PUBLIC_` variable: those are sent to the browser. `
 | Lending market | A Blend v2 pool with [assumed prices](markets.md#the-assumed-prices). The Lending screen uses it |
 | USDC from Ethereum | One real transfer over CCTP from Sepolia, command line only. That USDC is not used by anything else here yet |
 | Closing an account over the 92% line | Exercised on testnet on separate contracts, with a 60 s delay instead of 24 h ([security.md](security.md#shown-on-testnet)). Never on the shared vault. The app shows it [simulated, on Break It](break-it.md#closing-a-loan-over-the-line) |
-| Mainnet | Contracts deployed, capped and unaudited, and [a first run](mainnet-run.md) with the author's own money. The app switches to it on the published site. One key is the admin, and paying back, unlocking and selling USTRY have not been signed from the app |
+| Mainnet | Contracts deployed, capped and unaudited, and [a first run](mainnet-run.md) with the author's own money. The app switches to it on the published site. One key is the admin, the first loan is still open, and selling USTRY has not been signed from the app |
 
 Every stand-in is listed in [`docs/simulated.md`](simulated.md). Recorded outputs of the testnet proofs are in [`docs/evidence/`](evidence).
 

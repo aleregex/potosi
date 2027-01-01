@@ -32,9 +32,9 @@ export function MainnetBand() {
         </h2>
         <p className="max-w-[680px] text-pretty text-lead leading-[1.5] text-muted">{fill(t.when, { day: walkedOn(locale) })}</p>
       </div>
-      <ol className="grid divide-y divide-line border border-edge bg-surface lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+      <ol className="grid divide-y divide-line border border-edge bg-surface lg:grid-cols-4 lg:divide-y-0">
         {TOLD.map(({ name, tx }, index) => (
-          <li key={name} className="flex">
+          <li key={name} className="flex border-line lg:not-nth-[4n]:border-r lg:nth-[n+5]:border-t">
             <a href={MAINNET_LINKS.transaction(tx)} target="_blank" rel="noreferrer" data-testid="mainnet-step" data-step-name={name} className="flex w-full gap-4 p-4 outline-offset-[-3px] hover:bg-desk lg:flex-col lg:gap-3">
               <span className="numeric w-4 shrink-0 text-lead font-medium leading-[1.3] text-muted">{index + 1}</span>
               <span className="flex min-w-0 flex-1 flex-col gap-1">

@@ -18,6 +18,9 @@ const WORDS = {
   mint: /^borrowed ([\d.]+) PTSI/,
   swap: /^swapped ([\d.]+) PTSI for ([\d.]+) USDC/,
   cashOut: /^sent ([\d.]+) USDC to a bank account: ([\d.]+) bolivianos, order completed/,
+  buyBack: /^swapped ([\d.]+) USDC for ([\d.]+) PTSI/,
+  repay: /^paid back the ([\d.]+) PTSI/,
+  unlock: /^unlocked the ([\d.]+) USTRY/,
 } as const;
 const FAILED = /^sent ([\d.]+) USDC .*Not completed$/;
 
@@ -36,7 +39,7 @@ function find(steps: PathStep[], words: RegExp): PathStep & { amounts: string[] 
   return { ...found, amounts: words.exec(found.what)!.slice(1) };
 }
 
-/** The six steps in the order of the clock, and the transfer to the bank that failed between them. */
+/** The nine steps in the order of the clock, and the transfer to the bank that failed between them. */
 export function walkedPath(steps: PathStep[]): { walked: WalkedStep[]; failed: PathStep & { amounts: string[] } } {
   const walked = (Object.keys(WORDS) as StepName[]).map((name) => ({ name, ...find(steps, WORDS[name]) }));
   const times = walked.map(({ at }) => Date.parse(at));

@@ -19,7 +19,7 @@ flowchart LR
 | [0 · Testnet](#testnet) | — | A whole loan, the attacks and an outside review are recorded | Done |
 | [1 · Security](#security) | Now | An outside audit is published, and no finding is left open without a written decision | Not started: no auditor chosen |
 | [2 · Law and the issuer](#law-and-the-issuer) | Now, beside step 1 | The issuer and a lawyer have answered in writing, and a company exists | Not started: no company, no lawyer engaged |
-| [3 · Mainnet, small](#mainnet-small) | Steps 1 and 2 are closed | One whole loan with our own money is recorded on mainnet, and the money is out again | Started ahead of steps 1 and 2, not closed: [contracts and a first loan](mainnet-run.md), not paid back |
+| [3 · Mainnet, small](#mainnet-small) | Steps 1 and 2 are closed | One whole loan with our own money is recorded on mainnet, and the money is out again | Started ahead of steps 1 and 2, not closed: [contracts and a first loan](mainnet-run.md), not paid back; a small second one was |
 | [4 · Closed pilot](#closed-pilot-with-the-first-local-ramp) | Step 3 is closed | Invited holders in one country opened and closed loans, with local money in and out, for a period fixed in advance | Not open. Cash in and out in Bolivia [was tried](mainnet-run.md#bolivianos-in-and-out) by the author |
 | [5 · Open](#open-country-by-country) | Step 4 is closed, once per country | — | Not started |
 
@@ -93,7 +93,7 @@ Mexico is the first one to study, for the company and for the first pilot. That 
 
 **What is done in it.** One whole loan on mainnet with our own money and nobody else's: buy a little of the real bond, lock it, take out dollars, try the brakes, pay back, and leave with everything ([the steps, their cost and what each one signs](mainnet.md)). The amounts are small on purpose, two of three people sign for the admin, and no script in this repository can send a transaction to mainnet: a person does each step.
 
-**What exists** ([the run](mainnet-run.md)): the contracts, capped; a first loan from bonds bought with our own USDC; a PTSI/USDC pool with our own liquidity; and [one wallet's path from the app](mainnet-run.md#the-path-with-one-wallet), from bolivianos to a small loan swapped for USDC.
+**What exists** ([the run](mainnet-run.md)): the contracts, capped; a first loan from bonds bought with our own USDC; a PTSI/USDC pool with our own liquidity; and [one wallet's path from the app](mainnet-run.md#the-path-with-one-wallet), from bolivianos to a small loan swapped for USDC, which it then paid back to unlock its bond.
 
 | Condition | Met |
 |---|---|
@@ -101,8 +101,8 @@ Mexico is the first one to study, for the company and for the first pilot. That 
 | A loan opened on mainnet and recorded | Yes |
 | Two of three signatures for the admin | No: one key signs |
 | The brakes tried | No |
-| The loan paid back | No |
-| The money out of the vault | No |
+| The loan paid back | No: the first one is open. The small second one, from the app, is paid back |
+| The money out of the vault | No: only the bond of the second loan is out |
 
 **Closes when** one whole loan is recorded with its transactions, as the testnet one is, and the money is out of the vault again.
 
@@ -110,7 +110,7 @@ Mexico is the first one to study, for the company and for the first pilot. That 
 
 ## Closed pilot, with the first local ramp
 
-**Opens:** when step 3 is closed, in the first country that step 2 allows. **State:** not open. There are no invited holders and no fixed period. The app has cash in and out in Bolivia on mainnet, through Pollar, which operates the ramp and chooses the payment partner; the author works with Pollar. [Three orders](mainnet-run.md#bolivianos-in-and-out) were made with the author's own money, from another account than the first loan's. That account then [took a small loan and swapped it](mainnet-run.md#the-path-with-one-wallet); one cash-out after it failed and the next one completed. Whether the partner is a regulated service for this has not been checked.
+**Opens:** when step 3 is closed, in the first country that step 2 allows. **State:** not open. There are no invited holders and no fixed period. The app has cash in and out in Bolivia on mainnet, through Pollar, which operates the ramp and chooses the payment partner; the author works with Pollar. [Three orders](mainnet-run.md#bolivianos-in-and-out) were made with the author's own money, from another account than the first loan's. That account then [took a small loan and swapped it](mainnet-run.md#the-path-with-one-wallet); one cash-out after it failed and the next one completed, and later it paid the loan back and unlocked its bond. Whether the partner is a regulated service for this has not been checked.
 
 **What is done in it**
 

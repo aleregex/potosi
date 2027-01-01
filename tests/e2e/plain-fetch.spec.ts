@@ -49,9 +49,9 @@ for (const locale of ["es", "en"] as const) {
     for (const said of [t.title, t.lead, ...Object.values(t.questions).map(({ title }) => title), ...full, t.begin, t.proof]) expect(text).toContain(said.replace(/\s/g, " "));
     // What was done with real money, each step with its transaction, and what it does not show.
     const run = COPY[locale].run;
-    for (const said of [run.title, run.limits, run.steps.cashIn.name, run.steps.buy.name, run.steps.lock.name, run.steps.mint.name, run.steps.cashOut.name]) expect(text).toContain(said);
+    for (const said of [run.title, run.limits, run.steps.cashIn.name, run.steps.buy.name, run.steps.lock.name, run.steps.mint.name, run.steps.cashOut.name, run.steps.buyBack.name, run.steps.repay.name, run.steps.unlock.name]) expect(text).toContain(said);
     const walked = links.filter((href) => href.startsWith(`${MAINNET_EXPLORER}/tx/`)).map((href) => href.slice(`${MAINNET_EXPLORER}/tx/`.length));
-    expect(walked).toHaveLength(5);
+    expect(walked).toHaveLength(8);
     expect(mainnetRun.steps.map(({ tx }) => tx)).toEqual(expect.arrayContaining(walked));
     expect(links).toContain(`${REPOSITORY}/blob/main/docs/mainnet-run.md`);
     // Here mainnet is off, and nothing offers it.
@@ -89,15 +89,15 @@ for (const locale of ["es", "en"] as const) {
     const { vault, ptsi, price, bond } = deployment;
     for (const { contractId } of [vault, ptsi, price, bond]) expect(links).toContain(`${EXPLORER}/contract/${contractId}`);
     expect(links).toContain("https://github.com/aleregex/potosi");
-    // The run on mainnet: six steps and the transfer that failed, each twice, its wallet, its contracts and the whole run.
+    // The run on mainnet: nine steps and the transfer that failed, each twice, its wallet, its contracts and the whole run.
     const real = links.filter((href) => href.startsWith(`${MAINNET_EXPLORER}/tx/`)).map((href) => href.slice(`${MAINNET_EXPLORER}/tx/`.length));
-    expect(real).toHaveLength(7);
+    expect(real).toHaveLength(10);
     expect(links.filter((href) => href.startsWith("https://horizon.stellar.org/transactions/"))).toEqual(real.map((hash) => `https://horizon.stellar.org/transactions/${hash}`));
     for (const contract of [mainnetDeployment.vault, mainnetDeployment.ptsi, mainnetDeployment.price, mainnetDeployment.bond]) expect(links).toContain(`${MAINNET_EXPLORER}/contract/${contract.contractId}`);
     expect(links).toContain(`${MAINNET_EXPLORER}/account/${mainnetRun.account}`);
     for (const said of [COPY[locale].run.title, COPY[locale].run.limits, COPY[locale].run.open]) expect(text).toContain(said);
     // On testnet six transactions, each twice, the account of the loan, four contracts and the code: nothing else leads away.
-    expect(links).toHaveLength(18 + 20);
+    expect(links).toHaveLength(18 + 26);
 
     if (LIVE) {
       expect(text).toContain(t.live.split("{when}")[0]);

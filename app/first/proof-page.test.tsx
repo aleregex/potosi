@@ -98,7 +98,7 @@ describe.each(["es", "en"] as const)("the page in %s", (locale) => {
     show({ loan: LIVE, recorded: null, time: NOW });
     const run = COPY[locale].run;
     const steps = screen.getAllByTestId("proof-mainnet-step");
-    expect(steps.map((step) => step.dataset.stepName)).toEqual(["cashIn", "buy", "lock", "mint", "swap", "failed", "cashOut"]);
+    expect(steps.map((step) => step.dataset.stepName)).toEqual(["cashIn", "buy", "lock", "mint", "swap", "failed", "cashOut", "buyBack", "repay", "unlock"]);
     for (const step of steps) {
       const [page, data] = within(step).getAllByRole("link").map((link) => link.getAttribute("href")!);
       const hash = page.replace("https://stellar.expert/explorer/public/tx/", "");

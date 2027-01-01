@@ -267,6 +267,9 @@ export const en: Copy = {
       mint: { name: "Dollars taken out", text: "{given} dollars, with no interest and without selling. Swapped for {swapped} USDC." },
       swap: { name: "Dollars swapped", text: "{given} PTSI became {got} USDC." },
       cashOut: { name: "Bolivianos to the bank", text: "{given} USDC became {got} bolivianos, by bank transfer." },
+      buyBack: { name: "Dollars bought back", text: "{given} USDC became {got} PTSI, to pay back the loan." },
+      repay: { name: "The loan paid back", text: "{given} PTSI, all that was owed." },
+      unlock: { name: "The bond unlocked", text: "{given} USTRY back in the wallet. They were never sold." },
     },
     see: "Transaction",
     limits: "It was the author's own money, in small amounts, and that day only the author had used it there. What can be taken out is capped, a single key administers the contracts, and they are unaudited: you can lose what you put in.",
@@ -281,7 +284,7 @@ export const en: Copy = {
     contracts: "The contracts on mainnet",
     bond: "The bond, USTRY, which Etherfuse issues",
     notShown: "What it does not show",
-    open: "When this was recorded the loan was still open: paying it back, unlocking the bond and selling it had not been signed from the app.",
+    open: "This loan is paid back and its bond is unlocked. When this was recorded, selling the bond had not been signed from the app, and the first loan, from the author's other account, was still open.",
   },
   proof: {
     title: "Check it yourself.",

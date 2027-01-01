@@ -12,8 +12,8 @@ export type { PathStep };
 
 export function mainnetPathFigures({ steps }: { steps: PathStep[] }): Record<string, string> {
   const { walked, failed } = walkedPath(steps);
-  const [cashIn, buy, lock, mint, swap, cashOut] = walked;
-  const [first, last] = [cashIn, cashOut].map(({ at }) => longDate(at));
+  const [cashIn, buy, lock, mint, swap, cashOut, , repay, unlock] = walked;
+  const [first, last] = [cashIn, unlock].map(({ at }) => longDate(at));
   if (first !== last) throw new Error("the path on mainnet took more than one day, and the page gives one");
   const [given, got] = swap.amounts;
   const link = ({ tx }: PathStep) => `${TRANSACTION}/${tx}`;
@@ -26,6 +26,8 @@ export function mainnetPathFigures({ steps }: { steps: PathStep[] }): Record<str
     "path-link-lock": link(lock),
     "path-link-mint": link(mint),
     "path-link-out": link(cashOut),
+    "path-link-repay": link(repay),
+    "path-link-unlock": link(unlock),
     "path-link-failed": link(failed),
     "path-failed": `${failed.amounts[0]} USDC`,
     "path-swap-cost": `${((1 - Number(got) / Number(given)) * 100).toFixed(2)}%`,

@@ -15,7 +15,7 @@ const { walked, failed } = walkedPath(record.steps);
 export const WALKED = walked;
 export const FAILED = failed;
 
-/** The steps that the first screen tells. The swap between two of them is told with the dollars it changed. */
+/** The steps that the first screen tells. The first swap is told with the dollars it changed. */
 export const TOLD = walked.filter(({ name }) => name !== "swap");
 
 const seconds = (at: string) => Date.parse(at) / 1000;

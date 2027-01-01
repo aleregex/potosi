@@ -302,6 +302,9 @@ export const es = {
       mint: { name: "Se sacan dólares", text: "{given} dólares, sin interés y sin vender. Se cambiaron por {swapped} USDC." },
       swap: { name: "Se cambian los dólares", text: "{given} PTSI pasaron a ser {got} USDC." },
       cashOut: { name: "Salen bolivianos al banco", text: "{given} USDC pasó a ser {got} bolivianos, por transferencia bancaria." },
+      buyBack: { name: "Se recuperan los dólares", text: "{given} USDC pasaron a ser {got} PTSI, para devolver el préstamo." },
+      repay: { name: "Se devuelve el préstamo", text: "{given} PTSI, todo lo que se debía." },
+      unlock: { name: "Se desbloquea el bono", text: "{given} USTRY de vuelta en la billetera. Nunca se vendieron." },
     },
     see: "Transacción",
     limits: "Fue dinero propio del autor, en montos pequeños, y ese día solo el autor lo había usado ahí. Lo que se puede sacar tiene topes, una sola llave administra los contratos y no tienen auditoría: puedes perder lo que pongas.",
@@ -316,7 +319,7 @@ export const es = {
     contracts: "Los contratos en la red principal",
     bond: "El bono, USTRY, que emite Etherfuse",
     notShown: "Lo que no demuestra",
-    open: "Cuando se registró esto el préstamo seguía abierto: devolverlo, desbloquear el bono y venderlo no se habían firmado desde la app.",
+    open: "Este préstamo está devuelto y su bono, desbloqueado. Cuando se registró esto, vender el bono no se había firmado desde la app, y el primer préstamo, de la otra cuenta del autor, seguía abierto.",
   },
   proof: {
     title: "Compruébalo tú.",

@@ -59,30 +59,45 @@
         "0x8521c729b7151a53109ce0339720cb91b9cabcc476d8a9f6db6fd8e5fe0ca85d",
         "0xcf2039af6c440458a972ce2754e7e5a5e515f322d27cd4918623b0b89df50cdb"
       ]
+    },
+    {
+      "what": "swapped 0.7 USDC for 0.7110557 PTSI in the Soroswap pool, to pay back",
+      "at": "2027-01-01T15:46:20Z",
+      "tx": "3f103218598aa36c3102bff5351b6834b50380c429d7622188c163903fca7e31"
+    },
+    {
+      "what": "paid back the 0.64 PTSI of the loan, all of it (repay)",
+      "at": "2027-01-01T15:46:40Z",
+      "tx": "681885a838fbbe29a088a43e8ed0f25090dd95a364954969bd52dc32bc029e55"
+    },
+    {
+      "what": "unlocked the 0.9210381 USTRY, back in the wallet and never sold (withdraw)",
+      "at": "2027-01-01T15:47:10Z",
+      "tx": "b332a27a768ea74678371cf8cbf59bf93faa373e9211f34f20baae223c4804b4"
     }
   ],
   "after": {
     "position": {
-      "collateral": "9210381",
-      "debt": "6400000"
+      "collateral": "0",
+      "debt": "0"
     },
     "wallet": {
-      "USDC": "3.6027421",
-      "USTRY": "0.0000000",
-      "PTSI": "0"
+      "USDC": "2.9027421",
+      "USTRY": "0.9210381",
+      "PTSI": "0.0710557"
     },
     "vaultTotals": {
-      "collateral": "379210381",
-      "debt": "326400000",
+      "collateral": "370000000",
+      "debt": "320000000",
       "reserve": "20000000",
       "sold": "21643280",
       "surplus": "0"
     },
     "pool": {
-      "ptsi": "306400000",
-      "usdc": "293752089"
+      "ptsi": "299289443",
+      "usdc": "300752089"
     }
   },
   "conversionCost": "0.64 PTSI gave 0.6247911 USDC: 2.38% under one for one, in a pool of 30 and 30",
-  "notYet": "The 0.6 USDC of the order of 03:44, which failed, have not come back to the wallet. That the bolivianos arrived in the bank is the owner's word. Paying back, unlocking and selling the bond have not been signed from the app."
+  "notYet": "The 0.6 USDC of the order of 03:44, which failed, have not come back to the wallet. That the bolivianos arrived in the bank is the owner's word. Selling the bond has not been signed from the app. The first loan, of the author's other account, is still open."
 }

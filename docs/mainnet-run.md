@@ -1,6 +1,6 @@
 # The run on mainnet, step by step
 
-Potosí's contracts are on Stellar mainnet. On 2027-01-01 (UTC) the author deployed them, opened a first loan with their own money, and moved bolivianos in and out through the app. Later one wallet walked [from bolivianos to a loan](#the-path-with-one-wallet) from the app. The vault is capped and the contracts are **unaudited**. **The admin still signs with one key:** two of three is not set, and the brakes were not tried on mainnet.
+Potosí's contracts are on Stellar mainnet. On 2027-01-01 (UTC) the author deployed them, opened a first loan with their own money, and moved bolivianos in and out through the app. Later one wallet walked [from bolivianos to a loan and back out of it](#the-path-with-one-wallet) from the app. The vault is capped and the contracts are **unaudited**. **The admin still signs with one key:** two of three is not set, and the brakes were not tried on mainnet.
 
 The records are [`deployments/mainnet.json`](../deployments/mainnet.json), [`evidence/cash-orders.json`](evidence/cash-orders.json) and [`evidence/mainnet-one-wallet.json`](evidence/mainnet-one-wallet.json). The links below go to a public explorer, so each transaction can be read without this repository.
 
@@ -53,7 +53,7 @@ These and the loan were sent by hand with the `stellar` CLI, from keys in the ow
 | 16 | Pay 2 PTSI to the reporter's account: the debt is 32 | [`a18a98df…`](https://stellar.expert/explorer/public/tx/a18a98dfc3632ad1da50071a3c7824e6c012878866dfc7997295afee7ee55c53) |
 | 17 | Seed the PTSI/USDC pool with 30 and 30 | [`809ab952…`](https://stellar.expert/explorer/public/tx/809ab952cc5e96599ab777d91b0d2eff1debc83139ae98d016cf696de36fdfbf) |
 
-After the run the position held 37 bonds and owed 32 PTSI, and the loan is open. The liquidity of the pool comes from the borrower's own account, so it is the author's. At that moment the pool asked 1.0375957 PTSI for 1 USDC, about 3.76% over one for one. That was a quote: no swap was sent.
+After the run the position held 37 bonds and owed 32 PTSI, and this loan is still open. The liquidity of the pool comes from the borrower's own account, so it is the author's. At that moment the pool asked 1.0375957 PTSI for 1 USDC, about 3.76% over one for one. That was a quote: no swap was sent.
 
 ## Bolivianos in and out
 
@@ -89,16 +89,19 @@ On 2027-01-01 (UTC) the owner used one wallet, [`GCT7…IM5E`](https://stellar.e
 | 03:38:21 | Swap the 0.64 PTSI for 0.6247911 USDC in the Soroswap pool | [`4c64faa8…`](https://stellar.expert/explorer/public/tx/4c64faa829e2e4221baf662e4ee225c9c8f82d5e47d3cc26917fc459a4180daa) |
 | 03:44:31 | Send 0.6 USDC towards a bank account. **Not completed**: the USDC left the wallet, and the payout in bolivianos did not arrive | [`33ddab17…`](https://stellar.expert/explorer/public/tx/33ddab175d641c5b011ceaf652df4713d5f355bda5361c946006c3a9e4e2c3f1) |
 | 04:40:31 | Send 1 USDC to a bank account: it became 11.94 BOB, order `cmyci7q5j03te0ilhdclkvcmz`, completed. **After the loan** | [`65ed5c48…`](https://stellar.expert/explorer/public/tx/65ed5c48f68a2e5f0082caa55e93b48fdd7f831919cc1bbfc62ca37eb14559d5) |
+| 15:46:20 | Swap 0.7 USDC for 0.7110557 PTSI in the Soroswap pool, to pay back | [`3f103218…`](https://stellar.expert/explorer/public/tx/3f103218598aa36c3102bff5351b6834b50380c429d7622188c163903fca7e31) |
+| 15:46:40 | Pay back the 0.64 PTSI, all of the debt | [`681885a8…`](https://stellar.expert/explorer/public/tx/681885a838fbbe29a088a43e8ed0f25090dd95a364954969bd52dc32bc029e55) |
+| 15:47:10 | Unlock the 0.9210381 USTRY: back in the wallet, never sold | [`b332a27a…`](https://stellar.expert/explorer/public/tx/b332a27a768ea74678371cf8cbf59bf93faa373e9211f34f20baae223c4804b4) |
 
-After it the position held 0.9210381 USTRY and owed 0.64 PTSI: this loan is open too. The swap gave 2.38% under one for one, in a pool of about 30 and 30 that is the author's.
+**This loan is closed:** the position holds nothing and owes nothing. The wallet has the 0.9210381 USTRY again, and 0.0710557 PTSI left over from the last swap. The first swap gave 2.38% under one for one, in a pool of about 30 and 30 that is the author's.
 
 The order of 03:44 failed: the owner reports that the provider was down at the turn of the year, and the 0.6 USDC that left the wallet have not come back. The order of 04:40 completed, from the wallet that held the 0.6247911 USDC of the loan beside USDC bought with bolivianos. So **a cash-out made after the loan reached the bank's side of the order**: the order says completed, and that the bolivianos arrived is the owner's word.
 
 ## What this does not show
 
 - **A bank's own record.** That the bolivianos of [the path with one wallet](#the-path-with-one-wallet) arrived is the order's state and the owner's word. The 0.6 USDC of the order that failed have not come back.
-- **The way back, from the app.** Paying back, unlocking and selling USTRY have not been signed there.
-- **The way out of a loan.** Neither loan is paid back, their bonds are still locked, and nothing was redeemed.
+- **Selling the bond, from the app.** It has not been signed there.
+- **The way out of the first loan.** It is not paid back and its 37 bonds are still locked. Only the small loan of [the path with one wallet](#the-path-with-one-wallet) was closed. Nothing was redeemed.
 - **Two of three signatures and the brakes** (`pause`, exit-only): rehearsed [on testnet](evidence/mainnet-rehearsal.txt) only.
 - **An audit.** There is none.
 - **Safety from the issuer.** It can freeze USTRY and claw it back, and its terms exclude US persons ([what its papers say](mainnet.md#the-bond)).

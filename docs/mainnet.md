@@ -1,10 +1,10 @@
 # A small run on mainnet
 
-**The first part of this run was made on 2027-01-01 (UTC).** The price contract, PTSI and the vault are on mainnet with the Wasm that testnet runs, a first loan of 32 PTSI is open, and a PTSI/USDC pool holds the author's own liquidity. Bolivianos also went in and out through the app, and later [one wallet took a small second loan from the app](mainnet-run.md#the-path-with-one-wallet). Every transaction is in [the run, step by step](mainnet-run.md) and in [`deployments/mainnet.json`](../deployments/mainnet.json). It is the third step of [the roadmap](roadmap.md#mainnet-small), which is not closed.
+**The first part of this run was made on 2027-01-01 (UTC).** The price contract, PTSI and the vault are on mainnet with the Wasm that testnet runs, a first loan of 32 PTSI is open, and a PTSI/USDC pool holds the author's own liquidity. Bolivianos also went in and out through the app, and later [one wallet took a small second loan from the app and paid it back](mainnet-run.md#the-path-with-one-wallet). Every transaction is in [the run, step by step](mainnet-run.md) and in [`deployments/mainnet.json`](../deployments/mainnet.json). It is the third step of [the roadmap](roadmap.md#mainnet-small), which is not closed.
 
 - **Unaudited, and capped** at 35 PTSI per account and 60 in total.
 - **The admin signs with one key.** Two of three is not set, and the brakes were not tried on mainnet.
-- **Neither loan is paid back,** and no bond has left the vault but the one of the first trial.
+- **The first loan is not paid back,** and its 37 bonds are still locked. The second one, of 0.64 PTSI, is paid back and its bond unlocked, from the app.
 
 The rest of this page is the plan as it was written before the run, kept for its figures, its commands and its risks. Figures marked as estimates or quotes are those of that moment.
 
@@ -21,7 +21,7 @@ No script in this repository sends a transaction to mainnet or takes a mainnet k
 | 9 to 17 | Buy the bond, deposit, withdraw once, sell 2, borrow, pay, seed the pool | Run |
 | 18 and 19 | Swap in the pool, redeem | **Not run.** The plan's swap was only quoted; a [swap of PTSI for USDC](mainnet-run.md#the-path-with-one-wallet) was sent later from the app |
 | 20 to 23 | The brakes | **Not run** |
-| 24 to 29 | Leave | **Not run** |
+| 24 to 29 | Leave | **Not run.** The first loan is open; only the small second one was [paid back and its bond unlocked](mainnet-run.md#the-path-with-one-wallet), from the app |
 
 ### What was open when it was run
 
