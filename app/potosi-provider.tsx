@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { forgetPayees } from "@/lib/cash-payee";
 import {
   PotosiError,
   isPotosiError,
@@ -393,6 +394,7 @@ function OnNetwork({ children, mode, world, account: injectedAccount, backend: i
   const leave = useCallback(async () => {
     if (passkey?.active) return passkey.signOut();
     if (backend?.pollar && pollar?.active) {
+      forgetPayees();
       const gone = backend.pollar.signOut();
       setSnapshot(null);
       setAccount(backend.restore());

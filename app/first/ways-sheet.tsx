@@ -10,8 +10,7 @@ import { capabilitiesOf, mainnetOn } from "@/lib/potosi";
 import { BUTTON, BUTTON_SHAPE } from "./button-look";
 import { CENT, useFigures } from "./figures";
 import { Choice } from "./how-sheet";
-import { ButtonLink, Lead, Screen, Title } from "./parts";
-import { useGo } from "./sheet";
+import { ButtonLink, Screen, Title } from "./parts";
 
 export type Way = "receive" | "send";
 const SIDE = { receive: "buy", send: "sell" } as const;
@@ -64,21 +63,15 @@ export function WaysSheet({ action }: { action: Way }) {
 }
 
 /** Bolivianos, in or out, in a sheet of the home. */
-export function LocalSheet({ action }: { action: Way }) {
-  const { copy } = useCopy();
-  const go = useGo();
-  const t = copy.cash;
+export function LocalSheet({ action, orderId }: { action: Way; orderId?: string }) {
   return (
-    <div className="flex flex-col gap-6">
-      <Title onBack={() => go(`/${action}`)}>{t.ways[action].local.name}</Title>
-      <Lead>{t.ways[action].local.hint}</Lead>
-      {action === "send" ? <BankTakesUsdc /> : null}
-      <LocalMoney only={SIDE[action]} />
+    <div className="flex min-w-0 flex-col gap-6">
+      <LocalMoney only={SIDE[action]} orderId={orderId} above={action === "send" ? <BankTakesUsdc /> : undefined} />
     </div>
   );
 }
 
-/** A bank is paid from USDC: whoever holds dollars of Potosí is told the step that is missing, over the window of Pollar. */
+/** A bank is paid from USDC: whoever holds dollars of Potosí is told the step that is missing, over the amount. */
 function BankTakesUsdc() {
   const { copy } = useCopy();
   const { mode, snapshot } = usePotosi();

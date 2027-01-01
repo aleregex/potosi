@@ -19,7 +19,7 @@ import { Receipt } from "./receipt-screen";
 import { SellSheet } from "./sell-sheet";
 import { SendSheet } from "./send-sheet";
 import { Sheet, useSheet, type SheetState } from "./sheet";
-import { LocalSheet, WaysSheet } from "./ways-sheet";
+import { LocalSheet, WaysSheet, type Way } from "./ways-sheet";
 import { YieldScreen } from "./yield-screen";
 
 /** What a place opens over itself: the same screens that have an address of their own, and those that live only here. */
@@ -45,21 +45,33 @@ const SHOWN: Record<string, { name: keyof Copy["meta"]; body: ReactNode }> = {
   "/how": { name: "how", body: <HowSheet /> },
   "/yield": { name: "yield", body: <YieldScreen /> },
 };
-/** Pollar opens windows of its own from these. */
+/** Pollar may open a window of its own from these: an identity check, or how to recover the wallet. */
 const UNDER = ["/send/local", "/receive/local"];
+/** An order in bolivianos that is followed: its side, and its number. */
+const ORDER = /^\/(send|receive)\/local\/([^/]+)$/;
 const RECEIPT = "/receipt/";
 
-const shows = (path: string) => Object.hasOwn(SHOWN, path) || path.startsWith(RECEIPT);
+const shows = (path: string) => Object.hasOwn(SHOWN, path) || path.startsWith(RECEIPT) || ORDER.test(path);
 
 /** `home` is the address of the screen the sheet is on. */
 export const useAccountSheet = (home: string): SheetState => useSheet(shows, home);
 
+function viewOf(path: string): { name: keyof Copy["meta"]; body: ReactNode } {
+  if (path.startsWith(RECEIPT)) return { name: "receipt", body: <Receipt hash={path.slice(RECEIPT.length)} /> };
+  const order = ORDER.exec(path);
+  if (order !== null) {
+    const action = order[1] as Way;
+    return { name: action, body: <LocalSheet action={action} orderId={decodeURIComponent(order[2])} /> };
+  }
+  return SHOWN[path] ?? { name: "account", body: null };
+}
+
 export function AccountSheet({ state }: { state: SheetState }) {
   const { copy } = useCopy();
   const path = state.view?.path ?? "";
-  const { name, body } = path.startsWith(RECEIPT) ? { name: "receipt" as const, body: <Receipt hash={path.slice(RECEIPT.length)} /> } : (SHOWN[path] ?? { name: "account" as const, body: null });
+  const { name, body } = viewOf(path);
   return (
-    <Sheet state={state} label={copy.meta[name]} under={UNDER.includes(path)}>
+    <Sheet state={state} label={copy.meta[name]} under={UNDER.includes(path) || ORDER.test(path)}>
       {body}
     </Sheet>
   );

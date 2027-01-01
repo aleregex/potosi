@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { filesIn, nameIn } from "../../scripts/lib/paths";
 
 const ROOT = join(__dirname, "../..");
-/** The only files of the published app that have it: the client of each network, and the window for bolivianos. */
-const ON_DEMAND = ["app/pollar-client.ts", "app/pollar-mainnet-client.ts", "app/cash/cash-pollar.tsx"];
+/** The only files of the published app that have it: the client of each network, the screens for bolivianos, and the windows of Pollar that they may need. */
+const ON_DEMAND = ["app/pollar-client.ts", "app/pollar-mainnet-client.ts", "app/cash/cash-pollar.tsx", "app/cash/pollar-window.tsx"];
 const POLLAR = /^(@pollar\/|@creit\.tech\/stellar-wallets-kit)/;
 
 /** What a file names in its imports: `now` comes with it, `later` is a download of its own. */
@@ -63,9 +63,11 @@ describe("the code of Pollar", () => {
     expect(files).toContain("app/potosi-provider.tsx");
     expect(packages.filter((name) => POLLAR.test(name))).toEqual([]);
     // One is asked for when somebody goes to enter or is in through it, the other when somebody opens /cash.
+    // Pollar's windows wait for a step of an order that only they do.
+    const asked = [...waiting, ...graph(["app/cash/cash-pollar.tsx"]).waiting];
     for (const file of ON_DEMAND) {
       expect(files).not.toContain(file);
-      expect(waiting).toContain(file);
+      expect(asked).toContain(file);
     }
   });
 

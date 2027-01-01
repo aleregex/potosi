@@ -13,6 +13,11 @@ import { hashEnds, legFacts, orderEnds, orderText, type ChainHash } from "@/lib/
 const READ_EVERY_MS = 15_000;
 const LISTED = 20;
 
+/** Each list on the page: the home's stays under the sheet where an order is made. */
+const lists = new Set<() => Promise<void>>();
+/** Reads them all again, when something was done that changes them. */
+export const readOrders = async (): Promise<void> => void (await Promise.all([...lists].map((read) => read())));
+
 /** The orders of whoever is signed in, as Pollar tells them. Nothing of them is kept in the browser. null while there is no client. */
 export function useOrders(client: Pick<PollarClient, "ready" | "listRampOrders"> | null) {
   const [orders, setOrders] = useState<RampOrder[] | null>(null);
@@ -36,12 +41,14 @@ export function useOrders(client: Pick<PollarClient, "ready" | "listRampOrders">
       if (!over) timer = setTimeout(turn, READ_EVERY_MS);
     };
     void turn();
+    lists.add(read);
     return () => {
       over = true;
+      lists.delete(read);
       clearTimeout(timer);
     };
   }, [read]);
-  return { orders, failed, read };
+  return { orders, failed };
 }
 
 /** One order as Pollar tells it, with every transaction it has on a network. */
@@ -63,7 +70,7 @@ export function Order({ order }: { order: RampOrder }) {
 export function OrderLine({ order }: { order: RampOrder }) {
   const { copy, locale } = useCopy();
   const t = copy.cash.orders;
-  const ends = orderEnds(order);
+  const ends = orderEnds(order, locale);
   return (
     <li data-testid="cash-order" className="min-w-0 border-b border-line last:border-b-0">
       <details>
@@ -120,7 +127,7 @@ function Details({ order }: { order: RampOrder }) {
 }
 
 /** One transaction on its own line: its network and its two ends. All of it is in its title, and in what is copied. */
-function Hash({ hash, chain, url }: ChainHash) {
+export function Hash({ hash, chain, url }: ChainHash) {
   const short = <span className="code">{hashEnds(hash)}</span>;
   const line = "flex min-h-9 w-fit items-center gap-2 text-note";
   if (url === null) return <p title={hash} className={line}>{short}</p>;
