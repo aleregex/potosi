@@ -29,7 +29,7 @@ export const es = {
   meta: {
     cash: "Bolivianos y dólares",
     helper: "Protección automática",
-    description: "Tus bonos del Tesoro rinden. Saca dólares sin venderlos. Demo en la red de prueba de Stellar.",
+    description: "Ahorra en bonos del Tesoro de EE. UU. Gasta en bolivianos. Sin vender. En la red principal de Stellar, con topes y sin auditoría, y en la de prueba con dinero de prueba.",
     login: "Entrar",
     account: "Tu cuenta",
     deposit: "Bloquear bonos",
@@ -57,7 +57,7 @@ export const es = {
     advanced: "Avanzado",
     about: "Sobre el nombre",
     builders: "Agrégalo a tu billetera",
-    proof: "El último préstamo completo",
+    proof: "Compruébalo tú",
     accounts: "Cuentas que usaron Potosí",
   },
   header: {
@@ -176,8 +176,8 @@ export const es = {
       risk: "Una balanza inclinada: las monedas pesan más que el certificado",
     },
     closing: { title: "Empieza con dinero de prueba.", back: "Sigue donde lo dejaste." },
-    title: "Tus bonos del Tesoro rinden. Saca dólares sin venderlos.",
-    lead: "Potosí te presta dólares, sin interés y sin fecha para devolverlos.",
+    title: "Ahorra en bonos del Tesoro de EE.\u00a0UU. Gasta en bolivianos. Sin vender.",
+    lead: "Compra los bonos, bloquéalos y saca dólares contra ellos, sin interés. Los bolivianos entran por QR y salen a tu banco, en la misma app.",
     begin: "Empezar",
     start: "Empezar con una cuenta de prueba",
     startNote: "Con dinero de prueba y sin registro.",
@@ -200,7 +200,11 @@ export const es = {
     noPasskey: "Aquí no está encendido el servicio que paga la entrada con huella.",
     network: "Red de prueba de Stellar. Nada de esto es dinero real.",
     simulated: "Simulación en tu navegador. Nada de esto es dinero real.",
-    proof: "Ver el último préstamo completo en la red",
+    /** Under the button of the first view: what it opens. The same where the money is real is `network`. */
+    trial: { mock: "«Empezar» abre una simulación en tu navegador. Nada de esto es dinero real.", testnet: "«Empezar» usa la red de prueba de Stellar. Nada de esto es dinero real." },
+    /** From the first view to the run on mainnet, further down. */
+    seen: "Mira cómo se hizo en mainnet, con dinero real",
+    proof: "Ver las transacciones en la red",
     /** Each answer in five seconds, and the rest of it behind "Leer más". */
     /** Each with its answer in a sentence, and under it what else is true. */
     questions: {
@@ -287,11 +291,38 @@ export const es = {
       text: "Es un préstamo, no una venta: tus bonos quedan como respaldo hasta que devuelvas los dólares, cuando quieras.",
     },
   },
+  /** What was done on mainnet, for the first screen and for /proof. */
+  run: {
+    title: "En la red principal de Stellar (mainnet), con dinero real.",
+    when: "El {day} (UTC) una billetera hizo todo el recorrido desde esta app. Entró con Pollar, el servicio que también cambia los bolivianos.",
+    steps: {
+      cashIn: { name: "Entran bolivianos por QR", text: "{given} bolivianos pasaron a ser {got} USDC." },
+      buy: { name: "Se compra un bono del Tesoro de EE. UU.", text: "Con {got} USDC se compraron {given} USTRY." },
+      lock: { name: "Se bloquea el bono", text: "{given} USTRY como respaldo. Siguen rindiendo." },
+      mint: { name: "Se sacan dólares", text: "{given} dólares, sin interés y sin vender. Se cambiaron por {swapped} USDC." },
+      swap: { name: "Se cambian los dólares", text: "{given} PTSI pasaron a ser {got} USDC." },
+      cashOut: { name: "Salen bolivianos al banco", text: "{given} USDC pasó a ser {got} bolivianos, por transferencia bancaria." },
+    },
+    see: "Transacción",
+    limits: "Fue dinero propio del autor, en montos pequeños, y ese día solo el autor lo había usado ahí. Lo que se puede sacar tiene topes, una sola llave administra los contratos y no tienen auditoría: puedes perder lo que pongas.",
+    failed: "Un envío anterior al banco falló, y sus {amount} USDC no habían vuelto cuando se registró esto. Que los bolivianos llegaron es palabra del autor.",
+    full: "El recorrido completo, paso a paso (en inglés)",
+    proof: "Contratos y transacciones",
+    enter: "Usarlo con dinero real",
+    mark: "Dinero real",
+    failedStep: "Un envío al banco que falló",
+    failedText: "{amount} USDC salieron de la billetera y la orden no se completó.",
+    wallet: "La billetera",
+    contracts: "Los contratos en la red principal",
+    bond: "El bono, USTRY, que emite Etherfuse",
+    notShown: "Lo que no demuestra",
+    open: "Cuando se registró esto el préstamo seguía abierto: devolverlo, desbloquear el bono y venderlo no se habían firmado desde la app.",
+  },
   proof: {
-    title: "El último préstamo completo.",
+    title: "Compruébalo tú.",
     lead: "Potosí te da dólares digitales contra tus bonos del Tesoro en Stellar, sin venderlos y mientras siguen rindiendo.",
-    network: "Todo pasó en la red de prueba de Stellar, con dinero de prueba. Cada enlace abre un explorador público.",
-    loan: "El préstamo",
+    network: "Dos cosas, cada una con sus transacciones: un recorrido en la red principal de Stellar con dinero real, y un préstamo en su red de prueba con dinero de prueba. Cada enlace abre un explorador público.",
+    loan: "El último préstamo completo, en la red de prueba",
     recordedMark: "Registrado",
     account: "Cuenta",
     steps: {
@@ -314,7 +345,7 @@ export const es = {
     overLimitText: "Pedir más dólares que el límite también se rechaza. El sitio le pregunta antes a la red y no envía nada si la respuesta es no, así que tu propio intento al final del recorrido no deja una transacción. Para dejar una que se pueda comprobar, un programa nuestro envió igual un pedido así, y la red la guardó como fallida.",
     overLimitWhen: "Enviada el {when}.",
     json: "como datos (JSON)",
-    contracts: "Los contratos",
+    contracts: "Los contratos en la red de prueba",
     contract: {
       vault: "Guarda los bonos y entrega los dólares",
       ptsi: "Los dólares, PTSI",

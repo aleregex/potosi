@@ -6,7 +6,7 @@ export const en: Copy = {
   meta: {
     cash: "Bolivianos and dollars",
     helper: "Auto-protect",
-    description: "Your Treasury bonds earn. Take out dollars without selling them. A demo on the Stellar test network.",
+    description: "Save in US Treasuries. Spend in bolivianos. Without selling. On Stellar mainnet, capped and unaudited, and on testnet with test money.",
     login: "Enter",
     account: "Your account",
     deposit: "Lock bonds",
@@ -34,7 +34,7 @@ export const en: Copy = {
     advanced: "Advanced",
     about: "About the name",
     builders: "Add it to your wallet app",
-    proof: "The last complete loan",
+    proof: "Check it yourself",
     accounts: "Accounts that used Potosí",
   },
   header: {
@@ -145,8 +145,8 @@ export const en: Copy = {
       risk: "A tilted balance: the coins weigh more than the certificate",
     },
     closing: { title: "Start with test money.", back: "Go on where you left off." },
-    title: "Your Treasury bonds earn. Take out dollars without selling them.",
-    lead: "Potosí lends you dollars, with no interest and no date to pay them back.",
+    title: "Save in US Treasuries. Spend in bolivianos. Without selling.",
+    lead: "Buy US Treasury bonds, lock them and take dollars out against them, with no interest. Bolivianos come in by QR and go out to your bank, in the same app.",
     begin: "Start",
     start: "Start with a test account",
     startNote: "With test money and no sign-up.",
@@ -169,7 +169,11 @@ export const en: Copy = {
     noPasskey: "The service that pays for fingerprint accounts is not on here.",
     network: "Stellar test network. None of this is real money.",
     simulated: "A simulation in your browser. None of this is real money.",
-    proof: "See the last complete loan on the network",
+    /** Under the button of the first view: what it opens. The same where the money is real is `network`. */
+    trial: { mock: "“Start” opens a simulation in your browser. None of this is real money.", testnet: "“Start” uses the Stellar test network. None of this is real money." },
+    /** From the first view to the run on mainnet, further down. */
+    seen: "See it done on mainnet, with real money",
+    proof: "See the transactions on the network",
     questions: {
       yield: {
         rate: "Your bonds earn {rate} a year.",
@@ -252,11 +256,38 @@ export const en: Copy = {
       text: "It is a loan, not a sale: your bonds stay as backing until you pay the dollars back, whenever you want.",
     },
   },
+  /** What was done on mainnet, for the first screen and for /proof. */
+  run: {
+    title: "On Stellar mainnet, with real money.",
+    when: "On {day} (UTC) one wallet walked the whole path from this app, signed in through Pollar, the service that also exchanges the bolivianos.",
+    steps: {
+      cashIn: { name: "Bolivianos in, by QR", text: "{given} bolivianos became {got} USDC." },
+      buy: { name: "A US Treasury bond bought", text: "{got} USDC bought {given} USTRY." },
+      lock: { name: "The bond locked", text: "{given} USTRY as backing. They keep earning." },
+      mint: { name: "Dollars taken out", text: "{given} dollars, with no interest and without selling. Swapped for {swapped} USDC." },
+      swap: { name: "Dollars swapped", text: "{given} PTSI became {got} USDC." },
+      cashOut: { name: "Bolivianos to the bank", text: "{given} USDC became {got} bolivianos, by bank transfer." },
+    },
+    see: "Transaction",
+    limits: "It was the author's own money, in small amounts, and that day only the author had used it there. What can be taken out is capped, a single key administers the contracts, and they are unaudited: you can lose what you put in.",
+    failed: "An earlier transfer to the bank failed, and its {amount} USDC had not come back when this was recorded. That the bolivianos arrived is the author's word.",
+    full: "The full run, step by step",
+    proof: "Contracts and transactions",
+    enter: "Use it with real money",
+    mark: "Real money",
+    failedStep: "A transfer to the bank that failed",
+    failedText: "{amount} USDC left the wallet and the order did not complete.",
+    wallet: "The wallet",
+    contracts: "The contracts on mainnet",
+    bond: "The bond, USTRY, which Etherfuse issues",
+    notShown: "What it does not show",
+    open: "When this was recorded the loan was still open: paying it back, unlocking the bond and selling it had not been signed from the app.",
+  },
   proof: {
-    title: "The last complete loan.",
+    title: "Check it yourself.",
     lead: "Potosí gives you digital dollars against your Treasury bonds on Stellar, without selling them and while they keep earning.",
-    network: "All of it happened on the Stellar test network, with test money. Each link opens a public explorer.",
-    loan: "The loan",
+    network: "Two things, each with its transactions: a path on Stellar mainnet with real money, and a loan on its test network with test money. Each link opens a public explorer.",
+    loan: "The last complete loan, on the test network",
     recordedMark: "Recorded",
     account: "Account",
     steps: {
@@ -279,7 +310,7 @@ export const en: Copy = {
     overLimitText: "Asking for more dollars than the limit is refused too. The site asks the network first and sends nothing when the answer is no, so your own attempt at the end of the path leaves no transaction. To leave one that can be checked, a program of ours sent such a request all the same, and the network stored it as failed.",
     overLimitWhen: "Sent on {when}.",
     json: "as data (JSON)",
-    contracts: "The contracts",
+    contracts: "The contracts on the test network",
     contract: {
       vault: "Keeps the bonds and hands out the dollars",
       ptsi: "The dollars, PTSI",
