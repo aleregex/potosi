@@ -70,7 +70,7 @@ export function Order({ order }: { order: RampOrder }) {
 export function OrderLine({ order }: { order: RampOrder }) {
   const { copy, locale } = useCopy();
   const t = copy.cash.orders;
-  const ends = orderEnds(order);
+  const ends = orderEnds(order, locale);
   return (
     <li data-testid="cash-order" className="min-w-0 border-b border-line last:border-b-0">
       <details>

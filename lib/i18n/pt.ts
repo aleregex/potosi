@@ -1210,7 +1210,7 @@ export const pt: Copy = {
       stages: {
         pay: "Você paga {amount}",
         send: "Saem {amount} para o banco",
-        delivered: "Chegam seus {unit}",
+        delivered: "Saem seus {unit}",
         paidOut: "Seus {unit} chegam ao banco",
         state: {
           done: "pronto",

@@ -55,24 +55,34 @@ What works there is the loan: lock USTRY, borrow PTSI, pay back, unlock, and sen
 
 **This moves real money on Stellar mainnet.** On the home, Receive asks between crypto (the address and its QR) and local currency, and Send between an address and the visitor's bank. Local currency needs mainnet turned on, the switch on mainnet, and an account that came in through Pollar with the key above. Off mainnet the choice is there and cannot be pressed, and on mainnet whoever came in with a wallet extension is asked to enter through Pollar. `/cash` shows the same components at an address of their own, and no menu leads to it.
 
-There is one client of Pollar for mainnet (`app/pollar-mainnet-client.ts`) and one session: whoever signed in at `/login` uses the same account and wallet here. While Pollar's window is open, Pollar asks for the yes to what is done in it, and the app's own question stays quiet.
+There is one client of Pollar for mainnet (`app/pollar-mainnet-client.ts`) and one session: whoever signed in at `/login` uses the same account and wallet here. The press on **Sign** in an order is the yes that Pollar asks for before it signs, for that signature alone. While one of Pollar's own windows is open, Pollar asks by itself and the app stays quiet.
 
 | | |
 |---|---|
 | Cash in | Pay bolivianos with a QR, receive USDC on Stellar |
 | Cash out | Send USDC on Stellar, receive bolivianos in an account at a Bolivian bank |
 
-**Who does what.** Pollar operates both, chooses the company that makes each payment, and gives the amounts, the costs, the QR, the forms and any identity check, in its own window (`RampWidget`). The app shows Pollar's answers and computes no amount. Its own code (`app/cash`, `lib/cash.ts`) leaves only Bolivia, bolivianos and USDC on Stellar to choose from, shows the visitor's balance, and lists the orders with their number, state, amounts and a link for each transaction: all under Pollar's window, and the last three on the home. A route can go through Polygon: Pollar then asks the visitor to set up a wallet there.
+**Who does what.** Pollar operates both, chooses the company that makes each payment, and gives the amounts, the costs, the QR, the forms and any identity check, through `@pollar/core`. The screens are the app's (`app/cash`): the amount and its price, the bank, a last look, the QR or each signature, and the progress until the money arrives. They show Pollar's answers and compute no amount. Only Bolivia, bolivianos and USDC on Stellar are offered (`lib/cash.ts`). An order that is not over is found on the home, also after a reload, and opens where it was: Pollar keeps it, not the browser.
+
+**What still opens in Pollar's own window** (`app/cash/pollar-window.tsx`): an identity check, a form or a registration that a payment company asks for, choosing how to recover the wallet, and approving a transaction that this device could not read whole or has no key for. The app's screen comes back when it closes.
+
+**The balance** is what the network counts, the same as on the home. Pollar's list of balances leaves out a network that it could not read, and its widget showed that as "0 USDC" to an account that held five.
+
+**The rest of the list.** The orders are listed with their number, state, amounts and a link for each transaction, and the last three are on the home. A route can go through Polygon: Pollar then asks the visitor to set up a wallet there.
 
 **Who holds the key.** The dashboard of this app asks for co-signed wallets, for which Pollar wants a way to recover the account before it signs anything. With the visitor's own wallet, the key stays in it.
 
-**What is sent where.** The sign-in, the amounts, the bank details and the identity check go from the browser to Pollar and the companies it uses, not to a server of this app. The app does not store or log them, and the text it copies for an order has none of them. Pollar keeps its session in the browser, as on testnet.
+**What is sent where.** The sign-in, the amounts, the bank details and the identity check go from the browser to Pollar and the companies it uses, not to a server of this app. The app does not log them, and the text it copies for an order has none of them.
+
+**Remembering the bank.** Only where the visitor ticks it, the bank details stay in this browser (`lib/cash-payee.ts`), under the address of the wallet and not encrypted: whoever uses the same browser profile, or a script running in this page, could read them. Leaving the account deletes them, and so do "Forget these details" and taking the mark off. A session that expires by itself does not. There is no copy on a server, on purpose: a name, an identity document and an account number are personal data, and keeping them takes encryption, a rule for how long, and a privacy notice, and none of the three exists yet.
+
+Pollar keeps its session in the browser, as on testnet.
 
 **To turn it on.** Set the variable on the host and build again. List the exact address of the site in Pollar's dashboard, under Developers > Websites, in Allowed origins and in Allowed redirect URIs. On 31 December 2026 Pollar accepted this key from `https://potosi-lemon.vercel.app` and `http://localhost:3000`, and refused the two addresses tried in the form of Vercel's previews. The secret key is not used: `pnpm build` fails if one is in the output.
 
-**What was seen.** On 31 December 2026, in Chromium on the production build at `http://localhost:3000`: Pollar gave its mainnet settings, its window opened, and Google's page to choose an account loaded. With Pollar's answers simulated, the signed-in page, a price each way and the form of the bank were shown.
+**What was seen.** With real money, on 31 December 2026 (UTC-4), the author paid bolivianos and received USDC, and sent USDC to a bank, through Pollar's `RampWidget` inside this app ([the orders](evidence/cash-orders.json)). The app's own screens replaced it after that. They were walked in Chromium on a production build, at 375 and 1280 px, with Pollar's answers simulated in the shape of its types, and the balance read from mainnet.
 
-**What was not.** That was with a session of its own, before the page shared the app's. Nobody has signed in through it, and no order, payment, identity check, signature or transfer was made through it. Coming back from Google, setting up the wallet on Polygon and the limits of each payment are not verified either.
+**What was not.** No real order has gone through the app's own screens yet, so the real QR, the real signatures and the windows that are still Pollar's were not seen from them. Setting up a wallet on Polygon and the limits of each payment are not verified either.
 
 ## The app's own passkey accounts
 

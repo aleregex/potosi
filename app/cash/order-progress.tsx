@@ -137,7 +137,7 @@ export function OrderProgress({ client, id, first, side, onMoved, onNew, hand }:
     );
   }
   const stages = stagesOf(order, t, locale);
-  const ends = orderEnds(order);
+  const ends = orderEnds(order, locale);
   const done = order.state === "completed";
   return (
     <div data-testid="order-progress" data-state={order.state} className="flex min-w-0 flex-col gap-5">

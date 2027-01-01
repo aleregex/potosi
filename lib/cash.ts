@@ -97,11 +97,11 @@ export const orderPath = ({ id, direction }: Pick<RampOrder, "id" | "direction">
 const brief = (amount: string): string => (Number(amount) < 0.01 ? amount : amount.replace(/(\.\d\d)\d+$/, "$1"));
 
 /** The whole of an order in two short amounts: what is paid first and what arrives last. */
-export function orderEnds({ legs }: RampOrder): { paid: string; received: string } | null {
+export function orderEnds({ legs }: RampOrder, locale = "en"): { paid: string; received: string } | null {
   const [first, last] = [legs[0], legs.at(-1)];
   if (first === undefined || last === undefined) return null;
   const unit = (side: Leg["from"]) => (side.kind === "fiat" ? side.currency : side.code);
-  return { paid: `${brief(first.amountInActual ?? first.amountInPlanned)} ${unit(first.from)}`, received: `${brief(last.amountOutActual ?? last.amountOutPlanned)} ${unit(last.to)}` };
+  return { paid: `${localAmount(brief(first.amountInActual ?? first.amountInPlanned), locale)} ${unit(first.from)}`, received: `${localAmount(brief(last.amountOutActual ?? last.amountOutPlanned), locale)} ${unit(last.to)}` };
 }
 
 /** An order as text to keep: its number, its state, its amounts and its transactions. Nothing about who is paid. */

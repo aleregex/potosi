@@ -1280,7 +1280,7 @@ export const es = {
       stages: {
         pay: "Pagas {amount}",
         send: "Se envían {amount} para el banco",
-        delivered: "Llegan tus {unit}",
+        delivered: "Salen tus {unit}",
         paidOut: "Llegan tus {unit} al banco",
         state: {
           done: "listo",

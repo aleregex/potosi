@@ -353,9 +353,9 @@ function NewOrder({ client, side, address, route, usdc, orders, above, below, in
 
 /** An order that is not over, first of all: making a second one by mistake costs money. */
 function Resume({ order, open }: { order: RampOrder; open: () => void }) {
-  const { copy } = useCopy();
+  const { copy, locale } = useCopy();
   const t = copy.cash.flow.resume;
-  const ends = orderEnds(order);
+  const ends = orderEnds(order, locale);
   return (
     <section data-testid="cash-resume" className="flex min-w-0 flex-col gap-3 border border-edge p-3">
       <div className="min-w-0">

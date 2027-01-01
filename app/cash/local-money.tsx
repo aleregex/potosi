@@ -93,7 +93,8 @@ export function HomeOrders({ open }: { open: (path: string, from: HTMLElement) =
 }
 
 function LastOrders({ apiKey, open }: { apiKey: string; open: (path: string, from: HTMLElement) => void }) {
-  const { orders: t, flow } = useCopy().copy.cash;
+  const { copy, locale } = useCopy();
+  const { orders: t, flow } = copy.cash;
   const [client, setClient] = useState<PollarClient | null>(null);
   useEffect(() => {
     let over = false;
@@ -115,7 +116,7 @@ function LastOrders({ apiKey, open }: { apiKey: string; open: (path: string, fro
       <h2 className="text-lead font-semibold">{t.home}</h2>
       {failed ? <p className="text-small text-muted">{t.unread}</p> : null}
       {going.map((order) => {
-        const ends = orderEnds(order);
+        const ends = orderEnds(order, locale);
         return (
           <div key={order.id} data-testid="home-order-open" className="flex min-w-0 flex-col gap-3 border border-edge bg-surface p-3">
             <div className="min-w-0">
