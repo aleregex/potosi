@@ -14,7 +14,7 @@ The simulated app on a desktop, one picture per step. Below, the same app on a p
 
 | The first screen | Earn, one of the three places | The receipt | Over the limit: refused |
 |---|---|---|---|
-| ![First screen on a phone: bonds earn, dollars are taken out without selling them, a drawing of the hill of Potosí, and Start](docs/img/phone-enter.png) | ![Earn with dollars out: what the bonds are worth, how many there are, what they earn day by day, what is owed, and the buttons Buy and Sell](docs/img/phone-account.png) | ![Receipt over Loan, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
+| ![First screen on a phone: save in US Treasuries, spend in bolivianos, without selling; a drawing of the hill of Potosí, Start, and a link to the run on mainnet](docs/img/phone-enter.png) | ![Earn with dollars out: what the bonds are worth, how many there are, what they earn day by day, what is owed, and the buttons Buy and Sell](docs/img/phone-account.png) | ![Receipt over Loan, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
 
 ## Who it is for
 
@@ -33,10 +33,10 @@ Open **https://potosi-lemon.vercel.app** and press **Start**, then **Enter witho
 
 - **The other ways in** on `/login` are **Continue with Google**, **Use my wallet** and **Use my fingerprint or face**. They go through [Pollar](https://docs.pollar.xyz/), a wallet service ([who holds the key, and who pays](docs/entry.md#signing-in-through-pollar)).
 - **A loan recorded on 31 December 2026:** [test bonds received](https://stellar.expert/explorer/testnet/tx/72891ac01fb66cf1b5c50c6afcf2f6f6e5618cd4fb884c5c2afea571b74ff955), [bonds locked](https://stellar.expert/explorer/testnet/tx/13edc861070c7ea07e7f91766162504cb620ce111aec1067f057cb68aa1161d6), [dollars out](https://stellar.expert/explorer/testnet/tx/47f646507eaf12cc45082e167168ae7522e6c270f4f9aa908827527c2dad9580), [dollars paid back](https://stellar.expert/explorer/testnet/tx/7bdd19c0f48b988037bfb38d544daf3ebc39d18f0018db6d24159d28293f0337), [bonds free](https://stellar.expert/explorer/testnet/tx/e5c82b8fc17c3b4f3f24c2e908c6b97cc68077ecac0c6345068c25c20ca25134). In the same loan, [a request over the limit, refused](https://stellar.expert/explorer/testnet/tx/7f2d21a23af068a99748d07bbf6dfc8b3a4be7a893b03f1dd15146bdb61f9da5), which our script sent on purpose: the site asks by simulation and sends nothing when refused ([why](docs/simulated.md)).
-- **The last loan on testnet** has a page of text that needs no scripts, [`/proof`](https://potosi-lemon.vercel.app/proof): it answered on 1 January 2027.
+- **The path on mainnet and the last loan on testnet** have a page of text that needs no scripts, [`/proof`](https://potosi-lemon.vercel.app/proof): it answered on 1 January 2027.
 - **Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts and attacks it, live. This repository's version has six [attacks](docs/break-it.md); the published site had the same six on 1 January 2027.
 
-![The page of the last complete loan, marked as recorded: bonds locked, dollars received, dollars paid back and bonds free, each with its transaction](docs/img/desktop-proof.png)
+![The page to check it yourself: the path on Stellar mainnet with real money, step by step, each with its transaction; the last loan on testnet follows below](docs/img/desktop-proof.png)
 
 The `/proof` page, here with a loan recorded on testnet ([where the loan comes from](docs/app.md#the-page-that-needs-no-browser)).
 
@@ -50,7 +50,7 @@ pnpm demo             # a testnet loan (stellar CLI, network), then the simulate
 pnpm proof            # every claim in docs/claims.json; needs the stellar CLI
 ```
 
-`pnpm judge` prints PASS or FAIL for each of its 18 checks. It took 3.6 seconds on 1 January 2027. `pnpm proof` asks about 130 claims. At the last count 3,171 tests of the app and 627 of the contracts passed (`pnpm test`; `pnpm test:contracts`, which took 4 minutes with nothing compiled on an Apple M4 Pro, 12 cores, downloads apart). Of 711 small faults put in the price and vault contracts on purpose, the tests caught 704 ([each of the others](docs/verification.md#mutation-testing)). What each command checks, and what a PASS means: [JUDGE.md](JUDGE.md). Every six hours a [scheduled run](https://github.com/aleregex/potosi/actions/workflows/attack-run.yml) attacks the testnet vault with real transactions and runs the helper's demo; the attacks that need the admin's signatures are run by hand ([which ones](docs/break-it.md)).
+`pnpm judge` prints PASS or FAIL for each of its 18 checks. It took 3.5 seconds on 1 January 2027. `pnpm proof` asks about 130 claims. At the last count 3,183 tests of the app and 627 of the contracts passed (`pnpm test`; `pnpm test:contracts`, which took 4 minutes with nothing compiled on an Apple M4 Pro, 12 cores, downloads apart). Of 711 small faults put in the price and vault contracts on purpose, the tests caught 704 ([each of the others](docs/verification.md#mutation-testing)). What each command checks, and what a PASS means: [JUDGE.md](JUDGE.md). Every six hours a [scheduled run](https://github.com/aleregex/potosi/actions/workflows/attack-run.yml) attacks the testnet vault with real transactions and runs the helper's demo; the attacks that need the admin's signatures are run by hand ([which ones](docs/break-it.md)).
 
 ## What is different here
 

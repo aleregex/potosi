@@ -14,7 +14,7 @@ The simulated app on a desktop, one picture per step. Below, the same app on a p
 
 | The first screen | Earn, one of the three places | The receipt | Over the limit: refused |
 |---|---|---|---|
-| ![First screen on a phone: bonds earn, dollars are taken out without selling them, a drawing of the hill of Potosí, and Start](docs/img/phone-enter.png) | ![Earn with dollars out: what the bonds are worth, how many there are, what they earn day by day, what is owed, and the buttons Buy and Sell](docs/img/phone-account.png) | ![Receipt over Loan, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
+| ![First screen on a phone: save in US Treasuries, spend in bolivianos, without selling; a drawing of the hill of Potosí, Start, and a link to the run on mainnet](docs/img/phone-enter.png) | ![Earn with dollars out: what the bonds are worth, how many there are, what they earn day by day, what is owed, and the buttons Buy and Sell](docs/img/phone-account.png) | ![Receipt over Loan, with the dollars taken out, what is owed and what is in the wallet](docs/img/phone-receipt.png) | ![Request stamped refused, with what was asked, the limit, and nothing received](docs/img/phone-refused.png) |
 
 ## Who it is for
 
@@ -33,10 +33,10 @@ Open **https://potosi-lemon.vercel.app** and press **Start**, then **Enter witho
 
 - **The other ways in** on `/login` are **Continue with Google**, **Use my wallet** and **Use my fingerprint or face**. They go through [Pollar](https://docs.pollar.xyz/), a wallet service ([who holds the key, and who pays](docs/entry.md#signing-in-through-pollar)).
 - **A loan recorded on {{loan-date}}:** {{loan-links}}. In the same loan, {{loan-refused}}, which our script sent on purpose: the site asks by simulation and sends nothing when refused ([why](docs/simulated.md)).
-- **The last loan on testnet** has a page of text that needs no scripts, [`/proof`](https://potosi-lemon.vercel.app/proof): {{site-proof}}.
+- **The path on mainnet and the last loan on testnet** have a page of text that needs no scripts, [`/proof`](https://potosi-lemon.vercel.app/proof): {{site-proof}}.
 - **Try to break it.** On [Break It](https://potosi-lemon.vercel.app/break-it) your browser deploys its own copy of the contracts and attacks it, live. This repository's version has {{break-it-attacks}} [attacks](docs/break-it.md); {{site-attacks}}.
 
-![The page of the last complete loan, marked as recorded: bonds locked, dollars received, dollars paid back and bonds free, each with its transaction](docs/img/desktop-proof.png)
+![The page to check it yourself: the path on Stellar mainnet with real money, step by step, each with its transaction; the last loan on testnet follows below](docs/img/desktop-proof.png)
 
 The `/proof` page, here with a loan recorded on testnet ([where the loan comes from](docs/app.md#the-page-that-needs-no-browser)).
 

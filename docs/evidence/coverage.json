@@ -492,24 +492,24 @@
     "tool": "@vitest/coverage-v8",
     "version": "5.1.2",
     "command": "pnpm coverage --only app",
-    "date": "2027-01-01T05:05:49.263Z",
-    "seconds": 95,
+    "date": "2027-01-01T05:53:50.314Z",
+    "seconds": 89,
     "totals": {
       "lines": {
-        "total": 4000,
-        "covered": 3486
+        "total": 4010,
+        "covered": 3497
       },
       "functions": {
-        "total": 1273,
-        "covered": 1078
+        "total": 1279,
+        "covered": 1085
       },
       "branches": {
-        "total": 3302,
-        "covered": 2797
+        "total": 3310,
+        "covered": 2805
       },
       "statements": {
-        "total": 4934,
-        "covered": 4226
+        "total": 4951,
+        "covered": 4244
       }
     },
     "files": {
@@ -1198,6 +1198,27 @@
         },
         "missedLines": []
       },
+      "lib/potosi/mainnet-path.ts": {
+        "totals": {
+          "lines": {
+            "total": 10,
+            "covered": 10
+          },
+          "functions": {
+            "total": 6,
+            "covered": 6
+          },
+          "branches": {
+            "total": 8,
+            "covered": 8
+          },
+          "statements": {
+            "total": 17,
+            "covered": 17
+          }
+        },
+        "missedLines": []
+      },
       "lib/potosi/memos.ts": {
         "totals": {
           "lines": {
@@ -1462,11 +1483,11 @@
         "totals": {
           "lines": {
             "total": 31,
-            "covered": 30
+            "covered": 31
           },
           "functions": {
             "total": 15,
-            "covered": 13
+            "covered": 14
           },
           "branches": {
             "total": 32,
@@ -1474,12 +1495,10 @@
           },
           "statements": {
             "total": 38,
-            "covered": 36
+            "covered": 37
           }
         },
-        "missedLines": [
-          74
-        ]
+        "missedLines": []
       },
       "lib/potosi/price-refresh.ts": {
         "totals": {
@@ -3012,6 +3031,7 @@
       "lib/potosi/lending.ts": "424c7027ddad1e96b9640e65ec14cb6d16c6e7505ec9531406e4d89689091cf8",
       "lib/potosi/limit-use.ts": "25cf496f8845a3a9f3f074f64a814967c078cb2fe2e31d6bd79b2d68fbd1f6d4",
       "lib/potosi/loan.ts": "f5425318a332b86456ac65c33a37a87d6787aac91c9be2be78c0714f05fa83ba",
+      "lib/potosi/mainnet-path.ts": "d6e1c5512353076fef8e05d397836169246404fabdae1cf4d7468986227bde41",
       "lib/potosi/memos.ts": "92f22574335497d4fd38b0806349a05aad6c8a638abef8e9e68658e67e7ff41c",
       "lib/potosi/mock/client.ts": "06611728945a8bc96becfb5264d8710a69faae771c1dca914f975e1564cd1452",
       "lib/potosi/mock/persist.ts": "5b4bb5889db51f3ed6a6c82da936bf36e4dd01970359bd04683822eb1f8bc951",
@@ -3024,7 +3044,7 @@
       "lib/potosi/path.ts": "9d4c359d047886e7bf7db40c0749b195cfee18e8c5ba81bdf2c23d79c3fcd2fe",
       "lib/potosi/pending.ts": "f2d3f43df5dcf179317f218c1ceae49936cb5d115d27b5a130ed26c8d675fefe",
       "lib/potosi/pool.ts": "6c2cc480f7a5c0c87db49d702b9d553c8ba26d091ea74c101fae4d6f46f4d00f",
-      "lib/potosi/present.ts": "fa373611c11fd8869ea7f8367c34bcc1498408f100eab75803a054ed52d5e75a",
+      "lib/potosi/present.ts": "8d50507c86205290af21c1eb1e143cc713fbd4f53b8a4e3eddc80687ed4189f1",
       "lib/potosi/price-refresh.ts": "7c0bbd041b752a2ee532a86c432ebf40198da951a50320be8a73d4a816902857",
       "lib/potosi/pricing.ts": "79bd66b4c46c8728d3eb6051b9740c7b5bdb58d3692d51c12da7f3c1deb357e7",
       "lib/potosi/refusal-store.ts": "fcfdee495445c62569e779bf7f48660bfc38d491bb2209dad9f4e1e171a3395d",
@@ -3097,6 +3117,7 @@
       "app/first/landing.test.tsx": "911e2de21ad64f6a5f489e23db01e019e455c834aa1af60b22326813a12e69c2",
       "app/first/leading.test.tsx": "4ed3f4866cfe7363acb783508759e83ac1efccc89dd193bb96f920db91ccde98",
       "app/first/login-screen.test.tsx": "77b8ea08a70125438302d3d5c4da3e27730b75aac8bd72c6a9f69b3259c5741e",
+      "app/first/mainnet-band.test.tsx": "578b8ca28db99b59b08a2db79e9981105ea871f71f8218d98f06867e16f1a1e1",
       "app/first/memo.test.tsx": "b6a9f9f9f990a620ee9ab803f3d0b8dd274f2013481a2cf80513cf10d8b6ad8a",
       "app/first/movements-screen.test.tsx": "5cb362df0195a67028d1d786f63bb34b7d7214444599bca2ed6feddf7f902e8a",
       "app/first/one-tap.test.tsx": "684026c3da89bb2b83156d29d9ee935862e392f4ea1c772b501ae19aec5c22c1",
@@ -3105,7 +3126,7 @@
       "app/first/price.test.tsx": "7da0f49d648ec324eed5e6c1f857ed447032a94e5ce6ed50cdeefc3a3736fdbf",
       "app/first/profile-sheet.test.tsx": "63904316b958951f8d6590f278a38e33dc10ada1e9385f0694ae47e7be5751ab",
       "app/first/progress.test.tsx": "43367277d8b7333be8fb6405d22723abd7ada5843f3f2528b20b24f62d4eebc4",
-      "app/first/proof-page.test.tsx": "2558bc5101e019086d72adc8920f265da7226cb6aa6ae8870dc7e36b77415978",
+      "app/first/proof-page.test.tsx": "0097fd8a75bae1104d64e5875cd66ebf7f8e484f68168f427df8aa840a8ef9d0",
       "app/first/reading.test.tsx": "a51a27780aa4c19a37875e5ca66315ae1685e430feb8e3be23ba808f79226e08",
       "app/first/screens.test.tsx": "60f7ce6696c716f989f40673176e2c21130178f1e6bbe6622e737411acebaa85",
       "app/first/settings-screen.test.tsx": "c5f278c70039cd9848c030ebaf3a81533bcc5938e1cad60613a072887acbdcdd",
@@ -3301,6 +3322,7 @@
       "app/first/landing.test.tsx": 7,
       "app/first/leading.test.tsx": 21,
       "app/first/login-screen.test.tsx": 31,
+      "app/first/mainnet-band.test.tsx": 8,
       "app/first/memo.test.tsx": 6,
       "app/first/movements-screen.test.tsx": 6,
       "app/first/one-tap.test.tsx": 13,
@@ -3309,7 +3331,7 @@
       "app/first/price.test.tsx": 6,
       "app/first/profile-sheet.test.tsx": 13,
       "app/first/progress.test.tsx": 13,
-      "app/first/proof-page.test.tsx": 14,
+      "app/first/proof-page.test.tsx": 16,
       "app/first/reading.test.tsx": 6,
       "app/first/screens.test.tsx": 140,
       "app/first/settings-screen.test.tsx": 8,
@@ -3417,7 +3439,7 @@
       "tests/unit/exchange.test.ts": 26,
       "tests/unit/february-source.test.ts": 5,
       "tests/unit/findings.test.ts": 2,
-      "tests/unit/first-screens-copy.test.ts": 95,
+      "tests/unit/first-screens-copy.test.ts": 97,
       "tests/unit/freshness.test.ts": 9,
       "tests/unit/have.test.ts": 10,
       "tests/unit/helper.test.ts": 20,
