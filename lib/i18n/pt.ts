@@ -816,13 +816,14 @@ export const pt: Copy = {
     moves: "O preço se move. Se você fosse receber {share} a menos do que vê, nada se move.",
     moved: "O preço mudou e agora você receberia menos do que o mínimo que viu. Nada foi trocado.",
     trust: "São duas assinaturas: a primeira permite {asset} na sua conta e reserva 0,5 XLM seus.",
+    locks: "São duas aprovações: a primeira bloqueia seus títulos e a segunda entrega os dólares.",
     none: { USDC: "Você ainda não tem USDC.", BOND: "Você ainda não tem títulos para vender.", PTSI: "Você ainda não tem dólares do Potosí." },
     locked: "Seus títulos estão bloqueados. Desbloqueie-os para poder vendê-los.",
     ways: { usdc: "Receber USDC", unlock: "Desbloquear títulos", buy: "Comprar títulos", borrow: "Pedir emprestado" },
     elsewhere: "Já tenho USTRY em outra carteira",
     way: "Troque seus dólares do Potosí, para enviá-los ao seu banco.",
     bank: { text: "Você tem {amount} em dólares do Potosí. Ao banco se envia USDC: converta-os primeiro." },
-    home: { lock: "Títulos {value} · Bloquear", convert: "{amount} prontos · Converter", bank: "Enviar ao meu banco", ready: "{usdc} prontos · Enviar" },
+    home: { borrow: "Pedir dólares", convert: "{amount} prontos · Converter", bank: "Enviar ao meu banco", ready: "{usdc} prontos · Enviar" },
   },
   progress: {
     doing: {

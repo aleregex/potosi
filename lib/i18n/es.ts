@@ -881,13 +881,14 @@ export const es = {
     moves: "El precio se mueve. Si recibirías {share} menos de lo que ves, no se mueve nada.",
     moved: "El precio cambió y ahora recibirías menos del mínimo que viste. No se cambió nada.",
     trust: "Son dos firmas: la primera permite {asset} en tu cuenta y reserva 0,5 XLM tuyos.",
+    locks: "Son dos aprobaciones: la primera bloquea tus bonos y la segunda te entrega los dólares.",
     none: { USDC: "Todavía no tienes USDC.", BOND: "Todavía no tienes bonos para vender.", PTSI: "Todavía no tienes dólares de Potosí." },
     locked: "Tus bonos están bloqueados. Desbloquéalos para poder venderlos.",
     ways: { usdc: "Recibir USDC", unlock: "Desbloquear bonos", buy: "Comprar bonos", borrow: "Pedir prestado" },
     elsewhere: "Ya tengo USTRY en otra billetera",
     way: "Cambia tus dólares de Potosí, para enviarlos a tu banco.",
     bank: { text: "Tienes {amount} en dólares de Potosí. Al banco se envía USDC: conviértelos primero." },
-    home: { lock: "Bonos {value} · Bloquear", convert: "{amount} listos · Convertir", bank: "Enviar a mi banco", ready: "{usdc} listos · Enviar" },
+    home: { borrow: "Pedir dólares", convert: "{amount} listos · Convertir", bank: "Enviar a mi banco", ready: "{usdc} listos · Enviar" },
   },
   progress: {
     doing: {

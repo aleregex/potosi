@@ -155,9 +155,8 @@ function Earn({ now }: { now: AtPlaceNow }) {
   // An account that the issuer stopped cannot buy: then the card only leads to Earn.
   const buys = next === "buy" && missingOf(now.visit).deposit !== "stopped";
   // One line: there is USDC to buy bonds with, what they are worth, or what they earn.
-  const locks = next === "deposit" && missingOf(now.visit).deposit === null;
-  const text = locks ? fill(copy.exchange.home.lock, { value: money(statement.value - statement.keptValue) }) : buys ? fill(t.buy, { usdc: typed.usdc(usdc) }) : statement.bonds > 0n ? fill(t.some, { value: money(statement.value), rate }) : fill(t.none, { rate });
-  return <Card href="/bonds" testId="home-earn" icon="yield" title={t.title} text={text} opens={buys ? "/buy" : locks ? "/deposit" : undefined} />;
+  const text = buys ? fill(t.buy, { usdc: typed.usdc(usdc) }) : statement.bonds > 0n ? fill(t.some, { value: money(statement.value), rate }) : fill(t.none, { rate });
+  return <Card href="/bonds" testId="home-earn" icon="yield" title={t.title} text={text} opens={buys ? "/buy" : undefined} />;
 }
 
 /** On mainnet, once there are dollars to take out: into USDC, and USDC to a bank. Both open over the home. */

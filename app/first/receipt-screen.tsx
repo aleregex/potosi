@@ -7,7 +7,7 @@ import { Glyph } from "@/app/ui/icons";
 import { HOME, useCameFrom } from "@/app/ui/places";
 import { useFollowing } from "@/app/ui/use-reading";
 import { fill } from "@/lib/i18n";
-import { addressEnds, capabilitiesOf, formatWhen } from "@/lib/potosi";
+import { addressEnds, capabilitiesOf, formatWhen, walletWorth } from "@/lib/potosi";
 import { NETWORK_ACCOUNT } from "@/lib/potosi/accounts";
 import { CENT, useFigures } from "./figures";
 import { WITH_RECEIPT, hasReceipt } from "./operations";
@@ -92,13 +92,18 @@ export function Receipt({ hash }: { hash: string }) {
   const deposited = operation.kind === "buy" && next?.kind === "deposit" && next.amount === operation.amount;
   // Of the account now, a receipt in the sheet says something only right after its operation.
   const recent = isLast || (deposited && operations.data!.items[1] === operation);
+  // There, borrowing is what locks the bonds: locking them by hand is never the next thing to do.
+  const borrows = capabilitiesOf(mode).ptsiExchange;
   // The way through on mainnet goes on from here: what was borrowed becomes USDC, and USDC goes to a bank.
   const onward =
-    !inSheet || !isLast || !capabilitiesOf(mode).ptsiExchange
+    !isLast || !borrows
       ? null
-      : operation.kind === "deposit" && statement.available >= CENT
-        ? { href: "/get", text: copy.money.borrow.title }
-        : operation.kind === "mint" && visit.account.balances.ptsi >= CENT
+      : (operation.kind === "deposit" || waiting) && statement.available >= CENT
+        ? { href: "/get", text: copy.exchange.home.borrow }
+        // The rest opens only over a place.
+        : !inSheet
+          ? null
+          : operation.kind === "mint" && visit.account.balances.ptsi >= CENT
           ? { href: "/convert", text: copy.exchange.to_usdc.title }
           : operation.kind === "to_usdc"
             ? { href: "/send/local", text: copy.exchange.home.bank }
@@ -123,7 +128,7 @@ export function Receipt({ hash }: { hash: string }) {
   const date = { label: t.date, value: formatWhen(operation.time, operations.data!.now, locale), testId: "receipt-date" };
   const kept = { label: t.kept, value: bonds(statement.kept), testId: "receipt-kept" };
   const owed = { label: t.owed, value: money(statement.owed), testId: "receipt-owed" };
-  const dollars = { label: t.inWallet, value: money(visit.account.balances.ptsi), testId: "receipt-dollars" };
+  const dollars = { label: t.inWallet, value: money(visit.account.standing ? walletWorth(visit.account.balances, visit.price) : visit.account.balances.ptsi), testId: "receipt-dollars" };
   // What else moved, and what the account has after it. An older receipt has its date instead.
   const now = [
     ...(statement.kept > 0n || inBonds ? [kept] : []),
@@ -158,7 +163,7 @@ export function Receipt({ hash }: { hash: string }) {
       }
       actions={
         <>
-          {waiting ? (
+          {waiting && !borrows ? (
             <ButtonLink href="/deposit" look="primary" testId="receipt-next">
               {t.next}
             </ButtonLink>
@@ -173,7 +178,7 @@ export function Receipt({ hash }: { hash: string }) {
               {t.withdraw}
             </ButtonLink>
           ) : null}
-          {back(inSheet || waiting || onward !== null || (settled && statement.kept > 0n) ? "outlined" : "primary")}
+          {back(inSheet || (waiting && !borrows) || onward !== null || (settled && statement.kept > 0n) ? "outlined" : "primary")}
           {allBack && statement.bonds > 0n ? (
             <>
               {/* The end of the way through: borrowed, given back and the bonds free again. */}
