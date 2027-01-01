@@ -81,8 +81,11 @@
       "checked": "Both Stellar transactions are successful; the second debits 1.0000000 USDC from the account, read from Horizon on 2027-01-01. The order is as the app showed it on mainnet."
     },
     {
+      "id": "cmycf4hfd03fu0ir4gpvxo7ss",
       "direction": "ONRAMP",
-      "state": "completed; the order id is not recorded, the chain and the bank receipt are",
+      "state": "completed",
+      "createdAt": "2027-01-01T03:13:27.086Z",
+      "updatedAt": "2027-01-01T03:15:05.703Z",
       "paid": {
         "amount": "50",
         "currency": "BOB",
@@ -95,7 +98,19 @@
         "chain": "STELLAR",
         "account": "GCT7D6S5VTFGEURS6ZYIO33YZRPQMA3LNWB4GEOHDFDXZGWTA4EPIM5E"
       },
-      "stellarTx": "a9861821fcf598662311868b7d00d285196f249561b499061fc94f2d44976920",
+      "legs": [
+        {
+          "kind": "PROVIDER_ONRAMP",
+          "polygonTx": "0xbe7bd60fdc371c260b1d1418c14ab9ef2221d0fb73218b562e48595743313e9d"
+        },
+        {
+          "kind": "BRIDGE",
+          "stellarTx": "a9861821fcf598662311868b7d00d285196f249561b499061fc94f2d44976920",
+          "polygonTxs": [
+            "0x939806fb118a54cd16774bdf7b99ea26009fb00eac9a7bb7255d072940e533dc"
+          ]
+        }
+      ],
       "bankReceipt": {
         "file": "cash-in-receipt-2.png",
         "bank": "BNB",
