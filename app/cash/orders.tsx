@@ -70,7 +70,7 @@ export function OrderLine({ order }: { order: RampOrder }) {
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-small outline-offset-[-3px] hover:bg-desk [&::-webkit-details-marker]:hidden">
           <Glyph name={order.direction === "ONRAMP" ? "receive" : "send"} className="size-4 shrink-0 text-muted" />
           <span className="sr-only">{t.direction[order.direction]}</span>
-          <span data-testid="cash-order-amounts" className="numeric min-w-0 flex-1 truncate font-medium">{ends === null ? t.direction[order.direction] : `${ends.paid} → ${ends.received}`}</span>
+          <span data-testid="cash-order-amounts" className="min-w-0 flex-1 truncate font-medium tabular-nums">{ends === null ? t.direction[order.direction] : `${ends.paid} → ${ends.received}`}</span>
           <span className="shrink-0 text-note text-muted">
             <span data-testid="cash-order-state">{t.state[order.state]}</span>
             {" · "}

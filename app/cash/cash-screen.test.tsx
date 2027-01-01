@@ -142,6 +142,11 @@ describe("receiving and sending from the home", () => {
     fake.client.listRampOrders.mockResolvedValue({ orders: [order] });
     const shown = renderScreen(<AccountScreen />, onMainnet("pollar"));
     expect((await screen.findByTestId("home-orders")).textContent).toContain("order-1");
+    // One line, closed: the number and the transactions are inside.
+    expect(screen.getByTestId("cash-order-amounts").textContent).toBe("20 BOB → 1.66 USDC");
+    expect(screen.getByTestId("cash-order").querySelector("details")?.open).toBe(false);
+    const link = screen.getByTestId("cash-order-hashes").querySelector("a")!;
+    expect([link.textContent, link.title]).toEqual(["Stellarabababab…ababab↗", HASH]);
     shown.unmount();
     fake.client.listRampOrders.mockClear().mockResolvedValue({ orders: [] });
     renderScreen(<AccountScreen />, onMainnet("pollar"));
