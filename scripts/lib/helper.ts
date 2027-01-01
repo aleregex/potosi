@@ -86,6 +86,24 @@ function failedCheck(user: string, helper: string, time: number, error: string):
 
 const said = (error: unknown) => shortError(error instanceof Error ? error.message : String(error));
 
+/** How many accounts are asked about at once. All of them at once is more than a public testnet node answers in time. */
+const GROUP = 8;
+
+/** Asks about each account, a few at a time, and once more about those that gave no answer. */
+async function readInGroups<T>(accounts: readonly string[], read: (user: string) => Promise<T>): Promise<PromiseSettledResult<T>[]> {
+  const results: PromiseSettledResult<T>[] = new Array(accounts.length);
+  const pass = async (indexes: number[]) => {
+    for (let start = 0; start < indexes.length; start += GROUP) {
+      const group = indexes.slice(start, start + GROUP);
+      const settled = await Promise.allSettled(group.map((index) => read(accounts[index])));
+      for (const [place, index] of group.entries()) results[index] = settled[place];
+    }
+  };
+  await pass(accounts.map((_, index) => index));
+  await pass(accounts.flatMap((_, index) => (results[index].status === "rejected" ? [index] : [])));
+  return results;
+}
+
 /** Looks after every user who named the helper. What goes wrong with one is written down and the next one follows. */
 export async function runRound(ports: RoundPorts, { helper, vault, accounts, now, gap }: RoundInput): Promise<Round> {
   const started = ports.clock();
@@ -96,7 +114,7 @@ export async function runRound(ports: RoundPorts, { helper, vault, accounts, now
     ports.log(logLine(record));
   };
 
-  const grants = await Promise.allSettled(accounts.map((user) => ports.agentOf(user)));
+  const grants = await readInGroups(accounts, (user) => ports.agentOf(user));
   const served: string[] = [];
   for (const [index, user] of accounts.entries()) {
     const grant = grants[index];

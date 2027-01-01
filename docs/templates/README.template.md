@@ -4,7 +4,7 @@
 
 **Potosí puts tokenized Treasury bonds to work on Stellar. You deposit your bonds and take out digital dollars (PTSI, our own token) against them, without selling them and without interest. You give the dollars back and withdraw your bonds, which never stopped earning.**
 
-**It is also on Stellar mainnet, with the author's own money, capped and unaudited:** the contracts that testnet runs, a first loan, and bolivianos in and out through Pollar, which the author works with ([the run, step by step](docs/mainnet-run.md)). **Where it goes from here:** an outside audit, the agreements that a real bond needs, and local money in and out in Latin America ([the roadmap](docs/roadmap.md)).
+**It is made for local money in Latin America, and it is on Stellar mainnet, with the author's own money, capped and unaudited:** the contracts that testnet runs, and one wallet that went from bolivianos paid by QR to a bond, to a loan without selling it, and to bolivianos in a bank, through Pollar, which the author works with ([the run, step by step](docs/mainnet-run.md)). **Where it goes from here:** an outside audit, the agreements that a real bond needs, and more countries than Bolivia ([the roadmap](docs/roadmap.md)).
 
 **https://potosi-lemon.vercel.app** opens an account on testnet, Stellar's test network, in two taps, with no wallet and with test money ([limits today](#limits-today)).{{video}}
 

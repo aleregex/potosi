@@ -90,6 +90,32 @@ describe("when something fails", () => {
     expect(result.checks[1]).toMatchObject({ hash: null, error: "broken", decision: { action: null } });
   });
 
+  it("asks a few at a time, and once more about an account that gave no answer", async () => {
+    const people = Array.from({ length: 30 }, person);
+    const tries = new Map<string, number>();
+    let open = 0;
+    let most = 0;
+    const ports: RoundPorts = {
+      agentOf: async (user) => {
+        most = Math.max(most, (open += 1));
+        await Promise.resolve();
+        open -= 1;
+        tries.set(user, (tries.get(user) ?? 0) + 1);
+        if (user === people[3] && tries.get(user) === 1) throw new Error("no answer");
+        if (user === people[7]) throw new Error("no answer");
+        return null;
+      },
+      check: checked,
+      log: () => {},
+      clock: () => NOW * 1000,
+    };
+    const result = await runRound(ports, { helper: HELPER, vault: "C", accounts: people, now: NOW, gap: false });
+    expect(most).toBeLessThanOrEqual(8);
+    expect(tries.get(people[3])).toBe(2);
+    expect(tries.get(people[7])).toBe(2);
+    expect(result.accounts).toMatchObject({ total: 30, nobody: 29, unread: 1 });
+  });
+
   it("starts no check after its time, and says who was left", async () => {
     const [first, second] = [person(), person()];
     let time = NOW * 1000;
