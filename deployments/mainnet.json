@@ -20,8 +20,25 @@
     "wasmSha256": "9a05454f6da22c7fc356b1759584385ea493f56f5606a56bb9bec584a5b7a0ec",
     "uploadTx": "26519eae57f4f5d09f0ab1aa2ce17e63a4a1349f5f6e45ec18ec5ad4a224f361",
     "deployTx": "555a62c64792980634464cb5573cf9a1083c0ec2bb198cb79629b9acafe99316",
-    "firstOfficialValue": { "nav": "10854470", "timestamp": 1798763900 },
-    "params": { "ltv_fresh_bps": 9000, "ltv_aged_bps": 8000, "fresh_secs": 43200, "aged_secs": 259200, "pause_secs": 345600, "max_deviation_bps": 50, "accrual_rate_per_day": "800", "accrual_cap_secs": 604800, "oracle_max_age_secs": 46800, "oracle_range_bps": 500, "min_oracles": 2, "max_nav_jump_bps": 100, "min_report_gap_secs": 3600 }
+    "firstOfficialValue": {
+      "nav": "10854470",
+      "timestamp": 1798763900
+    },
+    "params": {
+      "ltv_fresh_bps": 9000,
+      "ltv_aged_bps": 8000,
+      "fresh_secs": 43200,
+      "aged_secs": 259200,
+      "pause_secs": 345600,
+      "max_deviation_bps": 50,
+      "accrual_rate_per_day": "800",
+      "accrual_cap_secs": 604800,
+      "oracle_max_age_secs": 46800,
+      "oracle_range_bps": 500,
+      "min_oracles": 2,
+      "max_nav_jump_bps": 100,
+      "min_report_gap_secs": 3600
+    }
   },
   "ptsi": {
     "contractId": "CBLMAGUP2IHRVUYLMB6KNFFFO2RKSHDPCDDC32AEJJI7EBR4Y3UVIUZI",
@@ -35,12 +52,63 @@
     "wasmSha256": "57aacd47b99acf2fbd697d75880bcaeb59103e3dd962af85e9fe6b1896af3137",
     "uploadTx": "ba3cbe9c188e6f155ea6e6c116bd7f19a03a9fab19b755fd76b92ea8e2c77062",
     "deployTx": "61bfb70b22f4f15da6725c90d0cf49aab77bccc6af057d56e57026e20ebb97be",
-    "config": { "account_cap": "350000000", "total_cap": "600000000", "sell_fee_bps": 20, "redeem_fee_bps": 10, "redeem_from_min_ltv_bps": 8000, "close_ltv_bps": 9200, "close_bonus_bps": 200, "close_delay_secs": 86400 }
+    "config": {
+      "account_cap": "350000000",
+      "total_cap": "600000000",
+      "sell_fee_bps": 20,
+      "redeem_fee_bps": 10,
+      "redeem_from_min_ltv_bps": 8000,
+      "close_ltv_bps": 9200,
+      "close_bonus_bps": 200,
+      "close_delay_secs": 86400
+    }
   },
   "otherTransactions": {
     "openUser": "989ecb4feb24beb10158b8084557b7e7329b121c64275b4df65d5149e662ab42",
     "openReporter": "26c699f0e39627e46473e6aeb56f86352203d9af18c1a3940b2f094275fec473",
     "trustUsdc": "18c0f9bea76d78f70cb273857c65af535d7b5c78d7570f04ee287daf17b61ee0",
     "trustBond": "bfc1a22bfe3cf92957c4e9a659582b8c7bf0a9a37f2e12a9d6e62f1186a99372"
+  },
+  "markets": {
+    "soroswapRouter": "CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH",
+    "ptsiUsdcPair": "CCZDZZO6SZY3CFQWCNGLADYQTECFBISG2Q7TLITY6ZZIY73S7XUHIMGI",
+    "usdc": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+    "seeded": {
+      "ptsi": "300000000",
+      "usdc": "300000000"
+    },
+    "liquidityOwner": "the user account, with its own money"
+  },
+  "run": {
+    "at": "2027-01-01",
+    "boughtBonds": "396050414",
+    "forUsdc": "430000000",
+    "positionAfter": {
+      "collateral": "370000000",
+      "debt": "320000000"
+    },
+    "totalsAfter": {
+      "collateral": "370000000",
+      "debt": "320000000",
+      "reserve": "20000000",
+      "sold": "21643280",
+      "surplus": "0"
+    },
+    "quoteFor1Usdc": {
+      "ptsiIn": "10375957"
+    },
+    "transactions": {
+      "buyBond": "1e093f31dafd14f937db61c7802058aca1550847edf2a6741a26615ac9bb05e8",
+      "deposit36": "5f608f3867f288752930fbfa74ffa8d418323c83398ad0d0450a25c406c84f4e",
+      "sell2": "ce409664accf23d63e429d63669b4ee44e34815358cfb43b746426b7c7eb2d57",
+      "mint30": "d6ae7d9e2921bf4dda5ab46f1de4c88bf6c14a52ee7059a901456eac8a348d22",
+      "pay2ToReporter": "a18a98dfc3632ad1da50071a3c7824e6c012878866dfc7997295afee7ee55c53",
+      "seedPool": "809ab952cc5e96599ab777d91b0d2eff1debc83139ae98d016cf696de36fdfbf",
+      "firstDepositWithdrawDeposit": [
+        "cb25385ca811a1e7a359db79ebee7766bce0e6236715cf9c4ae4021ae971a2a4",
+        "5ab2a5ab67fa444680ddb1be787062d23b07d3134dba3019875ed8b05a994a9d",
+        "adb14cbdcbc70e793bfc27eace860b9198ada461c6847c1c443246dfe57fe8e2"
+      ]
+    }
   }
 }
