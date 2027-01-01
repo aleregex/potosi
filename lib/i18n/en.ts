@@ -4,6 +4,7 @@ import { ISSUE } from "./issue.ts";
 /** The same texts as es.ts, in English. */
 export const en: Copy = {
   meta: {
+    cash: "Bolivianos and dollars",
     helper: "Auto-protect",
     description: "Your Treasury bonds earn. Take out dollars without selling them. A demo on the Stellar test network.",
     login: "Enter",
@@ -934,6 +935,7 @@ export const en: Copy = {
   /** Who is here, how the app looks, and everything that is not on the main path. */
   settings: {
     title: "Profile and settings",
+    cash: "Bolivianos with real money",
     profile: "Profile",
     dark: "Dark mode",
     language: "Language",
@@ -954,6 +956,82 @@ export const en: Copy = {
     filter: "Show",
     all: "All",
     kinds: { buy: "Bought", sell: "Sold", mint: "Borrowed", repay: "Paid back", deposit: "Locked", withdraw: "Unlocked", send: "Sent", receive: "Received" },
+  },
+  /** Bolivianos for USDC and back, with real money: app/cash. */
+  cash: {
+    band: "Real money, on the main Stellar network",
+    title: "Bolivianos and dollars",
+    lead: "Pay bolivianos with a QR and receive USDC on Stellar. Or send USDC and receive bolivianos in an account at a Bolivian bank.",
+    real: {
+      title: "The money here is real",
+      text: "Pollar moves it, and chooses the company that makes each payment. It uses your own Pollar account, and Potosí does not touch that money.",
+      apart: "The bonds and the loan in the rest of the app are on the test network, with test money. What you have here does not show there.",
+    },
+    missing: { title: "This screen is not turned on at this site", text: "Whoever publishes the app has to give it Pollar's publishable key for the main network:" },
+    loading: "Loading Pollar…",
+    again: "Try again",
+    copied: "Copied",
+    unanswered: {
+      title: "Pollar did not answer",
+      text: "It may be the connection, or that {site} is not in the list of allowed sites in Pollar's dashboard.",
+    },
+    enter: {
+      text: "Enter with Google, your email, your fingerprint or your own wallet. This account is apart from the test one.",
+      button: "Enter with real money",
+    },
+    account: {
+      title: "Your account on the main network",
+      address: "Address",
+      balance: "Available",
+      unread: "Could not be read",
+      making: "Pollar is preparing your account…",
+      failed: "Pollar did not finish creating your account on the network. Do not pay yet: leave, enter again and see whether this is still here.",
+      copy: "Copy the address",
+      leave: "Leave this account",
+    },
+    recovery: {
+      title: "Before you pay, secure your account",
+      text: "Pollar asks for a way to recover the account if you lose this device. Without one the account signs nothing.",
+      button: "Choose how to recover it",
+    },
+    move: {
+      title: "Move money",
+      buy: "Pay with a QR",
+      sell: "Receive in my bank",
+      text: "The amounts and the costs are what Pollar answers at that moment. An order that has started is not lost if you change sides: the window lets you take it up again.",
+      bank: "The bank details go from your browser to Pollar. Potosí does not receive or keep them.",
+    },
+    orders: {
+      title: "Your orders",
+      none: "There are none yet.",
+      read: "Refresh",
+      unread: "The orders could not be read. Trying again in a few seconds.",
+      id: "Number",
+      date: "Created",
+      failure: "Reason",
+      planned: "planned",
+      copy: "Copy the order",
+      direction: { ONRAMP: "From bolivianos to USDC", OFFRAMP: "From USDC to bolivianos" },
+      state: {
+        created: "Created",
+        awaiting_payment: "Waiting for the payment",
+        processing: "In progress",
+        settling_onchain: "Reaching the network",
+        completed: "Complete",
+        failed: "Failed",
+        refunded: "Refunded",
+      },
+      leg: { PROVIDER_ONRAMP: "Payment in bolivianos", PROVIDER_OFFRAMP: "Transfer to the bank", SWAP: "Exchange", BRIDGE: "Move between networks" },
+      status: {
+        PENDING: "pending",
+        ACTIVE: "in progress",
+        AWAITING_ACTION: "waiting for you",
+        COMPLETED: "complete",
+        HELD: "on hold",
+        FAILED: "failed",
+        CANCELLED: "cancelled",
+      },
+    },
   },
   advanced: {
     title: "Advanced",

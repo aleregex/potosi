@@ -9,6 +9,7 @@ import { LanguageList, Leave, ROW, RowEnd } from "@/app/ui/frame";
 import { Glyph, type IconName } from "@/app/ui/icons";
 import { SETTINGS, useRoom } from "@/app/ui/places";
 import { useTheme } from "@/app/ui/theme";
+import { cashKey } from "@/lib/cash";
 import { LOCALE_NAME } from "@/lib/i18n";
 import { HowSheet } from "./how-sheet";
 import { Page, Screen, Title } from "./parts";
@@ -73,6 +74,11 @@ export function SettingsScreen() {
             </button>
             <Row href="/about" icon="read" name={copy.meta.about} testId="settings-about" />
           </div>
+          {cashKey() === null ? null : (
+            <div className={LIST}>
+              <Row href="/cash" icon="dollars" name={t.cash} testId="settings-cash" />
+            </div>
+          )}
           <section className="flex flex-col gap-2">
             <h2 className="text-small font-semibold text-muted">{t.check}</h2>
             <div className={LIST}>

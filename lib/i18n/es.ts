@@ -27,6 +27,7 @@
  */
 export const es = {
   meta: {
+    cash: "Bolivianos y dólares",
     helper: "Protección automática",
     description: "Tus bonos del Tesoro rinden. Saca dólares sin venderlos. Demo en la red de prueba de Stellar.",
     login: "Entrar",
@@ -1003,6 +1004,7 @@ export const es = {
   /** Who is here, how the app looks, and everything that is not on the main path. */
   settings: {
     title: "Perfil y ajustes",
+    cash: "Bolivianos con dinero real",
     profile: "Perfil",
     dark: "Modo oscuro",
     language: "Idioma",
@@ -1023,6 +1025,82 @@ export const es = {
     filter: "Mostrar",
     all: "Todo",
     kinds: { buy: "Compras", sell: "Ventas", mint: "Préstamos", repay: "Devoluciones", deposit: "Bloqueos", withdraw: "Desbloqueos", send: "Envíos", receive: "Recibidos" },
+  },
+  /** Bolivianos for USDC and back, with real money: app/cash. */
+  cash: {
+    band: "Dinero real, en la red principal de Stellar",
+    title: "Bolivianos y dólares",
+    lead: "Paga bolivianos con un QR y recibe USDC en Stellar. O envía USDC y recibe bolivianos en una cuenta de un banco de Bolivia.",
+    real: {
+      title: "Aquí el dinero es de verdad",
+      text: "Lo mueve Pollar, que elige con qué empresa se hace cada pago. Se usa tu propia cuenta de Pollar, y Potosí no toca ese dinero.",
+      apart: "Los bonos y el préstamo del resto de la app están en la red de prueba, con dinero de prueba. Lo que tengas aquí no aparece allí.",
+    },
+    missing: { title: "Esta pantalla no está activada en este sitio", text: "Quien publica la app tiene que darle la clave pública de Pollar para la red principal:" },
+    loading: "Cargando Pollar…",
+    again: "Intentar de nuevo",
+    copied: "Copiado",
+    unanswered: {
+      title: "Pollar no respondió",
+      text: "Puede ser la conexión, o que {site} no esté en la lista de sitios permitidos del panel de Pollar.",
+    },
+    enter: {
+      text: "Entra con Google, con tu correo, con tu huella o con tu propia billetera. Es una cuenta aparte de la de prueba.",
+      button: "Entrar con dinero real",
+    },
+    account: {
+      title: "Tu cuenta en la red principal",
+      address: "Dirección",
+      balance: "Disponible",
+      unread: "No se pudo leer",
+      making: "Pollar está preparando tu cuenta…",
+      failed: "Pollar no terminó de crear tu cuenta en la red. No pagues todavía: sal, vuelve a entrar y mira si este aviso sigue.",
+      copy: "Copiar la dirección",
+      leave: "Salir de esta cuenta",
+    },
+    recovery: {
+      title: "Antes de pagar, asegura tu cuenta",
+      text: "Pollar pide una forma de recuperar la cuenta si pierdes este dispositivo. Sin ella la cuenta no firma nada.",
+      button: "Elegir cómo recuperarla",
+    },
+    move: {
+      title: "Mover dinero",
+      buy: "Pagar con QR",
+      sell: "Recibir en mi banco",
+      text: "Los montos y los costos son los que responde Pollar en ese momento. Una orden que ya empezó no se pierde si cambias de lado: la ventana te deja retomarla.",
+      bank: "Los datos del banco van de tu navegador a Pollar. Potosí no los recibe ni los guarda.",
+    },
+    orders: {
+      title: "Tus órdenes",
+      none: "Todavía no hay ninguna.",
+      read: "Actualizar",
+      unread: "No se pudieron leer las órdenes. Se intenta otra vez en unos segundos.",
+      id: "Número",
+      date: "Creada",
+      failure: "Motivo",
+      planned: "previsto",
+      copy: "Copiar la orden",
+      direction: { ONRAMP: "De bolivianos a USDC", OFFRAMP: "De USDC a bolivianos" },
+      state: {
+        created: "Creada",
+        awaiting_payment: "Espera el pago",
+        processing: "En proceso",
+        settling_onchain: "Llegando a la red",
+        completed: "Completa",
+        failed: "Falló",
+        refunded: "Devuelta",
+      },
+      leg: { PROVIDER_ONRAMP: "Pago en bolivianos", PROVIDER_OFFRAMP: "Envío al banco", SWAP: "Cambio", BRIDGE: "Paso entre redes" },
+      status: {
+        PENDING: "pendiente",
+        ACTIVE: "en curso",
+        AWAITING_ACTION: "te espera",
+        COMPLETED: "completo",
+        HELD: "detenido",
+        FAILED: "falló",
+        CANCELLED: "cancelado",
+      },
+    },
   },
   advanced: {
     title: "Avanzado",

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useCopy } from "@/app/copy";
 import { usePotosi } from "@/app/potosi-provider";
+import { cashKey } from "@/lib/cash";
 import { LANG_COOKIE, LOCALES, LOCALE_NAME, isLocale, type Locale } from "@/lib/i18n";
 import type { AccountAction } from "@/lib/potosi";
 import { Logo } from "./logo";
@@ -332,6 +333,13 @@ export function Footer({ children, width = "max-w-[1200px] lg:px-10" }: { childr
                     {copy.footer.about}
                   </Link>
                 </li>
+                {cashKey() === null ? null : (
+                  <li>
+                    <Link href="/cash" className={LINK} data-testid="footer-cash">
+                      {copy.settings.cash}
+                    </Link>
+                  </li>
+                )}
                 {account === null ? null : (
                   <li>
                     <Leave />

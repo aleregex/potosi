@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { filesIn, nameIn } from "../../scripts/lib/paths";
 
 const ROOT = join(__dirname, "../..");
+/** The only files of the published app that have it: the login on testnet, and /cash on mainnet. */
+const ON_DEMAND = ["app/pollar-client.ts", "app/cash/cash-pollar.tsx"];
 const POLLAR = /^(@pollar\/|@creit\.tech\/stellar-wallets-kit)/;
 
 /** What a file names in its imports: `now` comes with it, `later` is a download of its own. */
@@ -60,14 +62,16 @@ describe("the code of Pollar", () => {
     const { packages, waiting, files } = graph(pages);
     expect(files).toContain("app/potosi-provider.tsx");
     expect(packages.filter((name) => POLLAR.test(name))).toEqual([]);
-    // One file has it, and it is asked for when somebody goes to enter or is in through it.
-    expect(files).not.toContain("app/pollar-client.ts");
-    expect(waiting).toContain("app/pollar-client.ts");
+    // One is asked for when somebody goes to enter or is in through it, the other when somebody opens /cash.
+    for (const file of ON_DEMAND) {
+      expect(files).not.toContain(file);
+      expect(waiting).toContain(file);
+    }
   });
 
   it("is not in what loads later for other reasons either", () => {
-    const later = graph(pages).waiting.filter((path) => path !== "app/pollar-client.ts" && existsSync(join(ROOT, path)));
+    const later = graph(pages).waiting.filter((path) => !ON_DEMAND.includes(path) && existsSync(join(ROOT, path)));
     expect(graph(later).packages.filter((name) => POLLAR.test(name))).toEqual([]);
-    expect(graph(["app/pollar-client.ts"]).packages.filter((name) => POLLAR.test(name))).not.toEqual([]);
+    for (const file of ON_DEMAND) expect(graph([file]).packages.filter((name) => POLLAR.test(name))).not.toEqual([]);
   });
 });

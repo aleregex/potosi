@@ -43,6 +43,27 @@ Calls made at `localhost`, which are no loan and do not count as one. On 30 Dece
 
 Not seen yet: the visitor's own wallet through Pollar, and a trustline set through it. No automated test signs in through Pollar, because Google's page wants a person: a stand-in answers in its place in `tests/unit/pollar-signer.test.ts` and `app/first/login-screen.test.tsx`.
 
+## Bolivianos with real money
+
+`/cash` is apart from the rest of the app: **it moves real money on Stellar mainnet**, in either mode, with a key and an account of its own. With `NEXT_PUBLIC_POLLAR_MAINNET_PUBLISHABLE_KEY` set to a key that starts with `pub_mainnet_`, the settings and the foot of the page lead to it. Without it the page says that it is not set up. The bonds and the loan stay on the test network, and nothing of `/cash` shows there.
+
+| | |
+|---|---|
+| Cash in | Pay bolivianos with a QR, receive USDC on Stellar |
+| Cash out | Send USDC on Stellar, receive bolivianos in an account at a Bolivian bank |
+
+**Who does what.** Pollar operates both, chooses the company that makes each payment, and gives the amounts, the costs, the QR, the forms and any identity check, in its own window (`RampWidget`). The app shows Pollar's answers and computes no amount. Its own code (`app/cash`, `lib/cash.ts`) leaves only Bolivia, bolivianos and USDC on Stellar to choose from, shows the visitor's address and balance, and lists the orders with their number, state, amounts and a link for each transaction. A route can go through Polygon: Pollar then asks the visitor to set up a wallet there.
+
+**Who holds the key.** The dashboard of this app asks for co-signed wallets, for which Pollar wants a way to recover the account before it signs anything. With the visitor's own wallet, the key stays in it.
+
+**What is sent where.** The sign-in, the amounts, the bank details and the identity check go from the browser to Pollar and the companies it uses, not to a server of this app. The app does not store or log them, and the text it copies for an order has none of them. Pollar keeps its session in the browser, as on testnet.
+
+**To turn it on.** Set the variable on the host and build again. List the exact address of the site in Pollar's dashboard, under Developers > Websites, in Allowed origins and in Allowed redirect URIs. On 31 December 2026 Pollar accepted this key from `https://potosi-lemon.vercel.app` and `http://localhost:3000`, and refused the two addresses tried in the form of Vercel's previews. The secret key is not used: `pnpm build` fails if one is in the output.
+
+**What was seen.** On 31 December 2026, in Chromium on the production build at `http://localhost:3000`: Pollar gave its mainnet settings, its window opened, and Google's page to choose an account loaded. With Pollar's answers simulated, the signed-in page, a price each way and the form of the bank were shown.
+
+**What was not.** Nobody has signed in on this page, and no order, payment, identity check, signature or transfer was made through it. Coming back from Google, setting up the wallet on Polygon and the limits of each payment are not verified either.
+
 ## The app's own passkey accounts
 
 On testnet, a visitor can create a Potosí account with a passkey (fingerprint, face or screen lock, no seed phrase) and sign the vault operations with it. A small sponsor service pays the network fee.
