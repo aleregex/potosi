@@ -23,7 +23,7 @@ import {
 import { PotosiError, isPotosiError } from "../errors";
 import { TESTNET, type NetworkInfo } from "../networks";
 import { explorerLinks, type Deployment } from "./deployment";
-import { authErrorOf, failureFromEvents, hostError } from "./codec";
+import { authErrorOf, classicFailure, failureFromEvents, hostError } from "./codec";
 
 export interface NetworkOptions {
   /** Testnet when it is not said. */
@@ -342,7 +342,7 @@ export class SorobanNetwork {
     applied?.();
     this.minLedger = Math.max(this.minLedger, result.ledger);
     if (result.status === rpc.Api.GetTransactionStatus.FAILED) {
-      throw failureFromEvents(rpc.inspectDiagnosticEvents(result));
+      throw classicFailure(result.resultXdr) ?? failureFromEvents(rpc.inspectDiagnosticEvents(result));
     }
     return {
       hash,
@@ -420,17 +420,17 @@ export class SorobanNetwork {
    * `end`, oldest first. The RPC looks through a limited number of ledgers per
    * request, so this follows its cursor until it has reached `end`. `account`
    * keeps only the events whose first or second topic after the name is that
-   * address: its own, and those of others that name it. `token` adds that
-   * token's transfers from it and to it.
+   * address: its own, and those of others that name it. `token` adds the
+   * transfers of that token, or of several, from it and to it.
    */
-  async contractEvents(contractId: string | string[], start: number, end: number, account?: string, token?: string): Promise<ContractEvents> {
+  async contractEvents(contractId: string | string[], start: number, end: number, account?: string, token?: string | string[]): Promise<ContractEvents> {
     // "**" stands for any further topics. An event that fits several comes once. The RPC takes up to five of these.
     const who = account === undefined ? null : new Address(account).toScVal().toXdr("base64");
     const topics = who === null ? {} : { topics: [["*", who, "**"], ["*", "*", who, "**"]] };
     const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [contractId].flat(), ...topics }];
     if (who !== null && token !== undefined) {
       const transfer = nativeToScVal("transfer", { type: "symbol" }).toXdr("base64");
-      filters.push({ type: "contract", contractIds: [token], topics: [[transfer, who, "**"], [transfer, "*", who, "**"]] });
+      filters.push({ type: "contract", contractIds: [token].flat(), topics: [[transfer, who, "**"], [transfer, "*", who, "**"]] });
     }
     const page = async (request: rpc.Api.GetEventsRequest) => {
       const [reply] = await this.fresh(async () => [await this.retry(() => this.server.getEvents(request))]);
@@ -474,20 +474,24 @@ export class SorobanNetwork {
     return this.confirm(hash, maxTime, () => this.sequences.set(address, BigInt(transaction.sequence)));
   }
 
-  /** Lets an account hold a classic asset written as `CODE:ISSUER`: a change_trust operation. */
-  async trust(key: Keypair | TransactionSigner, asset: string): Promise<Confirmed> {
-    const [code, issuer] = asset.split(":");
+  /** Signs classic operations, sends them in one transaction and waits until the network has decided. */
+  async classic(key: Keypair | TransactionSigner, operations: xdr.Operation[]): Promise<Confirmed> {
     const signer = signerOf(key);
     const { address } = signer;
     const [source, now] = await Promise.all([this.sourceAccount(address), this.ledgerTime()]);
     const maxTime = now + signer.validSecs;
-    const transaction = new TransactionBuilder(source, { fee: INCLUSION_FEE, networkPassphrase: this.info.passphrase })
-      .addOperation(Operation.changeTrust({ asset: new Asset(code, issuer) }))
-      .setTimebounds(0, maxTime)
-      .build();
+    const builder = new TransactionBuilder(source, { fee: INCLUSION_FEE, networkPassphrase: this.info.passphrase });
+    for (const operation of operations) builder.addOperation(operation);
+    const transaction = builder.setTimebounds(0, maxTime).build();
     await signer.sign(transaction);
     const hash = await (signer.submit?.(transaction) ?? this.send(transaction));
     return this.confirm(hash, maxTime, () => this.sequences.set(address, BigInt(transaction.sequence)));
+  }
+
+  /** Lets an account hold a classic asset written as `CODE:ISSUER`: a change_trust operation. */
+  trust(key: Keypair | TransactionSigner, asset: string): Promise<Confirmed> {
+    const [code, issuer] = asset.split(":");
+    return this.classic(key, [Operation.changeTrust({ asset: new Asset(code, issuer) })]);
   }
 
   /** Creates a contract and returns its address with the transaction that made it. */

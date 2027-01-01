@@ -10,6 +10,7 @@ import type { Bridge } from "./bridge";
 import type { Desk, Purchase } from "./desk";
 import type { Lending, LendingAction, LendingChange, LendingReceipt } from "./lending";
 import { PotosiError, type ErrorName } from "./errors";
+import type { ExchangeKind, ExchangeQuote, ExchangeReceipt } from "./exchange";
 import type { ExitTerms } from "./exiting";
 import type { OracleReading } from "./pricing";
 
@@ -221,6 +222,8 @@ export interface Standing {
   room: bigint;
   /** Whether the account can hold the bond, which is a classic asset there. */
   trustsBond: boolean;
+  /** The same for Circle's USDC. */
+  trustsUsdc: boolean;
   /** Circle's USDC in the wallet. */
   usdc: bigint;
 }
@@ -272,6 +275,14 @@ export interface PotosiClient {
   standing(user: Address): Promise<Standing | null>;
   /** Lets this client's account hold the bond, where that needs a trustline: on mainnet. */
   trustBond(): Promise<void>;
+  /** What the network gives now for `amount`, on mainnet. Changes nothing. */
+  quoteExchange(user: Address, kind: ExchangeKind, amount: bigint): Promise<ExchangeQuote>;
+  /**
+   * Gives exactly what was quoted and never gets less than `quote.least`. An
+   * asset that the account does not accept yet is accepted first, with a
+   * signature of its own: `onStep` is told when each of the two starts.
+   */
+  exchange(user: Address, quote: ExchangeQuote, onStep?: (step: "trust" | "exchange") => void): Promise<ExchangeReceipt>;
   price(): Promise<PriceInfo>;
   limit(user: Address): Promise<Limit>;
   /** The most bonds `user` can take back to the wallet right now: all of them without a debt, else those the debt does not need. */
@@ -348,6 +359,15 @@ export abstract class BaseClient implements PotosiClient {
     return null;
   }
   async trustBond(): Promise<void> {
+    throw new PotosiError("NotAvailable");
+  }
+
+  async quoteExchange(user: Address, kind: ExchangeKind, amount: bigint): Promise<ExchangeQuote> {
+    void [user, kind, amount];
+    throw new PotosiError("NotAvailable");
+  }
+  async exchange(user: Address, quote: ExchangeQuote, onStep?: (step: "trust" | "exchange") => void): Promise<ExchangeReceipt> {
+    void [user, quote, onStep];
     throw new PotosiError("NotAvailable");
   }
 

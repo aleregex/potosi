@@ -50,6 +50,7 @@ export const ErrorCode = {
   BelowMinimum: 401,
   // Client-side names. No contract returns them, so they all carry code 0.
   NotAvailable: 0,
+  NoOffers: 0,
   AlreadySending: 0,
   NetworkUnavailable: 0,
   Unconfirmed: 0,
@@ -117,6 +118,7 @@ export const ERROR_MESSAGES: Record<ErrorName, string> = {
   DeskShort: "The desk has fewer bonds left than this amount buys.",
   BelowMinimum: "The value of the bond moved, and this amount now buys fewer bonds than were shown. Nothing was bought.",
   NotAvailable: "This app cannot make that call on testnet yet. Nothing was sent.",
+  NoOffers: "Nobody is offering to trade this amount right now. Nothing was sent.",
   AlreadySending: "Another transaction from this account is still being sent. Wait for it to finish.",
   NetworkUnavailable: "Stellar testnet did not answer in time. Nothing was changed. Try again in a moment.",
   Unconfirmed: "The transaction was sent but testnet has not confirmed it yet. It may still go through.",

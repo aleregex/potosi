@@ -5,17 +5,18 @@
  */
 import type { Address, PotosiClient } from "./client";
 import { bondsMoved, wentThrough } from "./counter";
+import { EXCHANGES, isExchange, type ExchangeKind } from "./exchange";
 import { saveMemo } from "./memos";
 import { pack, unpack } from "./mock/persist";
 import type { KeyValueStore } from "./storage";
 
-export type PendingKind = "deposit" | "mint" | "repay" | "withdraw" | "buy" | "sell" | "exit";
+export type PendingKind = "deposit" | "mint" | "repay" | "withdraw" | "buy" | "sell" | "exit" | ExchangeKind;
 
 export interface Pending {
   account: Address;
   /** "send" moves dollars that the account holds to somebody else. */
   kind: PendingKind | "send";
-  /** The USDC to pay, for a purchase. */
+  /** What is given, for a swap, and the USDC to pay, for a purchase. */
   amount: bigint;
   /** What was deposited, for bonds, owed, for dollars, in the wallet, for USDC and for the dollars of an exit or sent, or all the bonds, for a sale, before it was sent. */
   before: bigint;
@@ -28,7 +29,7 @@ export interface Pending {
 }
 
 const KEY = "potosi.pending";
-const KINDS: readonly unknown[] = ["deposit", "mint", "repay", "withdraw", "buy", "sell", "exit", "send"];
+const KINDS: readonly unknown[] = ["deposit", "mint", "repay", "withdraw", "buy", "sell", "exit", "send", ...Object.keys(EXCHANGES)];
 
 /** After this long the network can no longer take it: transactions are signed for a minute, and a wallet's for five. */
 export const PENDING_MS = { testAccount: 75_000, wallet: 320_000 };
@@ -51,12 +52,18 @@ export function readPending(storage: KeyValueStore, account: Address): Pending |
 export const clearPending = (storage: KeyValueStore): void => storage.removeItem(KEY);
 
 /** Whether it did go through: each kind changes one figure by exactly its amount. */
-export async function landed(client: Pick<PotosiClient, "position" | "desk" | "balances" | "activityOf">, pending: Pending): Promise<boolean> {
+export async function landed(client: Pick<PotosiClient, "position" | "desk" | "balances" | "activityOf"> & Partial<Pick<PotosiClient, "standing">>, pending: Pending): Promise<boolean> {
   const { account, kind, amount, before } = pending;
   if (kind === "send") {
     const { ptsi } = await client.balances(account);
     // Somebody else can send dollars to the account meanwhile, and then its balance alone does not tell.
     return ptsi === before - amount || (ptsi !== before && (await listed(client, pending)) !== undefined);
+  }
+  if (isExchange(kind)) {
+    const { gives } = EXCHANGES[kind];
+    if (gives === "USDC") return (await client.standing?.(account))?.usdc === before - amount;
+    const held = await client.balances(account);
+    return (gives === "PTSI" ? held.ptsi : held.bond) === before - amount;
   }
   if (kind === "buy") {
     const desk = await client.desk(account);
@@ -92,7 +99,7 @@ export async function keepMemo(storage: KeyValueStore, client: Pick<PotosiClient
 export async function receiptOf(client: Pick<PotosiClient, "activityOf">, { account, kind, amount, to }: Pending): Promise<string> {
   const { items } = await client.activityOf(account);
   // The vault lists an exit as the redemption it is.
-  const listed = kind === "exit" ? "redeem" : kind;
-  const found = items.find((item) => item.kind === listed && (kind === "buy" ? item.other : item.amount) === amount && (kind !== "send" || item.party === to));
+  const listed = kind === "exit" ? "redeem" : isExchange(kind) ? EXCHANGES[kind].listed : kind;
+  const found = items.find((item) => item.kind === listed && (listed === "buy" ? item.other : item.amount) === amount && (kind !== "send" || item.party === to));
   return found === undefined ? "/account" : `/receipt/${found.hash}`;
 }

@@ -431,6 +431,7 @@ export function pollarAccounts({
         dryRun: (invocation) => network.dryRun(address, invocation),
         send: (invocation, beforeSending) => network.invoke(signer, invocation, beforeSending),
         trust: (asset) => trust(address, asset),
+        classic: (operations) => network.classic(signer, operations),
       };
     },
   };

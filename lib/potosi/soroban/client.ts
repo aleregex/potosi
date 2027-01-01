@@ -20,6 +20,7 @@ import {
   type ValueHistory,
 } from "../client";
 import { PotosiError, isPotosiError, type ErrorName } from "../errors";
+import { activityOfExchange, type ExchangeKind, type ExchangeQuote, type ExchangeReceipt } from "../exchange";
 import type { ExitTerms } from "../exiting";
 import type { Lending, LendingAction, LendingChange, LendingReceipt } from "../lending";
 import { DAY, type Params } from "../params";
@@ -56,6 +57,7 @@ import {
 } from "./codec";
 import { decodeEvent, ledgerChunks } from "./events";
 import { EventHistory } from "./event-history";
+import { quoteExchange, sendExchange } from "./exchange";
 import { buyAtDesk, readDesk, takeUsdc } from "./desk";
 import { balanceOrNull, prepareLending, readLending, sendLending } from "./lending";
 import type { SorobanNetwork } from "./network";
@@ -193,7 +195,7 @@ export class SorobanClient extends BaseClient {
     const account = { cap: config.account, used: position.debt };
     const total = { cap: config.total, used: totals.debt + totals.sold };
     const [mine, all] = [left(account.cap, account.used), left(total.cap, total.used)];
-    return { account, total, room: mine < all ? mine : all, trustsBond: held !== null, usdc: usdc ?? 0n };
+    return { account, total, room: mine < all ? mine : all, trustsBond: held !== null, trustsUsdc: usdc !== null, usdc: usdc ?? 0n };
   }
 
   /** Opens the trustline that a classic bond needs before anybody can send it to the account. */
@@ -203,6 +205,18 @@ export class SorobanClient extends BaseClient {
     const signing = this.signers(this.signer);
     if (signing?.trust === undefined) throw new PotosiError("NotAuthorized");
     await this.network.exclusively(this.signer, () => signing.trust!(asset));
+  }
+
+  override async quoteExchange(user: Address, kind: ExchangeKind, amount: bigint): Promise<ExchangeQuote> {
+    if (!allowedOn(this.network.info.name, kind)) throw new PotosiError("NotAvailable");
+    return quoteExchange(this.network, user, kind, amount);
+  }
+
+  override async exchange(user: Address, quote: ExchangeQuote, onStep?: (step: "trust" | "exchange") => void): Promise<ExchangeReceipt> {
+    if (!allowedOn(this.network.info.name, quote.kind)) throw new PotosiError("NotAvailable");
+    const receipt = await sendExchange(this.network, this.signers, this.signer, user, quote, onStep);
+    this.session.addExchange(receipt);
+    return receipt;
   }
 
   async health(): Promise<Health> {
@@ -353,7 +367,7 @@ export class SorobanClient extends BaseClient {
     const { items, now, windowStart } = await this.past.account(user);
     const known = new Set(items.map(({ hash }) => hash));
     const receipts = this.session.history().flatMap((receipt, index) => activityOfReceipt(receipt, index) ?? []);
-    const recent = [...receipts, ...this.session.purchases().map(activityOfPurchase)].filter(({ hash }) => !known.has(hash));
+    const recent = [...receipts, ...this.session.purchases().map(activityOfPurchase), ...this.session.exchanges().map(activityOfExchange)].filter(({ hash }) => !known.has(hash));
     const all = listOf([...items, ...recent], user).reverse().sort((a, b) => b.time - a.time);
     return { items: all, now: Math.max(now, all[0]?.time ?? 0), windowStart, simulated: false };
   }

@@ -83,6 +83,7 @@ export function walletAccount({ network, session, load = loadWalletSdk, prepare 
         dryRun: (invocation) => network.dryRun(address, invocation),
         send: (invocation, beforeSending) => network.invoke(signer, invocation, beforeSending),
         trust: (asset) => network.trust(signer, asset),
+        classic: (operations) => network.classic(signer, operations),
       };
     },
   };

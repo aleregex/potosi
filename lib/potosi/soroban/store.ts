@@ -6,6 +6,7 @@ import { PotosiError } from "../errors";
 import type { NetworkName } from "../networks";
 import type { KeyValueStore } from "../storage";
 import type { Purchase } from "../desk";
+import type { ExchangeReceipt } from "../exchange";
 import { fromJson, toJson } from "./codec";
 
 export { memoryStore, tabStore, type KeyValueStore } from "../storage";
@@ -26,6 +27,7 @@ export class SessionStore {
   private readonly walletKey: string;
   private readonly pollarKey: string;
   private readonly purchasesKey: string;
+  private readonly exchangesKey: string;
   private receipts: Receipt[] | null = null;
 
   /** Another deployment is another world: nothing is carried over from it. */
@@ -38,6 +40,7 @@ export class SessionStore {
     this.accountKey = `potosi.${network}.account.${vault}`;
     this.historyKey = `potosi.${network}.history.${vault}`;
     this.purchasesKey = `potosi.${network}.purchases.${vault}`;
+    this.exchangesKey = `potosi.${network}.exchanges.${vault}`;
     this.helperKey = `potosi.${network}.helper.${vault}`;
     this.walletKey = `potosi.${network}.wallet.${vault}`;
     this.pollarKey = `potosi.${network}.pollar.${vault}`;
@@ -97,8 +100,21 @@ export class SessionStore {
 
   /** Bonds bought at the desk in this visit: a purchase is not a call on the vault, so it is not a `Receipt`. */
   purchases(): Purchase[] {
+    return this.list<Purchase>(this.purchasesKey);
+  }
+
+  /** The swaps of this visit, until the network lists their events. */
+  exchanges(): ExchangeReceipt[] {
+    return this.list<ExchangeReceipt>(this.exchangesKey);
+  }
+
+  addExchange(receipt: ExchangeReceipt): void {
+    this.storage.setItem(this.exchangesKey, toJson([...this.exchanges(), receipt]));
+  }
+
+  private list<T>(key: string): T[] {
     try {
-      return (fromJson(this.storage.getItem(this.purchasesKey) ?? "[]") as Purchase[]) ?? [];
+      return (fromJson(this.storage.getItem(key) ?? "[]") as T[]) ?? [];
     } catch {
       return [];
     }
@@ -150,5 +166,6 @@ export class SessionStore {
     this.receipts = [];
     this.storage.removeItem(this.historyKey);
     this.storage.removeItem(this.purchasesKey);
+    this.storage.removeItem(this.exchangesKey);
   }
 }
